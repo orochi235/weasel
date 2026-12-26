@@ -40,7 +40,15 @@ export const IDENTITY_MATRIX: Matrix = identity();
 export type SvgPaint =
   | { kind: 'none' }
   | { kind: 'solid'; color: string; opacity?: number }
-  | { kind: 'gradient'; paint: Paint };
+  | {
+    kind: 'gradient';
+    paint: Paint;
+    /** A gradient held in the document's space while its element is drawn under a frame (`SvgPathNode.frame`):
+     *  the map from its coordinates into the element's, which the frame does not stretch. The identity on a framed
+     *  node, whose content is in the document's coordinates; the frame's inverse where the element is written
+     *  under it, as a `gradientTransform` on a def marked `wzl:held`. */
+    held?: Matrix;
+  };
 
 /** Stroke description: a paint plus structural line parameters. */
 export interface SvgStroke {
@@ -142,6 +150,9 @@ export interface SvgGroupNode {
   /** The element's `id`, which an animation or a stylesheet names it by. A copy a `<use>` draws
    *  has none, as it is not the element. */
   id?: string;
+  /** Set on a node in a copy `svgNodesFromKit` writes (a container's `copiesFromPose`): the `id` of the node it
+   *  repeats. The copy has an `id` of its own, and an animation or a `decorate` naming the source applies to it too. */
+  copyOf?: string;
   /** Set on the group a parse makes to clip one element's node: the `id` of that element, which the node in it has.
    *  An animation of the element's transform moves this group, its clip with it. */
   standsFor?: string;
@@ -219,6 +230,9 @@ export interface SvgTextNode {
   /** The element's `id`, which an animation or a stylesheet names it by. A copy a `<use>` draws
    *  has none, as it is not the element. */
   id?: string;
+  /** Set on a node in a copy `svgNodesFromKit` writes (a container's `copiesFromPose`): the `id` of the node it
+   *  repeats. The copy has an `id` of its own, and an animation or a `decorate` naming the source applies to it too. */
+  copyOf?: string;
   /** The animated elements its paint properties come from, where a clip moves them: its own
    *  element's or a group's it inherits from. */
   animatedFrom?: SvgAnimatedFrom;
@@ -277,6 +291,9 @@ export interface SvgImageNode {
   /** The element's `id`, which an animation or a stylesheet names it by. A copy a `<use>` draws
    *  has none, as it is not the element. */
   id?: string;
+  /** Set on a node in a copy `svgNodesFromKit` writes (a container's `copiesFromPose`): the `id` of the node it
+   *  repeats. The copy has an `id` of its own, and an animation or a `decorate` naming the source applies to it too. */
+  copyOf?: string;
   /** The animated elements its paint properties come from, where a clip moves them: its own
    *  element's or a group's it inherits from. */
   animatedFrom?: SvgAnimatedFrom;

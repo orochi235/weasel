@@ -1,5 +1,5 @@
 import {
-  checkFeedback, checkMix, checkTime, type CompressorEffectOptions, createCompressorEffect, createDelayEffect,
+  checkCompressorParam, checkFeedback, checkMix, checkTime, type CompressorEffectOptions, createCompressorEffect, createDelayEffect,
   createFilterEffect, createReverbEffect, type DelayEffectOptions, type FilterEffectOptions, type ReverbEffectOptions,
 } from '../effects';
 import { impulseResponse } from '../impulse';
@@ -104,7 +104,8 @@ export function createReverbNode(ctx: BaseAudioContext, opts: ReverbNodeOptions 
   });
 }
 
-/** A graph node over a compressor insert: port `in`; params `threshold`, `knee`, `ratio`, `attack` (ms), `release` (ms), `makeup`. */
+/** A graph node over a compressor insert: port `in`; params `threshold`, `knee`, `ratio`, `attack` (ms), `release` (ms), `makeup`.
+ *  A write outside the node's range (see `CompressorEffectOptions`) is refused. */
 export function createCompressorNode(ctx: BaseAudioContext, opts: CompressorEffectOptions = {}): GraphNodeDef {
   const fx = createCompressorEffect(ctx, opts);
   const { compressor, makeup } = fx;
@@ -117,5 +118,5 @@ export function createCompressorNode(ctx: BaseAudioContext, opts: CompressorEffe
     attack: write(compressor.attack, 0.001),
     release: write(compressor.release, 0.001),
     makeup: write(makeup.gain),
-  });
+  }, (param, value) => { checkCompressorParam(param, value); });
 }

@@ -61,11 +61,24 @@ describe('renderBarLeaf', () => {
     expect(screen.queryByText('the row form')).toBeNull();
   });
 
+  it("gives a disabled leaf made of others' button the leaf's reason", () => {
+    const reason = 'Arm it first';
+    render(<>{renderBarLeaf({ leaf: { ...margins, disabledReason: reason }, path: 'p', name: 'Margins', field: null, disabled: true, row: () => <i>the row form</i> })}</>);
+    expect(screen.getByRole('button', { name: 'Margins' })).toHaveAccessibleDescription(reason);
+  });
+
   it('draws a label leaf as its words', () => {
     const label = { kind: 'label', name: 'Stroke', description: '', default: undefined } as PrefLeaf;
     render(<>{renderBarLeaf({ leaf: label, path: 'p', name: 'Stroke', field: null, row: () => <i>the row form</i> })}</>);
     expect(screen.getByText('Stroke')).toBeInTheDocument();
     expect(screen.queryByText('the row form')).toBeNull();
+  });
+
+  it("sets a renderer's control and its words in a field cell, as a built-in field is set", () => {
+    const { container } = render(<>{withBarLabel(size, <input aria-label="Size" />)}</>);
+    const cell = screen.getByLabelText('Size').parentElement!;
+    expect(cell).toHaveAttribute('data-orientation', 'horizontal');
+    expect(cell).toContainElement(container.querySelector('[data-bar-label]') as HTMLElement);
   });
 
   it('draws nothing where a leaf made of others draws nothing', () => {

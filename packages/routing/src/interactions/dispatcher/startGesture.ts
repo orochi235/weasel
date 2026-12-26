@@ -12,6 +12,7 @@ import { ctxFor, endCtxFor, endGesture, runOnEnd, type GestureRun } from './gest
 import { isEmptyOngoingHandle, type OpenedBy } from './inFlightGestures';
 import { immediateRunParams } from './inputFacts';
 import { deferredStart } from './deferredStart';
+import { inputContinues } from './invokerFit';
 import { uiInvocationCtx } from './invocationCtx';
 import type { InputEvent, MatchResult } from './matcher';
 import type { KeymapRouted } from './keymapRoute';
@@ -71,7 +72,7 @@ function startGesture(
 ): AttemptResult {
   const { inFlight } = run;
   const gestureId = gestureIdFor(event);
-  // A gesture no later input continues (a key, a click, a wheel) is ended by nothing else.
+  // What a callback left in this slot is ended by nothing else.
   endGesture(run, gestureId, event.kind === 'pointerdown' ? whereItIs(event, event) : event, 'commit');
   // Its end opened another here, which keeps the slot: the press is spent.
   if (inFlight.handles.has(gestureId)) return 'fired';
@@ -98,6 +99,11 @@ function startGesture(
   if (spent) {
     // Nothing would end what it returned.
     runOnEnd(gestureId, handle, uiInvocationCtx({}), 'cancel');
+    return 'fired';
+  }
+  // A one-shot input has no later input to end what it started: it starts and commits at once.
+  if (!inputContinues(event)) {
+    runOnEnd(gestureId, handle, endCtxFor(run, event, gestureId, record.facts), 'commit');
     return 'fired';
   }
   try {

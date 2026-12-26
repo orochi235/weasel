@@ -116,3 +116,11 @@ export function groupedRows<Row>(sorted: readonly Row[], rows: readonly Row[], g
   for (const row of sorted) groups.get(groupOf(row))!.push(row);
   return [...groups].map(([key, of]) => ({ key, rows: of }));
 }
+
+/** Where in `rows` a drop lands at gap `gap` of `group`, counted along the group's shown rows, for a row that stays in
+ *  its group: before the shown row at that gap, or past the group's last row in `rows` at its end. */
+export function gapInRows<Row extends { id: string }>(rows: readonly Row[], group: { rows: readonly Row[] }, gap: number): number {
+  const at = (row: Row) => rows.findIndex((r) => r.id === row.id);
+  const before = group.rows[gap];
+  return before ? at(before) : Math.max(-1, ...group.rows.map(at)) + 1;
+}

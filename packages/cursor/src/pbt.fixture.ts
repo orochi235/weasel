@@ -4,7 +4,7 @@
 import * as fc from 'fast-check';
 import { GLYPHS, MARKS, type CursorGlyphName, type CursorGlyphSelection, type CursorMarkName, type SlottedCursorGlyphName } from './glyphs';
 import { cursorGlyph } from './registry';
-import { rotationFitsInBox } from './types';
+import { rotationFitsInBox } from './fit';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a whole number above `n`: a deep run on the fleet
  *  raises every property's at once. A lower count is ignored, since each property's coverage floors were set for its own. */

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ExtensionApi } from './browserApi';
-import { badgeText, probeFrame, probeTab, refreshBadge, summarize } from './tabWeasel';
+import { badgeText, probeFrame, probeTab, readTab, refreshBadge, summarize } from './tabWeasel';
 
 const w = window as { __weaselDevtools__?: unknown };
 
@@ -87,6 +87,28 @@ describe('probeTab', () => {
 
   it('answers null on a page no extension may script', async () => {
     const { api } = fakeApi(() => Promise.reject(new Error('Cannot access a chrome:// URL')));
+    await expect(probeTab(api, 7)).resolves.toBeNull();
+  });
+});
+
+describe('probeTab, frame by frame', () => {
+  it('reads the frames it may script when the browser refuses another', async () => {
+    const executeScript = vi.fn(async ({ target }: { target: { frameIds?: number[] } }) => {
+      if (target.frameIds?.[0] === 3) throw new Error('Cannot access contents of the page');
+      return [{ result: target.frameIds?.[0] === 5 ? { kitVersion: '1.0.0', roots: 2 } : null }];
+    });
+    const api = {
+      scripting: { executeScript }, webNavigation: { getAllFrames: async () => [{ frameId: 0 }, { frameId: 3 }, { frameId: 5 }] },
+    } as unknown as ExtensionApi;
+    await expect(readTab(api, 7)).resolves.toEqual({ tab: { kitVersions: ['1.0.0'], roots: 2, frames: 1 }, hooked: [5] });
+    expect(executeScript).toHaveBeenCalledWith(expect.objectContaining({ target: { tabId: 7, frameIds: [3] }, world: 'MAIN' }));
+  });
+
+  it('answers null when it may script no frame', async () => {
+    const api = {
+      scripting: { executeScript: async () => { throw new Error('Cannot access a chrome:// URL'); } },
+      webNavigation: { getAllFrames: async () => [{ frameId: 0 }] },
+    } as unknown as ExtensionApi;
     await expect(probeTab(api, 7)).resolves.toBeNull();
   });
 });

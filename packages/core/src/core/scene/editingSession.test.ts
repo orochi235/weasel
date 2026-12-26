@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createScene } from './scene';
-import { createEditingSession, isEditingSession } from './editingSession';
+import { createEditingSession, documentScene, isEditingSession, readingWith } from './editingSession';
 import { documentOf } from './documentOf';
 import { effectivePose } from './effectivePose';
 import { unionOfChildren } from './kitRegistry';
@@ -296,5 +296,18 @@ describe('createEditingSession — one history, and whose selection it restores'
     expect(one.historyEntries()).toEqual(scene.historyEntries());
     scene.undo();
     expect(one.get(a)!.pose).toEqual(box(0, 0));
+  });
+});
+
+describe('readingWith', () => {
+  it('reads through its overrides and answers its scene as the document, under a session and a documentOf too', () => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const overrides = { ...scene.overrides };
+    const reading = readingWith(scene, overrides);
+    expect(reading.overrides).toBe(overrides);
+    expect(reading.layers).toBe(scene.layers);
+    expect(documentScene(reading)).toBe(scene);
+    expect(documentScene(readingWith(documentOf(scene), overrides))).toBe(scene);
+    expect(documentScene(readingWith(createEditingSession(scene), overrides))).toBe(scene);
   });
 });

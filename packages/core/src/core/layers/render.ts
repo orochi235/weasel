@@ -88,6 +88,21 @@ export function drawLayers<TData>(
   /** The canvas's tiled layers, which draws every layer carrying `tiles` from them. Absent, they draw live. */
   tiles?: TileHost,
 ): DrawCommand[] {
+  try {
+    return walkLayers(layers, data, visibility, order, view, dims, cache, onLayerError, groups, spans, retain, tiles);
+  } catch (e) {
+    // A frame that throws leaves the tiles as they were: the layers it never reached keep theirs.
+    tiles?.abandonFrame?.();
+    throw e;
+  }
+}
+
+function walkLayers<TData>(
+  layers: RenderLayer<TData>[], data: TData, visibility: Record<string, boolean>, order: string[] | undefined,
+  view: View | undefined, dims: LayerDims, cache: LayerCommandCache | undefined,
+  onLayerError: (failure: LayerDrawFailure) => void, groups: readonly LayerGroup[] | undefined,
+  spans: LayerDrawSpan[] | undefined, retain: LayerRetainPolicy | false, tiles: TileHost | undefined,
+): DrawCommand[] {
   const layerById = new Map(layers.map((l) => [l.id, l]));
   const v = view ?? IDENTITY_VIEW;
   const out: DrawCommand[] = [];
@@ -225,7 +240,9 @@ function drawTiledOrLive<TData>(
 ): DrawCommand[] | undefined {
   const options = tileOptionsFor(layer);
   if (options && tiles) return drawTiledLayer(layer, options, data, view, dimsFor(layer, dims, undefined), tiles, onLayerError);
-  return drawLayerOnce(layer, data, view, dimsFor(layer, dims, tiles), cache, onLayerError, retain);
+  // A tiled layer's `deps` say when every tile stales; beside a `damage`, which reports the rest, they are not all its
+  // drawing reads, so drawn live it is drawn afresh rather than kept by them.
+  return drawLayerOnce(layer, data, view, dimsFor(layer, dims, tiles), options?.damage ? undefined : cache, onLayerError, retain);
 }
 
 /** `dims` as `layer`'s `draw` is handed them: `tiles` under the layer's own id when it asked with `tilesWithin`,

@@ -62,7 +62,7 @@ const face = (what: string) => ({ on: TEXT, lost: `${what} is not read; text is 
 /** The properties that inherit and are not read. */
 export const UNREAD_INHERITED = {
   'paint-order': { on: ['shape', ...TEXT], lost: 'paint-order is not read; every fill is painted under its stroke, and every stroke under its markers', unless: paintsInOrder },
-  'color-interpolation': { on: ['gradient'], lost: 'color-interpolation is not read; gradients blend in sRGB', unless: oneOf('srgb') },
+  'color-interpolation': { on: ['gradient'], lost: 'color-interpolation is read as sRGB or linearRGB only; gradients blend in sRGB', unless: oneOf('srgb', 'linearrgb') },
   'image-rendering': {
     on: ['image'], lost: 'image-rendering is not read; pictures are drawn smoothed', unless: oneOf('optimizequality', 'smooth', 'high-quality'),
   },

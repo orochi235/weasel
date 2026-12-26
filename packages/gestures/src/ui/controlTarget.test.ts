@@ -21,6 +21,8 @@ describe('isInControlWithin', () => {
     '<div contenteditable="True"><i id="t"></i></div>',
     '<div contenteditable="PLAINTEXT-ONLY"><i id="t"></i></div>',
     '<details><summary><i id="t"></i></summary></details>',
+    '<audio controls id="t"></audio>',
+    '<video controls id="t"></video>',
     ...KEY_ACTIVATED_ROLES.map((r) => `<div role="${r}"><i id="t"></i></div>`),
     ...['combobox', 'scrollbar', 'searchbox', 'slider', 'spinbutton', 'textbox'].map(
       (r) => `<div role="${r}"><i id="t"></i></div>`,

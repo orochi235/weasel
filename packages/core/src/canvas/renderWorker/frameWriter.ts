@@ -61,6 +61,8 @@ function overridden(scene: AnyScene): boolean {
 
 export function createFrameWriter(): FrameWriter {
   const sent: Partial<Record<'view' | 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget' | 'extra' | 'size', unknown>> = {};
+  /** The ghosts the worker holds, by value: none until told, and not known once a frame may have been lost. */
+  let ghostsHeld: string | undefined = 'null';
   const diff = createSceneDiff();
   let sceneVersion = -1;
   let overridesDirty = true;
@@ -75,6 +77,7 @@ export function createFrameWriter(): FrameWriter {
     return true;
   };
   const lost = () => {
+    ghostsHeld = undefined;
     forgetScene();
     for (const key of Object.keys(sent) as (keyof typeof sent)[]) delete sent[key];
   };
@@ -128,7 +131,10 @@ export function createFrameWriter(): FrameWriter {
     }
     const alpha = alphaChanges(scene, inputs.alphaFor, alphas);
     if (alpha.length > 0) msg.alpha = alpha;
-    if (changed('view', view)) msg.view = view;
+    // By value: a page may move the camera by writing to the view object it passed before.
+    if (changed('view', `${view.x},${view.y},${view.scale.x},${view.scale.y}`)) {
+      msg.view = { x: view.x, y: view.y, scale: { x: view.scale.x, y: view.scale.y } };
+    }
     const dpr = resolveDpr(inputs.dpr);
     if (changed('size', `${width}x${height}@${dpr}`)) msg.size = { width, height, dpr };
     if (changed('layers', `${JSON.stringify(layerVisibility ?? null)}|${JSON.stringify(layerOrder ?? null)}`)) {
@@ -144,6 +150,12 @@ export function createFrameWriter(): FrameWriter {
     if (changed('tiles', JSON.stringify(tiled))) msg.tiles = tiled;
     if (changed('tileBudget', JSON.stringify(tileBudget ?? null))) msg.tileBudget = tileBudget ?? null;
     if (changed('extra', extraCommands)) msg.extraCommands = extraCommands ? [...extraCommands] : null;
+    const ghosts = inputs.ghosts && inputs.ghosts.length > 0 ? inputs.ghosts.map(([id, a]): [string, number] => [id, a]) : null;
+    const ghostsKey = JSON.stringify(ghosts);
+    if (ghostsKey !== ghostsHeld) {
+      ghostsHeld = ghostsKey;
+      msg.ghosts = ghosts;
+    }
     return msg;
   }
 }

@@ -134,12 +134,12 @@ export function registerPaintServers(nodes: readonly SvgNode[], registry: PaintS
   for (const n of nodes) {
     if (n.kind === 'group') {
       if (n.clip) registry.clipId(n.clip);
-      if (n.fill?.kind === 'gradient' && !n.inherits?.fill) registry.register(n.fill.paint);
-      if (n.stroke?.paint.kind === 'gradient' && !n.inherits?.stroke) registry.register(n.stroke.paint.paint);
+      if (n.fill?.kind === 'gradient' && !n.inherits?.fill) registry.register(n.fill.paint, n.fill.held);
+      if (n.stroke?.paint.kind === 'gradient' && !n.inherits?.stroke) registry.register(n.stroke.paint.paint, n.stroke.paint.held);
       registerPaintServers(n.children, registry);
     } else if (n.kind === 'path') {
-      if (n.fill.kind === 'gradient') registry.register(n.fill.paint);
-      if (n.stroke && n.stroke.paint.kind === 'gradient') registry.register(n.stroke.paint.paint);
+      if (n.fill.kind === 'gradient') registry.register(n.fill.paint, n.fill.held);
+      if (n.stroke && n.stroke.paint.kind === 'gradient') registry.register(n.stroke.paint.paint, n.stroke.paint.held);
     } else if (n.kind === 'text') {
       // This pre-pass is load-bearing: `<defs>` is emitted before the body, so
       // a paint first seen while writing an element would be referenced by an
@@ -189,11 +189,13 @@ function nodeXml(
   // Hidden before it is decorated, so a decoration's `display` replaces the hidden one rather than doubling it.
   const shown = node.hidden ? hiddenXml(named) : named;
   if (id === undefined || !decorate) return shown;
-  const { id: renamed, ...attrs } = decorate.attrsOf?.(id) ?? {};
+  // A copy takes its source's decoration where none names it.
+  const of = node.copyOf;
+  const { id: renamed, ...attrs } = decorate.attrsOf?.(id) ?? (of !== undefined ? decorate.attrsOf?.(of) : undefined) ?? {};
   if (renamed !== undefined && renamed !== id && renamed !== scope + id) {
     warn(`the decoration of node "${id}" sets its id to "${renamed}"; the id stays, as what refers to the node names it`);
   }
-  const children = decorate.childrenOf?.(id);
+  const children = decorate.childrenOf?.(id) ?? (of !== undefined ? decorate.childrenOf?.(of) : undefined);
   return withDecoration(shown, attrs, children);
 }
 

@@ -3,13 +3,12 @@ import { Button as RACButton, DialogTrigger } from 'react-aria-components';
 import { Popover, PopoverDialog } from '../Popover';
 import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portalHost';
 import f from '../Field/Field.module.css';
-import { BarMarkContext } from './barOrder';
-import { RunScope, useRun } from '../Run';
+import { useRun } from '../Run';
+import { OpenedFromBar } from './barOpened';
 import { PopFace, popAttrs } from './popFace';
 import s from './Bar.module.css';
 import { holdScope, type HoldProps } from '../Disabled';
 import { useRacHold } from '../Disabled/racHold';
-import { FormScope } from '../ActionButton/controlForm';
 import { useOverlayMark } from '../../overlays/overlayOwner';
 
 /** Props for {@link BarPopover}. */
@@ -55,8 +54,7 @@ export function BarPopover(props: BarPopoverProps) {
       {ready && holdScope(props, provide(
         <Popover className={s.popover} {...(side ? { placement: side } : {})} {...overlayMark}>
           <PopoverDialog className={s.popBody} aria-label={label}>
-            {/* Context crosses the portal, and the bar's run is not the run of what opens from it. */}
-            <RunScope fresh><BarMarkContext.Provider value={false}><FormScope form="popover">{children}</FormScope></BarMarkContext.Provider></RunScope>
+            <OpenedFromBar form="popover">{children}</OpenedFromBar>
           </PopoverDialog>
         </Popover>,
       ))}

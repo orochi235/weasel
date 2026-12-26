@@ -13,7 +13,7 @@ import type { View } from '../core/viewport/view';
 import type { Node, NodeId, Scene } from '../core/scene/types';
 import { wrapNodeOutput } from './wrapNodeOutput';
 import { createLodWalk, type LodClock, type LodOptions } from './lod/lodWalk';
-import type { LodState } from './lod/lodState';
+import { viewKeyOf, type LodState } from './lod/lodState';
 import { buildSceneTree, type HierarchicalAdapter } from './buildSceneTree';
 import { scenePickIds } from './scenePickIds';
 import { sceneToAdapter } from './sceneAdapter';
@@ -191,7 +191,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
     const overrideAlpha = scene.overrides.read(node.id as NodeId)?.alpha ?? 1;
     const ctx = pixelScaleCtx(v, dpr);
     return wrapNodeOutput(
-      derived(nodeAsShown(scene.overrides, node), pose, v, rung === undefined ? ctx : { ...ctx, rung, ...(lod?.state ? { viewKey: lod.state } : {}) }),
+      derived(nodeAsShown(scene.overrides, node), pose, v, rung === undefined ? ctx : { ...ctx, rung, ...(lod?.state ? { viewKey: viewKeyOf(lod.state) } : {}) }),
       pose,
       (alphaFor ? alphaFor(node.id) : 1) * overrideAlpha,
     );

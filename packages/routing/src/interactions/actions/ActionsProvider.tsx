@@ -198,6 +198,26 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     return this.start();
   }
 
+  /** Hear that the deps the active scope answers may have changed: its dep registry's notices, which follow it to
+   *  another registry when another scope turns active, and the tree's own changes, that turning included. */
+  subscribe(listener: () => void): () => void {
+    let deps = this.start().deps();
+    let offDeps = deps?.subscribe?.(listener);
+    const offTree = this.tree.listeners.subscribe(() => {
+      const now = this.start().deps();
+      if (now !== deps) {
+        offDeps?.();
+        deps = now;
+        offDeps = deps?.subscribe?.(listener);
+      }
+      listener();
+    });
+    return () => {
+      offTree();
+      offDeps?.();
+    };
+  }
+
   /** This scope's view of its tree's menu host, made by the root on first ask: the tree's menus, with rows that
    *  resolve and run against this scope's active node, as its registry's `trigger` does. */
   menuHost(): MenuHost {

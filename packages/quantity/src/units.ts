@@ -1,8 +1,8 @@
 import type { Quantity } from './quantity';
 import { DEG_TO_RAD } from '@weasel-js/geom';
 import { unitTexts } from './catalog';
-import { MINUS_SIGN } from './minusSign';
 import { decimalPlaces, fixedTo } from './places';
+import { MINUS_SIGN, signed } from './sign';
 
 /**
  * Units — a tiny customizable unit system.
@@ -148,7 +148,8 @@ export interface FormatUnitOptions {
 /**
  * Format a base-unit number as a string in the named display unit.
  *  e.g. formatUnit(36, 'ft', IMPERIAL_INCHES) => '3ft'
- *  Trailing zeros are trimmed unless `pad` is set.
+ *  Trailing zeros are trimmed unless `pad` is set. A negative is written with
+ *  {@link MINUS_SIGN}, as the `unit` display kind writes one.
  */
 export function formatUnit(
   baseValue: number,
@@ -171,7 +172,7 @@ export function formatUnit(
     minimumFractionDigits: opts?.pad ? places : 0,
   }).format(value);
   if (s.startsWith('-') && Number(s) === 0) s = s.slice(1);
-  s = s.replace('-', MINUS_SIGN);
+  s = signed(s);
   return suffix ? `${s}${displayUnit}` : s;
 }
 

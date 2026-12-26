@@ -1,5 +1,5 @@
 import type { AnalyserTap, AnalyserTapOptions } from '../analyser';
-import { defaultTimers, type Timers } from '../audioTime';
+import { resolveTimers, type Timers } from '../audioTime';
 import { checkSpan, initParam } from '../param';
 import { createEdits } from './edits';
 import { graphError } from './errors';
@@ -29,10 +29,7 @@ export function createAudioGraph(
 ): AudioGraph {
   checkSpan('graph fade', opts.fadeMs);
   const fadeMs = opts.fadeMs ?? 15;
-  const timers: Timers = {
-    setTimer: opts.setTimer ?? defaultTimers.setTimer,
-    clearTimer: opts.clearTimer ?? defaultTimers.clearTimer,
-  };
+  const timers: Timers = resolveTimers(opts);
   const fade = (): number => (ctx.state === 'running' ? fadeMs : 0);
 
   const output = ctx.createGain();

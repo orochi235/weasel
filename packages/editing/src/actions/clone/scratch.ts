@@ -1,7 +1,7 @@
 import type { InvocationCtx } from '@weasel-js/routing';
 import type { Scene, NodeId, Op } from '@weasel-js/core';
 import { nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, translatePoseViaDescriptor, type GeometryProjection, type PoseDescriptor, type TranslateLead, scenePoseFrame, type PoseFrame } from '@weasel-js/core/engine';
-import { derivedSources, moveSources, rootsAmong, subtreeIds, translateTargets, carryPose, invertPlane, planeOf } from '@weasel-js/core';
+import { rootsAmong, translateTargets, carryPose, invertPlane, planeOf } from '@weasel-js/core';
 import { beginDragSnap, snapLanding, type DragSnap } from '../move/dragSnap';
 
 export interface CloneScratch {
@@ -18,11 +18,6 @@ export interface CloneScratch {
    *  Holds every node the copy moves itself: a node stored in a copied frame
    *  is absent, because the copy of that frame carries it. */
   originPoses: Map<NodeId, unknown>;
-  /** Moved nodes whose copy is not shown moved: a pose derived from nothing the copy moves, as a label on a wire
-   *  left behind is, stays with its originals. */
-  unmoved: ReadonlySet<NodeId>;
-  /** The copied root each node copied because a copy derives from it was copied for. */
-  sourceRoots: ReadonlyMap<NodeId, NodeId>;
   /** The view the invocation started with, read for `planeOf`. */
   view: unknown;
   /** The drag's snapping, whose landing the first copy takes exactly. */
@@ -39,27 +34,6 @@ export interface CloneScratch {
   /** Optional consumer commit hook captured at gesture start. When present,
    *  the insert ops route through it instead of `scene.applyBatch`. */
   applyOps?: (ops: Op[], label: string) => void;
-}
-
-/** The ids of `origins` whose pose derives from an id list holding nothing a copy moves. */
-export function unmovedCopies(scene: Scene<unknown, string, unknown>, origins: ReadonlyMap<NodeId, unknown>): Set<NodeId> {
-  const out = new Set<NodeId>();
-  for (const id of origins.keys()) {
-    const node = scene.get(id);
-    if (node?.derivePose !== undefined && Array.isArray(node.dependsOn) && !moveSources(scene, [id]).some((s) => origins.has(s as NodeId))) out.add(id);
-  }
-  return out;
-}
-
-/** For each node copied because a copy under one of `roots` derives from it, and what it holds, that root. */
-export function sourceRootsOf(scene: Scene<unknown, string, unknown>, roots: readonly NodeId[]): Map<NodeId, NodeId> {
-  const out = new Map<NodeId, NodeId>();
-  for (const root of roots) {
-    for (const source of derivedSources(scene, [root])) {
-      for (const id of subtreeIds(scene, source)) if (!out.has(id)) out.set(id, root);
-    }
-  }
-  return out;
 }
 
 /** How a drag of `(dx, dy)` moves the first copy, in the edited plane: what every other copy is moved by, as in a move. */
@@ -118,8 +92,8 @@ export function captureClone(
   const originPoses = new Map<NodeId, unknown>();
   const descriptorOf = nodeDescriptors(scene, poseDescriptorForGesture(poseDescriptorOf(ctx.deps.poseDescriptor)));
   const roots = rootsAmong(scene, ids);
-  // What a copy derives from is copied and moved with it, so the copy lands where the drag leaves it.
-  for (const id of translateTargets(scene, frame, [...ids, ...derivedSources(scene, ids)])) {
+  // A copy deriving from something not copied lands plain where the drag leaves what it shows (`copyOps`).
+  for (const id of translateTargets(scene, frame, ids)) {
     const node = scene.get(id);
     if (node === undefined) continue;
     originPoses.set(id, carryPose(descriptorOf(id), frame.world(id), invertPlane(planeOf(ctx.deps.view, node.layer))));
@@ -131,8 +105,6 @@ export function captureClone(
     descriptorOf,
     frame,
     originPoses,
-    unmoved: unmovedCopies(scene, originPoses),
-    sourceRoots: sourceRootsOf(scene, roots),
     view: ctx.deps.view,
     // The source stays put, so it is something the copy can line up with.
     snap: beginDragSnap(ctx, roots, []),

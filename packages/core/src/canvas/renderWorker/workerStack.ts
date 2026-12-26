@@ -11,6 +11,8 @@ import type { LayerGroup } from '../../core/layers/layerGroup';
 import type { View } from '../../core/viewport/view';
 import type { TileBudgetOptions } from '../../core/layers/tiles';
 import type { CanvasIdReadOptions } from '../canvasExtension';
+import { idFramesReadable } from '../useIdReaders';
+import type { FrameLoop } from '../useFrameLoop';
 import type { CanvasPaintOptions, CanvasRendererLease } from '../canvasRenderer';
 import type { LayerRun } from './layerRuns';
 import type { AnyRenderWorker } from './liveClients';
@@ -29,8 +31,6 @@ export interface CanvasWorkerSurface {
   paints(id: string): boolean;
   /** Milliseconds each worker's requests wait; see `RenderWorkerOptions`. Read when a worker starts. */
   timeout?: number;
-  /** The nodes the page hides from the worker to paint their ghosts, each with the alpha it has as committed. */
-  ghosted?(): [string, number][];
   /** Read once a frame. */
   inputs(): Omit<SceneRenderInputs<unknown, string, unknown>, 'view' | 'width' | 'height' | 'dpr' | 'layerOrder' | 'layerVisibility'>;
 }
@@ -61,7 +61,9 @@ export interface StackFrame {
 }
 
 /** What each page canvas drew last, for an id read of it: with no layer from tiles, whose pixels carry no ids. */
-export type PageFrames = Map<number, { renderer: WeaselRenderer; commands: () => DrawCommand[]; view: View }>;
+/** Each page run's last frame, by its index in the stack. `built`: whether `commands` is built yet, and so is the
+ *  painted frame's own whatever has changed since (see {@link idFramesReadable}). */
+export type PageFrames = Map<number, { renderer: WeaselRenderer; commands: () => DrawCommand[]; built: () => boolean; view: View }>;
 
 /** What a stack keeps across its frames. */
 export interface StackMemory {
@@ -117,12 +119,16 @@ export function paintPageRun(
   );
   renderer.render(commands, viewToMat3(frame.view), spans ? { spans } : undefined);
   if (spans) frame.timed!.push({ spans, render: renderer.lastFrameStats() });
+  let built = !tiles;
   memory.frames.set(index, {
-    renderer, view: frame.view,
+    renderer, view: frame.view, built: () => built,
     commands: tiles
-      ? onDemand(() => drawLayers(
-        idReadLayers(layers), idReadHelpers(frame.helpers), frame.visibility, order, frame.view, frame.dims, undefined, undefined, groups,
-      )) : () => commands,
+      ? onDemand(() => {
+        built = true;
+        return drawLayers(
+          idReadLayers(layers), idReadHelpers(frame.helpers), frame.visibility, order, frame.view, frame.dims, undefined, undefined, groups,
+        );
+      }) : () => commands,
   });
   return tiles?.owesFrame() ?? false;
 }
@@ -151,15 +157,18 @@ export function paintWorkerRun(client: AnyRenderWorker, run: LayerRun, frame: St
  * id of the highest canvas that painted one there. Worker canvases answer a round trip later.
  * `null` when any canvas has no ids to give, or gave them over a different area than the top one
  * (a frame painted at another size), since a pixel it would have named cannot be told from one
- * where nothing was hit.
+ * where nothing was hit. A page run's tiled frame is brought up to date first, as a page canvas's is
+ * ({@link idFramesReadable}), before any canvas is read: `null` when it cannot be.
  */
 export async function readStackIds(
-  surfaces: readonly StackSurface[],
+  surfaces: () => readonly StackSurface[],
   frames: PageFrames,
   rect: Rect,
   options: CanvasIdReadOptions | undefined,
+  loop: Pick<FrameLoop, 'paintNow' | 'contentPending'>,
 ): Promise<IdBuffer | null> {
-  const reads = surfaces.map((s, i): IdBuffer | Promise<IdBuffer | null> | null => {
+  if (!idFramesReadable(frames.values(), loop)) return null;
+  const reads = surfaces().map((s, i): IdBuffer | Promise<IdBuffer | null> | null => {
     if (s.by === 'worker') return s.client ? s.client.readIds(rect, options) : null;
     const last = frames.get(i);
     if (!last || last.renderer.isContextLost()) return null;
@@ -182,23 +191,46 @@ export async function readStackIds(
 /** The document's color at `point`, `#rrggbb`: each worker canvas's own answer, laid over the ones under it. The page's
  *  canvases hold no scene layer. `null` where nothing is drawn, or when a worker gives no answer. */
 export async function sampleStack(
-  surfaces: readonly StackSurface[], point: { x: number; y: number }, alpha: readonly (readonly [string, number])[],
+  surfaces: readonly StackSurface[], point: { x: number; y: number },
 ): Promise<string | null> {
   const answers = await Promise.all(surfaces.flatMap((s) =>
-    (s.by === 'worker' ? [s.client?.sampleColor(point, alpha) ?? Promise.resolve(null)] : [])));
+    (s.by === 'worker' ? [s.client?.sampleColor(point) ?? Promise.resolve(null)] : [])));
   const colors = answers.filter((c) => c !== null);
   return colors.length < answers.length ? null : opaqueHexOfBytes(composeSamples(colors));
 }
 
-/** Every canvas of the stack composed bottom first, as the page shows it. `null` when any canvas
- *  gives no answer, as for {@link readStackIds}: an image missing one would look whole. */
+/** A copy of `canvas` as it shows now, drawn synchronously, for a snapshot composed later: `null` with no canvas or no
+ *  2D context to copy it into. A canvas with no pixels stands for itself. */
+function copyNow(canvas: HTMLCanvasElement | null): OffscreenCanvas | HTMLCanvasElement | null {
+  if (!canvas || canvas.width === 0 || canvas.height === 0) return canvas;
+  const copy = new OffscreenCanvas(canvas.width, canvas.height);
+  const c = copy.getContext('2d');
+  if (!c) return null;
+  c.drawImage(canvas, 0, 0);
+  return copy;
+}
+
+type SnapshotLayer = ImageBitmap | OffscreenCanvas | HTMLCanvasElement;
+
+/** Let go of what a snapshot layer holds: a worker's bitmap is closed, and a copy of a page canvas emptied. */
+function release(layer: SnapshotLayer | null): void {
+  if (!layer) return;
+  if ('close' in layer) layer.close();
+  else if (typeof OffscreenCanvas !== 'undefined' && layer instanceof OffscreenCanvas) layer.width = layer.height = 0;
+}
+
+/** Every canvas of the stack composed bottom first, as the page shows it at the call. `null` when any canvas
+ *  gives no answer, as for {@link readStackIds}: an image missing one would look whole. Each page canvas is copied
+ *  at the call, before any worker answers, so a page frame painted while a worker is busy stays out of the image:
+ *  the worker takes the request after the frames already posted to it, the ones the page canvases show. */
 export async function snapshotStack(
   surfaces: readonly StackSurface[], width: number, height: number,
 ): Promise<ImageBitmap | null> {
+  const pages = surfaces.map((s) => (s.by === 'page' ? copyNow(s.canvas) : null));
   // Every request settles before anything is read, so a bitmap that lands beside a failed request is still closed.
-  const settled = await Promise.allSettled(surfaces.map(async (s) =>
-    s.by === 'worker' ? ((await s.client?.snapshot()) ?? null) : s.canvas));
-  const layers = settled.map((r) => (r.status === 'fulfilled' ? r.value : null));
+  const settled = await Promise.allSettled(surfaces.map(async (s, i): Promise<SnapshotLayer | null> =>
+    s.by === 'worker' ? ((await s.client?.snapshot()) ?? null) : pages[i] ?? null));
+  const layers: (SnapshotLayer | null)[] = settled.map((r, i) => (r.status === 'fulfilled' ? r.value : pages[i] ?? null));
   try {
     const failure = settled.find((r): r is PromiseRejectedResult => r.status === 'rejected');
     if (failure) throw failure.reason;
@@ -211,6 +243,6 @@ export async function snapshotStack(
     for (const l of layers) if (l && l.width > 0) c.drawImage(l, 0, 0, out.width, out.height);
     return out.transferToImageBitmap();
   } finally {
-    for (const l of layers) if (l && 'close' in l) l.close();
+    for (const l of layers) release(l);
   }
 }

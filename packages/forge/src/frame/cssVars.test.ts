@@ -17,6 +17,14 @@ function addStyle(css: string): HTMLStyleElement {
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 describe('scanCssVars', () => {
+  it('resolves a listed token no stylesheet references on the root, marked unreferenced, and skips one with no value', () => {
+    addStyle(':root { --fg-t-quiet: 3px; --fg-t-read: red; } .x { color: var(--fg-t-read); }');
+    const vars = scanCssVars(document, () => false, document.documentElement, ['--fg-t-quiet', '--fg-t-read', '--fg-t-unset']);
+    expect(vars).toContainEqual({ name: '--fg-t-quiet', value: '3px', overridden: false, used: false, unreferenced: true });
+    expect(vars.filter((v) => v.name === '--fg-t-read')).toEqual([{ name: '--fg-t-read', value: 'red', overridden: false, used: false }]);
+    expect(vars.map((v) => v.name)).not.toContain('--fg-t-unset');
+  });
+
   it('finds a var used in a stylesheet rule, nested ones included, with its value on :root', () => {
     addStyle(':root { --fg-t-rule: red; } .x { color: var(--fg-t-rule); } @media (min-width: 1px) { .y { color: var( --fg-t-nested ); } }');
     const vars = scanCssVars(document);

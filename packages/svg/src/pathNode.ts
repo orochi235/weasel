@@ -25,6 +25,9 @@ export type SvgPathNode = {
   /** The element's `id`, which an animation or a stylesheet names it by. A copy a `<use>` draws
    *  has none, as it is not the element. */
   id?: string;
+  /** Set on a node in a copy `svgNodesFromKit` writes (a container's `copiesFromPose`): the `id` of the node it
+   *  repeats. The copy has an `id` of its own, and an animation or a `decorate` naming the source applies to it too. */
+  copyOf?: string;
   /** The animated elements its paint properties come from, where a clip moves them: its own
    *  element's or a group's it inherits from. */
   animatedFrom?: SvgAnimatedFrom;

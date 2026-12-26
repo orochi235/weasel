@@ -66,8 +66,10 @@ export interface WorkerHealth {
  * Watch `worker`. An error before its first message, or a fatal one it reports, fails it, and so
  * does a ping unanswered for `timeout`; `fatal` then releases what the page holds for it. An
  * error after that, or a message that cannot be read, may have lost an answer, so `lost` settles
- * what is waiting, and the worker keeps going. The `init` the page sends is a request too: no
- * `ready` within `timeout` pings, as any overdue request does. Once failed or disposed the
+ * what is waiting, and the worker keeps going. The `init` the page sends is a request too, settled
+ * once: no `ready` within `timeout` pings, as any overdue request does, and a pong settles it as
+ * `ready` would when the worker holds the canvas, or fails it as `init` when it does not. Settling
+ * it retires its wait and its ping. Once failed or disposed the
  * watcher takes its listeners off the worker, so a worker its caller keeps holds none of it.
  */
 export function watchWorkerHealth(worker: Worker, hooks: {
@@ -100,11 +102,24 @@ export function watchWorkerHealth(worker: Worker, hooks: {
     onTimeout: () => fail('unresponsive', `no answer in ${hooks.timeout} ms`),
   });
 
+  /** Settle the start, once: its wait and any ping it sent are done with, since the worker has answered. */
+  const started = () => {
+    if (status !== STARTING) return;
+    stopStartWait();
+    pings.drain();
+    set(RUNNING);
+  };
   const onMessage = (event: MessageEvent<FromWorker>) => {
     if (stopped()) return;
     heard = true;
     const msg = event.data;
-    if (msg.type === 'ready') { stopStartWait(); set(RUNNING); }
+    if (msg.type === 'ready') started();
+    // Messages keep their order, so a pong while starting comes after whatever `init` led to: a lost `ready`, or an
+    // `init` the worker never read.
+    else if (msg.type === 'pong' && status === STARTING) {
+      if (msg.painting) started();
+      else fail('init', 'the worker answered without taking the canvas');
+    }
     else if (msg.type === 'pong') pings.settle(msg.id, true);
     else if (msg.type === 'error' && msg.fatal) fail('init', msg.message);
     else if (msg.type === 'error') hooks.warn('the render worker failed:', msg.message);

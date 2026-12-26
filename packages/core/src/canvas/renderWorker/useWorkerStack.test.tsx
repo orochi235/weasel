@@ -31,8 +31,8 @@ afterEach(() => {
   delete (HTMLCanvasElement.prototype as unknown as { transferControlToOffscreen?: unknown }).transferControlToOffscreen;
 });
 
-function Stack({ start, layers = LAYERS, onStack }: {
-  start: () => Worker; layers?: RenderLayer<unknown>[]; onStack?: (stack: ReturnType<typeof useWorkerStack>) => void;
+function Stack({ start, layers = LAYERS, onStack, className }: {
+  start: () => Worker; layers?: RenderLayer<unknown>[]; onStack?: (stack: ReturnType<typeof useWorkerStack>) => void; className?: string;
 }) {
   const top = useRef<HTMLCanvasElement | null>(null);
   const viewRef = useRef(VIEW);
@@ -42,10 +42,10 @@ function Stack({ start, layers = LAYERS, onStack }: {
     inputs: () => ({ scene: scene as never }),
   }).current;
   const stack = useWorkerStack(surface, layers, undefined, { canvas: top, lease }, {
-    viewRef, dims: () => ({ width: 10, height: 10 }), requestRedraw: () => {},
+    viewRef, dims: () => ({ width: 10, height: 10 }), requestRedraw: () => {}, paintNow: () => true, contentPending: () => false,
   });
   onStack?.(stack);
-  return stack ? <WorkerCanvasStack stack={stack} top={<canvas ref={top} />} /> : null;
+  return stack ? <WorkerCanvasStack stack={stack} className={className} style={{ border: '1px solid' }} top={<canvas ref={top} />} /> : null;
 }
 
 describe('useWorkerStack', () => {
@@ -81,6 +81,16 @@ describe('useWorkerStack', () => {
     const view = render(<Stack start={() => startWorker()} layers={[{ id: 'page' }] as never} onStack={(s) => { stack = s; }} />);
     expect(started).toHaveLength(0);
     expect(stack!.handle.status).toEqual({ state: 'running' });
+    view.unmount();
+  });
+
+  it("puts the canvas's class and style on the box around the stack, which takes the canvas's place", () => {
+    const view = render(<Stack start={() => startWorker()} className="diagram" />);
+    const box = view.container.querySelector('[data-wzl-stack]') as HTMLElement;
+    expect(box.classList.contains('diagram')).toBe(true);
+    expect(box.style.border).toBe('1px solid');
+    expect(view.container.querySelector('canvas.diagram')).toBeNull();
+    for (const canvas of box.querySelectorAll('canvas')) expect(canvas.getAttribute('style')).toBeNull();
     view.unmount();
   });
 });

@@ -6,6 +6,13 @@
 /** UAX #14's hard breaks, a CR LF pair counted once, as text layout breaks lines. */
 export const HARD_BREAKS = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/g;
 
+/** The `<tspan>` attribute marking the hyphen a line drawn as the layout broke it ends in, where it broke at a soft
+ *  hyphen (U+00AD): the tspan's text is what the line draws there, and a reader takes it back as the soft hyphen. */
+export const HYPHEN_ATTR = 'data-weasel-hyphen';
+
+/** U+00AD SOFT HYPHEN, which draws a hyphen only where a line breaks at it. */
+export const SOFT_HYPHEN = '\u00ad';
+
 /** The `<tspan>` attribute naming the break characters it steps down past, where any is not `\n`. */
 export const BREAKS_ATTR = 'data-weasel-breaks';
 

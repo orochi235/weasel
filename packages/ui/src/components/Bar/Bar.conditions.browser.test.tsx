@@ -3,6 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { afterEach, expect, it } from 'vitest';
 import { PrefsBar } from '@weasel-js/ui/components/PrefsBar';
+import { Bar } from './Bar';
+import { BarField } from './BarField';
 
 // A disabled cell's control dims itself and its name is the bar's own, so whether the two read as one
 // disabled cell, and whether anything is dimmed twice, is the stylesheet's, which jsdom does not resolve.
@@ -61,4 +63,15 @@ it('leaves the name of an enabled cell beside a disabled one alone', () => {
   expect(drawnAt(wordsOf(screen.getByRole('spinbutton', { name: 'Size' })))).toBe(1);
   expect(drawnAt(wordsOf(screen.getByRole('switch', { name: 'Wrap' })))).toBe(1);
   expect(drawnAt(screen.getByRole('spinbutton', { name: 'Size' }))).toBe(1);
+});
+
+it('leaves the name of a live number field alone while a stepper sits at its limit', () => {
+  render(
+    <Bar label="Text">
+      <BarField kind="number" name="Size" steppers min={1} value={1} onChange={() => {}} />
+    </Bar>,
+  );
+  const control = screen.getByRole('spinbutton', { name: 'Size' });
+  expect(control.closest('[data-orientation]')!.querySelector('button:disabled')).not.toBeNull();
+  expect(drawnAt(wordsOf(control))).toBe(1);
 });

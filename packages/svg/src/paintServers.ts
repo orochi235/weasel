@@ -1,12 +1,13 @@
 import { fillsOpenSubpaths, pathToD, splitByClosure } from '@weasel-js/geom';
 import { getPaintKind, nativeSvgKind } from '@weasel-js/paint-kinds';
 import { getMarker, isPatternPaint, markerKeyOf, markerOf } from '@weasel-js/core';
-import type { MarkerEntry, Paint, MarkerRef, Path } from '@weasel-js/core';
+import type { MarkerEntry, Paint, MarkerRef, Path, Stroke } from '@weasel-js/core';
+import type { Matrix } from './types';
 import { deepEqual, escapeAttr } from '@weasel-js/registry';
 import { opaqueHexOfBytes, tryParseColor } from '@weasel-js/paint';
 import { gradientXml, usesRampAttrs } from './gradients';
 import { patternXml } from './patterns';
-import { markerDefOf, markerDefXml, shortHash, type MarkerDef } from './markerDefs';
+import { drawsPerStroke, markerDefOf, markerDefXml, markerDrawing, shortHash, type MarkerDef } from './markerDefs';
 
 function hasNativeSvgForm(paint: Paint): boolean {
   return nativeSvgKind(paint.kind ?? 'solid');
@@ -25,8 +26,11 @@ export class PaintServerRegistry {
   // Ids no minted one may take: the nodes' own, then each minted.
   private taken: Set<string>;
   private counts = new Map<string, number>();
-  // A marker def's id where its natural one is a node's, by natural id.
+  // Each marker reference's def id, by its natural id and what it draws: other than the natural id where a node
+  // holds that, or another drawing took it first.
   private markerRenames = new Map<string, string>();
+  // What each marker def draws, as path data, or '' for one that draws alike for every stroke.
+  private markerDrawings = new Map<string, string>();
 
   /**
    * `nodeIds` are the ids the document's elements carry, as written, which no def may repeat;
@@ -59,7 +63,14 @@ export class PaintServerRegistry {
   private clips: Path[] = [];
   private clipIds = new Map<Path, string>();
 
-  register(paint: Paint): string {
+  // A held gradient's def per paint and the map it is held under (`SvgPaint.held`), and that map by def.
+  private heldKeys = new Map<Paint, Map<string, Paint>>();
+  private heldOf = new Map<Paint, Matrix>();
+
+  /** The def `paint` is written as, under `held` where it is held: a def of its own per map it is held under, which
+   *  its `gradientTransform` writes. */
+  register(paint: Paint, held?: Matrix): string {
+    if (held) return this.register(this.heldKeyOf(paint, held));
     const existing = this.byPaint.get(paint);
     if (existing) return existing;
     const id = this.mintId(isPatternPaint(paint) ? 'pat' : 'grad', 'paint');
@@ -75,8 +86,8 @@ export class PaintServerRegistry {
    * the reference takes the fallback instead of dropping the fill, which is
    * the difference between a flat shape and a vanished one.
    */
-  ref(paint: Paint): string {
-    const id = this.register(paint);
+  ref(paint: Paint, held?: Matrix): string {
+    const id = this.register(paint, held);
     if (hasNativeSvgForm(paint)) return `url(#${id})`;
     return `url(#${id}) ${paintFallback(paint)}`;
   }
@@ -89,7 +100,7 @@ export class PaintServerRegistry {
   /** Whether any registered paint serializes outside SVG's own vocabulary, so
    *  the root has to declare {@link WEASEL_NS}. */
   usesPrivateNamespace(): boolean {
-    return this.order.some((paint) => !hasNativeSvgForm(paint) || usesRampAttrs(paint))
+    return this.order.some((paint) => !hasNativeSvgForm(paint) || usesRampAttrs(paint)) || this.heldOf.size > 0
       // A marker def is read back as a kit marker only from a document declaring the namespace.
       || this.privateAttrs || this.markers.size > 0;
   }
@@ -100,23 +111,35 @@ export class PaintServerRegistry {
   }
 
   /** The `<defs>` id for a marker reference, `seated` for a start or end head
-   *  the line was cut back for, whose shaft leaves along `shaft` there.
+   *  the line was cut back for.
    *  `undefined` when `ref` carries no drawing and nothing is registered under
    *  its key, so a caller emits no attribute at all rather than a `url(#…)`
    *  pointing at a def that will never be written. */
-  markerId(ref: MarkerRef, seated = false, shaft?: number): string | undefined {
+  markerId(ref: MarkerRef, seated = false, stroke?: Stroke): string | undefined {
     const entry = markerOf(ref);
     if (entry === undefined) return undefined;
-    const { id: natural, def } = markerDefOf(ref, entry, seated, shaft, this.markerKey(ref, entry));
-    let id = this.markerRenames.get(natural) ?? `${this.scope}${natural}`;
-    if (!this.markers.has(id)) {
+    const { id: natural, def: plain } = markerDefOf(ref, entry, seated, this.markerKey(ref, entry));
+    const def = stroke ? { ...plain, stroke } : plain;
+    // A marker drawn from its stroke may draw differently for two strokes: each drawing is a def of its own.
+    const drawing = drawsPerStroke(entry) ? pathToD(markerDrawing(def)) : '';
+    const name = `${natural}\n${drawing}`;
+    const known = this.markerRenames.get(name);
+    if (known !== undefined) return known;
+    const own = `${this.scope}${natural}`;
+    let id: string;
+    if (this.markers.has(own) && this.markerDrawings.get(own) === drawing) id = own;
+    else if (!this.taken.has(own)) {
+      id = own;
+      this.taken.add(own);
+    } else {
       // A def whose id is not its key records the key, so a renamed one still reads back as its marker.
-      if (this.taken.has(id)) {
-        id = this.mintId(`${natural}--`);
-        this.markerRenames.set(natural, id);
-      } else this.taken.add(id);
-      this.markers.set(id, def);
+      id = this.mintId(`${natural}--`);
     }
+    if (!this.markers.has(id)) {
+      this.markers.set(id, def);
+      this.markerDrawings.set(id, drawing);
+    }
+    this.markerRenames.set(name, id);
     return id;
   }
 
@@ -146,6 +169,18 @@ export class PaintServerRegistry {
     return id;
   }
 
+  /** The key a held `paint` is registered under: one per paint and map, the same object each time it is asked. */
+  private heldKeyOf(paint: Paint, held: Matrix): Paint {
+    const byMap = this.heldKeys.get(paint) ?? this.heldKeys.set(paint, new Map()).get(paint)!;
+    const at = held.join(' ');
+    const known = byMap.get(at);
+    if (known) return known;
+    const key = { ...paint } as Paint;
+    byMap.set(at, key);
+    this.heldOf.set(key, held);
+    return key;
+  }
+
   /** Emit `<defs>...</defs>` XML for every registered paint server, marker
    *  and clip path. */
   toDefsXml(onWarn?: (m: string) => void): string {
@@ -154,7 +189,7 @@ export class PaintServerRegistry {
     }
     const parts: string[] = ['<defs>'];
     for (const paint of this.order) {
-      parts.push(paintServerXml(this.byPaint.get(paint)!, paint, onWarn));
+      parts.push(paintServerXml(this.byPaint.get(paint)!, paint, onWarn, this.heldOf.get(paint)));
     }
     for (const [id, def] of this.markers) {
       const { entry } = def;
@@ -189,7 +224,8 @@ export class PaintServerRegistry {
  *  override of a built-in kind exports as it renders. The referencing element
  *  already carries `fill="url(#id)"`, so a silent omission is a dangling
  *  reference and the shape vanishes in a viewer. */
-function paintServerXml(id: string, paint: Paint, onWarn?: (m: string) => void): string {
+function paintServerXml(id: string, paint: Paint, onWarn?: (m: string) => void, held?: Matrix): string {
+  if (held) return gradientXml(id, paint, held);
   const kind = getPaintKind(paint.kind);
   const custom = kind?.toSvg?.(id, paint);
   if (custom) return custom;

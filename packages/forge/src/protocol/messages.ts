@@ -26,6 +26,8 @@ export interface CssVarReport {
   overridden: boolean;
   /** Whether the story reads it, directly or through another property it reads. */
   used: boolean;
+  /** A theme token no stylesheet or inline style references, resolved only so the panel shows the trial's own value. */
+  unreferenced?: boolean;
 }
 
 /** Visibility and validation answers, keyed by the config they were computed for. */

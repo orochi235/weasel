@@ -64,9 +64,10 @@ interface MountOptions {
   a?: Data;
   b?: Data;
   tiles?: Record<string, WorkerTileOptions>;
+  workerTimeout?: number;
 }
 
-function mount({ alphaFor, clock, tiles, a = solid('#ff0000'), b = solid('#00ff00') }: MountOptions = {}) {
+function mount({ alphaFor, clock, tiles, workerTimeout, a = solid('#ff0000'), b = solid('#00ff00') }: MountOptions = {}) {
   const scene = createScene<Data, 'main', Pose>({
     systemLayers: [{ id: 'main' }],
     initial: [
@@ -86,17 +87,20 @@ function mount({ alphaFor, clock, tiles, a = solid('#ff0000'), b = solid('#00ff0
   document.body.appendChild(host);
   root = createRoot(host);
   flushSync(() => root!.render(createElement(StrictMode, null, createElement(SceneViewCanvas<Data, 'main', Pose>, {
-    scene, view: VIEW, width: 100, height: 50, dpr: 1, worker: start, workerRef: handle, alphaFor, clock, tiles,
+    scene, view: VIEW, width: 100, height: 50, dpr: 1, worker: start, workerRef: handle, alphaFor, clock, tiles, workerTimeout,
   }))));
   return { scene, sent, handle, canvas: host.querySelector('canvas')! };
 }
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
-const FRAME_KEYS = new Set(['type', 'id', 'scene', 'overrides', 'view', 'size', 'layers', 'cull', 'lod', 'tiles', 'tileBudget', 'extraCommands', 'scroll', 'alpha', 'at', 'resumed', 'animations']);
+const FRAME_KEYS = new Set(['type', 'id', 'scene', 'overrides', 'view', 'size', 'layers', 'cull', 'lod', 'tiles', 'tileBudget', 'extraCommands', 'scroll', 'alpha', 'ghosts', 'at', 'animations']);
 
 describe('a tiled layer of a scene view painted by a worker', () => {
   it('shows what it would live, and an edit, from tiles the worker bakes itself', async () => {
-    const { scene, sent, handle } = mount({ tiles: { main: { tilePx: 64, fadeMs: 0 } } });
+    // A frame unanswered for the timeout counts as lost, and the next sends everything again, tiles too
+    // (startSceneRenderWorker.failure.test.ts). A busy fleet node can hold an answer past the 10 s default, so
+    // no frame times out here, and the count below is of what the page sends when nothing is lost.
+    const { scene, sent, handle } = mount({ tiles: { main: { tilePx: 64, fadeMs: 0 } }, workerTimeout: Infinity });
     expect(await until(handle.current!, 25, 25, [255, 0, 0])).toEqual([255, 0, 0, 255]);
     expect(await until(handle.current!, 75, 25, [0, 255, 0])).toEqual([0, 255, 0, 255]);
     scene.update(asNodeId('b'), { data: solid('#0000ff') });

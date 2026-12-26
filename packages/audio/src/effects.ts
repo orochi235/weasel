@@ -84,8 +84,9 @@ function wetDry(
 
 /** Options for `createReverbEffect`. */
 export interface ReverbEffectOptions {
-  /** The room: an impulse response, loaded or synthesized like any buffer, at any sample rate. One at another rate
-   *  than the context's is resampled to it, keeping its length and its level. */
+  /** The room: an impulse response, loaded or synthesized like any buffer, at any sample rate, with 1, 2 or 4
+   *  channels, the layouts a `ConvolverNode` takes; any other count throws a `RangeError`. One at another rate than
+   *  the context's is resampled to it, keeping its length and its level. */
   impulse: AudioBuffer;
   /** Default 0.3. */
   mix?: number;
@@ -98,8 +99,18 @@ export interface ReverbEffect extends InsertEffect, WetDryMix {
   readonly convolver: ConvolverNode;
 }
 
-/** Convolution reverb from an impulse buffer, with a wet/dry mix. */
+/** The channel counts a `ConvolverNode`'s buffer takes: mono, stereo, or true stereo. */
+const CONVOLVER_CHANNELS = [1, 2, 4];
+
+/** Convolution reverb from an impulse buffer, with a wet/dry mix. Throws a `RangeError` on an impulse whose channel
+ *  count a convolver cannot take, before any node is made. */
 export function createReverbEffect(ctx: BaseAudioContext, opts: ReverbEffectOptions): ReverbEffect {
+  // Before a node or a resample: a 3- or 6-channel impulse has no meaning as a convolution, and a downmix would
+  // invent a room.
+  const channels = opts.impulse.numberOfChannels;
+  if (!CONVOLVER_CHANNELS.includes(channels)) {
+    throw new RangeError(`@weasel-js/audio: a reverb impulse has 1, 2 or 4 channels, not ${channels}`);
+  }
   const convolver = ctx.createConvolver();
   // Before the buffer: the node reads `normalize` when the buffer is set.
   convolver.normalize = opts.normalize ?? true;
@@ -191,16 +202,18 @@ export function createDelayEffect(ctx: BaseAudioContext, opts: DelayEffectOption
   };
 }
 
-/** Options for `createCompressorEffect`. Unset ones keep the node's defaults. */
+/** Options for `createCompressorEffect`. Unset ones keep the node's defaults. Each is held to the range a
+ *  `DynamicsCompressorNode` runs, and one outside it throws a `RangeError` rather than being clamped quietly. */
 export interface CompressorEffectOptions {
-  /** dB. */
+  /** dB, -100..0. */
   threshold?: number;
-  /** dB. */
+  /** dB, 0..40. */
   knee?: number;
+  /** 1..20. */
   ratio?: number;
-  /** ms. */
+  /** ms, 0..1000. */
   attack?: number;
-  /** ms. */
+  /** ms, 0..1000. */
   release?: number;
   /** Linear gain after the compressor, to win back the level it takes. Default 1. */
   makeup?: number;
@@ -212,12 +225,35 @@ export interface CompressorEffect extends InsertEffect {
   readonly makeup: GainNode;
 }
 
+/** The range a `DynamicsCompressorNode` runs each setting in, in the options' units: past one, the node clamps. */
+const COMPRESSOR_RANGES = {
+  threshold: [-100, 0, 'dB'],
+  knee: [0, 40, 'dB'],
+  ratio: [1, 20, ''],
+  attack: [0, 1000, 'ms'],
+  release: [0, 1000, 'ms'],
+} as const;
+
+/** Throws a `RangeError` on a compressor setting outside the range the node runs; returns it. Any other param passes. */
+export const checkCompressorParam = (param: string, value: number): number => {
+  if (!Object.hasOwn(COMPRESSOR_RANGES, param)) return value;
+  const [min, max, unit] = COMPRESSOR_RANGES[param as keyof typeof COMPRESSOR_RANGES];
+  if (!(value >= min && value <= max)) {
+    throw new RangeError(`@weasel-js/audio: a compressor ${param} is ${min}..${max}${unit ? ` ${unit}` : ''}, not ${value}`);
+  }
+  return value;
+};
+
 /** A `DynamicsCompressorNode` into a makeup gain. Unset options keep the
- *  node's defaults. */
+ *  node's defaults. Throws a `RangeError`, before making a node, on a setting outside the node's range. */
 export function createCompressorEffect(
   ctx: BaseAudioContext,
   opts: CompressorEffectOptions = {},
 ): CompressorEffect {
+  for (const param of Object.keys(COMPRESSOR_RANGES) as (keyof typeof COMPRESSOR_RANGES)[]) {
+    const value = opts[param];
+    if (value !== undefined) checkCompressorParam(param, value);
+  }
   const compressor = ctx.createDynamicsCompressor();
   const makeup = ctx.createGain();
   compressor.connect(makeup);

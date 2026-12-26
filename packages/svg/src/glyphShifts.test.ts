@@ -396,13 +396,32 @@ describe('glyph lists in right-to-left text', () => {
   it('is left unread, and says so, where a glyph reads left to right', () => {
     unregister = registerBidi(bidi);
     const { node, warnings } = rtl('dx="0 2"', 'אA');
-    expect(warnings).toEqual([expect.stringMatching(/<tspan dx="0 2"> is not read: in right-to-left text/)]);
+    expect(warnings).toEqual([expect.stringMatching(/<tspan dx="0 2"> is not read: .* every glyph reads right to left/)]);
+    expect(node.runs).toBeUndefined();
+  });
+
+  it('moves the whole text by a leading shift with no bidi engine or face to lay it, and keeps that where the rest is refused', () => {
+    _resetFontRegistryForTests();
+    const plain = rtl('').node;
+    const lone = rtl('dx="12"');
+    expect(lone.warnings).toEqual([]);
+    expect(lone.node.x - plain.x).toBeCloseTo(12);
+    const refused = rtl('dx="12 2"');
+    expect(refused.warnings).toEqual([expect.stringMatching(/<tspan dx="12 2"> is read only to its first value, which moves the line: .* reads right to left/)]);
+    expect(refused.node.x - plain.x).toBeCloseTo(12);
+    expect(refused.node.runs).toBeUndefined();
+  });
+
+  it('is left unread in left-to-right text, and says so, where a glyph reads right to left', () => {
+    unregister = registerBidi(bidi);
+    const { node, warnings } = text('<text font-family="inter" font-size="32" x="10" y="40"><tspan dx="0 0 2">Aאב</tspan></text>');
+    expect(warnings).toEqual([expect.stringMatching(/<tspan dx="0 0 2"> is not read: .* every glyph reads left to right/)]);
     expect(node.runs).toBeUndefined();
   });
 
   it('is left unread, and says so, with no bidi engine to say which way the glyphs read', () => {
     const { node, warnings } = rtl('dx="0 2"');
-    expect(warnings).toEqual([expect.stringMatching(/<tspan dx="0 2"> is not read: in right-to-left text/)]);
+    expect(warnings).toEqual([expect.stringMatching(/<tspan dx="0 2"> is not read: .* every glyph reads right to left/)]);
     expect(node.runs).toBeUndefined();
   });
 });

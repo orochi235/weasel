@@ -177,6 +177,15 @@ describe('drawLayers command caching', () => {
     expect(calls.n).toBe(2);
   });
 
+  it('rebuilds every call for a tiled layer with damage drawn with no tiles to keep it', () => {
+    const calls = { n: 0 };
+    const layer: RenderLayer<{ v: number }> = { ...countingLayer('a', calls), tiles: { damage: { since: () => [] } } };
+    const cache: LayerCommandCache = new Map();
+    drawLayers([layer], { v: 1 }, {}, undefined, undefined, DIMS, cache);
+    drawLayers([layer], { v: 1 }, {}, undefined, undefined, DIMS, cache);
+    expect(calls.n).toBe(2);
+  });
+
   it('rebuilds every call when no cache is supplied', () => {
     const calls = { n: 0 };
     const layers = [countingLayer('a', calls)];

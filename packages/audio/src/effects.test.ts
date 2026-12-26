@@ -88,6 +88,31 @@ describe('createReverbEffect', () => {
   });
 });
 
+describe('createReverbEffect channel layouts', () => {
+  it('takes an impulse of 1, 2 or 4 channels', () => {
+    for (const channels of [1, 2, 4]) {
+      const ctx = setup();
+      const impulse = ctx.createBuffer(channels, 48, 48000);
+      const fx = createReverbEffect(ctx as never, { impulse: impulse as never });
+      expect((fx.convolver as never as FakeConvolver).buffer).toBe(impulse);
+    }
+  });
+
+  it('refuses one of 3 or 6 before making a node or resampling it', () => {
+    for (const [channels, rate] of [[3, 48000], [6, 44100]]) {
+      const ctx = setup();
+      const made = { convolvers: 0, buffers: 0 };
+      const convolver = ctx.createConvolver.bind(ctx);
+      const buffer = ctx.createBuffer.bind(ctx);
+      const impulse = buffer(channels, 48, rate);
+      ctx.createConvolver = () => { made.convolvers += 1; return convolver(); };
+      ctx.createBuffer = (...args) => { made.buffers += 1; return buffer(...args); };
+      expect(() => createReverbEffect(ctx as never, { impulse: impulse as never })).toThrow(RangeError);
+      expect(made).toEqual({ convolvers: 0, buffers: 0 });
+    }
+  });
+});
+
 describe('createReverbEffect at another sample rate', () => {
   it('resamples an impulse recorded at another rate to the context rate, keeping its length', () => {
     const ctx = setup();
@@ -178,6 +203,33 @@ describe('createDelayEffect', () => {
     fx.delay.connect(analyser as never);
     graph.bus('sfx').inserts.add(fx).remove();
     expect((fx.delay as never as FakeDelay).connectedTo).toContain(analyser);
+  });
+});
+
+describe('createCompressorEffect ranges', () => {
+  const RANGES = {
+    threshold: [-100, 0], knee: [0, 40], ratio: [1, 20], attack: [0, 1000], release: [0, 1000],
+  } as const;
+
+  it('takes every setting at each end of the range the node runs', () => {
+    for (const [param, [min, max]] of Object.entries(RANGES)) {
+      for (const value of [min, max]) {
+        expect(() => createCompressorEffect(setup() as never, { [param]: value })).not.toThrow();
+      }
+    }
+  });
+
+  it('refuses one just past either end, or not a number, before making a node', () => {
+    for (const [param, [min, max]] of Object.entries(RANGES)) {
+      for (const value of [min - 0.001, max + 0.001, Number.NaN]) {
+        const ctx = setup();
+        let made = 0;
+        const make = ctx.createDynamicsCompressor.bind(ctx);
+        ctx.createDynamicsCompressor = () => { made += 1; return make(); };
+        expect(() => createCompressorEffect(ctx as never, { [param]: value })).toThrow(RangeError);
+        expect(made).toBe(0);
+      }
+    }
   });
 });
 

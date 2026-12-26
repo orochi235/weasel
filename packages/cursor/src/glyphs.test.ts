@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GLYPHS, MARKS, type SlottedCursorGlyphName } from './glyphs';
 import { cursorGlyph } from './registry';
-import { haloFitsInBox, rotationFitsInBox } from './types';
+import { haloFitsInBox, rotationFitsInBox } from './fit';
 import type { CursorGlyph } from './types';
 
 const NAMES = ['pencil', 'pen', 'eyedropper', 'brush', 'crosshair', 'resize', 'rotate', 'swap'] as const;

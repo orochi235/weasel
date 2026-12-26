@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
-import { useEffect } from 'react';
-import { ActionsProvider, DepRegistryProvider, useActionsRegistry, useDepSource } from '@weasel-js/routing/react';
+import { useEffect, useState } from 'react';
+import {
+  ActionsProvider, DepRegistryProvider, InputScope, useActionsRegistry, useDepRegistry, useDepSource,
+} from '@weasel-js/routing/react';
 import { createDispatcher, type Action, type ActionItem, type ActionsRegistry, type DepName } from '@weasel-js/routing';
 import { useActionSettings, type ActionSettingsForm } from './useActionSettings';
 
@@ -93,5 +95,59 @@ describe('useActionSettings', () => {
     expect(form!.values.width).toBe(1);
     rerender(at(2));
     expect(form!.values.width).toBe(2);
+  });
+
+  it('reads the active scope it edits, following a dep change there and a switch to another scope', () => {
+    const val = 'val' as DepName;
+    const ran: unknown[] = [];
+    const action: Action = {
+      id: 'val',
+      label: 'Val',
+      invoker: { timing: 'immediate', run: (deps) => { ran.push((deps as Record<string, unknown>).val); } },
+      requires: [val],
+      settings: {
+        schema: { name: 'Val', children: { v: { kind: 'number', name: 'V', description: '', default: 0 } } },
+        read: (deps) => ({ values: { v: (deps as Record<string, unknown> | undefined)?.val } }),
+      },
+    };
+    const set: Record<string, (n: number) => void> = {};
+    function Canvas({ name, start, active }: { name: string; start: number; active: boolean }) {
+      const [value, setValue] = useState(start);
+      set[name] = setValue;
+      useDepSource(val, () => value as never);
+      const registry = useActionsRegistry();
+      const deps = useDepRegistry();
+      useEffect(() => { if (active) registry?.activate(); }, [active, registry]);
+      // A source's owner says when its value changed.
+      useEffect(() => { deps.changed?.(); }, [value, deps]);
+      return null;
+    }
+    function Root({ value }: { value: number }) {
+      useDepSource(val, () => value as never);
+      return null;
+    }
+    let form: ActionSettingsForm | null = null;
+    const at = (active: 'a' | 'b') => (
+      <DepRegistryProvider>
+        <Root value={0} />
+        <ActionsProvider>
+          <InputScope><Canvas name="a" start={1} active={active === 'a'} /></InputScope>
+          <InputScope><Canvas name="b" start={2} active={active === 'b'} /></InputScope>
+          <Form action={action} grab={(f) => { form = f; }} />
+        </ActionsProvider>
+      </DepRegistryProvider>
+    );
+    const { rerender } = render(at('b'));
+    act(() => {});
+    expect(form!.values.v).toBe(2);
+    act(() => form!.onChange('v', 5));
+    expect(ran).toEqual([2]);
+    act(() => set.b!(3));
+    expect(form!.values.v).toBe(3);
+    rerender(at('a'));
+    act(() => {});
+    expect(form!.values.v).toBe(1);
+    act(() => set.a!(7));
+    expect(form!.values.v).toBe(7);
   });
 });

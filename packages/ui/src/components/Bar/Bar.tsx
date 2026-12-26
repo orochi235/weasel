@@ -2,8 +2,9 @@ import { useEffect, type ReactNode } from 'react';
 import type { IconSpec } from '@weasel-js/icons';
 import type { PrefBarLead, PrefBarOverflow, PrefOrder } from '@weasel-js/prefs';
 import { BarAlong } from './BarAlong';
-import { dividedItems, lineItems } from './barItems';
-import { BarMarkContext, orderedKeysOf } from './barOrder';
+import { dividedItems, lineItems, unitKeysOf } from './barItems';
+import { BarMarkContext, orderedKeysOf, type KeysOf } from './barOrder';
+import { BarOnceScope } from './barOnce';
 import { BarLine } from './BarLine';
 import { FormScope } from '../ActionButton/controlForm';
 import { BarDivider, BarGroup, BarItem, BarReadout, BarSpacer, type BarAttrs } from './barParts';
@@ -56,15 +57,18 @@ export interface BarProps extends ControlSizeProps, HoldProps {
   /** Lets the cells run onto a second line rather than overflow, so `overflow="menu"` folds nothing. A bar along a
    *  curve and a status strip keep to one line, and to its menu. */
   wrap?: boolean;
-  /** Every `FitLabel` on the line shortens together, a step at a time, before the strip scrolls. */
+  /** Every `FitLabel` on the line shortens together, a step at a time, before the strip scrolls, or with `overflow` set
+   *  to `'menu'`, before any cell folds: the menu takes cells only once every label is at its last form. */
   fit?: boolean;
   /**
    * What happens to cells the line has no room for. `'scroll'` keeps every cell on the line, which a framed bar
    * scrolls. `'menu'` keeps the cells that fit, in order from the first, and opens the rest from a button at the end
    * of the line, one under another in the forms they have on it. A bar set to `'menu'` asks for its natural length,
    * its lead and every cell, and sits at that length in a row sized to its content; it folds cells into the menu only
-   * once squeezed shorter, and takes them back as room returns. It does not stretch to fill its host. A bar that
-   * `wrap`s has no use for either. Default `'scroll'`.
+   * once squeezed shorter, and takes them back as room returns. It does not stretch to fill its host. With `fit`,
+   * squeezing first shortens the labels and then folds cells, and room returning first unfolds them and then lengthens
+   * the labels; the natural length it asks for stays the one at the labels' full forms. A bar that `wrap`s has no use
+   * for either. Default `'scroll'`.
    */
   overflow?: BarOverflowMode;
   /** What the button that opens the rest is called. Default `'More'`. */
@@ -76,8 +80,9 @@ export interface BarProps extends ControlSizeProps, HoldProps {
    *  Cmd-drag (Ctrl-drag off Apple platforms) moves one among its container's, calling this with the order it
    *  settles on. A disabled or read-only bar, by its own props or a scope around it, reorders nothing. */
   onReorder?: (order: PrefOrder) => void;
-  /** Every child key of a container, cells the bar does not draw included, so a reorder keeps their places. Unset,
-   *  or undefined for a path, the drawn units are the whole list. */
+  /** Every child key of a container, cells the bar does not draw included, so a reorder keeps their places; a keyed
+   *  child it leaves out is not marked and stays where it is. Unset, or undefined for a path, the bar's own keyed
+   *  children in it are the whole list, those folded into More included. */
   keysOf?: (container: string) => readonly string[] | undefined;
   /** Attributes for the bar's own element. `className` styles it and `label` names it. */
   rootAttrs?: BarAttrs;
@@ -102,10 +107,14 @@ export function Bar(own: BarProps) {
   const { state } = useControlAccess(own);
   // A reorder is an edit, so a held bar offers none: no unit marks, no shortcuts, and an end to a drag under way.
   const onReorder = state === 'enabled' ? own.onReorder : undefined;
-  const keysOf = orderedKeysOf(own.order, own.keysOf);
-  const props = { ...own, keysOf, onReorder, off: state === 'disabled' || own.off === true };
+  const listed = orderedKeysOf(own.order, own.keysOf);
+  const { items: read, repeated } = lineItems(own.children, onReorder !== undefined, own.order, listed);
+  // Which units each container holds, and in what order, is answered here once, from every child, folded ones
+  // included: the caller's list where it gives one, else the bar's own units. What a condition hides is no child.
+  const unitsOf = unitKeysOf(read);
+  const keysOf: KeysOf = (container) => listed(container) ?? unitsOf(container);
+  const props = { ...own, keysOf, unitsOf, onReorder, off: state === 'disabled' || own.off === true };
   const sm = useControlSize(props.size) === 'sm';
-  const { items: read, repeated } = lineItems(props.children, onReorder !== undefined, own.order, keysOf);
   const items = props.divided ? dividedItems(read) : read;
   const curved = run.shape !== undefined && run.shape.kind !== 'line';
   const wrap = !curved && own.wrap === true && own.framed !== 'status';
@@ -121,9 +130,11 @@ export function Bar(own: BarProps) {
     ? <BarAlong {...props} items={items} sm={sm} shape={run.shape!} align={run.align ?? 'center'} />
     : <BarLine {...props} items={items} sm={sm} wrap={wrap} overflow={overflow} orientation={props.orientation ?? run.orientation} />;
   return holdScope(own, (
-    <BarMarkContext.Provider value={onReorder !== undefined}>
-      <FormScope form="bar">{withControlSize(own.size, bar)}</FormScope>
-    </BarMarkContext.Provider>
+    <BarOnceScope keys={read.map((item) => item.key)}>
+      <BarMarkContext.Provider value={onReorder !== undefined}>
+        <FormScope form="bar">{withControlSize(own.size, bar)}</FormScope>
+      </BarMarkContext.Provider>
+    </BarOnceScope>
   ));
 }
 

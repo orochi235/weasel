@@ -23,13 +23,13 @@ export interface Painting {
   view: View | null;
   /** The last frame that painted, `null` before one has. */
   last: PaintedFrame | null;
-  /** A resize emptied the canvas since the last frame painted. */
+  /** A resize or a lost context emptied the canvas since the last frame painted. Only a paint that completes clears it. */
   cleared: boolean;
   tiles: SceneViewTiles;
   /** What this view drew each node as last frame. */
   lodState: LodState;
   size: { width: number; height: number; dpr: number };
-  inputs: Required<Pick<FrameInputs, 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget'>> & { extraCommands: FrameInputs['extraCommands'] };
+  inputs: Required<Pick<FrameInputs, 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget' | 'ghosts'>> & { extraCommands: FrameInputs['extraCommands'] };
 }
 
 /** What the last frame that painted drew, for a read of it: its view, density and inputs. The scene it walked is the
@@ -37,7 +37,7 @@ export interface Painting {
 export interface PaintedFrame {
   view: View;
   size: { width: number; height: number; dpr: number };
-  inputs: Pick<Painting['inputs'], 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'extraCommands'>;
+  inputs: Pick<Painting['inputs'], 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'extraCommands' | 'ghosts'>;
   /** An untiled frame's commands, as an id read draws them. A tiled frame's pixels carry no ids for the layers from
    *  tiles, so a read replays it, once, into `replayed`. */
   commands?: DrawCommand[];
@@ -94,41 +94,59 @@ function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameH
     tiled && { layers: tiled, size },
   );
   const host = tiles ? frameTileHost(renderer, Object.values(tiles).map((t) => ({ tiles: t })), tileBudget ?? undefined) : tileHostOf(renderer);
-  const commands = build(host && tiles ? painting.tiles.frame(host, tiles, { scene, ...how, ...(lod ? { lod } : {}) }) : undefined);
+  let commands: DrawCommand[];
+  try {
+    commands = build(host && tiles ? painting.tiles.frame(host, tiles, { scene, ...how, ...(lod ? { lod } : {}) }) : undefined);
+  } catch (e) {
+    // The retry bakes with a whole budget, and the layers this build never reached keep their tiles.
+    host?.abandonFrame?.();
+    throw e;
+  }
   host?.endFrame();
   renderer.render(commands, viewToMat3(view));
-  const { reducedMotion } = painting.inputs;
+  const { reducedMotion, ghosts } = painting.inputs;
   painting.last = {
-    view, size: { ...size }, inputs: { layers, cull, lod: painting.inputs.lod, reducedMotion, extraCommands },
+    view, size: { ...size }, inputs: { layers, cull, lod: painting.inputs.lod, reducedMotion, extraCommands, ghosts },
     ...(host && tiles ? {} : { commands }), movedPast: false,
   };
   painting.cleared = false;
   return (host?.owesFrame() ?? false) || painting.lodState.fading!();
 }
 
-/** The ids of the last frame that painted where `msg` asks: `null` once that frame cannot be drawn again. */
+/** The frame `painting`'s canvas shows: the last that painted, or `null` before one has, while the context is lost, or
+ *  once a resize or a context loss emptied the canvas and no paint has completed since. Every read of the canvas (a
+ *  snapshot, an id read, a color sample) answers for this frame or for nothing. */
+export function shownFrame(painting: Painting | null): PaintedFrame | null {
+  if (!painting?.last || painting.cleared || painting.renderer.isContextLost()) return null;
+  return painting.last;
+}
+
+/** The ids of the last frame that painted where `msg` asks: `null` when the canvas shows none, or a tiled frame
+ *  cannot be drawn again. */
 export function readFrameIds(painting: Painting | null, scene: AnyScene | null, how: FrameHow, msg: Extract<ToWorker, { type: 'readIds' }>): IdBuffer | null {
-  const last = painting?.last;
-  if (!painting || !last || painting.renderer.isContextLost()) return null;
-  let commands = last.commands ?? last.replayed;
+  const last = shownFrame(painting);
+  if (!painting || !last) return null;
+  // An untiled frame's commands are its own; a replay draws the scene again, which a frame since may have moved.
+  let commands = last.commands;
   if (!commands) {
     if (last.movedPast || !scene) return null;
-    commands = last.replayed = replayFrame(scene, last, painting.lodState, how, false);
+    commands = last.replayed ??= replayFrame(scene, last, painting.lodState, how, false);
   }
   return painting.renderer.renderIds(commands, viewToMat3(last.view), {
     rect: msg.rect, minAlpha: msg.minAlpha, ...(msg.exclude ? { exclude: new Set(msg.exclude) } : {}),
   });
 }
 
-/** The document's color where `msg` asks, drawn again as `painting`'s last frame had it, the nodes a gesture is
- *  ghosting (those `msg.alpha` names) where the scene holds them. `null` once that frame cannot be drawn again. */
+/** The document's color where `msg` asks, drawn again as `painting`'s last frame had it, the nodes that frame hid for
+ *  the page to ghost (its `ghosts`) where the scene holds them, at their committed alphas. `null` once that frame
+ *  cannot be drawn again. */
 export function sampleFrame(
   painting: Painting | null, scene: AnyScene | null, sampler: SceneSampler,
   how: FrameHow & { alphaFor: (id: string) => number }, msg: Extract<ToWorker, { type: 'sample' }>,
 ): Uint8ClampedArray | null {
-  const last = painting?.last;
+  const last = shownFrame(painting);
   if (!painting || !last || last.movedPast || !scene) return null;
-  const own = new Map(msg.alpha);
+  const own = new Map(last.inputs.ghosts ?? []);
   const frameHow: FrameHow = { ...how, alphaFor: (id) => own.get(id) ?? how.alphaFor(id) };
   return sampler.sample(scene, {
     view: last.view, size: last.size, build: (reading) => replayFrame(reading, last, painting.lodState, frameHow, true),

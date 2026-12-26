@@ -1,6 +1,9 @@
 // Decimal and infinity rules, written out here so the package depends on nothing. `@weasel-js/quantity` formats a
 // linear unit by the same rules, and prefs-schema's `unit.drift.pbt.test.ts` holds the two together.
 
+/** The minus sign display text is written with (U+2212), as `@weasel-js/quantity`'s `MINUS_SIGN`. */
+const MINUS_SIGN = '\u2212';
+
 /** Which ends of a number's range stand for infinity. */
 export type Endless = 'min' | 'max' | 'both';
 
@@ -52,9 +55,6 @@ export function roundLinear(stored: number, scale: number, offset: number, place
   const shown = shownLinear(stored, scale, offset);
   return Number.isFinite(shown) ? Number(decimalText(shown, places, false)) : shown;
 }
-
-/** U+2212, which display text writes for a hyphen. */
-const MINUS_SIGN = '\u2212';
 
 /** A number's text with its minus signs, an exponent's too, written U+2212. */
 export const withMinusSign = (text: string): string => text.replaceAll('-', MINUS_SIGN);

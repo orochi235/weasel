@@ -3,7 +3,7 @@ import { derive, mergeChain } from '@weasel-js/theme/engine';
 import { describe, expect, it } from 'vitest';
 import { child, lookupOf, weasel } from './fixtures';
 import { layerEntries } from './entries';
-import { adoptGenerated, clearAt, clearPinAt, countTokens, jumpLayerFor, layerNames, removePin, ruleSummary, runtimeTheme, setPin, setRamp, stepOf, tokenValueFromText, writeAt } from './model';
+import { adoptGenerated, clearAt, clearPinAt, countTokens, jumpLayerFor, layerNames, removePin, ruleSummary, runtimeTheme, setPin, setRamp, stepOf, writeAt } from './model';
 
 const lookup = lookupOf(child);
 
@@ -106,25 +106,6 @@ describe('clearPinAt', () => {
   it('drops a pin whole when no selection reaches any of it', () => {
     expect(clearPinAt(pinned({ by: 'contrast', high: '#fff' }), 'fg', { mode: 'dark' }).pins).toEqual({ other: '#000' });
     expect(clearPinAt(pinned({ by: 'mode', dark: { by: 'contrast', high: '#fff' } }), 'fg', { mode: 'dark' }).pins).toEqual({ other: '#000' });
-  });
-});
-
-describe('tokenValueFromText', () => {
-  it('keeps a list a list when its type has no list spelling, as PinRepair does', () => {
-    expect(tokenValueFromText(undefined, 'Inter, serif', ['Inter', 'sans-serif'])).toEqual(['Inter', 'serif']);
-    expect(tokenValueFromText('shadow', 'Inter, serif', ['Inter', 'sans-serif'])).toEqual(['Inter', 'serif']);
-    expect(tokenValueFromText(undefined, '0, 0, 1, 1', [0.4, 0, 0.2, 1])).toEqual([0, 0, 1, 1]);
-    expect(tokenValueFromText(undefined, 'Inter', 'Arial')).toBe('Inter');
-  });
-
-  it('stores a whole reference typed into a font token as the alias, not a one-family stack', () => {
-    expect(tokenValueFromText('fontFamily', '{font-mono}', '{font-display}')).toBe('{font-mono}');
-    expect(tokenValueFromText('fontFamily', '{font-mono}', ['Inter', 'serif'])).toBe('{font-mono}');
-  });
-
-  it('keeps a list on a number token a list', () => {
-    expect(tokenValueFromText('number', '1, 3', [1, 2])).toEqual([1, 3]);
-    expect(tokenValueFromText('number', '0, 0, 1, 1', [0.4, 0, 0.2, 1])).toEqual([0, 0, 1, 1]);
   });
 });
 

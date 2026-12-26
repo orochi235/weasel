@@ -32,7 +32,8 @@ describe.each(PLACEHOLDERS)('a ColorField holding %s', (_, held) => {
     fireEvent.input(chip(), { target: { value: '#ff0000' } });
     fireEvent.input(chip(), { target: { value: '#000000' } });
     close(chip());
-    expect(onChange).toHaveBeenCalledWith('#000000');
+    // A value it cannot read is one held color, so the pick carries an opacity; elsewhere the opacity is the targets'.
+    expect(onChange).toHaveBeenCalledWith(held.value === undefined ? '#000000' : '#000000ff');
     expect(onCancel).not.toHaveBeenCalled();
   });
 
@@ -50,7 +51,7 @@ describe.each(PLACEHOLDERS)('a ColorField holding %s', (_, held) => {
     const { unmount } = render(at({ onInput: (hex) => calls.push(hex), onCancel: () => calls.push('cancel') }));
     fireEvent.input(chip(), { target: { value: '#445566' } });
     unmount();
-    expect(calls).toEqual(held.value === undefined ? ['#445566', 'cancel'] : ['#445566', held.value, 'cancel']);
+    expect(calls).toEqual(held.value === undefined ? ['#445566', 'cancel'] : ['#445566ff', held.value, 'cancel']);
   });
 });
 

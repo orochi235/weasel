@@ -7,6 +7,7 @@ import { useLatest } from '@weasel-js/react';
 import type { IdBuffer, WeaselRenderer } from '@weasel-js/renderer';
 import type { RenderLayer } from '../../core/layers/render';
 import type { View } from '../../core/viewport/view';
+import type { FrameLoop } from '../useFrameLoop';
 import type { CanvasIdReadOptions } from '../canvasExtension';
 import { leaseCanvasRenderer, type CanvasRendererLease } from '../canvasRenderer';
 import { layerRuns, runsKey, type LayerRun } from './layerRuns';
@@ -14,6 +15,7 @@ import { holdRenderWorker, type AnyRenderWorker } from './liveClients';
 import { createStatusRelay } from './statusRelay';
 import { joinLodSkips } from '../lod/lodSkips';
 import type { WorkerAnimationHandle, WorkerAnimator } from './workerAnimator';
+import { oneStamp } from './animationStamp';
 import {
   paintPageRun, paintWorkerRun, readStackIds, sampleStack, snapshotStack,
   type CanvasWorkerSurface, type StackFrame, type StackMemory, type StackSurface,
@@ -42,18 +44,19 @@ function orderedIds(layers: readonly RenderLayer<unknown>[], order: readonly str
   return [...new Set(order)].filter((id) => known.has(id));
 }
 
-/** Every worker's animator as one: a call goes to each worker, which paints the layers it holds. */
+/** Every worker's animator as one: a call goes to each worker, which paints the layers it holds, made at one time
+ *  for all of them, so a run starts at one position on every canvas whichever frame carries it. */
 function fanOut(clients: () => readonly AnyRenderWorker[]): WorkerAnimator {
   let next = 0;
-  const each = (fn: (a: WorkerAnimator) => void) => { for (const c of clients()) fn(c.animator); };
+  const each = (fn: (a: WorkerAnimator) => void) => oneStamp(() => { for (const c of clients()) fn(c.animator); });
   return {
     play(key, params) {
-      const handles: WorkerAnimationHandle[] = clients().map((c) => c.animator.play(key, params));
-      const all = (fn: (h: WorkerAnimationHandle) => void) => () => { for (const h of handles) fn(h); };
+      const handles: WorkerAnimationHandle[] = oneStamp(() => clients().map((c) => c.animator.play(key, params)));
+      const all = (fn: (h: WorkerAnimationHandle) => void) => () => oneStamp(() => { for (const h of handles) fn(h); });
       return {
         id: ++next,
         cancel: all((h) => h.cancel()), pause: all((h) => h.pause()), resume: all((h) => h.resume()),
-        setTimeScale: (scale) => { for (const h of handles) h.setTimeScale(scale); },
+        setTimeScale: (scale) => oneStamp(() => { for (const h of handles) h.setTimeScale(scale); }),
       };
     },
     cancelKey: (key) => each((a) => a.cancelKey(key)),
@@ -102,7 +105,9 @@ export function useWorkerStack(
   layers: readonly RenderLayer<unknown>[],
   order: readonly string[] | undefined,
   top: { canvas: { readonly current: HTMLCanvasElement | null }; lease: CanvasRendererLease },
-  frame: { viewRef: { readonly current: View }; dims: () => { width: number; height: number }; requestRedraw: () => void },
+  frame: {
+    viewRef: { readonly current: View }; dims: () => { width: number; height: number }; requestRedraw: () => void;
+  } & Pick<FrameLoop, 'paintNow' | 'contentPending'>,
 ): WorkerStack | null {
   const paints = surface?.paints;
   const runs = useMemo(
@@ -187,22 +192,23 @@ export function useWorkerStack(
           if (renderer) paintPage(renderer, run, i);
         });
       },
-      resumed: () => { for (const c of clients.current.values()) c.resumed(); },
-      readIds: (rect, options) => readStackIds(surfaces(), memory.current.frames, rect, options),
+      // One time for the whole stack.
+      resumed: () => oneStamp(() => { for (const c of clients.current.values()) c.resumed(); }),
+      readIds: (rect, options) => readStackIds(surfaces, memory.current.frames, rect, options, frameRef.current),
       handle: {
         animator: fanOut(() => [...clients.current.values()]),
         snapshot: () => {
           const { width, height } = frameRef.current.dims();
           return snapshotStack(surfaces(), width, height);
         },
-        colorAt: (point) => sampleStack(surfaces(), point, surfaceRef.current?.ghosted?.() ?? []),
+        colorAt: (point) => sampleStack(surfaces(), point),
         lodSkips: () => joinLodSkips([...clients.current.values()].map((c) => c.lodSkips?.() ?? null)),
         get status() { return relay.status(); },
         subscribeStatus: relay.subscribe,
         restart: () => setGeneration((g) => g + 1),
       },
     };
-  }, [runsRef, top.canvas, top.lease, frameRef, relay, surfaceRef]);
+  }, [runsRef, top.canvas, top.lease, frameRef, relay]);
   const present = surface !== undefined;
   return useMemo(() => (present ? { ...stack, runs, generation } : null), [present, stack, runs, generation]);
 }
@@ -219,7 +225,7 @@ export function useCanvasWorker(
     dims: () => { width: number; height: number };
     requestRedraw: () => void;
     subscribeResume: (fn: () => void) => () => void;
-  },
+  } & Pick<FrameLoop, 'paintNow' | 'contentPending'>,
 ) {
   const { top, subscribeResume, ...frame } = at;
   const stack = useWorkerStack(surface, layers, order, top, frame);

@@ -243,10 +243,14 @@ describe('a cached scene layer', () => {
     expect(frame({ x: 0, y: 0, scale: { x: 2, y: 2 } })).toEqual(['a', 'c']);
   });
 
-  it('keeps a tiled layer to its damage, with no deps of its own', () => {
+  it('keeps a tiled layer to its damage, its deps only the collapse size a bake reads, by value', () => {
     const scene = createScene<{ label: string }, 'still', typeof POSE>({ systemLayers: [{ id: 'still' }] });
-    const cfg = { drawOne: () => [], stampOf: createSceneLayerStamps(scene), tiles: { still: {} } };
-    const [only] = buildSceneLayers(cfg as never, sceneToAdapter(scene) as never, () => null, () => null);
-    expect(only!.layer.deps).toBeUndefined();
+    const deps = (lod?: { collapseBelowPx: number }) => {
+      const cfg = { drawOne: () => [], stampOf: createSceneLayerStamps(scene), tiles: { still: {} }, ...(lod ? { lod } : {}) };
+      const [only] = buildSceneLayers(cfg as never, sceneToAdapter(scene) as never, () => null, () => null);
+      return only!.layer.deps!(null, { x: 0, y: 0, scale: { x: 2, y: 2 } }, { width: 1, height: 1, dpr: 1 });
+    };
+    expect(deps()).toEqual([undefined]);
+    expect(deps({ collapseBelowPx: 8 })).toEqual([8]);
   });
 });

@@ -12,6 +12,8 @@ describe('createAudioEngine shipped timer defaults', () => {
   it('keeps one timer live however many passes run, and none after dispose', () => {
     vi.useFakeTimers();
     const ctx = createFakeAudioContext();
+    // Passes run only while the clock does.
+    ctx.state = 'running';
     const engine = createAudioEngine({ context: ctx as never });
     expect(vi.getTimerCount()).toBe(1);
     vi.advanceTimersByTime(25 * 8);
@@ -37,6 +39,18 @@ describe('createAudioEngine shipped timer defaults', () => {
 
       engine.dispose();
       expect(worker.terminated).toBe(true);
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('refuses half a timer pair before making a worker or a context', () => {
+    const env = stubWorkerGlobals();
+    try {
+      const ctx = createFakeAudioContext();
+      expect(() => createAudioEngine({ context: ctx as never, setTimer: () => ({}) })).toThrow(TypeError);
+      expect(() => createAudioEngine({ context: ctx as never, clearTimer: () => {} })).toThrow(TypeError);
+      expect(env.workers).toHaveLength(0);
     } finally {
       env.restore();
     }

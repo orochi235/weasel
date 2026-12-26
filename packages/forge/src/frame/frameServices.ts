@@ -3,6 +3,7 @@ import { createA11yHighlighter } from './a11yHighlight';
 import { createOverrides } from './cssVars';
 import { type CssVarsWatch, watchCssVars } from './cssVarsWatch';
 import { followDocumentScroll } from './documentScroll';
+import { THEME_TOKENS } from './themeTokens';
 
 /** What every frame document answers alike, a story's or an index page's. */
 export interface FrameServices {
@@ -21,6 +22,7 @@ export function startFrameServices(doc: Document, send: (msg: FromFrame) => void
   const overrides = createOverrides(doc, cssVarsScope);
   const vars = watchCssVars(doc, overrides, (report) => send({ type: 'vars', vars: report }), {
     under: doc.documentElement,
+    tokens: THEME_TOKENS,
   });
   const highlighter = createA11yHighlighter(doc);
   const scroll = followDocumentScroll(doc, send);

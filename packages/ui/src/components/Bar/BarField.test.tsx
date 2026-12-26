@@ -26,6 +26,23 @@ describe('BarField', () => {
     expect(barLabel(container)).not.toHaveTextContent('Title');
   });
 
+  it('keeps its name where the icon given draws nothing', () => {
+    const showGlyph = false as boolean;
+    const { container } = render(<BarField kind="number" name="Size" value={1} icon={showGlyph && <svg />} onChange={() => {}} />);
+    expect(barLabel(container)).toHaveTextContent('Size');
+  });
+
+  it("sizes a quantity's box as a number field's", () => {
+    const { container } = render(
+      <>
+        <BarField kind="number" name="Size" value={12} onChange={() => {}} />
+        <BarField kind="quantity" name="Width" value={12} unit="mm" units={['mm', 'in']} onChange={() => {}} onUnitChange={() => {}} />
+      </>,
+    );
+    const [number, quantity] = [...container.children];
+    expect(quantity!.className).toBe(number!.className);
+  });
+
   it('leaves a control that names itself with no label', () => {
     const { container } = render(
       <BarField kind="enum" name="Align" value="left" options={options} onChange={() => {}} />,
@@ -55,6 +72,22 @@ describe('BarField', () => {
     render(<BarField kind="boolean" control="checkbox" name="Guides" value={false} onChange={onChange} />);
     fireEvent.click(screen.getByText('Guides'));
     expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it("toggles a switch from a click on its words, as a checkbox's words do", () => {
+    const onChange = vi.fn();
+    render(<BarField kind="boolean" control="switch" name="Snap" value={false} onChange={onChange} />);
+    fireEvent.click(screen.getByText('Snap'));
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it('marks the field disabled by its own state, not by a stepper at its limit', () => {
+    const { container, rerender } = render(<BarField kind="number" name="Size" steppers min={1} value={1} onChange={() => {}} />);
+    const field = () => container.firstElementChild!;
+    expect(container.querySelector('button:disabled')).not.toBeNull();
+    expect(field()).not.toHaveAttribute('data-disabled');
+    rerender(<BarField kind="number" name="Size" steppers min={1} value={1} disabled onChange={() => {}} />);
+    expect(field()).toHaveAttribute('data-disabled');
   });
 
   it('draws a radio enum as segments, which a bar has room for', () => {

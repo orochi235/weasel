@@ -8,7 +8,8 @@ import * as fc from 'fast-check';
 import { tokenizePathData } from '@weasel-js/geom';
 import { markedGlyph, placeCursorPath } from './mark';
 import { GLYPHS, MARKS } from './glyphs';
-import { CURSOR_HALO_WIDTH, haloFitsInBox, rotationFitsInBox, type CursorGlyph } from './types';
+import { haloFitsInBox, rotationFitsInBox } from './fit';
+import { CURSOR_HALO_WIDTH, type CursorGlyph } from './types';
 import { runs, tally } from './pbt.fixture';
 
 const RUNS = 300;

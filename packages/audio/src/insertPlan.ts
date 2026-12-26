@@ -38,6 +38,11 @@ function beats(a: Run, b: Run): boolean {
  * by `stamps` (their kept stamps, sorted descending, compared in turn); then the earliest-ending.
  */
 function longestInOrder(xs: readonly number[], stamps: readonly number[]): Set<number> {
+  // Already in order, as a chain is between edits and while a rack is restored by `add`: the whole list keeps every
+  // unmoved slot and is the longest run there is, so nothing needs scoring, which costs time cubic in its length.
+  let rising = true;
+  for (let i = 1; i < xs.length && rising; i += 1) rising = xs[i - 1] < xs[i];
+  if (rising) return new Set(xs.keys());
   const runs: Run[] = [];
   const prev: number[] = [];
   let end = -1;
@@ -67,7 +72,11 @@ export function nextStep(order: readonly Slot[], live: readonly Slot[]): Step | 
   // Out now, back in at its place on a later step: every live slot outside the run kept in `order`'s relative order,
   // so a move takes out only moved slots and every slot nobody moved keeps sounding.
   const keep = longestInOrder(live.map((s) => order.indexOf(s)), live.map((s) => s.moved));
-  const out = live.find((_, k) => !keep.has(k));
+  // Every slot outside the run was moved, so the stamps decide which leaves first: the most recently moved.
+  let out: Slot | null = null;
+  for (let k = 0; k < live.length; k += 1) {
+    if (!keep.has(k) && (out === null || live[k].moved > out.moved)) out = live[k];
+  }
   if (out) return { kind: 'out', slot: out };
   const i = order.findIndex((s) => !live.includes(s));
   if (i < 0) return null;

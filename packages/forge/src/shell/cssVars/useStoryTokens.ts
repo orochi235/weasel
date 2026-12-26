@@ -24,13 +24,13 @@ export function useStoryTokens(vars: readonly CssVarReport[]): StoryTokens {
   const [showUnused, setShowUnused] = usePersistedState('fg-css-vars-unused', false, { scope: 'lab' });
   const tokens = useMemo<TokenEntry[]>(
     () =>
-      vars.flatMap(({ name, value, used }) => {
-        if (!used && !showUnused) return [];
+      vars.flatMap(({ name, value, used, unreferenced }) => {
+        if (unreferenced || (!used && !showUnused)) return [];
         const known = MANIFEST.get(name);
         return [{ name, type: known?.type ?? inferTokenType(value), group: known?.group ?? groupOf(name), value }];
       }),
     [vars, showUnused],
   );
-  const emptyText = vars.length > 0 && !showUnused ? 'The story uses no variables.' : 'The story’s frame has reported no variables.';
+  const emptyText = vars.some((v) => !v.unreferenced) && !showUnused ? 'The story uses no variables.' : 'The story’s frame has reported no variables.';
   return { tokens, showUnused, setShowUnused, emptyText };
 }

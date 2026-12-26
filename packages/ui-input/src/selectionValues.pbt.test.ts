@@ -26,7 +26,11 @@ function replay(mode: 'single' | 'multiple', vals: unknown[], list: Step[], allo
     const i = s.at % vals.length;
     const before: SelectState[] = vals.map((_, j) => model().stateOf(j));
     if (s.kind === 'press') model().press(i);
-    else model().edit().set(i, s.kind === 'on');
+    else {
+      const edit = model().edit();
+      edit.set(i, s.kind === 'on');
+      edit.commit();
+    }
     const after = vals.map((_, j) => model().stateOf(j));
     const want = s.kind === 'press'
       ? (mode === 'multiple' || allowDeselect) && before[i] === 'on' ? 'off' : 'on'

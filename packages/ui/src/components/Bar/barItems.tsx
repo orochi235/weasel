@@ -1,12 +1,14 @@
 import { compositeKey } from '@weasel-js/registry';
 import { Fragment, isValidElement, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { resolveIcon } from '../Icon/resolveIcon';
+import { shows } from '../Field/fieldSemantics';
 import { offTitle } from '../Prefs/offTitle';
 import type { BarSide } from './barSide';
 import { RunScope } from '../Run';
 import type { RunSpot } from '@weasel-js/geom';
 import type { PrefOrder } from '@weasel-js/prefs';
-import { BAR_IN, BAR_UNIT, barUnitKey, orderUnits, type KeysOf, type UnitPlace } from './barOrder';
+import { BarItemScope } from './barOnce';
+import { BAR_IN, BAR_UNIT, barUnitKey, keyIn, orderUnits, type KeysOf, type UnitPlace } from './barOrder';
 import { BAR_ITEM, BAR_SPACER } from './barMarks';
 import { BarDivider, BarGroup, BarItem, BarSpacer, type BarAttrs, type BarGroupProps, type BarItemProps } from './barParts';
 import type { BarProps } from './Bar';
@@ -65,7 +67,7 @@ export function flatChildren(children: ReactNode, prefix = '', out: Slotted[] = 
       const occurrence = key === null ? 0 : (fragments.get(key) ?? 0);
       if (key !== null) fragments.set(key, occurrence + 1);
       flatChildren(child.props.children, key === null ? path : prefix + compositeKey([key, occurrence]), out);
-    } else if (child != null && typeof child !== 'boolean') out.push({ child, path: barKey('slot', path) });
+    } else if (shows(child)) out.push({ child, path: barKey('slot', path) });
   });
   return out;
 }
@@ -73,7 +75,8 @@ export function flatChildren(children: ReactNode, prefix = '', out: Slotted[] = 
 /**
  * A bar's children as the items of its line. A `Bar.Group` is one unit with a divider on each side, and an `end` one
  * has a spacer ahead of it; a `Bar.Item` carries its own key, container, and attributes. `mark` gives every keyed
- * unit a container, so a reorder can move it. A keyless child is keyed by its slot, so a conditional child ahead of it
+ * unit its container's `keysOf` lists, or every keyed unit of one it gives no list for, a container, so a reorder can
+ * move it. A keyless child is keyed by its slot, so a conditional child ahead of it
  * leaves it mounted; a key an earlier child already holds falls back to the slot, and is listed in `repeated`.
  * Units are drawn in `order`, whether or not they are marked: a group with its spacer and dividers, and every other
  * child in its place.
@@ -93,6 +96,12 @@ export function lineItems(children: ReactNode, mark: boolean, order?: PrefOrder,
   // A key that fell back to the slot names no unit, so a reorder never writes it into an order.
   const unit = (key: string, wanted: string | null, container: string | undefined, path = false): UnitPlace | undefined =>
     (container !== undefined && wanted !== null && key === barKey('caller', wanted) ? { in: container, unit: path ? barUnitKey(wanted) : wanted } : undefined);
+  // Marked only where it can move: a key its container's list leaves out keeps its place, as `orderUnits` keeps it.
+  const movable = (at: UnitPlace | undefined): UnitPlace | undefined => {
+    if (!mark || at === undefined) return undefined;
+    const listed = keysOf(at.in);
+    return listed === undefined || listed.includes(at.unit) ? at : undefined;
+  };
   const drawn = flatChildren(children).map(({ child, path }): Drawn => {
     if (!isValidElement(child)) return { items: [{ key: path, content: child }] };
     if (child.type === BarDivider) return { items: [{ divider: true }] };
@@ -101,11 +110,11 @@ export function lineItems(children: ReactNode, mark: boolean, order?: PrefOrder,
       const p = child.props as BarItemProps;
       const key = own(p.id, path);
       const at = unit(key, p.id, p.in, true);
-      return { at, items: [{ key, content: p.children, ...(p.rule ? { rule: true } : {}), ...(p.attrs ? { attrs: p.attrs } : {}), ...(mark ? at : {}) }] };
+      return { at, items: [{ key, content: p.children, ...(p.rule ? { rule: true } : {}), ...(p.attrs ? { attrs: p.attrs } : {}), ...movable(at) }] };
     }
     const key = own(child.key, path);
     const at = unit(key, child.key, '');
-    const item: Pending = { key, content: child, ...(mark ? at : {}) };
+    const item: Pending = { key, content: child, ...movable(at) };
     if (child.type !== BarGroup) return { at, items: [item] };
     const end = (child.props as BarGroupProps).end === true;
     return { at, items: [...(end ? [{ key: barKey('end', key), spacer: true }] : []), { divider: true }, item, { divider: true }] };
@@ -145,7 +154,7 @@ export function splitBarItems(items: readonly LineItem[], kept: number): { line:
 /** What a bar's line starts with: `label` for `lead: 'label'`, `icon` for `'icon'`, else nothing. Dimmed while the bar is off. */
 export function barLead({ lead, label, icon, off }: Pick<BarProps, 'lead' | 'label' | 'icon' | 'off'>): ReactNode {
   const shown = lead === 'label' ? label : lead === 'icon' ? resolveIcon(icon) : undefined;
-  return shown == null || shown === '' ? shown : offTitle(shown, off === true);
+  return shows(shown) ? offTitle(shown, off === true) : null;
 }
 
 /** Where a drawn item sits along a curve: its class, the custom properties that place it, and how far it is clipped. */
@@ -169,11 +178,25 @@ export function drawBarItem(item: LineItem, across: boolean, place?: BarItemPlac
     <span key={item.key} {...{ [BAR_ITEM]: item.key }} className={own(s.cell)} {...item.attrs} {...(item.in !== undefined ? { [BAR_IN]: item.in, [BAR_UNIT]: item.unit } : {})} style={place?.style} data-clipped={place?.clipped}>
       {item.rule ? (
         <span className={s.rule} role="separator" aria-orientation={orient} />
-      ) : place?.side ? (
-        <RunScope side={place.side}>{item.content}</RunScope>
       ) : (
-        item.content
+        <BarItemScope itemKey={item.key}>{place?.side ? <RunScope side={place.side}>{item.content}</RunScope> : item.content}</BarItemScope>
       )}
     </span>
   );
+}
+
+/**
+ * The keys of every unit `items` mark in each container, in line order, those folded off the line included: a nested
+ * unit counts as the key of the group or run of the container it sits in. Undefined for a container none is marked in,
+ * as the buttons of an `actions` leaf, which are no line items.
+ */
+export function unitKeysOf(items: readonly LineItem[]): KeysOf {
+  return (container) => {
+    const keys: string[] = [];
+    for (const item of items) {
+      const key = item.in === undefined || item.unit === undefined ? null : keyIn(container, item.in, item.unit);
+      if (key !== null && !keys.includes(key)) keys.push(key);
+    }
+    return keys.length === 0 ? undefined : keys;
+  };
 }

@@ -6,7 +6,7 @@ import { sampleTrack, type Clip, type ClipSampledTrack, type SampledTrack } from
 import { boundsOfPath, identity, multiply, rotatePathAbout, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { dashPattern, tryParseColor } from '@weasel-js/paint';
 import { lossesOf } from '@weasel-js/registry';
-import { framedContentOf, svgBoundsOf, type SvgGroupNode, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '@weasel-js/svg';
+import { framedContentOf, settledPaint, svgBoundsOf, type SvgGroupNode, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '@weasel-js/svg';
 import {
   createWarnOnce, nodeKindsIn, pathsIn, planClip, strokeLossWarning, strokelessTrimWarning, trimEdgesOf, trimsByLength, uniformScaleOf, type Frame, type PlannedTrack,
   type Warn,
@@ -91,7 +91,10 @@ function leavesOf(nodes: readonly SvgNode[], warn: Warn, ctm: Affine = identity(
     const content = framedContentOf(node);
     if (content) {
       const { frame, ...rest } = node;
-      return leafOf({ ...rest, ...content }, multiply(ctm, frame!), opacity);
+      // A layer has no transform of a gradient's own, so one held in the document's space is placed in the frame.
+      const fill = settledPaint(content.fill);
+      const stroke = content.stroke && { ...content.stroke, paint: settledPaint(content.stroke.paint) };
+      return leafOf({ ...rest, ...content, fill, ...(stroke ? { stroke } : {}) }, multiply(ctm, frame!), opacity);
     }
     return leafOf(node, ctm, opacity);
   });
@@ -302,12 +305,15 @@ export function writeLottie(nodes: SvgNode[], clip: Clip, opts: WriteLottieOptio
   const op = Math.max(1, frameOf(plan.duration, fps));
   const origin: LottiePoint = [-box.x, -box.y];
   const leaves = leavesOf(nodes, warn);
+  const moved = new Set<string>();
   const layers = leaves.map((leaf, n) => {
-    const tracks = (leaf.node.id !== undefined && byId.get(leaf.node.id)) || new Map<string, PlannedTrack>();
-    if (leaf.node.id !== undefined) byId.delete(leaf.node.id);
+    // A copy of a node moves as the node does, a track naming the node moving each copy of it too.
+    const id = [leaf.node.id, leaf.node.copyOf].find((name) => name !== undefined && byId.has(name));
+    const tracks = (id !== undefined && byId.get(id)) || new Map<string, PlannedTrack>();
+    if (id !== undefined) moved.add(id);
     return layerOf(leaf, tracks, { fps, op, origin, ind: n + 1, warn });
   }).reverse();
-  for (const id of byId.keys()) warn(`the clip moves #${id}, which is not a drawn path; its tracks are skipped`);
+  for (const id of byId.keys()) if (!moved.has(id)) warn(`the clip moves #${id}, which is not a drawn path; its tracks are skipped`);
   const markers = Object.entries(clip.ranges ?? {}).map(([cm, [from, to]]) => ({ cm, tm: frameOf(from, fps), dr: frameOf(to - from, fps) }));
   return {
     v: '5.12.0', fr: fps, ip: 0, op, w: Math.ceil(box.width), h: Math.ceil(box.height), ddd: 0, assets: [], layers,

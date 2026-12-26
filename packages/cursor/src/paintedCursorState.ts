@@ -23,15 +23,26 @@ export interface PaintedCursorFrame {
   readonly at: { readonly x: number; readonly y: number };
 }
 
+/** What an override holds: a cursor to paint, or `'none'` for a CSS cursor showing, which paints nothing. */
+export type PaintedOverride = PaintedCursor | 'none';
+
 /** A surface's painted cursor, in two slots: a base and an override that wins while set. */
 export interface PaintedCursorState {
   /** The active tool's cursor. */
   setBase(cursor: PaintedCursor | null): void;
-  /** An affordance's or action's cursor; wins over the base while set.
-   *  `'none'` is a CSS cursor showing: nothing is painted, the base included. */
-  setOverride(cursor: PaintedCursor | 'none' | null): void;
-  /** The override last set: the cursor, `'none'`, or null. */
-  getOverride(): PaintedCursor | 'none' | null;
+  /**
+   * An affordance's or action's cursor; wins over the base while set. `'none'` is a CSS cursor showing: nothing is
+   * painted, the base included.
+   *
+   * Each writer holds its own entry, named by `owner`, any object; without one, the write is the anonymous writer's.
+   * The entry written last among those set shows, and null withdraws only `owner`'s, so clearing one writer's override
+   * shows the one written before it and never a withdrawn one.
+   */
+  setOverride(cursor: PaintedOverride | null, owner?: object): void;
+  /** Withdraws every writer's override, for whoever owns the base and with it the override slot. */
+  clearOverrides(): void;
+  /** The override showing, or with `owner`, that writer's own entry: the cursor, `'none'`, or null. */
+  getOverride(owner?: object): PaintedOverride | null;
   /** Canvas-local CSS px. */
   setPointer(x: number, y: number): void;
   /** Says how to find the pointer, for a pointer path that measures nothing while nothing is painted: `read` runs
@@ -65,7 +76,7 @@ const sameNumber = (a: number | undefined, b: number | undefined): boolean => a 
  * every render — so identity comparison would report a change constantly and
  * drive a repaint per pointer event.
  */
-function same(a: PaintedCursor | 'none' | null, b: PaintedCursor | 'none' | null): boolean {
+function same(a: PaintedOverride | null, b: PaintedOverride | null): boolean {
   if (a === b) return true;
   if (!a || !b || a === 'none' || b === 'none') return false;
   return (
@@ -77,14 +88,27 @@ function same(a: PaintedCursor | 'none' | null, b: PaintedCursor | 'none' | null
   );
 }
 
+/** The owner a write without one is held under. */
+const ANONYMOUS = {};
+
 /** An empty store: no cursor set, pointer outside the surface. */
 export function createPaintedCursorState(): PaintedCursorState {
   let base: PaintedCursor | null = null;
-  let override: PaintedCursor | 'none' | null = null;
+  /** Each writer's override, oldest write first. */
+  const overrides = new Map<object, PaintedOverride>();
+  let override: PaintedOverride | null = null;
   let at: PaintedCursorFrame['at'] | (() => PaintedCursorFrame['at'] | null) | null = null;
   const changed = createEmitter();
   const notify = changed.emit;
   const shown = (): PaintedCursor | null => (override === 'none' ? null : override ?? base);
+  /** Shows the entry written last, notifying where that changes what is drawn. */
+  const reshow = (): void => {
+    let last: PaintedOverride | null = null;
+    for (const entry of overrides.values()) last = entry;
+    const drawn = same(override, last);
+    override = last;
+    if (!drawn) notify();
+  };
 
   return {
     setBase(cursor) {
@@ -92,13 +116,17 @@ export function createPaintedCursorState(): PaintedCursorState {
       base = cursor;
       if (!drawn) notify();
     },
-    setOverride(cursor) {
-      const drawn = same(override, cursor);
-      override = cursor;
-      if (!drawn) notify();
+    setOverride(cursor, owner = ANONYMOUS) {
+      overrides.delete(owner);
+      if (cursor !== null) overrides.set(owner, cursor);
+      reshow();
     },
-    getOverride() {
-      return override;
+    clearOverrides() {
+      overrides.clear();
+      reshow();
+    },
+    getOverride(owner) {
+      return owner === undefined ? override : overrides.get(owner) ?? null;
     },
     setPointer(x, y) {
       // A moved pointer only matters while something is being painted; a

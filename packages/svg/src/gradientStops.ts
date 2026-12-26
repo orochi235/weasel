@@ -34,13 +34,11 @@ export function readStops(el: Element, onWarn?: (m: string) => void): GradStop[]
     const colorAttr = /currentcolor/i.test(own) ? resolveCurrentColor(own, styleAt(c)) ?? own : own;
     const parsed = readProperty('stop-color', colorAttr, onWarn);
     const ease = readEase(c, onWarn);
-    if (parsed) {
-      const alpha = (ownOf(c, 'stop', 'stop-opacity') ?? 1) * parsed.alpha;
-      stops.push({ offset, color: alpha < 1 ? applyAlpha(parsed.color, alpha) : parsed.color, ...ease });
-    } else {
-      onWarn?.(`gradient stop has unrecognized stop-color: ${colorAttr}`);
-      stops.push({ offset, color: '#000000', ...ease });
-    }
+    // SVG paints a stop-color it cannot read as its initial black, at the stop's own opacity.
+    if (!parsed) onWarn?.(`gradient stop has unrecognized stop-color: ${colorAttr}`);
+    const color = parsed?.color ?? '#000000';
+    const alpha = (ownOf(c, 'stop', 'stop-opacity') ?? 1) * (parsed?.alpha ?? 1);
+    stops.push({ offset, color: alpha < 1 ? applyAlpha(color, alpha) : color, ...ease });
   }
   return stops;
 }
@@ -106,6 +104,10 @@ function sampledStops(stops: readonly GradStop[], blend: Omit<WrittenRamp, 'stop
   for (let i = 1; i < stops.length; i++) {
     const span = [stops[i - 1]!, stops[i]!];
     const [from, to] = [Math.max(0, span[0]!.offset), Math.min(1, span[1]!.offset)];
+    // A hard stop inside 0..1 changes color there, both of which the ramp shows: the far one may start no span.
+    if (to === from && span[0]!.offset === span[1]!.offset) {
+      for (const stop of span) add(from, sampleColorRamp({ ...blend, stops: [stop] }, from));
+    }
     if (to <= from) continue;
     const steps = bends(span[1]!, blend) ? undefined : 1;
     for (const { t, before, after } of plainSamples({ ...blend, stops: span }, hexBlend(blend.interpolate), [from, to], steps)) {

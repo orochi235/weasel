@@ -5,7 +5,7 @@
  * it as the message arrives.
  */
 import {
-  WeaselRenderer, subscribeGlyphReady, subscribeImageReady,
+  DEFAULT_FLATTEN_TOLERANCE_PX, WeaselRenderer, subscribeGlyphReady, subscribeImageReady,
   type FlattenTolerance, type ImageMinification, type ShaderProgramHandle,
 } from '@weasel-js/renderer';
 import type { AnyNode } from '../../core/scene/anyScene';
@@ -18,13 +18,13 @@ import { registerShaders } from '../registerShaders';
 import { createSceneViewTiles } from '../sceneViewTiles';
 import { createLodState, type LodState } from '../lod/lodState';
 import { createLodSkipsDiff } from '../lod/lodSkips';
-import type { AnimationOp, FromWorker, ToWorker } from './protocol';
+import type { FromWorker, ToWorker } from './protocol';
 import { createSceneMirror, type SceneMirror, type SceneMirrorOptions } from './sceneMirror';
-import { createWorkerAnimations, type WorkerAnimation } from './workerAnimations';
+import { createWorkerAnimations, type TakenAnimation, type WorkerAnimation } from './workerAnimations';
 import { foldAnimationOp } from './foldAnimationOp';
 import { loadFromPage } from './workerImages';
 import { createSceneSampler } from './sampleScene';
-import { paintNow, readFrameIds, sampleFrame, type FrameHow, type Painting } from './paintedFrame';
+import { paintNow, readFrameIds, sampleFrame, shownFrame, type FrameHow, type Painting } from './paintedFrame';
 
 /** How a render worker paints. Everything here is code, so it is the worker module's to give:
  *  a function cannot cross from the page. */
@@ -55,12 +55,26 @@ export interface SceneRenderServeOptions {
  *  `MessagePort`. What crosses it is the page's and the host's private business. */
 export interface RenderPort {
   postMessage(message: unknown, transfer?: Transferable[]): void;
-  addEventListener(type: 'message', listener: (event: MessageEvent) => void): void;
-  /** Without it, a stopped host still hears the port, and ignores what it hears. */
-  removeEventListener?(type: 'message', listener: (event: MessageEvent) => void): void;
+  /** `close` is a `MessagePort`'s, fired when the page closes its end: the host stops as its returned function would
+   *  stop it. A listener is called only for an event whose `type` is the one it was added for, so a port that hands
+   *  every listener every message still works. */
+  addEventListener(type: 'message' | 'close', listener: (event: MessageEvent) => void): void;
+  /** Without it, a stopped host's listeners stay on the port, holding nothing of the host: they close the bitmap of
+   *  an image answer that comes late and ignore the rest. */
+  removeEventListener?(type: 'message' | 'close', listener: (event: MessageEvent) => void): void;
   /** Begins delivery: a `MessagePort` listened to with `addEventListener` delivers nothing until it
    *  is called. The host calls it once its listener is attached. */
   start?(): void;
+}
+
+/** What the worker's sampler is opened with: what {@link openRenderer} gives the renderer that paints, the renderer's
+ *  own defaults spelled out where the module set none, since a raster session's differ. */
+function samplerOptions({ shaders, imageMinification, flattenTolerance }: SceneRenderServeOptions) {
+  return {
+    ...(shaders ? { shaders } : {}),
+    imageMinification: imageMinification ?? 'auto',
+    flattenTolerance: flattenTolerance ?? { px: DEFAULT_FLATTEN_TOLERANCE_PX },
+  };
 }
 
 function openRenderer(
@@ -82,7 +96,7 @@ function openRenderer(
  *  fatal, when it cannot open a context on it. */
 function openPainting(
   msg: Extract<ToWorker, { type: 'init' }>, options: SceneRenderServeOptions,
-  post: (msg: FromWorker) => void, dirty: () => void,
+  post: (msg: FromWorker) => void, dirty: () => void, contextLost: () => void,
 ): Painting | null {
   let renderer: WeaselRenderer;
   try {
@@ -91,12 +105,13 @@ function openPainting(
     post({ type: 'error', message: e instanceof Error ? e.message : String(e), fatal: true });
     return null;
   }
+  msg.canvas.addEventListener('webglcontextlost', contextLost);
   msg.canvas.addEventListener('webglcontextrestored', dirty);
   post({ type: 'ready' });
   return {
     renderer, canvas: msg.canvas, size: { width: msg.width, height: msg.height, dpr: msg.dpr }, view: null, last: null, cleared: false,
     tiles: createSceneViewTiles(), lodState: createLodState(),
-    inputs: { layers: {}, cull: false, lod: null, reducedMotion: false, tiles: null, tileBudget: null, extraCommands: undefined },
+    inputs: { layers: {}, cull: false, lod: null, reducedMotion: false, tiles: null, tileBudget: null, ghosts: null, extraCommands: undefined },
   };
 }
 
@@ -112,8 +127,9 @@ function takeInputs(
   let sceneRefused = false;
   if (msg.scene) {
     const delta = msg.scene;
-    if (delta.reset) alphas.clear();
     sceneRefused = !step(() => mirror.apply(delta));
+    // Only once the reset landed: a refused one leaves the old scene showing, dimmed as it was.
+    if (delta.reset && !sceneRefused) alphas.clear();
   }
   if (msg.overrides) step(() => mirror.setOverrides(msg.overrides!, msg.proposed));
   if (msg.scroll) step(() => mirror.setScroll(msg.scroll!));
@@ -130,6 +146,7 @@ function takeInputs(
   if (msg.tiles !== undefined) painting.inputs.tiles = msg.tiles;
   if (msg.tileBudget !== undefined) painting.inputs.tileBudget = msg.tileBudget;
   if (msg.extraCommands !== undefined) painting.inputs.extraCommands = msg.extraCommands;
+  if (msg.ghosts !== undefined) painting.inputs.ghosts = msg.ghosts;
   if (msg.size) {
     const size = msg.size;
     painting.size = size;
@@ -139,9 +156,33 @@ function takeInputs(
   return { errors, sceneRefused };
 }
 
+/** A stopped host's answer to a message: the bitmap of an image answer that came after the stop has no owner, so it
+ *  is closed. Module-level, so it holds nothing of any host. */
+const closeLateImage = (event: MessageEvent): void => {
+  const msg = event.data as ToWorker | undefined;
+  if (msg?.type === 'image') msg.bitmap?.close();
+};
+
+/** What the port's listeners reach a host through: emptied when it stops, so a listener left on the port holds none
+ *  of it. */
+interface HostCell { host: { receive: (event: MessageEvent) => void; stop: () => void } | null }
+
+function portListeners(cell: HostCell) {
+  return {
+    message: (event: MessageEvent): void => {
+      if (cell.host) cell.host.receive(event);
+      else closeLateImage(event);
+    },
+    close: (event: MessageEvent): void => {
+      if (event.type === 'close') cell.host?.stop();
+    },
+  };
+}
+
 /** Paint the scene over `port`. {@link serveSceneRender} is this over the worker's own scope.
  *  Several hosts can share a worker, one per port; the function returned stops this one, and
- *  lets go of its renderer. */
+ *  lets go of its renderer. A `MessagePort` whose page closes its end stops the host too, where
+ *  the browser fires `close`; elsewhere the function returned is the way to stop it. */
 export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptions = {}): () => void {
   const drawOne = (options.drawOne ?? defaultDrawOne) as SceneViewDrawOne<unknown, string, unknown>;
   const paintBounds = (options.paintBounds ?? paintBoundsFor(drawOne)) as PaintBoundsFn<AnyNode, unknown> | undefined;
@@ -154,6 +195,8 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     else port.postMessage(msg);
   };
   const dirty = () => post({ type: 'dirty' });
+  // The pixels went with the context: until a paint completes, nothing the canvas shows answers for the last frame.
+  const contextLost = () => { if (painting) painting.cleared = true; };
   const report = (e: unknown) => post({ type: 'error', message: e instanceof Error ? e.message : String(e) });
   const animations = createWorkerAnimations(options.animations ?? {}, dirty);
   const images = loadFromPage(post);
@@ -166,9 +209,11 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   /** Whether the last frame whose inputs failed to land has had its retry. */
   let refusedRetried = false;
   /** Animator calls that arrived before the scene they play on landed, run once it has. */
-  const held: AnimationOp[] = [];
+  const held: TakenAnimation[] = [];
+  /** The number of the last animator call taken in: one the page sends again, its frame's answer lost, is skipped. */
+  let taken = 0;
   const skips = createLodPublisher();
-  const sampler = createSceneSampler(options.shaders);
+  const sampler = createSceneSampler(samplerOptions(options));
 
   /** Take in what `msg` carries and paint it. `landed` is false when an input failed to land, so the page
    *  counts the frame lost and sends everything next. */
@@ -179,8 +224,13 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     if (landed) refusedRetried = false;
     else if (!refusedRetried) { refusedRetried = true; dirty(); }
     const { scene } = mirror;
-    animations.at(msg.at, msg.resumed === true);
-    for (const op of msg.animations ?? []) foldAnimationOp(held, op);
+    animations.at(msg.at);
+    for (const { n, ...call } of msg.animations ?? []) {
+      if (n <= taken) continue;
+      taken = n;
+      // Held or run, it is taken in.
+      foldAnimationOp(held, call as TakenAnimation);
+    }
     const failed = scene && held.length > 0 ? animations.run(takeRunnable(held, sceneRefused), scene) : [];
     animations.advance();
     let painted = false;
@@ -207,16 +257,20 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   const receive = (msg: ToWorker): void => {
     switch (msg.type) {
       case 'init':
-        painting = openPainting(msg, options, post, dirty);
+        images.setBase(msg.baseURI);
+        painting = openPainting(msg, options, post, dirty, contextLost);
         return;
       case 'frame': {
         const { landed, painted } = frame(msg);
         const lod = skips.next(painting?.lodState, msg, painted);
-        post({ type: 'drawn', id: msg.id, ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}) });
+        post({
+          type: 'drawn', id: msg.id, ...(painted ? { painted: true } : {}), ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}),
+          ...(msg.animations ? { taken } : {}),
+        });
         return;
       }
       case 'ping':
-        post({ type: 'pong', id: msg.id });
+        post({ type: 'pong', id: msg.id, painting: painting !== null });
         return;
       case 'snapshot':
         void answerSnapshot(painting, msg.id, post, () => disposed);
@@ -234,7 +288,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     }
   };
 
-  const listener = (event: MessageEvent): void => {
+  const listen = (event: MessageEvent): void => {
     if (disposed) return;
     const msg = event.data as ToWorker;
     try {
@@ -245,32 +299,51 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
       report(e);
     }
   };
-  port.addEventListener('message', listener);
-  port.start?.();
-  return () => {
+  const cell: HostCell = { host: null };
+  const listeners = portListeners(cell);
+  const stop = (): void => {
     if (disposed) return;
     disposed = true;
-    port.removeEventListener?.('message', listener);
+    cell.host = null;
+    if (port.removeEventListener) {
+      port.removeEventListener('close', listeners.close);
+      port.removeEventListener('message', listeners.message);
+      port.addEventListener('message', closeLateImage);
+    }
     held.length = 0;
     // A program's cancel can run consumer code that throws; the rest of the teardown still runs.
     try { animations.dispose(); } catch (e) { console.error('weasel render worker: stopping its animations threw', e); }
     for (const off of offs) off();
     images.dispose();
     sampler.dispose();
+    painting?.canvas.removeEventListener('webglcontextlost', contextLost);
     painting?.canvas.removeEventListener('webglcontextrestored', dirty);
     painting?.renderer.dispose();
     painting = null;
   };
+  cell.host = { receive: listen, stop };
+  // `close` first: a port that keeps one listener whatever the type keeps the one for messages.
+  port.addEventListener('close', listeners.close);
+  port.addEventListener('message', listeners.message);
+  port.start?.();
+  return stop;
 }
 
 /** The calls of `held` to run now, taken out of it. A `play` goes after the scene changes its
  *  frame carries, so a program plays on the scene the page showed when it asked: while that scene
  *  was refused, every call from the first `play` on waits for a frame whose scene lands (the page
- *  sends the whole scene next). Calls ahead of it steer runs that exist already, and go now. */
-function takeRunnable(held: AnimationOp[], sceneRefused: boolean): AnimationOp[] {
+ *  sends the whole scene next). Calls ahead of it steer runs that exist already, and go now, and so
+ *  does every resume, which says what time went unseen and runs no code. */
+function takeRunnable(held: TakenAnimation[], sceneRefused: boolean): TakenAnimation[] {
   if (!sceneRefused) return held.splice(0);
-  const at = held.findIndex((op) => op.op === 'play');
-  return held.splice(0, at < 0 ? held.length : at);
+  const at = held.findIndex((call) => call.op?.op === 'play');
+  if (at < 0) return held.splice(0);
+  const now = held.splice(0, at);
+  for (let i = 0; i < held.length;) {
+    if (held[i]!.resumed) now.push(...held.splice(i, 1));
+    else i++;
+  }
+  return now;
 }
 
 /** What tells the page that `msg` failed, where it waits on an answer. */
@@ -280,12 +353,12 @@ function noAnswerTo(msg: ToWorker): FromWorker | null {
   return msg.type === 'sample' ? { type: 'color', id: msg.id, rgba: null } : null;
 }
 
-/** Post what `painting`'s canvas shows, or `null` when it shows nothing or cannot be read: the page waits on it. Nothing
- *  shows before a frame has painted, nor once a resize emptied the canvas and no paint followed. */
+/** Post what `painting`'s canvas shows, or `null` when it shows nothing or cannot be read: the page waits on it. It
+ *  shows what {@link shownFrame} says it does. */
 async function answerSnapshot(
   painting: Painting | null, id: number, post: (msg: FromWorker, transfer?: Transferable[]) => void, stopped: () => boolean,
 ): Promise<void> {
-  const canvas = painting?.last && !painting.cleared ? painting.canvas : null;
+  const canvas = painting && shownFrame(painting) ? painting.canvas : null;
   const bitmap = !canvas || canvas.width === 0 || canvas.height === 0 ? null : await createImageBitmap(canvas).catch(() => null);
   // Nothing answers for a host stopped while the bitmap was made, and nothing else will close it.
   if (stopped()) return bitmap?.close();

@@ -2,7 +2,7 @@
  * Properties of the analyser tap over any spectrum and waveform bytes, any band count, and an `fftSize` changed
  * under the tap: every band and level is finite and in 0..1; a band per bin is the bin; one band is the mean of
  * every bin; bands that split the bins evenly average to the same mean (a metamorphic rule); and the level is the
- * RMS of the float window it reads, clamped to -1..1.
+ * RMS of the float window it reads, held to at most 1.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
@@ -46,7 +46,7 @@ describe('the analyser tap', () => {
       expect(tap.waveform().length).toBe(later);
       const window = new Float32Array(later);
       tap.node.getFloatTimeDomainData(window);
-      const rms = Math.sqrt(window.reduce((s, x) => s + Math.max(-1, Math.min(1, x)) ** 2, 0) / window.length);
+      const rms = Math.min(1, Math.sqrt(window.reduce((s, x) => s + x ** 2, 0) / window.length));
       expect(level).toBeCloseTo(rms, 12);
       expect(level).toBeGreaterThanOrEqual(0);
       expect(level).toBeLessThanOrEqual(1);

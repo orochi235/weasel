@@ -32,6 +32,9 @@ export function workerInputs(args: {
   return {
     scene,
     alphaFor: hidden.size > 0 || alphaFor ? (id: string) => (hidden.has(id) ? 0 : (alphaFor?.(id) ?? 1)) : undefined,
+    // What a color sample reads a hidden node at: the frame that hid it says so, so a sample between a drop and the
+    // next frame still finds it.
+    ghosts: [...hidden].map((id) => [id, alphaFor?.(id) ?? 1] as const),
     // Always present: the worker client keeps a field an update leaves out.
     cull: cull === true,
     lod: slot?.lod,
@@ -77,7 +80,6 @@ export function useSceneWorkerSurface(
     start: () => latest.current.worker!(),
     paints: isSceneLayer,
     inputs: () => workerInputs(latest.current),
-    ghosted: () => [...(latest.current.previewIds() ?? [])].map((id) => [id, latest.current.alphaFor?.(id) ?? 1]),
     ...(timeout !== undefined ? { timeout } : {}),
   } : undefined), [painting, latest, timeout]);
 }

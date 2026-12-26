@@ -13,6 +13,16 @@ export interface VarsState {
   readonly scales: Readonly<Record<string, TokenScale>>;
 }
 
+/**
+ * An edit as a change to whatever state it lands on, and the tokens it writes, a scale's steps counted as its tokens:
+ * a commit made while another gesture's preview is open applies to the state from before the preview, and the preview
+ * stays open over it.
+ */
+export interface VarsChange {
+  readonly tokens: readonly string[];
+  readonly apply: (state: VarsState) => VarsState;
+}
+
 /** The trial's record of its scale edits. */
 export const SCALES_VALUE = 'fg-css-vars-scales';
 
@@ -36,12 +46,15 @@ export interface VarsHistory {
   /** The state without any preview in force: what a cancel would put back. */
   committed(): VarsState;
   /**
-   * Put `next` in force as one step back, from the state before any preview since the last commit. Commits in one
-   * tick are one step, as are those sharing a `key` close together.
+   * Put `change` in force as one step back. Where it writes a token the open previews write, it is their gesture's
+   * release: the previews' state with `change` applied is the step from the state before them. Otherwise `change`
+   * applies to that state, the step is recorded from it, and the previews stay open over it, so a cancel puts back the
+   * state with `change`. No step where the state would not change. Commits in one tick are one step, as are those
+   * sharing a `key` close together.
    */
-  commit(next: VarsState, key: string): void;
-  /** Put `next` in force as a preview: no step, until a commit makes the previews since the last one a single step. */
-  preview(next: VarsState): void;
+  commit(change: VarsChange, key: string): void;
+  /** Put `change` in force as a preview: no step, until a commit makes the previews since the last one a single step. */
+  preview(change: VarsChange): void;
   /** Put back the state the previews since the last commit began from. */
   cancel(): void;
   /** Go one step back or forward, letting go of any preview. Nothing at all where there is no such step. */
@@ -122,7 +135,18 @@ export function useVarsHistory(state: VarsState, apply: (to: VarsState) => void)
   const own: VarsHistory = {
     current,
     committed: () => previews.before() ?? current(),
-    commit(next, key) {
+    commit(change, key) {
+      const before = previews.before();
+      // Another gesture's preview stays open over the commit, which steps from the state the preview began from.
+      const beside = before !== null && !previews.writes(change.tokens);
+      const from = before ?? current();
+      const next = change.apply(beside ? before : current());
+      if (deepEqual(from, next)) {
+        if (beside) return;
+        // A release back where its drag began leaves no step, but its preview is let go of.
+        if (previews.take() !== null) emit(next);
+        return;
+      }
       sameTick.current = tick.current !== null;
       if (tick.current === null) {
         tick.current = key;
@@ -130,11 +154,17 @@ export function useVarsHistory(state: VarsState, apply: (to: VarsState) => void)
           tick.current = null;
         });
       }
-      const from = previews.take() ?? current();
+      if (beside) muted.current = true;
+      else previews.take();
       try {
         history.applyOps([swap(from, next, tick.current)], 'edit vars');
       } finally {
         sameTick.current = false;
+        muted.current = false;
+      }
+      if (beside) {
+        previews.rebase(next);
+        emit(change.apply(current()));
       }
       keep();
     },
@@ -215,8 +245,8 @@ function useActingView(trialId: string | null, own: VarsHistory, unmountedRef: R
   return {
     current: () => acting().current(),
     committed: () => acting().committed(),
-    commit: (next, key) => acting().commit(next, key),
-    preview: (next) => acting().preview(next),
+    commit: (change, key) => acting().commit(change, key),
+    preview: (change) => acting().preview(change),
     cancel: () => acting().cancel(),
     step: (to) => acting().step(to),
     canUndo: own.canUndo,
@@ -225,12 +255,17 @@ function useActingView(trialId: string | null, own: VarsHistory, unmountedRef: R
   };
 }
 
-/** Previews put in force by `emit`, and the state from before them, which the next commit's step goes back to. */
+/**
+ * Previews put in force by `emit`, the state from before them, which the next commit's step goes back to, and the
+ * tokens they write.
+ */
 function usePreviews(current: () => VarsState, emit: (to: VarsState) => void) {
   const before = useRef<VarsState | null>(null);
+  const written = useRef<ReadonlySet<string>>(new Set());
   const take = (): VarsState | null => {
     const was = before.current;
     before.current = null;
+    written.current = new Set();
     return was;
   };
   return {
@@ -240,11 +275,14 @@ function usePreviews(current: () => VarsState, emit: (to: VarsState) => void) {
     rebase(state: VarsState) {
       before.current = state;
     },
+    /** Whether the open previews write any of `tokens`. */
+    writes: (tokens: readonly string[]) => tokens.some((token) => written.current.has(token)),
     /** The state from before the previews, letting go of it; null where none was previewed. */
     take,
-    preview(next: VarsState) {
+    preview(change: VarsChange) {
       before.current ??= current();
-      emit(next);
+      written.current = new Set([...written.current, ...change.tokens]);
+      emit(change.apply(current()));
     },
     cancel() {
       const was = take();

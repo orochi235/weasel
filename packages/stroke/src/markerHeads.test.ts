@@ -139,3 +139,36 @@ describe('markerPlacements paint order', () => {
     expect(roles({ mid: stretch })).toEqual(['start', 'mid', 'end']);
   });
 });
+
+describe('a fixed-angle head the line stops short of', () => {
+  // Its tip on the anchor, its back one size unit behind, and the line stopping one unit short.
+  const entry: MarkerEntry = {
+    id: 'app-fixed-inset', inset: 1, orient: 0,
+    path: ({ size }) => pathFromD(`M0 0L${-size} ${-size / 2}L${-size} ${size / 2}Z`),
+  };
+
+  it.each([['end', 'markerEnd', -99], ['start', 'markerStart', -1]] as const)(
+    'keeps its back on the shaft\'s cut at the %s, turned about it', (_role, field, cutY) => {
+      const { orient: _fixed, ...auto } = entry;
+      const disposers = [registerMarker(entry), registerMarker({ ...auto, id: 'app-auto-inset' })];
+      try {
+        // An upward line: the shaft stops a unit short of each head, along y.
+        const stroke: Stroke = { paint: INK, width: 1, [field]: entry.id };
+        const [head] = markerHeads(pathFromD('M0 0L0 -100'), stroke, 1, undefined);
+        const b = boundsOfPath(head!.path);
+        // Its back is the segment x = 0 across the cut; its tip is a unit along the fixed angle, +x.
+        expect(b.x).toBeCloseTo(0, 6);
+        expect(b.x + b.width).toBeCloseTo(1, 6);
+        expect(b.y + b.height / 2).toBeCloseTo(cutY, 6);
+        const [at] = markerPlacements(pathFromD('M0 0L0 -100'), stroke, 1, undefined);
+        expect(at).toMatchObject({ angle: 0 });
+        expect(at!.x).toBeCloseTo(1, 6);
+        expect(at!.y).toBeCloseTo(cutY, 6);
+        // Its reach from the cut is that of the head on the line's own axis.
+        expect(markerReach(stroke).world).toBeCloseTo(markerReach({ ...stroke, [field]: 'app-auto-inset' }).world, 6);
+      } finally {
+        for (const dispose of disposers) dispose();
+      }
+    },
+  );
+});

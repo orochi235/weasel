@@ -391,7 +391,9 @@ export interface ImmediateInvoker<P = Record<string, unknown>> {
 }
 
 /** Phase-machine invocation. `start` opens the phase and returns the handle
- *  the dispatcher pumps. */
+ *  the dispatcher pumps. A one-shot input (a key, a click, a wheel, a pinch, a
+ *  drop or a paste: anything but a press, a held key, a multitouch or a carry)
+ *  has nothing to pump, so its handle's `onEnd` commits right after `start`. */
 export interface OngoingInvoker<P = Record<string, unknown>> {
   timing: 'ongoing';
   start(ctx: InvocationCtx<P>, opts?: BindingOptions<Partial<P>>): OngoingHandle<P>;

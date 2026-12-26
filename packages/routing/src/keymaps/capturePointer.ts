@@ -1,16 +1,19 @@
 import {
-  createPointerRecognizer, DOUBLE_CLICK_MAX_MS, pressButtonOf,
+  createPointerRecognizer, DOUBLE_CLICK_MAX_MS, isElement, pressButtonOf, TAP_THRESHOLD_PX,
   type DragSpec, type InputEvent, type PointerSample, type RecognizerClock,
 } from '@weasel-js/gestures';
 import { after } from '@weasel-js/registry';
 import { capturedPresses } from './capturePresses';
 import { specOf, take, type CaptureKind, type CapturedSpec } from './captureSpec';
 
-/** The click-and-drag thresholds a capture reads, each defaulting to its constant. */
+/** The thresholds a capture reads, each defaulting to its constant: the whole set the dispatcher's pointer channel
+ *  reads from the kit settings, so a capture tells gestures apart as a canvas does. */
 export interface CaptureThresholds {
   dragPx?: number;
   doubleClickMs?: number;
   doubleClickPx?: number;
+  longPressMs?: number;
+  tapPx?: number;
 }
 
 const sampleOf = (e: PointerEvent): PointerSample => ({
@@ -116,18 +119,40 @@ export function capturePointer(
     dragPx: () => thresholds.dragPx,
     doubleClickMs: () => thresholds.doubleClickMs,
     doubleClickPx: () => thresholds.doubleClickPx,
+    longPressMs: () => thresholds.longPressMs,
+    tapPx: () => thresholds.tapPx,
     sink: { dispatch: recognized, multiTouchInFlight: () => false },
   });
 
-  const presses = capturedPresses(target, {
+  const presses = capturedPresses(target, { tapPx: () => thresholds.tapPx ?? TAP_THRESHOLD_PX, noPan: kinds.has('drag') }, {
     moved: (e) => { recognizer.move(sampleOf(e)); },
-    released: (e, { drag }) => {
+    released: (e, { drag, menu }) => {
+      // A primary press that raised a menu and stayed put is that menu, where one is asked for, not a click.
+      if (menu && !drag && kinds.has('contextMenu')) {
+        recognizer.cancel(e.pointerId);
+        hold.settle(specOf('contextMenu', menu, apple));
+        return;
+      }
       recognizer.release(sampleOf(e));
       if (!drag || !kinds.has('drag')) return;
       const spec: DragSpec = specOf('drag', drag, apple);
       hold.settle(drag.pointerButton && drag.pointerButton !== 'primary' ? { ...spec, button: drag.pointerButton } : spec);
     },
     lost: (pointerId) => { recognizer.cancel(pointerId); },
+    pressMenu: (e, pointerIds) => {
+      for (const id of pointerIds) {
+        const press = presses.get(id);
+        if (press?.button !== 'primary') continue;
+        // A touch or pen hold the platform reports itself: the recognizer's own long press, ahead of its timer.
+        if (press.pointerType === 'touch' || press.pointerType === 'pen') {
+          if (recognizer.takeHold(id)) return;
+          continue;
+        }
+        // A mouse's (Ctrl on a Mac) waits for the press's release or travel, as a secondary press's does.
+        press.menu = e;
+        return;
+      }
+    },
     menu: (e) => {
       if (!kinds.has('contextMenu') || !e.composedPath().includes(target)) return;
       take(e);
@@ -142,8 +167,9 @@ export function capturePointer(
     if (!button) return;
     take(p);
     presses.add(p, button);
-    // Keeps the moves coming while the pointer is over a frame or off the window.
-    if (target instanceof Element) {
+    // Keeps the moves coming while the pointer is over a frame or off the window. Duck-typed: the target may be
+    // another window's element.
+    if (isElement(target)) {
       try { target.setPointerCapture(p.pointerId); } catch { /* the pointer is already gone */ }
     }
     recognizer.press({ ...sampleOf(p), x: p.clientX, y: p.clientY, pointerType: p.pointerType, pointerButton: button });

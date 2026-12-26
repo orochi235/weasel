@@ -187,3 +187,67 @@ it('preserves the key of a custom marker with a prefixed SVG ID', () => {
     unregister();
   }
 });
+
+describe('an even-odd marker drawing', () => {
+  it('is written with its fill rule, so its hole stays a hole, and read back with it', () => {
+    const arrow = getMarker('arrow')!;
+    const ring = { ...pathFromD('M-4 -4H4V4H-4Z M-2 -2H2V2H-2Z'), fillRule: 'evenodd' as const };
+    const unregister = registerMarker({ ...arrow, id: 'ring-head', path: () => ring });
+    try {
+      const out = serializeSvg(line({ markerEnd: 'ring-head' }));
+      expect(out).toMatch(/<marker id="ring-head"[^>]*><path d="[^"]*" fill="context-stroke" fill-rule="evenodd"/);
+    } finally {
+      unregister();
+    }
+  });
+});
+
+describe('a marker whose drawing reads its stroke', () => {
+  const ids = (svg: string) => [...svg.matchAll(/<marker id="([^"]+)"/g)].map((m) => m[1]);
+  const dOf = (svg: string, id: string) => new RegExp(`<marker id="${id}"[^>]*><path d="([^"]*)"`).exec(svg)![1];
+  const twoLines = (a: Record<string, unknown>, b: Record<string, unknown>): SvgNode[] => [...line(a), ...line(b)];
+
+  it('is drawn for the stroke it belongs to, its width resolved, in stroke widths', () => {
+    // Four units long where it is told a width, as the canvas tells it, and one where it is not.
+    const unregister = registerMarker({
+      id: 'app-width-reader', path: ({ size, stroke }) => pathFromD(typeof stroke.width === 'number' ? `M0 0L${-4 * size} 0` : `M0 0L${-size} 0`),
+    });
+    try {
+      const svg = serializeSvg(line({ markerEnd: 'app-width-reader' }));
+      expect(dOf(svg, 'app-width-reader')).toBe('M0 0L-4 0');
+    } finally {
+      unregister();
+    }
+  });
+
+  it('is a def per drawing where two strokes draw it differently, each read back as the marker', () => {
+    const unregister = registerMarker({
+      id: 'app-cap-reader', reads: ['cap'], path: ({ size, stroke }) => pathFromD(`M0 0L${(stroke.cap === 'round' ? -3 : -1) * size} 0`),
+    });
+    try {
+      const svg = serializeSvg(twoLines({ markerEnd: 'app-cap-reader', cap: 'round' }, { markerEnd: 'app-cap-reader', cap: 'butt' }));
+      const [first, second] = ids(svg);
+      expect(ids(svg)).toHaveLength(2);
+      expect(first).toBe('app-cap-reader');
+      expect(dOf(svg, first!)).toBe('M0 0L-3 0');
+      expect(dOf(svg, second!)).toBe('M0 0L-1 0');
+      expect(svg).toMatch(new RegExp(`<marker id="${second}"[^>]* wzl:key="app-cap-reader"`));
+      const { nodes, warnings } = parseSvg(svg);
+      expect(warnings).toEqual([]);
+      expect(nodes.map((n) => (n as { stroke?: { markerEnd?: unknown } }).stroke?.markerEnd)).toEqual(['app-cap-reader', 'app-cap-reader']);
+      // Two strokes that draw it alike share its def.
+      expect(ids(serializeSvg(twoLines({ markerEnd: 'app-cap-reader', cap: 'butt', dash: [2, 1] }, { markerEnd: 'app-cap-reader', cap: 'butt' })))).toHaveLength(1);
+    } finally {
+      unregister();
+    }
+  });
+
+  it('keeps one def where the entry says it reads no stroke field', () => {
+    const unregister = registerMarker({ id: 'app-plain', reads: [], path: ({ size }) => pathFromD(`M0 0L${-2 * size} 0`) });
+    try {
+      expect(ids(serializeSvg(twoLines({ markerEnd: 'app-plain', cap: 'round' }, { markerEnd: 'app-plain', width: 5 })))).toEqual(['app-plain']);
+    } finally {
+      unregister();
+    }
+  });
+});

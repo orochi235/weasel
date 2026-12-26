@@ -17,8 +17,9 @@ const blackman = (u: number): number => {
 /**
  * `buffer` at `ctx`'s sample rate, or `buffer` itself where it already is. Windowed-sinc interpolation with its
  * cutoff at the lower of the two Nyquist frequencies, so a downsample does not alias. The channel count and the
- * duration are kept, and the samples are scaled by source rate / context rate, so a sum over them (what a
- * convolution takes) comes out the same at either rate.
+ * duration are kept, and a sum over the samples (what a convolution takes) comes out the same at either rate: each
+ * source frame's contribution is divided by the total of its kernel weights that land on output frames, which is
+ * about 1 inside the buffer and less where the kernel runs off either end of it.
  */
 export function resampleBuffer(ctx: BaseAudioContext, buffer: AudioBuffer): AudioBuffer {
   const from = buffer.sampleRate;
@@ -30,9 +31,20 @@ export function resampleBuffer(ctx: BaseAudioContext, buffer: AudioBuffer): Audi
   const band = Math.min(1, to / from);
   /** How far the kernel reaches each side, in source samples. */
   const reach = HALF_TAPS / band;
-  const length = Math.max(1, Math.round(buffer.length / step));
-  const out = ctx.createBuffer(buffer.numberOfChannels, length, to);
   const last = buffer.length - 1;
+  // An output frame within half a step of the last source frame, or that frame's kernel total can come near zero.
+  const length = Math.max(1, Math.round(buffer.length / step), Math.ceil(last / step - 0.5) + 1);
+  const weight = (d: number): number => band * sinc(band * d) * blackman(d / reach) * step;
+  /** 1 over each source frame's kernel total across the output frames there are. */
+  const share = new Float64Array(buffer.length);
+  for (let k = 0; k <= last; k += 1) {
+    const lo = Math.max(0, Math.ceil((k - reach) / step));
+    const hi = Math.min(length - 1, Math.floor((k + reach) / step));
+    let total = 0;
+    for (let n = lo; n <= hi; n += 1) total += weight(n * step - k);
+    share[k] = Math.abs(total) > 1e-9 ? 1 / total : 0;
+  }
+  const out = ctx.createBuffer(buffer.numberOfChannels, length, to);
   for (let ch = 0; ch < buffer.numberOfChannels; ch += 1) {
     const src = buffer.getChannelData(ch);
     const dst = new Float32Array(length);
@@ -41,11 +53,8 @@ export function resampleBuffer(ctx: BaseAudioContext, buffer: AudioBuffer): Audi
       const lo = Math.max(0, Math.ceil(x - reach));
       const hi = Math.min(last, Math.floor(x + reach));
       let acc = 0;
-      for (let k = lo; k <= hi; k += 1) {
-        const d = x - k;
-        acc += src[k] * band * sinc(band * d) * blackman(d / reach);
-      }
-      dst[n] = acc * step;
+      for (let k = lo; k <= hi; k += 1) acc += src[k] * share[k] * weight(x - k);
+      dst[n] = acc;
     }
     out.getChannelData(ch).set(dst);
   }

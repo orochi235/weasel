@@ -105,7 +105,7 @@ function BooleanControl(p: PropertyBooleanFieldProps) {
   if (p.control === 'switch') {
     return (
       <Dimmed mixed={p.mixed} unset={unset}>
-        <Switch className={p.className} isSelected={on} disabled={p.disabled} disabledReason={p.disabledReason} onChange={(next) => p.onChange(next)} aria-label={p.name} />
+        <Switch id={p.id} className={p.className} isSelected={on} disabled={p.disabled} disabledReason={p.disabledReason} onChange={(next) => p.onChange(next)} aria-label={p.name} />
       </Dimmed>
     );
   }

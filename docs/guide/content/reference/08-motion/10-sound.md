@@ -433,9 +433,10 @@ audio follows. A move is a splice out and a splice back in, so the moved effect 
 | `createFilterEffect(ctx, opts?)` | `type` (`'lowpass'`), `frequency` (350 Hz, the node's), `Q`, `gain` (dB). | `filter`. |
 | `createReverbEffect(ctx, opts)` | `impulse` (required), `mix` (0.3), `normalize` (`true`). | `convolver`, `mix()`, `setMix(mix, rampMs?)`. |
 | `createDelayEffect(ctx, opts?)` | `time` (250 ms, or `maxTime` if shorter), `feedback` (0.35, inside -1..1), `mix` (0.35), `maxTime` (larger of 1000 and `time`, below 180000). | `delay`, `setTime`, `feedback()`, `setFeedback`, `mix()`, `setMix`, `dispose`. |
-| `createCompressorEffect(ctx, opts?)` | `threshold`, `knee` (dB), `ratio`, `attack`, `release` (ms), `makeup` (linear, 1). | `compressor`, `makeup`. |
+| `createCompressorEffect(ctx, opts?)` | `threshold` (-100..0 dB), `knee` (0..40 dB), `ratio` (1..20), `attack`, `release` (0..1000 ms), `makeup` (linear, 1). | `compressor`, `makeup`. |
 
-A mix outside 0..1, a feedback at or past ±1, or a delay time outside 0..`maxTime` throws a `RangeError`. A delay
+A mix outside 0..1, a feedback at or past ±1, a delay time outside 0..`maxTime`, a compressor setting outside its
+range, or a reverb impulse with other than 1, 2 or 4 channels throws a `RangeError`. A delay
 in its own feedback loop repeats no faster than one render quantum (128 frames). `WetDryMix` is the `mix` and
 `setMix` pair.
 
@@ -478,7 +479,7 @@ seconds, and must start again after a stop.
 | `createFilterNode(ctx, opts?)` | `in` | `frequency`, `Q`, `gain`. |
 | `createDelayNode(ctx, opts?)` | `in` | `time` (ms), `feedback`, `mix`. `maxTime` defaults to the larger of 2000 and `time`. |
 | `createReverbNode(ctx, opts?)` | `in` | `mix`. `ReverbNodeOptions` takes an `impulse` or the `seconds` of a synthesized one (default 2). |
-| `createCompressorNode(ctx, opts?)` | `in` | `threshold`, `knee`, `ratio`, `attack` (ms), `release` (ms), `makeup`. |
+| `createCompressorNode(ctx, opts?)` | `in` | `threshold`, `knee`, `ratio`, `attack` (ms), `release` (ms), `makeup`, each in the effect's range. |
 | `createInsertNode(effect, params)` | `in` | As given: any `InsertEffect` as a node. |
 
 `checkOscillatorWave` throws a `RangeError` on a wave an oscillator node cannot play.

@@ -205,6 +205,75 @@ describe('createBusGraph bus names', () => {
     expect(sfx.holds.at(-1)).toEqual({ value: 0.2, at: 3.5 });
   });
 
+  it('picks a ramp up from the level it reached when a mute or another bus\'s solo partway lets it be heard again', () => {
+    // A fall from 1 to 0.5 over a second and a rise from 0 to 1, each silenced at 250 ms and heard at 500 ms: the
+    // fader steps to the level the ramp has reached, 0.75 or 0.5, and ramps on to the same end, not up from 0.
+    for (const silence of ['mute', 'solo'] as const) {
+      for (const [from, to, at500] of [[1, 0.5, 0.75], [0, 1, 0.5]]) {
+        const ctx = createFakeAudioContext();
+        ctx.state = 'running';
+        const graph = createBusGraph(ctx as never, ['sfx', 'music']);
+        const sfx = (graph.node('sfx') as never as { gain: FakeParam }).gain;
+        graph.bus('sfx').setGain(from);
+        graph.bus('sfx').setGain(to, 1000);
+        ctx._advance(250);
+        if (silence === 'mute') graph.bus('sfx').mute(true);
+        else graph.bus('music').solo(true);
+        expect(sfx.value).toBe(0);
+        ctx._advance(250);
+        if (silence === 'mute') graph.bus('sfx').mute(false);
+        else graph.bus('music').solo(false);
+        expect(sfx.holds.at(-1)).toEqual({ value: expect.closeTo(at500, 9), at: 0.5 });
+        expect(sfx.ramps.at(-1)).toEqual({ value: to, at: expect.closeTo(1, 9) });
+      }
+    }
+  });
+
+  it('runs a ramp set while muted on its own clock, from the gain the bus had, and resumes it on unmute', () => {
+    const ctx = createFakeAudioContext();
+    ctx.state = 'running';
+    const graph = createBusGraph(ctx as never, ['sfx']);
+    const sfx = (graph.node('sfx') as never as { gain: FakeParam }).gain;
+    graph.bus('sfx').mute(true);
+    graph.bus('sfx').setGain(0.2, 2000);
+    // Muted, the fader stays silent.
+    expect(sfx.ramps.map((r) => r.value)).toEqual([0]);
+    ctx._advance(1000);
+    graph.bus('sfx').mute(false);
+    expect(sfx.holds.at(-1)).toEqual({ value: expect.closeTo(0.6, 9), at: 1 });
+    expect(sfx.ramps.at(-1)).toEqual({ value: 0.2, at: expect.closeTo(2, 9) });
+  });
+
+  it('starts a second ramp set while muted from the level the first had reached', () => {
+    const ctx = createFakeAudioContext();
+    ctx.state = 'running';
+    const graph = createBusGraph(ctx as never, ['sfx']);
+    const sfx = (graph.node('sfx') as never as { gain: FakeParam }).gain;
+    graph.bus('sfx').mute(true);
+    graph.bus('sfx').setGain(0, 2000);
+    ctx._advance(1000);
+    // The first ramp is at 0.5 here, so the second runs from 0.5 at 1 s to 1 at 2 s.
+    graph.bus('sfx').setGain(1, 1000);
+    ctx._advance(500);
+    graph.bus('sfx').mute(false);
+    expect(sfx.holds.at(-1)).toEqual({ value: expect.closeTo(0.75, 9), at: 1.5 });
+    expect(sfx.ramps.at(-1)).toEqual({ value: 1, at: expect.closeTo(2, 9) });
+  });
+
+  it('steps a bus heard again after its ramp has ended straight to its gain', () => {
+    const ctx = createFakeAudioContext();
+    ctx.state = 'running';
+    const graph = createBusGraph(ctx as never, ['sfx']);
+    const sfx = (graph.node('sfx') as never as { gain: FakeParam }).gain;
+    graph.bus('sfx').setGain(0.3, 500);
+    graph.bus('sfx').mute(true);
+    ctx._advance(1000);
+    const ramps = sfx.ramps.length;
+    graph.bus('sfx').mute(false);
+    expect(sfx.ramps).toHaveLength(ramps);
+    expect(sfx.holds.at(-1)).toEqual({ value: 0.3, at: 1 });
+  });
+
   it('cuts a fade to zero when the bus is muted or another bus soloed partway, and leaves a third bus ramping', () => {
     for (const silence of ['mute', 'solo'] as const) {
       const ctx = createFakeAudioContext();

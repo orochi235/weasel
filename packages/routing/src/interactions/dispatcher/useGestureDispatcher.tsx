@@ -21,7 +21,7 @@ import {
 import { contextForView } from './dispatchCore';
 import { attachInput } from './attachInput';
 import { useKeyLease } from './useKeyLease';
-import { createKeymapStack, type KeymapStack } from '../../keymaps/keymapStack';
+import { createFollowingKeymapStack, type FollowingKeymapStack, type InstalledKeymaps } from '../../keymaps/keymapStack';
 import type { DispatcherViewTarget, HeldPointerFeed, UseGestureDispatcherOptions } from './gestureDispatcherOptions';
 
 export type {
@@ -81,7 +81,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   const [apple] = useState(isApplePlatform);
   const entriesById = useMemo(() => withCheckedTags(opts.entriesById), [opts.entriesById]);
 
-  const { keymaps, trace } = usePublishedDeps(depRegistry, traceOpt, getRuleCtx);
+  const { keymaps, trace } = usePublishedDeps(depRegistry, traceOpt, getRuleCtx, entriesById);
   const kitSettings = useKitSettings();
 
   const dispatcher = useDispatcherOption(dispatcherOpt);
@@ -204,14 +204,18 @@ function useLiveBindingResolver(
   }, [canvasRef, clientToLocalRef, ctxRef, rootTargetRef]);
 }
 
-/** The keymap stack and dispatch trace this dispatcher keeps, each published as a dep beside the rule context. */
+/** The keymap stack and dispatch trace this dispatcher keeps, each published as a dep beside the rule context; the
+ *  stack follows the installed entries. */
 function usePublishedDeps(
   depRegistry: DepRegistry,
   given: DispatchTrace | undefined,
   getRuleCtx: (() => RuleCtx | undefined) | undefined,
-): { keymaps: KeymapStack; trace: DispatchTrace } {
-  const [keymaps] = useState(createKeymapStack);
+  entriesById: InstalledKeymaps,
+): { keymaps: FollowingKeymapStack; trace: DispatchTrace } {
+  const [keymaps] = useState(createFollowingKeymapStack);
   useEffect(() => depRegistry.register('keymaps', () => keymaps), [depRegistry, keymaps]);
+  // An open keymap's hint lists what routing runs: its installed entry's bindings, redefined or not.
+  useEffect(() => { keymaps.follow(entriesById); }, [keymaps, entriesById]);
   const [ownTrace] = useState(createDispatchTrace);
   const trace = given ?? ownTrace;
   useEffect(() => depRegistry.register('dispatchTrace', () => trace), [depRegistry, trace]);

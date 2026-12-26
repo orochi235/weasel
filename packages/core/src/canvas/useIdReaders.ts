@@ -17,6 +17,19 @@ export interface IdFrame {
 }
 
 /**
+ * Whether the frames `frames` hold can be read for the ids they painted. A frame whose commands are not built yet would
+ * build them from inputs an edit may have moved since, so when a redraw is pending this paints first, in place, which
+ * replaces those frames: read them again after. False when it had to paint and could not (a hidden canvas, a lost
+ * context, a read from inside a paint), so there is no frame to read.
+ */
+export function idFramesReadable(
+  frames: Iterable<{ built(): boolean }>, loop: Pick<FrameLoop, 'paintNow' | 'contentPending'>,
+): boolean {
+  for (const frame of frames) if (!frame.built()) return !loop.contentPending() || loop.paintNow();
+  return true;
+}
+
+/**
  * Publish the canvas's id reads of `lastRef`'s frame into `readIdsRef`: the ids the canvas last painted. A frame whose
  * commands are not built yet would build them from inputs an edit may have moved since, so when a redraw is pending
  * the read paints first, in place, and reads the frame it painted; one that cannot paint now (a hidden canvas, a
@@ -31,7 +44,7 @@ export function useIdReaders(
   const readers = useMemo<IdReaders>(() => {
     const live = () => {
       const was = lastRef.current;
-      if (was && !was.built() && contentPending() && !paintNow()) return null;
+      if (was && !idFramesReadable([was], { paintNow, contentPending })) return null;
       const last = lastRef.current;
       return last && !last.renderer.isContextLost() ? last : null;
     };

@@ -1,8 +1,9 @@
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useSyncExternalStore } from 'react';
 import { deepEqual } from '@weasel-js/registry';
 import { useLatest } from '@weasel-js/react';
-import { actionSettingsParams, createActionDeps, dynamicActionId, readActionSettings, type ActionItem } from '@weasel-js/routing';
-import { useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
+import { actionSettingsParams, dynamicActionId, readActionSettings, type ActionItem } from '@weasel-js/routing';
+import { actionScopeOf, useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
+import { itemDepsFor, subscribeItemDeps } from '../ActionBar/itemEnabled';
 import type { PrefGroup } from '@weasel-js/prefs';
 
 /** An action's settings form as a prefs form draws it. */
@@ -14,23 +15,24 @@ export interface ActionSettingsForm {
   onChange: (path: string, value: unknown) => void;
 }
 
-const noSubscribe = (): (() => void) => () => {};
-
 /**
  * The settings form `item`'s action carries, kept current as its deps change,
  * or `null` for an action with none. Every surface drawing an action's
  * settings reads them here, so none works out values or params of its own.
+ * Its values are read where `onChange` runs the action, the actions registry's active scope, and follow that scope's
+ * deps and a switch to another scope.
  */
 export function useActionSettings(item: ActionItem | undefined): ActionSettingsForm | null {
   const registry = useActionsRegistry();
   const depReg = useOptionalDepRegistry();
+  const scope = actionScopeOf(registry);
   const action = item?.action;
   const settings = action?.settings;
   // The last read, handed back while a new one equals it, so the form's values keep their identity.
   const last = useRef<ReturnType<typeof readActionSettings>>(null);
   const fresh = (): ReturnType<typeof readActionSettings> => {
-    if (!action || !settings) return null;
-    const next = readActionSettings(action, depReg ? createActionDeps(action, depReg) : undefined);
+    if (!item || !action || !settings) return null;
+    const next = readActionSettings(action, scope || depReg ? itemDepsFor(item, scope, depReg) : undefined);
     if (deepEqual(next, last.current)) return last.current;
     last.current = next;
     return next;
@@ -46,11 +48,11 @@ export function useActionSettings(item: ActionItem | undefined): ActionSettingsF
       version.current += 1;
       notify();
     };
-    const off = (depReg?.subscribe ?? noSubscribe)(changed);
+    const off = subscribeItemDeps(scope, depReg, registry, changed);
     // A dep published in the commit that rendered this, before it subscribed, is caught up here.
     changed();
     return off;
-  }, [depReg, freshRef]);
+  }, [scope, depReg, registry, freshRef]);
   useSyncExternalStore(subscribe, () => version.current, () => version.current);
   const read = fresh();
   // A dep the commit of this render published reached no listener, since its source only changed what it answers.

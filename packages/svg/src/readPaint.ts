@@ -4,7 +4,8 @@ import { atFragment } from './fragment';
 import type { SvgPaint, SvgStroke } from './types';
 import type { Fill, Paint, Stroke } from '@weasel-js/core';
 import type { Coverage } from '@weasel-js/registry';
-import type { GradientTable } from './readGradients';
+import { heldMapOf, type GradientTable } from './readGradients';
+import { settledPaint } from './paintThroughMatrix';
 import { namesCurrentColor, resolveCurrentColor, setsOwn, styleValue, type StyleContext } from './cascade';
 import { ownOf, type ElementKind, type OwnRead } from './own';
 import { readProperty, type InheritedPropertyName } from './properties';
@@ -20,6 +21,7 @@ export function readPaint(
   attr: 'fill' | 'stroke',
   gradients: GradientTable,
   onWarn: (msg: string) => void,
+  held = false,
 ): SvgPaint {
   const raw = resolveCurrentColor(style[attr] ?? null, style);
   const opacity = styleValue(style, `${attr}-opacity`, onWarn);
@@ -38,6 +40,7 @@ export function readPaint(
   if (parsed.kind === 'none' || parsed.kind === 'context') return { kind: 'none' };
   if (parsed.kind === 'ref') {
     const paint = atFragment(parsed.id, (id) => gradients.get(id));
+    const map = atFragment(parsed.id, (id) => heldMapOf(gradients, id));
     if (!paint) {
       // A fallback color beside the reference is the author saying what to
       // paint when it cannot be resolved, so taking it is the documented
@@ -54,7 +57,10 @@ export function readPaint(
       return { kind: 'none' };
     }
     // A pattern's picture may carry its own opacity, which `fill-opacity` multiplies.
-    return { kind: 'gradient', paint: opacity != null ? { ...paint, opacity: opacity * (paint.opacity ?? 1) } : paint };
+    const out: SvgPaint = { kind: 'gradient', paint: opacity != null ? { ...paint, opacity: opacity * (paint.opacity ?? 1) } : paint, ...(map ? { held: map } : {}) };
+    // A gradient held in the document's space (`SvgPaint.held`) is kept so where `held` asks; else it is placed in
+    // the element's coordinates.
+    return held ? out : settledPaint(out, onWarn);
   }
   const out: SvgPaint = { kind: 'solid', color: parsed.color };
   const a = paintAlpha(opacity, parsed.alpha);
@@ -74,6 +80,7 @@ export function readStroke(
   onWarn: (msg: string) => void,
   nonScaling = false,
   privatelyMarked = false,
+  held = false,
 ): SvgStroke | undefined {
   const markers: Pick<SvgStroke, 'markerStart' | 'markerMid' | 'markerEnd'> = {};
   for (const [attr, field] of [
@@ -92,7 +99,7 @@ export function readStroke(
   const inheritedStroke = style['stroke'] ?? null;
   const inheritedWidth = style['stroke-width'] ?? null;
   if (inheritedStroke == null && inheritedWidth == null && !marked) return undefined;
-  const paint = readPaint(style, 'stroke', gradients, onWarn);
+  const paint = readPaint(style, 'stroke', gradients, onWarn, held);
   if (paint.kind === 'none' && !marked) return undefined;
   const n = styleValue(style, 'stroke-width', onWarn) ?? 1;
   const stroke: SvgStroke = { paint, width: nonScaling ? { px: n } : n };

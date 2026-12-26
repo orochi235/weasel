@@ -1,7 +1,7 @@
 import { isPlainObject, layoutBoxOf } from '@weasel-js/core';
 import type { StoryGlobals, StoryLayout } from '../../protocol/messages';
 import { captureBoxFits, clampCaptureDpr, type CapturePayload } from '../../vite/capture/payload';
-import type { CssOverrides } from '../cssVars/overrides';
+import { type CssOverrides, inForce } from '../cssVars/overrides';
 import { effectiveGlobals, GLOBALS_KEY, storyConfig } from '../globals';
 import type { TrialInputs } from './captureContext';
 import {
@@ -106,7 +106,8 @@ export function capturePayload(input: CapturePayloadInput): CapturePayload | { u
     config: sent.value,
     state: sentState.value,
     globals,
-    overrides,
+    // The frame declares only the overrides in force; one it refuses would make the capture refuse the payload.
+    overrides: Object.fromEntries(Object.entries(overrides).filter(([name, value]) => inForce(name, value))),
     playhead: isolate ? null : playhead,
     box,
     layout,

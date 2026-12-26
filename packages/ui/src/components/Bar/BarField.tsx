@@ -1,13 +1,12 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { FitLabel, labelForms } from '../FitLabel/FitLabel';
 import { type DistributiveOmit, PropertyControl, type PropertyControlProps } from '../Properties/PropertyField';
 import { PropertyReadout } from '../Properties/PropertyReadout';
 import { enumControlAt } from '../Prefs/surfaceControls';
 import { BarPopover } from './BarPopover';
-import { useRun } from '../Run';
+import { shows } from '../Field/fieldSemantics';
 import s from './Bar.module.css';
-import t from './barTurn.module.css';
-import { useTurnToFit } from './useTurnToFit';
+import { useBarCell } from './barCell';
 
 /** What {@link BarField} adds to the field it draws. */
 export interface BarFieldCellProps {
@@ -34,14 +33,10 @@ export type BarFieldProps<T extends string = string> = DistributiveOmit<Property
  */
 export function BarField<T extends string = string>(typed: BarFieldProps<T>) {
   const { icon, ...p } = typed as unknown as PropertyControlProps & BarFieldCellProps;
-  const o = useRun().orientation;
-  const turn = useTurnToFit(o === 'vertical', s.bar);
-  const field = (className: string) => ({
-    className: turn.turned ? `${className} ${t.turned}` : className,
-    'data-orientation': o,
-    'data-turned': turn.turned ? '' : undefined,
-    ref: turn.ref,
-  });
+  const cell = useBarCell();
+  const switchId = useId();
+  // The field itself is disabled, which a part of its control (a stepper at its limit) being so does not say.
+  const field = (className: string) => cell(className, p.disabled);
   if (p.readOnly) {
     // A value alone does not say what it is a value of, so a readout is always named.
     return (
@@ -74,18 +69,21 @@ export function BarField<T extends string = string>(typed: BarFieldProps<T>) {
         </span>
       );
     case 'quantity':
+      // Its number box is a number field's, sized as one.
       return (
-        <span {...field(s.field)}>
+        <span {...field(`${s.field} ${s.number}`)}>
           <BarLabel name={p.name} short={p.short} icon={icon} />
           <PropertyControl {...p} />
         </span>
       );
     case 'boolean':
       if (p.control === 'switch') {
+        // The switch draws its own <label>, which may not hold another, so its words name its box by id, as the
+        // checkbox's <label> around it does.
         return (
           <span {...field(s.field)}>
-            <PropertyControl {...p} />
-            <span className={s.after} aria-hidden="true">{p.name}</span>
+            <PropertyControl {...p} id={switchId} />
+            <label htmlFor={switchId} className={s.after} aria-hidden="true">{p.name}</label>
           </span>
         );
       }
@@ -144,7 +142,7 @@ export function BarLabel({
 }) {
   return (
     <span className={s.label} data-bar-label="" aria-hidden="true">
-      {icon ?? <FitLabel forms={labelForms(name, short)} />}
+      {shows(icon) ? icon : <FitLabel forms={labelForms(name, short)} />}
     </span>
   );
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { canQueryLocalFonts, enableLocalFontOutlines, parseFontStyle, registerLocalFontOutlines } from './localFonts';
 import { subscribeGlyphReady } from '../glyphReady';
-import { glyphOutline, listFontOutlines, loadFontOutlines, outlineCssSource, registerFontOutlines, unregisterFontOutlines, _resetFontOutlinesForTests } from './outlineRegistry';
+import { glyphOutline, listFontOutlines, loadFontOutlines, outlineCssSource, outlineStatus, registerFontOutlines, unregisterFontOutlines, _resetFontOutlinesForTests } from './outlineRegistry';
 import { synthesizeCollection } from './fontFiles.fixture';
 import { writeFont } from './writtenFont.fixture';
 
@@ -404,6 +404,137 @@ describe('enableLocalFontOutlines', () => {
     }));
 
     await expect(enableLocalFontOutlines()).rejects.toThrow(/denied/);
+    expect(listFontOutlines()).toEqual([]);
+  });
+});
+
+describe('the variant an installed face takes', () => {
+  beforeEach(() => {
+    _resetFontOutlinesForTests();
+    vi.unstubAllGlobals();
+  });
+
+  const src = (family: string, weight: number, style: 'normal' | 'italic' = 'normal') =>
+    (outlineCssSource(family, weight, style) as { src?: string } | null)?.src;
+
+  it('reads an X-abbreviated extra weight as the extra weight, so XLight and Light keep their own slots', async () => {
+    expect(parseFontStyle('XLight').weight).toBe(200);
+    expect(parseFontStyle('X Bold').weight).toBe(800);
+    expect(parseFontStyle('XBlack Italic')).toEqual({ weight: 950, style: 'italic' });
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Probe', 'XLight'), fontData('Probe', 'Light')]));
+    expect(await enableLocalFontOutlines()).toMatchObject({ faces: 2 });
+    expect(src('Probe', 200)).toBe('local("Probe-XLight")');
+    expect(src('Probe', 300)).toBe('local("Probe-Light")');
+  });
+
+  it.each([['Heavy first', false], ['Black first', true]])(
+    'puts a family\'s Heavy at 800 beside its Black at 900 (%s)', async (_label, blackFirst) => {
+      const faces = [fontData('Avenir', 'Heavy'), fontData('Avenir', 'Black'), fontData('Avenir', 'Heavy Oblique')];
+      vi.stubGlobal('queryLocalFonts', vi.fn(async () => (blackFirst ? [...faces].reverse() : faces)));
+      expect(await enableLocalFontOutlines()).toMatchObject({ faces: 3 });
+      expect(src('Avenir', 800)).toBe('local("Avenir-Heavy")');
+      expect(src('Avenir', 900)).toBe('local("Avenir-Black")');
+      // Its Heavy Oblique has no Black Oblique beside it, so it is the 900 that CSS calls Heavy.
+      expect(src('Avenir', 900, 'italic')).toBe('local("Avenir-HeavyOblique")');
+    });
+
+  it.each([['Heavy first', false], ['Black first', true]])(
+    'gives 900 to Black over Heavy where the family\'s ExtraBold holds 800 (%s)', async (_label, blackFirst) => {
+      const faces = [fontData('Probe', 'ExtraBold'), fontData('Probe', 'Heavy'), fontData('Probe', 'Black')];
+      vi.stubGlobal('queryLocalFonts', vi.fn(async () => (blackFirst ? [faces[0]!, faces[2]!, faces[1]!] : faces)));
+      await enableLocalFontOutlines();
+      expect(src('Probe', 800)).toBe('local("Probe-ExtraBold")');
+      expect(src('Probe', 900)).toBe('local("Probe-Black")');
+    });
+
+  it('leaves a lone Heavy at 900', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Probe', 'Heavy')]));
+    await enableLocalFontOutlines();
+    expect(listFontOutlines()).toEqual([{ family: 'Probe', weight: 900, style: 'normal', status: 'idle' }]);
+  });
+
+  it('takes the weight and slant a localized style leaves out from the PostScript name', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
+      { ...fontData('Probe', 'Gras Italique'), postscriptName: 'Probe-BoldItalic' },
+      { ...fontData('Probe', 'Fett'), postscriptName: 'Probe-Bold' },
+      // What the style string states wins over the name.
+      { ...fontData('Probe', 'Light'), postscriptName: 'Probe-Black' },
+      // A face neither names keeps losing the 400 slot to a plain one.
+      { ...fontData('Probe', 'Normaali'), postscriptName: 'Probe' },
+      fontData('Probe', 'Regular'),
+    ]));
+    await enableLocalFontOutlines();
+    expect(src('Probe', 700, 'italic')).toBe('local("Probe-BoldItalic")');
+    expect(src('Probe', 700)).toBe('local("Probe-Bold")');
+    expect(src('Probe', 300)).toBe('local("Probe-Black")');
+    expect(src('Probe', 400)).toBe('local("Probe-Regular")');
+  });
+
+  it.each([['Oblique first', false], ['Italic first', true]])(
+    'gives the italic slot to a true Italic over an Oblique (%s)', async (_label, italicFirst) => {
+      const faces = [fontData('Probe', 'Oblique'), fontData('Probe', 'Italic')];
+      vi.stubGlobal('queryLocalFonts', vi.fn(async () => (italicFirst ? [...faces].reverse() : faces)));
+      await enableLocalFontOutlines();
+      expect(src('Probe', 400, 'italic')).toBe('local("Probe-Italic")');
+    });
+});
+
+describe('what a request reports and shares', () => {
+  beforeEach(() => {
+    _resetFontOutlinesForTests();
+    vi.unstubAllGlobals();
+  });
+
+  it('counts as kept only the app registrations still in place once every face has landed', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('A', 'Regular'), fontData('A', 'Bold')]));
+    registerFontOutlines('A', {}, 'https://example.com/a.ttf');
+    const stop = subscribeGlyphReady(() => {
+      if (outlineCssSource('A', 700, 'normal') && outlineCssSource('A', 400, 'normal')) unregisterFontOutlines('A');
+    });
+    const result = await enableLocalFontOutlines();
+    stop();
+    expect(result).toMatchObject({ faces: 1, kept: 0 });
+  });
+
+  const good = () => new Blob([writeFont({ family: 'A', unitsPerEm: 1000, glyphs: [{ unicodes: [65], advance: 500, contours: [] }] })]);
+
+  it('replaces a failed registration rather than sharing it, keeping the earlier request\'s hold', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [{ ...fontData('A', 'Regular'), blob: async () => { throw new Error('unreadable'); } }]));
+    const first = await registerLocalFontOutlines({}, true);
+    expect(await loadFontOutlines('A')).toBe('failed');
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [{ ...fontData('A', 'Regular'), blob: async () => good() }]));
+    const second = await registerLocalFontOutlines({}, true);
+    expect(await loadFontOutlines('A')).toBe('ready');
+    first.release();
+    expect(outlineStatus('A', 400, 'normal')).toBe('ready');
+    second.release();
+    expect(listFontOutlines()).toEqual([]);
+  });
+
+  it('shares a healthy face from the same installed face, so a second request does not restart its load', async () => {
+    const blob = vi.fn(async () => good());
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [{ ...fontData('A', 'Regular'), blob }]));
+    const first = await registerLocalFontOutlines({}, true);
+    expect(await loadFontOutlines('A')).toBe('ready');
+    const second = await registerLocalFontOutlines({}, true);
+    expect(outlineStatus('A', 400, 'normal')).toBe('ready');
+    expect(blob).toHaveBeenCalledTimes(1);
+    second.release();
+    first.release();
+    expect(listFontOutlines()).toEqual([]);
+  });
+
+  it.each([[0, 1], [1, 0]])('draws from the installed face a later request chose, released in order %i, %i', async (...order) => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Hiragino Sans', 'W0')]));
+    const held = [await registerLocalFontOutlines({}, true)];
+    expect(outlineCssSource('Hiragino Sans', 100, 'normal')).toMatchObject({ src: 'local("HiraginoSans-W0")' });
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Hiragino Sans', 'W0'), fontData('Hiragino Sans', 'W1')]));
+    held.push(await registerLocalFontOutlines({}, true));
+    expect(outlineCssSource('Hiragino Sans', 100, 'normal')).toMatchObject({ src: 'local("HiraginoSans-W1")' });
+    held[order[0]!]!.release();
+    expect(listFontOutlines()).toHaveLength(1);
+    held[order[1]!]!.release();
     expect(listFontOutlines()).toEqual([]);
   });
 });

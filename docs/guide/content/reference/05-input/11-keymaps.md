@@ -102,14 +102,14 @@ it as the `keymaps` dep of the scope it dispatches for; a dispatcher context wit
 |---|---|
 | `open()` | Every open level, outermost first. Frozen snapshots, rebuilt on every change, so identity says nothing. |
 | `innermost()` | The last level, or `null`. |
-| `push(id, label, opts?)` | Opens a level. `opts.heldBy` holds it; `opts.bindings` default `[]`. Pushing an id already open closes it and every level above it first, so it starts over rather than stacking a copy. |
+| `push(id, label, opts?)` | Opens a level. `opts.heldBy` holds it; `opts.bindings` default `[]`. Pushing an id already open closes it and every level above it first, so it starts over rather than stacking a copy. On a dispatcher's stack, a level whose id names an installed keymap entry shows that entry's bindings and label rather than those given, and goes on following them while open, so a keymap redefined while open lists what routing runs; `label` and `opts.bindings` are the fallback where no entry is installed. |
 | `holdOpened(heldBy)` | Marks the tapped levels the current raw input opened as held by `heldBy`. False when it opened none. |
 | `release(heldBy)` | The leader came up. If input reached its level meanwhile, closes it, the levels above it, and the tapped levels beneath; otherwise leaves it open, tapped, for one more input. |
-| `closeInnermost()` | Closes the top level: Escape. Inside `batch`, that is the top level at the call that no earlier close took; levels opened later in the input stay. |
-| `inputSeen()` | A keymap took the input, or a pointer stroke went past them: marks held levels used, and closes tapped levels down to the innermost held one. |
+| `closeInnermost()` | Closes the top level: Escape. Inside `batch`, that is the top level at the call that no earlier close took; levels opened later in the input stay. The close counts as input for the held levels left (not those the same input opened), so a leader released after it closes its level. |
+| `inputSeen(passed?)` | A keymap took the input, or, with `passed`, a pointer stroke went past them: marks held levels used, and closes tapped levels down to the innermost held one. |
 | `swallowed()` | A key no keymap binds was swallowed: held levels count it, nothing closes. |
 | `spent()` | A gesture in flight took the keystroke first, as Escape canceling it: held levels count it, nothing closes. |
-| `cascaded()` | The input went on past the keymaps: as `inputSeen`, with the verdict `'cascaded'`. |
+| `cascaded()` | The input went on past the keymaps: as `inputSeen(true)`, with the verdict `'cascaded'`. |
 | `verdict()` | `KeymapVerdict`: `'taken'`, `'cascaded'`, or `null` before either, for the raw input in progress. |
 | `closeAll()` | Closes every level and drops queued closes, called from a subscriber while they apply included. |
 | `batch(fn)` | Runs `fn` as one raw input and returns its result. Nests. |
@@ -121,7 +121,10 @@ Rules that bite:
   queued and run as `batch` returns, so the `key` and `keyHeld` forms of one keystroke both see the keymap they
   arrived to. The keyboard channel runs each keystroke in a batch.
 - **A level the current input opened is exempt** from that input's `inputSeen`: the leader is part of the
-  input, not the input the keymap was opened for. It still counts as input for held levels beneath it.
+  input, not the input the keymap was opened for. It still counts as input for held levels beneath it. Only that
+  level is: when the innermost keymap's own binding opened it, the tapped levels beneath stay, since nested leaders
+  stack; when the input went past the keymaps (`cascaded`, `inputSeen(true)`) into another keymap's leader, the tapped
+  levels beneath it close down to the innermost held one, as that input was their next one too.
 - **The verdict rules the second half.** While a verdict stands, the `keyHeld` half of a keystroke whose `key`
   half the keymap took is `'unhandled'`, and the half of one it cascaded routes past the keymap. The verdict
   resets at the end of the batch.
@@ -144,6 +147,11 @@ inputs until the key comes up.
 - **Cmd stands in for a missing keyup.** macOS sends no keyup for a key released while Cmd is down, so a leader
   that went down with Cmd held, or was down when Cmd went down, is released by Cmd's own keyup.
 - **Every level closes** when the window loses focus and when the dispatcher is disposed (`closeAll`).
+- **A press that opens a keymap is spent.** A leader may be a pointer gesture, by its definition or a binding
+  override. A `pointerDown` leader opens its keymap at the press, and the pointer channel then treats the press as
+  one that opened a gesture: no click, drag, or long-press comes of it, so its own release neither closes the
+  keymap nor runs a click the keymap binds. The keymap stays open, tapped, for the next input. A press whose
+  `pointerDown` action opens no keymap is still followed by its click.
 
 ## Routing while one is open
 
@@ -216,7 +224,9 @@ overrides in force (`ResolvedBindingOverrides`, default none), so a rebound key 
 - **A binding naming several keys** (`key: ['Delete', 'Backspace']`) gets a row for each, less the ones that are
   spellings of one keycap (`['[', '{']`).
 - **Plain Escape in a binding override is left out**, here and in the leader-path chips below, since it closes the
-  keymap rather than running the binding. The override's other keys stay.
+  keymap rather than running the binding. Only that one keystroke is, however the spec names it: the override's
+  other keys stay, whether named by `key` or `code` (`{ key: 'Escape', code: 'KeyQ' }` lists Q), and Escape with a
+  modifier the override marks optional is listed with it required (`Escape?shift` lists Shift+Escape).
 - **A binding with no words is left out**: one that is no chip and whose kind `describeGesture` has no word for.
 - **Gesture words** name a drag's non-primary button (`middle-drag`, `right-drag`), a wheel's or pinch's
   direction (`scroll up`), and a touch's fingers (`two-finger tap`). A `keyHeld` is `Hold` and its key. `DescribeKeymapOptions.platform` defaults to the
@@ -275,9 +285,12 @@ matching union of spec types.
 | `dragPx` | `DRAG_THRESHOLD_PX` | Travel that makes a press a drag, in CSS px; pass the `gestures.dragPx` kit setting. |
 | `doubleClickMs` | `DOUBLE_CLICK_MAX_MS` | Pass the `gestures.doubleClickMs` kit setting. |
 | `doubleClickPx` | `DOUBLE_CLICK_MAX_PX` | Pass the `gestures.doubleClickPx` kit setting. |
+| `longPressMs` | `LONG_PRESS_MS` | How long a touch or pen is held to make a long press, read as a context menu; pass the `gestures.longPressMs` kit setting. |
+| `tapPx` | `TAP_THRESHOLD_PX` | How far a tap may travel, and how near a press a native menu opens to count as its; pass the `gestures.tapPx` kit setting. |
 
 `CaptureKeyOptions` is `{ held?, signal?, apple? }`; `held: true` captures `keyHeld` instead of `key`.
-`CaptureThresholds` is the three threshold fields alone.
+`CaptureThresholds` is the five threshold fields alone, the whole set the dispatcher's pointer channel reads from
+the kit settings.
 
 - **Modifiers come back as a spec's**, the platform's primary one as `mod`.
 - **A key is read as the dispatcher matches a chord** (`chordKey`), less the Ctrl and Alt of a character AltGr
@@ -287,14 +300,21 @@ matching union of spec types.
 - **Plain Escape, or an abort, resolves `null`.**
 - **A press goes through the dispatcher's own recognizer**, so a click and a drag part where they do on a canvas,
   at its drag threshold. A middle or secondary drag keeps its `button`.
+- **A held press's native menu waits on the press**, matched by the pointer it names or, from a browser that names
+  none, by where it opened: a touch or pen hold's is its long press, and a mouse press's (Ctrl on a Mac) is a
+  context menu if the press is released in place, a drag if it travels. Either way the page never sees it.
 - **A press ends as a drag's does**: on its release anywhere on the page, or, with nothing captured, when the
   browser cancels it, the pointer is pressed again, a move shows its button already up, or the window loses focus.
+- **A touch drag is not a pan**: while `drag` is among the kinds, a touch that starts on `target` has its
+  `touchstart` and `touchmove` `preventDefault`ed, until the capture settles and no press it took is held, as a
+  canvas's `touch-action: none` does. A tap still resolves as a click, from the pointer events.
 - **A click waits for a double click** only when both kinds are asked for; a key pressed meanwhile, Escape
   included, settles on the click.
 - **What it takes is kept from the page** (`preventDefault` and `stopImmediatePropagation`, in the capture phase), so no
   other listener on `target` hears it but a capture-phase one added before the capture: the
   `click`, `auxclick`, `dblclick`, and `contextmenu` a browser follows a press with, and the rest of a press,
-  or the autorepeat of the key, still held when it settles. A back or forward button's press, and a click made by
+  or of the key's press, still to come when it settles: the key's autorepeat, its keyup, and, for a key that opens
+  a menu (ContextMenu, Shift+F10), the `contextmenu` the browser raises for it. A back or forward button's press, and a click made by
   a key or a script, go to the page. It leaves the pointer alone when no pointer kind is asked for, and keys other than
   Escape when no key kind is.
 
@@ -302,7 +322,7 @@ matching union of spec types.
 
 `packages/routing/src/keymaps/`: `index.ts`, `keymapStack.ts`, `createKeymapContribution.ts`, `describeKeymap.ts`,
 `useInnermostKeymap.ts`, `useOpenKeymap.ts`, `captureGesture.ts`, `captureKey.ts`, `capturePointer.ts`, `capturePresses.ts`,
-`guardRepeats.ts`, and `captureSpec.ts`; `packages/routing/src/interactions/dispatcher/`: `channels/keymapKeys.ts`, `channels/keyboard.ts`
+`guardKeyPress.ts`, and `captureSpec.ts`; `packages/routing/src/interactions/dispatcher/`: `channels/keymapKeys.ts`, `channels/keyboard.ts`
 (autorepeat, AltGr), `keymapRoute.ts`, `dispatcher.ts` (the passes), `walk.ts` (`keymapPass`), `dispatcherApi.ts`,
 `attachInput.ts` (`closeAll`), and `useGestureDispatcher.tsx` (the stack and `leaderUnbound`);
 `packages/routing/src/contributions/types.ts`, `eligibility.ts`, and `useContributions.ts` (overlays);

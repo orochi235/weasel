@@ -9,6 +9,32 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1866 (2026-12-25): the outline parser and machine fonts
+
+- 2026-12-25 (the ruling's direction, scour fix 1866): an outline face applies `GSUB`'s required variation feature,
+  `rvrn`, at its instance's coordinates (all zeros for the stored font) wherever a code point becomes a glyph, so the
+  outline, the advance, kerning and the embedding use one glyph. Only `rvrn`'s single substitutions (type 1, and type 1
+  behind an Extension) apply, in LookupList order, with no lookup flags read; optional and contextual features stay
+  with the shaper (`font.outline.parser` D41).
+- 2026-12-25 (the ruling's direction, scour fix 1866): machine-font outlines put a family's plain Heavy at 800 beside a
+  plain Black at 900 of the same slant when nothing else holds 800 there; otherwise Black keeps 900 over Heavy in any
+  enumeration order, and a lone Heavy stays at 900 (D47).
+- 2026-12-25 (the ruling's direction, scour fix 1866): a weight or slant a machine font's style string does not state
+  comes from its PostScript name's part after the last hyphen, by the same word tables; what the style states wins, and
+  an unrecognized word still counts as a qualifier, so such a face loses the 400 slot to a plain one (D44).
+- 2026-12-25 (scour fix 1866): at an equal qualifier count, a true Italic takes a machine font's italic slot over an
+  Oblique (D42).
+## Audit scour fix 1875 (2026-12-25): DataGrid groups and drags
+
+- 2026-12-25 (the ruling's direction, scour fix 1875): a grouped, reorderable `DataGrid` moves a row only within its own
+  group, where `groupOf` would draw it anyway, and reports the drop as an index into `rows`, a gap at a group's end one
+  past that group's last row there. Where groups interleave in `rows`, moving a group's first row can change which group
+  is drawn first. The alternative was refusing reorder while grouped (`ui.components.part2_2` D43).
+- 2026-12-25 (the ruling's direction, scour fix 1875): a `DataGrid`'s drag ghost is a static copy of the dragged rows'
+  live `<tr>`s, taken again when the columns change, not a second rendering of their cells: a cell's component mounts
+  once, the copy carries no `id`, `name`, or `form`, and its fields show their values as they stood when the copy was
+  taken (D46, D50, D54, D61).
+
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 
 - 2026-12-25 (the ruling's direction, scour fix 1836): a drag over `PrefSchemaEditor`'s live preview that opened a page
@@ -24,6 +50,53 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   original (D42).
 - 2026-12-25 (scour fix 1836): moving a row in the schema editor's action list opens the groups above where it lands,
   and an undo opens those above a row it selects again, but not above one that was selected all along (D57).
+## Audit scour fix 1847 (2026-12-25): keymaps
+
+- 2026-12-25 (the ruling's direction, scour fix 1847): an open keymap level shows its installed entry's current
+  bindings and label: `useGestureDispatcher` hands the stack its `entriesById` as they change, and a level whose id
+  names an installed keymap entry takes that entry's `bindings` and `presentation.label`, neither closing nor
+  restarting. What `push` was given stays the fallback for a stack with no installed entry. Keeping the bindings the
+  leader pushed until the keymap reopens was the alternative (routing.keymaps D49).
+- 2026-12-25 (the ruling's direction, scour fix 1847): a pointer press whose dispatch opens a keymap level (a
+  `pointerDown` leader, by definition, override, or nested in an open keymap) is spent, as one that opens a gesture
+  is: the recognizer makes no click, drag, or long-press of it, and the keymap stays open, tapped, for the next
+  input. The pointer channel tells an opening by the stack's new `openings()` count, not by the innermost id, since
+  reopening a keymap starts it over. Narrowing `KeymapDef.leader`'s type was the alternative, and would not have
+  closed the hole an override opens (routing.keymaps D51).
+## Audit scour fix 1862 (2026-12-25): ColorField over a color it cannot read
+
+- 2026-12-25 (the ruling's direction, scour fix 1862): with `alpha`, a `ColorField` pick over a `value` it cannot read
+  (`var(…)`, `lab(…)`) emits `#rrggbbff` in preview and commit, as the `alpha` doc promises: it replaces one held color.
+  Six digits stay for a pick on a `mixed` or `unset` field, or one with no `value`, whose opacity is each target's own.
+  `PropertyField`'s color with a numeric `alpha` keeps that alpha over such a pick until its slider moves, judging the
+  pick against the opaque alpha the field was drawing (ui.components.part1_2 D73).
+
+## Audit scour fix 1862 (2026-12-25): CheckboxGroup and Switch form resets
+
+- 2026-12-25 (the ruling's direction, scour fix 1862): a `CheckboxGroup` owns its form's reset rather than its boxes:
+  once a reset has gone ahead (no listener canceled it), it makes one `onChange` with every item free to change back
+  to its state in the group's `value` at mount, a disabled item keeping its own. It reports nothing when that is
+  already the selection, and refuses the reset while held. Its boxes, `Checkbox` or `Switch`, report none of their
+  own (ui.components.part1_2 D59).
+- 2026-12-25 (the fixer's call, scour fix 1862): `Switch` takes a form reset as `Checkbox` does, once the reset has
+  gone ahead and not before, in place of React Aria's, which reset it from inside the event, ahead of a React
+  `onReset` that could cancel it. Leaving the switch on React Aria's reset was the alternative (ui.components.part1_2
+  D54).
+## Audit scour fix 1857 (2026-12-25): render worker animator timing
+
+- 2026-12-25 (the ruling's direction, my reading of it): a worker animator call applies at the time it was made, a
+  frame carrying it brings the worker's animator to that time first, and calls with equal times share one step. A
+  call made on another timeline than its frame's (the clock came or went between) applies at the frame's start. A
+  call held for a refused scene applies where the animator stands when the time it was made is behind it on the
+  page's timeline; on a clock it follows the clock back to that position, as a seek would. Calls made while the frame
+  loop was stopped are restamped to the resume, read once for a whole stack. Folding a pause, resume or scale into a
+  later one keeps the later one's time.
+- 2026-12-25 (the ruling's direction): in worker mode a canvas's `className` and `style` go on the box around the
+  stack, not on the input canvas, since the box takes the canvas's place in the layout; `CanvasProps` and the
+  README say so.
+- 2026-12-25 (the ruling's direction): a render worker resolves a raster `src` with no scheme against the page's
+  `document.baseURI`, sent with `init`, trying each page's base oldest first; the cache key stays the `src` as written,
+  and a loader the worker module set itself gets the raw `src`.
 
 ## Audit scour fix 1832 (2026-12-25): draw-style XML
 
@@ -1111,8 +1184,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   `AlignAdapter` and `DistributeAdapter` need `getParent`, and `OrderedAdapter`'s methods are
   required. `BooleansAdapter.getZOrder` is gone. An op applied to an object without the tree
   methods throws where it used to skip.
-- 2026-10-13 (pass 6): A duplicate or clone re-points each `dependsOn` id that was copied and keeps
-  the rest on the originals.
+- 2026-10-13 (pass 6): A duplicate or clone re-points each `dependsOn` id that was copied. A derived node whose
+  sources are not all copied is stored plain at the pose or path it shows, offset, and follows nothing (Mike,
+  2026-12-25).
 - 2026-10-13 (pass 6): `<SceneCanvas layouts>` and `sceneToAdapter({ layouts })` are gone, with
   `useLayoutArrivals`, `layoutArrivalHandler`, `LayoutSource`, and `LayoutArrivalOptions`: a
   container's layout is the one its node declares. `useLayoutDepSource` is `(scene, reflow?)`;
@@ -2656,6 +2730,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   (b686c535b). It does not report them; nothing in symmetry has a place to.
 - 2026-11-11 (my call, cursor second pass): `placeCursorPath` throws a `RangeError` for a scale or move that makes a
   coordinate `NaN` or infinite (e3481a9d2), as `bakeCursor` refuses an infinite size, rather than dropping the point.
+- 2026-12-25 (the fixer's call, cursor scour fix 1845): `bakeCursor` writes a form feed in a path or an accent's
+  `fill` as a space, which means the same in path data and in a CSS color and which XML allows, and throws a
+  `RangeError` for any other character XML 1.0 forbids (the other C0 controls but tab, newline and carriage return,
+  an unpaired surrogate, U+FFFE and U+FFFF), where the image came out unreadable and the keyword showed. The path
+  reader still takes a form feed, so the painted tier draws such a path. Rejected: refusing the form feed in the reader.
 - 2026-11-24 (my call, cursor audit 85): `bakeCursor` and `cursorFor` bake a blank fallback as `default`, as a
   missing one, and throw a `RangeError` for one holding `;`, `{` or `}`, which no cursor value holds and which makes the
   browser drop the whole declaration. Since cursor audit 88 (2026-11-25) every fallback is checked: one that is not
@@ -2666,8 +2745,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   unlike types, or a function given the wrong arguments, refuses the whole fallback. Rejected: literals only. Since
   scour fix 1794 (2026-12-25) the types are CSS's typed arithmetic, an exponent per base dimension that `*` adds and `/`
   subtracts, so an intermediate such as a length squared is taken and only the value's final type is checked:
-  `calc(1px * 2px / 1px / 1px)` is a number hotspot, while `calc(1x * 1x)` is no resolution. Which engines parse
-  such products is unchecked.
+  `calc(1px * 2px / 1px / 1px)` is a number hotspot, while `calc(1x * 1x)` is no resolution. Since scour fix 1845
+  (2026-12-25) the reader follows the whole css-values-4 math grammar: a percentage is a base dimension of its own,
+  which resolves against nothing here, so `calc(50% / 10%)` is a number and a bare `5%` none, and `clamp()` takes
+  `none` for either bound or both, never for its value. `fr` stays refused, as math functions refuse flex. Which
+  engines parse such products, percentage quotients, and open bounds is unchecked.
 - 2026-11-25 (my call, cursor audit 86): `resolveCursor` throws that `RangeError` on every tier, a painted spec
   included, so whether a spec is valid does not turn on its size. A painted cursor carries its fallback, which a
   cursor sink with no painted layer shows in place of `none` (cursor audit 88).
@@ -2713,7 +2795,19 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   base shows `rest`. It asks the element by clearing the inline value, assigning, and reading it back, then puts the
   value and priority back; it remembers the verdict for the last 64 strings, and takes every value when there is no
   element. Rejected: comparing the style before and after, which cannot tell a refusal from an unchanged value, and
-  refusing in `resolveCursor`, whose bare strings pass through by type.
+  refusing in `resolveCursor`, whose bare strings pass through by type. Since scour fix 1845 (2026-12-25) the
+  verdicts are each element's own, so a replacement element or adapter is asked afresh; `rest` is asked too, only
+  when it would show, and a refused `rest` writes `''`, so a cleared override is removed rather than left showing.
+  Every style assignment, the question's included, can run host code that writes the sink again: the outer write
+  then stops, writing neither tier from what it read before, and a question it left halfway is put back first, so
+  the value it was trying is never taken for the element's own.
+- 2026-12-25 (the fixer's call, cursor scour fix 1845): a `PaintedCursorState` keeps one override entry per writer,
+  in the order written: `setOverride(cursor, owner?)` sets or, with null, withdraws `owner`'s entry (any object; none
+  is the anonymous writer's), the entry written last shows, and `clearOverrides()` withdraws them all, for the sink
+  that owns the base and with it the slot. `getOverride()` answers the one showing, `getOverride(owner)` that
+  writer's. A cursor sink writes under an owner of its own and keeps no `prior`, so clearing its override never puts
+  back one withdrawn since, nor hides one written later. Rejected: a unique token per write, which still restores a
+  withdrawn override when two sinks clear in the order they wrote.
 - Open (dither second pass, 2026-11-11): `dither()` takes an output grid whose pitch is 0, `NaN`, or infinite, as
   `deviceGrid` gives for a view scaled to 0, and passes it to the shader, which divides by it. No ruling on whether
   it throws, draws nothing, or falls back to the screen grid.
@@ -3051,9 +3145,7 @@ Calls the round made:
 Rulings and TODO pickups that landed in the same batch are here too.
 
 - A drag whose `start`, deferred by `dragThresholdPx`, throws ends as a cancel, and `start` is not retried (Mike,
-  2026-11-09). An ongoing action on a key, click or wheel commits the handle a second firing replaces; the latest
-  stays in flight until the next firing or a cancel-all. A `start` that tears the dispatcher down has its handle
-  canceled.
+  2026-11-09). A `start` that tears the dispatcher down has its handle canceled.
 - A stroke with base width 0 draws, hits and edits as nothing, its heads and per-vertex widths included (Mike,
   2026-11-09).
 - Cmd-click (Ctrl off macOS) toggles, Shift-click ranges, `select.deep` is Cmd+Alt-click. A range takes what a
@@ -7667,7 +7759,7 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `resolveAll` and `explain` mark every binding a hover would run `would-fire`, so a hover
   may have several, since a dispatch runs them all. `resolveOnly` and the record's `fired` name the first.
 - 2026-12-23 (the fixer's call): an ongoing action started by a drop or a paste reads its items from a new
-  `InvocationCtx.arrival`, `{ items, via }`. How long such a handle stays in flight is unchanged.
+  `InvocationCtx.arrival`, `{ items, via }`. Like any one-shot input's, its handle commits at once (2026-12-25).
 - 2026-12-23 (the fixer's call): when an action is begun again from inside a `beginUiOngoing` of it (from its `start`, a
   subscription, or the prior handle's end), the later begin keeps the action and the earlier returns `null`. A nested
   begin inside `start` used to be committed in favor of the outer one.
@@ -8113,6 +8205,20 @@ Calls the lanes made without a ruling:
   ratio, and step when its base differs by an axis, as the font scale's does by density. A definition holds one rule
   for every density, so the switch would regenerate the others from bases set for the old rule
   (`forge.shell.cssVars~b1` D32).
+- 2026-12-25 (the ruling's direction, built by the fixer, scour fix 1845): an edit of the same kind to a scale whose
+  base differs by an axis branches the edited factor list, ratio, or step on that axis, keeping the old value at every
+  other axis value, rather than refusing; likewise the base where the rule differs by an axis. The axes are those the
+  param reads along the trial's path, through seeds; a param naming a seed is branched instead of writing the shared
+  seed. A rule the definition already generates the same steps with at the edited base is not written, so switching
+  the rule away and back saves nothing. A change of kind is still refused, since a kind cannot branch
+  (`forge.shell.cssVars` D44).
+- 2026-12-25 (the ruling's direction, built by the fixer, scour fix 1845): the CSS Vars panel shows a theme token
+  at the value the trial's own root computes, which the frame's vars report now carries for every manifest token the
+  root gives a value, marked `unreferenced` where no stylesheet reads it so the Story tab is unchanged. Having
+  `ShellConfig.trialTheme` return a `Theme` was the alternative. Until a report arrives the value comes from the
+  trial's theme as the page last wrote it, at the trial's axis values; a theme with no definition shows the token
+  unset rather than weasel's value. An in-document trial's watch also observes the head, so tokens regenerated in
+  place there are reported (`forge.shell.cssVars` D38, D39).
 - 2026-12-23 (the ruling's direction, built by the fixer): saving an edited scale removes a pin on any step the scale
   generated, for the density or other axis values the trial shows, so the theme gives what the trial showed. Writing
   the generated value as another pin was the alternative, and would detach the step from its scale for good (D21).
@@ -8899,7 +9005,8 @@ Calls the lanes made without a ruling:
   was the alternative (ui.components.PanelCells.cells D9).
 - 2026-12-25 (the ruling's direction, scour fix 1752): a selection panel's flag bar is an `each` bar whose segments can
   be mixed. An Alt-click solo turns every other editable flag off in every node, a mixed one included. A sweep runs as
-  one edit through the flags' drafts (`SegmentedBar`'s `sweepEdit`): its release commits each flag it changed, and
+  one edit through the flags' drafts (each flag's `onInput`, under the edit callbacks every sweep reports through since
+  scour fix 1841): its release commits each flag it changed, and
   Escape or a lost pointer drops the drafts, so each node gets back its own value, where the bar's own revert could
   only write the mixed flag off everywhere. This settles the round-thirty open entry on Escape over a mixed segment
   (ui.components.PanelCells.cells D12, D14).
@@ -9307,3 +9414,47 @@ Calls the lanes made without a ruling:
   as plain text. A zero-width inline-block needed no measuring but set a tab from its own start, 2.2 px short of the
   line's stop. Accepting the shift, and transparent overlay text over the canvas's own, were the alternatives;
   `pre-wrap` and a single box width had been tried and reverted twice (text-dom.overlay D14).
+
+## Audit scour fix 1872 (2026-12-25): audio.engine
+
+- 2026-12-25 (the ruling's direction, audio.engine D35 D49): a timer pair is one option. `resolveTimers`
+  (`packages/audio/src/audioTime.ts`) answers the caller's pair when both halves are given, the default when neither
+  is, and throws a `TypeError` on half a pair, in the engine (before a context or worker is made), an insert chain and
+  a patch graph. The option types stay `Partial<Timers>` with the rule in their docs: a both-or-neither union would
+  turn three option interfaces into intersections. Falling back to `setTimeout`'s half, which cannot cancel another
+  clock's handle, was the alternative. `atAudioTime` gives each arm a token, so a callback a `clearTimer` failed to
+  stop is ignored.
+- 2026-12-25 (the ruling's direction, audio.engine D33 D37): an engine's scheduler follows its context through the
+  resume watch. Running, it runs; suspended, interrupted, or not yet unlocked, it is stopped with its queue kept; closed,
+  every voice is torn down with `'stopped'` (each waiting one hears its `onDrop`), the scheduler is stopped and cleared,
+  and `schedule()` drops a booking. On resume the stale floor moves before the scheduler starts, and its first pass is
+  prompt (`Scheduler.start({ promptly: true })`, a zero-delay timer). State checks inside `schedule` were the
+  alternative.
+- 2026-12-25 (the ruling's direction, audio.engine D51): `StreamOptions` declares `when?: undefined` and
+  `detune?: undefined`, so a wider options object stops compiling; `restream` throws a `TypeError` on a defined `when`
+  before anything launches, and hands `launch` its options without `detune`.
+- 2026-12-25 (the ruling's direction, audio.engine D39): each insert slot owns the end of its bypass crossfade
+  (`Slot.bypassEnd`), written by `writeBypass` (none for a step) and cleared when its nodes are torn down. The pump reads
+  a thunk, the latest end among the chain's slots, the graph's live ones and the one leaving, in place of `hold(at)`'s
+  rising chain-wide time; a bypass, or a settle after an edit, that moves it cancels an armed wait and evaluates again.
+  A wait that a closed context ended is not armed again for the same or an earlier time.
+- 2026-12-25 (the ruling's direction, audio.engine D42): `resampleBuffer` divides each source frame's contribution by
+  the total of its kernel weights that land on output frames, so the sum is kept for any buffer, and allows one more
+  output frame where none lies within half a step of the last source frame. Rescaling the whole buffer by a ratio of
+  sums, which breaks down for noise summing near 0, and delaying the output, which shifts wet against dry, were the
+  alternatives.
+- 2026-12-25 (the ruling's direction, audio.engine D48): `createReverbEffect` (and `createReverbNode` through it)
+  throws a `RangeError` on an impulse with other than 1, 2 or 4 channels, first, before a node is made or the buffer
+  resampled. `impulseResponse` keeps any channel count, its doc noting the convolver's limit. Downmixing, which would
+  invent a room, was the alternative.
+- 2026-12-25 (the ruling's direction, audio.engine D43): one table of a `DynamicsCompressorNode`'s ranges (threshold
+  -100..0 dB, knee 0..40 dB, ratio 1..20, attack and release 0..1000 ms) and one check reading it, `checkCompressorParam`,
+  run by `createCompressorEffect` before any node is made and handed to `createCompressorNode` as its `checkParam`.
+  Clamping quietly, as the node does, was the alternative.
+- 2026-12-25 (the ruling's direction, audio.engine D41): `level()` sums the raw float samples and returns
+  `Math.min(1, rms)`, keeping D13's 0..1 result without clamping each sample.
+- 2026-12-25 (the ruling's direction, audio.engine D32): a bus heard again partway through its own `setGain` ramp
+  steps its fader to the level that ramp has reached and ramps on to the same end. The level comes from the ramp's
+  own start (`BusState.rampFrom`, `rampStart`, set by `setGain` from the level the previous ramp had reached, heard or
+  not), not from the fader, which a mute or another bus's solo holds at 0. Voices and buses share one helper,
+  `rampedValue` (`packages/audio/src/ramp.ts`). A second gain node as the audibility gate was the alternative.

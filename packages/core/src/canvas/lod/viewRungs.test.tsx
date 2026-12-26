@@ -162,10 +162,22 @@ describe('a render worker’s level of detail', () => {
     const client = startSceneRenderWorker(w.worker, fakeCanvas(), { scene: sceneOf(), view: view(1), width: 10, height: 10, dpr: 1 });
     expect(client.lodSkips?.()).toBeNull();
     client.sync();
-    w.answer({ type: 'drawn', id: 1, lod: { enter: [['g', 'box', true]] } });
+    w.answer({ type: 'drawn', id: 1, painted: true, lod: { enter: [['g', 'box', true]] } });
     expect(client.lodSkips?.()?.rungOf('g')).toBe('box');
-    w.answer({ type: 'drawn', id: 2, lod: { leave: ['g'] } });
+    w.answer({ type: 'drawn', id: 2, painted: true, lod: { leave: ['g'] } });
     expect(client.lodSkips?.()?.rungOf('g')).toBeUndefined();
+  });
+
+  it('has no record until a frame paints, even one that drew every node in full', () => {
+    const w = fakeWorker();
+    const client = startSceneRenderWorker(w.worker, fakeCanvas(), { scene: sceneOf(), view: view(1), width: 10, height: 10, dpr: 1 });
+    client.sync();
+    w.answer({ type: 'drawn', id: 1 });
+    expect(client.lodSkips?.()).toBeNull();
+    client.sync();
+    w.answer({ type: 'drawn', id: 2, painted: true });
+    expect(client.lodSkips?.()?.rungOf('g')).toBeUndefined();
+    expect(client.lodSkips?.()).not.toBeNull();
   });
 
   it('decides what the page picks, over the rung a size reaches', () => {

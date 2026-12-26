@@ -71,6 +71,33 @@ describe('bakeCursor', () => {
     expect(svg.match(/"/g)!.length % 2).toBe(0);
   });
 
+  it('writes a form feed in a path or a fill as a space, which XML allows', () => {
+    const glyph: CursorGlyph = {
+      ...PENCIL,
+      paths: [
+        { role: 'stroke', d: 'M 6 6\fL 12 12 A 3\f3 0 0 1 15 15', width: 1 },
+        { role: 'accent', d: 'M 5 5 L 9 5 L 9 9 Z', fill: 'rgb(1\f2 3)' },
+      ],
+    };
+    const svg = decodeURIComponent(bakeCursor(glyph));
+    expect(svg).not.toContain('\f');
+    expect(svg).toContain('d="M 6 6 L 12 12 A 3 3 0 0 1 15 15"');
+    expect(svg).toContain('fill="rgb(1 2 3)"');
+  });
+
+  it.each(['\x01', '\x0b', '\x1f', '\ud800', '\udc00x', '\ufffe', '\uffff'])(
+    'refuses a fill holding %j, which XML forbids',
+    (bad) => {
+      const glyph: CursorGlyph = { ...PENCIL, paths: [{ role: 'accent', d: 'M 5 5 L 9 5 L 9 9 Z', fill: `red${bad}` }] };
+      expect(() => bakeCursor(glyph)).toThrow(RangeError);
+    },
+  );
+
+  it('takes a fill holding a paired surrogate, tabs and newlines', () => {
+    const glyph: CursorGlyph = { ...PENCIL, paths: [{ role: 'accent', d: 'M 5 5 L 9 5 L 9 9 Z', fill: 'red\t\n\r\u{1F600}' }] };
+    expect(() => bakeCursor(glyph)).not.toThrow();
+  });
+
   it('falls back to default for a blank fallback, and refuses one that is not a cursor value', () => {
     expect(bakeCursor(PENCIL, { fallback: '' })).toMatch(/, default$/);
     expect(bakeCursor(PENCIL, { fallback: '  ' })).toMatch(/, default$/);
@@ -217,7 +244,8 @@ describe('bakeCursor rotation', () => {
       paths: [{ role: 'ink', d: 'M 10 10 L 14 10 L 12 14 Z' }, { role: 'stroke', d: 'M 1 1 A 3 3 0 0 1 1 1', width: 2 }],
     };
     const svg = decodeURIComponent(bakeCursor(glyph, { angle: Math.PI / 2 }));
-    expect(svg).toContain('d="M 1 1"');
+    // Nothing is left of the path to draw, so it has no element at all.
+    expect(svg).not.toContain('M 1 1');
     expect(svg).not.toContain('A 3 3');
     // A path with no such arc is emitted as written.
     expect(decodeURIComponent(bakeCursor(ARROW))).toContain('d="M 12 4 L 12 20"');
@@ -317,6 +345,11 @@ describe('math in a fallback', () => {
     ['calc(1px * 2px / 1px / 1px)', true], ['calc(4 / 2x * 1x)', true], ['calc(1x * 1x)', false],
     ['calc(1px * 1px + 1px)', false], ['sqrt(1px * 1px)', false], ['calc(1px * 1px / (2px * 1px))', true],
     ['sign(1px * 1px)', true], ['sin(1deg * 1deg / 1deg)', true], ['sin(1deg * 1deg)', false],
+    ['calc(50% / 10%)', true], ['calc(1px * 10% / 1px / 5%)', true], ['calc(5%)', false], ['5%', false],
+    ['calc(50% / 10px)', false], ['calc(1fr / 1fr)', false], ['round(to-zero, 2.5)', true],
+    ['clamp(0, 5, none)', true], ['clamp(none, 5, 9)', true], ['clamp(none, 5, none)', true],
+    ['clamp(0, none, 9)', false], ['clamp(none, none, none)', false], ['clamp(none, 5px, none)', false],
+    ['clamp(0, 5px, none)', false], ['clamp(none, 5)', false], ['min(none, 5)', false], ['calc(none)', false],
   ])('takes a hotspot of %s: %s', (x, ok) => {
     expect(taken(`url(cursor.png) ${x} 4, crosshair`)).toBe(ok);
     expect(taken(`url(cursor.png) 4 ${x}, crosshair`)).toBe(ok);
@@ -328,6 +361,9 @@ describe('math in a fallback', () => {
     ['max(1x, 2)', false], ['round(1.5x)', false], ['round(1.5x, 1x)', true], ['-1x', false], ['2', false], ['calc(2)', false],
     ['calc(1x * 1x / 1x)', true], ['calc(1 / (1 / 1x))', true], ['calc(4 / 2x)', false], ['calc(1x * 1px / 1px)', true],
     ['max(1x * 1x / 1x, 2x)', true], ['max(1x * 1x, 2x)', false],
+    ['clamp(1x, 2x, none)', true], ['clamp(none, 2x, 3x)', true], ['clamp(none, 2x, none)', true],
+    ['clamp(none, none, 2x)', false], ['clamp(1, 2x, none)', false], ['calc(1x * 50% / 25%)', true],
+    ['calc(1x * 50%)', false], ['50%', false],
   ])('takes an image-set resolution of %s: %s', (resolution, ok) => {
     for (const option of [resolution, `${resolution} type("image/png")`, `type("image/png") ${resolution}`]) {
       expect(taken(`image-set(url("a.png") ${option}), crosshair`)).toBe(ok);

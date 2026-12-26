@@ -10,7 +10,7 @@
  * glyph instead of widening it.
  */
 import { resolveScreenLength } from '@weasel-js/core';
-import { layoutRuns, resolveRuns, resolveTextStyle, type StyledRun, type TextStyle } from '@weasel-js/text';
+import { holdsRtl, layoutRuns, resolveRuns, resolveTextStyle, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { resolveLength } from './lengths';
 import { hasFoldedSpace, preservesSpace } from './textWhitespace';
 import { leftOutOfText } from './hiddenElement';
@@ -74,6 +74,12 @@ function cellsOf(run: StyledRun, style: TextStyle, rtl: boolean): { cells: Cells
   const line = lines[0];
   if (lines.length !== 1 || !line || line.cells.length !== Array.from(run.text).length) return null;
   return { cells: line.cells, line, width: line.x1 - line.x0 };
+}
+
+/** Whether a bidi engine lays every glyph of `run` the paragraph's way, measured or not. */
+function readsAllOneWay(run: StyledRun, style: TextStyle, rtl: boolean): boolean {
+  const laid = cellsOf(run, style, rtl);
+  return !!laid && allRead(laid.cells, rtl);
 }
 
 /** Whether every cell reads the paragraph's way: a shift that moves the
@@ -163,29 +169,32 @@ function placeRun(
   const names = namesIn(lists);
   const rtl = style.direction === 'rtl';
   const shifts = names.length > 0 ? foldPositions(lists, run, style, rtl, onWarn) : null;
-  // Spacing moves the glyphs after one to one side only, which a glyph read
-  // against the paragraph's direction does not keep.
-  const laid = shifts && rtl ? cellsOf(run, style, rtl) : null;
-  if (shifts && rtl && !(laid && allRead(laid.cells, rtl))) {
-    onWarn(`${named} is not read: in right-to-left text it is read only where a bidi engine says every glyph reads right to left`);
-    line.push(run);
-    return 0;
-  }
   if (!shifts) {
     line.push(run);
     return 0;
   }
   const dx = rtl ? shifts.map((v) => -v) : shifts;
-  let lead = 0;
   let before = line.length - 1;
   while (before >= 0 && line[before].text === '') before--;
+  // A move of the first glyph with nothing before it moves the whole line, a distance toward +x either way.
+  const opens = before < 0 && lines.length === 1;
+  const lead = opens ? shifts[0] : 0;
+  // Spacing moves the glyphs after one to one side only, which a glyph read against the paragraph's direction does
+  // not keep. Text holding nothing that reads right to left reads left to right with or without a face to lay it.
+  if ((rtl || holdsRtl(run.text)) && !readsAllOneWay(run, style, rtl)) {
+    if (dx.slice(opens ? 1 : 0).some((v) => v !== 0)) {
+      const way = rtl ? 'right to left' : 'left to right';
+      onWarn(opens && dx[0] !== 0
+        ? `${named} is read only to its first value, which moves the line: past it a list is read only where a bidi engine says every glyph reads ${way}`
+        : `${named} is not read: it is read only where a bidi engine says every glyph reads ${way}`);
+    }
+    line.push(run);
+    return lead;
+  }
   if (dx[0] !== 0 && before >= 0) {
     const glyphs = Array.from(line[before].text);
     line.splice(before, 1, ...spread(line[before], [...glyphs.slice(1).map(() => 0), dx[0]], style));
-  } else if (dx[0] !== 0 && lines.length === 1) {
-    // Moves the whole line, which is a distance toward +x either way.
-    lead = shifts[0];
-  } else if (dx[0] !== 0) {
+  } else if (dx[0] !== 0 && !opens) {
     onWarn(`${named} opens a line; the line starts at the box edge, and the rest of the list is read`);
   }
   line.push(...spread(run, dx.slice(1), style));

@@ -4,6 +4,7 @@ import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { afterEach, expect, it } from 'vitest';
 import { ActionBar } from '@weasel-js/ui/components/ActionBar';
 import { PrefsBar } from '@weasel-js/ui/components/PrefsBar';
+import { Bar } from '@weasel-js/ui/components/Bar';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
 afterEach(cleanup);
@@ -66,4 +67,16 @@ it('sizes a segmented strip to its buttons, across a block host and down a colum
     const bar = screen.getByRole('toolbar', { name });
     expect(bar.getBoundingClientRect().width).toBeLessThan(200);
   }
+});
+
+it('scrolls a segmented strip too long for its room, rather than drawing cells past its border', () => {
+  renderWithIcons(
+    <div style={{ width: 150 }}>
+      <Bar framed="segmented" label="Many">{Array.from({ length: 10 }, (_, i) => <button key={i} type="button">{`cell ${i}`}</button>)}</Bar>
+    </div>,
+  );
+  const bar = screen.getByRole('toolbar', { name: 'Many' });
+  expect(bar.getBoundingClientRect().width).toBeLessThanOrEqual(150);
+  expect(bar.scrollWidth).toBeGreaterThan(bar.clientWidth);
+  expect(getComputedStyle(bar).overflowX).toBe('auto');
 });

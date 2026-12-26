@@ -1,5 +1,5 @@
-import { pressButtonOf, TAP_THRESHOLD_PX, type PointerButton, type PointerDownEvent } from '@weasel-js/gestures';
-import { MENU_AFTER_RELEASE_MS, menuPointerOf, nativeMenus } from '../interactions/dispatcher/channels/nativeMenus';
+import { pressButtonOf, type PointerButton, type PointerDownEvent } from '@weasel-js/gestures';
+import { MENU_AFTER_RELEASE_MS, menuIsOf, menuPointerOf, nativeMenus } from '../interactions/dispatcher/channels/nativeMenus';
 import { isMissedRelease, reportsButtons } from '../interactions/pointerSession/pointerSession';
 import { viewOf } from '../interactions/pointerSession/swallowClick';
 import { take } from './captureSpec';
@@ -10,16 +10,19 @@ const TRAILING = ['click', 'auxclick', 'dblclick', 'contextmenu'] as const;
 /** A press a capture took, still held. */
 export interface CapturedPress {
   readonly button: PointerButton;
+  readonly pointerType: string;
   /** The press's `buttons`, to tell a later move that the release was missed. */
   readonly buttons: number;
   /** The press as recognized, once it became a drag. */
   drag: PointerDownEvent | null;
+  /** The native menu a primary mouse press raised while held (Ctrl on a Mac), owed to it if it is released in place. */
+  menu: MouseEvent | null;
 }
 
 /** A press that came up, for as long as what the browser follows it with can still arrive. */
 interface Released {
-  x: number;
-  y: number;
+  clientX: number;
+  clientY: number;
   at: number;
   /** Until the task of its release ends. */
   now: boolean;
@@ -31,7 +34,10 @@ export interface PressHandlers {
   released(e: PointerEvent, press: CapturedPress): void;
   /** The press ended with no release seen: canceled, pressed again, let go unseen, or the window lost focus. */
   lost(pointerId: number): void;
-  /** A native `contextmenu` that belongs to no secondary press. */
+  /** A native `contextmenu` of a held press, one of `pointerIds` in press order, that no secondary press answers for.
+   *  Already taken: the press decides what it means. */
+  pressMenu(e: MouseEvent, pointerIds: readonly number[]): void;
+  /** A native `contextmenu` that belongs to no press. */
   menu(e: MouseEvent): void;
 }
 
@@ -43,8 +49,9 @@ export interface CapturedPresses {
   settle(): void;
 }
 
-/** The presses just released, and whether a trailing event is one of theirs. */
-function releasedPresses(changed: () => void) {
+/** The presses just released, and whether a trailing event is one of theirs: by the pointer it names, else within
+ *  `tapPx` of a release, as `nativeMenus` matches a menu. */
+function releasedPresses(tapPx: () => number, changed: () => void) {
   const marks = new Map<number, Released>();
   const drop = (id: number, mark: Released): void => {
     if (marks.get(id) !== mark) return;
@@ -54,7 +61,7 @@ function releasedPresses(changed: () => void) {
   return {
     any: () => marks.size > 0,
     add(e: PointerEvent): void {
-      const mark: Released = { x: e.clientX, y: e.clientY, at: e.timeStamp, now: true };
+      const mark: Released = { clientX: e.clientX, clientY: e.clientY, at: e.timeStamp, now: true };
       marks.set(e.pointerId, mark);
       setTimeout(() => { mark.now = false; }, 0);
       // A touch tap's click is an input event of its own after the release.
@@ -66,10 +73,32 @@ function releasedPresses(changed: () => void) {
     },
     owns(e: MouseEvent, named: number | undefined): boolean {
       if (named !== undefined) return marks.has(named);
-      // From a browser that names no pointer. A click made by a key or a script counts no presses.
-      return [...marks.values()].some((m) => m.now
-        || (e.detail > 0 && m.x === e.clientX && m.y === e.clientY && e.timeStamp - m.at < MENU_AFTER_RELEASE_MS));
+      // From a browser that names no pointer, whose click may be rounded to whole pixels or moved onto the element
+      // tapped. A click made by a key or a script counts no presses.
+      return [...marks].some(([id, m]) => m.now
+        || (e.detail > 0 && menuIsOf(e, id, [m], tapPx()) && e.timeStamp - m.at < MENU_AFTER_RELEASE_MS));
     },
+  };
+}
+
+/** How {@link capturedPresses} reads its presses. */
+export interface PressOptions {
+  /** How near a press a native menu from a browser that names no pointer opens to be that press's, in CSS px. */
+  tapPx: () => number;
+  /** Keep the browser from panning on a touch that starts on the target, so a touch drag reaches the capture. */
+  noPan: boolean;
+}
+
+/** Keep a touch on `target` from panning the page; `preventDefault` on `pointerdown` does not, and `touch-action` would
+ *  be a style to restore, and none for a window or a document. Returns the undo. */
+function stopPanning(target: EventTarget): () => void {
+  const hold = (e: Event): void => { if (e.cancelable) e.preventDefault(); };
+  const opts = { capture: true, passive: false } as const;
+  target.addEventListener('touchstart', hold, opts);
+  target.addEventListener('touchmove', hold, opts);
+  return () => {
+    target.removeEventListener('touchstart', hold, opts);
+    target.removeEventListener('touchmove', hold, opts);
   };
 }
 
@@ -77,21 +106,25 @@ function releasedPresses(changed: () => void) {
  * Follow the presses a capture on `target` takes. Their moves and releases are
  * heard at the window, wherever pointer capture or the release went, and a
  * press ends by the rules of `openPointerSession`. That one listens at the
- * document, too late to keep an event from a page listening above it.
+ * document, too late to keep an event from a page listening above it. With
+ * `noPan`, a touch on `target` pans nothing until the capture settles and no
+ * press it took is held.
  */
-export function capturedPresses(target: EventTarget, on: PressHandlers): CapturedPresses {
+export function capturedPresses(target: EventTarget, opts: PressOptions, on: PressHandlers): CapturedPresses {
   const view = viewOf(target);
+  let panning: (() => void) | null = opts.noPan ? stopPanning(target) : null;
   const live = new Map<number, CapturedPress>();
   /** Each held press's last point, which a menu from a browser naming no pointer opens near. */
   const latest = new Map<number, { clientX: number; clientY: number }>();
-  const menus = nativeMenus(latest, () => TAP_THRESHOLD_PX);
+  const menus = nativeMenus(latest, opts.tapPx);
   let settled = false;
   const listeners: [string, (e: Event) => void][] = [];
   const stopWhenIdle = (): void => {
+    if (settled && live.size === 0) { panning?.(); panning = null; }
     if (!settled || live.size > 0 || released.any()) return;
     for (const [type, fn] of listeners) view.removeEventListener(type, fn, true);
   };
-  const released = releasedPresses(stopWhenIdle);
+  const released = releasedPresses(opts.tapPx, stopWhenIdle);
 
   /** The one way a press ends; `up` is the event that showed it had come up. */
   const end = (id: number, up?: PointerEvent): CapturedPress | undefined => {
@@ -125,6 +158,7 @@ export function capturedPresses(target: EventTarget, on: PressHandlers): Capture
   listen('pointerdown', (e) => {
     const { pointerId } = e as PointerEvent;
     released.forget(pointerId);
+    menus.forget(pointerId);
     lose(pointerId);
   });
   listenHeld('pointermove', (e, press) => {
@@ -137,6 +171,7 @@ export function capturedPresses(target: EventTarget, on: PressHandlers): Capture
   listenHeld('pointerup', (e, press) => {
     end(e.pointerId, e);
     if (!settled) on.released(e, press);
+    stopWhenIdle();
   });
   listenHeld('pointercancel', (e) => { lose(e.pointerId); });
   // An element's own blur passes here too, on its way down.
@@ -146,6 +181,13 @@ export function capturedPresses(target: EventTarget, on: PressHandlers): Capture
       const e = event as MouseEvent;
       if (type === 'contextmenu') {
         if (menus.take(e)) { take(e); return; }
+        // Any held press's, matched by the pointer it names or, where it names none, by where it opened.
+        const owners = menus.heldFor(e);
+        if (owners.length > 0) {
+          take(e);
+          if (!settled) on.pressMenu(e, owners);
+          return;
+        }
         if (!settled) on.menu(e);
       }
       const named = menuPointerOf(e);
@@ -157,7 +199,7 @@ export function capturedPresses(target: EventTarget, on: PressHandlers): Capture
 
   return {
     add: (e, button) => {
-      live.set(e.pointerId, { button, buttons: e.buttons, drag: null });
+      live.set(e.pointerId, { button, pointerType: e.pointerType, buttons: e.buttons, drag: null, menu: null });
       menus.pressed(e, button === 'secondary');
     },
     get: (id) => live.get(id),

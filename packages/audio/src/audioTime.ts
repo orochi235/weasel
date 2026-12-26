@@ -11,6 +11,20 @@ export const defaultTimers: Timers = {
   clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
 };
 
+/**
+ * The timer pair an options object names: the caller's when it gives both halves, `fallback` when it gives neither.
+ * Half a pair throws a `TypeError`: no default can cancel another clock's handle, so a custom `setTimer` beside
+ * `clearTimeout` (or `setTimeout` beside a custom `clearTimer`) leaves a canceled wait live until its deadline.
+ */
+export function resolveTimers(opts: Partial<Timers>, fallback: Timers = defaultTimers): Timers {
+  const set = opts.setTimer !== undefined;
+  const clear = opts.clearTimer !== undefined;
+  if (set && clear) return { setTimer: opts.setTimer!, clearTimer: opts.clearTimer! };
+  if (!set && !clear) return fallback;
+  throw new TypeError(
+    `@weasel-js/audio: setTimer and clearTimer go together; ${set ? 'clearTimer' : 'setTimer'} is missing`,
+  );
+}
 
 /**
  * Run `cb` once the audio clock reaches `at` (seconds), or at once when the
@@ -30,22 +44,27 @@ export function atAudioTime(
   let armed = false;
   let handle: unknown;
   let live = true;
+  // Which arm is current. A timer the caller's `clearTimer` failed to stop still fires; it must not end a later arm's
+  // wait, nor mark it disarmed and leave that arm's handle beyond any cancel.
+  let arm = 0;
   const disarm = (): void => {
+    arm += 1;
     if (armed) timers.clearTimer(handle);
     armed = false;
     handle = undefined;
     ctx.removeEventListener('statechange', check);
-  };
-  const onTimer = (): void => {
-    armed = false;
-    check();
   };
   function check(): void {
     disarm();
     if (!live) return;
     const left = at - ctx.currentTime;
     if (ctx.state === 'running' && left > 1e-6) {
-      handle = timers.setTimer(onTimer, Math.min(LONGEST_TIMER_MS, Math.max(1, left * 1000)));
+      const mine = arm;
+      handle = timers.setTimer(() => {
+        if (mine !== arm) return;
+        armed = false;
+        check();
+      }, Math.min(LONGEST_TIMER_MS, Math.max(1, left * 1000)));
       armed = true;
       ctx.addEventListener('statechange', check);
       return;

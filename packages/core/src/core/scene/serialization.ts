@@ -12,6 +12,8 @@ import { RIGID_POSE_COMPOSITION } from './composePose';
 import { localizeWorldPoses } from './worldSave';
 import { withKitRegistry } from './kitRegistry';
 import { assertSnapshotShape, SnapshotKeyError } from './snapshotShape';
+import { isPageStructure } from './nodeGates';
+import { tiltOf, uprightPose } from './uprightPages';
 import { detach } from './owned';
 import { statedFields } from './statedFields';
 import type { SavedNode } from './sceneRegistry';
@@ -145,7 +147,8 @@ export interface SkippedKey {
  *  resolves every `NODE_FN_FIELDS` key → function via the registry, with the
  *  kit's own entries under it as every scene has them;
  *  throws `SnapshotShapeError` on a snapshot of the wrong shape or an unsupported version, and `SnapshotKeyError`
- *  on an unknown registry key unless `opts.unknownKeys` is `'skip'`. */
+ *  on an unknown registry key unless `opts.unknownKeys` is `'skip'`. A page or the page run saved with a rotation
+ *  or a transform loads upright, with a warning (`uprightPages`). */
 export function specsFromSerialized<TData, TLayer extends string, TPose>(
   json: SavedScene<TData, TLayer, TPose>,
   registry: SceneRegistry<TPose, TData, TLayer>,
@@ -192,6 +195,11 @@ function currentSpecs<TData, TLayer extends string, TPose>(
     };
     if (n.parent !== undefined) spec.parent = n.parent as NodeId;
     Object.assign(spec, statedFields(n, detach));
+    const tilt = isPageStructure(spec) ? tiltOf(spec.pose) : null;
+    if (tilt !== null) {
+      console.warn(`[weasel] Scene: "${spec.id}" is page structure, which is upright; the save gave it ${tilt}, which is dropped`);
+      spec.pose = uprightPose(spec.pose);
+    }
     if (n.dependsOn !== undefined) {
       spec.dependsOn = n.dependsOn === 'children'
         ? 'children'

@@ -54,6 +54,7 @@ test('a number box in a bar is narrower than a text box', () => {
     getByTestId('strip').querySelector(`[data-cell="${id}"] input[type="text"]`)!.getBoundingClientRect().width;
   expect(width('number')).toBeLessThan(width('string'));
   expect(width('number')).toBeLessThan(80);
+  expect(width('quantity')).toBe(width('number'));
 });
 
 test('no bar cell carries a class its stylesheet does not define', () => {

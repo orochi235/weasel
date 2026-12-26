@@ -9,7 +9,7 @@ import {
 } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
 import { type StyledRun, type TextStyle, type TextVerticalAlign, type TextFit } from '@weasel-js/text';
-import { textFrameOf, type TextEdge, type TextShadow } from '@weasel-js/text-tools';
+import { textBoxOf, textFrameOf, type TextEdge, type TextShadow } from '@weasel-js/text-tools';
 import { mapFillPaint } from './fillPaint';
 import { svgPaintFromKit, svgStrokeFromKit, type SvgKitPose } from './kitPaint';
 import { strokeTrimOnPath } from './trimmedStroke';
@@ -96,9 +96,9 @@ function runInPoseFrame(run: StyledRun, toFrame: (p: Paint) => Paint): StyledRun
 /**
  * Write one leaf as the `SvgNode` its built-in painter draws — text, path,
  * shape or image, in the order the painters claim a node. `null` for data none
- * of them draws. A text node with a `background`, or one that clips, is a group marked `textFrame`: the box,
- * unpainted where it has no background, then the text. One that clips is clipped to its box as it is drawn,
- * turned with it.
+ * of them draws. A text node with a `background`, one that clips, or one with a `padding` is a group marked
+ * `textFrame`: the box, unpainted where it has no background, then the text, so the box the text is inset from
+ * comes back with it. One that clips is clipped to its box as it is drawn, turned with it.
  *
  * An `'inherit'` fill or stroke is none here, with no container to read;
  * {@link svgNodesFromKit} resolves it first.
@@ -116,7 +116,7 @@ export function svgLeafFromKit(
     const boxPath: Path = { kind: 'rect', x: pose.x, y: pose.y, width: pose.width, height: pose.height };
     const clip = data.overflow === 'clip' ? { clip: pathThroughPoseFrame(boxPath, pose) } : {};
     const painted = resolveFill(data.background);
-    if (!painted && !clip.clip) return text;
+    if (!painted && !clip.clip && !((data.padding ?? 0) > 0)) return text;
     const box = svgLeafFromKit({ path: boxPath, fill: painted ? data.background : null }, pose) as SvgPathNode;
     const frame = textFrameOf(data, pose);
     const shadow = frame.shadow;
@@ -159,9 +159,12 @@ function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'strok
   const frame = (poseLinearOf(pose) || (pose.rotation && held)) && poseFrameOf(pose);
   const moved = (p: SvgPaint): SvgPaint => (heldStill(p) ? { kind: 'none' } : p);
   if (frame && needsFrame({ fill: moved(node.fill), stroke: stroke && { ...stroke, paint: moved(stroke.paint) } }, frame)) {
-    // SVG strokes and paints the path before the frame, so both stretch with it as the canvas draws them.
+    // SVG strokes and paints the path before the frame, so both stretch with it as the canvas draws them. A paint
+    // placed in the document's space is held there, its coordinates kept, so the frame stretches it no more than
+    // the canvas does.
     const back = invert(frame)!;
-    const inFrame = (p: SvgPaint): SvgPaint => (heldStill(p) ? paintThroughMatrix(p, back) : p);
+    const inFrame = (p: SvgPaint): SvgPaint => (!heldStill(p) ? p
+      : p.kind === 'gradient' && HOLDABLE.has(p.paint.kind ?? '') ? { ...p, held: back } : paintThroughMatrix(p, back));
     return withFrame({
       ...node, path: stroke?.trim ? asPolygonPath(node.path) : node.path, fill: inFrame(node.fill),
       ...(stroke ? { stroke: { ...stroke, paint: inFrame(stroke.paint) } } : {}),
@@ -182,6 +185,9 @@ function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'strok
   return node;
 }
 
+/** The paint kinds a def can hold in the document's space under a frame, by its `gradientTransform`. */
+const HOLDABLE = new Set(['linear-gradient', 'radial-gradient', 'conic-gradient']);
+
 const heldStill = (paint: SvgPaint): boolean => paint.kind === 'gradient' && inDocumentSpace(paint.paint);
 
 /** `paint` through the pose frame `m` its geometry was baked with, unless it is placed in the document's space. */
@@ -200,14 +206,11 @@ export function groupBoxLeaf(data: SvgKitLeafData | null, pose: SvgKitPose): Svg
   return svgLeafFromKit({ path, fill, stroke }, pose) as SvgPathNode;
 }
 
-/** A text leaf's text, in its box inset by `padding` about the same center,
- *  which a rotation turns about. */
+/** A text leaf's text, in the box the canvas lays it out in (`textBoxOf`): its box inset by `padding` on each
+ *  axis, never past its center, about the same center, which a rotation turns about. */
 function svgTextFromKit(data: SvgKitLeafData & { text: string }, pose: SvgKitPose): SvgTextNode {
-  const pad = Math.max(0, Math.min(data.padding ?? 0, pose.width / 2, pose.height / 2));
-  const node: SvgTextNode = {
-    kind: 'text', x: pose.x + pad, y: pose.y + pad, width: pose.width - 2 * pad, height: pose.height - 2 * pad,
-    text: data.text,
-  };
+  const box = textBoxOf(data, pose);
+  const node: SvgTextNode = { kind: 'text', x: box.x, y: box.y, width: box.width, height: box.height, text: data.text };
   if (data.style) node.style = data.style;
   if (data.verticalAlign) node.verticalAlign = data.verticalAlign;
   if (data.fit === 'shrink') node.fit = 'shrink';

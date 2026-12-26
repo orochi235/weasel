@@ -63,20 +63,22 @@ export function mergeMeta(a: NamespaceMeta, b: NamespaceMeta | undefined): Names
   for (const prefix of prefixes) {
     const have = getOwn(a, prefix);
     const add = getOwn(b, prefix);
-    let content: NamespacedRef[];
+    // An empty list stated is an order too, one that writes none of the bucket's elements (`metaElementsXml`).
+    let content: NamespacedRef[] | undefined;
+    const elements = have?.elements || add?.elements ? { ...have?.elements, ...add?.elements } : undefined;
     if (across) {
       content = sequence[0]?.prefix === prefix
         ? sequence.map((q) => ({ child: q.prefix === prefix ? q.name : `${q.prefix}:${q.name}`, index: q.index }))
-        : [];
-    } else {
-      const ordered = have?.content !== undefined || add?.content !== undefined;
-      const kept = (have?.content ?? (ordered ? refsOf(have?.elements) : [])).filter((ref) => !replaced(qualify(prefix, ref)));
-      content = [...kept, ...(add?.content ?? (ordered ? refsOf(add?.elements) : []))];
+        // A later bucket's elements are all in the first's list, so its own lists none of them.
+        : elements ? [] : undefined;
+    } else if (have?.content !== undefined || add?.content !== undefined) {
+      const kept = (have?.content ?? refsOf(have?.elements)).filter((ref) => !replaced(qualify(prefix, ref)));
+      content = [...kept, ...(add?.content ?? refsOf(add?.elements))];
     }
     const bucket: Bucket = {
       ...(have?.attrs || add?.attrs ? { attrs: { ...have?.attrs, ...add?.attrs } } : {}),
-      ...(have?.elements || add?.elements ? { elements: { ...have?.elements, ...add?.elements } } : {}),
-      ...(content.length > 0 ? { content } : {}),
+      ...(elements ? { elements } : {}),
+      ...(content !== undefined ? { content } : {}),
     };
     setOwn(out, prefix, bucket);
   }

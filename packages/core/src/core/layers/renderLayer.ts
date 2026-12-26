@@ -27,7 +27,8 @@ export interface RenderLayer<TData> {
    * Optional cache key. When present and a `LayerCommandCache` is supplied to
    * `drawLayers`, the layer's previous `DrawCommand[]` is reused as long as
    * every entry is `Object.is`-equal to the previous call's. A layer with no
-   * `deps` rebuilds on every frame.
+   * `deps` rebuilds on every frame. Under `tiles` they say when every tile stales; a tiled layer with a `damage`, which
+   * reports the rest, is drawn afresh whenever it is drawn live, since its `deps` are not all its drawing reads.
    *
    * **The returned commands must be treated as immutable.** A cached tree is
    * handed to the renderer again on later frames, so mutating a tree you

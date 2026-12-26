@@ -7,13 +7,13 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { useLatest } from '@weasel-js/react';
 import shared from './box.module.css';
 import s from './Checkbox.module.css';
 import type { HoldProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { shows, useFieldControl } from '../Field/fieldSemantics';
 import { modifiersOf, type ToggleModifiers } from '../toggleModifiers';
+import { useToggleFormReset } from './toggleFormReset';
 
 /** Props for {@link Checkbox}. The label is passed as children. */
 export type CheckboxProps = HoldProps & {
@@ -89,28 +89,15 @@ export const Checkbox = forwardRef(function Checkbox(
   // A form reset goes back to the first selection, as React Aria's toggle does: `defaultSelected`, else the
   // selection at mount.
   const [initial] = useState(props.defaultSelected ?? isSelected ?? false);
-  const latest = useLatest({ checked, indeterminate, controlled: isSelected !== undefined, refuses: hold.refuses, onChange });
-  useEffect(() => {
-    const form = input.current?.form;
-    if (!form) return;
-    const onReset = (e: Event) => {
-      if (e.defaultPrevented) return;
-      const now = latest.current;
-      if (!now.refuses && initial !== now.checked) {
-        if (!now.controlled) setUncontrolled(initial);
-        now.onChange?.(initial, modifiersOf(undefined));
-      }
-      // The browser writes the input's default only after this event, and React writes `checked` again only when
-      // something renders: so put back what the box draws, for an owner that declined or a hold that refused.
-      setTimeout(() => {
-        const el = input.current;
-        if (!el) return;
-        el.checked = latest.current.checked;
-        el.indeterminate = latest.current.indeterminate;
-      }, 0);
-    };
-    form.addEventListener('reset', onReset);
-    return () => form.removeEventListener('reset', onReset);
+  useToggleFormReset(input, {
+    checked,
+    indeterminate,
+    initial,
+    refuses: hold.refuses,
+    onReset: (next) => {
+      if (isSelected === undefined) setUncontrolled(next);
+      onChange?.(next, modifiersOf(undefined));
+    },
   });
   return hold.wrap(
     <label

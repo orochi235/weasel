@@ -104,7 +104,26 @@ describe('SegmentedBar sweep', () => {
     fire('pointermove', 15);
     fire('pointerup', 15);
     fireEvent.click(buttons[1]!, { detail: 1 });
-    expect(seen).toEqual([['a'], ['a', 'b']]);
+    expect(seen).toEqual([['a', 'b']]);
+  });
+
+  it('draws a sweep for a caller with no onInput, and reports it once as it is released', () => {
+    const { seen, fire, pressed } = setup({});
+    fire('pointerdown', 5);
+    fire('pointermove', 15);
+    expect(pressed()).toEqual(['true', 'true', 'false', 'false', 'false']);
+    expect(seen).toEqual([]);
+    fire('pointerup', 15);
+    expect(seen).toEqual([['a', 'b']]);
+    expect(pressed()).toEqual(['true', 'true', 'false', 'false', 'false']);
+  });
+
+  it('reports nothing through onChange for a canceled sweep', () => {
+    const { seen, fire } = setup({ initial: ['e'] });
+    fire('pointerdown', 5);
+    fire('pointermove', 35);
+    fire('pointercancel', 35);
+    expect(seen).toEqual([]);
   });
 
   it('puts the value back when the sweep is canceled', () => {
@@ -239,3 +258,49 @@ describe('SegmentedBar sweep', () => {
   });
 });
 
+/** A text-style bar whose selection disagrees on Italic: it holds the styles every node has, and the ones only some
+ *  have as `mixedValues`, which a finished edit resolves and a canceled one keeps. `preview` takes each step through
+ *  `onInput`. */
+function Styles({ preview, log }: { preview: boolean; log: string[] }) {
+  const [value, setValue] = useState<string[]>(['bold']);
+  const [mixed, setMixed] = useState<string[]>(['italic']);
+  const [held, setHeld] = useState<{ value: string[] } | null>(null);
+  return (
+    <SegmentedBar
+      mode="multiple"
+      sweep
+      items={[{ value: 'bold', label: 'B' }, { value: 'italic', label: 'I' }, { value: 'under', label: 'U' }]}
+      value={value}
+      mixedValues={mixed}
+      onChange={(next) => { log.push(`change ${next.join(' ')}`); setValue(next); setMixed((m) => m.filter((v) => !next.includes(v))); setHeld(null); }}
+      {...(preview ? { onInput: (next: string[]) => { log.push(`input ${next.join(' ')}`); setHeld((h) => h ?? { value }); setValue(next); } } : {})}
+      onCancel={() => { log.push('cancel'); if (held) setValue(held.value); setHeld(null); }}
+      aria-label="styles"
+    />
+  );
+}
+
+describe('SegmentedBar sweep over a mixed segment', () => {
+  for (const preview of [false, true]) {
+    it(`puts a mixed segment back mixed on Escape, with onCancel alone (${preview ? 'onInput' : 'commit-only'})`, () => {
+      const log: string[] = [];
+      const utils = render(<Styles preview={preview} log={log} />);
+      const buttons = utils.getAllByRole('button');
+      document.elementFromPoint = (x: number) => buttons[Math.floor(x / 10)] ?? null;
+      const fire = (type: string, x: number): void => {
+        act(() => {
+          (buttons[Math.floor(x / 10)] ?? buttons[0]!).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, buttons: 1, clientX: x, clientY: 5 }));
+        });
+      };
+      const pressed = () => buttons.map((b) => b.getAttribute('aria-pressed'));
+      expect(pressed()).toEqual(['true', 'mixed', 'false']);
+      fire('pointerdown', 15);
+      fire('pointermove', 25);
+      expect(pressed()).toEqual(['true', 'true', 'true']);
+      act(() => { buttons[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+      expect(pressed()).toEqual(['true', 'mixed', 'false']);
+      expect(log).toEqual(preview ? ['input bold italic', 'input bold italic under', 'cancel'] : ['cancel']);
+      fire('pointerup', 25);
+    });
+  }
+});

@@ -57,17 +57,30 @@ export function isEditingSession<TData, TLayer extends string, TPose>(
 }
 
 const sessions = new WeakSet<object>();
+/** The scenes {@link readingWith} made. */
+const readings = new WeakSet<object>();
+
+/**
+ * `scene` read through `overrides` in place of its own, everything else read through to it: a view of the same
+ * document, so {@link documentScene} answers `scene`'s for it, and every table kept per document (its painters, its
+ * pick ids) is the one `scene` finds.
+ */
+export function readingWith<S extends { readonly overrides: unknown }>(scene: S, overrides: S['overrides']): S {
+  const reading = Object.create(scene, { overrides: { value: overrides } }) as S;
+  readings.add(reading);
+  return reading;
+}
 
 /**
  * The scene `scene` reads: an editing session's scene, the source of a
- * `documentOf` reading, else `scene` itself. A table kept per document — its
+ * `documentOf` reading or of a {@link readingWith}, else `scene` itself. A table kept per document — its
  * painters, its pick ids — is keyed on this, so every reading of one scene
  * finds the same entry.
  */
 export function documentScene(scene: object): object {
   let s = scene;
   for (;;) {
-    if ('overrides' in s && isDocument(s as { readonly overrides: unknown })) s = Object.getPrototypeOf(s) as object;
+    if (readings.has(s) || ('overrides' in s && isDocument(s as { readonly overrides: unknown }))) s = Object.getPrototypeOf(s) as object;
     else if (sessions.has(s)) s = (s as EditingSession<unknown, string, unknown>).document;
     else return s;
   }

@@ -69,8 +69,9 @@ reads the heading off an arrow key.
 `allowDeselect` and may not follow focus), or a list of them (`'multiple'`), either with `mixedValues`, where the
 sources disagree. `createEachSelectionModel(items)` is the same over items that each own a boolean. The model says each
 item's state (`'on'`, `'off'`, `'mixed'`), what a press does, and runs an `edit`, a run of changes from its own
-copy that it can revert; `sweepFrom` is a sweep's, setting each item it reaches to the opposite of whether the
-pressed one was on. `selectionKeys` says what the keyboard does with it.
+copy that it can revert, reported through the edit callbacks: each step to the spec's `onInput`, or held as a draft
+without one, then `commit` to `onChange` or `cancel` to `onCancel`; `sweepFrom` is a sweep's, setting each item it
+reaches to the opposite of whether the pressed one was on. `selectionKeys` says what the keyboard does with it.
 
 `tileGrid(count, { columns, lastRow })` lays a run of same-size items out as a grid, a short last row at its start,
 centered, at its end, or stretched across (`'fill'`): its tracks, each item's span, and which of the grid's outer

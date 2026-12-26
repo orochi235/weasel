@@ -16,15 +16,20 @@ import { IGNORED_TAGS, SUPPORTED_LEAF_TAGS } from './lowerLeaf';
 import { SVG_NS, tagOf, taggedIn, WEASEL_NS, WEASEL_NS_PREFIX, weaselAttr } from './svgTag';
 import { noteDropped } from './dropped';
 import { styleAt } from './styleAt';
+import { parseTransform } from './transform';
+import { HELD_ATTR } from './gradients';
+import type { Matrix } from './types';
 
 /** Collected gradient definitions, keyed by element id. */
 export type GradientTable = Map<string, Paint>;
 
 /** `interpolate` off a gradient element, or `undefined`, for the field's
- *  absence and for a space there is none of alike. */
+ *  absence and for a space there is none of alike. Where `wzl:interpolate` states none, SVG's own
+ *  `color-interpolation="linearRGB"` is `'srgb-linear'`. */
 function readInterpolate(el: Element, elements: ElementTable): ColorSpace | undefined {
   const raw = inheritedValue(el, elements, (e) => weaselAttr(e, 'interpolate'));
-  return isColorSpace(raw) ? raw : undefined;
+  if (raw != null) return isColorSpace(raw) ? raw : undefined;
+  return styleAt(el)['color-interpolation']?.trim().toLowerCase() === 'linearrgb' ? 'srgb-linear' : undefined;
 }
 
 /** `hue` off a gradient element, where it goes the longer way around. */
@@ -52,9 +57,20 @@ type ViewportReader = (viewport: Element) => Paint | null;
 /** How each gradient whose coordinates are percentages of a viewport reads again for another viewport. */
 const viewportReadersOf = createPart((_table: GradientTable) => new Map<string, ViewportReader>());
 
+/** For each table, the map each held gradient (`wzl:held`, `SvgPaint.held`) reads into its element's coordinates
+ *  through: its `gradientTransform`, whose coordinates are otherwise the document's. */
+const heldMapsOf = createPart((_table: GradientTable) => new Map<string, Matrix>());
+
+/** The map the gradient `id` of `table` is held under, where it is held. */
+export const heldMapOf = (table: GradientTable, id: string): Matrix | undefined => heldMapsOf(table).get(id);
+
+/** Whether `el` is a gradient this package wrote held in the document's space under its element's frame. */
+const isHeld = (el: Element): boolean => weaselAttr(el, HELD_ATTR) === 'true';
+
 /** For each table, the table each viewport sees, read once per viewport. */
 const withinOf = createPart((table: GradientTable) => createPart((viewport: Element): GradientTable => {
   const out: GradientTable = new Map(table);
+  for (const [id, held] of heldMapsOf(table)) heldMapsOf(out).set(id, held);
   // A viewport nested in this one reads the gradients again in turn.
   const readers = viewportReadersOf(out);
   for (const [id, read] of viewportReadersOf(table)) {
@@ -84,6 +100,7 @@ export function collectGradients(svg: Element, onWarn?: (m: string) => void): Gr
     const paint = read(svg, onWarn);
     noteDropped(el, 'gradient', styleAt(el));
     if (paint) out.set(id, paint);
+    if (paint && isHeld(el)) heldMapsOf(out).set(id, parseTransform(el.getAttribute('gradientTransform'), onWarn));
     if (paint && 'units' in paint && paint.units === 'world' && tag !== 'meshgradient') readers.set(id, (v) => read(v));
   }
   warnUnsupportedDefsChildren(svg, onWarn);
@@ -123,7 +140,8 @@ function warnGradientTransform(
   el: Element, elements: ElementTable, onWarn?: (m: string) => void,
 ): void {
   const t = inheritedAttr(el, elements, 'gradientTransform');
-  if (t != null && t.trim() !== '') {
+  // A held gradient's transform is read, by its element (`heldMapOf`).
+  if (t != null && t.trim() !== '' && !isHeld(el)) {
     onWarn?.(`gradientTransform="${t}" is not modeled; the gradient paints untransformed`);
   }
 }

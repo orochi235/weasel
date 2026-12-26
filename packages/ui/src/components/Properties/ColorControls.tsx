@@ -37,7 +37,9 @@ export function ColorControl(p: PropertyColorFieldProps) {
   // Each half is judged against where the gesture began, recorded on its first
   // report: a caller following the live callbacks has moved `value` and `alpha`
   // by the time the next report or the settle arrives.
-  type Start = { rgb: string; alpha: number; blank: boolean; moved: { rgb: boolean; alpha: boolean } };
+  // `shown` is the opacity the field was drawing: the alpha of its own, or opaque over a color the field cannot read,
+  // whose `#rrggbbff` pick leaves the alpha alone until the slider moves.
+  type Start = { rgb: string; shown: number; blank: boolean; moved: { rgb: boolean; alpha: boolean } };
   const began = useRef<Start | null>(null);
   const percent = (a: number): number => Math.round(a * 100) / 100;
   const route =
@@ -47,7 +49,8 @@ export function ColorControl(p: PropertyColorFieldProps) {
         return;
       }
       const from = (began.current ??= {
-        rgb: split.rgb, alpha, blank: p.mixed === true || p.unset === true || unreadable, moved: { rgb: false, alpha: false },
+        rgb: split.rgb, shown: unreadable ? 1 : alpha, blank: p.mixed === true || p.unset === true || unreadable,
+        moved: { rgb: false, alpha: false },
       });
       if (settles) began.current = null;
       // The field giving back a start it cannot read, as on a cancel: the color goes back as written.
@@ -58,13 +61,13 @@ export function ColorControl(p: PropertyColorFieldProps) {
       const next = splitAlpha(hex);
       // Read back at the track's percent, which is all a hex byte can hold of it; a half back where it began gets
       // its exact start, so a cancel's restore, or a drag back to the start, puts 0.375 back and not 0.38.
-      const a = percent(next.alpha) === percent(from.alpha) ? from.alpha : percent(next.alpha);
+      const a = percent(next.alpha) === percent(from.shown) ? from.shown : percent(next.alpha);
       // A `#rrggbb` from the field leaves the opacity alone: it is a pick on a mixed or unset color.
       const kept = /^#[0-9a-f]{6}$/i.test(hex);
       // A mixed or unset color shows no color, so any pick on it, black too, is one.
       const half = {
         rgb: from.moved.rgb || from.blank || next.rgb !== from.rgb,
-        alpha: from.moved.alpha || (!kept && a !== from.alpha),
+        alpha: from.moved.alpha || (!kept && a !== from.shown),
       };
       from.moved = half;
       if (half.rgb) write(next.rgb);

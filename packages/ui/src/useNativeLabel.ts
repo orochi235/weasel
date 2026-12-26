@@ -3,7 +3,11 @@ import { createPart } from '@weasel-js/registry';
 
 /** How the parts of a field beside its input are named after the input's `<label>`s: by reference to them, the browser
  *  computing their text, or where a label wraps the field, and so holds those parts too, by a reading of its text. */
-export type NativeLabel = { labelledBy: string; text?: undefined } | { labelledBy?: undefined; text: string };
+export type NativeLabel =
+  | { labelledBy: string; text?: undefined; wraps?: undefined }
+  /** `wraps`: a label holds the field itself, so the input's own name, computed from it, would take in the field's
+   *  parts; `text` is the clean reading to give it. */
+  | { labelledBy?: undefined; text: string; wraps: boolean };
 
 /** Options for {@link useNativeLabel}. */
 export interface NativeLabelOptions {
@@ -142,15 +146,69 @@ export function useNativeLabel(
     const labels = labelsOf(el);
     if (labels.length === 0) return '';
     // A label with no id yet is read as text until the subscription gives it one.
-    if (asText || labels.some((label) => label.contains(el) || label.id === '')) {
-      return `text:${labelText(labels, frame?.current ?? el.parentElement)}`;
+    const wraps = labels.some((label) => label.contains(el));
+    if (asText || wraps || labels.some((label) => label.id === '')) {
+      return `${wraps ? 'wrap' : 'text'}:${labelText(labels, frame?.current ?? el.parentElement)}`;
     }
     return `ref:${labels.map((label) => label.id).join(' ')}`;
   };
   const snapshot = useSyncExternalStore(subscribe, read, () => '');
   return useMemo(() => {
     if (snapshot.startsWith('ref:')) return { labelledBy: snapshot.slice(4) };
-    if (snapshot.startsWith('text:')) return { text: snapshot.slice(5) };
+    if (snapshot.startsWith('text:')) return { text: snapshot.slice(5), wraps: false };
+    if (snapshot.startsWith('wrap:')) return { text: snapshot.slice(5), wraps: true };
     return null;
   }, [snapshot]);
+}
+
+/** The element `id` names in `root`, a document, a shadow root, or a detached tree. */
+function byId(root: Node, id: string): Element | null {
+  const scope = root as Partial<Document> & Node;
+  if (typeof scope.getElementById === 'function') return scope.getElementById(id);
+  return root.nodeType === 1 ? (root as Element).querySelector(`[id="${id.replace(/["\\]/g, '\\$&')}"]`) : null;
+}
+
+/**
+ * What the elements an `aria-labelledby` list names read, in `node`'s document or shadow root, followed as they change,
+ * come or go; '' while `ids` is undefined or names nothing. For a part named after a field's label by its text.
+ */
+export function useLabelledByText(node: RefObject<Element | null>, ids: string | undefined): string {
+  const subscribe = useCallback((changed: () => void) => followLabelledBy(node, ids, changed), [node, ids]);
+  const read = (): string => {
+    const el = node.current;
+    if (el === null || ids === undefined) return '';
+    const root = el.getRootNode();
+    const out: string[] = [];
+    for (const id of ids.split(/\s+/)) {
+      const label = id === '' ? null : byId(root, id);
+      if (label) words(label, null, out);
+      out.push(' ');
+    }
+    return out.join('').replace(/\s+/g, ' ').trim();
+  };
+  return useSyncExternalStore(subscribe, read, () => '');
+}
+
+function followLabelledBy(node: RefObject<Element | null>, ids: string | undefined, changed: () => void): () => void {
+  const el = node.current;
+  if (el === null || ids === undefined) return () => {};
+  const root = el.getRootNode();
+  const content = new MutationObserver(changed);
+  const follow = () => {
+    content.disconnect();
+    for (const id of ids.split(/\s+/)) {
+      const label = id === '' ? null : byId(root, id);
+      if (label) content.observe(label, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: READ_ATTRS });
+    }
+  };
+  follow();
+  const leave = labelSetOf(root)(() => {
+    follow();
+    changed();
+  });
+  changed();
+  return () => {
+    leave();
+    content.disconnect();
+  };
 }

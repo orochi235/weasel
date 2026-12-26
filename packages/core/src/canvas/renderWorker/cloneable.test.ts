@@ -32,4 +32,17 @@ describe('cloneablePart', () => {
     expect(kept.a).toEqual({ x: 1 });
     expect(dropped).toEqual(['a.fn']);
   });
+
+  it("keeps an array's own properties beside its indices, and its holes", () => {
+    const list: { x: number }[] = [{ x: 1 }];
+    list[2] = { x: 2 };
+    const points = Object.assign(list, { closed: true, onEdit: () => {} });
+    const dropped: string[] = [];
+    const kept = cloneablePart(points, dropped) as typeof points;
+    expect(dropped).toEqual(['onEdit']);
+    expect(kept.closed).toBe(true);
+    expect(kept).toHaveLength(3);
+    expect(1 in kept).toBe(false);
+    expect(kept[2]).toEqual({ x: 2 });
+  });
 });

@@ -2,17 +2,20 @@ import type { ReorderItem, UseReorderDragListOptions } from './useReorderDragLis
 
 /**
  * The half-open run of indices a row at `sourceIndex` may be dropped into:
- * bounded by the nearest locked row above and below it, so a locked row is a
- * wall in both directions rather than a global ceiling.
+ * bounded by the nearest locked row above and below it, and by the edges of its
+ * own group, so a locked row or another group's row is a wall in both directions
+ * rather than a global ceiling.
  */
 export function unlockedSegment(items: readonly ReorderItem[], sourceIndex: number): [number, number] {
+  const group = items[sourceIndex]?.group;
+  const wall = (it: ReorderItem | undefined) => !!it && (it.locked === true || it.group !== group);
   let lo = 0;
   for (let i = sourceIndex - 1; i >= 0; i--) {
-    if (items[i]?.locked) { lo = i + 1; break; }
+    if (wall(items[i])) { lo = i + 1; break; }
   }
   let hi = items.length;
   for (let i = sourceIndex + 1; i < items.length; i++) {
-    if (items[i]?.locked) { hi = i; break; }
+    if (wall(items[i])) { hi = i; break; }
   }
   return [lo, hi];
 }

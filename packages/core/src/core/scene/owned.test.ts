@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { own } from './owned';
+import { detach, own } from './owned';
 
 describe('own', () => {
   it('freezes the nested values of an object the caller froze only at the top', () => {
@@ -13,5 +13,30 @@ describe('own', () => {
     a.self = a;
     own(a);
     expect(Object.isFrozen(a.inner)).toBe(true);
+  });
+});
+
+describe('detach', () => {
+  it('copies a cycle and a value reached twice once each, keeping the shape', () => {
+    const shared = { n: 1 };
+    const a: { self?: unknown; one: unknown; two: unknown; list: unknown[] } = { one: shared, two: shared, list: [] };
+    a.self = a;
+    a.list.push(a.list, shared);
+    const copy = detach(a);
+    expect(copy).not.toBe(a);
+    expect(copy.self).toBe(copy);
+    expect(copy.one).not.toBe(shared);
+    expect(copy.two).toBe(copy.one);
+    expect(copy.list[0]).toBe(copy.list);
+    expect(copy.list[1]).toBe(copy.one);
+  });
+
+  it('keeps an own __proto__ as a key, and a null prototype', () => {
+    const value = JSON.parse('{"__proto__": {"x": 1}}') as Record<string, unknown>;
+    const copy = detach(value);
+    expect(Object.getPrototypeOf(copy)).toBe(Object.prototype);
+    expect(Object.hasOwn(copy, '__proto__')).toBe(true);
+    const bare = Object.assign(Object.create(null) as Record<string, number>, { k: 1 });
+    expect(Object.getPrototypeOf(detach(bare))).toBeNull();
   });
 });

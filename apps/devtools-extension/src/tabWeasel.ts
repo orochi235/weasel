@@ -1,5 +1,6 @@
 /** What the toolbar button knows about a tab: whether weasel runs there, read from each frame's hook. */
 import type { ExtensionApi } from './browserApi';
+import { scriptEachFrame } from './eachFrame';
 import { isProbeRequest } from './envelope';
 
 export interface FrameWeasel {
@@ -53,17 +54,11 @@ export interface TabRead {
   hooked: number[];
 }
 
-/** Read every frame of `tabId`. Null where the browser lets no extension script the page, or the tab went. */
+/** Read every frame of `tabId` the browser lets it script, each on its own. Null where it may script none of them, or
+ *  the tab went. */
 export async function readTab(api: ExtensionApi, tabId: number): Promise<TabRead | null> {
-  let results: { frameId?: number; result?: unknown }[] | undefined;
-  try {
-    results = await api.scripting!.executeScript({
-      target: { tabId, allFrames: true }, world: 'MAIN', func: probeFrame,
-    });
-  } catch {
-    return null;
-  }
-  const answers = results ?? [];
+  const answers = await scriptEachFrame(api, tabId, { world: 'MAIN', func: probeFrame });
+  if (answers === null) return null;
   return {
     tab: summarize(answers.map((r) => r.result)),
     hooked: answers.flatMap((r) => (r.frameId !== undefined && summarize([r.result]) ? [r.frameId] : [])),

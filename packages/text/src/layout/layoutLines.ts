@@ -258,7 +258,7 @@ function wordGaps(entries: readonly Entry[]): Set<number> {
 }
 
 /** CSS Text's word-separator characters, the ones justification widens. */
-const separatesWords = (cp: number): boolean =>
+export const separatesWords = (cp: number): boolean =>
   cp === 0x20 || cp === 0xa0 || cp === 0x1361 || cp === 0x10100 || cp === 0x10101
   || cp === 0x1039f || cp === 0x1091f;
 

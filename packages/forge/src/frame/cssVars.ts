@@ -24,14 +24,35 @@ export function scanCssVars(
   doc: Document,
   overridden: (name: string) => boolean = () => false,
   root: Element = doc.documentElement,
+  tokens: readonly string[] = [],
 ): CssVarReport[] {
   const names = cssVarNames(doc);
 
   const values = resolveValues(doc, names, root);
   const used = usedCssVars(doc, root);
-  return [...names]
-    .sort()
-    .map((name) => ({ name, value: values.get(name) ?? '', overridden: overridden(name), used: used.has(name) }));
+  const referenced = [...names].map((name) => ({ name, value: values.get(name) ?? '', overridden: overridden(name), used: used.has(name) }));
+  return [...referenced, ...unreferencedTokens(doc, tokens, names, overridden, root)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+}
+
+/**
+ * Each of `tokens` that nothing in `referenced` names and that `root` gives a value, as `root` computes it: a theme
+ * token the panel lists whether or not a stylesheet reads it. Only `root` is asked, since a theme sets its tokens there.
+ */
+export function unreferencedTokens(
+  doc: Document,
+  tokens: readonly string[],
+  referenced: ReadonlySet<string>,
+  overridden: (name: string) => boolean,
+  root: Element,
+): CssVarReport[] {
+  const view = doc.defaultView;
+  if (!view || tokens.length === 0) return [];
+  const style = view.getComputedStyle(root);
+  return tokens.flatMap((name) => {
+    if (referenced.has(name)) return [];
+    const value = style.getPropertyValue(name).trim();
+    return value ? [{ name, value, overridden: overridden(name), used: false, unreferenced: true }] : [];
+  });
 }
 
 /** Every custom property the document references with `var()`, from inline styles and stylesheet rules, imports followed. */

@@ -26,6 +26,7 @@ export const GROUP: NodeTables['group'] = {
   inherits: INHERITS, animatedFrom: ANIMATED_FROM, boolean: READ_BACK, textFrame: READ_BACK, groupBox: READ_BACK,
   id: { inert: 'names it for tracks, and one that moves a group is reported' },
   standsFor: NAMES_MOVED, shownBy: NAMES_MOVED,
+  copyOf: { inert: 'names the node a copy repeats, for tracks, and one that moves a group is reported' },
   meta: META,
 };
 
@@ -34,6 +35,7 @@ export const PATH: NodeTables['path'] = {
   path: 'kept', fill: 'kept', stroke: 'kept', opacity: 'kept', rotation: 'kept', frame: 'kept', hidden: 'kept', id: 'kept',
   inherits: INHERITS, animatedFrom: ANIMATED_FROM,
   unbaked: { inert: 'what a track moving a transform above it moves, and that track is reported' },
+  copyOf: { inert: 'names the node a copy repeats, whose tracks move the copy too' },
   meta: META,
 };
 

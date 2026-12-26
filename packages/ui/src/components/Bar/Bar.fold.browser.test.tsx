@@ -25,7 +25,8 @@ const HOSTS: [string, (bar: (orientation?: 'vertical') => ReactNode) => ReactEle
 ];
 
 const box = (key: string, length: number) => <button key={key} type="button" style={{ boxSizing: 'border-box', width: length, height: length, padding: 0 }}>{key}</button>;
-const field = <input key="field" aria-label="field" style={{ boxSizing: 'border-box', width: 90, height: 90 }} />;
+// Too long to share the line with a, b and the More button, 24 px on every bar, give or take a curved run's slack.
+const field = <input key="field" aria-label="field" style={{ boxSizing: 'border-box', width: 100, height: 100 }} />;
 const tools = () => screen.getByRole('toolbar', { name: 'Tools' });
 const onLine = () => within(tools()).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
 const frames = async (n = 3) => { for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done)); };

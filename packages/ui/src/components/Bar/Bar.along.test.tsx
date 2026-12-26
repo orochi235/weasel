@@ -7,6 +7,7 @@ import { Along, arcInBox } from '../Along';
 import { isApplePlatform } from '@weasel-js/gestures';
 import { PrefsBar } from '../PrefsBar/PrefsBar';
 import { Bar } from './Bar';
+import { BarMenu } from './BarMenu';
 import { FitLabel } from '../FitLabel/FitLabel';
 import { rowRun } from '../Along/rowRun';
 import alongStyles from '../Along/Along.module.css';
@@ -16,11 +17,13 @@ import alongStyles from '../Along/Along.module.css';
 const realRect = Element.prototype.getBoundingClientRect;
 const realOffset = ['offsetWidth', 'offsetHeight'].map((k) => [k, Object.getOwnPropertyDescriptor(HTMLElement.prototype, k)!] as const);
 const isAlong = (el: HTMLElement) => el.classList.contains(alongStyles.along!);
+/** Set, every element but the Along has no layout box, as under `display: none`. */
+let hidden = false;
 beforeAll(() => {
   Element.prototype.getBoundingClientRect = function box() {
     return { x: 0, y: 0, left: 0, top: 0, right: 200, bottom: 200, width: 200, height: 200, toJSON: () => {} } as DOMRect;
   };
-  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get(this: HTMLElement) { return isAlong(this) ? 200 : 40; } });
+  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get(this: HTMLElement) { return isAlong(this) ? 200 : hidden ? 0 : 40; } });
   Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get(this: HTMLElement) { return isAlong(this) ? 200 : 0; } });
 });
 afterAll(() => {
@@ -93,6 +96,51 @@ describe('Bar along a curve', () => {
     fireEvent.click(within(more() as HTMLElement).getByRole('button', { name: 'More' }));
     const menu = screen.getByRole('dialog', { name: 'More' });
     expect(within(menu).getAllByRole('button').map((b) => b.textContent)).toEqual(['d', 'e', 'f']);
+  });
+
+  test("menu mode opens a defaultOpen menu once, not again as its cell folds, comes back, and folds again", () => {
+    const VIEW: PrefGroup = { name: 'View', description: '', as: 'menu', children: { grid: { kind: 'boolean', name: 'Grid', description: '', default: false } } as PrefGroup['children'] };
+    const long = arcShape({ center: { x: 100, y: 100 }, radius: 100, start: 270, end: 90 });
+    const short = arcShape({ center: { x: 100, y: 100 }, radius: 100, start: 330, end: 30 });
+    const bar = (shape: TrackShape) => (
+      <Along shape={shape}>
+        <Bar label="Tools" overflow="menu">
+          <button key="a" type="button">a</button>
+          <button key="b" type="button">b</button>
+          <BarMenu key="view" label="View" schema={VIEW} values={() => false} onChange={() => {}} defaultOpen />
+        </Bar>
+      </Along>
+    );
+    const { rerender } = render(bar(long));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    act(() => { const view = screen.getByRole('button', { name: /View/ }); fireEvent.pointerDown(view, { button: 0 }); fireEvent.click(view, { detail: 1 }); });
+    expect(screen.queryByRole('menu')).toBeNull();
+    rerender(bar(short));
+    expect(more()).not.toBeNull();
+    expect(screen.queryByRole('menu')).toBeNull();
+    rerender(bar(long));
+    expect(screen.queryByRole('menu')).toBeNull();
+    rerender(bar(short));
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  test('menu mode on a closed run gives its seam no slack, so the last item folds rather than overlap the first', () => {
+    // Six items take 240: on an open run 236 long they would sit whole, overhanging its ends by 2 each.
+    const ring = arcShape({ center: { x: 100, y: 100 }, radius: 236 / (2 * Math.PI), start: 0, end: 360 });
+    expect([ring.closed, ring.length]).toEqual([true, expect.closeTo(236)]);
+    render(<Along shape={ring}><PrefsBar schema={six} overflow="menu" label="Tools" /></Along>);
+    expect(items().map((el) => el.getAttribute('data-bar-item'))).toEqual(['a', 'b', 'c', 'd']);
+    expect(more()).not.toBeNull();
+  });
+
+  test('menu mode keeps what it folded while its items have no layout box, rather than reading them as 0 long', () => {
+    const shape = arcShape({ center: { x: 100, y: 100 }, radius: 100, start: 315, end: 45 });
+    const { rerender } = render(<Along shape={shape}><PrefsBar schema={six} overflow="menu" label="Tools" /></Along>);
+    expect(items().map((el) => el.getAttribute('data-bar-item'))).toEqual(['a', 'b', 'c']);
+    hidden = true;
+    onTestFinished(() => { hidden = false; });
+    rerender(<Along shape={shape}><PrefsBar schema={six} overflow="menu" label="Tools" /></Along>);
+    expect(items().map((el) => el.getAttribute('data-bar-item'))).toEqual(['a', 'b', 'c']);
   });
 
   test('right to left, menu mode starts the run at its right end and puts More at its left', () => {

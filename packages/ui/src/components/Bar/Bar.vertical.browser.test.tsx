@@ -5,7 +5,7 @@ import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { afterEach, expect, it } from 'vitest';
 import { icon } from '@weasel-js/ui/testing/icon';
 import { PrefsBar } from '@weasel-js/ui/components/PrefsBar';
-import { Bar } from '@weasel-js/ui/components/Bar';
+import { Bar, BarField } from '@weasel-js/ui/components/Bar';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
 afterEach(() => {
@@ -95,4 +95,85 @@ it('scrolls a framed vertical bar too long for its room', () => {
   expect(bar.scrollHeight).toBeGreaterThan(bar.clientHeight);
   bar.scrollTop = 10;
   expect(bar.scrollTop).toBeGreaterThan(0);
+});
+
+const settle = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+
+it.each([
+  ['framed', { framed: true }],
+  ['a band', { framed: 'band' }],
+  ['segmented with a menu', { framed: 'segmented', overflow: 'menu' }],
+  ['framed with a menu', { framed: true, overflow: 'menu' }],
+] as const)("fits a number box inside a vertical bar's frame, %s, with no sideways scroll", async (_, frame) => {
+  const { container } = render(
+    <div style={{ display: 'flex', alignItems: 'flex-start', height: 300 }}>
+      <Bar label="Type" orientation="vertical" {...frame}><BarField kind="number" name="Size" value={12} onChange={() => {}} /></Bar>
+    </div>,
+  );
+  await settle();
+  const bar = screen.getByRole('toolbar', { name: 'Type' });
+  const style = getComputedStyle(bar);
+  const inside = bar.getBoundingClientRect().right - Number.parseFloat(style.borderRightWidth) - Number.parseFloat(style.paddingRight);
+  const box = container.querySelector('input')!.parentElement!.getBoundingClientRect();
+  expect(container.querySelector('[data-turned]')).toBeNull();
+  expect(box.right).toBeLessThanOrEqual(inside + 0.5);
+  expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth);
+});
+
+it('turns a field wider than the room inside a framed menu bar, though narrower than its cap', async () => {
+  const { container } = render(
+    <div style={{ display: 'flex', alignItems: 'flex-start', height: 300 }}>
+      <Bar label="Type" orientation="vertical" framed="segmented" overflow="menu" className="edged">
+        <BarField kind="string" name="N" value="" onChange={() => {}} />
+      </Bar>
+    </div>,
+  );
+  await settle();
+  const bar = screen.getByRole('toolbar', { name: 'Type' });
+  const style = getComputedStyle(bar);
+  const cap = Number.parseFloat(style.maxInlineSize);
+  const edges = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((sum, k) => sum + Number.parseFloat(style[k as 'paddingLeft']), 0);
+  expect(style.boxSizing).toBe('border-box');
+  expect(edges).toBeGreaterThan(2);
+  const sheet = document.createElement('style');
+  // Between the room inside and the cap.
+  sheet.textContent = `.edged input[type='text'] { inline-size: ${cap - edges / 2}px !important; padding: 0 !important; border: 0 !important; }`;
+  document.head.append(sheet);
+  try {
+    await expect.poll(() => container.querySelector('[data-turned]')).not.toBeNull();
+  } finally {
+    sheet.remove();
+  }
+});
+
+it('keeps a wrapping vertical bar\'s second column inside its frame, and still turns a field too wide for a column', async () => {
+  const { container } = render(
+    <div style={{ display: 'flex', alignItems: 'flex-start', height: 100 }}>
+      <Bar label="Tall" orientation="vertical" framed wrap>
+        {['a', 'b', 'c', 'd', 'e', 'f'].map((key) => <button key={key} type="button" style={{ height: 28 }}>{key}</button>)}
+        <BarField kind="string" name="Name" value="a" onChange={() => {}} />
+      </Bar>
+    </div>,
+  );
+  await settle();
+  const bar = screen.getByRole('toolbar', { name: 'Tall' });
+  const lefts = new Set(screen.getAllByRole('button').map((b) => Math.round(b.getBoundingClientRect().left)));
+  expect(lefts.size).toBeGreaterThan(1);
+  const right = bar.getBoundingClientRect().right;
+  for (const b of screen.getAllByRole('button')) expect(b.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+  expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth);
+  expect(container.querySelector('[data-turned]')).not.toBeNull();
+});
+
+it("turns a vertical bar's name lead and a label leaf to read along it, inside its width", async () => {
+  const words: PrefGroup = { name: 'Document', as: 'bar', children: { head: { kind: 'label', name: 'Alignment', description: '', default: undefined } as PrefLeaf } };
+  const { container } = renderWithIcons(<PrefsBar schema={words} values={{}} orientation="vertical" label="Document" lead="label" framed />);
+  await settle();
+  const bar = screen.getByRole('toolbar', { name: 'Document' });
+  const right = bar.getBoundingClientRect().right;
+  const lead = container.querySelector<HTMLElement>('[data-bar-lead]')!;
+  expect(lead).toHaveAttribute('data-turned');
+  expect(screen.getByText('Alignment').closest('[data-turned]')).not.toBeNull();
+  expect(lead.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+  expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth);
 });

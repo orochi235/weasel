@@ -1,4 +1,4 @@
-import { defaultTimers, type Timers } from './audioTime';
+import { resolveTimers, type Timers } from './audioTime';
 import { nextStep, type Step } from './insertPlan';
 import { checkSpan } from './param';
 import { createInsertPump } from './insertPump';
@@ -59,7 +59,8 @@ export interface InsertChain {
   settled(): Promise<void>;
 }
 
-/** Options for an insert chain: its crossfade length, and the timers it schedules with. */
+/** Options for an insert chain: its crossfade length, and the timers it schedules with: both halves of a pair or
+ *  neither (`setTimeout`'s), since half a pair throws a `TypeError`. */
 export interface InsertChainOptions extends Partial<Timers> {
   /** Crossfade length for every edit, in ms. Default 15. */
   fadeMs?: number;
@@ -99,10 +100,7 @@ export function createInsertChain(
 ): OwnedInsertChain {
   checkSpan('insert fade', opts.fadeMs);
   const fadeMs = opts.fadeMs ?? 15;
-  const timers: Timers = {
-    setTimer: opts.setTimer ?? defaultTimers.setTimer,
-    clearTimer: opts.clearTimer ?? defaultTimers.clearTimer,
-  };
+  const timers: Timers = resolveTimers(opts);
   const order: Slot[] = [];
   let disposed = false;
   let moves = 0;
@@ -120,19 +118,27 @@ export function createInsertChain(
     step.slot.moved = 0;
     return route.begin(step, ms);
   };
-  const { pump, settled, hold, stop } = createInsertPump(ctx, timers, fade, next, begin);
+  // The latest bypass crossfade among the slots the graph holds, or will: `settled()` waits for it.
+  const heldUntil = (): number => {
+    let at = -Infinity;
+    for (const s of order) at = Math.max(at, s.bypassEnd);
+    for (const s of route.live) at = Math.max(at, s.bypassEnd);
+    return Math.max(at, route.leaving()?.bypassEnd ?? -Infinity);
+  };
+  const { pump, settled, recheck, stop } = createInsertPump(ctx, timers, fade, next, begin, heldUntil);
 
   const slotOf = (effect: InsertEffect, bypassed: boolean): Slot => {
-    const s: Slot = { effect, bypassed, removed: false, moved: 0, nodes: null, handle: null as never };
+    const s: Slot = {
+      effect, bypassed, removed: false, moved: 0, nodes: null, bypassEnd: -Infinity, handle: null as never,
+    };
     s.handle = {
       effect,
       bypass(on) {
         if (s.bypassed === on) return;
         s.bypassed = on;
-        const ms = fade();
-        writeBypass(ctx, s, ms);
-        // A slot in the graph crossfades its wet and dry; `settled()` waits for that ramp too.
-        if (s.nodes && ms > 0) hold(ctx.currentTime + ms / 1000);
+        // The slot keeps where its crossfade ends; `settled()` waits for it, and stops waiting for one this erases.
+        writeBypass(ctx, s, fade());
+        recheck();
       },
       bypassed: () => s.bypassed,
       moveTo(index) {

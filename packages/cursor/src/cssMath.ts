@@ -1,7 +1,9 @@
 import type { CssToken, CssTokens } from './cssTokens';
 
-/** The base dimensions CSS types a value by, in the order a {@link CssType} lists their exponents. */
-const BASES = ['resolution', 'angle', 'length', 'time', 'frequency'] as const;
+/** The base dimensions CSS types a value by, in the order a {@link CssType} lists their exponents. `flex` is left
+ *  out: a math function refuses `fr`. A percentage resolves against nothing in a hotspot or a resolution, so it keeps
+ *  its own type, which division cancels as it cancels a length. */
+const BASES = ['resolution', 'angle', 'length', 'time', 'frequency', 'percent'] as const;
 
 /** What a CSS numeric value measures: an exponent per base dimension, as typed arithmetic multiplies and divides
  *  them. All zero is a number. */
@@ -20,6 +22,7 @@ const UNITS: readonly (readonly [CssType, RegExp])[] = [
   [dimension('length'), /^(?:px|cm|mm|q|in|pt|pc|r?(?:em|ex|ch|cap|ic|lh)|[sld]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max))$/],
   [dimension('time'), /^m?s$/],
   [dimension('frequency'), /^k?hz$/],
+  [dimension('percent'), /^%$/],
 ];
 
 const unitType = (unit: string): CssType | undefined => UNITS.find(([, units]) => units.test(unit))?.[0];
@@ -27,12 +30,23 @@ const unitType = (unit: string): CssType | undefined => UNITS.find(([, units]) =
 const CONSTANTS = new Set(['e', 'pi', 'infinity', '-infinity', 'nan']);
 const ROUNDING = new Set(['nearest', 'up', 'down', 'to-zero']);
 
-/** A math function's type from its arguments' types, or undefined for arguments it does not take. */
-type Signature = (args: readonly CssType[]) => CssType | undefined;
+/** A math function's type from its arguments' types, or undefined for arguments it does not take. A `clamp` bound
+ *  left open as `none` is null. */
+type Signature = (args: readonly (CssType | null)[]) => CssType | undefined;
 
 /** The one type `args` share, where there are `least` to `most` of them. */
-const alike = (args: readonly CssType[], least: number, most: number): CssType | undefined =>
-  args.length >= least && args.length <= most && args.every((a) => sameType(a, args[0]!)) ? args[0] : undefined;
+const alike = (args: readonly (CssType | null)[], least: number, most: number): CssType | undefined => {
+  const [first] = args;
+  return first && args.length >= least && args.length <= most && args.every((a) => a && sameType(a, first))
+    ? first : undefined;
+};
+
+/** `clamp(min, value, max)`, where either bound or both may be `none`: the type the expressions share. */
+const clamp: Signature = (args) => {
+  if (args.length !== 3 || !args[1]) return undefined;
+  const given = args.filter((a): a is CssType => a !== null);
+  return alike(given, 1, 3);
+};
 
 const same = (least: number, most = least): Signature => (args) => alike(args, least, most);
 const numeric = (to: CssType, least = 1, most = least): Signature => (args) => {
@@ -50,7 +64,7 @@ const FUNCTIONS = new Map<string, Signature>([
   ['min', same(1, Infinity)],
   ['max', same(1, Infinity)],
   ['hypot', same(1, Infinity)],
-  ['clamp', same(3)],
+  ['clamp', clamp],
   ['mod', same(2)],
   ['rem', same(2)],
   // The interval may be left out only for a plain number.
@@ -77,8 +91,12 @@ function mathFunction(t: CssTokens, name: string, signature: Signature): CssType
     t.take('ident');
     if (!t.take(',')) return undefined;
   }
-  const args: CssType[] = [];
+  const args: (CssType | null)[] = [];
   do {
+    if (name === 'clamp' && t.take('ident', 'none')) {
+      args.push(null);
+      continue;
+    }
     const type = sum(t);
     if (!type) return undefined;
     args.push(type);

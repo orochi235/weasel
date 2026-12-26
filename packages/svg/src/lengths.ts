@@ -9,7 +9,7 @@
 
 import { isLengthUnit } from './lengthUnits';
 import { emsPer, fixedPx, fontSizeOf } from './fontSize';
-import { mediaOf } from './cascade';
+import { mediaOf, rootFontSizeOf } from './cascade';
 import { geometryAttribute } from './cssGeometry';
 import { styleAt } from './styleAt';
 import { parseViewBoxAttr } from './viewBox';
@@ -41,7 +41,8 @@ function viewportFrom(start: Element | null): Viewport | undefined {
     const box = parseViewBoxAttr(e.getAttribute('viewBox'));
     if (box) return { width: box.width, height: box.height };
     if (tag === 'marker') return markerViewport(e);
-    if (tag === 'svg' && !hasSvgAbove(e)) return orUndefined(outerViewportOf(e));
+    // The root's font size is settled with its stylesheets, as the media environment reads it (`rootFontSizeOf`).
+    if (tag === 'svg' && !hasSvgAbove(e)) return orUndefined(outerViewportOf(e, e === e.ownerDocument.documentElement ? rootFontSizeOf(e.ownerDocument) : undefined));
     let outer: Viewport | undefined | null = null;
     const around = (): Viewport | undefined => {
       if (outer === null) outer = viewportOf(e);
@@ -101,8 +102,9 @@ const SIDE = /^[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?\s*[a-z]*$/i;
 /** A side of the root as a length: its `style` attribute's `width` or `height` where that states one, else the attribute. */
 function outerSide(root: Element, name: 'width' | 'height', fontSize?: number): number {
   const css = rootStyleOf(root, name)?.trim();
-  const stated = css && !/^(?:auto|inherit|initial|unset)$/i.test(css) ? css : null;
-  const raw = stated ?? root.getAttribute(name)?.trim();
+  // A CSS declaration wins over the attribute, and `auto` or a keyword that computes to it leaves the side unsized.
+  if (css && /^(?:auto|inherit|initial|unset)$/i.test(css)) return NaN;
+  const raw = css || root.getAttribute(name)?.trim();
   if (raw == null || !SIDE.test(raw)) return NaN;
   // The root's sides size the viewport, so a viewport unit there has nothing to be of.
   if (isViewportUnit(LENGTH.exec(raw)?.[2].toLowerCase() ?? '')) return NaN;

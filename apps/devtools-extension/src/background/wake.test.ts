@@ -32,6 +32,24 @@ describe('waking a tab', () => {
     expect(f.calls).toEqual(['inject', 'connect']);
   });
 
+  it('injects each frame it may script when the browser refuses another', async () => {
+    const injected: number[] = [];
+    const api = {
+      tabs: { sendMessage: vi.fn(async () => true) },
+      webNavigation: { getAllFrames: async () => [{ frameId: 0 }, { frameId: 2 }, { frameId: 6 }] },
+      scripting: {
+        executeScript: vi.fn(async ({ target }: { target: { frameIds: number[] } }) => {
+          if (target.frameIds[0] === 2) throw new Error('Cannot access contents of the page');
+          injected.push(target.frameIds[0]!);
+          return [];
+        }),
+      },
+    } as unknown as ExtensionApi;
+    await wakeTab(api, 4);
+    expect(injected.sort()).toEqual([0, 6]);
+    expect(api.tabs!.sendMessage).toHaveBeenCalledWith(4, CONNECT_REQUEST);
+  });
+
   it('settles quietly on a page it may not script', async () => {
     const f = fakeApi({ answers: false, scriptable: false });
     await expect(wakeTab(f.api, 4)).resolves.toBeUndefined();

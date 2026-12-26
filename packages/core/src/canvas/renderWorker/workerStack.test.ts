@@ -6,6 +6,7 @@ import { combinedStatus, type RenderWorkerStatus } from './workerHealth';
 
 const RECT = { x: 0, y: 0, width: 1, height: 1 };
 const ids = (...data: number[]): IdBuffer => ({ x: 0, y: 0, width: data.length, height: 1, data: Uint32Array.from(data) });
+const LOOP = { paintNow: () => true, contentPending: () => false };
 const worker = (answer: IdBuffer | null): StackSurface => ({
   by: 'worker', run: { by: 'worker', ids: ['scene'] },
   client: { readIds: () => Promise.resolve(answer) } as unknown as AnyRenderWorker,
@@ -13,19 +14,48 @@ const worker = (answer: IdBuffer | null): StackSurface => ({
 
 describe('readStackIds', () => {
   it('fills a pixel the top canvas left empty from the one under it', async () => {
-    expect((await readStackIds([worker(ids(5, 6)), worker(ids(0, 7))], new Map(), RECT, undefined))!.data)
+    expect((await readStackIds(() => [worker(ids(5, 6)), worker(ids(0, 7))], new Map(), RECT, undefined, LOOP))!.data)
       .toEqual(Uint32Array.from([5, 7]));
   });
 
   it('answers null when a canvas gave no ids, rather than read its pixels as empty', async () => {
-    expect(await readStackIds([worker(null), worker(ids(0, 7))], new Map(), RECT, undefined)).toBeNull();
-    expect(await readStackIds([{ by: 'worker', run: { by: 'worker', ids: ['scene'] }, client: null }], new Map(), RECT, undefined)).toBeNull();
+    expect(await readStackIds(() => [worker(null), worker(ids(0, 7))], new Map(), RECT, undefined, LOOP)).toBeNull();
+    expect(await readStackIds(() => [{ by: 'worker', run: { by: 'worker', ids: ['scene'] }, client: null }], new Map(), RECT, undefined, LOOP)).toBeNull();
   });
 
   it('answers null when a canvas gave ids over another area than the top one', async () => {
-    expect(await readStackIds([worker(ids(5)), worker(ids(0, 7))], new Map(), RECT, undefined)).toBeNull();
+    expect(await readStackIds(() => [worker(ids(5)), worker(ids(0, 7))], new Map(), RECT, undefined, LOOP)).toBeNull();
     const shifted = { ...ids(5, 6), x: 1 };
-    expect(await readStackIds([worker(shifted), worker(ids(0, 7))], new Map(), RECT, undefined)).toBeNull();
+    expect(await readStackIds(() => [worker(shifted), worker(ids(0, 7))], new Map(), RECT, undefined, LOOP)).toBeNull();
+  });
+});
+
+describe('readStackIds of a tiled page run', () => {
+  it('paints first, in place, when an edit is pending since the frame, and reads the frame it painted', async () => {
+    const frameAt = (x: number, built: boolean) => ({
+      renderer: { isContextLost: () => false, renderIds: () => ids(x) } as never, view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
+      commands: () => [], built: () => built,
+    });
+    const page = { by: 'page', run: { by: 'page', ids: ['marks'] }, canvas: null, lease: null } as unknown as StackSurface;
+    const frames = new Map([[1, frameAt(1, false)]]);
+    let pending = true;
+    const loop = { contentPending: () => pending, paintNow: vi.fn(() => { frames.set(1, frameAt(2, false)); pending = false; return true; }) };
+    expect((await readStackIds(() => [worker(ids(0)), page], frames, RECT, undefined, loop))!.data).toEqual(Uint32Array.from([2]));
+    expect(loop.paintNow).toHaveBeenCalledTimes(1);
+    // Nothing pending: the frame is still the one painted, and is read as it is.
+    expect((await readStackIds(() => [worker(ids(0)), page], frames, RECT, undefined, loop))!.data).toEqual(Uint32Array.from([2]));
+    expect(loop.paintNow).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers null, reading no canvas, when it must paint and cannot', async () => {
+    const readIds = vi.fn(() => Promise.resolve(ids(3)));
+    const frames = new Map([[1, {
+      renderer: { isContextLost: () => false, renderIds: () => ids(1) } as never, view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
+      commands: () => [], built: () => false,
+    }]]);
+    const surfaces = () => [{ by: 'worker', run: { by: 'worker', ids: ['scene'] }, client: { readIds } as unknown as AnyRenderWorker } as StackSurface];
+    expect(await readStackIds(surfaces, frames, RECT, undefined, { contentPending: () => true, paintNow: () => false })).toBeNull();
+    expect(readIds).not.toHaveBeenCalled();
   });
 });
 
@@ -102,6 +132,49 @@ describe('snapshotStack', () => {
       expect(await snapshotStack([surface(bitmap(4)), surface(bitmap(0))], 4, 4)).toBe('composed');
       expect(drawImage).toHaveBeenCalledTimes(1);
       expect(close).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('snapshotStack of a page canvas repainted while a worker is busy', () => {
+  it('composes the page canvas as it was at the call, and empties its copy, answered or failed', async () => {
+    const drawn: unknown[] = [];
+    const copies: { width: number; height: number }[] = [];
+    vi.stubGlobal('OffscreenCanvas', class {
+      shows: unknown = null;
+      constructor(public width: number, public height: number) { copies.push(this); }
+      getContext() {
+        return { drawImage: (from: { shows?: unknown; frame?: unknown }) => {
+          if (this.shows === null && 'frame' in from) this.shows = from.frame;
+          else drawn.push(from.shows);
+        } };
+      }
+      transferToImageBitmap() { return 'composed'; }
+    });
+    try {
+      for (const fails of [false, true]) {
+        drawn.length = 0;
+        copies.length = 0;
+        const canvas = { width: 4, height: 4, frame: 'before the pan' };
+        let answer!: (b: ImageBitmap) => void;
+        const worker: StackSurface = {
+          by: 'worker', run: { by: 'worker', ids: ['scene'] },
+          client: { snapshot: () => (fails ? Promise.reject(new Error('lost')) : new Promise<ImageBitmap>((r) => { answer = r; })) } as unknown as AnyRenderWorker,
+        };
+        const page = { by: 'page', run: { by: 'page', ids: ['top'] }, canvas, lease: null } as unknown as StackSurface;
+        const shot = snapshotStack([worker, page], 4, 4);
+        canvas.frame = 'after the pan';
+        if (fails) {
+          await expect(shot).rejects.toThrow('lost');
+        } else {
+          answer({ width: 4, height: 4, close: () => {}, shows: 'worker' } as unknown as ImageBitmap);
+          expect(await shot).toBe('composed');
+          expect(drawn).toEqual(['worker', 'before the pan']);
+        }
+        expect(copies[0]).toMatchObject({ width: 0, height: 0 });
+      }
     } finally {
       vi.unstubAllGlobals();
     }
@@ -204,12 +277,12 @@ describe('sampleStack', () => {
   });
 
   it("lays each worker's answer over the one under it", async () => {
-    expect(await sampleStack([sampled([255, 0, 0, 255]), sampled([0, 0, 0, 0])], { x: 0, y: 0 }, [])).toBe('#ff0000');
-    expect(await sampleStack([sampled([255, 0, 0, 255]), sampled([0, 0, 255, 255])], { x: 0, y: 0 }, [])).toBe('#0000ff');
-    expect(await sampleStack([sampled([0, 0, 0, 0]), sampled([0, 0, 0, 0])], { x: 0, y: 0 }, [])).toBeNull();
+    expect(await sampleStack([sampled([255, 0, 0, 255]), sampled([0, 0, 0, 0])], { x: 0, y: 0 })).toBe('#ff0000');
+    expect(await sampleStack([sampled([255, 0, 0, 255]), sampled([0, 0, 255, 255])], { x: 0, y: 0 })).toBe('#0000ff');
+    expect(await sampleStack([sampled([0, 0, 0, 0]), sampled([0, 0, 0, 0])], { x: 0, y: 0 })).toBeNull();
   });
 
   it('answers null when a worker gave no answer, rather than what the rest would show', async () => {
-    expect(await sampleStack([sampled([255, 0, 0, 255]), sampled(null)], { x: 0, y: 0 }, [])).toBeNull();
+    expect(await sampleStack([sampled([255, 0, 0, 255]), sampled(null)], { x: 0, y: 0 })).toBeNull();
   });
 });

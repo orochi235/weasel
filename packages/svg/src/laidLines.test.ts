@@ -7,6 +7,7 @@ import { serializeSvg } from './serialize';
 import { svgNeeds } from './warm';
 import { trimNumber as t } from './transform';
 import type { SvgTextNode } from './types';
+import { HYPHEN_ATTR as HYPHEN } from './hardBreaks';
 
 // FIXTURE_FONT at 32: 'AB' advances 44 and a space 8, so 'AB AB' is 96 and a
 // third word wraps in a 100-wide box.
@@ -114,6 +115,57 @@ describe('serializeSvg with a text layout', () => {
     const back = readBack(svg);
     expect(back.text).toBe('AB AB AB AB');
     expect(back.style?.align).toBe('justify');
+  });
+
+  it('places each word after an Ethiopic word space at its own x, as the layout widens it', async () => {
+    // The fixture measures a space with no glyph of its own; the word space is given one as wide.
+    const font = { ...FIXTURE_FONT, chars: [...FIXTURE_FONT.chars, { ...FIXTURE_FONT.chars[0]!, id: 0x1361, width: 0, xadvance: 8 }] };
+    _resetFontRegistryForTests();
+    global.fetch = vi.fn().mockImplementation((url: string) => url.endsWith('.json')
+      ? Promise.resolve({ ok: true, json: () => Promise.resolve(font) })
+      : Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob([new Uint8Array(3)], { type: 'image/png' })) })) as typeof fetch;
+    await registerFont('inter', {}, '/f/inter.json', '/f/inter.png');
+    // 'AB፡AB፡' is 104 wide, so the third word wraps in a 110-wide box: a word space that does not hang needs the room.
+    const n = node('AB\u1361AB\u1361AB\u1361AB', { width: 110, style: { wrap: true, align: 'justify' } });
+    const layout = layoutTextPose(n);
+    const first = layout.laid.lines[0];
+    const second = first.cells.find((c, i) => i > 0 && c.cp !== 0x1361 && first.cells[i - 1].cp === 0x1361)!;
+    expect(second).toBeDefined();
+    const secondX = layout.x + second.x;
+    expect(secondX).toBeGreaterThan(n.x + 52);
+    expect(body(laidSvg(n))).toContain(`<tspan x="${t(secondX)}">AB\u1361</tspan>`);
+  });
+
+  describe('a line broken at a soft hyphen', () => {
+    const SHY = '\u00ad';
+    /** The character the layout draws for the soft hyphen at `at`. */
+    const drawnAt = (n: SvgTextNode, at: number): number | undefined =>
+      layoutTextPose(n).laid.lines.flatMap((l) => l.cells).find((c) => c.srcIndex === at)?.cp;
+
+    it.each<[string, Partial<SvgTextNode>]>([
+      ['in one run', {}],
+      ['closing a run', { runs: [{ text: `ABAB${SHY}` }, { text: 'ABAB', fontSize: 30 }] }],
+      ['opening a run', { runs: [{ text: 'ABAB' }, { text: `${SHY}ABAB`, fontSize: 30 }] }],
+      ['in right-to-left text', { style: { direction: 'rtl' } as SvgTextNode['style'] }],
+    ])('writes the hyphen the line draws there, %s, and reads back the soft hyphen', (_name, extra) => {
+      const n = node(`ABAB${SHY}ABAB`, { width: 110, ...extra, style: { wrap: true, ...extra.style } });
+      const cp = drawnAt(n, 4)!;
+      expect(cp === 0x2010 || cp === 0x2d).toBe(true);
+      const svg = laidSvg(n);
+      expect(body(svg)).toContain(`${HYPHEN}="">${String.fromCodePoint(cp)}</tspan>`);
+      expect(body(svg)).not.toContain(SHY);
+      const back = readBack(svg);
+      expect(back.text).toBe(`ABAB${SHY}ABAB`);
+      if (extra.runs) expect(back.runs?.map((r) => r.text).join('')).toBe(`ABAB${SHY}ABAB`);
+    });
+
+    it('writes one the line runs past as it is, drawing nothing', () => {
+      const n = node(`AB${SHY}AB`, { width: 300, style: { wrap: true } });
+      expect(drawnAt(n, 2)).toBe(0xad);
+      const svg = laidSvg(n);
+      expect(body(svg)).not.toContain(HYPHEN);
+      expect(readBack(svg).text).toBe(`AB${SHY}AB`);
+    });
   });
 
   it('writes a justified line the layout did not spread as one chunk', () => {

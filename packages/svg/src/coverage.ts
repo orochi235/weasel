@@ -10,24 +10,25 @@ import { NODE_LOSSES } from './sceneMetaFields';
 import type { SvgNode, SvgPaint, SvgStroke } from './types';
 
 const ANIMATED = { inert: 'names what an imported animation moves, which its clip holds' } as const;
+const COPY = { inert: 'names the node a copy repeats, which only an animation or a `decorate` reads' } as const;
 
 export const NODE_COVERAGE: CoverageByKind<SvgNode> = {
   path: {
-    path: 'kept', fill: 'kept', stroke: 'kept', inherits: 'kept', opacity: 'kept', rotation: 'kept', frame: 'kept', hidden: 'kept', id: 'kept', meta: 'kept',
+    path: 'kept', fill: 'kept', stroke: 'kept', inherits: 'kept', opacity: 'kept', rotation: 'kept', frame: 'kept', hidden: 'kept', id: 'kept', copyOf: COPY, meta: 'kept',
     unbaked: { inert: 'the shape an imported animation moves, where `path` holds the one it starts at' }, animatedFrom: ANIMATED,
   },
   group: {
     children: 'kept', transform: 'kept', clip: 'kept', opacity: 'kept', fill: 'kept', stroke: 'kept', inherits: 'kept', hidden: 'kept', boolean: 'kept',
-    textFrame: 'kept', groupBox: 'kept', id: 'kept', meta: 'kept', animatedFrom: ANIMATED, standsFor: ANIMATED, shownBy: ANIMATED,
+    textFrame: 'kept', groupBox: 'kept', id: 'kept', copyOf: COPY, meta: 'kept', animatedFrom: ANIMATED, standsFor: ANIMATED, shownBy: ANIMATED,
   },
   text: {
     x: 'kept', y: 'kept', width: 'kept', height: 'kept', text: 'kept', runs: 'kept', style: 'kept', verticalAlign: 'kept', fit: 'kept', fill: 'kept',
-    stroke: 'kept', inherits: 'kept', opacity: 'kept', rotation: 'kept', transform: 'kept', hidden: 'kept', id: 'kept', meta: 'kept', animatedFrom: ANIMATED,
+    stroke: 'kept', inherits: 'kept', opacity: 'kept', rotation: 'kept', transform: 'kept', hidden: 'kept', id: 'kept', copyOf: COPY, meta: 'kept', animatedFrom: ANIMATED,
     runsAnimatedFrom: ANIMATED,
   },
   image: {
     href: 'kept', x: 'kept', y: 'kept', width: 'kept', height: 'kept', source: 'kept', flipX: 'kept', flipY: 'kept', opacity: 'kept', rotation: 'kept',
-    transform: 'kept', hidden: 'kept', id: 'kept', meta: 'kept', animatedFrom: ANIMATED,
+    transform: 'kept', hidden: 'kept', id: 'kept', copyOf: COPY, meta: 'kept', animatedFrom: ANIMATED,
   },
 };
 
@@ -122,7 +123,7 @@ export const GROUP_STROKE_COVERAGE: Coverage<SvgStroke> = {
 };
 
 export const PAINT_COVERAGE: CoverageByKind<SvgPaint> = {
-  none: {}, solid: { color: 'kept', opacity: 'kept' }, gradient: { paint: 'kept' },
+  none: {}, solid: { color: 'kept', opacity: 'kept' }, gradient: { paint: 'kept', held: 'kept' },
 };
 
 /** A gradient's stop, as `gradientStops` writes it. */

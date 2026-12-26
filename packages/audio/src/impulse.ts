@@ -2,7 +2,7 @@
 export interface ImpulseResponseOptions {
   /** How far the tail falls by its end, dB. Default 60 (an RT60). Finite and at least -770, the most a tail can rise inside float32. */
   decayDb?: number;
-  /** Default 2. */
+  /** Default 2. A reverb's `ConvolverNode` takes 1, 2 or 4 channels only. */
   channels?: number;
   /** Seed for the noise, so the same call makes the same buffer. Default 1. */
   seed?: number;

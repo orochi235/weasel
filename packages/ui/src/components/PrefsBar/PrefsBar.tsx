@@ -9,6 +9,7 @@ import { pathIsMixed, type WalkCtx } from '../Prefs/PrefsRow';
 import { prefFieldChoices, type PrefFieldChoice } from '../Prefs/schema';
 import { PropertyList } from '../Properties/PropertyList';
 import { PropertyRow } from '../Properties/PropertyRow';
+import { shows } from '../Field/fieldSemantics';
 import { leafRendererOf } from '../PrefsSource/rendererOf';
 import type { LeafCell } from '../PanelCells/cells';
 import type { LeafContext, LeafRenderer } from '../PanelCells/renderContext';
@@ -53,9 +54,9 @@ export interface PrefsBarProps extends Omit<BarProps, 'children' | 'keysOf'> {
  * buttons, in the order the group lists them, then its own children. It has
  * no frame of its own unless `framed`; the host gives it the strip it sits on.
  *
- * Inside a curved `Along` each item is centered on its spot and tipped to it, every leaf but an action opens from a
- * button, and `'menu'` puts the More button at the run's far end; `'scroll'` keeps an offset along the run, moved by
- * wheel, drag or focus, and clips the run at the shape's ends.
+ * Inside a curved `Along` each item is centered on its spot and tipped to it, drawn as on a straight bar, and
+ * `'menu'` puts the More button at the run's far end; `'scroll'` keeps an offset along the run, moved by wheel, drag or
+ * focus, and clips the run at the shape's ends.
  */
 export function PrefsBar(props: PrefsBarProps) {
   const { schema, values, onChange, mixed, renderers, over: overProp, children, ...bar } = props;
@@ -174,7 +175,7 @@ function leafCell({ path: own, leaf, at }: BarLeafNode, surface: ControlForm, dr
 /** A leaf as a labeled row, as a popover holds it. */
 function leafRow(node: BarLeafNode, draw: Draw): ReactNode {
   const control = leafCell(node, 'row', draw).render();
-  if (control == null) return null;
+  if (!shows(control)) return null;
   const { leaf, path } = node;
   if (leaf.block) return <div key={path}>{control}</div>;
   return (

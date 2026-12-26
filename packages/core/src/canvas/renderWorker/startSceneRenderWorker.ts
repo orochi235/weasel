@@ -11,7 +11,8 @@ import type { View } from '../../core/viewport/view';
 import type { CanvasIdReadOptions } from '../canvasExtension';
 import { resolveDpr } from '../canvasRenderer';
 import type { SceneViewLayers } from '../sceneViewRender';
-import type { FromWorker, ToWorker } from './protocol';
+import type { FrameTime, FromWorker, ToWorker } from './protocol';
+import { stampOf } from './animationStamp';
 import { createFrameWriter } from './frameWriter';
 import { createFrameSync } from './frameSync';
 import { createRequests } from './requests';
@@ -52,6 +53,9 @@ export interface SceneRenderInputs<TData, TLayer extends string, TPose> extends 
   /** A per-node alpha multiplier, as `<SceneViewCanvas alphaFor>`. Called on the page for every
    *  node each frame; only the alphas that changed cross. */
   alphaFor?: (id: string) => number;
+  /** The nodes the page hides from the worker this frame (`alphaFor` answering 0) to paint their ghosts itself, each
+   *  with the alpha it has as committed: what a color sample of this frame reads it at. Sent when it changes. */
+  ghosts?: readonly (readonly [string, number])[];
   /** A page clock the worker's animator follows, as `useAnimator({ clock })` does: its pause,
    *  rate and seeks reach the animations. Without one the animator runs on the page's frame times. */
   clock?: FollowedClock;
@@ -73,8 +77,9 @@ export interface SceneRenderWorker<TData, TLayer extends string, TPose> {
   subscribe(fn: () => void): () => void;
   /** The worker's animator, which plays the programs its module registered. */
   readonly animator: WorkerAnimator;
-  /** The host's frame loop is back after time nobody saw: the worker's animator does not count it,
-   *  unless it follows a clock, whose position stands whatever the frame loop missed. */
+  /** The host's frame loop is back after time nobody saw: the worker's animator does not count it, and the animator
+   *  calls made meanwhile count as made now; unless it follows a clock, whose position stands whatever the frame loop
+   *  missed. */
   resumed(): void;
   /** The `pickId`s the worker's last frame painted over `rect`, CSS pixels from the canvas's
    *  top-left: `WeaselRenderer.renderIds` on that frame, a round trip away. `null` when there is
@@ -86,9 +91,9 @@ export interface SceneRenderWorker<TData, TLayer extends string, TPose> {
   snapshot(): Promise<ImageBitmap | null>;
   /** The document's color at `point`, CSS pixels from the canvas's top-left, as straight RGBA bytes: the scene drawn
    *  again by the worker module's `drawOne`, as the last frame had it, annotation layers and `extraCommands` left
-   *  out. `alpha` replaces the alpha it has for a node, such as one the page hid to paint its ghost. `null` when
-   *  there is no answer, as for `readIds`, or the point is off the canvas. */
-  sampleColor(point: { x: number; y: number }, alpha?: readonly (readonly [string, number])[]): Promise<Uint8ClampedArray | null>;
+   *  out, and the nodes that frame's `ghosts` named at their committed alphas. `null` when there is no answer, as for
+   *  `readIds`, or the point is off the canvas. */
+  sampleColor(point: { x: number; y: number }): Promise<Uint8ClampedArray | null>;
   /** The rung the worker's last painted frame drew each node at, and whether it skipped its children, or `null`
    *  before its first. */
   lodSkips?(): LodSkips | null;
@@ -105,11 +110,22 @@ function watchInputs(
   inputs: SceneRenderInputs<unknown, string, unknown>, due: () => void, overridesChanged: () => void,
 ): () => void {
   const { scene, clock } = inputs;
-  const offClock = clock ? [clock.clock.subscribe(due), clock.onFrame(due)] : [];
-  const offScene = scene.subscribe(due);
-  const offOverrides = scene.overrides.subscribe(() => { overridesChanged(); due(); });
-  const offScroll = scene.scroll.subscribe(due);
-  return () => { offScene(); offOverrides(); offScroll(); for (const off of offClock) off(); };
+  const offs: (() => void)[] = [];
+  const unwatch = () => { for (const off of offs.splice(0)) off(); };
+  // Each subscription goes in as it is taken, so one that throws lets go of those before it.
+  try {
+    if (clock) {
+      offs.push(clock.clock.subscribe(due));
+      offs.push(clock.onFrame(due));
+    }
+    offs.push(scene.subscribe(due));
+    offs.push(scene.overrides.subscribe(() => { overridesChanged(); due(); }));
+    offs.push(scene.scroll.subscribe(due));
+  } catch (e) {
+    unwatch();
+    throw e;
+  }
+  return unwatch;
 }
 
 /** Answer the worker's request for an image from the page's cache, unless `onDispose` fires first. */
@@ -214,9 +230,14 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
   const health = watchWorkerHealth(worker, { timeout, post, warn: warnOnce, fatal: release, lost });
 
   const frameSync = createFrameSync({ frames, acks: frameAcks, post, due: due.emit, warn: warnOnce, stopped: () => stopped });
+  /** Where the animator's timeline stands now: the followed clock's position, or the page's time. */
+  const timeNow = (): FrameTime => {
+    const { clock } = inputs;
+    return clock ? { elapsed: clock.clock.elapsed, rate: clock.clock.rate } : { time: performance.now() };
+  };
   const animator = workerAnimator((op) => {
     if (stopped) return;
-    frameSync.queue(op);
+    frameSync.queue(op, stampOf(timeNow));
     due.emit();
   });
 
@@ -225,7 +246,10 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     reads.settle(msg);
     if (stopped) return;
     if (msg.type === 'drawn') {
-      (skips ??= createLodSkips()).apply(msg.lod);
+      // Even from a frame that timed out: what it took in need not go again.
+      if (msg.taken !== undefined) frameSync.taken(msg.taken);
+      // Only a frame that painted says what the worker drew: before one, there is no record.
+      if (msg.painted) (skips ??= createLodSkips()).apply(msg.lod);
       // Settled as landed, not lost: the worker asks for its own retry, and a frame refused
       // every time must not resend the whole scene each frame.
       if (msg.lost && frameAcks.waits(msg.id)) frames.lost();
@@ -240,7 +264,8 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     const dpr = resolveDpr(initial.dpr);
     const offscreen = canvas.transferControlToOffscreen();
     HANDED_OVER.add(canvas);
-    post({ type: 'init', canvas: offscreen, width: initial.width, height: initial.height, dpr }, [offscreen]);
+    const baseURI = typeof document === 'undefined' ? undefined : document.baseURI;
+    post({ type: 'init', canvas: offscreen, width: initial.width, height: initial.height, dpr, ...(baseURI ? { baseURI } : {}) }, [offscreen]);
     watch();
   } catch (e) {
     stopped = true;
@@ -260,21 +285,17 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
       if (sceneMoved) frames.forgetScene();
       if (sceneMoved || clockMoved) watch();
       // The last frame's time stands on the old clock's timeline, or the page's.
-      if (clockMoved) frameSync.resume();
+      if (clockMoved) frameSync.resume(stampOf(timeNow));
     },
     sync() {
       if (stopped) return false;
-      const { clock } = inputs;
-      frameSync.sync(
-        () => frames.write(inputs as unknown as SceneRenderInputs<unknown, string, unknown>),
-        clock ? { elapsed: clock.clock.elapsed, rate: clock.clock.rate } : { time: performance.now() },
-      );
+      frameSync.sync(() => frames.write(inputs as unknown as SceneRenderInputs<unknown, string, unknown>), timeNow());
       return true;
     },
     subscribe: due.subscribe,
     animator,
     // On a clock the clock's position is the time, hidden or not, as `useAnimator({ clock })` has it.
-    resumed() { if (!inputs.clock) frameSync.resume(); },
+    resumed() { if (!inputs.clock) frameSync.resume(stampOf(timeNow)); },
     readIds: reads.readIds,
     sampleColor: reads.sampleColor,
     snapshot: reads.snapshot,

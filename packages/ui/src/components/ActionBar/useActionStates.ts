@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useReducer, useSyncExternalStore } from 'react';
 import { checkActive, type ActionItem } from '@weasel-js/routing';
 import { actionScopeOf, useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
-import { itemDepsFor, itemEligibleFor, itemEnabledFor } from './itemEnabled';
+import { itemDepsFor, itemEligibleFor, itemEnabledFor, subscribeItemDeps } from './itemEnabled';
 
 /** What chrome shows of one action: whether it can run, and whether it is on. */
 export interface ActionState {
@@ -15,8 +15,6 @@ export interface ActionState {
   ineligible?: true;
 }
 
-const noSubscribe = (): (() => void) => () => {};
-
 /**
  * The live {@link ActionState} of each item, in order: what a button, menu row
  * or toolbar built on its own needs to gray out an action and say why. Items
@@ -24,8 +22,8 @@ const noSubscribe = (): (() => void) => () => {};
  * params, so every variant of a parametric action has a state of its own.
  *
  * Each is asked where the actions registry in scope runs it, its active scope, else through the nearest dep
- * registry, when there is one. An action's deps are thunks nothing can watch, so this re-reads when the dep registry
- * says a source changed or the actions registry changes (another scope turning active), and once more after a commit
+ * registry, when there is one. An action's deps are thunks nothing can watch, so this re-reads when the active scope's
+ * dep registry says a source changed or another scope turns active, and once more after a commit
  * whose render read a dep that the same commit then published. A change that touches no item's state costs no render.
  */
 export function useActionStates(items: readonly ActionItem[]): ActionState[] {
@@ -44,11 +42,10 @@ export function useActionStates(items: readonly ActionItem[]): ActionState[] {
   const key = (state: ActionState): [boolean, boolean | null, string | null, boolean] =>
     [state.disabled, state.active ?? null, state.disabledReason ?? null, state.ineligible === true];
   const states = (): string => JSON.stringify(items.map((item) => key(read(item))));
-  const subscribe = useCallback((listener: () => void) => {
-    const deps = (depReg?.subscribe ?? noSubscribe)(listener);
-    const actions = registry?.subscribe(listener);
-    return () => { deps(); actions?.(); };
-  }, [depReg, registry]);
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeItemDeps(scope, depReg, registry, listener),
+    [scope, depReg, registry],
+  );
   useSyncExternalStore(subscribe, states, states);
 
   const shown = items.map(read);

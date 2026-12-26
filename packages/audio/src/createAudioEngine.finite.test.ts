@@ -101,4 +101,12 @@ describe('createAudioEngine refuses a voice number that is not finite', () => {
     expect(() => createInsertChain(ctx as never, a, b, { fadeMs: Number.NaN })).toThrow(RangeError);
     expect(() => createAudioGraph(ctx as never, b, { fadeMs: Number.POSITIVE_INFINITY })).toThrow(RangeError);
   });
+
+  it('refuses half a timer pair for an insert chain or patch graph', () => {
+    const ctx = createFakeAudioContext();
+    const a = ctx.createGain() as never;
+    const b = ctx.createGain() as never;
+    expect(() => createInsertChain(ctx as never, a, b, { setTimer: () => ({}) })).toThrow(TypeError);
+    expect(() => createAudioGraph(ctx as never, b, { clearTimer: () => {} })).toThrow(TypeError);
+  });
 });

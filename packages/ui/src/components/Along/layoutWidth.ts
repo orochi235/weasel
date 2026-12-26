@@ -7,13 +7,18 @@ const SIDES = {
   height: { offset: 'offsetHeight', edges: ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'] },
 } as const;
 
+/**
+ * Whether `el` has a layout box: not `display: none`, inside one, or detached. A real box under half a px across has
+ * offset lengths of 0 and still has one.
+ */
+export const laidOut = (el: HTMLElement): boolean => el.offsetWidth !== 0 || el.offsetHeight !== 0 || el.getClientRects().length > 0;
+
 /** {@link layoutWidth} or {@link layoutHeight}, by `side`. */
 export function layoutLength(el: HTMLElement, side: 'width' | 'height'): number {
   const { offset, edges } = SIDES[side];
   const whole = el[offset];
-  // No layout box at all (display: none, inside one, or detached), where the computed length is only what was
-  // specified. A real box under half a px wide also has an offset length of 0, and is read on.
-  if (whole === 0 && el.getClientRects().length === 0) return 0;
+  // No layout box at all, where the computed length is only what was specified.
+  if (whole === 0 && !laidOut(el)) return 0;
   const style = el.ownerDocument.defaultView?.getComputedStyle(el);
   const length = style ? Number.parseFloat(style[side]) : Number.NaN;
   if (style === undefined || !Number.isFinite(length)) return whole;

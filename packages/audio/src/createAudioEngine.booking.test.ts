@@ -130,6 +130,39 @@ describe('createAudioEngine booking a voice already inside the window', () => {
     expect(source.detune.value).toBe(-300);
   });
 
+  it('keeps a finite end for a buffer voice retuned before it starts, so a later voice does not cut it', async () => {
+    const { ctx, engine, tick } = engineHarness({ voiceLimit: 1 });
+    await engine.unlock();
+    // 100 ms at 48 kHz.
+    const sound = engine.register(ctx.createBuffer(1, 4800, 48000) as never);
+    const first = engine.play(sound, { when: 50 });
+    await endOfTask();
+    expect(ctx._sources).toHaveLength(1);
+    // Before its start: at twice the rate it plays out at 100 ms, not at its ended event.
+    first.setRate(2);
+    engine.play(sound, { when: 110 });
+    ctx._advance(30);
+    tick();
+    await endOfTask();
+    expect(ctx._sources).toHaveLength(2);
+    expect(ctx._sources[0].stopped).toEqual([]);
+  });
+
+  it('gives up a retuned buffer voice\'s end once it has started', async () => {
+    const { ctx, engine, tick } = engineHarness({ voiceLimit: 1 });
+    await engine.unlock();
+    const sound = engine.register(ctx.createBuffer(1, 4800, 48000) as never);
+    const first = engine.play(sound, { when: 0 });
+    await endOfTask();
+    ctx._advance(20);
+    first.setRate(2);
+    engine.play(sound, { when: 110 });
+    ctx._advance(30);
+    tick();
+    await endOfTask();
+    expect(ctx._sources[0].stopped.at(-1)).toBeCloseTo(0.11, 6);
+  });
+
   it('does not sound a voice stopped in the same task it was played', async () => {
     const { ctx, engine, tick } = engineHarness();
     await engine.unlock();

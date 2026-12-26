@@ -1,7 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createRasterSession, renderSceneToPixels, type HeadlessCanvasLike } from './renderSceneToPixels';
 import { createGLRecorder, type GLRecorder } from '@weasel-js/renderer/testing/glRecorder';
-import type { DrawCommand } from '@weasel-js/renderer';
+import { WeaselRenderer, type DrawCommand } from '@weasel-js/renderer';
 import type { Node, Scene } from 'core/scene/types';
 import { createPoseOverrides } from 'core/scene/poseOverrides';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composePose';
@@ -100,6 +100,28 @@ describe('createRasterSession', () => {
     session.render(args);
     expect(names(rec, 'texImage2D')).toBe(texImages);
     session.dispose();
+  });
+
+  it('filters images and flattens curves as its options say, a render naming its own flatness over them', () => {
+    const args = { scene: SCENE_A, drawOne: drawOne as never, sourceRect: { x: 0, y: 0, width: 20, height: 10 }, scale: { x: 1, y: 1 } };
+    const mipmaps = (imageMinification?: 'linear') => {
+      const rec = createGLRecorder();
+      const session = createRasterSession({ gl: rec.gl, ...(imageMinification ? { imageMinification } : {}) });
+      session.render(args);
+      session.dispose();
+      return names(rec, 'generateMipmap');
+    };
+    expect(mipmaps()).toBeGreaterThan(0);
+    expect(mipmaps('linear')).toBe(0);
+    const set = vi.spyOn(WeaselRenderer.prototype, 'setFlattenTolerance');
+    const rec = createGLRecorder();
+    const session = createRasterSession({ gl: rec.gl, flattenTolerance: { px: 2 } });
+    session.render(args);
+    session.render(args);
+    session.render({ ...args, flattenTolerancePx: 1 });
+    expect(set.mock.calls.map(([t]) => t)).toEqual([{ px: 2 }, { px: 1 }]);
+    session.dispose();
+    set.mockRestore();
   });
 
   it('dispose frees every GL object the session created, caches included', () => {

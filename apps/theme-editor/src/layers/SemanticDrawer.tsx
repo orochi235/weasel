@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import { isByAxis, serializeTokenValue, type AxisDefs, type Varying } from '@weasel-js/theme';
+import { isByAxis, serializeTokenValue, textTypeOf, tokenValueFromText, type AxisDefs, type Varying } from '@weasel-js/theme';
 import type { SemanticRule } from '@weasel-js/theme/engine';
 import { Button } from '@weasel-js/ui/components/Button';
 import { PropertyField, PropertyGroup, PropertyPanel, PropertyRow } from '@weasel-js/ui/components/Properties';
@@ -7,7 +7,7 @@ import { TokenField } from '@weasel-js/ui/components/TokenField';
 import { useState } from 'react';
 import styles from '../ThemeEditor.module.css';
 import { ratioText } from '../theme/issues';
-import { ruleProblemOf, textTypeOf, tokenValueFromText } from '../theme/model';
+import { ruleProblemOf } from '../theme/model';
 import { defaultRule, ruleKind, ruleKindOptions, type RuleTargets, type SemanticRowView } from '../theme/semantics';
 
 type Ramps = Readonly<Record<string, readonly string[]>>;

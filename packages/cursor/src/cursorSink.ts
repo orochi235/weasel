@@ -8,11 +8,10 @@
  * back; two writers sharing that one inline property cannot.
  */
 
+import { createPart } from '@weasel-js/registry';
 import type { PaintedCursorState } from './paintedCursorState';
 
 import type { ResolvedCursor } from './resolve';
-
-type PaintedOverride = ReturnType<PaintedCursorState['getOverride']>;
 
 /** The one writer of a surface's cursor: a base slot and an override slot that wins while set. */
 export interface CursorSink {
@@ -42,9 +41,8 @@ export interface CursorSinkTarget {
 interface Attachment {
   /** Whether the base there is the sink's, which makes the override slot its own too. */
   base: boolean;
-  /** The override the sink last wrote, and the one it replaced, which clearing puts back unless other code has
-   *  written one since. */
-  override: { readonly wrote: PaintedOverride; readonly prior: PaintedOverride } | null;
+  /** Whether the sink holds an override entry there. */
+  override: boolean;
 }
 
 /** What a sink wants a painted state to show. */
@@ -62,13 +60,15 @@ interface PaintedWant {
  */
 function paintedWriter(): (painted: PaintedCursorState | undefined, want: PaintedWant) => boolean {
   const attachments = new Map<PaintedCursorState, Attachment>();
+  /** The sink's name for its own entry in each state's overrides. */
+  const owner = {};
   let writes = 0;
 
   const clearOverride = (store: PaintedCursorState, at: Attachment): void => {
     const owned = at.override;
-    at.override = null;
-    if (at.base) store.setOverride(null);
-    else if (owned && store.getOverride() === owned.wrote) store.setOverride(owned.prior);
+    at.override = false;
+    if (at.base) store.clearOverrides();
+    else if (owned) store.setOverride(null, owner);
   };
   const clearBase = (store: PaintedCursorState, at: Attachment): void => {
     if (!at.base) return;
@@ -76,13 +76,10 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
     store.setBase(null);
   };
   const writeOverride = (store: PaintedCursorState, at: Attachment, cursor: ResolvedCursor): void => {
-    const now = store.getOverride();
-    const prior = at.base ? null : at.override && now === at.override.wrote ? at.override.prior : now;
+    at.override = true;
     // A CSS override silences the layer too, or a painted base keeps drawing
     // under the native cursor.
-    const wrote = cursor.kind === 'painted' ? cursor : 'none';
-    at.override = { wrote, prior };
-    store.setOverride(wrote);
+    store.setOverride(cursor.kind === 'painted' ? cursor : 'none', owner);
   };
 
   return (painted, want) => {
@@ -97,7 +94,7 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
       attachments.delete(store);
     }
     if (!painted) return true;
-    const at = attachments.get(painted) ?? { base: false, override: null };
+    const at = attachments.get(painted) ?? { base: false, override: false };
     attachments.set(painted, at);
     if (want.ownsBase) {
       at.base = true;
@@ -121,9 +118,104 @@ const cssOf = (cursor: ResolvedCursor, layer = true): string =>
 const shown = (cursor: ResolvedCursor | null): ResolvedCursor | null =>
   (cursor !== null && cssOf(cursor) !== '' ? cursor : null);
 
-/** How many CSS strings a sink remembers the element's verdict on. The hover pump writes on every move, mostly the
+/** How many CSS strings a sink remembers an element's verdict on. The hover pump writes on every move, mostly the
  *  same few strings; a brush resized continuously bakes a new one each step. */
 const VERDICTS = 64;
+
+type StyleTarget = NonNullable<ReturnType<CursorSinkTarget['element']>>;
+type Declaration = { readonly css: string; readonly priority: string };
+
+/** Whether a later write has started since this one did. */
+type Stale = () => boolean;
+
+/**
+ * The one code that touches an element's `cursor` style. Any assignment there can run host code at once (a custom
+ * element observing its `style` attribute, an adapter's setter) that writes the sink again, so each write runs under
+ * a generation: `begin` starts one, and every step after an assignment stops once a later one has begun.
+ */
+function elementWriter() {
+  let writes = 0;
+  /** The element the sink last wrote, what it showed before, and what the sink wrote there: null while that write's
+   *  assignment is still running, so a write nested in it counts the declaration as the sink's own. */
+  let written: { el: StyleTarget; prior: Declaration; wrote: Declaration | null } | null = null;
+  /** The element a verdict is being asked of, and the declaration it held before the question. */
+  let probing: { el: StyleTarget; before: Declaration } | null = null;
+  const verdictsOf = createPart<StyleTarget, Map<string, boolean>>(() => new Map());
+
+  const read = (el: StyleTarget): Declaration => ({
+    css: el.style.cursor,
+    priority: el.style.getPropertyPriority?.('cursor') ?? '',
+  });
+  const matches = (a: Declaration, b: Declaration): boolean => a.css === b.css && a.priority === b.priority;
+  const restore = (el: StyleTarget, to: Declaration): void => {
+    if (to.priority && el.style.setProperty) el.style.setProperty('cursor', to.css, to.priority);
+    else el.style.cursor = to.css;
+  };
+  const giveBack = (): void => {
+    if (!written) return;
+    const { el, prior, wrote } = written;
+    written = null;
+    if (!wrote || matches(read(el), wrote)) restore(el, prior);
+  };
+
+  return {
+    /** Starts a write. A question a nested write cuts short is put back first: the write that asked it stops, and the
+     *  value it was trying is nobody's cursor. */
+    begin(): Stale {
+      const write = ++writes;
+      if (probing) {
+        const { el, before } = probing;
+        probing = null;
+        restore(el, before);
+      }
+      return () => write !== writes;
+    },
+    /**
+     * Whether `el` takes `css` as its cursor, or undefined when a later write began while it was asked. A refused
+     * assignment and an unchanged value look alike, so the value is cleared first, and what the element showed is put
+     * back after. Each element is asked afresh; with no element, every value is taken.
+     */
+    takes(el: StyleTarget | null | undefined, css: string, stale: Stale): boolean | undefined {
+      if (!el) return true;
+      const verdicts = verdictsOf(el);
+      const known = verdicts.get(css);
+      if (known !== undefined) return known;
+      const before = read(el);
+      probing = { el, before };
+      el.style.cursor = '';
+      if (stale()) return undefined;
+      el.style.cursor = css;
+      if (stale()) return undefined;
+      const taken = el.style.cursor !== '';
+      if (verdicts.size >= VERDICTS) verdicts.delete(verdicts.keys().next().value!);
+      verdicts.set(css, taken);
+      probing = null;
+      restore(el, before);
+      return stale() ? undefined : taken;
+    },
+    /** Shows `css` on `el`, or gives the element back what it showed before the sink wrote there for null. An element
+     *  the sink wrote before and no longer answers is given back too. */
+    show(el: StyleTarget | null | undefined, css: string | null, stale: Stale): void {
+      if (written && written.el !== el) {
+        giveBack();
+        if (stale()) return;
+      }
+      if (!el) return;
+      if (css === null) {
+        giveBack();
+        return;
+      }
+      // Other code wrote over the sink's cursor since: that is what to put back now.
+      const current = read(el);
+      const prior = written && (!written.wrote || matches(current, written.wrote)) ? written.prior : current;
+      const writing = { el, prior, wrote: null as Declaration | null };
+      written = writing;
+      el.style.cursor = css;
+      // The style hands back its own serialization (`'Grab '` reads `'grab'`), which is what later reads compare.
+      if (!stale() && written === writing) writing.wrote = read(el);
+    },
+  };
+}
 
 /**
  * A sink over `target`. Until `setBase` is called it owns only what it wrote:
@@ -133,76 +225,44 @@ const VERDICTS = 64;
  * starts answering another element, the one it wrote to is given back what it
  * showed before the sink wrote there; when `painted()` starts answering another state, the slots it
  * set on the old one are cleared. A CSS cursor the element refuses counts as none, on both tiers: a refused override
- * shows the base, and a refused base shows `rest`.
+ * shows the base, a refused base shows `rest`, and a refused `rest` shows nothing of the sink's.
  */
 export function createCursorSink(target: CursorSinkTarget): CursorSink {
-  type El = NonNullable<ReturnType<CursorSinkTarget['element']>>;
-  type Declaration = { css: string; priority: string };
-  const read = (el: El): Declaration => ({
-    css: el.style.cursor,
-    priority: el.style.getPropertyPriority?.('cursor') ?? '',
-  });
-  const matches = (a: Declaration, b: Declaration): boolean => a.css === b.css && a.priority === b.priority;
   let base: ResolvedCursor | null = null;
   let rest = '';
   let override: ResolvedCursor | null = null;
   let ownsBase = false;
-  /** The element the sink last wrote, what it showed before, and what the sink wrote there. */
-  let written: { el: El; prior: Declaration; wrote: Declaration } | null = null;
   const writePainted = paintedWriter();
-
-  const restore = (el: El, to: Declaration): void => {
-    if (to.priority && el.style.setProperty) el.style.setProperty('cursor', to.css, to.priority);
-    else el.style.cursor = to.css;
-  };
-  const giveBack = (): void => {
-    if (!written) return;
-    const { el, prior, wrote } = written;
-    written = null;
-    if (matches(read(el), wrote)) restore(el, prior);
-  };
-
-  const verdicts = new Map<string, boolean>();
-  /** Whether the element takes `css` as its cursor. A refused assignment and an unchanged value look alike, so the
-   *  value is cleared first, and what the element showed is put back after. With no element, every value is taken. */
-  const takes = (el: El | null | undefined, css: string): boolean => {
-    if (!el) return true;
-    const known = verdicts.get(css);
-    if (known !== undefined) return known;
-    const before = read(el);
-    el.style.cursor = '';
-    el.style.cursor = css;
-    const taken = el.style.cursor !== '';
-    restore(el, before);
-    if (verdicts.size >= VERDICTS) verdicts.delete(verdicts.keys().next().value!);
-    verdicts.set(css, taken);
-    return taken;
-  };
+  const elements = elementWriter();
 
   const write = (): void => {
+    const stale = elements.begin();
+    if (stale()) return;
     const painted = target.painted();
     const el = target.element();
     const layer = painted !== undefined;
     // A cursor the element refuses is no cursor, as an empty one is: a refused override falls through to the base, a
     // refused base to `rest`. Decided before either tier is written, so both follow it.
-    const taken = (cursor: ResolvedCursor | null): ResolvedCursor | null =>
-      (cursor && takes(el, cssOf(cursor, layer)) ? cursor : null);
+    const taken = (cursor: ResolvedCursor | null): ResolvedCursor | null | undefined => {
+      if (!cursor) return null;
+      const ok = elements.takes(el, cssOf(cursor, layer), stale);
+      return ok === undefined ? undefined : ok ? cursor : null;
+    };
     const over = taken(override);
+    if (over === undefined) return;
     const under = taken(base);
-    if (!writePainted(painted, { ownsBase, base: under, override: over })) return;
-    if (written && written.el !== el) giveBack();
-    if (!el) return;
-    const css = over ? cssOf(over, layer) : ownsBase ? (under ? cssOf(under, layer) : rest) : null;
-    if (css === null) {
-      giveBack();
-      return;
+    if (under === undefined) return;
+    if (!writePainted(painted, { ownsBase, base: under, override: over }) || stale()) return;
+    let css: string | null = null;
+    if (over) css = cssOf(over, layer);
+    else if (ownsBase && under) css = cssOf(under, layer);
+    else if (ownsBase) {
+      // Asked only when it would show. Refused, it is none, and '' clears what the sink showed before.
+      const ok = rest === '' || elements.takes(el, rest, stale);
+      if (ok === undefined) return;
+      css = ok ? rest : '';
     }
-    // Other code wrote over the sink's cursor since: that is what to put back now.
-    const current = read(el);
-    const prior = written && matches(current, written.wrote) ? written.prior : current;
-    el.style.cursor = css;
-    // The style hands back its own serialization (`'Grab '` reads `'grab'`), which is what later reads compare.
-    written = { el, prior, wrote: read(el) };
+    elements.show(el, css, stale);
   };
 
   return {

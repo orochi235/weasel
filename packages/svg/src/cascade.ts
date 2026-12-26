@@ -61,34 +61,57 @@ interface BoundSheet {
   /** Each `@keyframes` body by name: of several, the one in the highest layer, unlayered above all, then the last. */
   readonly keyframes: ReadonlyMap<string, string>;
   readonly media: SvgMediaEnvironment;
+  /** The root's computed font size, settled once for the document: what an `em` side of its viewport is of. */
+  readonly rootFontSize: number;
   readonly onWarn?: (message: string) => void;
 }
 
 const sheetCache = new WeakMap<Document, BoundSheet>();
 
 /**
- * Evaluate `doc`'s stylesheets against `media` now, reporting to `onWarn`.
- * A document never bound is read on first use against the environment its
- * root implies, with nothing reported.
+ * Evaluate `doc`'s stylesheets now against the environment its root implies, `overrides` winning over it, reporting
+ * to `onWarn`. A document never bound is read on first use the same way, with nothing reported.
  */
 export function bindStylesheets(
-  doc: Document, media: SvgMediaEnvironment, onWarn?: (message: string) => void,
+  doc: Document, overrides: Partial<SvgMediaEnvironment> = {}, onWarn?: (message: string) => void,
 ): void {
-  sheetCache.set(doc, { ...collectRules(doc, media, onWarn), media, onWarn });
+  sheetCache.set(doc, settledSheet(doc, overrides, onWarn));
 }
 
 function documentSheet(doc: Document): BoundSheet {
   const cached = sheetCache.get(doc);
   if (cached) return cached;
-  const root = doc.documentElement;
-  const media = root ? mediaEnvironmentFor(root) : DEFAULT_MEDIA_ENVIRONMENT;
-  const sheet = { ...collectRules(doc, media), media };
+  const sheet = settledSheet(doc, {});
   sheetCache.set(doc, sheet);
   return sheet;
 }
 
+/**
+ * `doc`'s rules, against the viewport its percentages read too. That viewport can hang on the root's font size,
+ * which the rules can set, so the size is settled once: the rules collected quietly against the environment the
+ * root's own size gives, the root's cascaded size read under them, and the rules collected again against the
+ * environment that size gives. A size that itself hangs on a media query is taken from the first pass, not iterated.
+ */
+function settledSheet(doc: Document, overrides: Partial<SvgMediaEnvironment>, onWarn?: (message: string) => void): BoundSheet {
+  const root = doc.documentElement;
+  if (!root) {
+    const media = { ...DEFAULT_MEDIA_ENVIRONMENT, ...overrides };
+    return { ...collectRules(doc, media, onWarn), media, rootFontSize: fontSizeOf(EMPTY_STYLE), onWarn };
+  }
+  const first = mediaEnvironmentFor(root, overrides);
+  const firstPass: BoundSheet = { ...collectRules(doc, first), media: first, rootFontSize: fontSizeOf(EMPTY_STYLE) };
+  const size = cascadeWith(root, firstPass).values.get('font-size');
+  const rootFontSize = fontSizeOf(size === undefined ? EMPTY_STYLE : { 'font-size': size });
+  const settled = mediaEnvironmentFor(root, overrides, rootFontSize);
+  const media = settled.width === first.width && settled.height === first.height ? first : settled;
+  return { ...collectRules(doc, media, onWarn), media, rootFontSize, onWarn };
+}
+
 /** The environment `doc`'s media queries answer to, which its viewport units are of too. */
 export const mediaOf = (doc: Document): SvgMediaEnvironment => documentSheet(doc).media;
+
+/** `doc`'s root's computed font size, as its stylesheets settle it: what an `em` side of the root is of. */
+export const rootFontSizeOf = (doc: Document): number => documentSheet(doc).rootFontSize;
 
 /**
  * Whether every `@container` query around a rule holds for `el`. Only the
@@ -165,8 +188,10 @@ const cascaded = (el: Element): ReadonlyMap<string, string> => cascadeOf(el).val
 /** What `el` sets: each property's cascaded value, and the attributes that are none and not plainly nothing to report. */
 interface Cascade { readonly values: ReadonlyMap<string, string>; readonly others: readonly string[] | undefined }
 
-const cascadeOf = createPart((el: Element): Cascade => {
-  const sheet = el.ownerDocument && documentSheet(el.ownerDocument);
+const cascadeOf = createPart((el: Element): Cascade => cascadeWith(el, el.ownerDocument && documentSheet(el.ownerDocument)));
+
+/** What `el` sets under `sheet`'s rules. */
+function cascadeWith(el: Element, sheet: BoundSheet | null): Cascade {
   const matched = (sheet ? sheet.rules : []).filter((r) => matches(el, r.selector)
     && (!r.containers || containersHold(el, r.containers, sheet!.media)));
   const inline = parseDeclarations(el.getAttribute('style') ?? '');
@@ -224,7 +249,7 @@ const cascadeOf = createPart((el: Element): Cascade => {
     sheet?.onWarn?.(`${prop}: ${value} is not a color this reader can read; it is read as unset`);
   }
   return { values: out, others };
-});
+}
 
 /** Everything `el` sets in CSS or as a presentation attribute, each at its cascaded value. */
 export const declarationsOf = cascaded;

@@ -198,24 +198,31 @@ function PageSceneView<TData, TLayer extends string, TPose>(
     const renderer = tiles ? lease.bind(canvas, size) : null;
     if (tiles && !renderer) return false;
     const host = renderer ? frameTileHost(renderer, Object.values(tiles!).map((t) => ({ tiles: t })), tileBudget) : undefined;
-    const commands = sceneViewFrame({
-      scene,
-      view,
-      width,
-      height,
-      drawOne,
-      extraCommands: extraCommands as DrawCommand[] | undefined,
-      alphaFor,
-      layerVisibility,
-      layerOrder,
-      overrides: animator,
-      cull,
-      paintBounds,
-      dpr,
-      camera: props.camera,
-      lod: { state: lodState, clock: { now: performance.now(), reducedMotion: prefersReducedMotion }, ...(lod ? { options: lod } : {}) },
-      ...(host ? { tiled: viewTiles.frame(host, tiles!, { scene, drawOne, paintBounds: paintBounds ?? paintBoundsFor(drawOne), alphaFor, overrides: animator, camera: props.camera, ...(lod ? { lod } : {}) }) } : {}),
-    });
+    let commands: DrawCommand[];
+    try {
+      commands = sceneViewFrame({
+        scene,
+        view,
+        width,
+        height,
+        drawOne,
+        extraCommands: extraCommands as DrawCommand[] | undefined,
+        alphaFor,
+        layerVisibility,
+        layerOrder,
+        overrides: animator,
+        cull,
+        paintBounds,
+        dpr,
+        camera: props.camera,
+        lod: { state: lodState, clock: { now: performance.now(), reducedMotion: prefersReducedMotion }, ...(lod ? { options: lod } : {}) },
+        ...(host ? { tiled: viewTiles.frame(host, tiles!, { scene, drawOne, paintBounds: paintBounds ?? paintBoundsFor(drawOne), alphaFor, overrides: animator, camera: props.camera, ...(lod ? { lod } : {}) }) } : {}),
+      });
+    } catch (e) {
+      // The retry bakes with a whole budget, and the layers this build never reached keep their tiles.
+      host?.abandonFrame?.();
+      throw e;
+    }
     if (lodState.fading?.()) paintAgain();
     if (renderer) {
       host?.endFrame();

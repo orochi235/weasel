@@ -2,13 +2,15 @@
  * A render worker's answer to `colorAt`: the document's color at a point, the scene drawn again by
  * the worker module's own `drawOne`, as the last frame had it.
  */
-import type { DrawCommand, ShaderProgramHandle } from '@weasel-js/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { AnyScene } from '../../core/scene/anyScene';
 import { annotationLayerIds } from '../../core/scene/annotation';
+import { readingWith } from '../../core/scene/editingSession';
 import { NONE_PROPOSED } from '../../core/scene/poseHold';
 import type { NodeId, PoseOverrides } from '../../core/scene/types';
 import type { View } from '../../core/viewport/view';
 import { createLayerSampler, planCommandSample } from '../layerSample';
+import type { RasterSessionOptions } from '../renderSceneToPixelsTypes';
 import { paintedSceneLayers, sceneLayerKey } from '../sceneLayerPaint';
 import type { SceneViewLayers } from '../sceneViewRender';
 
@@ -53,7 +55,7 @@ function samplingView(scene: AnyScene): { scene: AnyScene; ghost(ids: ReadonlySe
     hold: refuse,
   };
   return {
-    scene: Object.create(scene, { overrides: { value: overrides } }) as AnyScene,
+    scene: readingWith(scene, overrides as AnyScene['overrides']),
     ghost(ids) {
       if (ids.size === 0 && ghosted.size === 0) return;
       ghosted = ids;
@@ -77,9 +79,10 @@ export interface SceneSampler {
   dispose(): void;
 }
 
-/** A sampler drawing through a renderer of its own, opened on the first sample, with `shaders` registered. */
-export function createSceneSampler(shaders?: readonly ShaderProgramHandle[]): SceneSampler {
-  const sampler = createLayerSampler(shaders ? { shaders } : {});
+/** A sampler drawing through a renderer of its own, opened on the first sample, set up as `options` say: the worker
+ *  passes what its own renderer was opened with, so a sample reads the scene as the worker paints it. */
+export function createSceneSampler(options: Pick<RasterSessionOptions, 'shaders' | 'imageMinification' | 'flattenTolerance'> = {}): SceneSampler {
+  const sampler = createLayerSampler(options);
   let view: { of: AnyScene; reading: ReturnType<typeof samplingView> } | null = null;
   return {
     sample(scene, f, point, ghosted) {

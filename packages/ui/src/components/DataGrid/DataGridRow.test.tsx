@@ -21,6 +21,43 @@ describe('DataGridRow activation', () => {
     expect(onRowClick).not.toHaveBeenCalled();
   });
 
+  it.each(['audio', 'video'] as const)('leaves a click on %s controls to the media element, under onRowClick and pressExpands', (Tag) => {
+    const onRowClick = vi.fn();
+    const onExpandedChange = vi.fn();
+    const columns = [{ id: 'name', header: 'Name', render: (r: Row) => (r.id === 'a' ? <Tag controls data-testid="t" /> : r.name) }];
+    const { getByTestId } = render(
+      <DataGrid<Row> rows={ROWS} columns={columns} onRowClick={onRowClick} pressExpands
+        renderDetail={(r) => r.name} onExpandedChange={onExpandedChange} />,
+    );
+    fireEvent.click(getByTestId('t'));
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(onExpandedChange).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['onRowClick', {}],
+    ['pressExpands', { pressExpands: true, renderDetail: (r: Row) => r.name }],
+  ] as const)('leaves a click or key a cell element prevented to that element, under %s', (_, extra) => {
+    const onRowClick = vi.fn();
+    const onExpandedChange = vi.fn();
+    const surface = (
+      <span data-testid="t" onClick={(e) => { e.preventDefault(); }}>Alpha</span>
+    );
+    const columns = [{ id: 'name', header: 'Name', render: (r: Row) => (r.id === 'a' ? surface : r.name) }];
+    const { getByTestId } = render(
+      <DataGrid<Row> rows={ROWS} columns={columns} onExpandedChange={onExpandedChange}
+        {...('pressExpands' in extra ? extra : { onRowClick })} />,
+    );
+    fireEvent.click(getByTestId('t'));
+    const row = getByTestId('t').closest('tr')!;
+    row.addEventListener('keydown', (e) => { e.preventDefault(); }, { capture: true });
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(onExpandedChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Beta'));
+    expect(onRowClick.mock.calls.length + onExpandedChange.mock.calls.length).toBe(1);
+  });
+
   it('leaves a click on a control a cell portals elsewhere to that control', () => {
     const onRowClick = vi.fn();
     const columns = [{ id: 'name', header: 'Name', render: (r: Row) => createPortal(<button type="button">Apply {r.id}</button>, document.body) }];
@@ -65,6 +102,29 @@ describe('DataGridRow under pressExpands', () => {
     fireEvent.keyDown(rowOf('Gamma'), { key: 'Enter' });
     expect(onExpandedChange).toHaveBeenLastCalledWith(new Set(['a', 'c']));
     expect(onExpandedChange).toHaveBeenCalledTimes(4);
+  });
+
+  // By its disclosure's `aria-label`, which accname reads for a description too; dom-accessibility-api reads it only for a
+  // name, so these follow the reference rather than asking jsdom for the description.
+  const describers = (tr: HTMLElement) => (tr.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean)
+    .map((id) => document.getElementById(id)!);
+  const disclosureOf = (tr: HTMLElement) => describers(tr).find((el) => el.hasAttribute('aria-expanded'));
+
+  it('describes a row a press toggles by its disclosure, so the focused row says which way Space goes', () => {
+    grid();
+    expect(disclosureOf(rowOf('Alpha'))).toBe(rowOf('Alpha').querySelector('button'));
+    expect(disclosureOf(rowOf('Alpha'))).toHaveAttribute('aria-label', 'Show details');
+    fireEvent.keyDown(rowOf('Alpha'), { key: ' ' });
+    expect(disclosureOf(rowOf('Alpha'))).toHaveAttribute('aria-label', 'Hide details');
+    expect(rowOf('Beta')).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('describes a row a press toggles by its hold reason and its disclosure both', () => {
+    grid({ readOnly: true, readOnlyReason: 'Locked by review' });
+    const by = describers(rowOf('Alpha'));
+    expect(by).toHaveLength(2);
+    expect(by.some((el) => el.textContent?.includes('Locked by review'))).toBe(true);
+    expect(disclosureOf(rowOf('Alpha'))).toHaveAttribute('aria-label', 'Show details');
   });
 
   it('gives a row with nothing to expand no focus, and leaves its keys to the page', () => {
@@ -125,7 +185,32 @@ describe('DataGridRow detail', () => {
       />,
     );
     expect(container.querySelectorAll('tbody tr[data-detail-of]')).toHaveLength(1);
-    expect(screen.getAllByRole('button', { name: 'Hide details' })[0]).not.toHaveAttribute('aria-controls');
+    const alpha = screen.getByText('Alpha').closest('tr')!;
+    const disclosure = alpha.querySelector('button')!;
+    expect(disclosure).not.toHaveAttribute('aria-controls');
+    // What it reports follows the detail row that is there, not the expanded set.
+    expect(disclosure).toHaveAccessibleName('Show details');
+    expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+    expect(alpha).not.toHaveAttribute('data-expanded');
+  });
+
+  it('reports a row expanded once its detail arrives, and closed while an opened row has none', () => {
+    const columns = [{ id: 'name', header: 'Name' }];
+    const grid = (ready: boolean) => (
+      <DataGrid<Row>
+        rows={ROWS} columns={columns} rowExpandable={() => true} defaultExpandedIds={['a']}
+        renderDetail={(r) => (ready ? <span>detail {r.id}</span> : null)}
+      />
+    );
+    const { rerender } = render(grid(false));
+    const alpha = () => screen.getByText('Alpha').closest('tr')!;
+    expect(alpha().querySelector('button')).toHaveAttribute('aria-expanded', 'false');
+    expect(alpha()).not.toHaveAttribute('data-expanded');
+    rerender(grid(true));
+    expect(alpha().querySelector('button')).toHaveAttribute('aria-expanded', 'true');
+    expect(alpha().querySelector('button')).toHaveAccessibleName('Hide details');
+    expect(alpha()).toHaveAttribute('data-expanded', 'true');
+    expect(screen.getByText('detail a')).toBeInTheDocument();
   });
 
   it('links the disclosure to its detail row when the row id is cut mid-surrogate pair', () => {

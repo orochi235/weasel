@@ -49,5 +49,5 @@ export type { LastRow, Tiling, TileGrid, GridLayout, ColumnSpan } from './grid';
 export { createSelectionModel, createEachSelectionModel, refill, refilling, selectionKeys, soloFrom, soloSweepFrom, sweepFrom } from './selection';
 export { createLiveSelectionModel } from './createLiveSelectionModel';
 export type {
-  SelectState, SingleSelection, MultipleSelection, SelectionSpec, OwnSelection, SelectionEdit, SelectionModel,
+  SelectState, SingleSelection, MultipleSelection, SelectionSpec, OwnSelection, SelectionEdit, SelectionModel, SweepRun,
 } from './selection';

@@ -213,6 +213,7 @@ describe('formatUnit rounding a decimal half', () => {
     expect(formatUnit(1.005, 'mm', METRIC_MM)).toBe('1.01mm');
     expect(formatUnit(2.675, 'mm', METRIC_MM)).toBe('2.68mm');
     expect(formatUnit(-1.005, 'mm', METRIC_MM)).toBe('−1.01mm');
+    expect(formatUnit(-1.005, 'mm', METRIC_MM)).toBe(qty({ value: -1.005, unit: 'mm' }, unit('mm')).text);
     expect(formatUnit(1.005, 'mm', METRIC_MM)).toBe(qty({ value: 1.005, unit: 'mm' }, unit('mm')).text);
   });
 });
@@ -221,6 +222,7 @@ describe('formatUnit on a value or places it cannot write', () => {
   it('writes an infinity as its sign alone, with no unit', () => {
     expect(formatUnit(Infinity, 'in', IMPERIAL_INCHES)).toBe('∞');
     expect(formatUnit(-Infinity, 'ft', IMPERIAL_INCHES)).toBe('−∞');
+    expect(formatUnit(-Infinity, 'ft', IMPERIAL_INCHES)).toBe(qty({ value: -Infinity, unit: 'ft' }, unit('ft')).text);
   });
 
   it('writes a large finite value at many places finite, rather than as Infinity', () => {

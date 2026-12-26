@@ -6,7 +6,7 @@ import type { ScreenLength, SvgPaint, SvgStroke } from './types';
 import { trimNumber } from './transform';
 import { WEASEL_NS_PREFIX } from './gradients';
 import type { PaintServerRegistry } from './paintServers';
-import { nibAttr, nonFiniteDashAttr, varyingAttrs } from './strokeOutlineSvg';
+import { kitStroke, nibAttr, nonFiniteDashAttr, varyingAttrs } from './strokeOutlineSvg';
 import { lossesOf } from '@weasel-js/registry';
 import { TEXT_STROKE_COVERAGE } from './coverage';
 
@@ -27,7 +27,7 @@ export function paintAttrs(
   includeOpacity = true,
 ): string[] {
   if (paint.kind === 'none') return [`${name}="none"`];
-  const out = [`${name}="${paint.kind === 'solid' ? escapeAttr(paint.color) : registry.ref(paint.paint)}"`];
+  const out = [`${name}="${paint.kind === 'solid' ? escapeAttr(paint.color) : registry.ref(paint.paint, paint.held)}"`];
   if (includeOpacity) out.push(...opacityAttr(`${name}-opacity`, svgPaintOpacity(paint)));
   return out;
 }
@@ -114,9 +114,8 @@ export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: Pai
   return attrs;
 }
 
-/** Which ends of an element were cut back for their heads, which then take their seated defs, and the directions
- *  the cut shaft leaves along there, which a fixed-angle head's def is seated along. */
-export interface MarkerSeat { start: boolean; end: boolean; startShaft?: number; endShaft?: number }
+/** Which ends of an element were cut back for their heads, which then take their seated defs. */
+export interface MarkerSeat { start: boolean; end: boolean }
 
 /** `seat` says which ends of the element were cut back for their heads, which then take their seated defs. */
 export function strokeAttrsFor(
@@ -139,7 +138,7 @@ export function strokeAttrsFor(
   if (stroke.miterLimit != null) {
     attrs.push(`stroke-miterlimit="${trimNumber(stroke.miterLimit)}"`);
   }
-  attrs.push(...markerAttrs(stroke, registry, warn, seat));
+  attrs.push(...markerAttrs(kitStroke(stroke), registry, warn, seat));
   return attrs;
 }
 
@@ -159,10 +158,10 @@ function dashAttrs({ dash, dashOffset }: { dash?: readonly number[]; dashOffset?
 }
 
 /** `marker-*` attributes for the heads `stroke` carries, or names that the marker registry knows. */
-function markerAttrs(
-  stroke: Pick<Stroke, 'markerStart' | 'markerMid' | 'markerEnd'>, registry: PaintServerRegistry, warn: Warn,
-  seat?: MarkerSeat,
-): string[] {
+function markerAttrs(stroke: Stroke, registry: PaintServerRegistry, warn: Warn, seat?: MarkerSeat): string[] {
+  // A marker's drawing is given the stroke it belongs to, its width resolved as the canvas resolves it.
+  const width = stroke.width ?? 1;
+  const resolved = { ...stroke, width: typeof width === 'object' ? width.px : width };
   const attrs: string[] = [];
   for (const [field, attr] of [
     ['markerStart', 'marker-start'],
@@ -172,8 +171,7 @@ function markerAttrs(
     const ref = stroke[field];
     if (ref === undefined) continue;
     const seated = field === 'markerStart' ? seat?.start : field === 'markerEnd' ? seat?.end : false;
-    const shaft = field === 'markerStart' ? seat?.startShaft : field === 'markerEnd' ? seat?.endShaft : undefined;
-    const id = registry.markerId(ref, seated ?? false, shaft);
+    const id = registry.markerId(ref, seated ?? false, resolved);
     if (id === undefined) {
       warn(`marker "${typeof ref === 'string' ? ref : ref.key}" is not registered, so the stroke is written without it`);
       continue;

@@ -10,6 +10,7 @@ import { sameValue } from './sameValue';
 import type { Node, NodeClip, NodeId, RegisteredOp } from './types';
 import type { PageInfo, PageRunInfo } from '../pages/pageNodes';
 import type { NodeLod } from './nodeLod';
+import { refuseTiltedPage } from './uprightPages';
 
 /** The scene methods that write a node's declared `units`, `clip`, `page`, `pageRun` and `lod`, each one undo step. */
 export interface SceneDeclaredFieldSetters {
@@ -69,9 +70,11 @@ export function createDeclaredFieldSetters<TData, TLayer extends string, TPose>(
   }
 
   const set = (field: Field, label: string, verb: string) => (id: NodeId, to: unknown): void => {
-    const from = (env.requireNode(id) as Declared)[field];
+    const node = env.requireNode(id);
+    const from = (node as Declared)[field];
     env.refuse(id, verb);
     if (sameValue(from, to ?? undefined)) return;
+    if ((field === 'page' || field === 'pageRun') && to != null) refuseTiltedPage(label, id, node.pose, { [field]: to });
     env.record(KIND[field], { id, from, to: to ?? undefined } satisfies DeclaredPayload, label);
   };
 

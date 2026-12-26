@@ -38,7 +38,7 @@ const write = (nodes: SvgNode[]): Swept => {
 
 /** What every node can carry. */
 const COMMON = {
-  hidden: { changes: [true], same: [false] }, id: { changes: ['n1'] }, meta: { changes: [META] }, animatedFrom: { changes: [{ fill: { id: 'a', value: 1 } }] },
+  hidden: { changes: [true], same: [false] }, id: { changes: ['n1'] }, copyOf: { changes: ['n0'], given: { id: 'n1' } }, meta: { changes: [META] }, animatedFrom: { changes: [{ fill: { id: 'a', value: 1 } }] },
 } as const;
 const INHERITS = { changes: [{ fill: true as const }] };
 const FADE = { changes: [0.5], same: [1] };
@@ -215,7 +215,8 @@ describe('a draft holds every field of the node it is made from', () => {
   const { group: GROUP, ...LEAVES } = NODE_COVERAGE;
 
   it('of each kind', () => {
-    const kept = (table: object): object => Object.fromEntries(Object.entries(table).map(([k]) => [k, 'kept']));
+    // `copyOf` is the writer's alone: no file states it, so no draft is read from one.
+    const kept = (table: object): object => Object.fromEntries(Object.entries(table).filter(([k]) => k !== 'copyOf').map(([k]) => [k, 'kept']));
     const leaf = { ...COMMON };
     expect(sweepNode(path, { ...PATH_SAMPLES, ...leaf, inherits: { changes: [] } } as never, draft, kept(LEAVES.path)).filter((f) => !f.startsWith('inherits'))).toEqual([]);
     expect(sweepNode(text, { ...TEXT_SAMPLES, inherits: { changes: [] }, style: { changes: [{ fontSize: 20 }] }, stroke: { changes: [{ paint: RED, width: 2 }] }, verticalAlign: { changes: ['center'] } } as never, draft, kept(LEAVES.text)).filter((f) => !f.startsWith('inherits'))).toEqual([]);

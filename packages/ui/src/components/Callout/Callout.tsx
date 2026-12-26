@@ -1,15 +1,16 @@
-import { useContext, useId, useRef, type ReactNode, type RefObject } from 'react';
+import { useContext, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   composeRenderProps,
   DialogTrigger,
   OverlayArrow,
   Dialog as RACDialog,
   OverlayTriggerStateContext,
+  PopoverContext,
 } from 'react-aria-components';
 import { Popover, type PopoverProps } from '../Popover';
 import { useOverlayPortal, type OverlayPortalProps, type WithoutPortalTarget } from '../../overlays/portalHost';
 import { type AppearanceProps, useAppearance } from '../appearance';
-import { useEscapeDismissal, useTriggerOpenChange } from './useEscapeDismissal';
+import { useCalloutDismissal, useTriggerOpenChange } from './useCalloutDismissal';
 import { RectAnchor, useAnchorNudge } from '../../overlays/rectAnchor';
 import { CalloutBody } from './CalloutBody';
 import { useOpenState } from '../Dialog/useOpenState';
@@ -80,8 +81,9 @@ export type CalloutProps = Omit<
 /**
  * Anchored callout with an arrow pointing at its source — a trigger
  * element, an arbitrary `triggerRef`, or a client-space `anchorRect`.
- * Wraps React Aria Popover + Dialog; positioning, collision flipping,
- * dismissal, and focus behavior come from the underlying primitives.
+ * Wraps React Aria Popover + Dialog; positioning, collision flipping, and
+ * focus behavior come from the underlying primitives, and Escape and outside
+ * presses are handled here.
  */
 export function Callout(props: CalloutProps) {
   const overlayMark = useOverlayMark();
@@ -106,6 +108,7 @@ export function Callout(props: CalloutProps) {
     defaultOpen,
     onOpenChange,
     shouldCloseOnInteractOutside,
+    isKeyboardDismissDisabled,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledby,
     portalContainer,
@@ -122,7 +125,18 @@ export function Callout(props: CalloutProps) {
   const outer = useContext(OverlayTriggerStateContext);
   const composed = open === undefined && defaultOpen === undefined && outer !== null;
   const state = useOpenState({ open, defaultOpen, onOpenChange });
-  const { watched, dialogRef } = useEscapeDismissal(onDismiss, state);
+  // A `CalloutTrigger`'s element, whose press toggles the callout through the trigger's state, when it runs on that.
+  const triggerOfComposed = (useContext(PopoverContext) as { triggerRef?: RefObject<Element | null> } | null)?.triggerRef;
+  const [popover, setPopover] = useState<HTMLElement | null>(null);
+  const { watched, keysProps } = useCalloutDismissal({
+    state,
+    onDismiss,
+    modal,
+    popover,
+    trigger: anchorRect !== undefined ? undefined : (triggerRef ?? (composed ? triggerOfComposed : undefined)),
+    isKeyboardDismissDisabled,
+    shouldCloseOnInteractOutside,
+  });
   useTriggerOpenChange(composed ? watched.isOpen : undefined, onOpenChange);
   const titleId = useId();
   const titled = shows(title);
@@ -141,6 +155,9 @@ export function Callout(props: CalloutProps) {
         <OverlayTriggerStateContext.Provider value={watched}>
           <Popover
             {...rest}
+            ref={setPopover}
+            // The callout handles Escape itself, so the close and its report are one act.
+            isKeyboardDismissDisabled
             triggerRef={anchorRect !== undefined ? anchorRef : triggerRef}
             isNonModal={!modal}
             placement={placement}
@@ -159,24 +176,22 @@ export function Callout(props: CalloutProps) {
             <OverlayArrow className={s.arrow}>
               <span className={s.tip} aria-hidden="true" />
             </OverlayArrow>
-            <CalloutDialog
-              modal={modal}
-              aria-label={ariaLabel}
-              aria-labelledby={labelledby}
-              dialogRef={dialogRef}
-            >
-              {({ close }) => (
-                <CalloutBody
-                  modal={modal} title={title} titleId={titleId} showClose={showClose} footer={footer}
-                  onClose={() => {
-                    close();
-                    onDismiss?.();
-                  }}
-                >
-                  {children}
-                </CalloutBody>
-              )}
-            </CalloutDialog>
+            {/* React Aria's Dialog drops handlers it doesn't know, so the callout's own go on an element of its own. */}
+            <div className={s.keys} {...keysProps}>
+              <CalloutDialog modal={modal} aria-label={ariaLabel} aria-labelledby={labelledby}>
+                {({ close }) => (
+                  <CalloutBody
+                    modal={modal} title={title} titleId={titleId} showClose={showClose} footer={footer}
+                    onClose={() => {
+                      close();
+                      onDismiss?.();
+                    }}
+                  >
+                    {children}
+                  </CalloutBody>
+                )}
+              </CalloutDialog>
+            </div>
           </Popover>
         </OverlayTriggerStateContext.Provider>
       )}
@@ -188,7 +203,6 @@ type CalloutDialogProps = {
   modal: boolean;
   'aria-label'?: string;
   'aria-labelledby'?: string;
-  dialogRef: (node: HTMLElement | null) => void;
   children: (renderProps: { close: () => void }) => ReactNode;
 };
 
@@ -198,11 +212,11 @@ type CalloutDialogProps = {
  * one. A non-modal one is a plain `role="dialog"` that, like React Aria's own non-modal popovers, leaves focus where it
  * was when it opens: a callout that opens because of typing elsewhere must not take the next keystroke.
  */
-function CalloutDialog({ modal, dialogRef, children, ...labels }: CalloutDialogProps) {
+function CalloutDialog({ modal, children, ...labels }: CalloutDialogProps) {
   const trigger = useContext(OverlayTriggerStateContext);
   if (modal) {
     return (
-      <RACDialog role="alertdialog" className={s.dialog} {...labels} ref={dialogRef}>
+      <RACDialog role="alertdialog" className={s.dialog} {...labels}>
         {children}
       </RACDialog>
     );
@@ -213,7 +227,6 @@ function CalloutDialog({ modal, dialogRef, children, ...labels }: CalloutDialogP
       tabIndex={-1}
       className={s.dialog}
       {...labels}
-      ref={dialogRef}
     >
       {children({ close: () => trigger?.close() })}
     </section>

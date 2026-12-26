@@ -131,11 +131,20 @@ export function restream(
       "@weasel-js/audio: stream takes crossOrigin only with a URL; set an element's crossOrigin before its src",
     );
   }
+  // A wider options object (a `PlayOptions` variable) can still carry `when`: an element cannot be booked against the
+  // audio clock, so it is refused before anything launches and an earlier stream of the element plays on.
+  const loose = opts as StreamUrlOptions & { when?: unknown; detune?: unknown };
+  if (loose.when !== undefined) {
+    throw new TypeError('@weasel-js/audio: stream takes no `when`; a media element cannot be booked against the audio clock');
+  }
+  // `detune` does nothing on a stream, so it never reaches the voice.
+  const voiceOpts: StreamUrlOptions = { ...opts };
+  delete (voiceOpts as { detune?: unknown }).detune;
   let el: HTMLMediaElement | null = typeof media === 'string' ? null : media;
   // The earlier stream stops only once this one has started, so one that throws or drops, at the call or
   // as it comes due, leaves it playing. Launched before a URL's element is made, so a refused play fetches
   // nothing: the scheduler starts the voice a microtask later at the soonest.
-  const handle: VoiceHandle = launch(opts, streams.starter(() => el!, opts, (routed) => {
+  const handle: VoiceHandle = launch(voiceOpts, streams.starter(() => el!, voiceOpts, (routed) => {
     const earlier = streams.streaming.get(routed);
     streams.streaming.set(routed, handle);
     earlier?.stop();

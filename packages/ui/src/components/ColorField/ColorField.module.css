@@ -50,6 +50,12 @@
   background: var(--wzl-checker-layer);
 }
 
+/* The checkerboard stands where the swatch is drawn, so it dims with a disabled input as the swatch does. */
+.root:is([data-mixed], [data-unset]) .chip:has(> .color:is(:disabled, [aria-disabled='true']))::after {
+  opacity: 0.5;
+  filter: var(--wzl-disabled-filter);
+}
+
 /* The swatch and, where the field clears, the button that unsets it, which keep one place in a row's grid. */
 .swatch {
   display: inline-flex;

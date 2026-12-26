@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { evaluateMediaQuery, mediaEnvironmentFor, DEFAULT_MEDIA_ENVIRONMENT, type SvgMediaEnvironment } from './media';
+import { parseSvg } from './parse';
+import type { SvgPathNode } from './types';
 
 const env: SvgMediaEnvironment = { ...DEFAULT_MEDIA_ENVIRONMENT, width: 800, height: 600 };
 const q = (query: string, over: Partial<SvgMediaEnvironment> = {}): boolean =>
@@ -33,6 +35,13 @@ describe('evaluateMediaQuery: media types', () => {
     expect(q('print, screen')).toBe(true);
     expect(q('print, tv')).toBe(false);
     expect(q('print, (min-width: 100px)')).toBe(true);
+  });
+  it('reads a comment anywhere in the list as whitespace', () => {
+    expect(q('screen and /* print override */ (min-width: 200px)')).toBe(true);
+    expect(q('/* lead */screen/* between */and (min-width:200px)')).toBe(true);
+    expect(q('print, /* , */ screen')).toBe(true);
+    expect(q('/* only a comment */')).toBe(true);
+    expect(evaluateMediaQuery('screen and /* x */ (min-width: 200px)', DEFAULT_MEDIA_ENVIRONMENT)).toBe(true);
   });
   it('treats a malformed query as not all without spoiling its neighbors', () => {
     expect(q('screen and')).toBe(false);
@@ -225,7 +234,12 @@ describe('mediaEnvironmentFor', () => {
 
   it('takes the viewport from a width and height in the style attribute over the attributes', () => {
     expect(mediaEnvironmentFor(root('<svg width="10" height="10" style="width:200px;height:100px"/>'))).toMatchObject({ width: 200, height: 100 });
-    expect(mediaEnvironmentFor(root('<svg width="10" style="width:auto"/>'))).toMatchObject({ width: 10, height: 150 });
+    // A declaration wins over the attribute, and `auto` leaves the side unsized.
+    expect(mediaEnvironmentFor(root('<svg width="10" style="width:auto"/>'))).toMatchObject({ width: 300, height: 150 });
+    expect(mediaEnvironmentFor(root('<svg width="600" height="100" viewBox="0 0 200 100" style="width:auto"/>'))).toMatchObject({ width: 200, height: 100 });
+    for (const word of ['initial', 'unset', 'inherit']) {
+      expect(mediaEnvironmentFor(root(`<svg width="600" height="100" viewBox="0 0 200 100" style="width:${word}"/>`)).width).toBe(200);
+    }
   });
 
   it('sizes an em root as its percentages read it', () => {
@@ -257,5 +271,31 @@ describe('evaluateMediaQuery: names spelled like Object.prototype members', () =
     expect(q('(constructor > 1px)')).toBe(false);
     expect(q('(min-resolution: 1constructor)')).toBe(false);
     expect(q('not all and (constructor)')).toBe(q('not all and (unknown-feature)'));
+  });
+});
+
+describe('the viewport media queries and percentages read', () => {
+  const read = (svg: string) => parseSvg(svg).nodes.find((n) => n.kind === 'path') as SvgPathNode;
+  const widthOf = (n: SvgPathNode) => (n.path.kind === 'rect' ? n.path.width : NaN);
+
+  it('is one viewport where a stylesheet sets the root font size an em side is of', () => {
+    const rect = read('<svg xmlns="http://www.w3.org/2000/svg" width="20em" height="10em"><style>svg { font-size: 20px }'
+      + ' @media (min-width: 350px) { rect { fill: #ff0000 } }</style><rect width="50%" height="10"/></svg>');
+    // 20em of 20px is 400 wide, for the media query and the percentage alike.
+    expect(widthOf(rect)).toBe(200);
+    expect(rect.fill).toEqual({ kind: 'solid', color: '#ff0000' });
+  });
+
+  it('leaves a width the root\'s style sets to auto to its view box\'s ratio, for media queries too', () => {
+    const rect = read('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="100" viewBox="0 0 200 100" style="width:auto">'
+      + '<style>@media (min-width: 400px) { rect { fill: #ff0000 } }</style><rect width="10" height="10" fill="#0000ff"/></svg>');
+    expect(rect.fill).toEqual({ kind: 'solid', color: '#0000ff' });
+  });
+
+  it('keeps an override of the media viewport winning for media queries', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="20em"><style>svg { font-size: 20px }'
+      + ' @media (min-width: 350px) { rect { fill: #ff0000 } }</style><rect width="10" height="10" fill="#0000ff"/></svg>';
+    const rect = parseSvg(svg, { media: { width: 100 } }).nodes.find((n) => n.kind === 'path') as SvgPathNode;
+    expect(rect.fill).toEqual({ kind: 'solid', color: '#0000ff' });
   });
 });

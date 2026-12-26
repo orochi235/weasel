@@ -24,7 +24,9 @@ it.each(['Bold', 'ThinNarrow', 'BlackCondensed', 'LightWide'])('shapes and draws
     expect(glyphs).toEqual(shaper.shape(cut, text));
     for (const { gid } of glyphs) expect(shaper.glyphD(ours, gid)).toBe(shaper.glyphD(cut, gid));
   }
-  // A heavy instance draws its period with another glyph, which only the font's conditional features say.
-  const swapped = shaper.shape(ours, '.')[0]!.gid !== face.embedding!().glyphIndexOf(0x2e);
-  expect(swapped).toBe(style === 'Bold' || style === 'BlackCondensed');
+  // A heavy instance draws its period with the accent, which only the font's required variation feature says; the
+  // face takes the glyph HarfBuzz shapes.
+  const { glyphIndexOf } = face.embedding!();
+  expect(glyphIndexOf(0x2e)).toBe(shaper.shape(ours, '.')[0]!.gid);
+  expect(glyphIndexOf(0x2e) === glyphIndexOf(0xb4)).toBe(style === 'Bold' || style === 'BlackCondensed');
 });

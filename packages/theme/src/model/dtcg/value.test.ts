@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTokenValue, serializeTokenValue } from './value';
+import { parseTokenValue, serializeTokenValue, tokenValueFromText } from './value';
 
 describe('serializeTokenValue', () => {
   it('renders a cubic bezier the way a stylesheet spells it', () => {
@@ -102,5 +102,31 @@ describe('parseTokenValue', () => {
     ] as const) {
       expect(parseTokenValue(type, serializeTokenValue(type, value))).toEqual(value);
     }
+  });
+});
+
+describe('tokenValueFromText', () => {
+  it('keeps a list a list when its type has no list spelling, as PinRepair does', () => {
+    expect(tokenValueFromText(undefined, 'Inter, serif', ['Inter', 'sans-serif'])).toEqual(['Inter', 'serif']);
+    expect(tokenValueFromText('shadow', 'Inter, serif', ['Inter', 'sans-serif'])).toEqual(['Inter', 'serif']);
+    expect(tokenValueFromText(undefined, '0, 0, 1, 1', [0.4, 0, 0.2, 1])).toEqual([0, 0, 1, 1]);
+    expect(tokenValueFromText(undefined, 'Inter', 'Arial')).toBe('Inter');
+  });
+
+  it('stores a whole reference typed into a font token as the alias, not a one-family stack', () => {
+    expect(tokenValueFromText('fontFamily', '{font-mono}', '{font-display}')).toBe('{font-mono}');
+    expect(tokenValueFromText('fontFamily', '{font-mono}', ['Inter', 'serif'])).toBe('{font-mono}');
+  });
+
+  it('stores a weight typed over nothing as a number, and keeps a weight written as text text', () => {
+    expect(tokenValueFromText('fontWeight', '500', undefined)).toBe(500);
+    expect(tokenValueFromText('fontWeight', '500', '400')).toBe('500');
+    expect(tokenValueFromText('fontWeight', '500', 400)).toBe(500);
+    expect(tokenValueFromText('number', '1.5', undefined)).toBe(1.5);
+  });
+
+  it('keeps a list on a number token a list', () => {
+    expect(tokenValueFromText('number', '1, 3', [1, 2])).toEqual([1, 3]);
+    expect(tokenValueFromText('number', '0, 0, 1, 1', [0.4, 0, 0.2, 1])).toEqual([0, 0, 1, 1]);
   });
 });

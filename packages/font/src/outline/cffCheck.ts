@@ -87,9 +87,9 @@ function checkCff2(cff: DataView): void {
  * of every INDEX read are counted against the table's size: each takes an offset of at least a byte, so INDEXes that
  * name more items than the table has bytes lie over one another, and reading them would cost its size squared.
  */
-interface Reads { left: number; privateBytesLeft: number; privates: Set<string>; subrs: Set<number> }
+export interface Reads { left: number; privateBytesLeft: number; privates: Set<string>; subrs: Set<number> }
 
-const createReads = (cff: DataView): Reads => ({ left: cff.byteLength, privateBytesLeft: cff.byteLength, privates: new Set(), subrs: new Set() });
+export const createReads = (cff: DataView): Reads => ({ left: cff.byteLength, privateBytesLeft: cff.byteLength, privates: new Set(), subrs: new Set() });
 
 function checkFontDict(cff: DataView, item: [number, number], reads: Reads, version: 1 | 2 = 1): void {
   const operands = readDict(cff, item, 'FDArray Font DICT', version).get(18);
@@ -114,7 +114,7 @@ function checkPrivate(cff: DataView, at: number, size: number, reads: Reads, ver
 }
 
 /** An INDEX at `at`: each item's `[start, end)`, and where the INDEX ends. A CFF2 INDEX counts in four bytes. */
-function readIndex(
+export function readIndex(
   cff: DataView, at: number, what: string, reads: Reads, version: 1 | 2 = 1,
 ): { items: [number, number][]; end: number } {
   const past = () => bad(`its ${what} runs past the table`);
@@ -149,7 +149,7 @@ function readIndex(
 
 /** A DICT's operators, each with its operands; a two-byte operator `12 n` is keyed `1200 + n`. CFF2 adds operators up
  *  to 27, among them `blend`, which keeps the first of its operands as many as its last one names, as opentype.js does. */
-function readDict(cff: DataView, [start, end]: [number, number], what: string, version: 1 | 2 = 1): Map<number, number[]> {
+export function readDict(cff: DataView, [start, end]: [number, number], what: string, version: 1 | 2 = 1): Map<number, number[]> {
   const out = new Map<number, number[]>();
   let operands: number[] = [];
   let at = start;

@@ -18,7 +18,6 @@ import { collectPatterns } from './patterns';
 import { bindStylesheets, deriveStyle, EMPTY_STYLE, type StyleContext } from './cascade';
 import { noteDropped, reportDropped } from './dropped';
 import { ownOf, ownRaw } from './own';
-import { mediaEnvironmentFor } from './media';
 import { IGNORED_TAGS } from './lowerLeaf';
 import { type ClipTable, collectClipPaths, clipFor, clipWrapperOf, shapeOf } from './readClips';
 import { unwrapStrokeGroup } from './strokeOutlineSvg';
@@ -74,7 +73,7 @@ function readDocument(
   const root = doc.documentElement;
   if (!root || tagOf(root) !== 'svg') return unreadable('root element is not <svg>');
 
-  bindStylesheets(doc, mediaEnvironmentFor(root, opts.media), onWarn);
+  bindStylesheets(doc, opts.media, onWarn);
   reportDropped(doc, warnings);
 
   // The scene's own vocabulary is always read, so a document weasel wrote reopens as it was.

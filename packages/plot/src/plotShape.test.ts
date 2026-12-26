@@ -5,7 +5,7 @@ import {
 } from '@weasel-js/core';
 import { boundsOfPath, type Path } from '@weasel-js/geom';
 import { plotSpecs, replacePlotData, type PlotSceneData } from './plotScene';
-import { PLOT_AGGREGATE_BELOW_PX, registerPlotShape } from './plotShape';
+import { PLOT_AGGREGATE_BELOW_PX, plotSummarizes, registerPlotShape } from './plotShape';
 import type { PlotMeasure } from './measure';
 import { binXySeries } from './xychart/bins';
 import { compileXyChart } from './xychart/compile';
@@ -26,6 +26,17 @@ const chart = (over: Partial<XyChartData> = {}): XyChartData => ({
   ],
   ...over,
 } as XyChartData);
+
+describe('plotSummarizes', () => {
+  it('is true for a chart whose values stand under 2 device pixels apart shown whole, and false once they do not', () => {
+    const root = (data: XyChartData, width = SIZE.width) =>
+      plotSpecs(data, { box: { x: 0, y: 0, width, height: SIZE.height }, measure })[0] as never;
+    expect(plotSummarizes(root(chart()), { measure })).toBe(true);
+    expect(plotSummarizes(root(chart()), { measure, pixelRatio: 16 })).toBe(false);
+    expect(plotSummarizes(root(chart({ series: [{ kind: 'bar', name: 'a', values: [1, 2, 3] }] } as never)), { measure })).toBe(false);
+    expect(plotSummarizes(undefined)).toBe(false);
+  });
+});
 
 let dispose = () => {};
 beforeEach(() => { dispose = registerPlotShape({ measure }); });

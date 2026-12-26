@@ -10,7 +10,7 @@
 }
 
 /* A sweep is a touch drag across the set, so only a sweeping set keeps the touch from scrolling. */
-.sweep {
+.root[data-sweeps] {
   touch-action: none;
 }
 

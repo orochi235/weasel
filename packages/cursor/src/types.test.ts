@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bakeCursor } from './bake';
 import { placeCursorPath } from './mark';
-import { haloFitsInBox, rotationFitsInBox } from './types';
+import { haloFitsInBox, rotationFitsInBox } from './fit';
 import type { CursorGlyph } from './types';
 
 const glyph = (box: number, d: string): CursorGlyph => ({
@@ -101,6 +101,31 @@ describe('the fit guards’ arcs', () => {
   it('start an arc after Z from the subpath start, where SVG puts the current point', () => {
     // From (12, 12) the arc is a small half circle; from the last vertex (12, 22.5) it would reach y = 24.3.
     expect(haloFitsInBox(glyph(24, 'M 12 12 L 12 22.5 Z A 1 1 0 0 1 2.5 12'))).toBe(true);
+  });
+});
+
+describe('the fit guards’ paint', () => {
+  // A centred triangle, and a zero-width detail that paints nothing reaching past where it could.
+  const hidden = (d: string): CursorGlyph => ({
+    box: 24, hotspot: [12, 12],
+    paths: [{ role: 'ink', d: 'M 10 10 L 14 10 L 12 14 Z' }, { role: 'detail', d, width: 0 }],
+  });
+
+  it('measure nothing for a zero-width detail at a quarter turn', () => {
+    const toCorner = hidden('M 12 12 L 24 24');
+    expect(rotationFitsInBox(toCorner)).toBe(true);
+    expect(() => bakeCursor(toCorner, { angle: Math.PI / 2 })).not.toThrow();
+  });
+
+  it('pad nothing for a zero-width detail past the box, so an upright bake at the cap still fits', () => {
+    const past = hidden('M 12 12 L 25 12');
+    expect(haloFitsInBox(past)).toBe(true);
+    expect(decodeURIComponent(bakeCursor(past, { size: 128 }))).toContain('width="128"');
+  });
+
+  it('still measure a zero-width stroke, whose halo paints', () => {
+    const halo: CursorGlyph = { box: 24, hotspot: [12, 12], paths: [{ role: 'stroke', d: 'M 12 12 L 23.5 12', width: 0 }] };
+    expect(haloFitsInBox(halo)).toBe(false);
   });
 });
 

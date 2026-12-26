@@ -13,7 +13,7 @@ import {
   type Stroke,
 } from '@weasel-js/core';
 import {
-  svgImageFromKit, svgLeafFromKit, svgNodesFromKit, svgPaintFromKit, svgStrokeFromKit, type SvgKitTree,
+  svgImageFromKit, svgLeafFromKit, svgNodesFromKit, svgPaintFromKit, svgStrokeFromKit, type SvgKitTree, type SvgKitTreeNode,
 } from './fromKit';
 import { strokeDataFromSvg, svgNodesToKitDrafts } from './unpack';
 import { parseSvg } from './parse';
@@ -430,5 +430,48 @@ describe('svgImageFromKit', () => {
     expect(svgImageFromKit({ src: 'a.png' }, { x: 1, y: 2, width: 3, height: 4 })).toEqual({
       kind: 'image', href: 'a.png', x: 1, y: 2, width: 3, height: 4,
     });
+  });
+});
+
+describe('svgNodesFromKit with a composition that reads itself', () => {
+  it('calls compose on its composition', () => {
+    class Offset {
+      constructor(readonly by: number) {}
+      compose(parent: { x: number; y: number }, child: { x: number; y: number; width: number; height: number }) {
+        return { ...child, x: parent.x + child.x + this.by, y: parent.y + child.y };
+      }
+    }
+    const rect = { path: { kind: 'rect' as const, x: 0, y: 0, width: 1, height: 1 }, fill: { paint: { color: '#000000' } } };
+    const nodes: Record<string, SvgKitTreeNode> = {
+      p: { kind: 'mark', pose: { x: 10, y: 0, width: 1, height: 1 }, data: rect },
+      c: { kind: 'mark', pose: { x: 5, y: 0, width: 1, height: 1 }, data: rect },
+    };
+    const tree: SvgKitTree = {
+      roots: ['p'], childrenOf: (id) => (id === 'p' ? ['c'] : []), get: (id) => nodes[id], composition: new Offset(100) as never,
+    };
+    const [g] = svgNodesFromKit(tree) as SvgGroupNode[];
+    const child = g!.children.at(-1) as SvgPathNode;
+    expect(boundsOf(child.path).x).toBe(115);
+  });
+});
+
+describe('svgNodesFromKit with a leaf callback under an inherited paint', () => {
+  const nodes: Record<string, SvgKitTreeNode> = {
+    g: { kind: 'group', pose: { x: 0, y: 0, width: 10, height: 10 }, data: { fill: { paint: { color: '#ff0000' } } } },
+    c: { kind: 'mark', pose: { x: 0, y: 0, width: 10, height: 10 }, data: { path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, fill: 'inherit' } },
+  };
+  const tree: SvgKitTree = { roots: ['g'], childrenOf: (id) => (id === 'g' ? ['c'] : []), get: (id) => nodes[id] };
+  const rect = { kind: 'rect' as const, x: 0, y: 0, width: 10, height: 10 };
+
+  it('keeps a paint of the callback\'s own', () => {
+    const [g] = svgNodesFromKit(tree, { leaf: () => ({ kind: 'path', path: rect, fill: { kind: 'solid', color: '#0000ff' } }) }) as SvgGroupNode[];
+    const child = g!.children[0] as SvgPathNode;
+    expect(child.inherits?.fill).toBeUndefined();
+    expect(serializeSvg([g!])).toContain('#0000ff');
+  });
+
+  it('still leaves the inherited paint it writes to the group', () => {
+    const [g] = svgNodesFromKit(tree, { leaf: (_id, _n, up) => ({ kind: 'path', path: rect, fill: { kind: 'solid', color: (up.fill!.paint as { color: string }).color } }) }) as SvgGroupNode[];
+    expect((g!.children[0] as SvgPathNode).inherits?.fill).toBe(true);
   });
 });

@@ -19,3 +19,22 @@ export function invokerFit(event: InputEvent, action: Action): InvokerFit {
   if (action.invoker.timing !== 'ongoing') return 'fits';
   return event.kind === 'hover' ? 'misbound' : 'fits';
 }
+
+/** Whether a later input continues a gesture `event` starts: a press (to its release), a held key (to its keyup), a
+ *  hand's multitouch (to its end) and a carry coming over or moving (to its drop or leave). Every other input — a key,
+ *  a click, a double click, a long press, a context menu, a wheel, a pinch, a drop, a paste, a multitouch tap — is one
+ *  shot, and an ongoing action it starts is committed at once. */
+export function inputContinues(event: InputEvent): boolean {
+  switch (event.kind) {
+    case 'pointerdown':
+      return true;
+    case 'keyHeld':
+      return event.phase === 'down';
+    case 'multitouch':
+      return event.end === undefined;
+    case 'carry':
+      return event.stage === 'enter' || event.stage === 'move';
+    default:
+      return false;
+  }
+}

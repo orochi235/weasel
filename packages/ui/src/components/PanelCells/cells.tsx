@@ -12,7 +12,6 @@ import { prefFieldProps } from '../Prefs/prefField';
 import { FitLabel, labelForms } from '../FitLabel/FitLabel';
 import type { PropertyBooleanFieldProps } from '../Properties/PropertyField';
 import { SegmentedBar } from '../Segmented';
-import type { SegmentSweepEdit } from '../Segmented/segmentSweep';
 import { perNodeState } from '../Prefs/leafField';
 import { hiddenAttrs } from '../Prefs/hidden';
 import { leafRendererOf, type LeafPlace } from '../PrefsSource/rendererOf';
@@ -174,34 +173,23 @@ function FlagBar({ run, ariaLabel }: { run: readonly LeafCell[]; ariaLabel: stri
     ...(cell.ctx.drafts ? { draft: flagField(cell.ctx, cell.ctx.drafts) } : {}),
   }));
   const latest = useLatest(flags);
-  // While a sweep runs: the flags as the press found them, and each flag it set, by key, with what it set it to and
-  // how it stood at the press, in the order of their last drafts.
-  const swept = useRef<{ pressed: readonly Flag[]; steps: Map<string, { to: boolean; from: 'on' | 'off' | 'mixed' }> } | null>(null);
+  // While a sweep runs through the drafts: the flags as its first step found them, and the keys it drafted, in the
+  // order of their last drafts. It ends on the first commit or cancel it hears, which drops every draft; the rest of
+  // that ending's callbacks come before the bar draws again, so `endedAt` (the flags drawn as it ended) tells them
+  // from a later edit's.
+  const swept = useRef<{ pressed: readonly Flag[]; keys: string[]; endedAt?: readonly Flag[] } | null>(null);
+  /** The sweep whose ending is still being heard, if any. */
+  const ending = () => (swept.current?.endedAt !== undefined && swept.current.endedAt === latest.current ? swept.current : null);
+  const drafting = flags.every((f) => f.draft !== undefined);
   // Drafts go back last first: two flags of one node's data each put back only data their own draft left.
-  const dropDrafts = (pressed: readonly Flag[], keys: readonly string[]): void => {
-    const byKey = new Map(pressed.map((flag) => [flag.cell.key, flag] as const));
-    cancelDrafts([...keys].reverse().flatMap((key) => byKey.get(key) ?? []));
+  const end = (): readonly Flag[] | null => {
+    const run = swept.current;
+    if (run === null || run.endedAt !== undefined) return ending()?.pressed ?? null;
+    run.endedAt = latest.current;
+    const byKey = new Map(run.pressed.map((flag) => [flag.cell.key, flag] as const));
+    cancelDrafts([...run.keys].reverse().flatMap((key) => byKey.get(key) ?? []));
+    return run.pressed;
   };
-  const sweepEdit: SegmentSweepEdit | undefined = flags.every((f) => f.draft !== undefined) ? {
-    begin: () => { swept.current = { pressed: latest.current, steps: new Map() }; },
-    // Each flag the sweep changed is committed through its field as the press found it, its drafts put back first:
-    // the fields drawn since read the drafts, and would take the value as already set.
-    commit: () => {
-      const run = swept.current;
-      swept.current = null;
-      if (!run) return;
-      dropDrafts(run.pressed, [...run.steps.keys()]);
-      for (const { cell, field } of run.pressed) {
-        const step = run.steps.get(cell.key);
-        if (step !== undefined && step.from !== (step.to ? 'on' : 'off')) field.onChange(step.to);
-      }
-    },
-    cancel: () => {
-      const run = swept.current;
-      swept.current = null;
-      if (run) dropDrafts(run.pressed, [...run.steps.keys()]);
-    },
-  } : undefined;
   // A run hidden whole carries one mark, on its cell or the row around it; a flag a `showIf` hides beside one it
   // shows carries its own, on its segment.
   const hiddenOf = (cell: LeafCell): boolean => cell.ctx.hidden === true && !run.every((c) => c.ctx.hidden === true);
@@ -213,7 +201,6 @@ function FlagBar({ run, ariaLabel }: { run: readonly LeafCell[]; ariaLabel: stri
       className={s.flagToggle}
       aria-label={ariaLabel}
       sweep
-      {...(sweepEdit ? { sweepEdit } : {})}
       // Each flag owns its own path, so only the segment that moved is
       // written — committing the run would write two fields nobody touched,
       // and inside an object leaf would fabricate values for the other two.
@@ -231,13 +218,23 @@ function FlagBar({ run, ariaLabel }: { run: readonly LeafCell[]; ariaLabel: stri
           ...(field.disabledReason !== undefined ? { disabledReason: field.disabledReason } : {}),
           selected: on,
           mixed,
+          // A sweep's steps write through the drafts; its release commits each flag it changed through its field as
+          // the sweep found it, its drafts put back first, since the fields drawn since read the drafts.
+          ...(drafting && draft ? {
+            onInput: (next: boolean) => {
+              // A flag put back as the sweep ends is put back by dropping the drafts, which its ending does.
+              if (ending()) return;
+              if (swept.current === null || swept.current.endedAt !== undefined) swept.current = { pressed: latest.current, keys: [] };
+              const { keys } = swept.current;
+              if (keys.includes(cell.key)) keys.splice(keys.indexOf(cell.key), 1);
+              keys.push(cell.key);
+              draft.onChange(next);
+            },
+            onCancel: () => { end(); },
+          } : {}),
           onChange: (next: boolean) => {
-            const run = swept.current;
-            if (run === null || draft === undefined) return field.onChange(next);
-            const from = run.steps.get(cell.key)?.from ?? (mixed ? 'mixed' : on ? 'on' : 'off');
-            run.steps.delete(cell.key);
-            run.steps.set(cell.key, { to: next, from });
-            draft.onChange(next);
+            const pressed = end();
+            (pressed?.find((f) => f.cell.key === cell.key)?.field ?? field).onChange(next);
           },
         };
       })}

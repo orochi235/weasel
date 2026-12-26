@@ -396,7 +396,8 @@ A kit component's props use the DOM's and React Aria's names where one exists
 ## Edit callbacks
 
 Every kit control that edits a value continuously — a slider, a curve editor and its layers, a gradient, mesh or
-band editor, a timeline, a color or paint field, a typed number or text field — reports an edit through the same
+band editor, a timeline, a color or paint field, a typed number or text field, a sweep across a selection's segments
+(ui-input's `SelectionEdit`, under `SegmentedBar`, `ToggleChips` and `CheckboxGroup`) — reports an edit through the same
 three callbacks, with the same meaning whatever else is passed (2026-11-14). A control's docs say what counts as
 one edit there (a drag, a key step, a typed entry) and point here for the rest.
 
