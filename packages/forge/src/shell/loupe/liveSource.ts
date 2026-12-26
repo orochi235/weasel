@@ -41,8 +41,35 @@ function sameRequest(a: LiveRequest | null, b: LiveRequest): boolean {
   );
 }
 
-/** What changes a story's look without moving its DOM: a hover, a focus, a transition ending. */
-const LOOK_EVENTS = ['pointerover', 'pointerout', 'focusin', 'focusout', 'transitionend'] as const;
+/**
+ * What changes a story's look without moving its DOM: a hover or focus, a control's value (`:checked`, `:invalid`, a
+ * form reset), a press (`:active`), an animation or transition starting, repeating or ending, and a `<details>` or
+ * popover toggling. Heard in the capture phase, so an event that does not bubble, or that the story stops, still counts.
+ */
+const LOOK_EVENTS = [
+  'pointerover',
+  'pointerout',
+  'focusin',
+  'focusout',
+  'input',
+  'change',
+  'reset',
+  'pointerdown',
+  'keydown',
+  'animationstart',
+  'animationiteration',
+  'animationend',
+  'animationcancel',
+  'transitionend',
+  'transitioncancel',
+  'toggle',
+] as const;
+
+/** What ends a press. A press can end outside the element it began on, so these are heard on the whole document. */
+const RELEASE_EVENTS = ['pointerup', 'pointercancel', 'keyup'] as const;
+
+/** Whether an event begins a press, whose release is then heard wherever it lands. */
+const isPress = (type: string) => type === 'pointerdown' || type === 'keydown';
 
 /** Whether a mutation is only a readout's hit test marking what it reads, which changes nothing about the story. */
 const isProbe = (r: MutationRecord) => r.type === 'attributes' && r.attributeName === PROBE_ATTR;
@@ -57,14 +84,30 @@ function createWatcher(notify: () => void): (el: HTMLElement | null) => void {
           if (!records.every(isProbe)) notify();
         });
   let watched: HTMLElement | null = null;
+  // Whether a press began inside the watched element and has not yet been released.
+  let pressed = false;
+  const onLook = (e: Event) => {
+    if (isPress(e.type)) pressed = true;
+    notify();
+  };
+  const onRelease = () => {
+    if (!pressed) return;
+    pressed = false;
+    notify();
+  };
   return (el) => {
     if (el === watched) return;
     observer?.disconnect();
-    for (const type of LOOK_EVENTS) watched?.removeEventListener(type, notify);
+    if (watched) {
+      for (const type of LOOK_EVENTS) watched.removeEventListener(type, onLook, true);
+      for (const type of RELEASE_EVENTS) watched.ownerDocument.removeEventListener(type, onRelease, true);
+    }
     watched = el;
+    pressed = false;
     if (!el) return;
     observer?.observe(el, { subtree: true, childList: true, characterData: true, attributes: true });
-    for (const type of LOOK_EVENTS) el.addEventListener(type, notify);
+    for (const type of LOOK_EVENTS) el.addEventListener(type, onLook, true);
+    for (const type of RELEASE_EVENTS) el.ownerDocument.addEventListener(type, onRelease, true);
   };
 }
 

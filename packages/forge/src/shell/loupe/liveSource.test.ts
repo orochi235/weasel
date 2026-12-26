@@ -89,6 +89,46 @@ it('tells its readers when the pointer or focus moves inside the story under an 
   expect(heard).toBe(5);
 });
 
+it('hears every family of event that changes a look without a mutation, even one the story stops or that does not bubble', () => {
+  attach(100, null);
+  const p = left.querySelector('p')!;
+  // The story stops each event at the target; a capture listener on the host still hears it.
+  p.addEventListener('change', (e) => e.stopPropagation());
+  const families = ['input', 'change', 'reset', 'pointerdown', 'keydown', 'animationend', 'animationiteration', 'transitioncancel', 'toggle'];
+  for (const type of families) {
+    heard = 0;
+    p.dispatchEvent(new Event(type, { bubbles: false }));
+    expect(heard, type).toBe(1);
+  }
+});
+
+it('hears a press released outside the story, and no release of a press that began elsewhere', () => {
+  attach(100, null);
+  const p = left.querySelector('p')!;
+  heard = 0;
+  document.body.dispatchEvent(new Event('pointerup', { bubbles: true }));
+  expect(heard).toBe(0);
+  p.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  expect(heard).toBe(1);
+  document.body.dispatchEvent(new Event('pointerup', { bubbles: true }));
+  expect(heard).toBe(2);
+  p.dispatchEvent(new Event('keydown', { bubbles: true }));
+  document.body.dispatchEvent(new Event('keyup', { bubbles: true }));
+  expect(heard).toBe(4);
+});
+
+it('stops hearing a story it no longer watches, its document releases included', () => {
+  const { handle: h } = attach(100, null);
+  const p = left.querySelector('p')!;
+  p.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  h.detach();
+  handle = null;
+  heard = 0;
+  document.body.dispatchEvent(new Event('pointerup', { bubbles: true }));
+  p.dispatchEvent(new Event('animationend'));
+  expect(heard).toBe(0);
+});
+
 it('stays quiet when a readout reads a still story, and hears a change made beside the reading', async () => {
   attach(100, null);
   await settle();
