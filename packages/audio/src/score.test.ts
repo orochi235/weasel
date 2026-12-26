@@ -245,12 +245,15 @@ describe('createScore on a disposed engine', () => {
 describe('createScore, a stall inside a bar already reported', () => {
   // Investigation is 100 bpm, 150 ms steps: an eighth-note ostinato two steps long, a bass on steps 0 and 8.
   const STEP = 150;
-  /** Let steps up to `bookedTo` book, then stall so the next step fires 200 ms late: two steps skipped. */
+  /** Let steps up to `bookedTo` book, then stall so the next step fires 200 ms late: two steps skipped, and the
+   *  player resumes on the step after them. */
   const stall = async (h: Awaited<ReturnType<typeof engineHarness>>, bookedTo: number) => {
     await h.run(bookedTo * STEP - h.engine.now());
     h.ctx._advance((bookedTo + 1) * STEP + 200 - h.engine.now());
     h.timers.fire();
     await h.flush();
+    // One more pass: the step resumed on sits at the lookahead's edge, which a rounded clock can fall short of.
+    await h.run(25);
   };
   const startsAt = (h: Awaited<ReturnType<typeof engineHarness>>, ms: number) => h.starts().filter((t) => t === ms).length;
 
