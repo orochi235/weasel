@@ -128,6 +128,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   const log = createAppliedLog({
     registered: ops.handlers,
     lifted,
+    unrecorded: (fn) => mode.during('engine', fn),
     eachSelection: env.eachSelection,
     notify, touched: env.touched, touching: env.touching,
     // One savepoint for everything the open edit has collected: its batch's ops and outside writes, its arrivals,
@@ -167,13 +168,17 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   });
   const { record, engineDriven } = recorder;
 
+  /** Run `step` as an engine's, all or nothing: the rollback of one that throws runs inside the step's 'engine' mode
+   *  and notifier hold too, so a revert that writes through scene methods records nothing, and a removed node's view
+   *  state is forgotten only once the rollback has decided whether it stays gone. */
+  const engineStep = (step: () => void): void => engineDriven(() => atomically(step, () => true));
+
   /** Run an engine step that replays recorded ops — undo, redo, goto, a
    *  journal stepping. The engine inverts whole ops when one throws; this
    *  also reverts the scene writes of the op that threw partway. Another
    *  scene's ops replay `fresh`: one that does not fit throws, not skips. */
   function replay(step: () => void, fresh = false): void {
-    const run = () => engineDriven(step);
-    poseWrites.replaying(() => atomically(() => lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(run)) : stale.during(run))), () => true));
+    poseWrites.replaying(() => engineStep(() => lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(step)) : stale.during(step)))));
   }
 
   const refuseUntracked = (verb: string): void => { if (mode.untracked()) throw new Error(`Scene: cannot ${verb} inside untracked() — it records`); };
@@ -185,7 +190,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
 
   const { history, methods, openJournal, targetJournal, namesNode, clear } = createSceneHistory({
     engine,
-    applying: (step) => atomically(() => engineDriven(step), () => true),
+    applying: engineStep,
     causing: outer.causing,
     replay,
     joinApplying: (ops) => recorder.joins() && (recorder.join(ops, undefined), true),

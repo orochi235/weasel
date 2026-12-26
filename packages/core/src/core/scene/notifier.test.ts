@@ -131,3 +131,18 @@ describe('createSceneSelection', () => {
     expect(logged).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('createNotifier — muted, when what it holds throws', () => {
+  it('tells the subscribers once of what it held, before what it queued', () => {
+    const notifier = createNotifier();
+    const order: string[] = [];
+    notifier.subscribe(() => order.push('subscriber'));
+    expect(() => notifier.muted(() => {
+      notifier.notify();
+      notifier.whenSettled(() => order.push('settled'));
+      notifier.notify();
+      throw new Error('boom');
+    })).toThrow('boom');
+    expect(order).toEqual(['subscriber', 'settled']);
+  });
+});

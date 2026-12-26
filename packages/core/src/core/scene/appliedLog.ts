@@ -13,6 +13,9 @@ export interface AppliedLogEnv {
   registered: Pick<Reflection<RegisteredOp<unknown>>, 'get'>;
   /** Run with the lock guard lifted: a revert restores a state that was legal. */
   lifted<T>(fn: () => T): T;
+  /** Run with scene recording suppressed: a revert that writes through scene methods takes an edit back, and makes
+   *  none of its own. */
+  unrecorded<T>(fn: () => T): T;
   /** Call `fn` with every open session's selection: a removal narrows them all, so a revert restores them all. */
   eachSelection(fn: (selection: { get(): readonly NodeId[]; replace(ids: readonly NodeId[]): void }) => void): void;
   notify(): void;
@@ -67,7 +70,7 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
         applied = null;
         // Best-effort, as the history engine unwinds a failed step: the caller sees the first throw, and one taking
         // back an op is only logged, so the ops before it are still taken back and the selection restored.
-        env.lifted(() => {
+        env.unrecorded(() => env.lifted(() => {
           for (let i = log.length - 1; i >= 0; i--) {
             const { op, reverted } = log[i];
             const { kind, payload } = op;
@@ -83,7 +86,7 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
               console.warn(`[weasel] Scene: taking back op "${kind}" after a failed edit threw: ${String(back)}`);
             }
           }
-        });
+        }));
         for (const restore of selectionsBefore) restore();
         restoreNotes();
         if (log.length > 0) env.notify();
