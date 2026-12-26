@@ -47,12 +47,13 @@ function onlyResets(prop: string, value: string): boolean {
 
 /**
  * Whether `text` is exactly one declaration the cascade would apply: every longhand it sets honored, apart from one
- * this parser does not read that it {@link onlyResets}.
+ * this parser does not read that a shorthand {@link onlyResets}.
  */
 function isHonoredDeclaration(text: string): boolean {
   if (splitTopLevel(text, ';').length !== 1) return false;
   const d = parseDeclaration(text);
-  const longhands = d && longhandsOf(d.prop, d.value);
-  return longhands != null && longhands.every(([prop, value]) => isDeclarationHonored(prop, value) || isAnimationLonghandRead(prop, value)
-    || isContainerLonghandRead(prop, value) || onlyResets(prop, value));
+  if (!d) return false;
+  const longhands = longhandsOf(d.prop, d.value);
+  return longhands !== null && longhands.every(([prop, value]) => isDeclarationHonored(prop, value) || isAnimationLonghandRead(prop, value)
+    || isContainerLonghandRead(prop, value) || (prop !== d.prop && onlyResets(prop, value)));
 }

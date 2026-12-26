@@ -83,7 +83,10 @@ describe('evaluateSupports', () => {
     expect(evaluateSupports('(marker: url(#dot))')).toBe(true);
     expect(evaluateSupports('(marker: url(other.svg#dot))')).toBe(false);
     expect(evaluateSupports('(font: italic bold 12px serif)')).toBe(true);
+    expect(evaluateSupports('(font: inherit)')).toBe(true);
     expect(evaluateSupports('(font: condensed 12px serif)')).toBe(false);
+    expect(evaluateSupports('(line-height: normal)')).toBe(false);
+    expect(evaluateSupports('(font-stretch: inherit)')).toBe(false);
     expect(evaluateSupports('(font: 12px)')).toBe(false);
     expect(evaluateSupports('(animation: fade 1s linear)')).toBe(true);
     expect(evaluateSupports('(animation: fade 1s, 2s red blue)')).toBe(false);
