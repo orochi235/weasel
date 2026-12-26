@@ -133,17 +133,18 @@ function StoatEditor() {
   const prefs = useStoatPrefs();
   const [accentEvery] = usePref(prefs, 'grid.accentEvery');
   const [snap] = usePrefGroup(prefs, 'snap');
+  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
-  // and the grid, drawn and snapped to, a darker line every `accentEvery`. The main canvas adds its rulers.
+  // and the grid, drawn and snapped to, a darker line every `accentEvery`. Both take the document's guides, drawn and
+  // snapped to. The main canvas adds its rulers.
   const features = useMemo(
     () => [
       presets.draw, stoatPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
-      createGridPreset({ spacing, accentEvery, bounds: () => PAGE }),
+      createGridPreset({ spacing, accentEvery, bounds: () => PAGE }), guides,
     ],
-    [spacing, accentEvery, snap.toBoxes],
+    [spacing, accentEvery, snap.toBoxes, guides],
   );
   // --8<-- [end:read-prefs]
-  const { rulers, preset: rulersPreset, clearGuides } = useRulers();
   const mainFeatures = useMemo(() => [...features, rulersPreset], [features, rulersPreset]);
   const [fileStatus, setFileStatus] = useState('');
   // The scene's own selection, which undo restores. A range walks the list's rows.

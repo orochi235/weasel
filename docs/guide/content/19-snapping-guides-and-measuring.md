@@ -146,11 +146,14 @@ Stoat wraps the rulers in a hook that returns them with a preset:
 --8<-- "stoat/src/steps/19-snapping/Stoat.tsx:main-features"
 ```
 
-The preset carries the rulers' contribution, which follows the view, claims presses on the two strips, and runs
-the drag; the guides layer, which draws every guide across the canvas; and `guideSnapSource`, which offers each
-guide as a line. The guide being placed is itself a `point` gesture, so it snaps to the grid and to other boxes
-like any other. **One rulers object serves one canvas**, so only the main canvas gets the preset, added to the
-features the two canvases share. The strips themselves are chrome over the canvas, drawn by `<Rulers>` from
+The hook hands back two presets. `preset` carries the rulers' contribution, which follows the view, claims presses
+on the two strips, and runs the drag. `guides` carries the guides layer, which draws every guide across the canvas,
+and `guideSnapSource`, which offers each guide as a line. The guide being placed is itself a `point` gesture, so it
+snaps to the grid and to other boxes like any other. **One rulers object serves one canvas**, so only the main canvas
+gets `preset`, added to the features the two canvases share. The guides belong to the document, not to the strips,
+so `guides` is one of those shared features (the `guides` in the grid's list above): the overview draws them and
+snaps to them too, and both canvases repaint when one moves. The guide being dragged is drawn by the rulers, so the
+overview shows it where it lands. The strips themselves are chrome over the canvas, drawn by `<Rulers>` from
 `@weasel-js/ui-canvas`:
 
 ```tsx
