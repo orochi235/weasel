@@ -1,6 +1,6 @@
 /** Stylesheet text read into cascade rules: conditional at-rules, layers and source order. */
 
-import { nameOf, parseDeclarations, selectorText, splitTopLevel, stripComments, stripMarkers, type Declaration } from './cssScan';
+import { customIdent, parseDeclarations, selectorText, splitTopLevel, stripComments, stripMarkers, type Declaration } from './cssScan';
 import { closeOf, closerOf, cssTokens, isDelim, tokenAt } from './cssTokens';
 import { specificityFor, type Specificity } from './specificity';
 import { DEFAULT_MEDIA_ENVIRONMENT, evaluateMediaQuery, type SvgMediaEnvironment } from './media';
@@ -111,8 +111,16 @@ function layerNames(prelude: string): string[][] | null {
 /** One layer name's identifiers, which nothing but a dot may stand between. */
 function layerSegments(name: string): string[] | null {
   const tokens = [...cssTokens(selectorText(name))];
-  const wellFormed = tokens.length % 2 === 1 && tokens.every((t, i) => (i % 2 ? isDelim(t, '.') : t.kind === 'ident'));
-  return wellFormed ? tokens.filter((t) => t.kind === 'ident').map((t) => t.value) : null;
+  if (tokens.length % 2 === 0 || tokens.some((t, i) => i % 2 === 1 && !isDelim(t, '.'))) return null;
+  const segments = tokens.filter((_, i) => i % 2 === 0).map((t) => customIdent(t));
+  return segments.every((s) => s !== null) ? segments : null;
+}
+
+/** The name in a `@keyframes` prelude: a string, or an identifier `animation-name` could give unquoted. */
+function keyframesName(prelude: string): string | null {
+  const [name, ...rest] = [...cssTokens(prelude)].filter((t) => t.kind !== 'space');
+  if (rest.length > 0) return null;
+  return name?.kind === 'string' ? name.value : customIdent(name, ['none', 'default']);
 }
 
 /** A rule's text up to its block or its `;`: an at-rule's name with the rest as written, or `name` null; null when blank. */
@@ -186,8 +194,8 @@ function readBlock(text: string, from: number, to: number, layer: string, readin
   if (names && names.length <= 1) {
     parseRuleList(reading, from, to, names.length ? state.layers.declare(layer, names[0]) : state.layers.declareAnonymous(layer));
   } else if (name === 'keyframes' || name === '-webkit-keyframes') {
-    const keyframes = nameOf(rest);
-    if (keyframes) ctx.onKeyframes?.(keyframes.value, stripComments(src.slice(from, to)), layer);
+    const keyframes = keyframesName(rest);
+    if (keyframes !== null) ctx.onKeyframes?.(keyframes, stripComments(src.slice(from, to)), layer);
   } else if (name === 'container') {
     const outer = state.containers;
     state.containers = [...(outer ?? []), rest];

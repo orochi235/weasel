@@ -6,8 +6,9 @@
  */
 
 import { getOwn } from '@weasel-js/registry';
+import { CSS_WIDE_KEYWORDS } from '../properties/cssWide';
 import { ConditionSyntaxError, evaluateCondition } from './condition';
-import { nameOf, splitTopLevel } from './cssScan';
+import { customIdent, nameOf, splitTopLevel } from './cssScan';
 import { cssTokens } from './cssTokens';
 import { evaluateFeature } from './featureTest';
 import type { SvgMediaEnvironment } from './media';
@@ -24,37 +25,45 @@ export interface QueryContainer {
   readonly fontSize: number;
 }
 
-const WIDE = /^(?:inherit|initial|unset|revert|revert-layer)$/i;
+/** The CSS-wide keyword `value` is, lowercase and unescaped; null for any other value. */
+function wideKeyword(value: string): string | null {
+  const name = nameOf(value);
+  const word = name?.value.toLowerCase();
+  return word !== undefined && !name!.quoted && CSS_WIDE_KEYWORDS.has(word) ? word : null;
+}
+
 const TYPES = /^(?:normal|(?:inline-)?size|scroll-state|(?:inline-)?size\s+scroll-state|scroll-state\s+(?:inline-)?size)$/i;
-/** Names a condition would read as its own words. */
-const RESERVED = /^(?:none|and|or|not)$/i;
+/** Names a condition would read as its own words, with the ones no custom identifier may be. */
+const RESERVED = ['none', 'and', 'or', 'not', 'default'];
 
 /** The `container` shorthand as the `container-name` and `container-type` it sets;
  *  a type it leaves out is `normal`, as CSS resets it. Null where it is not a name and at most one type. */
 export function containerLonghands(value: string): [string, string][] | null {
   const parts = splitTopLevel(value, '/').map((part) => part.trim());
   const [name, type] = parts;
-  if (parts.length === 1 && WIDE.test(name)) return [['container-name', name], ['container-type', name]];
-  if (parts.length > 2 || parts.some((part) => part === '' || WIDE.test(part))) return null;
+  if (parts.length === 1 && wideKeyword(name)) return [['container-name', name], ['container-type', name]];
+  if (parts.length > 2 || parts.some((part) => part === '' || wideKeyword(part))) return null;
   return [['container-name', name], ['container-type', type ?? 'normal']];
 }
 
 /** Whether CSS drops `prop: value` for a container longhand. False for any other property. */
 export function isContainerLonghandInvalid(prop: string, value: string): boolean {
-  const v = value.trim();
-  if (WIDE.test(v)) return false;
-  if (prop === 'container-type') return !TYPES.test(v);
-  if (prop !== 'container-name' || v.toLowerCase() === 'none') return false;
-  return splitTopLevel(v.replace(/\s+/g, ' '), ' ').some((word) => {
-    const name = nameOf(word);
-    return !name || name.quoted || WIDE.test(word) || RESERVED.test(word);
-  });
+  if ((prop !== 'container-type' && prop !== 'container-name') || wideKeyword(value)) return false;
+  return prop === 'container-type' ? !TYPES.test(value.trim()) : containerNames(value) === null;
+}
+
+/** The names a `container-name` value lists, unescaped, none for `none`; null where it is not a list of names. */
+function containerNames(value: string): string[] | null {
+  const tokens = [...cssTokens(value)].filter((t) => t.kind !== 'space');
+  if (tokens.length === 1 && tokens[0].kind === 'ident' && tokens[0].value.toLowerCase() === 'none') return [];
+  const names = tokens.map((t) => customIdent(t, RESERVED));
+  return names.length > 0 && names.every((n) => n !== null) ? names : null;
 }
 
 /** Whether `prop: value`, valid CSS, is a container longhand {@link queryContainerOf} reads as asked. */
 export function isContainerLonghandRead(prop: string, value: string): boolean {
-  const word = value.trim().toLowerCase();
-  return word !== 'inherit' && (prop === 'container-name' || (prop === 'container-type' && !word.includes('scroll-state')));
+  if ((prop !== 'container-type' && prop !== 'container-name') || wideKeyword(value) === 'inherit') return false;
+  return prop === 'container-name' || !value.toLowerCase().includes('scroll-state');
 }
 
 /**
@@ -68,8 +77,7 @@ export function queryContainerOf(
 ): QueryContainer | null {
   const type = (declared('container-type') ?? '').trim().toLowerCase();
   if (type !== 'size' && type !== 'inline-size') return null;
-  const names = [...cssTokens(declared('container-name') ?? '')]
-    .filter((t) => t.kind === 'ident' && t.value.toLowerCase() !== 'none').map((t) => t.value);
+  const names = containerNames(declared('container-name') ?? '') ?? [];
   return { names, type, width: media.width, height: media.height, fontSize };
 }
 

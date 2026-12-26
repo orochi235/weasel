@@ -3,6 +3,7 @@
  * tokens: comments, top-level splitting, names, and single declarations.
  */
 import { cssUnescape } from '@weasel-js/registry';
+import { CSS_WIDE_KEYWORDS } from '../properties/cssWide';
 import { closeOf, closerOf, cssTokens, escapeEnd, isDelim, tokenAt, type CssToken } from './cssTokens';
 
 /** One `prop: value [!important]` declaration. */
@@ -86,6 +87,14 @@ export function nameOf(s: string): { value: string; quoted: boolean } | null {
   const [only] = tokens;
   if (tokens.length !== 1 || (only.kind !== 'ident' && only.kind !== 'string')) return null;
   return { value: only.value, quoted: only.kind === 'string' };
+}
+
+/** The custom identifier `t` is, unescaped; null for any other token, a CSS-wide keyword, or a word of `reserved`,
+ *  which is lowercase. */
+export function customIdent(t: CssToken | undefined, reserved: readonly string[] = []): string | null {
+  if (t?.kind !== 'ident') return null;
+  const word = t.value.toLowerCase();
+  return CSS_WIDE_KEYWORDS.has(word) || reserved.includes(word) ? null : t.value;
 }
 
 const PROP_NAME = /^-?[a-z_][a-z0-9_-]*$/;

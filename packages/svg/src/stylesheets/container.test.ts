@@ -60,6 +60,22 @@ describe('@container against the root <svg>', () => {
     expect(fillOf('@container page (min-width: 1px) { rect { fill: red } }', 'container: p\\61ge / size')).toEqual(RED);
   });
 
+  it('reads a name starting with a double hyphen', () => {
+    expect(fillOf('@container --card (min-width: 1px) { rect { fill: red } }', 'container: --card / size')).toEqual(RED);
+  });
+
+  it('drops a name list holding a reserved word, escaped or not', () => {
+    for (const word of ['none', '\\6e one', 'Inherit', '\\69 nitial', 'an\\64 ', 'default']) {
+      const root = `container-type: size; container-name: main; container-name: sidebar ${word}`;
+      expect([word, fillOf('@container main (min-width: 1px) { rect { fill: red } }', root)]).toEqual([word, RED]);
+    }
+  });
+
+  it('resets the name for an escaped CSS-wide keyword', () => {
+    const root = 'container-type: size; container-name: main; container-name: \\69 nitial';
+    expect(fillOf('@container main (min-width: 1px) { rect { fill: red } }', root)).toEqual(BLACK);
+  });
+
   it('never applies to the root itself, which has no container above it', () => {
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200" style="container-type: size">'
       + '<style>@container (min-width: 1px) { svg { fill: red } }</style><rect width="1" height="1"/></svg>';

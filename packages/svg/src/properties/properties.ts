@@ -11,6 +11,7 @@
  */
 
 import { getOwn, hasOwnKey } from '@weasel-js/registry';
+import { CSS_WIDE_KEYWORDS } from './cssWide';
 import { DEFAULT_FONT_SIZE } from './fontSize';
 import {
   readBaselineShift, readDashArray, readFontSize, readLetterSpacing, readMiterLimit, readRatio, readStrokeWidth,
@@ -160,8 +161,7 @@ export function readProperty<K extends ReadPropertyName>(
   return READ_PROPERTIES[prop].read(v, warn, prop, fontSize) as PropertyValue<K> | undefined;
 }
 
-/** The keywords every property takes. */
-export const CSS_WIDE_KEYWORDS: ReadonlySet<string> = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
+export { CSS_WIDE_KEYWORDS };
 
 /**
  * Whether CSS drops a declaration of `prop: value` at parse time, so that a

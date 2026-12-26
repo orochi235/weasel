@@ -85,11 +85,23 @@ describe('stylesheet tokens', () => {
     parseStylesheet('@keyframes f\\61 de {} @keyframes "f\\61 de" {} @-webkit-keyframes/**/x {}', 0, { onKeyframes: (n) => names.push(n) });
     expect(names).toEqual(['fade', 'fade', 'x']);
   });
+
+  it('refuses a reserved word as a bare keyframes name, and takes it quoted', () => {
+    expect(keyframeNames('@keyframes "none" {} @keyframes none {} @keyframes n\\6fne {} @keyframes Initial {} @keyframes "initial" {}'))
+      .toEqual(['none', 'initial']);
+  });
 });
 
 describe('layer names', () => {
   it('opens a layer whose name starts with a double hyphen', () => {
     expect(fill('@layer --theme { rect { fill: #f00 } }')).toBe('#f00');
+  });
+
+  it('drops a layer rule named by a CSS-wide keyword in any segment, escaped or not', () => {
+    for (const name of ['initial', 'INHERIT', 'a.unset', 'r\\65 vert']) {
+      expect([name, fill(`@layer base { rect { fill: #f00 } } @layer ${name} { rect { fill: #00f } }`)]).toEqual([name, '#f00']);
+    }
+    expect(fill('@layer b, initial; @layer a { rect { fill: #00f } } @layer b { rect { fill: #f00 } }')).toBe('#f00');
   });
 
   it('opens an anonymous layer where its prelude is only a comment', () => {
