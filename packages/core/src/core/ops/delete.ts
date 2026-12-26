@@ -129,10 +129,26 @@ function captureCascade<TNode extends { id: string }>(
   return out;
 }
 
+/** Adapters whose `getNode` has answered for a node a delete captured. Such an adapter answers for what it holds, so
+ *  its `null` for a node means the node is gone. */
+const answering = new WeakSet<object>();
+
+function answeredForCaptured(a: object): void {
+  answering.add(a);
+}
+
+/** Whether `a`'s `getNode` answering null means it holds no such node: it reads its cascade, or has answered for a
+ *  node a delete captured. */
+function answersForWhatItHolds(a: DeleteAdapter<unknown>): boolean {
+  return a.getRemovalClosure !== undefined || answering.has(a);
+}
+
 /** Op: remove `node` and everything the adapter cascades with it; inverts to a
- *  re-insert of the whole set at its captured slots. On an adapter that reads
- *  its cascade (`getRemovalClosure`) and no longer holds the node, as when an
- *  earlier op's cascade took it, it removes nothing and undoes to nothing. */
+ *  re-insert of the whole set at its captured slots. On an adapter that answers
+ *  for what it holds — one that reads its cascade (`getRemovalClosure`), or
+ *  whose `getNode` has answered for a node a delete captured — and no longer
+ *  holds the node, as when an earlier op's cascade took it, it removes nothing
+ *  and undoes to nothing. */
 export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TNode>): Op {
   const { label } = args;
   let node = args.node;
@@ -147,11 +163,12 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
     elideNoop: true,
     apply(adapter) {
       const a = adapter as DeleteAdapter<TNode>;
-      // Only a store that answers for its cascade answers for what it holds:
-      // a bare adapter's `getNode` may know nothing of a node it can remove.
-      gone = a.getRemovalClosure !== undefined && a.getNode(node.id) == null;
+      // A bare adapter's `getNode` may know nothing of a node it can remove,
+      // so its silence counts only once it has answered for one.
+      gone = answersForWhatItHolds(a) && a.getNode(node.id) == null;
       if (gone) return 'noop';
       captured = captureCascade(a, node.id);
+      if (captured.some((e) => e.node.id === node.id)) answeredForCaptured(a);
       argsForSerial.cascaded = captured;
       // Undo puts back what was removed, not the copy the op was built from.
       const live = captured.find((e) => e.node.id === node.id)?.node;
