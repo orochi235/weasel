@@ -27,4 +27,15 @@ describe('placedPaintThrough', () => {
       expect(moved).toMatchObject({ units });
     }
   });
+
+  it.each<[string, Affine, number]>([
+    ['a quarter turn', [0, 1, -1, 0, 0, 0], 135],
+    ['a horizontal mirror', [-1, 0, 0, 1, 0, 0], 135],
+    ['a vertical mirror', [1, 0, 0, -1, 0, 0], -45],
+    ['a skew', [1, 0, -1, 1, 0, 0], 90],
+  ])('starts a conic gradient where %s takes its start ray', (_, m, degrees) => {
+    const conic: Paint = { kind: 'conic-gradient', center: { x: 0, y: 0 }, angle: Math.PI / 4, stops, units: 'local' };
+    const { angle } = placedPaintThrough(conic, m) as { angle: number };
+    expect(Math.cos(angle - (degrees * Math.PI) / 180)).toBeCloseTo(1, 12);
+  });
 });

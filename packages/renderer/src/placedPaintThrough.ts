@@ -41,11 +41,18 @@ export function placedPaintThrough(
   }
   if (fill.kind === 'conic-gradient') {
     if (!similar || m[0] * m[3] - m[1] * m[2] < 0) {
-      onWarn?.('a conic gradient under a skew, a non-uniform scale or a mirror keeps its sweep as drawn, turned only');
+      onWarn?.('a conic gradient under a skew, a non-uniform scale or a mirror keeps its sweep as drawn, turned to where its start lands');
     }
-    return { ...fill, center: at(fill.center), angle: fill.angle + Math.atan2(m[1], m[0]) };
+    return { ...fill, center: at(fill.center), angle: fill.angle + turnOf(fill.angle, m) };
   }
   return fill;
+}
+
+/** How far `m` turns the ray at `angle`, in radians. */
+function turnOf(angle: number, m: Affine): number {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  const x = m[0] * c + m[2] * s, y = m[1] * c + m[3] * s;
+  return Math.atan2(c * y - s * x, c * x + s * y);
 }
 
 /** `fill`, a mesh gradient, with every point of its patches moved by `at`: exact for any affine map. One read from a
