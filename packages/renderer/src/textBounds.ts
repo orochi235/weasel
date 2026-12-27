@@ -139,8 +139,7 @@ function collectTexts(cmds: readonly DrawCommand[], out: TextDrawCommand[]): voi
 
 function layerBoxOf(texts: readonly TextDrawCommand[]): ScreenBox | null {
   const generation = outlineGeneration();
-  let refill = 0;
-  for (const t of texts) refill = Math.max(refill, refilledAt.get(t) ?? 0);
+  const refill = latestTextRefillIn(texts);
   const part = layerBoxPart(texts);
   if (part.generation !== generation || part.refill !== refill) {
     part.box = unionOf(texts, IDENTITY);
