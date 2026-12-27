@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState, type ReactNode, type Ref, type RefObject } from 'react';
+import { useContext, useLayoutEffect, useMemo, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { useObjectRef } from 'react-aria';
 import {
   Select as RACSelect,
@@ -238,10 +238,29 @@ function SelectPopover<T extends OptionKey>({ popup, triggerRef, pressRef, optio
       // With no selected row to land on the trigger, an 'over' list hangs below it and flips like one.
       shouldFlip={popup !== 'over' || nudge === BELOW}
     >
-      {popup === 'over' && <AlignOverTrigger triggerRef={triggerRef} pressRef={pressRef} applied={nudge} onMeasure={setNudge} />}
-      <SelectList options={options}>{children}</SelectList>
+      <AsTriggerReads triggerRef={triggerRef}>
+        {(dir) => (
+          <>
+            {popup === 'over' && dir && <AlignOverTrigger triggerRef={triggerRef} pressRef={pressRef} applied={nudge} onMeasure={setNudge} />}
+            <SelectList options={options} dir={dir}>{children}</SelectList>
+          </>
+        )}
+      </AsTriggerReads>
     </Popover>
   );
+}
+
+/** Draws its children in the trigger's text direction, where React Aria gives a popover its locale's.
+ *  Undefined for the first of an opening's two passes, both ahead of its first paint. */
+function AsTriggerReads({ triggerRef, children }: {
+  triggerRef: RefObject<HTMLElement | null>;
+  children: (dir: 'ltr' | 'rtl' | undefined) => ReactNode;
+}) {
+  const [dir, setDir] = useState<'ltr' | 'rtl'>();
+  useLayoutEffect(() => {
+    if (triggerRef.current) setDir(getComputedStyle(triggerRef.current).direction === 'rtl' ? 'rtl' : 'ltr');
+  });
+  return children(dir);
 }
 
 /** Every hint a trigger can show in place of a value: its placeholder or React Aria's, and `Mixed` for a select
@@ -284,10 +303,10 @@ function selectClass({ orientation, width, variant, indicator, className }: Pick
 }
 
 /** A select's list: its `options`, or else its `children`. */
-function SelectList<T extends OptionKey>({ options, children }: Pick<SelectProps<T>, 'options' | 'children'>) {
+function SelectList<T extends OptionKey>({ options, dir, children }: Pick<SelectProps<T>, 'options' | 'children'> & { dir: 'ltr' | 'rtl' | undefined }) {
   if (options !== undefined) assertDistinctValues('Select', options.flatMap((e) => (isGroup(e) ? e.options : [e])).map((o) => o.value));
   return (
-    <RACListBox className={`${listbox.panel} ${listbox.list}`}>
+    <RACListBox dir={dir} className={`${listbox.panel} ${listbox.list}`}>
       {options !== undefined
         ? options.map((entry, i) =>
             isGroup(entry) ? (

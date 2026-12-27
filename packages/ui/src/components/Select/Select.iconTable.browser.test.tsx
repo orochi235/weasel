@@ -63,3 +63,39 @@ test("an over list holding icons of different widths lands the selected row's ic
   expect(icon.left).toBeCloseTo(shownIcon.left, 0);
   expect(icon.right).toBeCloseTo(shownIcon.right, 0);
 });
+
+test.each([
+  ['a right-to-left trigger under a left-to-right host', 'rtl', 'ltr'],
+  ['a left-to-right trigger under a right-to-left host', 'ltr', 'rtl'],
+] as const)('an over list lands its icon and label on both of the value\'s for %s', async (_, own, host) => {
+  const portal = document.createElement('div');
+  portal.dir = host;
+  document.body.append(portal);
+  const { container } = render(
+    <div dir={own} style={{ width: 200, margin: '100px' }}>
+      <Select
+        aria-label="Shape"
+        defaultSelectedKey="narrow"
+        portalContainer={portal}
+        options={[
+          { value: 'narrow', label: 'Narrow', icon: <svg width={12} height={10} /> },
+          { value: 'wide', label: 'Much wider', icon: <svg width={32} height={10} /> },
+        ]}
+      />
+    </div>,
+  );
+  const value = container.querySelector(`.${s.value}`)!;
+  const iconIn = (el: Element) => left(el.querySelector(`.${listbox.optionIcon} svg`)!);
+  // The label's own text, since its cell in the list is as wide as the widest label.
+  const textIn = (el: Element) => {
+    const range = document.createRange();
+    range.selectNodeContents(el.querySelector(`.${listbox.optionText}`)!);
+    return range.getBoundingClientRect().left;
+  };
+  const shown = [iconIn(value), textIn(value)];
+  await userEvent.click(screen.getByRole('button'));
+  const row = await screen.findByRole('option', { name: 'Narrow' });
+  expect(Math.abs(iconIn(row) - shown[0])).toBeLessThan(1);
+  expect(Math.abs(textIn(row) - shown[1])).toBeLessThan(1);
+  portal.remove();
+});

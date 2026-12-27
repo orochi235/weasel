@@ -9,8 +9,11 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
-## Audit scour fix 2153 (2026-12-27): Select in a form
+## Audit scour fix 2153 (2026-12-27): Select in a form, and its list's direction
 
+- 2026-12-27 (the ruling's direction, scour fix 2153): a `Select`'s list reads in its trigger's text direction, wherever
+  it is portaled, for `popup='over'` and `'below'` alike. Leaving it in the direction of React Aria's locale was the
+  alternative, and put the icons and labels in the opposite order from the trigger's (`ui.components.Select` D42).
 - 2026-12-27 (the ruling's direction, scour fix 2153): a `Select` that refuses changes, read-only included, does not
   block its form's submit, whether it is required and blank, `invalid`, or failing its `validate`. It is still marked
   required. A read-only field of the browser's own is let through the same way (`ui.components.Select` D43).

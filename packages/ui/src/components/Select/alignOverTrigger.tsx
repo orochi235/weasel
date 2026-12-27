@@ -87,7 +87,7 @@ export function AlignOverTrigger({
       return;
     }
 
-    const { tabled, centered, toRight, align } = matchOf(trigger, popover);
+    const { tabled, centered, toRight, align } = matchOf(trigger, popover, label);
     popover.dataset.align = align;
 
     // Stated against each element's own box rather than measured as a gap to
@@ -147,7 +147,7 @@ export function AlignOverTrigger({
 /** How the selected row is matched to the trigger's value, and the edge the list sets its rows on. The trigger's own
  *  text alignment decides which edge the two labels are matched on, and the list follows it so the selected row reads
  *  as the trigger with the others unfolded around it. */
-function matchOf(trigger: HTMLElement, popover: HTMLElement): {
+function matchOf(trigger: HTMLElement, popover: HTMLElement, label: Element): {
   tabled: boolean; centered: boolean; toRight: boolean; align: 'center' | 'start' | 'end';
 } {
   const style = getComputedStyle(trigger);
@@ -157,9 +157,7 @@ function matchOf(trigger: HTMLElement, popover: HTMLElement): {
   const tabled = popover.querySelector(`.${listbox.optionIcon}`) !== null;
   const centered = !tabled && align === 'center';
   const toRight = tabled ? rtlText : align === 'right' || (align === 'end' && !rtlText) || ((align === 'start' || align === '') && rtlText);
-  // Read against the popover's own direction, which its rows' `start` and `end` resolve in: it portals out of the
-  // trigger's subtree, so it can differ.
-  const rtlList = getComputedStyle(popover).direction === 'rtl';
+  const rtlList = getComputedStyle(label).direction === 'rtl';
   return { tabled, centered, toRight, align: centered ? 'center' : toRight !== rtlList ? 'end' : 'start' };
 }
 
