@@ -91,7 +91,6 @@ export function BarLine(props: BarLineProps) {
   const content: ReactNode = (
     <RunScope orientation={orientation}>
       {props.onReorder && <span aria-live="polite" aria-atomic="true" data-bar-announce="" className={s.status}>{keys.announcement}</span>}
-      {(props.onReorder || wrapsDividers) && <svg ref={frameRef} className={s.frame} aria-hidden="true" focusable="false" />}
       {leading && <span {...leading.attrs} {...leadCell(s.lead)}>{leading.content}</span>}
       {line.map((item) => drawBarItem(item, vertical, menu ? { attach: cells.attach } : undefined))}
       {rest.length > 0 && (
@@ -101,6 +100,7 @@ export function BarLine(props: BarLineProps) {
       )}
       <BarLane items={fold.lane} vertical={vertical} cells={cells} />
       {menu && cells.draw(fold)}
+      {(props.onReorder || wrapsDividers) && <svg ref={frameRef} className={s.frame} aria-hidden="true" focusable="false" />}
     </RunScope>
   );
   return (
