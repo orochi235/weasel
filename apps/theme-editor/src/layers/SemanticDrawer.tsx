@@ -23,6 +23,8 @@ export interface SemanticDrawerProps {
   readonly name: string;
   readonly rule: Varying<SemanticRule>;
   readonly row: SemanticRowView;
+  /** Every mode shown, one the rule produced no token in included; undefined for a theme with none. */
+  readonly modes: readonly (string | undefined)[];
   /** The draft's axes, which may be newer than the last derivation. */
   readonly axes: AxisDefs;
   /** What each rule kind starts on where the edited rule applies, and what a rule can point at there, as derive judges
@@ -170,7 +172,7 @@ function RuleFields({
   );
 }
 
-export function SemanticDrawer({ name, rule, row, axes, search, issues, shelf, onRule, onRevert, onClose }: SemanticDrawerProps) {
+export function SemanticDrawer({ name, rule, row, modes, axes, search, issues, shelf, onRule, onRevert, onClose }: SemanticDrawerProps) {
   const modeValues = Object.keys(axes.mode?.values ?? {});
   const varies = isByAxis(rule);
   const top = shelf.at(-1);
@@ -271,18 +273,18 @@ export function SemanticDrawer({ name, rule, row, axes, search, issues, shelf, o
             </tr>
           </thead>
           <tbody>
-            {row.cells.map((c) => (
-              <tr key={c.mode ?? 'value'}>
-                <th scope="row">{c.mode ?? 'value'}</th>
-                <td>{c.produced !== undefined ? <code>{c.produced}</code> : '—'}</td>
-                <td>{c.pin !== undefined ? <code>{c.pin}</code> : '—'}</td>
-                <td className={styles.num}>
-                  {c.checks.length === 0
-                    ? '—'
-                    : c.checks.map((k) => `${k.against} ${k.ratio === null ? 'n/a' : ratioText(k.ratio, k.min)} of ${k.min}`).join('; ')}
-                </td>
-              </tr>
-            ))}
+            {modes.map((mode) => {
+              const cell = row.cells.find((c) => c.mode === mode);
+              const checks = cell?.checks.map((k) => `${k.against} ${k.ratio === null ? 'n/a' : ratioText(k.ratio, k.min)} of ${k.min}`);
+              return (
+                <tr key={mode ?? 'value'}>
+                  <th scope="row">{mode ?? 'value'}</th>
+                  <td>{cell?.produced !== undefined ? <code>{cell.produced}</code> : '—'}</td>
+                  <td>{cell?.pin !== undefined ? <code>{cell.pin}</code> : '—'}</td>
+                  <td className={styles.num}>{checks?.join('; ') || '—'}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

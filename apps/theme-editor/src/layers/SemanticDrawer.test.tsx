@@ -30,7 +30,7 @@ const type = (text: string) => {
 
 function renderDrawer(rule: Varying<SemanticRule>, ramps: Ramps = {}) {
   const onRule = vi.fn();
-  const props = { name: 'x', row, axes, issues: [], onRule, onRevert: vi.fn(), onClose: vi.fn() };
+  const props = { name: 'x', row, modes: ['dark'], axes, issues: [], onRule, onRevert: vi.fn(), onClose: vi.fn() };
   const drawer = (shown: Varying<SemanticRule>) => {
     const shelf = (onRule.mock.calls.at(-1)?.[2] ?? []) as readonly Shelved[];
     return <SemanticDrawer {...props} search={searchOf(shown, ramps)} shelf={shelf} rule={shown} />;
@@ -161,7 +161,7 @@ describe('<SemanticDrawer>', () => {
     const ramps = { gray: { by: 'mode', light: ['500', '700'], dark: ['500', '300'] } } as Ramps;
     const light = { ramp: 'gray', step: '900' } as SemanticRule;
     const rule = { by: 'mode', light, dark: { ramp: 'gray', step: '500' } } as Varying<SemanticRule>;
-    const props = { name: 'x', row, axes, search: searchOf(rule, ramps), issues: [], shelf: [], onRule, onRevert: vi.fn(), onClose: vi.fn() };
+    const props = { name: 'x', row, modes: ['dark'], axes, search: searchOf(rule, ramps), issues: [], shelf: [], onRule, onRevert: vi.fn(), onClose: vi.fn() };
     renderWithIcons(<SemanticDrawer {...props} rule={rule} />);
     await userEvent.click(screen.getByRole('radio', { name: 'light' }));
     await userEvent.click(screen.getByRole('button', { name: /Step$/ }));
@@ -171,7 +171,7 @@ describe('<SemanticDrawer>', () => {
 
   it('shows a dash for what the rule produced under a pin with no rule beneath it', () => {
     const cell = { mode: 'dark', hex: '#ffffff', step: undefined, produced: undefined, pin: '#ffffff', checks: [] };
-    const props = { name: 'x', axes, search: searchOf({ value: '#ffffff' }), issues: [], shelf: [], onRule: vi.fn(), onRevert: vi.fn(), onClose: vi.fn() };
+    const props = { name: 'x', modes: ['dark'], axes, search: searchOf({ value: '#ffffff' }), issues: [], shelf: [], onRule: vi.fn(), onRevert: vi.fn(), onClose: vi.fn() };
     renderWithIcons(<SemanticDrawer {...props} rule={{ value: '#ffffff' } as SemanticRule} row={{ ...row, cells: [cell] }} />);
     const cells = within(screen.getByRole('row', { name: /^dark/ })).getAllByRole('cell');
     expect(cells[0]).toHaveTextContent('—');

@@ -135,6 +135,15 @@ describe('<SemanticsLayer>', () => {
     expect(await drawerIssues(def, 'fg-muted')).toEqual(['semantics.fg-muted has no value for mode=light']);
   });
 
+  it('draws a dashed row in the drawer for a mode the rule produced nothing in', async () => {
+    renderSemantics(setSemantic(weasel, 'fg-muted', { by: 'mode', light: { ref: 'gray-600', type: 'color' } } as never));
+    await userEvent.click(screen.getByRole('button', { name: 'fg-muted' }));
+    const drawer = screen.getByRole('complementary', { name: 'fg-muted rule' });
+    const cells = (mode: string) => within(within(drawer).getByRole('row', { name: new RegExp(`^${mode}`) })).getAllByRole('cell').map((c) => c.textContent);
+    expect(cells('dark')).toEqual(['—', '—', '—']);
+    expect(cells('light')[0]).toBe('{gray-600}');
+  });
+
   it('shows what the draft holds while the draft does not derive', async () => {
     const onChange = renderEditing(weasel);
     await userEvent.click(screen.getByRole('button', { name: 'fg' }));

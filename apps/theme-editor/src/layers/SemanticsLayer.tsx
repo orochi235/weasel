@@ -149,6 +149,7 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
           name={open.name}
           rule={ruleOf(chain, derived, open.name)}
           row={open}
+          modes={modes}
           axes={chain.axes ?? {}}
           search={search(open.name)}
           issues={issuesOf(open.name)}
