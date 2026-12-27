@@ -27,7 +27,7 @@ import.meta.hot?.dispose(() => {
 });
 // Read from source on first request, so the graph costs nothing until the page is up.
 import('virtual:forge/deps.js').then((m) => edits.dependencies(m.default));
-import.meta.hot?.accept('virtual:forge/importers.js', (next) => edits.importers(next?.default));
+import.meta.hot?.accept('virtual:forge/importers.js', (next) => edits.importers(next?.default, next?.revision));
 `;
 }
 

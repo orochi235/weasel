@@ -164,6 +164,21 @@ describe('FrameView copy', () => {
     expect(setConfig.mock.calls).toEqual([['size', 3]]);
   });
 
+  it('keeps the state its frame seeded from the trial, takes the trial’s once it has one, and passes on its story’s own writes', async () => {
+    trial = { ...trial, state: null };
+    const { frame, sent, rerender } = await mountCopy();
+    frame.send({ type: 'setState', state: { count: 0 }, seq: 1, seed: true });
+    await flush();
+    expect(trial.setState).not.toHaveBeenCalled();
+    trial = { ...trial, state: { count: 5 } };
+    rerender(COPY);
+    await flush();
+    expect(sent.at(-1)).toEqual({ type: 'inputs', state: { count: 5 } });
+    frame.send({ type: 'setState', state: { count: 6 }, seq: 2 });
+    await flush();
+    expect(trial.setState).toHaveBeenCalledWith({ count: 6 });
+  });
+
   it('reports neither its vars nor its audits to the trial’s frame registry', async () => {
     const report = vi.spyOn(frames, 'report');
     const reportA11y = vi.spyOn(frames, 'reportA11y');
@@ -269,6 +284,63 @@ it('settles an audit when the first render faults and accepts audits after recov
   expect(request).toBeDefined();
   if (request) frame.send({ type: 'a11y', id: request.id, ok: false, message: 'Audit ran' });
   await expect(second).resolves.toEqual({ ok: false, message: 'Audit ran' });
+});
+
+describe('an audit of a story that has rendered', () => {
+  const asks = (sent: readonly ToFrame[]) => sent.flatMap((m) => (m.type === 'a11y.run' ? [m.id] : []));
+  async function mountRendered() {
+    const mounted = await mountCopy(null);
+    mounted.frame.send({ type: 'rendered' });
+    await flush();
+    return mounted;
+  }
+
+  it('fails while a later render’s fault stands, and is asked again once new input clears it', async () => {
+    const { frame, sent, rerender } = await mountRendered();
+    frame.send({ type: 'fault', phase: 'render', message: 'Bad knob', seq: 1 });
+    await flush();
+    await expect(frames.get('t1').audit!()).resolves.toEqual({ ok: false, message: 'Bad knob' });
+    expect(asks(sent)).toEqual([]);
+
+    trial = { ...trial, config: { label: 'Still bad' } };
+    rerender(null);
+    await flush();
+    const audit = frames.get('t1').audit!();
+    await flush();
+    expect(asks(sent)).toHaveLength(1);
+    frame.send({ type: 'fault', phase: 'render', message: 'Still bad', seq: 2 });
+    await flush();
+    await expect(audit).resolves.toEqual({ ok: false, message: 'Still bad' });
+  });
+
+  it('runs after an action’s throw, which leaves the story on screen', async () => {
+    const { frame, sent } = await mountRendered();
+    frame.send({ type: 'fault', phase: 'render', message: 'Action failed', action: 'go' });
+    await flush();
+    void frames.get('t1').audit!();
+    await flush();
+    expect(asks(sent)).toHaveLength(1);
+  });
+
+  it('keeps the fault that settled it when its own answer comes late', async () => {
+    const { frame, sent } = await mountRendered();
+    const audit = frames.get('t1').audit!();
+    await flush();
+    frame.send({ type: 'fault', phase: 'protocol', message: 'Wrong version' });
+    frame.send({ type: 'a11y', id: asks(sent)[0]!, ok: false, message: 'Late' });
+    await flush();
+    await expect(audit).resolves.toEqual({ ok: false, message: 'Wrong version' });
+    expect(frames.get('t1').a11y).toEqual({ ok: false, message: 'Wrong version' });
+  });
+});
+
+it('runs an audit held for the first render when an action throws before that render is announced', async () => {
+  const { frame, sent } = await mountCopy(null);
+  void frames.get('t1').audit!();
+  frame.send({ type: 'fault', phase: 'render', message: 'Action failed', action: 'go' });
+  frame.send({ type: 'rendered' });
+  await flush();
+  expect(sent.filter((m) => m.type === 'a11y.run')).toHaveLength(1);
 });
 
 describe.each([['the trial’s own frame', null], ['a copy’s frame', COPY]] as const)('CSS overrides in %s', (_, copy) => {

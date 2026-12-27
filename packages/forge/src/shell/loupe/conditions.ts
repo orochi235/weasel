@@ -3,7 +3,7 @@ import type { LabMode } from '@weasel-js/labkit';
 import { type ConfigNode, type ConfigSchema, isConfigBranch, withConfigValueAt } from '@weasel-js/labkit/config';
 import { systemColorScheme } from '@weasel-js/react';
 import type { StoryGlobals } from '../../protocol/messages';
-import { effectiveGlobals, FOLLOW_APP, GLOBALS_KEY, type GlobalDeclarations } from '../globals';
+import { effectiveGlobals, followApp, GLOBALS_KEY, type GlobalDeclarations } from '../globals';
 import { createPart, getOwn } from '@weasel-js/registry';
 
 /** What a lens compares the story against: the opposite color mode, or globals, args and a DPR of its own. */
@@ -94,22 +94,20 @@ export function argsFor(
   return taken;
 }
 
-/** `value` with `App` read from the lab's own mode and `auto` from the OS, as the story would be shown. */
-function shownMode(value: string, ctx: ResolveContext): string {
-  const followed = value === FOLLOW_APP ? ctx.labMode : value;
+/** The mode `base` shows: `App` as its declaration follows the lab, and `auto` read from the OS. */
+function shownMode(base: StoryGlobals, ctx: ResolveContext): string {
+  const followed = String(getOwn(followApp(ctx.declarations, base, { mode: ctx.labMode }), ctx.modeGlobal) ?? '');
   return followed === 'auto' ? (ctx.prefersDark ? 'dark' : 'light') : followed;
 }
 
 const SWAP: Readonly<Record<string, string>> = { light: 'dark', dark: 'light' };
-
-/** `record[key]` where the record holds it, not a member every object answers to. */
 
 /**
  * The mode opposite the one `base` shows, from its declaration's `opposite` or else a swap of light and dark; `to`
  * is undefined where it has none.
  */
 export function oppositeMode(base: StoryGlobals, ctx: ResolveContext): { from: string; to: string | undefined } {
-  const from = shownMode(String(getOwn(base, ctx.modeGlobal) ?? ''), ctx);
+  const from = shownMode(base, ctx);
   const own = getOwn(ctx.declarations, ctx.modeGlobal)?.opposite;
   return { from, to: own ? own(from, base) : getOwn(SWAP, from) };
 }

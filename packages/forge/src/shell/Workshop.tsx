@@ -23,6 +23,7 @@ import { KeysChrome } from './keys/keysChrome';
 import { infoItem } from './info/infoItem';
 import { issuesSection } from './issues/issuesSection';
 import { StoryInfoDialog } from './info/StoryInfoDialog';
+import { trackTopLayer } from './captureTopLayer';
 import { createFramePool, type FramePool, FramePoolContext } from './framePool';
 import { ForgeLoupe } from './loupe/ForgeLoupe';
 import type { Revision } from './loupe/captureContext';
@@ -159,28 +160,41 @@ function useDocumentTitle(title: string) {
   }, [title]);
 }
 
-/** A pool of warm frames at `frameUrl` while `framed`; null otherwise. A story file loaded again through `changes`
- *  replaces it, since a warm frame holds the story modules as they were when it loaded. */
-function useFramePool(frameUrl: string, framed: boolean, changes: StoryChanges | undefined): FramePool | null {
-  const [pool, setPool] = useState<FramePool | null>(null);
+/** What a warm frame holds from the moment it loads: the document, and the index and importers it read. */
+interface WarmFrom {
+  frameUrl: string;
+  indexKey: string;
+  importers: FrameImporters | undefined;
+}
+
+const sameWarmth = (a: WarmFrom, b: WarmFrom) => a.frameUrl === b.frameUrl && a.indexKey === b.indexKey && a.importers === b.importers;
+
+/**
+ * A pool of frames warmed from `from` while `framed`; null otherwise. A story file loaded again through `changes`
+ * replaces it, since a warm frame holds the story modules as they were when it loaded, and so does anything new in
+ * `from`: null from that render until the new pool stands, so no view in the same commit claims a frame of the old one.
+ */
+function useFramePool(from: WarmFrom, framed: boolean, changes: StoryChanges | undefined): FramePool | null {
+  const { frameUrl, indexKey, importers } = from;
+  const [held, setHeld] = useState<{ pool: FramePool; from: WarmFrom } | null>(null);
   const [made, setMade] = useState(0);
   useEffect(() => {
     if (!framed) return;
-    const next = createFramePool(frameUrl);
+    const pool = createFramePool(frameUrl);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- publishes the frame pool this effect creates
-    setPool(next);
+    setHeld({ pool, from: { frameUrl, indexKey, importers } });
     // Disposed as the change is heard, before any view reloading its story can claim one of its frames.
     const off = changes?.subscribe(() => {
-      next.dispose();
+      pool.dispose();
       setMade((n) => n + 1);
     });
     return () => {
       off?.();
-      next.dispose();
-      setPool(null);
+      pool.dispose();
+      setHeld(null);
     };
-  }, [frameUrl, framed, changes, made]);
-  return pool;
+  }, [frameUrl, indexKey, importers, framed, changes, made]);
+  return held && sameWarmth(held.from, from) ? held.pool : null;
 }
 
 /** What the workshop shows when the index is empty, naming the globs it was built from. */
@@ -207,11 +221,13 @@ export function Workshop(props: WorkshopProps) {
   const declarations = config?.globals ?? NO_DECLARATIONS;
   const title = config?.title ?? DEFAULT_TITLE;
   useDocumentTitle(title);
+  useEffect(() => trackTopLayer(window), []);
   const [frames] = useState(createTrialFrames);
   const [routeSync] = useState(createRouteSync);
   const [hosts] = useState(createStoryHosts);
   // Warm frames are for the stories that render in one: every story when no importers are given, else the isolated.
-  const pool = useFramePool(frameUrl, importers === undefined || index.some((entry) => entry.isolate !== undefined), changes);
+  const indexKey = useMemo(() => stableStringify(index), [index]);
+  const pool = useFramePool({ frameUrl, indexKey, importers }, importers === undefined || index.some((entry) => entry.isolate !== undefined), changes);
   const entries = useMemo(() => [...index, ...indexEntries(index)], [index]);
   const table = config?.libraries;
   const libraries = useMemo(() => librariesFrom(table), [table]);

@@ -66,3 +66,14 @@ it('rejects options sharing one stored value', () => {
   const globals = { d: { label: 'D', options: [...options, { label: 'Also A', value: 'a' }], default: 'a' } };
   expect(() => defineShellConfig({ globals })).toThrow(/duplicate option value "a"/);
 });
+
+it('rejects a global with an empty name, which no pin path can hold', () => {
+  expect(() => defineShellConfig({ globals: { '': { label: 'Theme', options, default: 'a' } } })).toThrow(/global "" has no name/);
+});
+
+it('rejects a global with every option disabled, unless it can follow the app', () => {
+  const off = options.map((option) => ({ ...option, disabled: true }));
+  expect(() => defineShellConfig({ globals: { d: { label: 'D', options: off, default: 'a' } } })).toThrow(/globals\.d disables every option/);
+  expect(() => defineShellConfig({ globals: { d: { label: 'D', options: [off[0]!, options[1]!], default: 'a' } } })).not.toThrow();
+  expect(() => defineShellConfig({ globals: { d: { label: 'D', options: off, default: 'a', follows: () => 'a' } } })).not.toThrow();
+});

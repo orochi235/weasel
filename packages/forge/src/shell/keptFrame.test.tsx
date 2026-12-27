@@ -67,7 +67,7 @@ describe('a story frame whose ready brings a viewport the index did not read', (
     frame.send({ type: 'rendered' });
     await flush();
     expect(iframe?.hasAttribute('data-pending')).toBe(false);
-    frame.send({ type: 'setState', state: { n: 1 } });
+    frame.send({ type: 'setState', state: { n: 1 }, seq: 1 });
     await flush();
     expect(document.querySelectorAll('iframe')).toHaveLength(1);
     frame.close();

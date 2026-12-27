@@ -167,7 +167,7 @@ describe('startIndex', () => {
     const applyGlobals = vi.fn();
     const { shell } = start({ setup: { applyGlobals }, loaded: stories.slice(0, 1) });
     await init(shell);
-    shell.send({ type: 'globals', globals: { mode: 'light' } });
+    shell.send({ type: 'inputs', globals: { mode: 'light' } });
     await flush();
     expect(applyGlobals.mock.calls.map((call) => call[0])).toEqual([{ mode: 'dark' }, { mode: 'light' }]);
   });
@@ -216,10 +216,10 @@ describe('startIndex', () => {
     });
     await init(shell);
     await waitFor(() => expect(received).toContainEqual(expect.objectContaining({ type: 'fault', seq: 1 })));
-    shell.send({ type: 'config', config: {} });
+    shell.send({ type: 'inputs', config: {} });
     await waitFor(() => expect(received).toContainEqual(expect.objectContaining({ type: 'fault', seq: 2 })));
     expect(received.some((m) => m.type === 'rendered')).toBe(false);
-    shell.send({ type: 'globals', globals: { mode: 'light' } });
+    shell.send({ type: 'inputs', globals: { mode: 'light' } });
     await waitFor(() => expect(received).toContainEqual({ type: 'rendered' }));
     expect(screen.getByRole('heading', { name: 'Recovered index' })).toBeInTheDocument();
   });

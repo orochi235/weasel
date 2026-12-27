@@ -63,7 +63,7 @@ describe.each([['Stateless', null], ['Unset', undefined]])('the state %s opens o
       shell.send({ type: 'init', config: {}, state: null, globals: {} });
       await waitFor(() => expect(container.querySelector('output')?.textContent).toBe(String(expected)));
       await waitFor(() => expect(received.some((m) => m.type === 'rendered')).toBe(true));
-      expect(received.filter((m) => m.type === 'setState')).toEqual(expected === null ? [] : [{ type: 'setState', state: expected }]);
+      expect(received.filter((m) => m.type === 'setState')).toEqual(expected === null ? [] : [{ type: 'setState', state: expected, seq: 1, seed: true }]);
     } finally {
       act(stop);
       shell.close();

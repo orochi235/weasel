@@ -50,7 +50,9 @@ export function virtualModules(options: VirtualModuleOptions, src: VirtualModule
       const lines = [...src.files()]
         .filter(([, entries]) => entries.length > 0)
         .map(([file]) => `  ${JSON.stringify(file)}: () => import(${JSON.stringify(file)}),`);
-      return `export default {\n${lines.join('\n')}\n};\n`;
+      // Vite fetches an updated module at `?t=` its update's timestamp, which holds however the source was made.
+      const revision = src.serving() ? `export const revision = Number(/[?&]t=(\\d+)/.exec(import.meta.url)?.[1] ?? 0);\n` : '';
+      return `export default {\n${lines.join('\n')}\n};\n${revision}`;
     },
     'frame-config.js': () => configModule(options.frameConfig),
     'shell-config.js': () => configModule(options.shellConfig),

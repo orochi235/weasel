@@ -272,8 +272,8 @@ describe('Workshop', () => {
       frames.map(({ received }, i) => [container.querySelectorAll('iframe.fg-frame-view')[i]!.getAttribute('src'), received.at(-1)]),
     );
     expect(byTrial).toEqual({
-      '/frame.html#x--a': { type: 'globals', globals: { mode: 'light' } },
-      '/frame.html#x--b': { type: 'globals', globals: { mode: 'dark' } },
+      '/frame.html#x--a': { type: 'inputs', globals: { mode: 'light' } },
+      '/frame.html#x--b': { type: 'inputs', globals: { mode: 'dark' } },
     });
     for (const { frame } of frames) frame.close();
   });

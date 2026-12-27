@@ -7,9 +7,12 @@ export interface Crumb {
   readonly path: string | null;
 }
 
-const bare = (label: string): string => label.normalize().toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu, '');
+/** Spaces, dashes, and underscores between two words. Between two digits they tell numbers apart, and elsewhere a dash is a sign. */
+const WORD_GAP = /(?<=[\p{L}\p{M}])[\s\p{Pd}\p{Pc}]+(?=[\p{L}\p{N}])|(?<=\p{N})[\s\p{Pd}\p{Pc}]+(?=\p{L})/gu;
 
-/** Whether a story's name only restates its component's: `KeyDiagram` under `…/KeyDiagram`. */
+const bare = (label: string): string => label.normalize().toLowerCase().trim().replace(WORD_GAP, '');
+
+/** Whether a story's name only restates its component's, but for case and how its words are joined: `Key diagram` under `…/KeyDiagram`. */
 export function restatesTitle(title: string, name: string): boolean {
   return bare(title.slice(title.lastIndexOf('/') + 1)) === bare(name);
 }

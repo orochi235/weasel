@@ -7,3 +7,4 @@ export { connectFrame, flush } from '../shell/labHarness';
 export { storyInstrument } from '../shell/storyInstrument';
 export { captureHost, storyBox } from '../shell/storyMarks';
 export { readRouteParams } from '../shell/useRoute';
+export { trackTopLayer } from '../shell/captureTopLayer';

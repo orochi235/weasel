@@ -134,7 +134,7 @@ function portPair(): [PortLike & { deliver(data: unknown): void }, PortLike & { 
 describe('channel', () => {
   it('delivers each message sent, in order, and refuses anything not an envelope of its version', async () => {
     const seen = tally();
-    const message = fc.record({ type: fc.constantFrom('config', 'state', 'scroll'), value: json });
+    const message = fc.record({ type: fc.constantFrom('init', 'inputs', 'scroll'), value: json });
     const junk = fc.oneof(
       json.filter((v) => v === null || typeof v !== 'object' || !Object.hasOwn(v, 'msg')),
       fc.record({ v: fc.oneof(fc.integer(), fc.constant(undefined), text), msg: json }).filter((e) => e.v !== PROTOCOL_VERSION),

@@ -1,0 +1,92 @@
+import { afterEach, expect, test } from 'vitest';
+import { trackTopLayer } from '@weasel-js/forge/testing/shell';
+import { type Picture, pictureOf, storyHost } from './capturePicture.fixture';
+
+const cleanups: (() => void)[] = [];
+afterEach(() => {
+  for (const fn of cleanups.splice(0)) fn();
+});
+
+/** `html` under `css` in a story 400 × 200, and again in a shadow root in one. */
+const lightAndShadow = [
+  ['the document', (css: string, html: string) => {
+    const host = storyHost(`<style>${css}</style>${html}`);
+    cleanups.push(() => host.remove());
+    return { host, scope: host as ParentNode };
+  }],
+  ['a shadow root', (css: string, html: string) => {
+    const host = storyHost('<x-top></x-top>');
+    cleanups.push(() => host.remove());
+    const scope = host.querySelector('x-top')!.attachShadow({ mode: 'open' });
+    scope.innerHTML = `<style>${css}</style>${html}`;
+    return { host, scope: scope as ParentNode };
+  }],
+] as const;
+
+const CSS =
+  'dialog,[popover]{margin:0;padding:0;border:0;width:80px;height:40px;background:red;overflow:hidden}' +
+  // The wrapper clips and fades what it holds, which the top layer escapes.
+  '.wrap{overflow:hidden;height:20px;opacity:0.5}.floor{height:180px;background:white}';
+const at = (host: HTMLElement, x: number, y: number) => {
+  const { left, top } = host.getBoundingClientRect();
+  return `left:${left + x}px;top:${top + y}px`;
+};
+const colors = (picture: Picture, host: HTMLElement, points: readonly (readonly [number, number])[]) => points.map(([x, y]) => picture.at(host, x, y));
+
+test.each(lightAndShadow)('a modal in %s is pictured where it stands, over its backdrop, with the rules for it applied', async (_, mount) => {
+  const { host, scope } = mount(
+    `${CSS}dialog::backdrop{background:rgb(0, 0, 255)}dialog:modal{background:lime}dialog:modal + i{display:block;height:5px}.wrap b{color:lime}`,
+    '<div class="wrap"><dialog><b>\u2588</b></dialog><i></i><p style="margin:0">text</p></div><div class="floor"></div>',
+  );
+  const dialog = scope.querySelector('dialog')!;
+  dialog.style.cssText = at(host, 100, 60);
+  dialog.showModal();
+  const picture = await pictureOf(host);
+  expect(colors(picture, host, [[10, 10], [95, 80], [150, 80], [185, 80], [105, 65], [395, 195]])).toEqual([
+    '0,0,255', '0,0,255', '0,255,0', '0,0,255', '0,255,0', '0,0,255',
+  ]);
+});
+
+test.each(lightAndShadow)('of two modals in %s, the one shown last is pictured on top, its backdrop over the other', async (_, mount) => {
+  const { host, scope } = mount(
+    `${CSS}.first::backdrop{background:white}.last{background:lime}.last::backdrop{background:rgba(0, 0, 255, 0.6)}`,
+    '<dialog class="last"></dialog><dialog class="first"></dialog><div class="floor"></div>',
+  );
+  const [first, last] = ['.first', '.last'].map((name) => scope.querySelector<HTMLDialogElement>(name)!);
+  first!.style.cssText = at(host, 100, 60);
+  last!.style.cssText = at(host, 140, 80);
+  first!.showModal();
+  last!.showModal();
+  const picture = await pictureOf(host);
+  expect(colors(picture, host, [[150, 90], [110, 65]])).toEqual(['0,255,0', '102,0,153']);
+});
+
+test.each(lightAndShadow)('an open popover in %s is pictured over the story, and a closed one is not', async (_, mount) => {
+  const { host, scope } = mount(
+    `${CSS}[popover]:popover-open{display:flex;background:lime}`,
+    '<div class="wrap"><div popover="manual"><b style="width:20px;background:red"></b></div><div popover="manual" class="shut"></div></div><div class="floor"></div>',
+  );
+  const popover = scope.querySelector<HTMLElement>('[popover]')!;
+  popover.style.cssText = at(host, 100, 60);
+  scope.querySelector<HTMLElement>('.shut')!.style.cssText = at(host, 200, 60);
+  popover.showPopover();
+  const picture = await pictureOf(host);
+  expect(colors(picture, host, [[110, 80], [150, 80], [190, 80], [210, 80]])).toEqual(['255,0,0', '0,255,0', '255,255,255', '255,255,255']);
+});
+
+test('a popover opened over a modal is pictured over it, and one opened before it under it', async () => {
+  cleanups.push(trackTopLayer(window));
+  const { host, scope } = lightAndShadow[0][1](
+    `${CSS}dialog{width:200px}dialog::backdrop{background:none}[popover]{background:lime}`,
+    '<div popover="manual" class="over"></div><dialog></dialog><div popover="manual" class="under"></div><div class="floor"></div>',
+  );
+  const [over, under, dialog] = ['.over', '.under', 'dialog'].map((name) => scope.querySelector<HTMLElement>(name)!);
+  dialog!.style.cssText = at(host, 100, 60);
+  under!.style.cssText = at(host, 110, 60);
+  over!.style.cssText = at(host, 210, 60);
+  under!.showPopover();
+  (dialog as HTMLDialogElement).showModal();
+  over!.showPopover();
+  const picture = await pictureOf(host);
+  expect(colors(picture, host, [[150, 80], [250, 80]])).toEqual(['255,0,0', '0,255,0']);
+});

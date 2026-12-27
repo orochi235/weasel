@@ -51,3 +51,10 @@ it('preserves significant marks and equates canonically equivalent labels', () =
   expect(breadcrumb(story('दान', 'दिन'))).toBe('दान > दिन');
   expect(breadcrumb(story('Café', 'Cafe\u0301'))).toBe('Café');
 });
+
+it('keeps a name that differs from the title only in a symbol or in where its digits split', () => {
+  for (const [title, name] of [['C++', 'C#'], ['C', 'C++'], ['Grade A', 'Grade A-'], ['1-2', '12']] as const) {
+    expect(breadcrumb(story(`Languages/${title}`, name))).toBe(`Languages > ${title} > ${name}`);
+  }
+  expect(breadcrumb(story('Kit/Key-diagram_2', 'KeyDiagram 2'))).toBe('Kit > Key-diagram_2');
+});

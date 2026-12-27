@@ -86,6 +86,8 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/text/src/textClusters.ts', 'turns on width, scale and generation, replaced when they change'],
   ['packages/text-dom/src/overlayHolder.ts', 'set to the record of the edit an overlay is under, deleted when it has none, and read without being made'],
   // ui, labkit, forge, prefs, routing
+  ['packages/forge/src/shell/captureTopLayer.ts', 'overwritten with a new place in the order each time a dialog or popover opens, and read without being made'],
+  ['packages/forge/src/shell/openingFault.ts', 'set by openingFaultState to the error it was given, which the state it is kept under does not hold'],
   ['packages/forge/src/shell/revealTrial.ts', 'replaced with a new timer and deleted when it fires'],
   ['packages/forge/src/timeline/moves.ts', 'set to a speed the caller gives, and read with a fallback'],
   ['packages/forge/src/vite/warnNew.ts', 'a part, but plugin source loads before @weasel-js/registry is built, so it cannot import createPart'],

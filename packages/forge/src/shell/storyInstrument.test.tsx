@@ -209,14 +209,14 @@ describe('FrameView', () => {
     frame.send({ type: 'setConfig', path: 'label', value: 'renamed' });
     await flush();
     expect(config()).toEqual({ label: 'renamed' });
-    expect(received.at(-1)).toEqual({ type: 'config', config: { label: 'renamed' } });
+    expect(received.at(-1)).toEqual({ type: 'inputs', config: { label: 'renamed' } });
   });
 
   it('applies a frame setState without echoing it back', async () => {
     const { frame, received } = await mount();
     frame.send(ready);
     await flush();
-    frame.send({ type: 'setState', state: { n: 3 } });
+    frame.send({ type: 'setState', state: { n: 3 }, seq: 1 });
     await flush();
     expect(state()).toEqual({ n: 3 });
     expect(received.map((m) => m.type)).toEqual(['init']);
@@ -226,18 +226,18 @@ describe('FrameView', () => {
     const { frame, received } = await mount();
     frame.send(ready);
     await flush();
-    frame.send({ type: 'setState', state: { n: 1 } });
+    frame.send({ type: 'setState', state: { n: 1 }, seq: 1 });
     await flush();
     act(() => lab?.resetTrial(lab.trials[0]?.id ?? ''));
     await flush();
-    expect(received.filter((m) => m.type === 'state')).toEqual([{ type: 'state', state: null }]);
+    expect(received.filter((m) => m.type === 'inputs')).toEqual([{ type: 'inputs', state: null }]);
   });
 
   it('sends the frame’s own earlier state when the trial returns to it', async () => {
     const { frame, received } = await mount();
     frame.send(ready);
     await flush();
-    frame.send({ type: 'setState', state: { n: 1 } });
+    frame.send({ type: 'setState', state: { n: 1 }, seq: 1 });
     await flush();
     const a = state();
     const b = { n: 2 };
@@ -245,10 +245,39 @@ describe('FrameView', () => {
     await flush();
     act(() => ctx?.setState(a));
     await flush();
-    expect(received.filter((m) => m.type === 'state')).toEqual([
-      { type: 'state', state: b },
-      { type: 'state', state: { n: 1 } },
+    expect(received.filter((m) => m.type === 'inputs')).toEqual([
+      { type: 'inputs', state: b },
+      { type: 'inputs', state: { n: 1 } },
     ]);
+  });
+
+  it('sends a trial update that changes config and state as one message', async () => {
+    const { frame, received } = await mount();
+    frame.send(ready);
+    await flush();
+    act(() => {
+      ctx?.setConfig('label', 'restored');
+      ctx?.setState({ n: 7 });
+    });
+    await flush();
+    expect(received.slice(1)).toEqual([{ type: 'inputs', config: { label: 'restored' }, state: { n: 7 } }]);
+  });
+
+  it('sends back a frame’s write that crossed a newer input, so both hold the trial’s record', async () => {
+    const { frame, received } = await mount();
+    frame.send(ready);
+    await flush();
+    act(() => ctx?.setState({ n: 2 }));
+    await flush();
+    frame.send({ type: 'setState', state: { n: 1 }, seq: 1 });
+    await flush();
+    expect(state()).toEqual({ n: 1 });
+    expect(received.at(-1)).toEqual({ type: 'inputs', state: { n: 1 } });
+    // The frame's next write has seen it, so nothing goes back.
+    frame.send({ type: 'setState', state: { n: 3 }, seq: 3 });
+    await flush();
+    expect(state()).toEqual({ n: 3 });
+    expect(received).toHaveLength(3);
   });
 
   it('records answers in the story’s answer book', async () => {
@@ -284,7 +313,7 @@ describe('FrameView', () => {
     expect(faultText(view.container)).toContain('bad config');
     act(() => ctx?.setConfig('label', 'fixed?'));
     await flush();
-    expect(received.at(-1)).toEqual({ type: 'config', config: { label: 'fixed?' } });
+    expect(received.at(-1)).toEqual({ type: 'inputs', config: { label: 'fixed?' } });
     expect(faultText(view.container)).toBeNull();
     frame.send({ type: 'fault', phase: 'render', message: 'still bad' });
     await flush();
@@ -299,7 +328,7 @@ describe('FrameView', () => {
     await flush();
     act(() => ctx?.setConfig('label', 'two'));
     await flush();
-    expect(received.map((m) => m.type)).toEqual(['init', 'config', 'config']);
+    expect(received.map((m) => m.type)).toEqual(['init', 'inputs', 'inputs']);
     frame.send({ type: 'fault', phase: 'render', message: 'stale', seq: 2 });
     await flush();
     expect(faultText(view.container)).toBeNull();
@@ -356,19 +385,19 @@ describe('FrameView', () => {
   it('keeps a protocol mismatch past the start timeout', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const { view, port } = await mount();
-    port.postMessage({ v: 2, msg: ready });
+    port.postMessage({ v: 1, msg: ready });
     await flush();
     act(() => vi.advanceTimersByTime(10_000));
-    expect(faultText(view.container)).toContain('Frame speaks protocol 2');
+    expect(faultText(view.container)).toContain('Frame speaks protocol 1');
   });
 
   it('names the protocol version a mismatched frame speaks', async () => {
     const { view, port } = await mount();
-    port.postMessage({ v: 2, msg: ready });
+    port.postMessage({ v: 1, msg: ready });
     await flush();
     const fault = view.container.querySelector('.fg-fault');
     expect(fault?.textContent).toContain('protocol');
-    expect(fault?.textContent).toContain('Frame speaks protocol 2; this workshop speaks 1');
+    expect(fault?.textContent).toContain('Frame speaks protocol 1; this workshop speaks 2');
   });
 
   it('says when a frame sends something that is not an envelope', async () => {
@@ -547,14 +576,14 @@ describe('FrameView with declared globals', () => {
     await flush();
     act(() => ctx?.setConfig('$globals.theme', 'light'));
     await flush();
-    expect(received.slice(1)).toEqual([{ type: 'globals', globals: { theme: 'light' } }]);
+    expect(received.slice(1)).toEqual([{ type: 'inputs', globals: { theme: 'light' } }]);
     act(() => ctx?.setConfig('label', 'renamed'));
     await flush();
-    expect(received.at(-1)).toEqual({ type: 'config', config: { label: 'renamed' } });
+    expect(received.at(-1)).toEqual({ type: 'inputs', config: { label: 'renamed' } });
     act(() => ctx?.setConfig('$globals.theme', 'lab'));
     await flush();
-    expect(received.at(-1)).toEqual({ type: 'globals', globals });
-    expect(received.map((m) => m.type)).toEqual(['init', 'globals', 'config', 'globals']);
+    expect(received.at(-1)).toEqual({ type: 'inputs', globals });
+    expect(received.map((m) => m.type)).toEqual(['init', 'inputs', 'inputs', 'inputs']);
   });
 
   it('drops a frame setConfig aimed at the pins, or at any other key forge owns', async () => {
@@ -604,7 +633,7 @@ describe('FrameView under a story registry', () => {
     const settled = lists.at(-1);
     view.rerender(<RegistryLab labGlobals={{ theme: 'light' }} lists={lists} />);
     await flush();
-    expect(received.at(-1)).toEqual({ type: 'globals', globals: { theme: 'light' } });
+    expect(received.at(-1)).toEqual({ type: 'inputs', globals: { theme: 'light' } });
     expect(lists.at(-1)).toBe(settled);
   });
   it('keeps its iframe when the ready brings the viewport the index already read', async () => {
@@ -666,7 +695,7 @@ describe('FrameView out of view', () => {
     frame.send(ready);
     await flush();
     frame.send({ type: 'setConfig', path: 'label', value: 'renamed' });
-    frame.send({ type: 'setState', state: { n: 3 } });
+    frame.send({ type: 'setState', state: { n: 3 }, seq: 1 });
     await flush();
 
     setInView(false);

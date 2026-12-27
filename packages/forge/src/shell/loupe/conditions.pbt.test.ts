@@ -13,7 +13,7 @@ import { describeComparison, type ForgeComparison, oppositeMode, type ResolveCon
 const RUNS = 300;
 
 const DECLARATIONS: GlobalDeclarations = {
-  mode: { label: 'Mode', default: 'auto', options: [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] },
+  mode: { label: 'Mode', default: 'auto', options: [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }], follows: ({ mode }) => mode },
   theme: { label: 'Theme', default: 'paper', options: [{ value: 'paper', label: 'Paper' }] },
 };
 
@@ -26,7 +26,7 @@ const context: fc.Arbitrary<ResolveContext> = fc.record({
 });
 
 const shown = (value: string, ctx: ResolveContext): string => {
-  const followed = value === FOLLOW_APP ? ctx.labMode : value;
+  const followed = value === FOLLOW_APP && ctx.modeGlobal === 'mode' ? ctx.labMode : value;
   return followed === 'auto' ? (ctx.prefersDark ? 'dark' : 'light') : followed;
 };
 

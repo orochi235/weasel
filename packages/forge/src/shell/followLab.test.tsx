@@ -83,7 +83,7 @@ describe('a trial pin set back to Lab', () => {
     frame.send({ type: 'ready', schema: describeSchema(f.schema({})), layout: 'centered', viewport: null });
     await flush();
     const mode = () => {
-      const last = received.filter((m) => m.type === 'globals' || m.type === 'init').at(-1) as { globals: { mode?: unknown } } | undefined;
+      const last = received.filter((m) => (m.type === 'inputs' && m.globals) || m.type === 'init').at(-1) as { globals: { mode?: unknown } } | undefined;
       return last?.globals.mode;
     };
     await waitFor(() => expect(mode()).toBe('auto'));

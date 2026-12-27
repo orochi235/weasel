@@ -14,11 +14,11 @@ describe('openChannel', () => {
     const toShell = vi.fn();
     frame.on(toFrame);
     shell.on(toShell);
-    shell.send({ type: 'config', config: { n: 1 } });
-    frame.send({ type: 'setState', state: 2 });
+    shell.send({ type: 'inputs', config: { n: 1 } });
+    frame.send({ type: 'setState', state: 2, seq: 1 });
     await vi.waitFor(() => {
-      expect(toFrame).toHaveBeenCalledWith({ type: 'config', config: { n: 1 } });
-      expect(toShell).toHaveBeenCalledWith({ type: 'setState', state: 2 });
+      expect(toFrame).toHaveBeenCalledWith({ type: 'inputs', config: { n: 1 } });
+      expect(toShell).toHaveBeenCalledWith({ type: 'setState', state: 2, seq: 1 });
     });
   });
 
@@ -67,7 +67,7 @@ it('releases remaining subscribers when a listener closes the channel', async ()
   const later = vi.fn();
   frame.on(close);
   frame.on(later);
-  shell.send({ type: 'config', config: {} });
+  shell.send({ type: 'inputs', config: {} });
   await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
   expect(later).not.toHaveBeenCalled();
   shell.close();

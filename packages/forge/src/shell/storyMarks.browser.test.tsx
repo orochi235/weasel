@@ -185,3 +185,35 @@ test('a capture keeps only the rules whose media hold in the live window, and fo
   expect(markup).toMatch(/@layer fg-test\s*\{\s*\.fg-layered/);
   expect(markup).not.toContain('@import');
 });
+
+test('a capture applies only the rules the live document applies, for a sheet inside the story and one it imports', async () => {
+  const css = (rule: string) => `url("data:text/css,${encodeURIComponent(rule)}")`;
+  const { host } = bareHost(
+    '<style class="own">@media (max-width: 1px){.own-narrow{color:red}}.own-plain{color:rgb(1, 2, 3)}</style>' +
+      '<style class="off">.p{color:red}</style><p class="p own-narrow">narrow</p><p class="own-plain">plain</p>' +
+      '<b class="on-grid">grid</b><b class="off-grid">no</b><b class="off-import">off</b>',
+  );
+  host.querySelector<HTMLStyleElement>('.off')!.sheet!.disabled = true;
+  const imports = sheet(
+    `@import ${css('.on-grid{color:rgb(4, 5, 6)}')} supports(display: grid);` +
+      `@import ${css('.off-grid{color:red}')} supports(display: nonsense);` +
+      `@import ${css('.off-import{color:red}')};`,
+  );
+  await new Promise((resolve) => imports.addEventListener('load', resolve, { once: true }));
+  (Array.from(imports.sheet!.cssRules).at(-1) as CSSImportRule).styleSheet!.disabled = true;
+  const { markup } = captureHost(host);
+  expect(markup).not.toContain('@supports display');
+  for (const el of added.splice(0)) el.remove();
+
+  const svg = rendered(markup);
+  const colorOf = (selector: string) => getComputedStyle(svg.querySelector(selector)!).color;
+  expect(['.own-narrow', '.own-plain', '.on-grid', '.off-grid', '.off-import'].map(colorOf)).toEqual([
+    'rgb(0, 0, 0)',
+    'rgb(1, 2, 3)',
+    'rgb(4, 5, 6)',
+    'rgb(0, 0, 0)',
+    'rgb(0, 0, 0)',
+  ]);
+  // The emptied elements stay for `:nth-child` and sibling rules.
+  expect(Array.from(svg.querySelectorAll('.fg-story__scroll > style'), (style) => style.textContent)).toEqual(['', '']);
+});
