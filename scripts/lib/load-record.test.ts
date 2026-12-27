@@ -2,7 +2,6 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { appendLoadFailures, fileTodo, loadFailureOf, loadRecordPath, readLoadFailures, repeatOffenders, todoEntry } from './load-record.mjs';
 
@@ -134,7 +133,7 @@ describe('filing', () => {
     const { root, todo } = repo();
     const record = join(scratch(), 'record.jsonl');
     appendLoadFailures(record, COMMITS.map((c) => entry(c)));
-    const command = fileURLToPath(new URL('../load-failures.mjs', import.meta.url));
+    const command = join(import.meta.dirname, '../load-failures.mjs');
     const run = (...args: string[]) => spawnSync(process.execPath, [command, ...args], { encoding: 'utf8', env: { ...process.env, WEASEL_LOAD_RECORD: record } });
     expect(run().stdout).toContain(TEST);
     expect(run('--todo', root)).toMatchObject({ status: 0 });
