@@ -19,7 +19,7 @@ export function RootPicker({ roots, value, onChange }: RootPickerProps): ReactEl
       placeholder="No canvas"
       disabled={roots.length === 0}
       selectedKey={value}
-      onSelectionChange={onChange}
+      onSelectionChange={(next) => next !== null && onChange(next)}
       options={roots.map((r) => ({
         value: r.id,
         textValue: `${r.label} ${r.dimension}`,

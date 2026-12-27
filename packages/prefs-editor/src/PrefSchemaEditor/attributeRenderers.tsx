@@ -41,5 +41,5 @@ export const keyRenderer = (draft: { key: string; setKey(key: string): void; err
 /** A kind picker named `label`, on `selected` among `options` and mixed on `null`; draws nothing without options. */
 export const kindPickerRenderer = (label: string, selected: string | null, options: readonly KindChoice[] | null, onPick: (kind: string) => void): LeafRenderer => () => options && (
   <Select aria-label={label} selectedKey={selected} mixed={selected === null} options={options}
-    onSelectionChange={(k) => onPick(String(k))} />
+    onSelectionChange={(k) => k !== null && onPick(k)} />
 );

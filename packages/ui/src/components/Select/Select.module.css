@@ -129,7 +129,8 @@
    by its selected row — widening it to match would only add blank rule beside
    the labels. `data-align` is set on exactly the ones that do. */
 .popover:not([data-align]) {
-  min-width: var(--trigger-width);
+  /* Held to the cap below, which a minimum would otherwise beat. */
+  min-width: min(var(--trigger-width), calc(100vw - 24px));
 }
 
 .popover {
@@ -145,6 +146,8 @@
 
 .popover > [role='listbox'] {
   min-height: 0;
+  /* The list is placed by how far it is scrolled, so only the user and the placement scroll it. */
+  overflow-anchor: none;
 }
 
 .option {

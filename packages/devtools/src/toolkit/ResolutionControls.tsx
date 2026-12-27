@@ -66,7 +66,7 @@ export function ResolutionControls({ picks, offers, targetOptions, onChange }: R
         width="fit"
         options={RESOLUTION_GESTURES.map((g) => ({ value: g, label: g }))}
         selectedKey={gesture}
-        onSelectionChange={(next) => onChange({ gesture: next })}
+        onSelectionChange={(next) => next !== null && onChange({ gesture: next })}
       />
       {isKey && offers.keys.length > 0 && (
         <Select
@@ -75,7 +75,7 @@ export function ResolutionControls({ picks, offers, targetOptions, onChange }: R
           width="fit"
           options={offers.keys.map(({ value, label }) => ({ value, label }))}
           selectedKey={picks.key}
-          onSelectionChange={(next) => onChange({ key: next })}
+          onSelectionChange={(next) => next !== null && onChange({ key: next })}
         />
       )}
       {gesture === 'wheel' && (
@@ -85,7 +85,7 @@ export function ResolutionControls({ picks, offers, targetOptions, onChange }: R
           width="fit"
           options={RESOLUTION_WHEEL_DIRECTIONS.map((d) => ({ value: d, label: d }))}
           selectedKey={picks.direction}
-          onSelectionChange={(next) => onChange({ direction: next })}
+          onSelectionChange={(next) => next !== null && onChange({ direction: next })}
         />
       )}
       {gesture === 'pinch' && (
@@ -95,7 +95,7 @@ export function ResolutionControls({ picks, offers, targetOptions, onChange }: R
           width="fit"
           options={RESOLUTION_PINCH_DIRECTIONS.map((d) => ({ value: d, label: d }))}
           selectedKey={picks.pinch}
-          onSelectionChange={(next) => onChange({ pinch: next })}
+          onSelectionChange={(next) => next !== null && onChange({ pinch: next })}
         />
       )}
       {gesture === 'hover' && (
@@ -106,7 +106,7 @@ export function ResolutionControls({ picks, offers, targetOptions, onChange }: R
             width="fit"
             options={RESOLUTION_HOVER_MOTIONS.map((m) => ({ value: m, label: m }))}
             selectedKey={picks.motion}
-            onSelectionChange={(next) => onChange({ motion: next })}
+            onSelectionChange={(next) => next !== null && onChange({ motion: next })}
           />
           <Select
             label="button held"
@@ -114,7 +114,7 @@ export function ResolutionControls({ picks, offers, targetOptions, onChange }: R
             width="fit"
             options={HELD_OPTIONS}
             selectedKey={picks.held ? 'yes' : 'no'}
-            onSelectionChange={(next) => onChange({ held: next === 'yes' })}
+            onSelectionChange={(next) => next !== null && onChange({ held: next === 'yes' })}
           />
         </>
       )}
@@ -125,7 +125,7 @@ export function ResolutionControls({ picks, offers, targetOptions, onChange }: R
           width="fit"
           options={offers.fingers.map((n) => ({ value: String(n), label: String(n) }))}
           selectedKey={picks.fingers === undefined ? undefined : String(picks.fingers)}
-          onSelectionChange={(next) => onChange({ fingers: Number(next) })}
+          onSelectionChange={(next) => next !== null && onChange({ fingers: Number(next) })}
         />
       )}
       {isIngest && offers.types.length > 0 && (
@@ -135,7 +135,7 @@ export function ResolutionControls({ picks, offers, targetOptions, onChange }: R
           width="fit"
           options={offers.types.map((t) => ({ value: t, label: t }))}
           selectedKey={picks.type}
-          onSelectionChange={(next) => onChange({ type: next })}
+          onSelectionChange={(next) => next !== null && onChange({ type: next })}
         />
       )}
       {gesture === 'drag' && (
@@ -145,7 +145,7 @@ export function ResolutionControls({ picks, offers, targetOptions, onChange }: R
           width="fit"
           options={RESOLUTION_BUTTONS.map((b) => ({ value: b, label: b }))}
           selectedKey={picks.button}
-          onSelectionChange={(next) => onChange({ button: next })}
+          onSelectionChange={(next) => next !== null && onChange({ button: next })}
         />
       )}
       <span

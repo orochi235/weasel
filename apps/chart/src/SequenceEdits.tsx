@@ -88,11 +88,11 @@ export function SequenceEdits({ scene, sels }: { scene: ChartScene; sels: readon
         <>
           <Select
             label="Activates" orientation="row" width="fit" options={ENDS}
-            {...shownOf(messages.map((m) => m.activate ?? 'none'))} onSelectionChange={(end) => activation('activate', end)}
+            {...shownOf(messages.map((m) => m.activate ?? 'none'))} onSelectionChange={(end) => end !== null && activation('activate', end)}
           />
           <Select
             label="Deactivates" orientation="row" width="fit" options={ENDS}
-            {...shownOf(messages.map((m) => m.deactivate ?? 'none'))} onSelectionChange={(end) => activation('deactivate', end)}
+            {...shownOf(messages.map((m) => m.deactivate ?? 'none'))} onSelectionChange={(end) => end !== null && activation('deactivate', end)}
           />
         </>
       )}

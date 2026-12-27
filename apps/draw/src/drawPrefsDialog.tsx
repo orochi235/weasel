@@ -123,7 +123,7 @@ export function SurfacesEditor({ ctx }: { ctx: LeafContext }) {
           aria-label={`Show ${asset.label} as`}
           options={asset.surfaces.map((value) => ({ value, label: SURFACE_NAMES[value] }))}
           selectedKey={surfaceOf(asset, getOwn(surfaces, asset.id))}
-          onSelectionChange={(surface) => update(asset.id, { surface })}
+          onSelectionChange={(surface) => surface !== null && update(asset.id, { surface })}
         />
       ),
     },

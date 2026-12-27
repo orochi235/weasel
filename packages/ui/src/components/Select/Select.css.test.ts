@@ -43,6 +43,10 @@ describe('Select stylesheets', () => {
     expect(rule(sheet('listbox.module.css'), '.list:has(.optionIcon)')).toContain('grid-template-columns: auto auto minmax(0, 1fr)');
   });
 
+  it("holds a list that takes its trigger's width inside the window too", () => {
+    expect(rule(sheet('Select.module.css'), '.popover:not([data-align])')).toContain('min-width: min(var(--trigger-width), calc(100vw - 24px))');
+  });
+
   it.each([
     ['listbox.module.css', '.option[data-focused]'],
     ['../CommandPalette/CommandPalette.module.css', '.rowActive'],

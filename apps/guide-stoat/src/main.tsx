@@ -40,7 +40,7 @@ function StepPicker() {
           label="Chapter"
           options={STEPS.map((s, i) => ({ value: i, label: `${s.chapter}. ${s.title}` }))}
           selectedKey={INDEX}
-          onSelectionChange={showStep}
+          onSelectionChange={(next) => next !== null && showStep(next)}
         />
       </div>
       {step}

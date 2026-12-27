@@ -95,6 +95,7 @@ function EffectsEditor({ effects, onChange, onDraft, disabled }: {
         options={TYPE_OPTIONS}
         disabled={disabled}
         onSelectionChange={(type) => {
+          if (type === null) return;
           const added = addEffect(effects, type);
           onChange(added);
           setOpened({ id: String(next), stack: stackShape(added) });
