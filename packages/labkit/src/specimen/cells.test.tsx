@@ -153,8 +153,11 @@ describe('each specimen control answers', () => {
     expect(screen.getByText('0 edits, unsaved')).toBeInTheDocument();
     expect(undo).toHaveAttribute('aria-disabled', 'true');
     expect(redo).not.toHaveAttribute('aria-disabled');
+    expect(save).not.toHaveAttribute('aria-disabled');
     fireEvent.click(redo);
-    expect(screen.getByText('1 edit, unsaved')).toBeInTheDocument();
+    // Back at the edit that was saved.
+    expect(screen.getByText('1 edit, saved')).toBeInTheDocument();
+    expect(save).toHaveAttribute('aria-disabled', 'true');
     expect(redo).toHaveAttribute('aria-disabled', 'true');
   });
 

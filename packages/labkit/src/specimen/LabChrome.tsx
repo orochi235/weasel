@@ -48,21 +48,22 @@ interface TrialEdits {
   /** Edits Undo can take back; one to start, so Undo has something to do and Redo nothing. */
   done: number;
   undone: number;
-  saved: boolean;
+  /** What `done` was at the last save, or null before one. */
+  savedAt: number | null;
 }
 
-/** The My Trial bar's document: a count of edits that Undo and Redo step, and whether Save has stored the latest. */
+/** The My Trial bar's document: a count of edits that Undo and Redo step, and whether it stands where Save last stored it. */
 function useTrialEdits() {
-  const [edits, setEdits] = useState<TrialEdits>({ done: 1, undone: 0, saved: false });
+  const [edits, setEdits] = useState<TrialEdits>({ done: 1, undone: 0, savedAt: null });
   return {
-    ...edits,
+    done: edits.done,
+    undone: edits.undone,
+    saved: edits.savedAt === edits.done,
     undo: () =>
-      setEdits((e) => (e.done > 0 ? { done: e.done - 1, undone: e.undone + 1, saved: false } : e)),
+      setEdits((e) => (e.done > 0 ? { ...e, done: e.done - 1, undone: e.undone + 1 } : e)),
     redo: () =>
-      setEdits((e) =>
-        e.undone > 0 ? { done: e.done + 1, undone: e.undone - 1, saved: false } : e,
-      ),
-    save: () => setEdits((e) => ({ ...e, saved: true })),
+      setEdits((e) => (e.undone > 0 ? { ...e, done: e.done + 1, undone: e.undone - 1 } : e)),
+    save: () => setEdits((e) => ({ ...e, savedAt: e.done })),
   };
 }
 
