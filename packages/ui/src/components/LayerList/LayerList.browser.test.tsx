@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, screen } from '@testing-library/react';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { LayerList } from '@weasel-js/ui/components/LayerList';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -70,4 +71,29 @@ test('a narrow panel keeps every add button inside the list', () => {
     }
     unmount();
   }
+});
+
+test('a rename whose row moves to another parent keeps its draft, its caret, and the next keystroke', async () => {
+  const onRename = vi.fn();
+  const kid = { id: 'a', label: 'Alpha' };
+  const moved = (inTo: boolean) => (
+    <LayerList
+      items={[{ id: 'g', label: 'From', children: inTo ? [] : [kid] }, { id: 'h', label: 'To', children: inTo ? [kid] : [] }]}
+      onRename={onRename}
+    />
+  );
+  const { rerender } = renderWithIcons(moved(false));
+  await userEvent.dblClick(screen.getByText('Alpha'));
+  await userEvent.keyboard('Draft{ArrowLeft}{ArrowLeft}');
+  const before = screen.getByRole('textbox');
+  rerender(moved(true));
+  const field = screen.getByRole<HTMLInputElement>('textbox');
+  expect(field).not.toBe(before);
+  expect(document.activeElement).toBe(field);
+  expect([field.value, field.selectionStart, field.selectionEnd]).toEqual(['Draft', 3, 3]);
+  await userEvent.keyboard('X');
+  expect(onRename).not.toHaveBeenCalled();
+  await userEvent.keyboard('{Enter}');
+  expect(onRename.mock.calls).toEqual([['a', 'DraXft']]);
+  expect(document.activeElement).toBe(screen.getByRole('row', { name: 'Alpha' }));
 });

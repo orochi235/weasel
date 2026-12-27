@@ -7,13 +7,7 @@ import { Icon } from '../Icon/Icon';
 import type { LayerListItem, LayerListProps } from './layerListProps';
 import s from './LayerList.module.css';
 import { reportToggle } from './layerSolo';
-import { LockToggle, RowLabel } from './RowParts';
-
-/** Which row, if any, has its rename field open, and how to open or close one. */
-export interface Renaming {
-  id: string | null;
-  set(id: string | null): void;
-}
+import { LockToggle, RowLabel, type Renaming } from './RowParts';
 
 /**
  * The tree `LayerList` draws for `items`: a node per layer, its toggles as the row's controls. A list that renames
@@ -26,12 +20,7 @@ export function layerNodes(items: readonly LayerListItem[], props: LayerListProp
     const locked = inLocked || item.locked === true;
     return {
       id: item.id,
-      label: (
-        <RowLabel
-          item={item} props={props} locked={locked} renaming={renaming.id === item.id}
-          setRenaming={(on) => renaming.set(on ? item.id : null)}
-        />
-      ),
+      label: <RowLabel item={item} props={props} locked={locked} renaming={renaming} />,
       textValue: item.label,
       leading: item.leading,
       trailing: item.nonPrinting || item.fixed ? <Marks item={item} /> : undefined,
