@@ -121,7 +121,7 @@ function liveAim(
 ): LiveAim {
   const aim =
     settings.compare === null
-      ? { within: trialAt(reticle)?.host, point: reticle }
+      ? { within: trialAt(reticle, interior?.ownerDocument)?.host, point: reticle }
       : { within: copyIn(interior), point: comparedAim(interior) ?? reticle };
   return aim.within?.classList.contains('fg-frame-host') ? { unavailable: IN_FRAME } : aim;
 }
@@ -213,7 +213,8 @@ export function ContrastReadout({ lens, settings, sources, reticle, size, slotSc
     return textOf('unavailable' in aim ? aim : contrastAt('live', aim));
   });
   // The cell's own request, so a change to anything it is taken from (a DPR, the size) captures again.
-  const request = kind === 'pixels' ? requestsOf(source, lens, settings, reticle, size, slotScale)[0] : undefined;
+  const cell = kind === 'pixels' ? requestsOf(source, lens, settings, reticle, size, slotScale)[0] : undefined;
+  const request = cell && { ...cell, doc: interior?.ownerDocument };
   const pixels = usePixelsContrast(source, request);
   const text = pixels ? textOf(pixels) : live;
   return text ? <span className="fg-lens-contrast">{text}</span> : null;

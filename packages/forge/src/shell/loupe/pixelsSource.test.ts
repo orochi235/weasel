@@ -60,6 +60,19 @@ describe('createPixelsSource', () => {
     handle.detach();
   });
 
+  it('finds the trial of a capture-only request in the document the request names', async () => {
+    hosts();
+    const { fetch, posts } = endpoint();
+    const source = createPixelsSource({ base: '/', payloadFor, fetch, ...revisions() });
+    const doc = document.implementation.createHTMLDocument();
+    const host = doc.body.appendChild(doc.createElement('div'));
+    host.dataset.fgHost = 'trial-framed';
+    doc.elementsFromPoint = () => [host];
+    void source.capture!({ ...request(50), doc });
+    await settle();
+    expect(posts.map((p) => p.body.story)).toEqual(['story-of-trial-framed']);
+  });
+
   it('captures again for a config that differs only in the order of its keys, which a story can render in', async () => {
     hosts();
     const { fetch, posts } = endpoint();

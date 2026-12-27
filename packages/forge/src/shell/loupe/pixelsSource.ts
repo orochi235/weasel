@@ -89,7 +89,7 @@ export function createPixelsSource(opts: PixelsSourceOptions): PixelsSource {
       return lens;
     },
     async capture(request): Promise<LensCapture | { reason: string }> {
-      const aimed = aim(opts.payloadFor, request, document);
+      const aimed = aim(opts.payloadFor, request, request.doc ?? document);
       if ('reason' in aimed) return { reason: aimed.reason };
       const shot = await shots.take(request, aimed, 'capture');
       if ('reason' in shot) return { reason: shot.reason };
