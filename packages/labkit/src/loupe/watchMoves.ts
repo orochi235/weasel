@@ -1,4 +1,6 @@
-import { observeLater } from '../../surface/observeLater';
+import { watchElementMove } from '@weasel-js/react';
+import { observeLater } from '../surface/observeLater';
+import { shadowRootsAbove } from '../surface/shadowScrolls';
 
 /** Where `el` is drawn and how big, as a key two of which compare equal for the same box. */
 function boxKeyOf(el: Element): string {
@@ -6,18 +8,13 @@ function boxKeyOf(el: Element): string {
   return `${left},${top},${width},${height}`;
 }
 
-/** Each open or closed shadow root `el` sits in, innermost first. */
-function rootsAround(el: Element): ShadowRoot[] {
-  const out: ShadowRoot[] = [];
-  for (let root = el.getRootNode(); 'host' in root; root = (root as ShadowRoot).host.getRootNode())
-    out.push(root as ShadowRoot);
-  return out;
-}
+/** Each shadow root `el` is drawn in, by its own tree or through a slot. */
+export const rootsAround = (el: Element): ShadowRoot[] => [...shadowRootsAbove(el)];
 
 /**
  * Calls `onMoved` whenever `el` may be drawn elsewhere in its window, or at another size, with nothing rendered: a
- * scroll anywhere in the page, one in a shadow tree around `el` included, the window resizing, and `el` resizing.
- * Returns the detach.
+ * scroll anywhere in the page, one in a shadow tree around `el` included, the window resizing, `el` resizing, and a
+ * layout shift that only moves it, as a toolbar collapsing above it does. Returns the detach.
  */
 export function watchMoves(el: Element, onMoved: () => void): () => void {
   const view = el.ownerDocument.defaultView ?? window;
@@ -39,7 +36,9 @@ export function watchMoves(el: Element, onMoved: () => void): () => void {
           first = false;
         });
   const unobserve = resized ? observeLater(resized, el) : null;
+  const unwatchShift = watchElementMove(el, onMoved);
   return () => {
+    unwatchShift();
     for (const target of scrolled) target.removeEventListener('scroll', onMoved, { capture: true });
     view.removeEventListener('resize', onMoved);
     unobserve?.();

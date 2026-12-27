@@ -24,6 +24,7 @@ This directory binds that model to a labkit trial and draws it.
 | `lite/useLoupe.ts` | The model over a host element, and the input its actions drive |
 | `lite/hostLoupe.ts` | That model's surface over the host, and the input's pointer tracking, with no React in it |
 | `lite/useFollowHost.ts` | Keeps a still pointer's hover true to a host that moves, resizes, is replaced, or goes away |
+| `watchBeneath.ts`, `watchMoves.ts`, `shadowScrolls.ts` | What can move, or change what lies under, a still lens with no render to say so; both loupes watch through them |
 | `lite/useLensReport.ts` | Tells `onLens` the shown lens, once per change in value |
 | `lite/useLensDamage.ts` | The `onLens` a loupe reports through, dirtying the tiles a hollow lens moves across |
 | `lite/LoupeGestures.tsx` | Registers `@weasel-js/loupe`'s actions over that input, and mounts a dispatcher on the host when no camera has one there |

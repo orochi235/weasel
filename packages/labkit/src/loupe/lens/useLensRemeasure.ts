@@ -1,8 +1,6 @@
-import { watchColorScheme } from '@weasel-js/react';
 import { useEffect } from 'react';
 import { useLabContext } from '../../lab/LabContext';
-import { watchShadowScrolls } from './shadowScrolls';
-import { watchMoves } from './watchMoves';
+import { watchBeneath } from '../watchBeneath';
 
 /** A source whose attached lenses can be told to look again at what lies under them. */
 export interface Remeasurable {
@@ -11,10 +9,8 @@ export interface Remeasurable {
 
 /**
  * Has each source look again whenever what lies under a lens can change without a reticle moving: the trials, the
- * color mode, `also` (whatever else of the host's changes what a trial shows), a scroll, inside an open shadow root
- * too, a resize, the system color scheme, which an `auto` lab follows, and a trial's host no longer `data-pending`.
- * `rerender` draws the host again where a trial changed with nothing rendered: a scroll inside a shadow root in it, and
- * the system color scheme.
+ * color mode, `also` (whatever else of the host's changes what a trial shows), and whatever `watchBeneath` watches.
+ * `rerender` draws the host again where a trial changed with nothing rendered.
  */
 export function useLensRemeasure(
   sources: readonly Remeasurable[],
@@ -38,23 +34,6 @@ export function useLensRemeasure(
       rerender();
       remeasure();
     };
-    const unwatchMoves = watchMoves(body, remeasure);
-    const unwatchShadows = watchShadowScrolls(body, changed);
-    const unwatchScheme = watchColorScheme(changed);
-    // A host takes no pointer while `data-pending`, so a hit test skips it; a new story's host is only found once that
-    // attribute goes, after the trials have already changed. The host can sit above the lab, as a workshop's does.
-    const unveiled =
-      typeof MutationObserver === 'undefined' ? null : new MutationObserver(remeasure);
-    unveiled?.observe(body.ownerDocument.documentElement, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['data-pending'],
-    });
-    return () => {
-      unwatchMoves();
-      unwatchShadows();
-      unwatchScheme();
-      unveiled?.disconnect();
-    };
+    return watchBeneath(body, { moved: remeasure, changed });
   }, [sources, body, rerender]);
 }

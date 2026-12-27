@@ -152,3 +152,21 @@ it('moves a still lens’s report to a new onLens, telling the one it replaced n
   expect(first).toHaveBeenLastCalledWith(null);
   expect(second).toHaveBeenLastCalledWith(expect.objectContaining({ center: { x: 40, y: 25 } }));
 });
+
+it('follows a host moved by a scroll inside the shadow root it is drawn in', () => {
+  const { source } = recordingSource();
+  const onLens = vi.fn();
+  const outer = document.body.appendChild(document.createElement('div'));
+  const root = outer.attachShadow({ mode: 'open' });
+  const scroller = root.appendChild(document.createElement('div'));
+  const { unmount } = render(<Host source={source} onLens={onLens} />, { container: scroller });
+  const inner = scroller.querySelector('[data-testid="host"]') as HTMLElement;
+  fireEvent.pointerMove(inner, { clientX: 40, clientY: 25 });
+  vi.spyOn(inner, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -30, 0, 0));
+  act(() => {
+    scroller.dispatchEvent(new Event('scroll'));
+  });
+  expect(onLens).toHaveBeenLastCalledWith(expect.objectContaining({ center: { x: 40, y: 55 } }));
+  unmount();
+  outer.remove();
+});

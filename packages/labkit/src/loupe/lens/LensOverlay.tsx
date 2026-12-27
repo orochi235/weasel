@@ -32,6 +32,7 @@ import {
   useSurfaceOptional,
 } from '../../surface/useSurfaceTile';
 import type { LensDescribeContext, LensSources } from '../sources/lensSource';
+import { watchMoves } from '../watchMoves';
 import { createSeamPreview, seamAction, seamLayer } from './compare';
 import { LensInterior, type LensReadoutProps } from './LensInterior';
 import { sceneToClient } from './lensApi';
@@ -51,7 +52,6 @@ import { useFocusReports } from './useFocusReports';
 import { useLensCanvasTarget } from './useLensCanvasTarget';
 import { useLensShapes } from './useLensShapes';
 import { useWheelPassThrough } from './useWheelPassThrough';
-import { watchMoves } from './watchMoves';
 
 /** The camera a lens scene is drawn and picked through, in the px of the
  *  layer the lens canvas covers. */
