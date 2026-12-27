@@ -1,7 +1,7 @@
 import type * as t from '@babel/types';
 import type { StoryFields } from './specReader.ts';
 import { getOwn } from './ownKeys.ts';
-import { type Bindings, isLiteralValue, isTransparent, prop, stringLiteral, type Target, targetOf, uncast, type Wrappers } from './ast.ts';
+import { type Bindings, HANDS_BACK_FIRST, isLiteralValue, isTransparent, prop, stringLiteral, type Target, targetOf, uncast, type Wrappers } from './ast.ts';
 import { patternNames } from './topLevel.ts';
 
 type Fn = t.ArrowFunctionExpression | t.FunctionExpression | t.FunctionDeclaration | t.ObjectMethod;
@@ -174,9 +174,6 @@ export function returnedBy(fn: Fn, outer: Scope): Returned[] {
 export const isGlobal = (node: t.Node, scope: Scope): boolean =>
   node.type === 'Identifier' && !scope.bindings.has(node.name) && !scope.imports.has(node.name) && !scope.locals?.has(node.name);
 
-/** `Object`'s methods that hand back the object they are given first. */
-const PASS_THROUGH = new Set(['freeze', 'seal', 'preventExtensions', 'defineProperty', 'defineProperties', 'setPrototypeOf']);
-
 /** The name a member expression reads, written as `.name` or `['name']`. */
 const memberName = (node: t.MemberExpression): string | undefined =>
   node.computed ? stringLiteral(node.property) : node.property.type === 'Identifier' ? node.property.name : undefined;
@@ -189,7 +186,7 @@ export function objectCallSources(node: t.CallExpression, scope: Scope): readonl
   if (object?.type !== 'Identifier' || object.name !== 'Object' || !isGlobal(object, scope)) return null;
   const name = memberName(callee);
   if (name === 'assign') return node.arguments;
-  return name !== undefined && PASS_THROUGH.has(name) ? node.arguments.slice(0, 1) : null;
+  return name !== undefined && HANDS_BACK_FIRST.has(name) ? node.arguments.slice(0, 1) : null;
 }
 
 /**

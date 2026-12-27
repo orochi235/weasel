@@ -329,6 +329,17 @@ export function objectOf(
 export const keyOf = ({ key, computed }: t.ObjectProperty | t.ObjectMethod): string | undefined =>
   !computed && key.type === 'Identifier' ? key.name : stringLiteral(key);
 
+/** `Object`'s methods that hand back the object they are given first. */
+export const HANDS_BACK_FIRST: ReadonlySet<string> = new Set([
+  'assign',
+  'freeze',
+  'seal',
+  'preventExtensions',
+  'defineProperty',
+  'defineProperties',
+  'setPrototypeOf',
+]);
+
 const ABSENT = Symbol('absent');
 
 /**

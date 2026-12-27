@@ -9,6 +9,13 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2303 (2026-12-27): forge's vite plugin
+
+- 2026-12-27 (the ruling's direction, scour fix 2303): forge's component graph takes the last write to a statically named
+  member of a compound component as the one that decides, even where the value is no name it can follow
+  (`Object.assign(Root, { Panel: Old }, { Panel: () => null })`), so that member then links to nothing. Keeping the last
+  link it could follow was the alternative, and pointed at a component no longer there. A spread or a source it cannot
+  read still sets nothing (`forge.vite.modules` D56).
 ## Audit scour fix 2264 (2026-12-27): quantity's calendars and ranges
 
 - 2026-12-27 (the fixer's call, scour fix 2264): localized `instant` text that shows no month keeps the origin's month by

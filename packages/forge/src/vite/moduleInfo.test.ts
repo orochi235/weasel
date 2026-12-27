@@ -102,9 +102,47 @@ describe('moduleInfo members', () => {
       '/r/a.ts',
     );
     const members = (owner: string) => Object.fromEntries(info.members.get(owner) ?? []);
-    expect(members('Tabs')).toEqual({ Panel: 'Body', Head: 'Head', Tail: 'Body' });
-    expect(members('Root')).toEqual({ Panel: 'Body', Head: 'Head', Tail: 'Body', Extra: 'Head' });
+    expect(members('Tabs')).toEqual({ Panel: 'Body', Head: 'Head', Tail: 'Body', Extra: 'Head' });
+    expect(members('Root')).toEqual(members('Tabs'));
     expect(members('Head')).toEqual({ Inner: 'Body' });
     expect(members(DEFAULT_LOCAL)).toEqual({ Inner: 'Body' });
+  });
+
+  const membersIn = (code: string, owner: string) => {
+    const held = moduleInfo(code, '/r/a.tsx').members.get(owner);
+    return held && Object.fromEntries(held);
+  };
+
+  it('answers the same members through every name of one object, whichever name each was written through', () => {
+    const code = `
+Root.Before = Head;
+const Tabs = Object.assign(Root, { List });
+const Same = Tabs;
+Tabs.Panel = Body;
+(Root as any).Extra = Head;
+Same.Late = Body;
+export default Object.assign(Object.freeze(Tabs), { Last: Head });
+export { Root };
+function Root() {}
+`;
+    const all = { Before: 'Head', List: 'List', Panel: 'Body', Extra: 'Head', Late: 'Body', Last: 'Head' };
+    for (const name of ['Root', 'Tabs', 'Same', DEFAULT_LOCAL]) expect(membersIn(code, name)).toEqual(all);
+  });
+
+  it('gives what a member assignment evaluates to no member of the object it writes to', () => {
+    const code = 'function Tabs() {}\nfunction Body() {}\nBody.Panel = Inner;\nfunction Inner() {}\nconst Panel = (Tabs.Panel = Body);\n';
+    expect(membersIn(code, 'Tabs')).toEqual({ Panel: 'Body' });
+    expect(membersIn(code, 'Panel')).toEqual({ Panel: 'Inner' });
+  });
+
+  it('lets the last write to a member decide, null where it is no name, and takes a spread to set nothing', () => {
+    const code = `
+function Root() {}
+export const Tabs = Object.assign(Root, { Panel: Old, List: Old, Head: Old }, { Panel: () => null, List() {} }, { ...more });
+Tabs.Head = memo(Old);
+Tabs.Tail = memo(Old);
+Tabs.Tail = Old;
+`;
+    expect(membersIn(code, 'Tabs')).toEqual({ Panel: null, List: null, Head: null, Tail: 'Old' });
   });
 });
