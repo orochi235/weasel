@@ -7,7 +7,7 @@ import type { Contribution, NodeId, RectPose, SurfaceContribution, AnyScene } fr
 import { worldWith } from './worldWith';
 import { createDiagramContainersContribution, laneResizeFrame, type LaneResize } from './containers/containerActions';
 import { createEditContainerTitleAction, editContainerTitleBinding } from './containers/containerTitle';
-import { poolsOf } from './containers/laneBoundaryLayer';
+import { poolLanesOf } from './containers/laneBoundaryLayer';
 import { firstLaneSize } from './containers/containerStencils';
 import { diagramContainerOf, keepsLaidOutSize } from './containers/trait';
 import { DEFAULT_LANE_SIZE } from './dataTypes';
@@ -25,9 +25,9 @@ export interface RegionReports {
  * what the lanes after it carry, a node's move or a boxed region's box.
  */
 export function laneResizeReports(scene: AnyScene, resize: LaneResize): { lanes: ContainerEdit; moves: NodeMove[]; boxes: ContainerEdit[] } | null {
-  const pool = poolsOf(scene).find((p) => p.id === resize.poolId);
+  const pool = poolLanesOf(scene, resize.poolId);
   const index = pool?.lanes.findIndex((l) => l.id === resize.laneId) ?? -1;
-  if (pool === undefined || index < 0) return null;
+  if (pool === null || index < 0) return null;
   const lanes = laneList(scene, pool.id).map((l) => (l.id === resize.laneId ? { ...l, size: resize.size } : l));
   // Reported in world: what a later lane carries moves with it, written or not.
   const after = worldWith(scene, laneResizeFrame(scene, pool, index, resize.size));

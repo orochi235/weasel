@@ -49,6 +49,37 @@ describe('lane affordances', () => {
   });
 });
 
+describe('lane affordances on a pool and lanes of different layers', () => {
+  function split() {
+    const scene = createScene<Record<string, unknown>, 'pools' | 'lanes', RectPose>({
+      systemLayers: [{ id: 'pools' }, { id: 'lanes' }], registry: withDiagramRegistry(),
+    });
+    let n = 0;
+    const built = containerBuild(CONTAINER_STENCILS[1]!, { x: 0, y: 0, width: 480, height: 240 }, { layer: 'pools', newId: () => `n${n++}` });
+    commitOps({ scene } as unknown as ActionDeps, built.ops, 'Insert');
+    const lanes = lanesOf(scene as never, built.id);
+    for (const lane of lanes) scene.setLayer(lane, 'lanes');
+    return { scene, boundaries: lanes.map((l) => `${l}:boundary`), button: `${built.id}:add-lane` };
+  }
+  const offered = (scene: ReturnType<typeof split>['scene'], layerIsPainted?: (id: string) => boolean) =>
+    createLaneAffordance(scene as never).regions({ layerIsPainted } as never, AT_ONE).map((r) => r.id);
+
+  it('show each where the view paints its own layer', () => {
+    const { scene, boundaries, button } = split();
+    expect(offered(scene)).toEqual([...boundaries, button]);
+    expect(offered(scene, (id) => id === 'pools')).toEqual([button]);
+    expect(offered(scene, (id) => id === 'lanes')).toEqual(boundaries);
+  });
+
+  it('show each where the scene shows its own layer', () => {
+    for (const hidden of ['pools', 'lanes'] as const) {
+      const { scene, boundaries, button } = split();
+      scene.setLayerVisible(hidden, false);
+      expect(offered(scene)).toEqual(hidden === 'pools' ? boundaries : [button]);
+    }
+  });
+});
+
 describe('lane affordances on a scrolled pool', () => {
   it('draw the boundary where the scrolled lane draws it', () => {
     const { scene, poolId, first } = pool();
