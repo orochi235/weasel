@@ -10517,3 +10517,10 @@ Calls the lanes made without a ruling:
 - 2026-12-26 (the ruling's direction, scour fix 2054): on a Mac an Option chord typing anything but a Latin letter or
   digit reads as its key's letter or digit, shifted or not, beside the character it typed. Elsewhere a shifted digit-row
   key reads as what it typed alone, a dead key included (`gestures.ui_2` D28, D46).
+
+## Audit scour fix 2105 (2026-12-26): renderer patterns
+
+- 2026-12-26 (the ruling's direction, scour fix 2105): a tile refused for now, whose handle was handed out, stays on
+  record until it rasterizes or can no longer. `PATTERN_TILE_CACHE_LIMIT` bounds only the tiles that can never
+  rasterize, so nothing bounds how many refused ones are remembered, each an id and a few fields. A strict cap, which
+  could leave a retained surface blank for good, was the alternative (`renderer.patterns` D39, D47).

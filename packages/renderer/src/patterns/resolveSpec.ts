@@ -34,7 +34,8 @@ const cache = new Map<string, { handle: TextureHandle; bitmap: ImageBitmap }>();
 
 /** The ids that could not rasterize, oldest first, each `under` the `OffscreenCanvas` it was tried with: one
  *  installed since is tried again. Kept apart from `cache`, so a failure never takes a tile's place. A failure
- *  that may pass (a finite `retryAt`) keeps the `handle` handed out for it, which the tile takes once it builds. */
+ *  that may pass (a finite `retryAt`) keeps the `handle` handed out for it, which the tile takes once it builds, and
+ *  stays until then: a retained surface drawn without the tile never asks for it again. The rest are bounded. */
 const failed = new Map<string, { retryAt: number; delay: number; under: unknown; handle: TextureHandle }>();
 
 function canvasNow(): unknown {
@@ -138,7 +139,7 @@ function build(id: string, spec: TilePatternSpec): TextureHandle | null {
     const handle = previous?.handle ?? { id };
     failed.delete(id);
     failed.set(id, { delay, retryAt: bitmap === null ? Infinity : performance.now() + delay, under, handle });
-    if (failed.size > PATTERN_TILE_CACHE_LIMIT) failed.delete(failed.keys().next().value!);
+    if (bitmap === null) boundPermanentFailures();
     return retryHandle(id);
   }
   const handle: TextureHandle = failed.get(id)?.handle ?? { id };
@@ -148,6 +149,19 @@ function build(id: string, spec: TilePatternSpec): TextureHandle | null {
   registerTextureAs(id, bitmap);
   while (cache.size > PATTERN_TILE_CACHE_LIMIT) evict(cache.keys().next().value!);
   return handle;
+}
+
+/** Forget the oldest failure that cannot pass, once there are more of those than the limit. */
+function boundPermanentFailures(): void {
+  if (failed.size <= PATTERN_TILE_CACHE_LIMIT) return;
+  let oldest: string | undefined;
+  let count = 0;
+  for (const [id, { retryAt }] of failed) {
+    if (retryAt !== Infinity) continue;
+    oldest ??= id;
+    count++;
+  }
+  if (oldest !== undefined && count > PATTERN_TILE_CACHE_LIMIT) failed.delete(oldest);
 }
 
 function evict(id: string): void {
