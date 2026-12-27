@@ -8,6 +8,8 @@ interface ArrangeAdapter {
   setPose(id: string, pose: unknown): void;
   /** Write a pose as a layout write. The scene's adapters have it. */
   setLayoutPose?(id: string, pose: unknown): void;
+  /** Hear which containers' children the writes just made arrange. The scene's adapters have it. */
+  noteArranged?(ids: readonly string[]): void;
 }
 
 /** One pose write an {@link createArrangeOp} made. */
@@ -21,6 +23,30 @@ export interface ArrangedPose {
 export interface ArrangeArgs {
   /** The writes to make. Absent until a computed arrangement has run once. */
   placed?: ArrangedPose[];
+  /** The containers `placed` leaves arranged for everything the edit did to them so far, which the scene's layouts
+   *  and an arrival handler then leave as they are. */
+  arranged?: readonly string[];
+}
+
+/** A short name for the set of ids `placed` writes, the same in any order. Every write the op causes is recorded under
+ *  it, so a key that listed the ids would cost their number squared. */
+function digestOf(placed: readonly ArrangedPose[]): string {
+  let a = 0;
+  let b = 0;
+  for (const { id } of placed) {
+    let h = 0x811c9dc5;
+    let k = 0x9e3779b9;
+    for (let i = 0; i < id.length; i++) {
+      const c = id.charCodeAt(i);
+      h = Math.imul(h ^ c, 0x01000193);
+      k = Math.imul(k ^ c, 0x85ebca6b);
+      k ^= k >>> 13;
+    }
+    // Mixed before they are added, so two sets of like ids do not add up alike.
+    a = (a + Math.imul(h ^ (h >>> 15), 0x2c1b3c6d)) >>> 0;
+    b = (b + Math.imul(k ^ (k >>> 16), 0xc2b2ae35)) >>> 0;
+  }
+  return `${placed.length}:${a.toString(36)}:${b.toString(36)}`;
 }
 
 /**
@@ -37,7 +63,10 @@ export function createArrangeOp(
   args: ArrangeArgs,
   compute?: () => ArrangedPose[],
 ): Op {
-  const self: ArrangeArgs = { placed: args.placed ?? (compute ? undefined : []) };
+  const self: ArrangeArgs = {
+    placed: args.placed ?? (compute ? undefined : []),
+    ...(args.arranged === undefined ? {} : { arranged: args.arranged }),
+  };
   return {
     name: 'arrange',
     args: self,
@@ -46,7 +75,7 @@ export function createArrangeOp(
     // Names what it moved, so a coalesced entry never undoes to a pose only
     // a later push wrote.
     get coalesceKey() {
-      return self.placed === undefined ? undefined : `arrange:${JSON.stringify(self.placed.map((p) => p.id).sort())}`;
+      return self.placed === undefined ? undefined : `arrange:${digestOf(self.placed)}`;
     },
     apply(adapter) {
       const planned = self.placed ?? compute?.() ?? [];
@@ -58,14 +87,16 @@ export function createArrangeOp(
       let changed = false;
       const placed = writeWithRollback((onRollback) => planned.map((p) => {
         const live = a.getNode?.(p.id);
+        const replaced = live?.pose;
         const { held, prior } = priorFor(adapter, p.id, p.from, p.to, (node) => node.pose, sameValue);
         if (!held) changed = true;
         setPose.call(a, p.id, p.to);
-        const restore = live ? live.pose : prior;
+        const restore = live ? replaced : prior;
         onRollback(() => setPose.call(a, p.id, restore));
         return prior === p.from ? p : { ...p, from: prior };
       }));
       self.placed = placed;
+      if (self.arranged !== undefined) a.noteArranged?.(self.arranged);
       return changed ? undefined : 'noop';
     },
     invert() {

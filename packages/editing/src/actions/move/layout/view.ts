@@ -78,6 +78,8 @@ export function clipShows(
 ): boolean {
   const node = scene.get(id);
   if (node === undefined) return false;
+  // A drag asks this of every node in the scene, so one with no clip is not placed in world to find that out.
+  if (node.clip === undefined && (node as ClipBearing<unknown>).clipFromPose === undefined) return true;
   const clip = ownClipOf(node as ClipBearing<unknown>, composeWorldPose(adapter, id as string, scene.composition.compose));
   return clip === null || pathContainsPoint(clip, point.x, point.y);
 }

@@ -22,7 +22,7 @@ export type {
   ReorderDirection, ReorderArgs, MoveToIndexArgs, ReorderRestoreEntry, ChildOrder, SetChildOrderArgs,
 } from '../core/ops/reorder';
 export type { SetPathFields, SetPathArgs } from '../core/ops/setPath';
-export { writtenBy, type WrittenNode } from '../core/ops/writtenBy';
+export { writesLocked, writtenBy, type WrittenNode } from '../core/ops/writtenBy';
 export { locateChild, type ChildPosition, type ParentedReader, type SiblingSlot } from '../core/ops/slot';
 export { createOpRegistry, defaultOpRegistry, registerOpFactory } from '../core/ops/registry';
 export type { CreateOpRegistryOptions, OpFactory, OpRegistry } from '../core/ops/registry';

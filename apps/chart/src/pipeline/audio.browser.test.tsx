@@ -148,8 +148,15 @@ describe('WeaselChart pipeline mode, audio', () => {
 
   it('draws a playing oscillator\'s preview as a scope or a spectrum', async () => {
     await wiredPipeline();
+    const hidden = JSON.stringify(await slotPixels());
     await choose('View', /Show Previews/);
-    const empty = await slotPixels();
+    // The empty slot lands on some frame after the toggle, not always the next: wait until it is drawn and settled.
+    let empty = await slotPixels();
+    await expect.poll(async () => {
+      const last = JSON.stringify(empty);
+      empty = await slotPixels();
+      return last !== hidden && JSON.stringify(empty) === last;
+    }).toBe(true);
     await choose('View', /Show Previews/);
     expect(contexts).toEqual([]);
 

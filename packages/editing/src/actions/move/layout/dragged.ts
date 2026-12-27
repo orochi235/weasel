@@ -4,7 +4,7 @@ import type { LayoutDragged, LayoutDrop } from '@weasel-js/core/engine';
 import type { StrategyView } from '@weasel-js/core';
 import { carryPose, invertPlane, planeOf } from '@weasel-js/core';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
-import type { MoveSession } from '../session';
+import type { MoveDelta, MoveSession } from '../session';
 import { draggedInView, viewContainsPoint } from './view';
 
 export interface DraggedChild {
@@ -14,7 +14,7 @@ export interface DraggedChild {
 }
 
 /** Each dragged root a drop puts somewhere, in world, in the edited plane. */
-export function gatherDragged(session: MoveSession, delta: { dx: number; dy: number }): DraggedChild[] {
+export function gatherDragged(session: MoveSession, delta: MoveDelta): DraggedChild[] {
   const scene = session.scene;
   const pc = session.pc;
   const poseAdapter = sceneViewPoseAdapter(scene);

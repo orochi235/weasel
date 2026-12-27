@@ -15,7 +15,7 @@ quantizing, and the edits a lock refuses.
 |---|---|
 | The `Scene` methods on this page | `@weasel-js/core` and `@weasel-js/core/engine` (the `Scene` type) |
 | The op factories, under short names (`insert`, `setPose`, `swap`, and the rest) | `@weasel-js/core/ops`, conventionally `import * as ops` |
-| `Op`, `applyOpsTo`, `dispatchApplyBatch`, `writtenBy`, and each factory's argument type (`SetPoseArgs`, `SetDataArgs`, and the rest) | `@weasel-js/core` |
+| `Op`, `applyOpsTo`, `dispatchApplyBatch`, `writtenBy`, `writesLocked`, and each factory's argument type (`SetPoseArgs`, `SetDataArgs`, and the rest) | `@weasel-js/core` |
 | `commitOps`, `RegisteredOp`, `SceneBatchOptions`, `SceneEditPass`, `SceneEditPassOptions`, `SceneEditSummary`, `SceneEditPasses`, `SceneArrivalHandler`, `SceneArrivalRefused`, `SceneMembershipError`, `QuantizeRule`, `SceneQuantize`, `OUTPUT_GRID_KEY`, `outputGridOf`, `quantizedShape`, `quantizeSize` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `sceneMutators`, `SceneMutators` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `quantizedPreview`, `quantizedNodePose` | `@weasel-js/core/engine` |
@@ -119,7 +119,7 @@ rest:
 | `ops.setPath` | `SetPathArgs`: `{ id, from, to, label?, coalesceKey? }`, each side `SetPathFields` `{ path, closed, params }` | `setPath` | `setPath:<id>` |
 | `ops.setText` | `SetTextArgs`: `{ id, from, to, label?, coalesceKey? }` | `setText` | `setText:<id>` |
 | `ops.setSelection` | `SetSelectionArgs`: `{ from, to, label? }` | `setSelection` | None |
-| `ops.arrange` | `(args: ArrangeArgs, compute?)`: `{ placed?: ArrangedPose[] }` | `setLayoutPose`, else `setPose` | `arrange:` and the sorted ids it moved |
+| `ops.arrange` | `(args: ArrangeArgs, compute?)`: `{ placed?: ArrangedPose[]; arranged?: string[] }` | `setLayoutPose`, else `setPose` | `arrange:` and the sorted ids it moved |
 | `ops.geometryData` | `(projection, node, m, to, label)` | `setData` | `setData:<id>` |
 | `ops.swap` | `SwapOpOptions`: `{ name, label, before, after, emit, coalesceKey? }` | None: calls `emit` | None |
 
@@ -129,6 +129,8 @@ rest:
   calls the adapter's setter either way.
 - **`ops.setSelection` reads `getSelection`** where the adapter has one, and compares `from` with `to`
   otherwise ([§3.16](16-selection.md#selection-in-history)).
+- **`ops.arrange` with `arranged`** names containers its writes have settled: neither the layout pass nor an arrival
+  handler arranges them again for what the edit did before it. A later op that changes one is settled as usual.
 - **`ops.arrange` decides its writes on first apply,** by calling `compute`, and replays those writes on
   every later apply, so a redo or a rebuilt op writes what the first apply wrote. It reports a no-op when it
   writes nothing and is then left out of the entry (`elideNoop`). The scene appends one to every op-driven
@@ -145,7 +147,10 @@ rest:
 
 `writtenBy(scene, ops)` answers the pose, data, and parent each node would have after `ops`, by id, without changing
 the scene, or `null` when the ops cannot be read that way. A node only reparented, relayered, inserted, or
-removed is not in it.
+removed is not in it. `writesLocked(scene, ops)` answers whether applying them would run into a lock: a write, move,
+relayer, reorder, or removal of a locked node, or anything put in a locked container or on a locked layer. It reads
+the ops the same way, up to the first it cannot, and is true of any edit in a read-only session. Inside
+`scene.unlocked` it is false, as the scene refuses nothing there.
 
 ### Applying ops
 
@@ -305,9 +310,9 @@ type SceneArrivalHandler<TPose> = (
   node that left and came back did not depart.
 - **It answers poses in each node's stored frame.** They are written as layout writes in the same entry. An
   empty map writes nothing.
-- **`null` refuses the edit,** which is reverted. A call (`batch`, `untracked`, or a bare scene call) throws
+- **`null` refuses the edit,** and so does a pose that would move a locked node. The edit is reverted. A call (`batch`, `untracked`, or a bare scene call) throws
   `SceneArrivalRefused`, whose `arrivals` map the refused ids by container and whose `containers` list every
-  container the edit changed. An op-driven edit (`applyBatch`, `history.applyOps`, a journal's) does not
+  container the edit changed; `locked` names the locked node, when one is why. An op-driven edit (`applyBatch`, `history.applyOps`, a journal's) does not
   throw: `applyBatch` answers `false`.
 - **Only live edits run it.** Undo, redo, and a restored history replay the arrangement decided the first time,
   through the `ops.arrange` op the edit recorded.
@@ -358,6 +363,8 @@ interface QuantizeRule<TData, TPose> {
 - **Inside a batch or an op-driven edit, a throw takes back the whole edit:** every kit op it applied is
   reverted, newest first, and every session's selection goes back to where it was. Nothing is recorded.
 - **An ops batch reaching a locked node is refused the same way,** since each op lands in a scene method.
+- **A layout that would move a locked node refuses the edit** as an arrival handler does: a call throws
+  `SceneArrivalRefused`, and `applyBatch` answers `false`.
 - **Never refused by a lock:** `setHidden`, `setLocked`, `doc.set`, undo, redo, a journal stepping, and a
   revert. A replay restores a state that was legal when it was recorded.
 - **`SceneMembershipError`** is thrown by a call naming a node the scene does not hold, or an id it already

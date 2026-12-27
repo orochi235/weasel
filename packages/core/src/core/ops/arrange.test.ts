@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createArrangeOp } from './arrange';
 import { defaultOpRegistry } from './registry';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
+import { createScene } from 'core/scene/scene';
+import { sceneMutators } from 'core/scene/sceneMutators';
+import { asNodeId } from 'core/scene/types';
 
 describe('createArrangeOp', () => {
   it('keys arrangements of different node sets apart, whatever their ids hold', () => {
@@ -10,6 +14,15 @@ describe('createArrangeOp', () => {
     };
     expect(keyOf(['a,b'])).not.toBe(keyOf(['a', 'b']));
     expect(keyOf(['b', 'a'])).toBe(keyOf(['a', 'b']));
+    expect(keyOf(['a1', 'b2'])).not.toBe(keyOf(['a2', 'b1']));
+    expect(keyOf(['a'])).not.toBe(keyOf(['a', 'a']));
+  });
+
+  it('keeps its key short however many nodes it writes, since each write it causes is recorded under it', () => {
+    const placed = Array.from({ length: 5000 }, (_, i) => ({ id: `node-${i}`, from: 0, to: 1 }));
+    const key = createArrangeOp({ placed }).coalesceKey!;
+    expect(key.length).toBeLessThan(40);
+    expect(createArrangeOp({ placed: placed.map((p, i) => (i === 4999 ? { ...p, id: 'node-5000' } : p)) }).coalesceKey).not.toBe(key);
   });
 
   it('writes through setLayoutPose, built fresh or rebuilt by its registered factory', () => {
@@ -26,6 +39,19 @@ describe('createArrangeOp', () => {
     rebuilt.invert().apply(adapter);
     expect(layout).toEqual([['a', 1], ['a', 1], ['a', 0]]);
     expect(plain).toEqual([]);
+  });
+
+  it('names the containers it arranged after writing, rebuilt too, and its undo names none', () => {
+    const calls: unknown[] = [];
+    const adapter = {
+      setPose: (id: string, pose: unknown) => { calls.push([id, pose]); },
+      noteArranged: (ids: readonly string[]) => { calls.push(ids); },
+    };
+    const op = createArrangeOp({ placed: [{ id: 'a', from: 0, to: 1 }], arranged: ['box'] });
+    const rebuilt = defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!;
+    rebuilt.apply(adapter);
+    rebuilt.invert().apply(adapter);
+    expect(calls).toEqual([['a', 1], ['box'], ['a', 0]]);
   });
 
   it('falls back to setPose on an adapter with no setLayoutPose', () => {
@@ -53,6 +79,18 @@ describe('createArrangeOp', () => {
     const rebuilt = defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!;
     rebuilt.invert().apply(store);
     expect(store.poses.a).toBe(20);
+  });
+
+  it('puts back what it had placed when a later node refuses its write', () => {
+    const scene = createScene<unknown, 'main', number>({
+      composition: IDENTITY_POSE_COMPOSITION,
+      systemLayers: [{ id: 'main' }],
+    });
+    for (const [id, pose] of [['a', 10], ['b', 20]] as const) scene.add({ id: asNodeId(id), kind: 'mark', layer: 'main', pose, data: null });
+    scene.setLocked(asNodeId('b'), true);
+    const op = createArrangeOp({ placed: [{ id: 'a', from: 10, to: 30 }, { id: 'b', from: 20, to: 40 }] });
+    expect(() => op.apply(sceneMutators(scene))).toThrow();
+    expect(scene.get(asNodeId('a'))!.pose).toBe(10);
   });
 
   it('reports a no-op when every node already holds its destination', () => {

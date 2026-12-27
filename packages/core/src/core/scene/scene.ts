@@ -1,7 +1,9 @@
 import { withKitRegistry } from './kitRegistry';
 import { createArrivalWindow } from './arrivalWindow';
 import { documentReads, sceneMutators } from './sceneMutators';
-import { registerLayoutBracket } from './layoutWriters';
+import { registerLayoutWrites } from './layoutWriters';
+import { registerLockGuard } from './lockGuard';
+import { registerOwnFrame } from './departedPoses';
 import { createNotifier, type Notifier } from './notifier';
 import type { SerializedDoc } from './docValues';
 import { contentVersionOf, sceneChanges } from './sceneChanges';
@@ -210,6 +212,7 @@ function buildScene<TData, TLayer extends string, TPose>(
       runLayoutPass(sceneLayoutSource(scene), reads.layoutOf, arrived, touched, layoutFrame, departed, before),
     recordsBareEdits: () => !mode.open(),
     writePose,
+    refuses: (id) => !locks.isLifted() && locks.isLocked(id),
     outside: sessions.outside,
   });
 
@@ -313,7 +316,9 @@ function buildScene<TData, TLayer extends string, TPose>(
     childrenVersion: touches.childrenVersion,
   };
   sessions.serve(scene);
-  registerLayoutBracket(scene, poseWrites.layout);
+  registerLayoutWrites(scene, { bracket: poseWrites.layout, noteArranged: arrivals.noteArranged });
+  registerLockGuard(scene, locks);
+  registerOwnFrame(scene, layoutFrame as never);
 
   const initial = installQuantize(scene, options.quantize, initialNodes(registry, scene), initialDoc);
   if (initial) {

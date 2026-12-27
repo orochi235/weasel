@@ -3,7 +3,7 @@ import { isFollower, keepOnPage, pasteboardOn, placedPage } from '@weasel-js/cor
 import { pageAt, pageIdOf, pageNodeOf, pageOfBounds, placedPagesOf, refusalOf, sceneViewPoseAdapter, type DropVerdict, type PlacedPage } from '@weasel-js/core/engine';
 import type { Rect } from '@weasel-js/geom';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
-import type { MoveSession } from '../session';
+import type { MoveDelta, MoveSession } from '../session';
 import { worldBoundsOf, type MoveRefusal } from '../refusal';
 
 /** Whether a container takes `roots`, with what the release already sends it. */
@@ -76,7 +76,7 @@ export interface PagePlace {
  * page. A node following others goes where they do, so it has no place here. Empty in a scene without pages.
  */
 export function pagePlaces(
-  session: MoveSession, at: { x: number; y: number }, delta: { dx: number; dy: number }, roots: readonly NodeId[], ask: AskDrop,
+  session: MoveSession, at: { x: number; y: number }, delta: MoveDelta, roots: readonly NodeId[], ask: AskDrop,
 ): Map<NodeId, PagePlace> | { refused: MoveRefusal } {
   const { scene } = session;
   const pasteboard = pasteboardOn(scene);

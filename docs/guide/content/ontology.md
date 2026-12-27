@@ -476,7 +476,7 @@ Written up: [Changing a scene](reference/03-the-scene/12-changing-a-scene.md).
   `kit:setPose`, and the rest, each with its `revert:` inverse). `SceneMembershipError`.
 - **Ops.** The invertible mutation actions produce (`@weasel-js/core/ops`): `ops.insert`, `ops.delete`,
   `ops.setPose`, `ops.setSelection`, `ops.reorder`, `ops.arrange`, `ops.setPath`, `ops.setText`, `ops.swap`,
-  and the rest; `writtenBy`.
+  and the rest; `writtenBy`, `writesLocked`.
     - Applying: `applyBatch(ops, label, adapter)`, `commitOps`, `dispatchApplyBatch`, `applyOpsTo`. Without a
       label an adapter's `applyOps` records each op as a bare call; `untracked` is what records nothing.
     - Registered ops: an app's own op kinds (`registerOp`, `recordOp`, the `ops` scene option,

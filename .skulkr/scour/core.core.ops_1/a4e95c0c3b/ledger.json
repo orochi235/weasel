@@ -1,0 +1,1156 @@
+{
+ "area": "core.core.ops_1",
+ "commit": "a4e95c0c3b0f355e31ed2487eaa31832f5c977a3",
+ "files": [
+  "packages/core/src/core/ops/alreadyHolds.ts",
+  "packages/core/src/core/ops/arrange.ts",
+  "packages/core/src/core/ops/cascade.ts",
+  "packages/core/src/core/ops/create.ts",
+  "packages/core/src/core/ops/createHistory.ts",
+  "packages/core/src/core/ops/delete.ts",
+  "packages/core/src/core/ops/index.ts",
+  "packages/core/src/core/ops/nodeFlags.ts",
+  "packages/core/src/core/ops/nodeOps.ts",
+  "packages/core/src/core/ops/registry.ts",
+  "packages/core/src/core/ops/reorder/algorithms.ts",
+  "packages/core/src/core/ops/reorder/index.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4455888,
+   "minutes": 2.2561999999999998,
+   "at": "2026-12-27T11:25:53.397Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4355375,
+   "minutes": 2.7884166666666665,
+   "at": "2026-12-27T11:28:46.891Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4364825,
+   "minutes": 2.18155,
+   "at": "2026-12-27T11:31:06.454Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.37396799999999997,
+   "minutes": 2.0691333333333333,
+   "at": "2026-12-27T11:33:20.309Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5033232999999999,
+   "minutes": 2.6101666666666667,
+   "at": "2026-12-27T11:36:02.022Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Comma-joined, unescaped node-ID coalescing keys let arrangements of different node sets coalesce into one undo step",
+   "where": "packages/core/src/core/ops/arrange.ts:44",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A delete op whose node was already removed by an earlier op's cascade in the same batch throws, and its undo would re-insert a stale copy",
+   "where": "packages/core/src/core/ops/delete.ts:117 (createDeleteOp apply)",
+   "severity": "medium",
+   "scenario": "`snapBackOrDelete` (packages/editing/src/actions/move/behaviors/snapBackOrDelete.ts:85) emits one `ops.delete` per dragged root, topmost first. Drag A and D off the canvas where D `dependsOn` A and A is topmost: A's delete takes D through `getRemovalClosure`, then D's delete runs. `captureCascade` finds nothing (`getNode(D)` is undefined), `captureSlot` returns null, and `a.removeNode(D)` is still called; through `sceneMutators` that is `scene.remove(D)` → `removalClosure` → `removeSnapshot` → `store.requireNode(D)`, which throws, so the whole batch aborts. On an adapter whose `removeNode` tolerates a missing id, the op reports a mutation, and its inverse (an insert of the snapshot node with no `cascaded`) runs first on undo, adding D before A exists; A's cascade then skips D as already present, so D comes back from the build-time snapshot, not as it was removed. Expected: when the capture finds no node, the op removes nothing, reports `'noop'`/`false`, and inverts to nothing.",
+   "fix": [
+    "packages/core/src/core/ops/delete.ts"
+   ],
+   "size": "function",
+   "cause": "removeNode and invert run unconditionally on an empty capture",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D3",
+    "sightings": [
+     2,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "When the adapter has no getNode, ops disagree on whether a node already holds `to`",
+   "where": "packages/core/src/core/ops/nodeFlags.ts:29 (flagOp apply)",
+   "severity": "low",
+   "scenario": "an adapter without `getNode`, with an op whose `from === to`. `setText`, `setPose`, `setPath` and `setSelection` fall back to comparing `from` with `to` and report a no-op, so history records no entry. `setHidden`/`setLocked` (nodeFlags.ts:29), `setData` (setData.ts:29), `setLayer` (setLayer.ts:31) and `setDependsOn` (setDependsOn.ts:34) take `alreadyHolds`'s `null` as \"changed\" and record an undo entry that does nothing. `setPose` also uses two different equalities: deep `sameValue` through `getNode` (setPose.ts:36) but `poseShallowEqual` in the fallback, so a nested pose (for example a 3D pose with an inner object) equal to `from` counts as changed only on the fallback path. Expected: one rule for all ops, either a `from`-vs-`to` fallback everywhere with the same equality the `getNode` path uses, or none.",
+   "fix": [
+    "packages/core/src/core/ops/nodeFlags.ts",
+    "packages/core/src/core/ops/setData.ts",
+    "packages/core/src/core/ops/setLayer.ts",
+    "packages/core/src/core/ops/setDependsOn.ts",
+    "packages/core/src/core/ops/setPose.ts",
+    "packages/core/src/core/ops/alreadyHolds.ts",
+    "packages/core/src/core/ops/setLayout.ts",
+    "setData.ts",
+    "setLayer.ts",
+    "setDependsOn.ts",
+    "setLayout.ts",
+    "nodeFlags.ts"
+   ],
+   "size": "function",
+   "cause": "the no-getNode fallback is decided per op",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D4",
+    "sightings": [
+     2,
+     4,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An arrange op restored through its registered factory loses the scene's pose writer and writes through adapter.setPose instead",
+   "where": "packages/core/src/core/ops/arrange.ts:62 (registerKitOpFactory 'arrange')",
+   "severity": "medium",
+   "scenario": "the scene builds arrange ops with `write = env.writePose` (`scene.ts:147`, which wraps `scene.setPose` in `poseWrites.layout(...)` so the write is logged as a layout write), and the op's own doc says the scene passes it \"since not every adapter an edit is applied through can write poses\". The registry factory rebuilds with `createArrangeOp(args)` — no `write` — so after `History.serialize()`/`restore()` undo/redo of an arrangement calls `adapter.setPose` directly: it throws on an adapter without `setPose`, and on the scene adapter the poses are logged as ordinary pose writes rather than layout writes, unlike the same step before the reload.",
+   "fix": [
+    "packages/core/src/core/ops/arrange.ts",
+    "packages/core/src/core/scene/arrivalWindow.ts",
+    "packages/core/src/core/scene",
+    "packages/core/src/core/scene/scene.ts"
+   ],
+   "size": "design",
+   "cause": "serializable factory cannot carry the bound `write` closure",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D7",
+    "sightings": [
+     3,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Delete's subtree walk duplicates children and orders them first when the adapter's nodes carry no `parent`",
+   "where": "packages/core/src/core/ops/delete.ts:78 (captureCascade)",
+   "severity": "low",
+   "scenario": "`DeleteAdapter` requires only `getNode`/`getChildren`/`removeNode`; `parentOf` reads `node.parent`. For an adapter with no `getRemovalClosure` whose nodes don't store `parent` (the walk branch exists for exactly such adapters), every walked node gets `parentOf === null`, so every one is a detach root: children get `indexIn(roots)` = -1 and sort before the deleted root, and each is emitted again inside the root's `emitSubtree`. Undo (`create.ts:50`) inserts the children at index -1 before their parent exists, then skips the second copies as already present.",
+   "size": "function",
+   "cause": "detach-root test trusts `node.parent` instead of the walk's own parent edges",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D8",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A reorder spanning multiple parents that throws on a later parent's write leaves the earlier parents reordered, with no rollback and no undo entry",
+   "where": "packages/core/src/core/ops/reorder/index.ts:85 (createPartitionedReorderOp)",
+   "severity": "medium",
+   "scenario": "A reorder spans several parents and a later parent's write fails, e.g. the scene adapter calls scene.reorder on a locked sibling; the op throws, and history's applyAllOrNothing unwinds only ops whose apply returned, so the earlier parent stays changed with no undo entry.",
+   "cause": "Each parent's order is written before the next is attempted, with snapshots saved only after all succeed and no rollback",
+   "recurs": "D2",
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/ops/reorder/index.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D13",
+    "sightings": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An arrange op whose later placement is refused leaves the earlier placements applied",
+   "where": "packages/core/src/core/ops/arrange.ts:50 (createArrangeOp)",
+   "severity": "medium",
+   "scenario": "Push an arrange op against a history adapter that accepts the first placement and throws on the second, for example after the second node was removed from an external store. History only unwinds completed ops, so it propagates the exception and the first pose remains changed without an undo entry.",
+   "size": "function",
+   "cause": "multi-write op leaves partial writes on throw",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D16",
+    "sightings": [
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Redoing a move-to-index op keeps the undo order captured on an earlier apply, so a later undo restores an obsolete child order",
+   "where": "packages/core/src/core/ops/reorder/index.ts:181 (createMoveToIndexOp)",
+   "severity": "medium",
+   "scenario": "Move a from the start to the end of [a,b,c], then undo. Reorder the same siblings outside this history to [b,a,c], then redo the move. Undo restores [a,b,c] instead of the [b,a,c] that redo actually replaced.",
+   "size": "function",
+   "cause": "apply never refreshes its inverse snapshot after the first write",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D22",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Deleting a nested node that carries no stored parent loses its parent slot, so undo does not restore it to its original position",
+   "where": "packages/core/src/core/ops/delete.ts:134 (createDeleteOp)",
+   "severity": "medium",
+   "scenario": "Use the parentless node representation exercised in delete.test.ts, with the adapter storing parent relationships separately. Delete the middle child under g without an explicit index. The op asks for its slot among roots, leaves the slot unspecified, and undo appends the child under g on an adapter that supplies its parent separately.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts"
+   ],
+   "size": "function",
+   "cause": "slot capture and resolution assume parent is stored on the node",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D24",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Undoing a delete can restore only part of the deleted cascade",
+   "where": "packages/core/src/core/ops/create.ts:50 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "With core createHistory and sceneMutators, delete a source and its dependent on a second layer. Lock the dependent's layer before undoing, with the layer lock made outside that history. The inverse can restore the source, then throw attempting to add the dependent. History treats the inverse as a single failed op and leaves the source restored.",
+   "size": "function",
+   "cause": "cascade insert lacks rollback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D28",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Undoing an arrangement restores the requested baseline pose rather than the newer pose the arrangement actually overwrote",
+   "where": "packages/core/src/core/ops/arrange.ts:56 (createArrangeOp)",
+   "severity": "medium",
+   "scenario": "Build a replayable arrangement from x=10 to x=30. Before it applies, another edit moves the node to x=20. The adapter can read x=20 and the failure rollback would restore it, but a successful apply followed by invert restores x=10. Undo should restore x=20, the pose this apply replaced.",
+   "fix": [
+    "packages/core/src/core/ops/arrange.ts"
+   ],
+   "size": "function",
+   "cause": "live before-state is used only for failure rollback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D29",
+    "sightings": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Rolling back a cascade insertion can delete a node the insertion skipped",
+   "where": "packages/core/src/core/ops/create.ts:56 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "Undo a delete of source S and its dependents D and E after D has already been restored independently. The scene allows a node to name a source before it exists, as treeEdits.addPayload's dependedBy capture documents. The insert skips D, restores S, and then fails to restore E because E's destination layer is locked. The compensating remove of S cascades to D. D existed before the apply and should survive the failed undo.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts",
+    "packages/core/src/core/scene/sceneMutators.ts",
+    "packages/core/src/core/ops/delete.ts"
+   ],
+   "size": "design",
+   "cause": "cascade removal used as an insert compensator",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D30",
+    "sightings": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Undoing a delete while its delete animation is running leaves the deletion scheduled",
+   "where": "packages/core/src/core/ops/create.ts:53 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "Use core history with a scene-backed adapter wrapped by the documented animateLifecycle with exitTo and a nonzero duration. Delete a node and undo before its exit ends. Delete captured a nonempty cascade, but the node is still readable during the exit, so the inverse skips it. The skipped insertNode call is what would have hastened the exit and put the node back. The animation finishes and removes the node after undo.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts",
+    "packages/core/src/animation/wrappers/animateLifecycle.ts"
+   ],
+   "size": "design",
+   "cause": "presence check treats a pending deletion as an already-restored node",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D31",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A value write that was a no-op can, when its mixed batch is undone, undo someone else's edit",
+   "where": "packages/core/src/core/ops/alreadyHolds.ts:47 (priorFor)",
+   "severity": "medium",
+   "scenario": "Queue a setData op from A to B. Another edit has already written B before the queued op runs. Push the queued op together with an actual change to a second node through core createHistory. The first op reports false but retains A as its inverse target. History's recordedOps retains it because it has no elideNoop flag. Undo restores A on the first node even though the batch only changed the second node. The same issue affects the other priorFor-backed value ops.",
+   "fix": [
+    "packages/core/src/core/ops/nodeFlags.ts",
+    "packages/core/src/core/ops/setData.ts",
+    "packages/core/src/core/ops/setDependsOn.ts",
+    "packages/core/src/core/ops/setLayer.ts",
+    "packages/core/src/core/ops/setLayout.ts",
+    "packages/core/src/core/ops/setPath.ts",
+    "packages/core/src/core/ops/setPose.ts",
+    "packages/core/src/core/ops/setText.ts",
+    "packages/core/src/core/ops/alreadyHolds.ts"
+   ],
+   "size": "design",
+   "cause": "mixed-batch undo keeps an inverse for a write that reported no change",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D32",
+    "sightings": [
+     15,
+     16,
+     17,
+     19
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D15",
+   "claim": "The canBringForward/canSendBackward button predicates disagree with the layer-aware reorder ops",
+   "where": "packages/core/src/core/ops/reorder/algorithms.ts:76 (canBringForward, canSendBackward)",
+   "severity": "low",
+   "scenario": "Follow the exported helper's toolbar guidance for siblings [A on layer 1, B on layer 2]. canBringForward enables the button for A and canSendBackward enables it for B. createReorderOp does nothing in both cases because each node occupies its layer's only slot, so an enabled control has no effect.",
+   "fix": [
+    "packages/core/src/core/ops/reorder/algorithms.ts",
+    "packages/core/src/core/ops/reorder/index.ts"
+   ],
+   "size": "design",
+   "cause": "toolbar guidance pairs a flat-list predicate with a layer-partitioned command",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D34",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Undoing a reorder throws after an unrelated sibling has been removed",
+   "where": "packages/core/src/core/ops/reorder/index.ts:129 (createPartitionedReorderOp.invert)",
+   "severity": "medium",
+   "scenario": "Use core history with sceneMutators. Reorder A forward in [A, B, C], then remove C outside that history, for example through a scene.untracked edit. The inverse submits the original [A, B, C] to setChildOrder. The scene rejects C as a non-child, leaving A and B reordered and blocking the undo entry. The moveToIndex inverse has the same failure at line 210. Undo should restore A and B's order while leaving C deleted.",
+   "fix": [
+    "packages/core/src/core/ops/reorder/index.ts",
+    "packages/core/src/core/ops/reorder/setChildOrder.ts"
+   ],
+   "size": "design",
+   "cause": "full sibling snapshot replayed without reconciling live membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D35",
+    "sightings": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A cascaded insert reports a change when every node it would insert is already present",
+   "where": "packages/core/src/core/ops/create.ts:51 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "Apply a cascaded insert through standalone history to a store that already holds every entry. The loop skips every write and returns undefined, which history treats as a mutation. An undo entry is created whose inverse can delete the existing group and its children.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts"
+   ],
+   "size": "function",
+   "cause": "no-op branch returns mutation signal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D40",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Undoing a delete can restore a cascaded dependent on the wrong side of a surviving sibling",
+   "where": "packages/core/src/core/ops/delete.ts:102 (captureCascade)",
+   "severity": "medium",
+   "scenario": "Root order is [X, A, B, C, D], with C depending on A. Delete A through the op, which takes C too, then remove X separately before undo. A comes back before its surviving anchor B. C uses its old ordinal 3 and lands after D, although its former successor D is still present and could anchor it.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts"
+   ],
+   "size": "design",
+   "cause": "only the primary node's slot retains a sibling anchor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D45",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An arrangement that changes nothing still reports a change and creates an undo entry",
+   "where": "packages/core/src/core/ops/arrange.ts:62 (createArrangeOp)",
+   "severity": "low",
+   "scenario": "Replay a recorded arrangement after the node already reached its destination pose. The adapter can write nothing and the op still reports a change because placed is nonempty. In core history this records an undo step that can move the node back to the old from pose.",
+   "size": "function",
+   "cause": "counts requested placements instead of effective writes",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/ops/arrange.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D46",
+    "sightings": [
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A failed undo of a directional reorder can leave the child order changed because its rollback is wrong",
+   "where": "packages/core/src/core/ops/reorder/index.ts:133 (createPartitionedReorderOp)",
+   "severity": "medium",
+   "scenario": "In core history, push a batch whose later op brings a forward from [a,b,c] to [b,a,c] and whose earlier op can fail on undo. Change the order outside that history to [b,c,a]. Undo first restores [a,b,c], then hits the earlier inverse's failure. Rollback runs the original directional command and leaves [b,a,c]. A failed undo should leave [b,c,a].",
+   "size": "function",
+   "cause": "the inverse replaces the exact order it captured with a fresh relative reorder",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D47",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A failed undo of a move-to-index op can leave the child order changed because its rollback is wrong",
+   "where": "packages/core/src/core/ops/reorder/index.ts:213 (createMoveToIndexOp)",
+   "severity": "medium",
+   "scenario": "Push a batch ending with a move of a to index 1 from [a,b,c], then independently set the order to [b,c,a]. If undo restores [a,b,c] and then an earlier inverse throws, rollback re-executes the move to index 1, producing [b,a,c] instead of the order held at the start of undo.",
+   "size": "function",
+   "cause": "the inverse overrides exact snapshot rollback with the original index command",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D48",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Undoing a fresh insert cascades and removes dependents that existed before the insert",
+   "where": "packages/core/src/core/ops/create.ts:61 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "A scene already holds a derived mark referring to an id that will be inserted later, a case anticipated by treeEdits.addPayload's dependedBy capture. Apply an insert for that id through core createHistory with sceneMutators. Undo calls createDeleteOp, whose removeNode takes the dependent along with the insert. Undo should restore the prior scene, including the mark that was already there.",
+   "fix": [
+    "packages/core/src/core/ops/delete.ts",
+    "packages/core/src/core/scene/sceneMutators.ts"
+   ],
+   "size": "design",
+   "cause": "inverse uses a general cascade delete without remembering prior dependents",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D51",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Deleting a group and then one of its children in the same batch can break undo on adapters that remove only the subtree",
+   "where": "packages/core/src/core/ops/delete.ts:138 (createDeleteOp)",
+   "severity": "medium",
+   "scenario": "Apply deletes for a group and its child in that order on an adapter whose getNode reads the tree, whose removeNode cascades through children and ignores absent IDs, and which omits getRemovalClosure because it has no extra cascade rules. The second delete captures nothing but still reports a write. Undo tries to insert the child into the still-missing group before undoing the group delete. A tree adapter that requires the parent to exist throws.",
+   "size": "design",
+   "cause": "authoritative absence is inferred solely from the optional extended cascade reader",
+   "confidence": "sure",
+   "recurs": "D3",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.ops",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D52",
+    "sightings": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An insert inverse can delete a root the insert skipped",
+   "where": "packages/core/src/core/ops/create.ts:104 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "A cascaded insert restores a missing child under a group that is already present, as can happen when replaying a delete inverse after the group was restored separately. Apply skips the group and inserts the child. Invert still targets the group, and the delete removes both. Undo should remove only the child.",
+   "fix": [
+    "packages/core/src/core/ops/delete.ts",
+    "packages/core/src/core/ops/cascade.ts"
+   ],
+   "size": "design",
+   "cause": "inverse targets the declared root instead of the actual inserted ids",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A delete inverse can restore its root on the wrong side of a surviving sibling",
+   "where": "packages/core/src/core/ops/delete.ts:81 (createDeleteOp)",
+   "severity": "medium",
+   "scenario": "Root order is [a, b, c, target, dependent, tail, last], and dependent depends on target. Delete target, then remove a and b before applying the inverse. The target's captured slot points to dependent, which is still absent when target is reinserted, so the original ordinal places target after last. The cascade snapshot already captures tail as the surviving anchor, which would put target and dependent before tail.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts"
+   ],
+   "size": "function",
+   "cause": "the root's separately captured slot overrides its cascade-aware slot",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Rebuilding a reorder drops the order its apply wrote",
+   "where": "packages/core/src/core/ops/reorder/index.ts:149 (createReorderOp)",
+   "severity": "medium",
+   "scenario": "Apply Bring forward on a in [a, b], producing [b, a], and round-trip the op through the registry. Inverting the rebuilt op twice before applying either inverse produces a fitted order of [a, b], so replay leaves the original order in place. The same double inversion on the live op produces [b, a].",
+   "size": "line",
+   "cause": "the public factory drops serialized wrote",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/ops/reorder/index.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Arrangement rollback rereads the pose after overwriting it, so it does not restore the original pose",
+   "where": "packages/core/src/core/ops/arrange.ts:64 (createArrangeOp)",
+   "severity": "medium",
+   "scenario": "Apply an arrangement directly through sceneMutators, or through a standalone history using that adapter. The first placement moves an unlocked node and the second targets a locked node, so it throws. The adapter returns the live node object and updates its pose in place. The rollback reads the new pose from that object and writes it again, leaving the first node moved after the failed operation.",
+   "size": "line",
+   "cause": "rollback value is read after the write",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/ops/arrange.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "A locked dependent prevents rollback of a failed cascade insert",
+   "where": "packages/core/src/core/ops/cascade.ts:141 (removeKeeping)",
+   "severity": "medium",
+   "scenario": "In the cascade-insert rollback sequence covered by create.test.ts, restore and lock the skipped dependent D before retrying the cascade insert. Apply inserts S, skips D, and throws inserting E on its locked layer. Rollback calls scene.remove(S), which checks locks across its closure and refuses to remove D. S is left present after the failed apply. Likewise, a standalone history cannot undo a successful fresh insert when an already-locked node was waiting on its id.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts",
+    "packages/core/src/core/scene/sceneMutators.ts",
+    "packages/core/src/core/scene/treeEdits.ts",
+    "packages/core/src/core/ops/cascade.ts"
+   ],
+   "size": "design",
+   "cause": "selective removal first tries to delete the nodes it intends to keep",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Undo of a partial cascade insert can leave an inserted dependent behind",
+   "where": "packages/core/src/core/ops/create.ts:111 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "Delete A, where B depends on A and C depends on B. Independently recreate A and B, with B's dependency on A removed. Apply the delete's inverse in a bare history. It skips A and B and restores C, recording only C in `inserted`. Undo removes and reinserts A, whose current removal closure excludes C, so C remains. Undo should remove C and leave A and B alone.",
+   "fix": [
+    "packages/core/src/core/ops/delete.ts",
+    "packages/core/src/core/ops/cascade.ts",
+    "packages/core/src/core/ops/create.ts"
+   ],
+   "size": "design",
+   "cause": "inverse ignores the recorded insertion set",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Undo can remove a kept dependent before discovering it cannot restore its parent",
+   "where": "packages/core/src/core/ops/cascade.ts:145 (removeKeeping)",
+   "severity": "medium",
+   "scenario": "Start with D depending on the absent ID G, then insert group G using a bare history over sceneMutators. The insert records D as kept. An independent scene move then puts D under G. Undo removes G, cascading to D, then tries to reinsert D under the now-missing group and throws. The history still shows the insert as applied, but both nodes are gone. Undo should either keep D through a supported placement or refuse before changing the tree.",
+   "size": "design",
+   "cause": "destructive removal precedes validation of kept-node placement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Undo of a fresh insert clears view state on a dependent it promises to keep",
+   "where": "packages/core/src/core/ops/cascade.ts:141 (removeKeeping)",
+   "severity": "medium",
+   "scenario": "Use the fresh-insert sequence in create.test.ts, where M already depends on the absent ID x. After inserting x through a bare history over sceneMutators, put a pose override on M using scene.overrides.set, then undo. Removing x cascades to M and kit:remove clears M's view state. Re-inserting M restores the node but loses its override. M should keep its override since it was present before the insert and survives the undo.",
+   "fix": [
+    "packages/core/src/core/scene/sceneMutators.ts",
+    "packages/core/src/core/ops/create.ts"
+   ],
+   "size": "design",
+   "cause": "retained node is deleted and recreated",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A move-to-index apply that is a no-op keeps the undo order from a previous application, so undoing it undoes that earlier application",
+   "where": "packages/core/src/core/ops/reorder/index.ts:190 (createMoveToIndexOp)",
+   "severity": "medium",
+   "scenario": "Apply a move-to-index op that takes [a, b] to [b, a]. Apply the same op again in a new bare-history batch that also changes a node's data. The second move reports false, but remains in the mixed entry and retains [a, b] as its inverse. Undoing the second batch changes the data back and moves a again. The order should stay at [b, a] until the first application is undone.",
+   "fix": [
+    "packages/core/src/core/ops/reorder/index.ts"
+   ],
+   "size": "line",
+   "cause": "no-op keeps the prior order snapshot and is not elided",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Serialized delete history loses registered node behaviors from its undo snapshot",
+   "where": "packages/core/src/core/ops/delete.ts:74 (createDeleteOp)",
+   "severity": "medium",
+   "scenario": "Delete a clipped group through bare core history with sceneMutators, with its clipFromPose function registered in the scene. Save the history as JSON and restore it with the same registry. Undo reinserts the group without clipping. The delete stores the raw node in its args, so JSON drops the function and the inverse has no registry key to resolve. Live undo retains the function.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts",
+    "packages/core/src/core/ops/cascade.ts",
+    "packages/core/src/core/scene/sceneMutators.ts"
+   ],
+   "size": "design",
+   "cause": "raw node snapshots used as serialized op arguments",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "core.core.ops",
+ "carried": {
+  "area": "core.core.ops",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "reviewAt": "90d733cff4c2bd14996ed8e3f675c79e495e46d8",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1644784,
+    "minutes": 0.17346666666666666,
+    "at": "2026-11-25T21:14:22.120Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.3467156,
+    "minutes": 3.3129333333333335,
+    "at": "2026-12-03T01:45:51.145Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.1299777999999998,
+    "minutes": 3.28465,
+    "at": "2026-12-03T01:49:12.300Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.0837606,
+    "minutes": 3.56305,
+    "at": "2026-12-03T01:52:50.124Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.9889020000000001,
+    "minutes": 2.8871833333333337,
+    "at": "2026-12-03T01:55:44.224Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.1155866,
+    "minutes": 3.2996166666666666,
+    "at": "2026-12-03T01:59:02.650Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.3778362,
+    "minutes": 3.8656833333333336,
+    "at": "2026-12-03T02:02:55.247Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.5130854,
+    "minutes": 4.239166666666667,
+    "at": "2026-12-03T02:07:20.912Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.2271518,
+    "minutes": 0.30975,
+    "at": "2026-12-04T04:51:24.286Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "findings": 1
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.1668298,
+    "minutes": 0.133,
+    "at": "2026-12-20T16:19:16.518Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 2
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.3458517,
+    "minutes": 1.3998666666666668,
+    "at": "2026-12-20T16:20:41.343Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 9
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.3838817,
+    "minutes": 1.6529166666666666,
+    "at": "2026-12-20T16:22:26.152Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 11
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.3007165,
+    "minutes": 1.0523333333333333,
+    "at": "2026-12-20T16:23:30.275Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.3546451,
+    "minutes": 1.5292666666666666,
+    "at": "2026-12-20T16:25:02.719Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 11
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.6033947,
+    "minutes": 3.3842333333333334,
+    "at": "2026-12-26T01:32:12.808Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.5211149,
+    "minutes": 2.7062166666666667,
+    "at": "2026-12-26T01:35:00.781Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.5297008,
+    "minutes": 2.74925,
+    "at": "2026-12-26T01:37:51.161Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 13
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.5351182,
+    "minutes": 2.4638833333333334,
+    "at": "2026-12-26T01:40:22.110Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.5814030000000001,
+    "minutes": 3.2459166666666666,
+    "at": "2026-12-26T01:43:40.235Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 13
+   }
+  ],
+  "after": 19,
+  "lines": 1512
+ },
+ "reviewAt": "02bddf41303729bdf4a7631f20909c9861f7b828",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "a4e95c0c3b0f355e31ed2487eaa31832f5c977a3",
+   "to": "02bddf41303729bdf4a7631f20909c9861f7b828",
+   "kept": 1
+  }
+ ],
+ "lines": 1079
+}

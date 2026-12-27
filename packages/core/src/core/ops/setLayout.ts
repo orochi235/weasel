@@ -14,7 +14,7 @@ interface SetLayoutAdapter<TPose> {
    *  already in place. */
   resolveLayout?(key: string): LayoutStrategy<TPose> | undefined;
   getLayoutKey?(layout: LayoutStrategy<TPose>): string | undefined;
-  getNode?(id: string): { pose: unknown; parent?: string | null } | undefined;
+  getNode?(id: string): { pose: unknown; parent?: string | null; layout?: unknown } | undefined;
   getChildren?(parentId: string | null): readonly string[];
   setPose?(id: string, pose: unknown): void;
   /** Write a pose as a layout write. The scene's adapters have it. */
@@ -92,10 +92,12 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
       const ids = arrangeable(a, id);
       const before = ids.map((nid) => ({ id: nid, pose: a.getNode!(nid)?.pose }));
       const setPose = a.setLayoutPose ?? a.setPose;
+      const holder = a.getNode?.(id);
+      const replaced = holder ? (holder.layout ?? null) as LayoutRef<TPose> : prior;
       const writeBack = [...(restore ?? []), ...(argsForSerial.laidOut ?? [])];
       writeWithRollback((onRollback) => {
         a.setLayout(id, to);
-        onRollback(() => a.setLayout(id, prior));
+        onRollback(() => a.setLayout(id, replaced));
         for (const r of writeBack) {
           const node = a.getNode?.(r.id);
           if (!setPose || (a.getNode && (!node || sameValue(node.pose, r.pose)))) continue;

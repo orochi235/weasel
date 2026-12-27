@@ -12,6 +12,7 @@ import { appendAll, createEmitter } from '@weasel-js/registry';
 import type { Op } from 'core/ops/types';
 import { createArrangeOp, type ArrangedPose } from 'core/ops/arrange';
 import { SceneArrivalRefused } from './arrivals';
+import { samePoseValue } from './poseSnapshot';
 import type { LayoutMove, Node, NodeId, SceneArrivalHandler } from './types';
 
 /** What the window needs from the scene it serves. */
@@ -25,6 +26,8 @@ export interface ArrivalWindowEnv<TData, TLayer extends string, TPose> {
   recordsBareEdits(): boolean;
   /** Write one pose a settle decided, as a layout write. */
   writePose(id: string, pose: unknown): void;
+  /** Whether a write to `id` would run into a lock right now. */
+  refuses(id: NodeId): boolean;
   /** Run a call out to a listener with no session acting (`SessionHost.outside`). */
   outside?(fn: () => void): void;
 }
@@ -41,6 +44,8 @@ export interface ArrivalWindow<TPose> {
   noteDeparture(id: NodeId, from: NodeId | null, to: NodeId | null): void;
   /** A container's child set or order changed, it changed size, or a child was posed. */
   noteChange(id: NodeId | null): void;
+  /** Forget what the open edit has done to `ids` but bring nodes in: its own writes have arranged them for it. */
+  noteArranged(ids: readonly NodeId[]): void;
   /** Whether a bare scene call has to run as a batch of its own, so the
    *  layout pass it triggers lands in its undo step. */
   bareLayoutEdit(): boolean;
@@ -51,7 +56,7 @@ export interface ArrivalWindow<TPose> {
    *  edit holds it already; true when this caller now owns it. */
   open(always?: boolean): boolean;
   /** Close the window and ask the handler what the arrivals get. Throws
-   *  `SceneArrivalRefused` when it refuses, which reverts the edit. */
+   *  `SceneArrivalRefused` when it refuses, or would move a locked node, which reverts the edit. */
   settle(): ArrangedPose[];
   /** Report the poses a settle wrote, now that its edit has landed. Each
    *  owner hands over its own settle's, so an edit nested in another's
@@ -228,7 +233,12 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     const out: ArrangedPose[] = [];
     for (const [id, to] of poses) {
       const node = nodes.get(id);
-      if (node) out.push({ id, from: node.pose, to });
+      if (!node) continue;
+      if (env.refuses(id)) {
+        if (samePoseValue(node.pose, to)) continue;
+        throw new SceneArrivalRefused(landed, touched, id);
+      }
+      out.push({ id, from: node.pose, to });
     }
     return out;
   }
@@ -313,6 +323,14 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     },
     noteChange(id) {
       if (arrivals !== null && id !== null) change(id);
+    },
+    noteArranged(ids) {
+      if (arrivals === null) return;
+      for (const id of ids) {
+        departures.delete(id);
+        changed.delete(id);
+        before?.delete(id);
+      }
     },
     handlerInstalled: () => installed !== null,
     bareLayoutEdit: () => activeHandler() !== null && arrivals === null && env.recordsBareEdits(),

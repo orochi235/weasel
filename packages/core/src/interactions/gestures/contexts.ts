@@ -80,11 +80,12 @@ export interface GestureContext<TPose, TNode extends { id: string } = { id: stri
    */
   origin: Map<string, TPose>;
   /**
-   * Each id's pose this frame, in the same frame as `origin`. During `onMove`
-   * it is the pose under the translation or turn the behavior is handed as
-   * `proposed`, so it includes what earlier behaviors made of the gesture. The
-   * preview `poses` an earlier move behavior returned for single ids are not in
-   * it. During `onEnd` it holds each id where the shaped gesture leaves it.
+   * Each id's pose where the gesture shows it, in the same frame as `origin`.
+   * During `onMove` that is where the behaviors before this one leave it:
+   * under the translation or turn the behavior is handed as `proposed`, or,
+   * for a move's or a clone's id, at the pose one of them gave it. During
+   * `onEnd` it holds each id where the shaped gesture leaves it, which is
+   * where the default commit puts it.
    */
   current: Map<string, TPose>;
   /**

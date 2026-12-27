@@ -1,13 +1,13 @@
 import type { ActionDeps } from '@weasel-js/routing';
 import type { NodeId, Op, Scene } from '@weasel-js/core';
 import {
-  documentOf, followerOpsFor, isEnvelope, landedRootOf, moveEachOps, nodeDescriptors, poseDescriptorOf, rehomedFollowers,
-  sameValue, scenePoseFrame, translatePoseViaDescriptor, type PoseFrame,
+  carryPose, documentOf, followerOpsFor, invertPlane, moveEachOps, nodeDescriptors, planeOf, poseDescriptorOf, sameValue,
+  scenePoseFrame, translatePoseViaDescriptor,
 } from '@weasel-js/core';
-import { pageIdOf } from '@weasel-js/core/engine';
+import { pageIdOf, planeToPlane } from '@weasel-js/core/engine';
 import * as coreOps from '@weasel-js/core/ops';
 import { landingDataOps } from '../move/commit/geometryData';
-
+import { riderOps } from '../move/riders';
 
 /** Where a node sits: its parent, its layer, and the sibling it is just below (`null` when it is last). */
 interface Place {
@@ -43,40 +43,19 @@ function landOps(id: NodeId, from: Place, to: Place, label: string): Op[] {
   return ops;
 }
 
-/**
- * The poses that keep `id`, translated to `world`, where it is once it is stored under `parent`: its own,
- * and through an envelope, which stores its children in its parent's frame, those of its children. `from` is
- * each pose as stored once the translation has applied. `null` when `parent`'s frame is singular.
- */
-function reframed(
-  scene: Scene<unknown, string, unknown>,
-  frame: PoseFrame<unknown>,
-  id: NodeId,
-  parent: NodeId | null,
-  worldOf: (id: NodeId) => unknown,
-  from: (id: NodeId) => unknown,
-  label: string,
-  leftOut: ReadonlySet<NodeId>,
-): Op[] | null {
-  const ops: Op[] = [];
-  const keep = (at: NodeId): boolean => {
-    const node = scene.get(at);
-    if (node === undefined || leftOut.has(at)) return true;
-    // A derived pose is not stored, so it has nothing to rewrite.
-    if (node.derivePose === undefined) {
-      const to = frame.localUnder(parent, worldOf(at));
-      if (to === null) return false;
-      const was = from(at);
-      if (!sameValue(was, to)) ops.push(coreOps.setPose<unknown>({ id: at, from: was, to, label }));
-    }
-    return !isEnvelope(node) || scene.childrenOf(at).every(keep);
-  };
-  return keep(id) ? ops : null;
+/** How one swapped root moves: the step in the edited plane, and the place it lands in. */
+interface Trade {
+  id: NodeId;
+  from: Place;
+  to: Place;
+  dx: number;
+  dy: number;
 }
 
 /**
  * The ops that make `a` and `b` trade places, for one undo step: each moves onto the other's bounds, carrying
- * what is inside it, and takes the other's parent, layer and place among its siblings. Poses are read from the
+ * what is inside it, and takes the other's parent, layer and place among its siblings. The two are measured where
+ * their layers' planes show them, so a swap across parallax layers trades the places seen. Poses are read from the
  * document, so a drag in flight over either one does not count as where it is. `null` when either would land
  * in a singular frame, or past the double range.
  *
@@ -96,25 +75,33 @@ export function swapOps(
   if (doc.get(ia) === undefined || doc.get(ib) === undefined || a === b) return null;
   const frame = scenePoseFrame(doc);
   const descriptorOf = nodeDescriptors(doc, poseDescriptorOf(deps.poseDescriptor));
-  const from = descriptorOf(ia).getBounds(frame.world(ia));
-  const to = descriptorOf(ib).getBounds(frame.world(ib));
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-
   const pa = placeOf(doc, ia);
   const pb = placeOf(doc, ib);
+  const planeFor = (layer: string) => planeOf(deps.view, layer);
+  const seenAt = (id: NodeId, { layer }: Place) =>
+    descriptorOf(id).getBounds(carryPose(descriptorOf(id), frame.world(id), invertPlane(planeFor(layer))));
+  const from = seenAt(ia, pa);
+  const to = seenAt(ib, pb);
+  const trades: Trade[] = [
+    { id: ia, from: pa, to: pb, dx: to.x - from.x, dy: to.y - from.y },
+    { id: ib, from: pb, to: pa, dx: from.x - to.x, dy: from.y - to.y },
+  ];
+  /** `id`'s world pose once `trade` has moved it, still on its own layer. */
+  const movedWorld = (id: NodeId, { dx, dy }: Trade): unknown => {
+    const k = planeFor(doc.get(id)!.layer)?.scale ?? { x: 1, y: 1 };
+    return translatePoseViaDescriptor(frame.world(id), dx * k.x, dy * k.y, descriptorOf(id));
+  };
+
   const pageOf = (parent: NodeId | null) => (parent === null ? null : pageIdOf(doc, parent));
   const landed = new Map([[a, pageOf(pb.parent)], [b, pageOf(pa.parent)]]);
-  // A follower inside either that the swap sends to another page leaves it; its own move writes it, once.
-  const leaving = new Set([...rehomedFollowers(doc, landed).keys()].filter((id) => landedRootOf(doc, landed, id) !== null));
-  const all = moveEachOps(doc, [{ ids: [a], dx, dy }, { ids: [b], dx: -dx, dy: -dy }], { poseDescriptor: deps.poseDescriptor, view: deps.view }, label);
-  if (all.length === 0 && (dx !== 0 || dy !== 0)) return null;
-  const moved = all.filter((op) => !leaving.has((op.args as { id?: NodeId } | undefined)?.id as NodeId));
-  const ops: Op[] = [...moved];
-  // Written last, from where each node is finally stored: a new parent's frame moves the stored pose again.
-  const withGeometry = (): Op[] =>
-    [...ops, ...landingDataOps({ scene: doc, descriptorOf, geometryProjection: deps.geometryProjection }, ops, label)];
+  const steps = trades.map(({ id, from: { layer }, dx, dy }) => {
+    const k = planeFor(layer)?.scale ?? { x: 1, y: 1 };
+    return { ids: [id], dx: dx * k.x, dy: dy * k.y };
+  });
+  const moved = moveEachOps(doc, steps, { poseDescriptor: deps.poseDescriptor, view: deps.view }, label);
+  if (moved.length === 0 && steps.some((m) => m.dx !== 0 || m.dy !== 0)) return null;
 
+  const ops: Op[] = [];
   if (pa.parent === pb.parent) {
     const siblings = [...(pa.parent === null ? doc.roots : doc.childrenOf(pa.parent))] as string[];
     siblings[pa.index] = b;
@@ -124,27 +111,40 @@ export function swapOps(
       ops.push(coreOps.setLayer({ id: a, from: pa.layer, to: pb.layer, label }));
       ops.push(coreOps.setLayer({ id: b, from: pb.layer, to: pa.layer, label }));
     }
-    return withGeometry();
+  } else {
+    ops.push(...landOps(ia, pa, pb, label), ...landOps(ib, pb, pa, label));
   }
 
-  ops.push(...landOps(ia, pa, pb, label), ...landOps(ib, pb, pa, label));
-  // Each node, and an envelope's children, keeps its new world place in its new parent's frame.
-  const stored = new Map(moved.filter((op) => op.name === 'transform')
-    .map((op) => [(op.args as { id: string }).id, (op.args as { to: unknown }).to]));
-  const storedOf = (id: NodeId): unknown => (stored.has(id) ? stored.get(id) : doc.get(id)!.pose);
-  const offsetOf = (root: NodeId) => (root === ia ? { dx, dy } : { dx: -dx, dy: -dy });
-  for (const [root, parent] of [[ia, pb.parent], [ib, pa.parent]] as const) {
-    const d = offsetOf(root);
-    const worldOf = (id: NodeId) => translatePoseViaDescriptor(frame.world(id), d.dx, d.dy, descriptorOf(id));
-    const kept = reframed(doc, frame, root, parent, worldOf, storedOf, label, leaving);
-    if (kept === null) return null;
-    ops.push(...kept);
+  // Each stored pose with the two moved and nothing yet reparented or relayered: what the rest is brought along from.
+  const shown = new Map<NodeId, unknown>();
+  for (const op of moved) if (op.name === 'transform') shown.set((op.args as { id: NodeId }).id, (op.args as { to: unknown }).to);
+  // Where the two land, and what is written of that: a derived pose is not stored, so its authored one moves instead.
+  const roots: Op[] = [];
+  const stored: Op[] = [];
+  for (const trade of trades) {
+    const { id } = trade;
+    const node = doc.get(id)!;
+    const world = movedWorld(id, trade);
+    // What moved a derived node is the pose it was authored at, not the one it is shown at.
+    const here = (node.derivePose === undefined ? shown.get(id) : undefined) ?? frame.localUnder(trade.from.parent, world);
+    const across = planeToPlane(planeFor(trade.from.layer), planeFor(trade.to.layer));
+    const there = across === null && trade.from.parent === trade.to.parent ? here
+      : frame.localUnder(trade.to.parent, carryPose(descriptorOf(id), world, across));
+    if (here === null || there === null) return null;
+    roots.push(coreOps.setPose<unknown>({ id, from: node.pose, to: there, label }));
+    if (node.derivePose === undefined) stored.push(roots.at(-1)!);
+    else if (shown.has(id)) stored.push(coreOps.setPose<unknown>({ id, from: node.pose, to: shown.get(id), label }));
+    shown.set(id, here);
   }
-  const followers = followerOpsFor(doc, landed, label, (id, root) => {
-    const d = offsetOf(root);
-    return translatePoseViaDescriptor(frame.world(id), d.dx, d.dy, descriptorOf(id));
-  });
+  // A follower inside either that the swap sends to another page leaves it; its own move writes it.
+  const followers = followerOpsFor(doc, landed, label, (id, root) => movedWorld(id, trades.find((t) => t.id === root)!));
   if (followers === null) return null;
-  ops.push(...followers);
-  return withGeometry();
+  const riders = riderOps({ scene: doc, descriptorOf, shown: (id) => shown.get(id), view: deps.view, label }, [...ops, ...roots, ...followers]);
+  if (riders === null) return null;
+  const written = stored.filter((op) => {
+    const { from: was, to: will } = op.args as { from: unknown; to: unknown };
+    return !sameValue(was, will);
+  });
+  ops.push(...written, ...followers, ...riders);
+  return [...ops, ...landingDataOps({ scene: doc, descriptorOf, geometryProjection: deps.geometryProjection }, ops, label)];
 }

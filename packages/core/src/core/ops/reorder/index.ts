@@ -144,10 +144,10 @@ const REORDER_DIRECTIONS: Record<ReorderDirection, { fn: ReorderFn; defaultLabel
  *   - `'back'`     — move to the bottom, preserving relative order
  */
 export function createReorderOp(args: ReorderArgs): Op {
-  const { ids, direction, label, prevOrders } = args;
+  const { ids, direction, label, prevOrders, wrote } = args;
   const { defaultLabel } = REORDER_DIRECTIONS[direction];
   return createPartitionedReorderOp({
-    ids, direction, label: label ?? defaultLabel, prevOrders,
+    ids, direction, label: label ?? defaultLabel, prevOrders, wrote,
   });
 }
 
@@ -187,7 +187,13 @@ export function createMoveToIndexOp(args: MoveToIndexArgs): Op {
       const eligible = ids.filter((id) => a.getParent(id) === parentId);
       const current = a.getChildren(parentId).slice();
       const after = moveToIndex(current, eligible, index);
-      if (sameList(current, after)) return false;
+      if (sameList(current, after)) {
+        // Nothing to take back: what an earlier apply replaced is that apply's to undo.
+        before = null;
+        delete argsForSerial.prevPositions;
+        delete argsForSerial.wrote;
+        return false;
+      }
       a.setChildOrder(parentId, after);
       before = current;
       argsForSerial.prevPositions = current.slice();

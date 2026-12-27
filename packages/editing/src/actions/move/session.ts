@@ -56,6 +56,8 @@ export interface MoveSession extends DragSnap {
   readonly translatingDrop: MoveBehavior<unknown>;
   /** Reused across the drag; behaviors mutate its `scratch`. */
   readonly gestureCtx: GestureContext<unknown>;
+  /** Rewritten as each frame's behaviors answer: where the drag stands for the one running now. */
+  readonly folding: { delta: MoveDelta };
   readonly adapter: MoveGestureAdapter<unknown>;
   readonly layout: LayoutDep | undefined;
   readonly applyOps?: (ops: Op[], label: string) => void | boolean;
@@ -81,15 +83,39 @@ export interface MoveSession extends DragSnap {
   readonly swaps: (a: string, b: string) => boolean;
 }
 
+/** The stored pose a behavior gave a dragged id, and the translation the drag stood at when it did: a
+ *  translation answered after that moves the pose with the rest. */
+export interface PosedAt {
+  readonly pose: unknown;
+  readonly dx: number;
+  readonly dy: number;
+}
+
+/** Where a drag takes what it carries: every dragged id by one translation, less those a behavior posed, which
+ *  stand at that pose with what follows them. The preview, each behavior, and the commit read a dragged id's
+ *  place through `draggedStoredPose` or `draggedWorldPose`, which take the whole of this. */
+export interface MoveDelta {
+  readonly dx: number;
+  readonly dy: number;
+  /** By dragged id, root or descendant; never one a moving frame carries. */
+  readonly posed: ReadonlyMap<NodeId, PosedAt>;
+}
+
+/** A drag that has gone nowhere. */
+export const UNMOVED: MoveDelta = { dx: 0, dy: 0, posed: new Map() };
+
 /** What one `onMove` produced. Replaced, not mutated, by the next. */
 export interface MoveFrame {
-  readonly delta: { dx: number; dy: number };
+  readonly delta: MoveDelta;
   /** Whether the pointer stands off its press, whatever {@link delta} the behaviors made of it: a drop the
    *  pointer decides still resolves when a behavior holds the pose. */
   readonly dragged: boolean;
   /** Stored-frame pose of every displaced id, roots and descendants, and of
    *  any other id a behavior posed. */
   readonly previews: Map<NodeId, unknown>;
+  /** Ids of `previews` whose frame holds something dragged. Shown there, but not drawn as ghosts, which would draw
+   *  what is dragged as part of them. */
+  readonly holders: ReadonlySet<NodeId>;
   /** Ids the behaviors asked to have painted at full opacity. */
   readonly opaque: ReadonlySet<NodeId>;
   /** What the behaviors asked to have painted beside the drag. */
@@ -105,6 +131,8 @@ export interface MoveGesture {
   session(): MoveSession;
   /** The latest frame: the previous one while an `onMove` is running. */
   frame(): MoveFrame;
+  /** Where the behaviors before it leave the drag, for an `onMove` that is running. */
+  proposed(): MoveDelta;
   /** How many frames the drag has tried, a refused or throwing one included: state a behavior keeps from
    *  its `onMove` is the latest frame's only while this reads what it did then. */
   tries(): number;
@@ -124,7 +152,7 @@ function verdictOf(
 export function beginMove(
   ctx: InvocationCtx<MoveParams>,
   opts: BindingOptions<Partial<MoveParams>> | undefined,
-  reads: Omit<MoveGesture, 'session'>,
+  reads: Omit<MoveGesture, 'session' | 'proposed'>,
 ): { session: MoveSession; readers: GestureReaders } | null {
   const selection = ctx.deps.operands;
   const scene = ctx.deps.scene;
@@ -158,7 +186,8 @@ export function beginMove(
   // answer owns the commit, so each preempts the ones after it. A swap the
   // `swapOnDrop` param turns on comes ahead of the drops, which it preempts.
   let session!: MoveSession;
-  const gesture: MoveGesture = { session: () => session, ...reads };
+  const folding = { delta: UNMOVED };
+  const gesture: MoveGesture = { session: () => session, proposed: () => folding.delta, ...reads };
   const layoutBehavior = layout ? layoutDrop(gesture) : null;
   const pageBehavior = isPaged(scene) ? pageDrop(gesture) : null;
   // In a paged scene the page drop draws the refusal of every root's landing, reparents included.
@@ -215,6 +244,7 @@ export function beginMove(
       behaviors,
       translatingDrop: reparent,
       gestureCtx,
+      folding,
       adapter,
       layout,
       pc,

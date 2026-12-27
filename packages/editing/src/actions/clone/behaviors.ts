@@ -1,26 +1,25 @@
 import type { ActionDeps, BindingOptions, InvocationCtx } from '@weasel-js/routing';
 import type { Op, NodeId, Scene } from '@weasel-js/core';
 import { childVerdict, gestureReaders, type GestureReaders, sceneGestureFrames, reduceBehaviorEnd, runBehaviorStart, pointerStateOf, boundsOffset, poseDescriptorOf } from '@weasel-js/core';
-import type { CloneBehavior, CloneBehaviorResult, CloneEnd, GestureContext, GroupTransform } from '@weasel-js/core/engine';
+import type { CloneDelta } from './scratch';
+import type { CloneBehavior, CloneBehaviorResult, CloneEnd, GestureContext } from '@weasel-js/core/engine';
 import { defaultCommitAdapter, operandMethods } from '@weasel-js/core/engine';
 import { openDrop } from '../move/dropClaim';
-
-type Delta = { dx: number; dy: number };
 
 /** A clone drag's behaviors and the context they are told. */
 export interface CloneBehaviors {
   readonly list: readonly CloneBehavior<unknown>[];
   readonly gctx: GestureContext<unknown>;
-  /** The drag's delta as the behaviors reshape it, each seeing the one before. */
-  shape(moveCtx: InvocationCtx, raw: Delta): Delta;
+  /** Where the drag `raw` takes the copies as the behaviors reshape it, each seeing the one before. */
+  shape(moveCtx: InvocationCtx, raw: { dx: number; dy: number }): CloneDelta;
   /** What the behaviors answer for the commit; see `reduceBehaviorEnd`. */
-  end(delta: Delta, copyOps: CloneEnd['copyOps']): Op[] | null | undefined;
+  end(delta: CloneDelta, copyOps: CloneEnd['copyOps']): Op[] | null | undefined;
 }
 
 /**
  * Start the binding's behaviors over the poses the copies are measured from:
- * `origins`, in world, keyed by the original's id. `landed` is where a drag
- * puts the copy of one of them.
+ * `origins`, in the edited plane, keyed by the original's id. `landed` is where a drag
+ * puts the copy of one of them, and `inPlane` a stored pose of one, both in that plane.
  */
 export function startCloneBehaviors(
   ctx: InvocationCtx,
@@ -28,7 +27,8 @@ export function startCloneBehaviors(
   scene: Scene<unknown, string, unknown>,
   roots: readonly NodeId[],
   origins: ReadonlyMap<NodeId, unknown>,
-  landed: (id: NodeId, dx: number, dy: number) => unknown,
+  landed: (id: NodeId, delta: CloneDelta) => unknown,
+  inPlane: (id: NodeId, stored: unknown) => unknown,
 ): CloneBehaviors {
   const list = (opts?.behaviors ?? []) as CloneBehavior<unknown>[];
   const readers: GestureReaders = gestureReaders(ctx.deps as Pick<ActionDeps, 'view' | 'kitSettings'>);
@@ -50,9 +50,9 @@ export function startCloneBehaviors(
     adapter: defaultCommitAdapter(scene, operandMethods(ctx.deps.operands)),
     scratch: {},
   };
-  const place = ({ dx, dy }: Delta): void => {
+  const place = (delta: CloneDelta): void => {
     const current = new Map<string, unknown>();
-    for (const id of origins.keys()) current.set(id as string, landed(id, dx, dy));
+    for (const id of origins.keys()) current.set(id as string, landed(id, delta));
     gctx.current = current;
   };
   runBehaviorStart(list, gctx);
@@ -60,25 +60,31 @@ export function startCloneBehaviors(
     list,
     gctx,
     shape(moveCtx, raw) {
-      if (list.length === 0) return raw;
+      let delta: CloneDelta = { dx: raw.dx, dy: raw.dy, posed: new Map() };
+      if (list.length === 0) return delta;
       gctx.modifiers = { ...moveCtx.modifiers };
       gctx.pointer = pointerStateOf(moveCtx.world, moveCtx);
       gctx.view = readers.view();
       gctx.plane = readers.plane();
-      place(raw);
-      let transform: GroupTransform = { kind: 'translate', ...raw };
+      place(delta);
       openDrop(gctx);
       for (const b of list) {
-        const r: CloneBehaviorResult<unknown> | void = b.onMove?.(gctx, transform);
+        const r: CloneBehaviorResult<unknown> | void = b.onMove?.(gctx, { kind: 'translate', dx: delta.dx, dy: delta.dy });
         if (!r) continue;
-        if (r.transform) {
-          transform = r.transform;
-          // The next behavior reads the landing this transform makes.
-          place(transform);
+        const { dx, dy } = r.transform ?? delta;
+        const posed = new Map(delta.posed);
+        for (const [id, pose] of (r.poses ?? []) as Iterable<[NodeId, unknown]>) {
+          // Only a copy the drag places is posed: the rest of the scene stays as it is.
+          if (origins.has(id)) posed.set(id, { pose: inPlane(id, pose), dx, dy });
+        }
+        if (r.transform || r.poses) {
+          delta = { dx, dy, posed };
+          // The next behavior reads the landing this answer makes.
+          place(delta);
         }
         if (r.snap !== undefined) gctx.snap = r.snap;
       }
-      return { dx: transform.dx, dy: transform.dy };
+      return delta;
     },
     end(delta, copyOps) {
       place(delta);

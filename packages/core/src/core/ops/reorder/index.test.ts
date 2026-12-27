@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createReorderOp, createMoveToIndexOp, type ReorderDirection } from './index';
-import { fitOrder } from './setChildOrder';
+import { createSetChildOrderOp, fitOrder } from './setChildOrder';
+import { defaultOpRegistry } from '../registry';
 import { createHistory } from '../createHistory';
 import type { Op } from '../types';
 import { createScene } from 'core/scene/scene';
@@ -185,6 +186,39 @@ describe('inverting an inverse', () => {
     expect(a.children.ROOT).toEqual(['c', 'a', 'b']);
     again.invert().apply(a);
     expect(a.children.ROOT).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('what an op rebuilt from its args undoes', () => {
+  const rebuild = (op: Op): Op => defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!;
+  const roots = (...ids: string[]) => makeAdapter({ parents: Object.fromEntries(ids.map((id) => [id, null])), children: { ROOT: ids } });
+
+  it('replays the order its apply wrote when a reorder is inverted twice', () => {
+    const a = roots('a', 'b');
+    const op = createReorderOp({ ids: ['a'], direction: 'forward' });
+    op.apply(a);
+    const again = rebuild(op).invert().invert();
+    a.children.ROOT = ['a', 'b'];
+    again.apply(a);
+    expect(a.children.ROOT).toEqual(['b', 'a']);
+  });
+
+  it.each([
+    ['moveToIndex', () => createMoveToIndexOp({ ids: ['b'], parentId: null, index: 0 })],
+    ['setChildOrder', () => createSetChildOrderOp({ orders: [{ parentId: null, ids: ['b', 'a'] }] })],
+  ] as const)('%s undoes to nothing after a redo that found the order in place', (_name, make) => {
+    const a = roots('a', 'b');
+    const op = make();
+    op.apply(a);
+    op.invert().apply(a);
+    a.children.ROOT = ['b', 'a'];
+    expect(op.apply(a)).toBe(false);
+    for (const each of [op, rebuild(op)]) {
+      each.invert().apply(a);
+      expect(a.children.ROOT).toEqual(['b', 'a']);
+      each.invert().invert().apply(a);
+      expect(a.children.ROOT).toEqual(['b', 'a']);
+    }
   });
 });
 

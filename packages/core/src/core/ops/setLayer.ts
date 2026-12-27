@@ -66,6 +66,7 @@ export function createSetLayerOp(args: SetLayerArgs): Op {
       const a = adapter as SetLayerAdapter;
       const { held, prior } = priorFor(adapter, id, self.from, to, (node) => node.layer as string, (l, r) => l === r);
       self.from = prior;
+      const replaced = (a.getNode?.(id)?.layer ?? prior) as string;
       const under = layersUnder(a, id, a.getNode?.(id)?.layer);
       if (under.length > 0) self.held = under;
       else delete self.held;
@@ -73,7 +74,7 @@ export function createSetLayerOp(args: SetLayerArgs): Op {
       writeWithRollback((onRollback) => {
         a.setLayer(id, to);
         onRollback(() => {
-          a.setLayer(id, prior);
+          a.setLayer(id, replaced);
           for (const d of under) a.setLayer(d.id, d.layer);
         });
         for (const d of restore ?? []) {

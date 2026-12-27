@@ -44,18 +44,6 @@ Owner tags, after the priority (2026-10-26):
   kinds and families registered by the package that owns them, each pseudokind defined in §5.19 by what it
   denotes), the selection naming is settled, and a check fails on a shipped tag whose noun nobody registers.
 
-- **(P2) [agent] [scour] A node locked partway through a move, rotate or resize drag is still written at release, or
-  the release throws.** (2026-12-22; scour area editing.actions.resize, D46.) Move and rotate commit through core's
-  `commitRunOps` (`packages/core/src/interactions/actions/runLifecycle.ts`), which has no lock check, while the
-  commands check in `commitTransform` (`packages/editing/src/actions/lockedWrites.ts`). A scene commit reaches
-  `scene.setPose`, which throws on a locked node (`core/scene/fieldEdits.ts`), so the error escapes the release
-  handler; a host's `createResizeAction({ commit })` or an `applyOps` that writes elsewhere still receives the poses.
-  Fix the shared commit: `commitRunOps` answers false when the batch, once followers have finished it, would write a
-  locked node (the `writtenBy` check `writesLocked` is built on), and `createResizeAction`'s host commit is not called
-  when a previewed node is locked. Insert uses the same path, so check it too. Closes when move, rotate and resize
-  each have a test that locks a written node, a held child and a follower's node mid-drag, and the release changes
-  nothing, does not throw, and reports `onRunEnd(false)`.
-
 - **(P3) [maintainer] External-content ingestion — the drag ghost seen in a real OS drag.** While a drag
   hovers, the dispatcher calls the drop action's `preview`, and `ingest` draws a placeholder box per claimable
   file (or one for text) through `previewPaths` (`packages/core/src/domains/ingestion/ghost.ts`). No test can
@@ -1098,27 +1086,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   engageHotkey and keymaps) and relax a held entry's bindings by the modifiers of the holds currently down, the newest
   hold winning a tie. Closes when each of those five cases matches the held tool's plain drag exactly when its
   engaging modifier is down.
-- **(P2) [agent] A move behavior places nodes two ways, the group translation and an explicit per-root poses map, and
-  each reader takes one: the Alt-drag clone preview (startCloneBehaviors.shape) reads only the translation and snap,
-  snapBackOrDelete measures only the translated pose, and clampMove clamps only the translation while the frame lets
-  explicit poses win.** Resolve one shown pose per root from both channels in the move frame and have the clone
-  preview, clamp, snap-back and commit all read it. Closes when a snapped slot past a clamp edge is held inside it, a
-  pinned node inside the snap-back radius is kept, and Alt-dragged clones preview their per-root slots.
-- **(P2) [agent] A drop carries a moved root's descendants through two passes that each assume something false:
-  landedCascadeOps (editing move/commit/reparent.ts) converts riders as if they shared the root's source plane and the
-  destination layer even when the subtree keeps its layers, and landedDescendantOps (move/landedDescendants.ts)
-  applies a stored-frame shift to world poses and drops a rider's own caught glide offset.** Replace both with one
-  rider pass that reads each descendant's shown world pose in its own plane before the drop and writes its stored pose
-  through the destination frame and its resulting layer's plane after. Closes when a same-layer reparent with a
-  higher-layer member, a cross-layer drop of a frame with a child on a third layer, a layout drop into a rotated
-  frame, and a drop of an envelope with a gliding member all land their riders where they were shown.
-- **(P2) [agent] The drop preview simulates the source layout's departure on its own (sourceReflow in editing
-  move/layout/dropPass.ts): it keeps only child poses whose bounds or rotation changed, drops the departure's new
-  container bounds, and writes sibling poses that the commit's departure pass then carries descendants by zero.** Have
-  the preview and the commit share one departure result: every returned child pose compared by pose equality, the
-  container's new bounds, and the descendants each change carries. Closes when a sibling mirrored in place, a
-  shrinking tileGrid outline, and a reflowed sibling's descendants each show in the preview and land the same on
-  commit.
 - **(P3) [agent] catchGliding (editing move/layout/glide.ts) records only the x/y offset of a mark caught mid-glide,
   so a mark whose size or rotation was changing commits at its target size on a free translate.** Record the caught
   shown pose and make translateOps start from it rather than from the authored pose plus an offset. Closes when a mark
@@ -1255,8 +1222,8 @@ Defects a triage pass found too big for one fix run, each with the scour defects
 - **(P3) [agent] A layout strategy's `depart` is told who left but not where they sat (scour guides.layout.strategies
   D25, D29).** So pack re-derives its shelves from the survivors, and reverses or merges zero-height shelves sharing a
   baseline. Keep each departed child's earlier pose in the arrival window, hand `depart` those records from core's layout
-  pass and editing's sourceReflow alike, and have pack shelve the full earlier arrangement, then filter it. Do it with
-  the entry on the drop preview simulating the source layout's departure. Closes when removing any one child of a
+  pass, which a drop's preview runs too (`departedPoses`), and have pack shelve the full earlier arrangement, then
+  filter it. Closes when removing any one child of a
   zero-gap pack with zero-height shelves keeps the survivors' order and shelves, in the preview and on commit.
 
 - **(P3) [agent] A `{ px }` stroke, dash, or marker ignores `renderSceneToPixels`' `pixelRatio` (scour p-touch D3).**
