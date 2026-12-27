@@ -1,5 +1,5 @@
-/* Centered and never wider than the canvas host, wrapping its commands and values onto more rows rather than
-   reaching past an edge that may clip it. */
+/* Centered and never larger than the canvas host, which may clip what leaves it: its commands and values wrap onto
+   more rows, and rows past the host's height scroll. */
 .readout {
   position: absolute;
   bottom: var(--wzl-space-6);
@@ -8,6 +8,8 @@
   box-sizing: border-box;
   width: fit-content;
   max-width: calc(100% - 2 * var(--wzl-space-5));
+  max-height: calc(100% - var(--wzl-space-6) - var(--wzl-space-2));
+  overflow-y: auto;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -30,8 +32,19 @@
   gap: var(--wzl-space-2);
 }
 
+/* A command wider than the host breaks between its words. */
+.actions > button {
+  flex-shrink: 1;
+  height: auto;
+  min-height: var(--wzl-control-h);
+  white-space: normal;
+}
+
 .cell {
   display: inline-flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   white-space: nowrap;
   gap: var(--wzl-space-2);
   align-items: baseline;
@@ -41,9 +54,11 @@
   color: var(--wzl-fg-muted);
 }
 
-/* Sized for the widest value a page holds, so a live readout does not shift its neighbors. */
+/* Sized for the widest value a page holds, so a live readout does not shift its neighbors, down to its own digits
+   where the host has no room for that. */
 .value {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
-  min-width: 9ch;
+  width: 9ch;
+  min-width: min-content;
   text-align: end;
 }
