@@ -1,11 +1,5 @@
 import type { IconSpec } from '@weasel-js/icons';
-import {
-  type PrefCondition,
-  type PrefGroup,
-  type PrefLeaf,
-  type PrefSection,
-  prefHoldsValue,
-} from '@weasel-js/prefs';
+import type { PrefCondition, PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
 import type { Motif } from '@weasel-js/ui/components/MotifFrame';
 import { BaseNode, conditioned, RowNode, ValuelessNode } from './baseNode';
 import {
@@ -24,6 +18,7 @@ import { configFromPrefs } from './fromPrefs';
 import { NumberNode } from './numberNode';
 import { configFromParams } from './params';
 import { copyTree, setOwn } from './path';
+import { hasStoredDefault } from './storedDefault';
 import type {
   Annotations,
   BranchAnnotations,
@@ -257,14 +252,14 @@ function numberLeaf(def?: number): NumberNode<number | undefined> {
 }
 
 /** Every default in a shape, nested the way the shape is. A node holding no value (an action, an alias, a label, a
- *  separator) has none. */
+ *  separator) has none, and neither has one with an `encoding`, whose default is what its row shows. */
 function shapeDefaults(shape: ConfigShape): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(shape)) {
     if (
       !isConfigBranch(entry) &&
       entry.kind !== null &&
-      !prefHoldsValue({ kind: entry.kind } as PrefLeaf)
+      !hasStoredDefault({ ...entry.annotations, kind: entry.kind } as PrefLeaf)
     )
       continue;
     setOwn(

@@ -102,9 +102,9 @@ describe('f.prefs', () => {
         write: (on: boolean) => (on ? [1, 0] : undefined),
       },
     } as unknown as PrefLeaf;
-    expect(
-      f.prefs({ name: '', members: { 'pose.skew': skew, 'pose.x': num('X') } }).defaults(),
-    ).toEqual({ pose: { x: 0 } });
+    const config = f.prefs({ name: '', members: { 'pose.skew': skew, 'pose.x': num('X') } });
+    expect(config.defaults()).toEqual({ pose: { x: 0 } });
+    expect(f.schema(config.nodes).defaults()).toEqual({ pose: { x: 0 } });
   });
 
   it('takes a leaf at the root of the schema as it is', () => {
