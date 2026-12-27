@@ -76,7 +76,7 @@ function sharper(
   ctx: DrawContext, q: LaidOutQuad, toDevice: number,
 ): { quad: LaidOutQuad; atlasId: string } | null {
   const char = q.colorGlyph;
-  if (!char || char.width === 0) return null;
+  if (!char || char.page < 0 || char.width === 0) return null;
   /** World units a base texel covers. */
   const texel = (q.x1 - q.x0) / char.width;
   const sharp = sharperColorGlyph(char, texel * toDevice);
