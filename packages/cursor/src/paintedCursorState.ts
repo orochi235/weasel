@@ -28,11 +28,11 @@ export type PaintedOverride = PaintedCursor | 'none';
 
 /** A surface's painted cursor, in two slots: a base and an override that wins while set. */
 export interface PaintedCursorState {
-  /** The active tool's cursor. */
+  /** The active tool's cursor. The store copies it, so one edited in place shows once it is set again. */
   setBase(cursor: PaintedCursor | null): void;
   /**
    * An affordance's or action's cursor; wins over the base while set. `'none'` is a CSS cursor showing: nothing is
-   * painted, the base included.
+   * painted, the base included. A cursor is copied, as `setBase` copies its own.
    *
    * Each writer holds its own entry, named by `owner`, any object; without one, the write is the anonymous writer's.
    * The entry written last among those set shows, and null withdraws only `owner`'s, so clearing one writer's override
@@ -113,12 +113,12 @@ export function createPaintedCursorState(): PaintedCursorState {
   return {
     setBase(cursor) {
       const drawn = same(base, cursor);
-      base = cursor;
+      base = cursor && { ...cursor };
       if (!drawn) notify();
     },
     setOverride(cursor, owner = ANONYMOUS) {
       overrides.delete(owner);
-      if (cursor !== null) overrides.set(owner, cursor);
+      if (cursor !== null) overrides.set(owner, cursor === 'none' ? cursor : { ...cursor });
       reshow();
     },
     clearOverrides() {

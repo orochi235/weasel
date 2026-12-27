@@ -236,7 +236,7 @@ describe('createCursorSink', () => {
 it('clears the first painted override from a synchronous subscriber', () => {
   const { el, painted, sink } = harness('help');
   painted.subscribe(() => {
-    if (painted.getOverride() === ring) sink.setOverride(null);
+    if (painted.getOverride() !== null) sink.setOverride(null);
   });
   sink.setOverride(ring);
   expect(painted.getOverride()).toBeNull();
@@ -283,6 +283,33 @@ describe('a painted target that changes', () => {
     expect(c.current()?.cursor).toEqual(ring);
     sink.release!();
     for (const store of [a, b, c]) expect(store.active()).toBe(false);
+  });
+
+  it.each(['element', 'painted'] as const)('follows a retarget made by its %s resolver', (resolver) => {
+    const surface = () => ({ el: { style: { cursor: '' } }, painted: createPaintedCursorState() });
+    const [a, b] = [surface(), surface()];
+    let to = a;
+    let swap = false;
+    const resolve = () => {
+      if (!swap) return;
+      swap = false;
+      to = b;
+      sink.setBase(ring);
+    };
+    const sink = createCursorSink({
+      element: () => { const { el } = to; if (resolver === 'element') resolve(); return resolver === 'element' ? to.el : el; },
+      painted: () => { const { painted } = to; if (resolver === 'painted') resolve(); return painted; },
+    });
+    sink.setBase(ring);
+    // Its verdicts are cached on both elements, so nothing after the resolvers asks one.
+    to = b;
+    sink.setBase(ring);
+    to = a;
+    sink.setBase(ring);
+    swap = true;
+    sink.setBase(ring);
+    expect([a.painted.active(), b.painted.active()]).toEqual([false, true]);
+    expect([a.el.style.cursor, b.el.style.cursor]).toEqual(['', 'none']);
   });
 
   it('comes back to the old state from its own clearing notification, without taking its own override for a prior', () => {
@@ -446,84 +473,6 @@ describe('a CSS cursor the element refuses', () => {
   });
 });
 
-describe('a style write that runs host code', () => {
-  /** An element that runs `onSet` after each assignment of `cursor`, as a custom element observing its `style` does. */
-  function observed(initial: string, onSet: (value: string) => void) {
-    let value = initial;
-    return { style: { get cursor() { return value; }, set cursor(v: string) { value = v; onSet(v); } } };
-  }
-  const grab = { kind: 'css', css: 'grab' } as const;
-
-  it('lets a clear from inside the probe stand, with no base', () => {
-    let once = true;
-    const painted = createPaintedCursorState();
-    let sink: ReturnType<typeof createCursorSink> | undefined;
-    const el = observed('help', (v) => {
-      if (v === 'grab' && once) { once = false; sink!.setOverride(null); }
-    });
-    sink = createCursorSink({ element: () => el, painted: () => painted });
-    sink.setOverride(grab);
-    expect(el.style.cursor).toBe('help');
-    expect(painted.getOverride()).toBeNull();
-  });
-
-  it('lets a clear from inside the probe stand, with a base', () => {
-    let armed = false;
-    let sink: ReturnType<typeof createCursorSink> | undefined;
-    const el = observed('', (v) => {
-      if (v === 'grab' && armed) { armed = false; sink!.setOverride(null); }
-    });
-    sink = createCursorSink({ element: () => el, painted: () => undefined });
-    sink.setBase({ kind: 'css', css: 'crosshair' });
-    armed = true;
-    sink.setOverride(grab);
-    expect(el.style.cursor).toBe('crosshair');
-  });
-
-  it('never takes the value a probe was trying for what the element showed', () => {
-    let once = true;
-    let sink: ReturnType<typeof createCursorSink> | undefined;
-    const el = observed('help', (v) => {
-      if (v === 'grab' && once) { once = false; sink!.setOverride({ kind: 'css', css: 'wait' }); }
-    });
-    sink = createCursorSink({ element: () => el, painted: () => undefined });
-    sink.setOverride(grab);
-    expect(el.style.cursor).toBe('wait');
-    sink.setOverride(null);
-    expect(el.style.cursor).toBe('help');
-  });
-
-  it('follows an element changed during a probe, and gives the old one back what it showed', () => {
-    let once = true;
-    let sink: ReturnType<typeof createCursorSink> | undefined;
-    const b = { style: { cursor: '' } };
-    const a = observed('help', (v) => {
-      if (v === 'grab' && once) { once = false; el = b; sink!.setOverride(grab); }
-    });
-    let el: { style: { cursor: string } } = a;
-    sink = createCursorSink({ element: () => el, painted: () => undefined });
-    sink.setOverride(grab);
-    expect(a.style.cursor).toBe('help');
-    expect(b.style.cursor).toBe('grab');
-    sink.setOverride(null);
-    expect(b.style.cursor).toBe('');
-  });
-
-  it('lets a clear made by the shown write itself put back what the element showed', () => {
-    let armed = false;
-    let sink: ReturnType<typeof createCursorSink> | undefined;
-    const el = observed('help', (v) => {
-      if (v === 'grab' && armed) { armed = false; sink!.setOverride(null); }
-    });
-    sink = createCursorSink({ element: () => el, painted: () => undefined });
-    sink.setOverride(grab);
-    sink.setOverride(null);
-    armed = true;
-    sink.setOverride(grab);
-    expect(el.style.cursor).toBe('help');
-  });
-});
-
 describe('overrides from more than one writer on one painted state', () => {
   const big = { kind: 'painted', glyph: 'rotate', angle: 0, size: 200 } as const;
   const grab = { kind: 'css', css: 'grab' } as const;
@@ -560,5 +509,47 @@ describe('overrides from more than one writer on one painted state', () => {
       second.setOverride(null);
       expect(painted.getOverride()).toBeNull();
     }
+  });
+
+  it("keeps a later writer's override showing through a base change and a release, and moves its own up when set again", () => {
+    const { painted, sink } = harness();
+    sink.setBase(ring);
+    sink.setOverride(big);
+    const later = { ...big, size: 100 } as const;
+    painted.setOverride(later);
+    sink.setBase({ ...ring, worldRadius: 20 });
+    expect(painted.getOverride()).toEqual(later);
+    sink.release!();
+    expect(painted.getOverride()).toEqual(later);
+    sink.setOverride(big);
+    expect(painted.getOverride()).toEqual(big);
+    painted.setOverride(null);
+    sink.setOverride(null);
+    expect(painted.getOverride()).toBeNull();
+  });
+
+  it('carries an override held through a base change to a new painted state', () => {
+    let painted = createPaintedCursorState();
+    const old = painted;
+    const sink = createCursorSink({ element: () => undefined, painted: () => painted });
+    sink.setOverride(big);
+    painted = createPaintedCursorState();
+    sink.setBase(ring);
+    expect(old.getOverride()).toBeNull();
+    expect(painted.getOverride()).toEqual(big);
+  });
+
+  it('moves its override up when the write of it is finished by a nested base change', () => {
+    const painted = createPaintedCursorState();
+    let nest = false;
+    const sink = createCursorSink({
+      element: () => undefined,
+      painted: () => { if (nest) { nest = false; sink.setBase(ring); } return painted; },
+    });
+    sink.setOverride(big);
+    painted.setOverride({ ...big, size: 100 });
+    nest = true;
+    sink.setOverride(big);
+    expect(painted.getOverride()).toEqual(big);
   });
 });

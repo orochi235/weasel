@@ -7,10 +7,10 @@ import { cursorGlyph } from './registry';
 import { rotationFitsInBox } from './fit';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a whole number above `n`: a deep run on the fleet
- *  raises every property's at once. A lower count is ignored, since each property's coverage floors were set for its own. */
-export function runs(n: number): { numRuns: number } {
+ *  raises every property's at once, from a fresh seed. A lower count is ignored, since each property's coverage floors were set for its own. */
+export function runs(n: number): { numRuns: number; seed?: number } {
   const deep = Math.floor(Number(globalThis.process?.env?.WEASEL_PBT_RUNS));
-  return { numRuns: Number.isFinite(deep) && deep > n ? deep : n };
+  return Number.isFinite(deep) && deep > n ? { numRuns: deep, seed: (Math.random() * 2 ** 32) | 0 } : { numRuns: n };
 }
 
 /** A test timeout for a property costing about `msPerRun` a run, at the count {@link runs} settles on. */

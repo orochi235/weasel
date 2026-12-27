@@ -5,15 +5,15 @@ import { LONG, longText, quick } from '@weasel-js/registry/testing/hostile.fixtu
 import { mermaidNumber } from './number';
 import { runs } from '../../pbt.fixture';
 
-const RUNS = runs(40).numRuns;
-const TIMEOUT = Math.max(5_000, RUNS * 300);
+const RUNS = runs(40);
+const TIMEOUT = Math.max(5_000, RUNS.numRuns * 300);
 
 describe('mermaidNumber on very long text, property', () => {
   it('answers in bounded time', async () => {
     await fc.assert(fc.property(longText(), (text) => {
       const got = quick(() => mermaidNumber(text));
       expect(got === undefined || Number.isFinite(got)).toBe(true);
-    }), { numRuns: RUNS });
+    }), RUNS);
   }, TIMEOUT);
 });
 

@@ -26,7 +26,7 @@ describe('strokeTrimKey, property', () => {
       const same = strokeTrimKey(a) === strokeTrimKey(b);
       t.count(same ? 'alike' : 'apart');
       expect(same).toBe(filled(a) === filled(b));
-    }), { numRuns: RUNS.numRuns * 3 });
+    }), { ...RUNS, numRuns: RUNS.numRuns * 3 });
     t.atLeast('alike', 1);
     t.atLeast('apart', 1);
   });

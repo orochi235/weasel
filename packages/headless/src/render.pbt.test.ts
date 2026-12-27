@@ -11,9 +11,9 @@ import { createScene, pathFromD, pixelRenderSize, planPixelRender, loadScene, ty
 import { tagTypedArrays } from '@weasel-js/geom';
 import { MAX_RESULT_BYTES, readPageRequest, sceneFromWire, sceneToWire } from './protocol';
 
-function runs(n: number): { numRuns: number } {
+function runs(n: number): { numRuns: number; seed?: number } {
   const deep = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-  return { numRuns: Number.isSafeInteger(deep) && deep > n ? deep : n };
+  return Number.isSafeInteger(deep) && deep > n ? { numRuns: deep, seed: (Math.random() * 2 ** 32) | 0 } : { numRuns: n };
 }
 const timeoutFor = (n: number, msPerRun: number): number => Math.max(5_000, runs(n).numRuns * msPerRun);
 

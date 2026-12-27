@@ -106,15 +106,14 @@ describe('placeCursorPath', () => {
     t.atLeast('placed', 100);
   });
 
-  it('composes: placed twice is placed once by the product, to its rounding', async () => {
+  it('composes: placed twice is placed once by the product, to floating-point error', async () => {
     const small = fc.double({ min: -8, max: 8, noNaN: true });
     const move = fc.double({ min: -100, max: 100, noNaN: true });
     await fc.assert(fc.property(fc.constantFrom('M 1 2 L 3 4 Z', ARC_D), small, move, move, small, move, move, (d, k1, a1, b1, k2, a2, b2) => {
       const twice = numbersOf(placeCursorPath(placeCursorPath(d, k1, a1, b1), k2, a2, b2));
       const once = numbersOf(placeCursorPath(d, k1 * k2, a1 * k2 + a2, b1 * k2 + b2));
       expect(twice).toHaveLength(once.length);
-      const tol = 0.005 * (Math.abs(k2) + 1) + 0.0051;
-      twice.forEach((v, i) => expect(Math.abs(v - once[i]!)).toBeLessThanOrEqual(tol));
+      twice.forEach((v, i) => expect(Math.abs(v - once[i]!)).toBeLessThanOrEqual(1e-9));
     }), runs(RUNS));
   });
 });

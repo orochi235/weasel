@@ -3211,6 +3211,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   (b686c535b). It does not report them; nothing in symmetry has a place to.
 - 2026-11-11 (my call, cursor second pass): `placeCursorPath` throws a `RangeError` for a scale or move that makes a
   coordinate `NaN` or infinite (e3481a9d2), as `bakeCursor` refuses an infinite size, rather than dropping the point.
+- 2026-12-26 (the ruling's direction, cursor scour fix 2044): `placeCursorPath` writes coordinates and radii unrounded,
+  where it wrote two decimals, which closed a nearly full arc and so dropped it. Baked cursors with a mark carry longer
+  numbers. Rejected: a guard for ends that meet, as rounding a short chord also turns it and moves the arc's center.
 - 2026-12-25 (the fixer's call, cursor scour fix 1845): `bakeCursor` writes a form feed in a path or an accent's
   `fill` as a space, which means the same in path data and in a CSS color and which XML allows, and throws a
   `RangeError` for any other character XML 1.0 forbids (the other C0 controls but tab, newline and carriage return,
@@ -3261,13 +3264,18 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   throws in `bakeCursor` and is painted by `resolveCursor`. Rejected: refusing the turn. Since scour fix 1794
   (2026-12-25) it holds the hotspot's pixel, numbered 0 to the width less one: a hotspot at h px in a box of s px
   gets a pad of at least -h and more than h - s, so one on the far edge, such as [24, 24] at 24, adds a pixel rather
-  than being clamped one pixel off its aim. Rejected: clipping or shifting the glyph.
+  than being clamped one pixel off its aim. Rejected: clipping or shifting the glyph. Since scour fix 2044
+  (2026-12-26) one more than half a pixel past the last pixel, such as [23.75, 12] at 24, adds one too, as it rounds
+  past the image; an exact half keeps the last pixel, so a 1 px glyph aimed at its center stays 1 px. A built-in glyph
+  bakes as before from 2.4 px up. Rejected: padding for the rounded hotspot, which grows that 1 px glyph to 3.
 - 2026-12-23 (the fixer's call, cursor scour fix 1285): a painted cursor shown again under a resting pointer draws at
   once, at the pointer, where it had waited for the next move. While nothing is painted the hover pump leaves the
   store a reader of the last client point (`PaintedCursorState.setPointerFrom`), so it still measures nothing then.
 - 2026-12-22 (cursor audit 1018): Cursor types allow marks only on glyphs with slots and allow either a fixed
   size or a world radius. Runtime resolution still rejects an invalid mark from an untyped caller and gives
-  a valid world radius precedence over a fixed size.
+  a valid world radius precedence over a fixed size. Since scour fix 2044 (2026-12-26) the bare `CursorForOptions` and
+  `CursorGlyphOptions` are the options of a glyph that can carry a mark, so they hold one; a value of the bare type no
+  longer passes for a glyph with no slot, which takes `CursorForOptions<'resize'>` or `BakeOptions`.
 - 2026-12-25 (the fixer's call, cursor scour fix 1794): `brushRing(r, 'px')` gives the glyph size `r × 24 / 9.9`
   unrounded, at least one pixel, so the painted tier draws the radius asked for; the baked tier takes the fractional
   size as `bakeCursor` does. Rejected: rounding in `brushRing`, which cannot know the tier `resolveCursor` picks.
@@ -3281,14 +3289,24 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   when it would show, and a refused `rest` writes `''`, so a cleared override is removed rather than left showing.
   Every style assignment, the question's included, can run host code that writes the sink again: the outer write
   then stops, writing neither tier from what it read before, and a question it left halfway is put back first, so
-  the value it was trying is never taken for the element's own.
+  the value it was trying is never taken for the element's own. Since scour fix 2044 (2026-12-26) that covers a
+  target's `element()` and `painted()` too. An element with a document is asked through a detached element of that
+  document, so its own style is never touched to ask, and what it reads back for a string is remembered with the
+  verdict: anything else found there later is another writer's and is left alone, an observer's own value set during
+  the sink's assignment included. A target that is only `{ style }` is still asked itself, and a nested write asking
+  the same string takes the question over. The limit: such an adapter whose observer replaces the value during the
+  question cannot be told from one that serializes it that way.
 - 2026-12-25 (the fixer's call, cursor scour fix 1845): a `PaintedCursorState` keeps one override entry per writer,
   in the order written: `setOverride(cursor, owner?)` sets or, with null, withdraws `owner`'s entry (any object; none
   is the anonymous writer's), the entry written last shows, and `clearOverrides()` withdraws them all, for the sink
   that owns the base and with it the slot. `getOverride()` answers the one showing, `getOverride(owner)` that
   writer's. A cursor sink writes under an owner of its own and keeps no `prior`, so clearing its override never puts
-  back one withdrawn since, nor hides one written later. Rejected: a unique token per write, which still restores a
+  back one withdrawn since, nor hides one written later. Since scour fix 2044 (2026-12-26) it writes its entry only
+  for a `setOverride`, a new state, or a changed verdict, so a base change never moves it ahead of a later one. Rejected: a unique token per write, which still restores a
   withdrawn override when two sinks clear in the order they wrote.
+- 2026-12-26 (the ruling's direction, cursor scour fix 2044): a `PaintedCursorState` keeps its own copy of a cursor set
+  as its base or an override, so one edited in place and set again is a change it reports, and `getOverride()` and
+  `current()` no longer answer the caller's object. An edit alone shows nothing until the cursor is set again.
 - Open (dither second pass, 2026-11-11): `dither()` takes an output grid whose pitch is 0, `NaN`, or infinite, as
   `deviceGrid` gives for a view scaled to 0, and passes it to the shader, which divides by it. No ruling on whether
   it throws, draws nothing, or falls back to the screen grid.

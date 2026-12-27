@@ -62,7 +62,7 @@ describe('parseTransform, property', () => {
     await fc.assert(fc.property(fc.string({ unit, maxLength: 60 }), (text) => {
       const got = parseTransform(text);
       for (const v of got) expect(Number.isFinite(v)).toBe(true);
-    }), { numRuns: RUNS.numRuns * 3 });
+    }), { ...RUNS, numRuns: RUNS.numRuns * 3 });
   });
 
   it('ignores the whole list when one function in it is malformed', async () => {

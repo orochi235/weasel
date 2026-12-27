@@ -5,8 +5,8 @@ import { LONG, longText, quick } from '@weasel-js/registry/testing/hostile.fixtu
 import { parseColor } from './color';
 import { runs } from './pbt.fixture';
 
-const RUNS = runs(40).numRuns;
-const TIMEOUT = Math.max(5_000, RUNS * 300);
+const RUNS = runs(40);
+const TIMEOUT = Math.max(5_000, RUNS.numRuns * 300);
 
 function read(text: string): 'read' | 'refused' {
   try {
@@ -23,7 +23,7 @@ describe('parseColor on very long text, property', () => {
     const wrap = (run: string) => fc.constantFrom(run, `rgb(${run} 0 0)`, `hsl(0 ${run} 50%)`, `#${run}`, `oklch(${run})`);
     await fc.assert(fc.property(longText().chain(wrap), (text) => {
       quick(() => read(text));
-    }), { numRuns: RUNS });
+    }), RUNS);
   }, TIMEOUT);
 });
 

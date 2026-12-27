@@ -12,8 +12,8 @@ export const CURSOR_BAKE_CACHE_LIMIT = 512;
 const cache = new Map<string, string>();
 const composed = new Map<string, CursorGlyph>();
 
-/** What {@link cursorGlyph} sets in a glyph. */
-export interface CursorGlyphOptions<Name extends CursorGlyphName = CursorGlyphName> {
+/** What {@link cursorGlyph} sets in the glyph `Name`: by default, one that can carry a mark. */
+export interface CursorGlyphOptions<Name extends CursorGlyphName = SlottedCursorGlyphName> {
   /** A mark set in the glyph's slot: what the tool does, as `mark: 'rect'` on a crosshair. */
   readonly mark?: ([Name] extends [SlottedCursorGlyphName] ? CursorMarkName : never) | undefined;
 }
@@ -60,8 +60,9 @@ export function cursorVariants(): readonly CursorVariant[] {
   ];
 }
 
-/** What {@link cursorFor} bakes: {@link BakeOptions}, and the mark the glyph carries. */
-export type CursorForOptions<Name extends CursorGlyphName = CursorGlyphName> = BakeOptions & CursorGlyphOptions<Name>;
+/** What {@link cursorFor} bakes for the glyph `Name`, by default one that can carry a mark: {@link BakeOptions}, and
+ *  that mark. For a glyph with no slot, name it or use {@link BakeOptions}. */
+export type CursorForOptions<Name extends CursorGlyphName = SlottedCursorGlyphName> = BakeOptions & CursorGlyphOptions<Name>;
 
 /**
  * The baked cursor string for a named glyph, memoized: the most recent {@link CURSOR_BAKE_CACHE_LIMIT} glyph, mark,
