@@ -1,5 +1,6 @@
 import { type ClockRegistry, clockPosition } from '@weasel-js/clock';
 import { freshId } from '@weasel-js/registry';
+import { awaitsPosition } from '../clock/recordPlayhead';
 import { trialClockDeclarations } from '../clock/trialDeclarations';
 import type { LabStore } from '../state/store';
 import type { LabCommands } from './LabContext';
@@ -27,8 +28,9 @@ export function snapshotCommands(
       // Measured against the declaration the trial's clock took up, under its resolved config, as the clock's own
       // writes are: one worked out from the stored config would record an automatic duration as an override.
       const declared = trialClockDeclarations(store).get(trialId);
-      // The record lags a playing clock, and holds nothing for one never moved.
-      if (handle && declared?.kind === 'own') {
+      // The record lags a playing clock, and holds nothing for one never moved. One waiting for a stored position
+      // stands short of what the record holds.
+      if (handle && declared?.kind === 'own' && !awaitsPosition(handle)) {
         const { spec } = declared;
         current.updateTrialClock(
           trialId,

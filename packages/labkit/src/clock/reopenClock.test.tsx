@@ -146,6 +146,16 @@ describe('a trial clock waiting for a stored position', () => {
   });
 });
 
+describe('a snapshot of a trial whose clock waits for a stored position', () => {
+  it('holds that position', async () => {
+    await mount(() => ({ duration: 1000 }));
+    await reopenAt({ elapsed: 2500, rate: 0 });
+    await act(async () => lab?.saveSnapshot(trialId(), 'waiting'));
+    expect(store?.getState().savedSnapshots[0]?.clock).toMatchObject({ elapsed: 2500 });
+    expect(stored()).toMatchObject({ elapsed: 2500 });
+  });
+});
+
 describe('a trial clock that cannot seek, waiting for a stored position', () => {
   it('keeps the position in its record until its duration grows to it', async () => {
     await mount((n) => ({ duration: n > 0 ? n * 1000 : 1000, seekable: false }));
