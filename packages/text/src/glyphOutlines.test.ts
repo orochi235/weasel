@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { loadFontOutlines, registerFontOutlines, type BmFont, type BmFontChar, type ResolveResult } from '@weasel-js/font';
+import { loadFontOutlines, registerFontOutlines, type BmFont, type BmFontChar, type DynamicFace, type ResolveResult } from '@weasel-js/font';
 import { _resetFontOutlinesForTests } from '@weasel-js/font/test-seams';
 import type { PlacedGlyph } from './layout/layoutRuns';
 import { placedGlyphOutline, TextOutlinesError } from './glyphOutlines';
@@ -9,7 +9,7 @@ beforeEach(() => { _resetFontOutlinesForTests(); });
 /** An em dash a fallback face with no outlines drew on the canvas tier, its bake `page` away. */
 function fallbackDash(page: number): PlacedGlyph {
   const resolved: ResolveResult = {
-    entry: null, source: 'canvas', resolved: { family: 'system-fallback', weight: 400, style: 'normal' },
+    entry: null, source: 'canvas', dynamicFace: {} as DynamicFace, resolved: { family: 'system-fallback', weight: 400, style: 'normal' },
     synthetic: { bold: false, italic: false },
   };
   const glyph: BmFontChar = {

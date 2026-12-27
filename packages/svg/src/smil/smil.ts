@@ -24,8 +24,10 @@ import { readNumbers } from '../geometry/transform';
 import { addsOf, hrefOf, nameOf, SMIL_TAGS, smilTargetOf } from './smilElement';
 import { motionPathKeys, motionPathOf, motionTurnOf, readPoint, turned } from './smilMotion';
 
-/** The values one pass moves through, from `values`, or `from` / `to` / `by` against `base`. */
-function passValues(el: Element, read: (raw: string) => SmilValue | null, base: SmilValue | null, warn: Warn): SmilValue[] | null {
+type ReadValue = (raw: string) => SmilValue | null;
+
+/** The values one pass moves through, from `values`, or `from` / `to` / `by` against `base`; `readBy` reads the `by`. */
+function passValues(el: Element, read: ReadValue, readBy: ReadValue, base: SmilValue | null, warn: Warn): SmilValue[] | null {
   const raw = tagOf(el) === 'set' ? el.getAttribute('to') : el.getAttribute('values');
   if (raw !== null) {
     const list = tagOf(el) === 'set' ? [raw] : raw.split(';').map((v) => v.trim()).filter(Boolean);
@@ -34,13 +36,13 @@ function passValues(el: Element, read: (raw: string) => SmilValue | null, base: 
     warn(`${nameOf(el)} has a value it cannot read: "${raw}"`);
     return null;
   }
-  const attr = (name: string): SmilValue | null | undefined => {
+  const attr = (name: string, read: ReadValue): SmilValue | null | undefined => {
     const v = el.getAttribute(name);
     return v === null ? undefined : read(v);
   };
-  const given = attr('from');
-  const to = attr('to');
-  const by = attr('by');
+  const given = attr('from', read);
+  const to = attr('to', read);
+  const by = attr('by', readBy);
   if (given === null || to === null || by === null) {
     warn(`${nameOf(el)} animates from or to a value it cannot read`);
     return null;
@@ -136,20 +138,21 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   const attribute = el.getAttribute('attributeName') ?? '';
   const type = motion ? 'motion' : (el.getAttribute('type') ?? 'translate');
   const kind: SmilKind = transform ? 'list' : smilKind(attribute);
-  const read = motion ? readPoint : transform ? (raw: string): SmilValue | null => transformValue(type, raw) : attributeReader(target, attribute);
+  const adds = addsOf(el);
+  const readerOf = (change: boolean): ReadValue => (motion ? readPoint : transform ? (raw) => transformValue(type, raw) : attributeReader(target, attribute, change));
+  const read = readerOf(adds.sum);
   const turn = motion ? motionTurnOf(el, warn) : null;
   const along = motion ? motionPathOf(el) : null;
   if (!transform && attribute === '') {
     warn(`${nameOf(el)} names no attributeName`);
     return null;
   }
-  const adds = addsOf(el);
   // A transform's by animation adds onto the element's own, so it starts from the type's neutral values.
   const base = !transform ? baseOf(target, attribute, read) : adds.byOnly || motion ? neutralOf(type) : ownTransformValue(type, underlyingValueOf(target, 'transform'));
   const alongKeys = along === null ? null : motionPathKeys(el, along, at.pass, warn, (points) => passKeys(el, points, at.pass, false, warn));
   if (along !== null && !alongKeys) return null;
   if (motion && along === null && el.hasAttribute('keyPoints')) warn(`${nameOf(el)} sets keyPoints over values rather than a path, which the import does not carry; it moves through its values by keyTimes`);
-  let values = alongKeys ? alongKeys.map((k) => k.value as number[]) : passValues(el, read, base, warn);
+  let values = alongKeys ? alongKeys.map((k) => k.value as number[]) : passValues(el, read, el.hasAttribute('by') ? readerOf(true) : read, base, warn);
   if (!values) return null;
   // A turned motion holds its angle beside its point: a fixed one, or one a face writes.
   if (turn) values = values.map((v) => turned(v as number[], turn));

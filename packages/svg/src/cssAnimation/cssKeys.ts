@@ -5,18 +5,20 @@
  */
 import { sampleTrack, type ClipKey, type SampledTrack } from '@weasel-js/animator';
 import { keysWithin } from '../animate/cutKeys';
+import { INTERPOLATIONS, type InterpolationName } from '../smil/interpolations';
 import type { SmilValue } from '../smil/smilValues';
 import { blended, cutPass, passKeys } from './cssPass';
-import type { CssAnimation, CssEasing } from './cssTiming';
+import type { CssAnimation, CssComposition, CssEasing } from './cssTiming';
 
 /** One stop of a `@keyframes` for one property: offset 0..1, value as written, and the easing out of
  *  it, null for the animation's own. `under` marks a stop that is the element's own value, where the
  *  rule gives none at 0% or 100%, and `switches` one that turns over to the next: halfway there, or, between `none` and a `display` that shows,
- *  showing wherever it is anywhere between the two. */
-export interface Stop { offset: number; raw: string; easing: CssEasing | undefined | null; under?: boolean; switches?: 'halfway' | 'shown' }
+ *  showing wherever it is anywhere between the two. `composition` is how it composites onto the value beneath, where the
+ *  keyframe says, null for the animation's own. */
+export interface Stop { offset: number; raw: string; easing: CssEasing | undefined | null; composition?: CssComposition | null; under?: boolean; switches?: 'halfway' | 'shown' }
 
-/** Whether a property's values interpolate between keys, and through what where they are no numbers. */
-export interface Blend { lerps: boolean; interpolate?: (from: string, to: string, u: number) => string }
+/** Whether a property's values interpolate between keys, and through what where not number by number. */
+export interface Blend { lerps: boolean; interpolate?: InterpolationName }
 
 const STEP: ClipKey['easing'] = { steps: 1 };
 
@@ -25,7 +27,7 @@ function valueAt(keys: ClipKey[], t: number, by: Blend): SmilValue {
   const held = [...keys].reverse().find((k) => k.t <= t) ?? keys[0];
   if (!by.lerps || held.t === t) return held.value as SmilValue;
   const { interpolate } = by;
-  return sampleTrack({ kind: 'sampled', keys: keys.map((k) => ({ ...k })), ...(interpolate ? { interpolate } : {}) } as SampledTrack<unknown>, t) as SmilValue;
+  return sampleTrack({ kind: 'sampled', keys: keys.map((k) => ({ ...k })), ...(interpolate ? { interpolate: INTERPOLATIONS[interpolate] } : {}) } as SampledTrack<unknown>, t) as SmilValue;
 }
 
 /** `keys` cut to 0..`to`, each segment cut keeping the part of its easing inside. */

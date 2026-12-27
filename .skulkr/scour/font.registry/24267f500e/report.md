@@ -4,8 +4,8 @@ Repeated blind reviews of the area `font.registry` (17 files, 1395 lines) at the
 `24267f500e`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.27, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.10. `skulkr scour report font.registry` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.26. `skulkr ledger report font.registry` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -27,7 +27,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  10 | codex  |       17 |   3 |       29 |  12 |  12 |       34.4 |    5.4 |    16.9% | $0.26 |    $0.25 |     1.9 |
 |  11 | codex  |       16 |   2 |       31 |  14 |   1 |       72.4 |   41.4 |    18.7% | $0.26 |    $0.24 |     2.2 |
 |  12 | codex  |       13 |   1 |       32 |  13 |   3 |       57.8 |   25.8 |    14.2% | $0.23 |    $0.24 |     2.5 |
-|  13 | codex  |        7 |   6 |       38 |  19 |   3 |       93.5 |   55.5 |    19.5% | $0.35 |    $0.21 |     1.4 |
+|  13 | codex  |        7 |   6 |       37 |  18 |   3 |       86.8 |   49.8 |    18.6% | $0.35 |    $0.22 |     1.4 |
+|  14 | codex  |        6 |   4 |       41 |  22 |   3 |      115.9 |   74.9 |    21.8% | $0.50 |    $0.21 |     2.8 |
+|  15 | codex  |        5 |   3 |       44 |  25 |   3 |      141.2 |   97.2 |    23.9% | $0.44 |    $0.20 |     2.3 |
+|  16 | codex  |        6 |   3 |       47 |  27 |   4 |      132.4 |   85.4 |    24.5% | $0.48 |    $0.20 |     2.5 |
+|  17 | codex  |        7 |   1 |       48 |  25 |   6 |       97.0 |   49.0 |    21.3% | $0.50 |    $0.21 |     2.8 |
+|  18 | codex  |        6 |   2 |       50 |  26 |   6 |      103.2 |   53.2 |    21.3% | $0.55 |    $0.21 |     3.0 |
 
 ## Estimates
 
@@ -36,9 +41,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        7 |          – |      – |        – |       – |
-| all sources    | Chao2     |        14 |       38 |       13.0 |   83.8 |    19.3% |       – |
-| claude × codex | Chapman   |         – |       38 |       63.0 |   25.0 |        – |       6 |
+| codex          | Chao2     |         5 |       14 |       22.5 |    8.5 |    26.9% |       – |
+| all sources    | Chao2     |        19 |       50 |       18.0 |   64.0 |    21.0% |       – |
+| claude × codex | Chapman   |         – |       50 |       87.0 |   37.0 |        – |       6 |
 
 ## Defects
 
@@ -49,7 +54,7 @@ Each source's column counts the occasions that found the defect.
 | D1  | URL-equality-only gating lets a stale atlas fetch for the same URLs (after A→B→A) land over the newer bitmap or clear the newer request's claim on failure       | packages/font/src/registerFont.ts:205 (landFontUrls / releaseFontUrls)                                          |     9 |      0 |     4 | medium   |
 | D2  | Warmup stops at a failed outline registration and never loads the far lazy atlas fallback that resolveFontVariant selects                                        | packages/font/src/warmFonts.ts:68 (variantLoads)                                                                |     4 |      2 |     0 | medium   |
 | D3  | A lazy registration whose load fails rejects a promise no caller holds, unlike an eager one, so the failure surfaces as an unhandled rejection                   | packages/font/src/registerFont.ts:143 (registerFont, lazy branch)                                               |     1 |      1 |     0 | medium   |
-| D4  | The "never registered" warning fires for a default family that was registered, or for an outline or canvas family                                                | packages/font/src/resolveFontVariant.ts:119 (missResolveResult, `fallback === family` branch)                   |     1 |      5 |     5 | low      |
+| D4  | The "never registered" warning fires for a default family that was registered, or for an outline or canvas family                                                | packages/font/src/resolveFontVariant.ts:119 (missResolveResult, `fallback === family` branch)                   |     1 |      5 |    10 | low      |
 | D5  | warmFonts skips the family's own far atlas for an explicit canvas family when no canvas exists, so the atlas resolveFontVariant falls back to is never preloaded | packages/font/src/warmFonts.ts:68 (variantLoads)                                                                |     1 |      5 |     0 | low      |
 | D6  | registerFont with { lazy: true, replace: true } on a landed or eagerly fetching variant fetches immediately, ignoring lazy                                       | packages/font/src/registerFont.ts:128 (registerFont → replaceVariant)                                           |     2 |      1 |     0 | low      |
 | D7  | An eager registerFont(..., { replace: true }) over a lazy declaration fetches nothing                                                                            | packages/font/src/registerFont.ts:155 (replaceVariant)                                                          |     3 |      3 |     2 | medium   |
@@ -78,9 +83,22 @@ Each source's column counts the occasions that found the defect.
 | D30 | At extreme minification, the area shader counts zero field values as ink.                                                                                        | packages/font/src/textSdf.ts:63 (glyphCoverageGlsl area taps)                                                   |    11 |      0 |     1 | low      |
 | D31 | Missing-glyph advice can name a canvas family that fallback escalation never tries.                                                                              | packages/font/src/resolveGlyph.ts:77 (resolveGlyph)                                                             |    11 |      0 |     1 | low      |
 | D32 | Font fuzzing silently truncates a four-byte overwrite when fewer than four bytes remain in the input.                                                            | packages/font/src/pbt.fixture.ts:85 (mutate)                                                                    |    12 |      0 |     1 | low      |
-| D33 | Resetting the font registry strands callers awaiting a lazy atlas registration, whose promise never settles                                                      | packages/font/src/registerFont.ts:32 (_resetFontRegistryForTests)                                               |    13 |      0 |     1 | low      |
+| D33 | Resetting the font registry strands callers awaiting a lazy atlas registration, whose promise never settles                                                      | packages/font/src/registerFont.ts:32 (_resetFontRegistryForTests)                                               |    13 |      0 |     6 | low      |
 | D34 | A superseded registration can report success before any atlas is usable                                                                                          | packages/font/src/registerFont.ts:142 (loadVariant)                                                             |    13 |      0 |     1 | medium   |
 | D35 | The synthetic sfnt builder leaves the directory header and checksums inconsistent                                                                                | packages/font/src/pbt.fixture.ts:106 (withTable)                                                                |    13 |      0 |     1 | low      |
 | D36 | A failed exact outline changes which atlas fallback wins                                                                                                         | packages/font/src/resolveFontVariant.ts:213 (resolveFontVariantInternal)                                        |    13 |      0 |     1 | medium   |
 | D37 | Warming a far atlas fallback skips the outline used to shape its text                                                                                            | packages/font/src/warmFonts.ts:91 (farLoads)                                                                    |    13 |      0 |     1 | medium   |
 | D38 | Warming a first load can miss a replacement failure that already settled                                                                                         | packages/font/src/warmFonts.ts:54 (warmFonts)                                                                   |    13 |      0 |     1 | medium   |
+| D39 | ResolveResult.substituted is documented as proof that the requested family was unregistered, though substitution can happen for a registered family              | packages/font/src/resolveResult.ts:40 (ResolveResult.substituted)                                               |    14 |      0 |     2 | low      |
+| D40 | Warmup can finish before the atlas selected after an outline failure has started loading                                                                         | packages/font/src/warmFonts.ts:74 (variantLoads)                                                                |    14 |      0 |     2 | medium   |
+| D41 | Atlas replacement can succeed with an image whose dimensions disagree with the metrics                                                                           | packages/font/src/registerFont.ts:174 (fetchVariant)                                                            |    14 |      0 |     1 | medium   |
+| D42 | A lazy substitute can trigger a missing-metrics warning while its atlas is still loading                                                                         | packages/font/src/resolveFontVariant.ts:116 (missResolveResult)                                                 |    14 |      0 |     3 | low      |
+| D43 | Warmup trusts an outline load's success even after that outline registration has been released, so the face it reports warm is no longer registered              | packages/font/src/warmFonts.ts:76 (variantLoads)                                                                |    15 |      0 |     1 | low      |
+| D44 | Small-text area taps lose their quarter-pixel ramp as the text shrinks                                                                                           | packages/font/src/textSdf.ts:71 (AREA_TAPS_GLSL)                                                                |    15 |      0 |     3 | medium   |
+| D45 | Nonuniform scaling blurs glyph edges differently by direction                                                                                                    | packages/font/src/textSdf.ts:113 (glyphCoverageGlsl)                                                            |    15 |      0 |     1 | medium   |
+| D46 | ResolveResult's type accepts conflicting sources at once, which consumers interpret differently                                                                  | packages/font/src/resolveResult.ts:9 (ResolveResult)                                                            |    16 |      0 |     1 | low      |
+| D47 | A substitute whose atlas is still pending reports the requested weight instead of the atlas weight actually selected                                             | packages/font/src/resolveFontVariant.ts:117 (missResolveResult)                                                 |    16 |      0 |     2 | low      |
+| D48 | The small-text area tap filter misses subpixel stems that fall between taps, so they drop out                                                                    | packages/font/src/textSdf.ts:71 (AREA_TAPS_GLSL)                                                                |    16 |      0 |     1 | low      |
+| D49 | A retry can claim new URLs while still joining the failed fetch, so the newly claimed URLs are not fetched                                                       | packages/font/src/registerFont.ts:186 (fetchVariant)                                                            |    17 |      0 |     1 | low      |
+| D50 | Fixture registration leaves fetch and bitmap mocks installed after mock teardown                                                                                 | packages/font/src/testing/registerTestFont.ts:18 (registerTestFont)                                             |    18 |      0 |     1 | low      |
+| D51 | Cached resolution types allow writes that throw for exact atlas matches                                                                                          | packages/font/src/resolveFontVariant.ts:183 (cachedFontVariant)                                                 |    18 |      0 |     1 | low      |

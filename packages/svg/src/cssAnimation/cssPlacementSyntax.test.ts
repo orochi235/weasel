@@ -33,6 +33,22 @@ describe('isPlacementInvalid', () => {
   });
 });
 
+describe('isPlacementInvalid of a function in place of a number', () => {
+  it('takes a calculation of the type the property does, and no other', () => {
+    const bad = [
+      'translateX(foo(10px))', 'translateX(calc(10px + 5))', 'translateX(calc(0))', 'rotate(calc(10px))', 'rotate(calc(1deg + 5%))', 'scale(calc(1 + 50%))', 'translateZ(calc(1px + 5%))',
+      'matrix(calc(1px), 0, 0, 1, 0, 0)', 'translateX(clamp(1px, 2px))', 'translateX(calc(1px +2px))', 'translateX(calc(1px) 2px)', 'translateX(path("M0 0"))',
+    ];
+    expect(invalid('transform', bad)).toEqual(bad);
+    expect(invalid('transform', [
+      'translateX(calc((1em + 5%) * 2))', 'translate(MIN(5%, 10px), max(1vw, 2px))', 'rotate(clamp(0deg, 1turn / 3, 2rad))', 'scale(calc(50% * 2), calc(1 / 3))', 'perspective(calc(-1px))',
+      'rotate(atan2(1em, 2px))', 'rotate(calc(10deg', 'translateX(calc(1px + var(--x)))', 'translateX(foo(var(--x)))',
+    ])).toEqual([]);
+    expect(invalid('width', ['calc(1px - 9px)', 'fit-content(5%)', 'calc-size(auto, size * 2)', 'fit-content(-1px)', 'calc(1deg)', 'foo(1px)'])).toEqual(['fit-content(-1px)', 'calc(1deg)', 'foo(1px)']);
+    expect(invalid('d', ['circle(10px)', 'calc(1px)', 'shape(from 0 0) none', 'env(d)'])).toEqual(['circle(10px)', 'calc(1px)', 'shape(from 0 0) none']);
+  });
+});
+
 describe('isPlacementInvalid of an origin', () => {
   it('takes one to three components, each keyword on its axis', () => {
     const bad = ['20 20', 'bogus', 'left right', 'top 10px', '10px left', '1px 2px 3%', '1px 2px 3px 4px', '1px, 2px'];
@@ -60,6 +76,16 @@ describe('a declaration of placement CSS rejects', () => {
     expect(at('', '<path d="M0 0H5V5" style="d: path(\'M0 0H9V9\'); d: M0 0"/>')).toEqual([0, 0, 9, 9]);
   });
 
+  it('leaves the one under it standing where a function is not one it takes, and moves by a calculation', () => {
+    const moved = (transform: string) => at('', `<rect width="10" height="10" style="transform: translateX(20px); transform: ${transform}"/>`)[0];
+    expect(moved('translateX(foo(10px))')).toBe(20);
+    expect(moved('translateX(calc(10px * 3))')).toBe(30);
+    expect(moved('translateX(calc(50% - 1em))')).toBe(34);
+    expect(moved('matrix(1, 0, 0, 1, max(3, 5), 0)')).toBe(5);
+    expect(at('', '<rect width="10" height="10" style="transform: scale(2); transform-origin: calc(5px + 5px) 0"/>')).toEqual([-10, 0, 20, 20]);
+    expect(at('', '<path d="M0 0H5V5" style="d: path(\'M0 0H9V9\'); d: circle(10px)"/>')).toEqual([0, 0, 9, 9]);
+  });
+
   it('leaves the origin or box under it standing, the attribute\'s bare numbers its own', () => {
     const turned = (style: string, attrs = '') => at('', `<rect x="20" y="20" width="10" height="10" ${attrs} style="transform: scale(2); ${style}"/>`);
     expect(turned('transform-origin: 20px 20px; transform-origin: 5 5')).toEqual([20, 20, 20, 20]);
@@ -79,6 +105,7 @@ describe('a declaration of placement CSS rejects', () => {
     };
     expect(values('from { transform: rotate(0deg) } to { transform: rotate(90deg); transform: rotate(bogus) }')).toEqual([0, 90]);
     expect(values('from { transform: translateX(10px); transform: translateX(20) } to { transform: translateX(50px) }')).toEqual([10, 50]);
+    expect(values('from { transform: translateX(10px); transform: translateX(foo(5px)) } to { transform: translateX(50px); transform: translateX(calc(20px * 2)) }')).toEqual([10, 40]);
     expect(values('from { width: 20px; width: 7 } to { width: 30px }')).toEqual([20, 30]);
   });
 });

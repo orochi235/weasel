@@ -45,6 +45,26 @@ describe('a CSS path()', () => {
   });
 });
 
+describe('a CSS path() whose data has an error', () => {
+  /** The width of a path and the first value of a keyframe where `data` is declared after a valid path 20 wide. */
+  const over = (data: string) => {
+    const css = `d: path("M0 0H20V20Z"); d: path("${data}")`;
+    const { nodes, clip } = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg"><style>#p { ${css} } @keyframes k { from { ${css} } to { d: path("M0 0H5V5Z") } } `
+      + '#r { animation: k 1s forwards }</style><path id="p" d="M0 0H1"/><path id="r" d="M0 0H1"/></svg>');
+    return [boundsOfPath((nodes[0] as SvgPathNode).path).width, (clip!.tracks[0] as ClipSampledTrack).keys[0].value];
+  };
+
+  it('leaves the declaration before it standing, on the element and in a keyframe', () => {
+    for (const bad of ['M0 0H', 'M0 0L9 9 9', 'M0 0A5 5 0 2 0 9 9', 'L9 9', 'M0 0H9 bogus', 'M0 0Z9']) expect([bad, ...over(bad)]).toEqual([bad, 20, 'M0 0H20V20Z']);
+    for (const good of ['M0 0h9v9z', 'M0 0a4.5 4.5 0 109 0', 'm0-0l9-.5.0.5']) expect([good, ...over(good)]).toEqual([good, 9, good]);
+  });
+
+  it('draws an attribute\'s up to it', () => {
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0H9V9H"/></svg>');
+    expect(boundsOfPath((nodes[0] as SvgPathNode).path).width).toBe(9);
+  });
+});
+
 describe('a CSS animation of d', () => {
   it('moves matching commands number by number, to where a cut leaves them', () => {
     expect(played(morph(LONG, 'k 1s linear 0.5 forwards'), [250, 500, 900])).toEqual(['M0 0 L15 0', 'M0 0 L20 0', 'M0 0 L20 0']);

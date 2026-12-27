@@ -1,0 +1,397 @@
+{
+ "run": 2309,
+ "areas": [
+  {
+   "area": "svg.cssAnimation",
+   "ledgerCommit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "20771a99452cc2c9394f78f60d69da16d911c0f8",
+     "defects": [
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/smil/attributeValue.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/smil/attributeValue.ts",
+        "packages/svg/src/smil/dashSwitch.ts",
+        "packages/svg/src/cssAnimation/cssKeys.ts",
+        "packages/svg/src/cssAnimation/cssStack.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssStack.ts",
+        "packages/svg/src/binder/smilPaints.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssPass.ts",
+        "packages/svg/src/binder/smilPaints.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssPass.ts",
+        "packages/svg/src/cssAnimation/cssAnimation.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/cssAnimation/cssKeys.ts",
+        "packages/svg/src/cssAnimation/cssAnimation.ts",
+        "packages/svg/src/cssAnimation/cssStack.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssStack.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssStack.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssPass.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssGeometry.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssUserBox.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssGeometry.ts",
+        "packages/svg/src/cssAnimation/cssTransformBox.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssUserBox.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssUserBox.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssUserBox.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cascade/specified.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] (scour): fixed 644eeb66de (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "644eeb66de"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] (scour): fixed b59fd04d4e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b59fd04d4e"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] (scour): fixed 955712f4e7 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "955712f4e7"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] (scour): fixed 06ecaaedd3 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "06ecaaedd3"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] (scour): fixed 94274c1ae3 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "94274c1ae3"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] (scour): fixed 81b0e8ccfc (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "81b0e8ccfc"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] (scour): fixed 36b71b59c5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "36b71b59c5"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] (scour): fixed 36b71b59c5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "36b71b59c5"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] (scour): fixed 0c7d217c4f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "0c7d217c4f"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] (scour): fixed f966054c31 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "f966054c31"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] (scour): fixed fb766742e5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "fb766742e5"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] (scour): fixed 04ae029854 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "04ae029854"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] (scour): fixed 04ae029854 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "04ae029854"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] (scour): fixed 04ae029854 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "04ae029854"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] (scour): fixed 04ae029854 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "04ae029854"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] (scour): fixed a0cf8a6460 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a0cf8a6460"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour2309-svg.cssAnimation-b1",
+     "verify": {
+      "ok": true,
+      "files": 78,
+      "testFiles": {
+       "failed": 0,
+       "passed": 336,
+       "total": 336
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 45.50235
+    },
+    {
+     "n": 2,
+     "on": "e4689b5e9360951ff1119b7e5bea566927630222",
+     "defects": [
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssPlacementSyntax.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/cssAnimation/cssPlacementSyntax.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssPlacementSyntax.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssAnimationList.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssAnimationList.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssDisplayed.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssDisplayed.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssTiming.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssTransformList.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] An invalid CSS path string replaces valid path geometry (scour): fixed 1b3b1b7368",
+       "sha": "1b3b1b7368"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Placement declarations with invalid function arguments displace valid ones (scour): fixed 81e92d22cc",
+       "sha": "81e92d22cc"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] An invalid CSS `d` shape is accepted as a path value (scour): fixed 81e92d22cc",
+       "sha": "81e92d22cc"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Valid calculated durations are rejected (scour): fixed 81e92d22cc",
+       "sha": "81e92d22cc"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] `animation-duration: auto` is not read (scour): fixed a786483819",
+       "sha": "a786483819"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] An animation in an unselected `<switch>` branch makes the clip infinite (scour): fixed d7d8fd7900",
+       "sha": "d7d8fd7900"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] A hidden `<use>` brings an unreachable animation back into the clip (scour): fixed d7d8fd7900",
+       "sha": "d7d8fd7900"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] A quoted animation name changes when the shorthand's white space is normalized (scour): fixed 100cf9633d",
+       "sha": "100cf9633d"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Decomposed matrix animations take the long rotation (scour): fixed 8c68aa0bc2. Chromium on the fleet node takes the short way: it failed the new browser test before the fix and passes it after.",
+       "sha": "8c68aa0bc2"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour2309-svg.cssAnimation-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 78,
+      "testFiles": {
+       "failed": 0,
+       "passed": 336,
+       "total": 336
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.8237894000000003,
+     "minutes": 15.11475
+    }
+   ]
+  }
+ ],
+ "commit": "20771a99452cc2c9394f78f60d69da16d911c0f8",
+ "on": "main",
+ "started": "2026-12-27T20:43:48.300Z"
+}

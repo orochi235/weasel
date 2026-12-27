@@ -81,6 +81,22 @@ export function splitTopLevel(s: string, sep: string, dropBlocks = false): strin
   return parts;
 }
 
+/** The parts of `s` that white space outside strings and brackets sets apart, each as written. */
+export function splitSpaces(s: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  for (let t = tokenAt(s, 0); t;) {
+    const end = closerOf(t) ? closeOf(s, t.start) ?? s.length : t.end;
+    if (t.kind === 'space') {
+      parts.push(s.slice(start, t.start));
+      start = end;
+    }
+    t = tokenAt(s, end);
+  }
+  parts.push(s.slice(start));
+  return parts.filter(Boolean);
+}
+
 /** The name `s` is, an identifier or a string, with its escapes resolved; null where it is not exactly one. */
 export function nameOf(s: string): { value: string; quoted: boolean } | null {
   const tokens = [...cssTokens(s)].filter((t) => t.kind !== 'space');

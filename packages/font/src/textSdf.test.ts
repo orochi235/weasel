@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { getAtlasFont, textureCacheKey, _resetFontRegistryForTests } from './registerFont';
 import { registerTestFont } from './testing/registerTestFont';
 import {
@@ -7,6 +7,8 @@ import {
 import { SDF_RADIUS } from './dynamic/dynamicAtlas';
 import { BAKE_SIZE, PAD } from './dynamic/glyphRasterizer';
 import { FIXTURE_FONT, parseBmFont } from './FontAtlas';
+
+afterEach(() => vi.unstubAllGlobals());
 
 /**
  * Source-level assertions, because what this GLSL does needs a GL context and
@@ -22,7 +24,9 @@ describe('glyph coverage — antialiasing', () => {
     // thresholds it away; the browser half of this is glyphCoverage.browser.test.ts.
     expect(GLYPH_COVERAGE_GLSL).toMatch(/du\s*=\s*dFdx\(uv\)/);
     expect(GLYPH_COVERAGE_GLSL).toMatch(/dv\s*=\s*dFdy\(uv\)/);
-    expect(GLYPH_COVERAGE_GLSL).toMatch(/length\(du\s*\*\s*fieldPerUv\)\s*\+\s*length\(dv\s*\*\s*fieldPerUv\)/);
+    expect(GLYPH_COVERAGE_GLSL).toMatch(/px\s*=\s*du\s*\*\s*fieldPerUv/);
+    expect(GLYPH_COVERAGE_GLSL).toMatch(/py\s*=\s*dv\s*\*\s*fieldPerUv/);
+    expect(GLYPH_COVERAGE_GLSL).toMatch(/fieldPerPx\s*=\s*0\.5\s*\*\s*\(length\(px\)\s*\+\s*length\(py\)\)/);
     expect(GLYPH_COVERAGE_GLSL).not.toMatch(/fwidth\(field\)/);
   });
 

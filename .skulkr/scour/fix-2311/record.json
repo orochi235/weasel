@@ -1,0 +1,209 @@
+{
+ "run": 2311,
+ "areas": [
+  {
+   "area": "font.registry",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b9f6d6d76e90adf64a3bba698e0440f6652e4224",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/layoutEntries.ts",
+        "packages/font/src/glyphWarnings.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/resolveResult.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/resolveResult.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/resolveResult.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/resolveResult.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/textSdfWgsl.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/textSdfWgsl.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/textSdfWgsl.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/warmFonts.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/warmFonts.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/fetchAtlasFace.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/registerFont.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/resolveGlyph.pbt.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] a lazy substitute triggers the missing-metrics warning while its atlas loads (scour): fixed 130fbfc436",
+       "sha": "130fbfc436"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] a pending substitute reports the requested weight, not the atlas weight selected (scour): fixed 130fbfc436",
+       "sha": "130fbfc436"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] cached results allow nested writes that throw on exact atlas matches (scour): fixed 52cffb59a2 (with 4f7944b5c5, which exports the shared base type)",
+       "sha": "52cffb59a2"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] `ResolveResult` accepts conflicting sources and faces (scour): fixed 52cffb59a2 (with 4f7944b5c5). This breaks the published type; the changeset is `major`.",
+       "sha": "52cffb59a2"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] `substituted` is documented as proof that the family was unregistered (scour): fixed 048cf3488a",
+       "sha": "048cf3488a"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] small-text area taps lose their quarter-pixel ramp (scour): fixed 79e9f51a51",
+       "sha": "79e9f51a51"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] subpixel stems fall between the area taps (scour): fixed 79e9f51a51",
+       "sha": "79e9f51a51"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] nonuniform scaling blurs edges differently by direction (scour): fixed 9d39b60e55. The cost is a real regression:",
+       "sha": "9d39b60e55"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] warmup finishes before the atlas chosen after an outline failure starts loading (scour, `recurs`): fixed 1c25bfd797. A loop that asks again after each wait replaces the one-time ranking.",
+       "sha": "1c25bfd797"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] warmup trusts a ready outline that has since been released (scour): fixed 1c25bfd797",
+       "sha": "1c25bfd797"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] atlas replacement succeeds with an image whose size disagrees with its metrics (scour): fixed 633242dd66. This rejects pairs that used to register; the changeset is `major`.",
+       "sha": "633242dd66"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] a retry claims new URLs while joining the failed fetch (scour): fixed f961c052a2",
+       "sha": "f961c052a2"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] fixture registration leaves its fetch and bitmap mocks installed (scour): fixed 84479ee893. I checked it with a throwaway test and kept no permanent one.",
+       "sha": "84479ee893"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour2311-font.registry-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4943,
+       "total": 4943
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 5.2730581999999995,
+     "minutes": 42.48663333333333
+    }
+   ]
+  }
+ ],
+ "commit": "b9f6d6d76e90adf64a3bba698e0440f6652e4224",
+ "on": "main",
+ "started": "2026-12-27T20:57:10.936Z"
+}

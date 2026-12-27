@@ -76,9 +76,10 @@ export function fontSizeOf(style: { readonly 'font-size'?: string }): number {
   return computedFontSize(raw, DEFAULT_FONT_SIZE) ?? DEFAULT_FONT_SIZE;
 }
 
-/** `value` with each font-relative length in it as the user units it is at font size `size`. */
-export const fontRelativeComputed = (value: string, size: number): string =>
-  value.replace(FONT_RELATIVE, (_, n: string, unit: string) => String(Number(n) * emsPer(unit)! * size));
+/** `value` with each font-relative length in it as the user units it is at font size `size`, written in `unit`: bare for
+ *  the style map, `px` where the result is read as CSS. */
+export const fontRelativeComputed = (value: string, size: number, unit: '' | 'px' = ''): string =>
+  value.replace(FONT_RELATIVE, (_, n: string, em: string) => `${Number(n) * emsPer(em)! * size}${unit}`);
 
 /**
  * Rewrite, in place, the font-relative values an element just set as the user

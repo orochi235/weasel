@@ -29,6 +29,19 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   that does not answer. One that cannot be read keeps its URL and does not show. Only fonts the page has loaded are
   written in, and one a script added with no `@font-face` rule is not, since nothing says where it came from
   (`forge.shell.tree~b1` D97, D93, D100).
+## Audit scour fix 2309 (2026-12-27): an imported SVG's CSS animation
+
+- 2026-12-27 (the fixer's call, scour fix 2309): a query's calculation and a property's share one reader, which knows every CSS
+  math function and divides one dimension by another of its type, so `@media (min-width: calc(1px * sin(1)))` in an
+  imported SVG is now answered. A calculation that multiplies two dimensions is still rejected, even where a later
+  division would undo it. Keeping to `calc()`, `min()`, `max()`, and `clamp()` was the alternative, and dropped
+  declarations a browser takes (`svg.cssAnimation~b2` D73, D94).
+- 2026-12-27 (the fixer's call, scour fix 2309): `width` and `height` take `calc-size()` and `anchor-size()` with whatever
+  is inside, and `d` takes `shape()` the same way, each reported as unread. Checking their arguments was the
+  alternative (`svg.cssAnimation~b2` D73, D98).
+- 2026-12-27 (the fixer's call, scour fix 2309): a `<use>` inside a `<clipPath>`, `<mask>`, `<pattern>`, or `<marker>` counts as
+  drawing its target whether or not anything references that element, so an endless animation behind an unused one
+  still makes the clip loop. Following every `url()` was the alternative (`svg.cssAnimation~b2` D77).
 
 ## Audit scour fix 2303 (2026-12-27): forge's vite plugin
 
@@ -55,6 +68,14 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   member typing the prop `never` (`href?: never`) is read as not having it, so the others' type decides. Offering the
   merged options, as before, was the alternative, and offered values the story's member refuses (`forge.vite.modules`
   D66).
+## Audit scour fix 2311 (2026-12-27): font's registry and glyph coverage
+
+- 2026-12-27 (the fixer's call, scour fix 2311): `registerFont` rejects an atlas image whose size is not its metrics'
+  `scaleW` × `scaleH`. Accepting one of the same proportions, which samples correctly at another resolution, was the
+  alternative, and could not tell a rescaled bake from another one (`font.registry` D41).
+- 2026-12-27 (the fixer's call, scour fix 2311): a stretched glyph's area taps take their ramp along the edge's normal too,
+  and where the field is nearly flat the band eases back to the mean of the two axes. The mean for the taps throughout was
+  the alternative, and doubled the ink of a thin stem on the stretched axis (`font.registry` D45).
 
 ## Audit scour fix 2286 (2026-12-27): core's geometry and the insert and delete ops
 
@@ -11074,6 +11095,11 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the ruling's direction, scour fix 2283): showing one layer of a `LayerList` alone keeps the containers of
   the rows it depends on, where a test held that they switch off. A row that only a layer inside the soloed one needs,
   hidden with no toggle, does not stop the solo (`ui.components.LayerList` D14, D15, D17).
+## Audit scour fix 2309 (2026-12-27): CSS animations and transform boxes in `parseSvg`
+
+- 2026-12-27 (the ruling's direction, scour fix 2309): a `transform-box: stroke-box` counts a non-scaling stroke at its
+  width in the outermost `<svg>`'s space, as SVG 2 outlines one. Chromium 159 differs: it scales a child's with the child,
+  and leaves the element's own out of its box (`svg.cssAnimation~b1` D86).
 
 ## Audit scour fix 2296 (2026-12-27): diagram containers
 
@@ -11110,3 +11136,13 @@ Calls the lanes made without a ruling:
   the caller has no use for the ring (`tiles` D92).
 - 2026-12-27 (the fixer's call, scour fix 2306): a stream whose scheme can name neither the level the view's scale asks
   for nor a coarser one takes a finer one, up to the stream's own level, before throwing (`tiles` D90).
+## Audit scour fix 2315 (2026-12-27): devtools' session roots and the Dispatch tab
+
+- 2026-12-27 (the fixer's call, scour fix 2315): a canvas that throws as a greeted devtools panel starts to follow it is
+  reported to `console.error`, left out of the panel's list, and not tried again until it is unregistered. Trying it
+  again on each later root event was the alternative (`devtools.page.transport` D46).
+- 2026-12-27 (the ruling's direction, scour fix 2315): the Dispatch tab's Clear leaves its rows until the canvas answers
+  with the boundary, and leaves them for good, with the reason shown, when it refuses. Emptying the tables at the press
+  was what it did (`devtools.views.dispatch` D17).
+- 2026-12-27 (the fixer's call, scour fix 2315): an input that is a modifier key's own press reads as that key alone
+  (`key Shift`) in the trace and the decision path, not as a chord with itself (`devtools.views.dispatch` D29).

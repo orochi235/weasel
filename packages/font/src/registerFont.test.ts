@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   registerFont, getAtlasFont,
   fontRegistry, isFontPending,
@@ -46,6 +46,7 @@ beforeEach(() => {
   _resetFontRegistryForTests();
   stubFetch();
 });
+afterEach(() => vi.unstubAllGlobals());
 
 describe('registerFont', () => {
   it('stores a parsed BmFont after successful fetch', async () => {
@@ -126,6 +127,18 @@ describe('registerFont', () => {
     expect(getAtlasFont('inter', 400, 'normal')).toBe(first);
     await expect(registerFont('inter', {}, '/c.json', '/c.png')).rejects.toThrow(/\/a\.json and \/a\.png, not \/c\.json/);
     await registerFont('inter', {}, '/a.json', '/a.png');
+  });
+
+  it('rejects an atlas image that is not the size its metrics describe, keeping the face it would replace', async () => {
+    await registerFont('inter', {}, '/a.json', '/a.png');
+    const first = getAtlasFont('inter')!;
+    const stale = { width: 1024, height: 1024, close: vi.fn() };
+    vi.mocked(global.createImageBitmap).mockResolvedValueOnce(stale as unknown as ImageBitmap);
+    await expect(registerFont('inter', {}, '/b.json', '/b.png', { replace: true }))
+      .rejects.toThrow('/b.png is 1024 × 1024, but /b.json describes a 512 × 512 atlas');
+    expect(getAtlasFont('inter')).toBe(first);
+    expect(stale.close).toHaveBeenCalledTimes(1);
+    expect(first.bitmap.close).not.toHaveBeenCalled();
   });
 
   it('keeps a superseded fetch from landing over its replacement', async () => {

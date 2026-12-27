@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { multiply, type Affine } from '@weasel-js/geom';
 import { parseTransform } from '../geometry/transform';
 import {
-  accumulated, attributeTransformList, decoded, decomposed, encoded, matrixOfList, recomposed, schemaOf, transformListOf,
+  accumulated, attributeTransformList, decoded, decomposed, encoded, matrixOfList, recomposed, schemaOf, transformListOf, turnedShort,
 } from './cssTransformList';
 
 const close = (a: readonly number[], b: readonly number[]) => a.forEach((x, i) => expect(x).toBeCloseTo(b[i], 9));
@@ -57,6 +57,16 @@ describe('schemaOf and encoded', () => {
     const v = encoded(a, 'tM')!;
     close(decoded('tM', v), matrixOfList(a));
     close(decoded('tM', encoded(b, 'tM')!), multiply([1, 0, 0, 1, 2, 0], [2, 0, 0, 2, 0, 0]));
+  });
+});
+
+describe('turnedShort', () => {
+  it('moves a matrix\'s angle to within half a turn of the one before it, and no rotate', () => {
+    const turn = (deg: number) => encoded([['r', 300], ['r', deg], ['t', 1, 0]], 'rM')!;
+    expect(turnedShort('rM', turn(170), turn(-170))[3]).toBeCloseTo(190, 9);
+    expect(turnedShort('rM', [0, 0, 0, 530, 0, 1, 1], turn(-170))[3]).toBeCloseTo(550, 9);
+    expect(turnedShort('rM', turn(-90), turn(80))[3]).toBeCloseTo(80, 9);
+    expect(turnedShort('r', [170], [-170])).toEqual([-170]);
   });
 });
 

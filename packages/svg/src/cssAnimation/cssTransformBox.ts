@@ -8,6 +8,7 @@ import type { Rect } from '@weasel-js/geom';
 import { declaredOf } from '../cascade/cascade';
 import { specifiedFrom, specifiedOf } from '../cascade/specified';
 import { cssLength, isOutermostSvg, outermostBoxOf, viewportOf } from '../properties/lengths';
+import { splitSpaces } from '../stylesheets/cssScan';
 import { userBoxOf } from './cssUserBox';
 import { lengthAlong, type LengthReader } from './cssTransformList';
 
@@ -22,6 +23,11 @@ function viewBoxOf(el: Element): Rect | null {
 
 /** The box `el`'s `transform-box` names. */
 const boxNameOf = (el: Element): string => (specifiedOf(el, 'transform-box') ?? 'view-box').trim().toLowerCase();
+
+/** Whether an undeclared `transform-origin` puts `el`'s at 0 0 whatever its size: `el` is no CSS box, and its reference box
+ *  is the viewport's, which starts there. */
+export const turnsAboutZero = (el: Element): boolean =>
+  declaredOf(el, 'transform-origin') === null && !isOutermostSvg(el) && boxNameOf(el) === 'view-box';
 
 /** `el`'s reference box, as its `transform-box` names it; null where it cannot be measured. */
 export function referenceBoxOf(el: Element): Rect | null {
@@ -54,7 +60,7 @@ export function transformOriginOf(el: Element): PlacedOrigin {
   if (!box && boxNameOf(el) !== 'view-box') return unread('a transform-box the import cannot measure');
   const { value } = specifiedFrom(el, (at) => declaredOf(at, 'transform-origin'));
   // `0 0` is a browser's stylesheet's, for any but the outermost `<svg>`; the property's own initial value, which `initial` names, is the center.
-  const parts = (value === null ? (isOutermostSvg(el) ? '50% 50%' : '0 0') : value === 'initial' ? '50% 50%' : value).trim().toLowerCase().split(/\s+/);
+  const parts = splitSpaces((value === null ? (isOutermostSvg(el) ? '50% 50%' : '0 0') : value === 'initial' ? '50% 50%' : value).toLowerCase());
   const length = lengthReaderOf(el);
   if (parts.length > 3 || (parts[2] !== undefined && along(parts[2], {}, undefined, length) !== 0)) return unread('a transform-origin off the plane');
   let [first, second = 'center'] = parts;

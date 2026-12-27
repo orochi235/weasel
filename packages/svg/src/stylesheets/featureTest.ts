@@ -34,7 +34,7 @@ function tokenize(s: string, ctx: LengthContext): Tok[] | null {
       if (!q) return null;
       out.push({ k: 'num', q, from: q.integer ? 'integer' : 'decimal' });
     } else if (t.kind === 'function') {
-      const math = evaluateMath(toks, i, ctx);
+      const math = evaluateMath(toks, i, (text) => quantityOf(text, ctx));
       if (!math) return null;
       out.push({ k: 'num', q: math.value, from: 'math' });
       i = math.end - 1;

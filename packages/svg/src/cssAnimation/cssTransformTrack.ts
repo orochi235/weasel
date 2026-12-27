@@ -7,7 +7,7 @@
  * `css:<schema>|<schema>…`, says how to read them, so the numbers lerp as a clip's keys do.
  */
 import { multiply, type Affine } from '@weasel-js/geom';
-import { decoded, encoded, isSchema, matrixOfList, neutralOf, schemaOf, widthOf, type TransformFn } from './cssTransformList';
+import { decoded, encoded, isSchema, matrixOfList, neutralOf, schemaOf, turnedShort, widthOf, type TransformFn } from './cssTransformList';
 
 const PREFIX = 'css:';
 const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
@@ -53,11 +53,15 @@ export interface TransformValue<E> { offset: number; easing: E; value: number[];
 export function transformValuesOf<E>(
   stops: readonly TransformStop<E>[], origin: readonly [number, number],
 ): { type: string; stops: TransformValue<E>[] } {
+  let last: { schema: string; to: number[] } | undefined;
   const pairs = (stops.length > 1 ? stops.slice(1).map((s, i) => [stops[i], s] as const) : [[stops[0], stops[0]] as const]).map(([a, b]) => {
     const schema = schemaOf(a.fns, b.fns);
-    const from = encoded(a.fns, schema);
+    // One value ends the pair before and starts this one, so its angles are the ones that pair left it with.
+    const from = last?.schema === schema ? last.to : encoded(a.fns, schema);
     const to = encoded(b.fns, schema);
-    return { a, b, ends: from && to ? { schema, from, to } : undefined };
+    const ends = from && to ? { schema, from, to: turnedShort(schema, from, to) } : undefined;
+    last = ends;
+    return { a, b, ends };
   });
   const distinct = [...new Set(pairs.flatMap(({ ends }) => ends?.schema ?? []))];
   const type = PREFIX + distinct.join('|');

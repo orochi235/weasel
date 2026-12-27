@@ -1,7 +1,7 @@
 /**
  * What the registry's test reset leaves behind: nothing measured under the faces it drops still reads as current.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { getAtlasFont, _resetFontRegistryForTests } from './registerFont';
 import { _resetFallbackForTests, setDefaultFontFamily } from './fallback';
 import { faceGeneration } from './glyphReady';
@@ -11,6 +11,7 @@ beforeEach(() => {
   _resetFontRegistryForTests();
   _resetFallbackForTests();
 });
+afterEach(() => vi.unstubAllGlobals());
 
 describe('_resetFontRegistryForTests', () => {
   it('moves the face generation, so a layout measured in a dropped face is stale', async () => {

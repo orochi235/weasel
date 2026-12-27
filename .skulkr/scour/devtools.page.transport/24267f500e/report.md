@@ -1,11 +1,11 @@
 # devtools.page.transport: saturation
 
-Repeated blind reviews of the area `devtools.page.transport` (6 files, 922 lines) at the frozen commit
+Repeated blind reviews of the area `devtools.page.transport` (7 files, 922 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.10. `skulkr scour report devtools.page.transport` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: D48 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.22. `skulkr ledger report devtools.page.transport` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,11 +18,16 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.14 |    $0.14 |     0.1 |
 |   2 | codex  |        5 |   5 |        6 |   6 |   0 |       13.5 |    7.5 |    71.4% | $0.39 |    $0.09 |     1.0 |
 |   3 | codex  |        6 |   4 |       10 |   8 |   2 |       20.7 |   10.7 |    53.3% | $0.44 |    $0.10 |     1.4 |
-|   4 | codex  |        5 |   5 |       15 |  13 |   2 |       46.7 |   31.7 |    69.4% | $0.32 |    $0.09 |     1.7 |
-|   5 | codex  |        5 |   4 |       19 |  15 |   4 |       41.5 |   22.5 |    57.5% | $0.33 |    $0.09 |     1.7 |
-|   6 | codex  |       11 |  11 |       30 |  26 |   3 |      123.9 |   93.9 |    71.0% | $0.58 |    $0.07 |     3.3 |
-|   7 | codex  |        7 |   2 |       32 |  25 |   5 |       85.6 |   53.6 |    55.8% | $0.36 |    $0.08 |     1.9 |
-|   8 | codex  |       10 |   2 |       34 |  23 |   7 |       67.1 |   33.1 |    40.7% | $0.36 |    $0.09 |     1.9 |
+|   4 | codex  |        5 |   5 |       14 |  12 |   2 |       41.0 |   27.0 |    67.5% | $0.32 |    $0.09 |     1.7 |
+|   5 | codex  |        5 |   4 |       18 |  15 |   3 |       48.0 |   30.0 |    64.9% | $0.33 |    $0.09 |     1.7 |
+|   6 | codex  |       11 |  11 |       29 |  26 |   3 |      122.9 |   93.9 |    77.7% | $0.58 |    $0.08 |     3.3 |
+|   7 | codex  |        7 |   2 |       31 |  25 |   5 |       84.6 |   53.6 |    61.7% | $0.36 |    $0.08 |     1.9 |
+|   8 | codex  |       10 |   2 |       33 |  23 |   7 |       66.1 |   33.1 |    45.0% | $0.36 |    $0.09 |     1.9 |
+|   9 | codex  |        8 |   7 |       40 |  30 |   7 |       97.1 |   57.1 |    52.5% | $0.39 |    $0.08 |     1.6 |
+|  10 | codex  |        6 |   2 |       42 |  28 |  11 |       74.1 |   32.1 |    42.9% | $0.43 |    $0.09 |     2.0 |
+|  11 | codex  |        8 |   2 |       44 |  28 |   9 |       83.6 |   39.6 |    38.7% | $0.43 |    $0.09 |     2.2 |
+|  12 | codex  |        6 |   3 |       47 |  31 |   9 |       95.9 |   48.9 |    39.8% | $0.40 |    $0.10 |     1.7 |
+|  13 | codex  |        8 |   1 |       48 |  30 |  10 |       89.5 |   41.5 |    34.7% | $0.48 |    $0.10 |     2.7 |
 
 ## Estimates
 
@@ -31,8 +36,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       24 |       42.0 |   18.0 |    32.1% |       – |
-| all sources | Chao2     |        18 |       45 |        8.0 |   46.3 |    31.9% |       – |
+| codex       | Chao2     |         5 |       15 |       21.5 |    6.5 |    16.5% |       – |
+| all sources | Chao2     |        23 |       59 |       13.0 |   53.3 |    29.6% |       – |
 
 ## Defects
 
@@ -63,7 +68,7 @@ Each source's column counts the occasions that found the defect.
 | D21 | The window transport delivers envelopes that have no valid sender side                                                              | packages/devtools/src/page/transport.ts:68 (windowTransport)                   |     3 |     1 | low      |
 | D22 | String limits are not applied to serialized symbol descriptions, so a long description passes through uncut                         | packages/devtools/src/page/serialize.ts:167 (serialize)                        |     4 |     4 | low      |
 | D23 | Boxed primitive values serialize without their contents                                                                             | packages/devtools/src/page/serialize.ts:208 (serialize)                        |     4 |     1 | low      |
-| D24 | Requests carrying no session tag are applied to a tagged session                                                                    | packages/devtools/src/page/session.ts:148 (openSession receive)                |     4 |     5 | medium   |
+| D24 | Requests carrying no session tag are applied to a tagged session                                                                    | packages/devtools/src/page/session.ts:148 (openSession receive)                |     4 |     6 | medium   |
 | D25 | An override reset that throws during release leaves the other canvases overridden after disconnect                                  | packages/devtools/src/page/session.ts:92 (openSession release)                 |     4 |     2 | medium   |
 | D26 | The window transport delivers unchecked payloads as typed protocol messages                                                         | packages/devtools/src/page/transport.ts:70 (windowTransport onMessage)         |     4 |     2 | low      |
 | D27 | The registry omits held tool keys that are declared in tool bindings                                                                | packages/devtools/src/page/registry.ts:112 (describeRegistry)                  |     5 |     2 | medium   |
@@ -85,3 +90,18 @@ Each source's column counts the occasions that found the defect.
 | D43 | An optional overlay value can produce a request the page rejects                                                                    | packages/devtools/src/page/protocol.ts:24 (DevtoolsOverlays)                   |     7 |     1 | low      |
 | D44 | Serializer expands repeated references to the same object up to the full branching depth, so shared references multiply the output  | packages/devtools/src/page/serialize.ts:173 (serialize)                        |     8 |     1 | medium   |
 | D45 | A synchronous re-handshake while a request is being handled can relabel the in-flight reply with the new session's tag              | packages/devtools/src/page/session.ts:157 (openSession)                        |     8 |     1 | low      |
+| D46 | A root subscription that throws during the greeting leaves recording enabled after the failed handshake                             | packages/devtools/src/page/session.ts:119 (greet)                              |     9 |     4 | medium   |
+| D47 | Closing the session during the root subscription can leave a closed session still following the canvas                              | packages/devtools/src/page/session.ts:119 (greet)                              |     9 |     2 | medium   |
+| D48 | One source unsubscribe that throws leaves the root subscribed to its scene                                                          | packages/devtools/src/page/root.ts:108 (attach)                                |     9 |     5 | medium   |
+| D49 | Serialization keeps expanding platform collection entries after the value budget is spent                                           | packages/devtools/src/page/serialize.ts:159 (Writer.walk)                      |     9 |     1 | low      |
+| D50 | A superseded greeting can stop the current panel's change notices                                                                   | packages/devtools/src/page/session.ts:88 (release)                             |     9 |     5 | medium   |
+| D51 | Registry variants are evaluated without the point and view the action gate uses                                                     | packages/devtools/src/page/registry.ts:89 (stateReader)                        |     9 |     3 | medium   |
+| D52 | The registry omits physical keys from a tool's held shortcut                                                                        | packages/devtools/src/page/registry.ts:124 (heldKeysOf)                        |     9 |     5 | low      |
+| D53 | A mismatched greeting on an established in-page connection receives no reply                                                        | packages/devtools/src/page/session.ts:142 (openSession receive)                |    10 |     2 | medium   |
+| D54 | Typed array tags lose their built-in kind under a short string limit                                                                | packages/devtools/src/page/serialize.ts:158 (Writer.walk)                      |    10 |     2 | low      |
+| D55 | Map entry arrays can multiply serialized output past the value budget                                                               | packages/devtools/src/page/serialize.ts:198 (Writer.list)                      |    11 |     1 | medium   |
+| D56 | An unprintable message type prevents the malformed-request reply                                                                    | packages/devtools/src/page/session.ts:137 (openSession receive)                |    11 |     1 | low      |
+| D57 | A property key truncated to the string limit can collide with and take the name of an intact property                               | packages/devtools/src/page/serialize.ts:185 (Writer.keyIn)                     |    12 |     1 | low      |
+| D58 | A root removed by one panel's callback is still announced to the next panel                                                         | packages/devtools/src/page/session.ts:93 (openSession onRoots)                 |    12 |     1 | medium   |
+| D59 | A root registered during a handshake can appear in sup without being followed                                                       | packages/devtools/src/page/session.ts:119 (openSession greet)                  |    12 |     1 | medium   |
+| D60 | Re-registering a root during override cleanup sends the root's removal notice after its addition notice                             | packages/devtools/src/page/session.ts:97 (openSession onRoots)                 |    13 |     1 | low      |

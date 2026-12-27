@@ -4,14 +4,15 @@
  * document writes them, scaled into the node by the factor its import scaled them by.
  */
 import { rgbaToHex, tryParseColor } from '@weasel-js/paint';
-import { createTarget, type Target } from '@weasel-js/animator';
+import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
 import { restDataField, showDataField, type DataLens, type NodeId, type Paint, type Stroke } from '@weasel-js/core';
 import type { SvgLatentStroke } from '../types';
+import { letGoAxes } from './letGoAxes';
+import { painted, unpainted } from './ownPaint';
 import type { SvgClipScene } from './smilGeometry';
 import { repeatedTo } from '../smil/smilValues';
 
 type Data = Record<string, unknown>;
-type Rgba = [number, number, number, number];
 
 const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
 
@@ -29,8 +30,9 @@ export function paintOpacityOf(data: Data, field: 'fill' | 'stroke', alpha: numb
 
 /** `fill` or `stroke` as a color: what the paint's color reads as, its alpha what the paint shows apart from `opacity`,
  *  and a solid of the color given, its alpha in the color and `opacity` as the paint's. A node with none, as `none`
- *  leaves it, takes one; a stroke `latent`, the one its element writes, else SVG's initial width of 1, times `scale`. */
-function colorLens(field: 'fill' | 'stroke', scale: number, opacity: number, latent?: SvgLatentStroke): DataLens<Data, Rgba> {
+ *  leaves it, takes one; a stroke `latent`, the one its element writes, else SVG's initial width of 1, times `scale`.
+ *  The empty list gives a node back the paint it has of its own. */
+function colorLens(field: 'fill' | 'stroke', scale: number, opacity: number, latent?: SvgLatentStroke): DataLens<Data, number[]> {
   return {
     key: `svg:${field}`,
     get(data) {
@@ -40,11 +42,11 @@ function colorLens(field: 'fill' | 'stroke', scale: number, opacity: number, lat
       const [r, g, b, a] = rgba;
       return [r, g, b, opacity > 0 ? clamp01((a * (p?.opacity ?? 1)) / opacity) : a];
     },
-    with(data, [r, g, b, a]) {
-      const held = data[field];
-      const holder = typeof held === 'object' && held !== null ? held : field === 'stroke' ? (latent ?? { width: scale }) : {};
+    with(data, rgba) {
+      if (rgba.length === 0) return unpainted(data, field);
+      const [r, g, b, a] = rgba;
       const paint: Paint = { kind: 'solid', color: rgbaToHex([clamp01(r), clamp01(g), clamp01(b), clamp01(a)]), ...(opacity !== 1 ? { opacity } : {}) };
-      return { ...data, [field]: { ...holder, paint } };
+      return painted(data, field, paint, field === 'stroke' ? (latent ?? { width: scale }) : {});
     },
   };
 }
@@ -100,14 +102,17 @@ function dashLens(scale: number, length: number, dashScale: number): DataLens<Da
 /**
  * One target over the same field of several nodes, as a group's `fill` reaches every node that
  * takes it: its committed value is the first node's, and each value is shown and written on all,
- * through each node's own lens where `lens` is a function of the node.
+ * through each node's own lens where `lens` is a function of the node. `axes` are its values' where they are not plain numbers.
  */
-export function createSpreadTarget<T>(scene: SvgClipScene, nodes: readonly string[], lens: DataLens<Data, T> | ((node: string) => DataLens<Data, T>)): Target<T> | undefined {
+export function createSpreadTarget<T>(
+  scene: SvgClipScene, nodes: readonly string[], lens: DataLens<Data, T> | ((node: string) => DataLens<Data, T>), axes?: TargetAxes<T>,
+): Target<T> | undefined {
   const live = nodes.filter((id) => scene.get(id as NodeId));
   if (live.length === 0) return undefined;
   const lenses = new Map(live.map((id) => [id, typeof lens === 'function' ? lens(id) : lens]));
   const lensOf = (id: string): DataLens<Data, T> => lenses.get(id) as DataLens<Data, T>;
   const target: Target<T> = createTarget<T>({
+    ...(axes ? { axes } : {}),
     get: () => lensOf(live[0]).get(scene.get(live[0] as NodeId)?.data ?? {}),
     set(value) {
       scene.untracked(() => {
@@ -127,6 +132,9 @@ export function createSpreadTarget<T>(scene: SvgClipScene, nodes: readonly strin
   });
   return target;
 }
+
+/** The axes of a `fill` or a `stroke`: RGBA, or the empty list for the paint each node has of its own. */
+export const COLOR_AXES: TargetAxes<number[]> = letGoAxes([0, 0, 0, 1]);
 
 /** How a paint attribute's values go into one node. */
 export interface PaintLensOptions {

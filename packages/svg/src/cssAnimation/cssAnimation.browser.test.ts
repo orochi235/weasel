@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { bindClip, createHostedAnimator, createTarget, sampleTrack, type ClipSampledTrack } from '@weasel-js/animator';
 import { parseSvg } from '../index';
+import { INTERPOLATIONS, type InterpolationName } from '../smil/interpolations';
 import { cssTransformMatrix } from './cssTransformTrack';
 
 const SVG = (css: string, body: string) =>
@@ -53,7 +54,7 @@ function importedAt(svg: string, property: string): { at: (t: number) => unknown
   const parsed = parseSvg(svg);
   const track = parsed.clip?.tracks.find((t) => (t as ClipSampledTrack).target?.startsWith(`r.${property}`)) as ClipSampledTrack | undefined;
   expect(track, `no track for ${property}`).toBeDefined();
-  return { at: (t) => sampleTrack({ kind: 'sampled', keys: track!.keys } as never, t), warnings: parsed.warnings, target: track!.target! };
+  return { at: (t) => sampleTrack({ kind: 'sampled', keys: track!.keys, interpolate: track!.interpolate && INTERPOLATIONS[track!.interpolate as InterpolationName] } as never, t), warnings: parsed.warnings, target: track!.target! };
 }
 
 const near = (got: readonly number[], want: readonly number[], what: string) => {
@@ -135,6 +136,13 @@ describe('CSS animation import against Chromium', () => {
   it('places a keyword origin in the stroke-box', () => {
     compareTransform('@keyframes k { to { transform: skewX(30deg) rotate(45deg) } } '
       + '#r { animation: k 1s linear both; transform-box: stroke-box; transform-origin: right bottom }', RECT, TIMES);
+  });
+
+  it('turns a transform attribute about the corner of the box its transform-box names', () => {
+    for (const box of ['fill-box', 'view-box']) {
+      compareTransform(`@keyframes k { to { transform: none } } #r { animation: k 1s linear both; transform-box: ${box} }`,
+        '<rect id="r" x="10" y="10" width="20" height="10" transform="scale(2)"/>', TIMES);
+    }
   });
 
   it('places an origin in the viewport\'s box by default', () => {
@@ -224,6 +232,16 @@ describe('CSS animation import against Chromium', () => {
     compare('@keyframes d { from { stroke-dasharray: none } 50% { stroke-dasharray: 8 4 } to { stroke-dasharray: 16 8 } } #r { animation: d 1s linear both }', [125, 375, 750]);
   });
 
+  it('mixes a color changing its alpha premultiplied', () => {
+    for (const [from, animation] of [['transparent', '1s linear'], ['rgb(0 0 255 / .2)', '1s cubic-bezier(.3, -1, .7, 2)'], ['rgb(0 255 0 / .5)', '1s linear 0.6']]) {
+      const svg = SVG(`@keyframes f { from { fill: ${from} } to { fill: red } } #r { animation: f ${animation} both }`, RECT);
+      const premultiplied = ([r, g, b, a = 1]: readonly number[]): number[] => [r * a, g * a, b * a, a];
+      const browser = browserAt(svg, TIMES, (el) => premultiplied((getComputedStyle(el).fill.match(/[\d.]+/g) ?? []).map((n, i) => (i < 3 ? Number(n) / 255 : Number(n)))));
+      const imported = importedAt(svg, 'fill');
+      TIMES.forEach((t, i) => near(premultiplied((imported.at(t) as number[]).map((v) => Math.min(1, Math.max(0, v)))), browser[i], `${from} at ${t}`));
+    }
+  });
+
   it('shows an element between none and a display that shows, either way, reversed, stepped, and cut', () => {
     const frames = '@keyframes out { from { display: inline } to { display: none } } @keyframes in { from { display: none } to { display: inline } } ';
     for (const animation of [
@@ -254,11 +272,11 @@ describe('CSS animation import against Chromium', () => {
     compareOpacity(`${fade}#r { animation: f 1s linear both; animation-duration: 4s }`, '<rect id="r" width="10" height="10"/>', [0, 500, 1000, 2500, 4000]);
   });
 
-  it('shows what an easing that jumps at its start shows at the exact times of the keyframes', () => {
+  it('shows what an easing that jumps shows at the exact times of the keyframes', () => {
     const frames = '@keyframes f { from { opacity: 0.1 } 50% { opacity: 0.4 } to { opacity: 0.9 } } ';
     const body = '<rect id="r" width="10" height="10" opacity="0.5"/>';
-    const times = [0, 1, 250, 499, 500, 501, 750, 999, 1000, 1001, 1499, 1500, 1501, 2000, 2500];
-    for (const easing of ['step-start', 'step-end', 'steps(2, jump-both)', 'linear(0.5, 1)', 'linear(0, 1, 0.25)']) {
+    const times = [0, 1, 249, 250, 251, 499, 500, 501, 749, 750, 751, 999, 1000, 1001, 1499, 1500, 1501, 2000, 2500];
+    for (const easing of ['step-start', 'step-end', 'steps(2, jump-both)', 'linear(0.5, 1)', 'linear(0, 1, 0.25)', 'linear(0, 0 50%, 1 50%, 1)', 'linear(0, 0.2 50%, 0.8 50%, 0.5)']) {
       for (const rest of ['both', '500ms both', '500ms', 'reverse both', '0.75 reverse both', '2 alternate both', '500ms infinite both']) compareStackedOpacity(`${frames}#r { animation: f 1s ${easing} ${rest} }`, body, times);
     }
   });
@@ -271,5 +289,17 @@ describe('CSS animation import against Chromium', () => {
   it('accumulates a matrix onto the element\'s own', () => {
     compareTransform('@keyframes k { from { transform: matrix(1, 0, 0, 1, 0, 0) } to { transform: matrix(3, 0, 0, 3, 4, 0) } } '
       + '#r { animation: k 1s linear both; animation-composition: accumulate }', '<rect id="r" x="10" y="10" width="20" height="10" style="transform: matrix(2, 0, 0, 2, 1, 0)"/>', TIMES);
+  });
+
+  it('turns the short way between two decomposed matrices, carried along the keyframes, and the way written between two rotates', () => {
+    const turn = (deg: number) => {
+      const [cos, sin] = [Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180)];
+      return `matrix(${cos}, ${sin}, ${-sin}, ${cos}, 0, 0)`;
+    };
+    const frames = (...lists: string[]) => `@keyframes k { ${lists.map((l, i) => `${(100 * i) / (lists.length - 1)}% { transform: ${l} }`).join(' ')} } #r { animation: k 1s linear both }`;
+    for (const lists of [
+      [turn(170), turn(-170)], [turn(-170), turn(170)], [turn(170), turn(-170), turn(-50), turn(70), turn(170)], ['rotate(170deg) scale(2)', 'scale(1.5) rotate(-170deg)'],
+      ['rotate(170deg) scale(2)', 'scale(-1, 1) rotate(20deg)'], ['rotate(170deg)', 'rotate(-170deg)'],
+    ]) compareTransform(frames(...lists), RECT, [0, 100, 250, 400, 600, 900, 1000]);
   });
 });

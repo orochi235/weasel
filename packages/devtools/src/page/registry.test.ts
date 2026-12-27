@@ -98,6 +98,23 @@ describe('describeRegistry', () => {
     expect(reads).toBe(1);
   });
 
+  it('asks whether a variant is enabled at the point and in the view its params name', () => {
+    const go: Action = {
+      id: 'go', label: 'Go',
+      variants: [
+        { key: 'detail', label: 'Detail', params: { viewId: 'detail' } },
+        { key: 'right', label: 'Right', params: { world: { x: 5, y: 0 } } },
+        { key: 'left', label: 'Left', params: { world: { x: -5, y: 0 } } },
+      ],
+      enabled: (_deps, at, _carried, _params, viewId) => (viewId === 'detail' || (at?.x ?? 0) > 0 ? true : 'elsewhere' as never),
+    };
+    const [out] = describeRegistry({
+      tools: { registry: {}, ambient: [], shortcuts: {} }, contributions: [], actions: { list: () => [go] }, deps: null, routingKinds: [],
+    }).actions;
+    expect(out!.enabled).toBe('elsewhere');
+    expect(out!.variants.map((v) => [v.key, v.enabled])).toEqual([['detail', true], ['right', true], ['left', 'elsewhere']]);
+  });
+
   it('reads an action’s shortcut from its key bindings when it names none', () => {
     const dup: Action = { id: 'duplicate', label: 'Duplicate', defaultBinding: [{ spec: { kind: 'key', key: 'd', mods: { mod: true } } as never }] };
     const out = describeRegistry({
@@ -175,6 +192,14 @@ describe('describeRegistry', () => {
         { spec: { kind: 'keyHeld', key: 'j', mods: { ctrl: true } }, actionId: TOOL_OFFHAND_ID, opts: { params: { toolId: 'pen' } } },
       ]);
       expect(hotkeys(pen)).toEqual({ rect: 'Space / X', pen: 'Q / J', 'wheel-zoom': 'Y' });
+    });
+
+    it('lists the keycaps a binding holds by physical code, each once', () => {
+      const pen = holding([
+        { spec: { kind: 'keyHeld', key: 'F13', code: 'ShiftLeft' }, actionId: TOOL_OFFHAND_ID, opts: { params: { toolId: 'pen' } } },
+        { spec: { kind: 'keyHeld', key: ']', code: 'BracketRight' }, actionId: TOOL_OFFHAND_ID, opts: { params: { toolId: 'rect' } } },
+      ]);
+      expect(hotkeys(pen)).toMatchObject({ pen: 'F13 / Shift', rect: 'Space / ]' });
     });
 
     it('lists a key as rebound, and none for one unbound', () => {

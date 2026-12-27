@@ -46,7 +46,7 @@ describe('a CSS animation of display', () => {
   });
 });
 
-describe('a CSS animation inside display: none', () => {
+describe('a CSS animation the drawing cannot reach', () => {
   const targets = (css: string, body: string) => {
     const { clip } = parse(`.f { animation: fade 1s infinite } #r { animation: fade 1s } ${css}`, `${body}<rect id="r" width="9" height="9"/>`);
     return { targets: clip?.tracks.map((t) => (t as ClipSampledTrack).target ?? t.label), endless: clip?.duration === null };
@@ -66,5 +66,32 @@ describe('a CSS animation inside display: none', () => {
     expect(targets('', `<g id="g" display="none"><set attributeName="display" to="inline" dur="1s"/>${hidden}</g>`)).toEqual({ targets: ['g.display', ...both.targets], endless: true });
     expect(targets('', `<g display="none">${hidden}</g><use href="#h"/>`)).toEqual(both);
     expect(targets('', `<defs>${hidden}</defs><use href="#h"/>`)).toEqual(both);
+  });
+
+  it('does not run where only a <use> that draws nothing names it, or its <switch> passes over it', () => {
+    const only = { targets: ['r.opacity'], endless: false };
+    const inside = `<g display="none">${hidden}</g>`;
+    for (const body of [
+      `${inside}<use href="#h" display="none"/>`, `${inside}<g display="none"><use href="#h"/></g>`, `${inside}<use href="#h" requiredExtensions="x"/>`,
+      `${inside}<g display="none"><use id="u" href="#h"/></g><use href="#u" display="none"/>`,
+      `${inside}<defs><use href="#h"/></defs>`, `${inside}<symbol id="s"><use href="#h"/></symbol>`,
+      `<switch><rect width="9" height="9"/>${hidden}</switch>`, `<switch><rect width="9" height="9"/><g>${hidden}</g></switch>`, `<g requiredExtensions="x">${hidden}</g>`,
+    ]) expect([body, targets('', body)]).toEqual([body, only]);
+  });
+
+  it('runs under a root whose conditions fail, which is drawn all the same', () => {
+    const { clip, nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg" requiredExtensions="x"><style>@keyframes fade { to { opacity: 0 } } #r { animation: fade 1s }</style><rect id="r" width="9" height="9"/></svg>');
+    expect([nodes.length, clip?.tracks.length]).toEqual([1, 1]);
+  });
+
+  it('runs where a <use> that draws names it, through others or not', () => {
+    const both = { targets: ['#h fade', 'r.opacity'], endless: true };
+    const inside = `<g display="none">${hidden}</g>`;
+    for (const body of [
+      `<g display="none"><use id="u" href="#h"/>${hidden}</g><use href="#u"/>`, `${inside}<symbol id="s"><use href="#h"/></symbol><use href="#s"/>`,
+      `<switch><rect width="9" height="9"/>${hidden}</switch><use href="#h"/>`, `<switch>${hidden}<rect width="9" height="9"/></switch>`,
+      `<defs><use id="u" href="#h"/></defs>${inside}<g display="none"><use id="v" href="#u"/></g><use href="#v"/>`,
+      `${inside}<defs><clipPath id="c"><use href="#h"/></clipPath></defs><rect width="9" height="9" clip-path="url(#c)"/>`,
+    ]) expect([body, targets('', body)]).toEqual([body, both]);
   });
 });

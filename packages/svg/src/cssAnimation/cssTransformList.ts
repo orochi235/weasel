@@ -6,8 +6,9 @@
  */
 import { DEG_TO_RAD, multiply, type Affine } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
+import { cssCalls } from '../stylesheets/cssCalls';
 import { cssDimension, cssNumber } from '../stylesheets/cssNumber';
-import { cssTransformCalls } from './cssPlacementSyntax';
+import { cssQuantity, cssValueWithin } from '../stylesheets/cssNumeric';
 import { readTransformCalls, type TransformCall } from '../geometry/transform';
 
 /** A primitive: `t` translate, `s` scale, `r` rotate, `k` skew, `m` a matrix, and its numbers. */
@@ -31,29 +32,29 @@ export const pxLength: LengthReader = (raw) => {
   return d && (d.unit === '' || d.unit === 'px') ? d.n : null;
 };
 
-/** An angle in degrees: deg, rad, turn or grad, or a bare 0. */
-function angleOf(raw: string): number | null {
-  const d = cssDimension(raw);
-  const degrees = d?.unit === '' ? (d.n === 0 ? 1 : undefined) : d ? getOwn(DEGREES, d.unit) : undefined;
-  return degrees === undefined ? null : d!.n * degrees;
-}
+/** An angle in degrees, a bare 0 among them; null for anything else. */
+const angleOf = (raw: string): number | null => (cssNumber(raw) === 0 ? 0 : cssValueWithin(raw, 'angle'));
 
-const DEGREES: Readonly<Record<string, number>> = { deg: 1, rad: 180 / Math.PI, turn: 360, grad: 0.9 };
+const numberOf = (raw: string): number | null => cssValueWithin(raw, 'number');
 
 /** A percentage as a share of 1; null for anything else. */
 function percentOf(raw: string): number | null {
-  const n = cssNumber(raw, '%');
+  const n = cssValueWithin(raw, 'percentage');
   return n === null ? null : n / 100;
 }
 
-/** A length in user units, or a percentage of `extent`, null where that is not known. */
+/** A length in user units, or a percentage of `extent`, null where that is not known, or a calculation of both. */
 export function lengthAlong(raw: string, extent: number | undefined, length: LengthReader): number | null {
+  if (raw.includes('(')) {
+    const q = cssQuantity(raw, (part) => lengthAlong(part, extent, length));
+    return q?.type === 'length' && !q.unknown ? q.v : null;
+  }
   const share = percentOf(raw);
   if (share === null) return length(raw);
   return extent === undefined ? null : share * extent;
 }
 
-const factor = (raw: string): number | null => cssNumber(raw) ?? percentOf(raw);
+const factor = (raw: string): number | null => numberOf(raw) ?? percentOf(raw);
 
 /** One CSS function's primitive, or null where it is not one this reads. */
 function functionOf(name: string, args: readonly string[], box: TransformBox | null, length: LengthReader): TransformFn | null {
@@ -77,7 +78,7 @@ function functionOf(name: string, args: readonly string[], box: TransformBox | n
     case 'skewx': return made(read(1, 1, angleOf), (v) => ['k', v[0], 0]);
     case 'skewy': return made(read(1, 1, angleOf), (v) => ['k', 0, v[0]]);
     case 'rotate': return made(read(1, 1, angleOf), (v) => ['r', v[0]]);
-    case 'matrix': return made(read(6, 6, cssNumber), (v) => ['m', ...v]);
+    case 'matrix': return made(read(6, 6, numberOf), (v) => ['m', ...v]);
     default: return null;
   }
 }
@@ -112,7 +113,7 @@ export function transformListOf(raw: string, box: TransformBox | null, length: L
   if (s === '' || s.toLowerCase() === 'none') return [];
   // CSS takes a bare number for a length only where it is 0.
   const inUnits: LengthReader = (given) => (cssNumber(given) ? null : length(given));
-  const fns = cssTransformCalls(s)?.map(({ name, args }) => functionOf(name, args, box, inUnits)) ?? [null];
+  const fns = cssCalls(s)?.map(({ name, args }) => functionOf(name, args, box, inUnits)) ?? [null];
   return fns.every((fn) => fn !== null) ? fns : null;
 }
 
@@ -138,8 +139,8 @@ export function matrixOfList(fns: readonly TransformFn[]): Affine {
 /**
  * `m` as `[tx, ty, angle, skew, sx, sy]`, `m = translate · rotate(angle°) · skewX-by-ratio(skew) · scale`,
  * by CSS Transforms 1's 2D decomposition as Chromium writes it: a flip lands on the axis whose unit
- * dot product is smaller, and the angle comes from `atan2`, so two angles interpolate straight
- * across, never the short way. This is not blits' `parts`, which shears by an amount and always
+ * dot product is smaller, and the angle comes from `atan2`, so two of them go the short way only once
+ * {@link turnedShort} has moved one. This is not blits' `parts`, which shears by an amount and always
  * flips y, because the import has to land where a browser does. Null for a singular `m`.
  */
 export function decomposed(m: Affine): number[] | null {
@@ -195,6 +196,22 @@ export function encoded(fns: readonly TransformFn[], schema: string): number[] |
     } else {
       out.push(...(fns[i] ?? IDENTITIES[code as TransformKind]).slice(1) as number[]);
     }
+  }
+  return out;
+}
+
+/** `to`, numbers of `schema`, with the angle of each decomposed matrix moved by whole turns to within half a turn of
+ *  `from`'s, as CSS interpolates two matrices. A `rotate()` goes as far as it says. */
+export function turnedShort(schema: string, from: readonly number[], to: readonly number[]): number[] {
+  const out = [...to];
+  let at = 0;
+  for (const code of schema) {
+    if (code === 'm' || code === 'M') {
+      const angle = at + 2;
+      const by = out[angle] - from[angle];
+      out[angle] -= Math.sign(by) * Math.ceil(Math.abs(by) / 360 - 0.5) * 360;
+    }
+    at += arityOf(code);
   }
   return out;
 }

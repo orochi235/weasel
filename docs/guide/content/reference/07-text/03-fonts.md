@@ -88,11 +88,12 @@ or for a family name `registerFont` never saw; a `FontRequest` for such a family
 3. **An explicit canvas family** (`registerCanvasFont`) is served by the canvas tier.
 4. **The variant's own outline face**, if loaded. If it is idle or loading, a pending miss.
 5. **The family's nearest face of any weight**, in the requested style and then the other, so a family with a
-   face never draws in another family's. An italic face set upright stays italic.
-6. **A pending atlas** for the family makes a pending miss.
-7. **The cross-family fallback policy**, below.
+   face never draws in another family's. An italic face set upright stays italic. One still on its way makes a
+   pending miss.
+6. **The cross-family fallback policy**, below.
 
-A **pending miss** is `entry: null`, `source: 'atlas'`, the requested values in `resolved`, and no warning.
+A **pending miss** is `entry: null`, `source: 'atlas'`, the requested values in `resolved`, the face on its
+way in `awaiting`, and no warning.
 
 | `ResolveResult` field | Meaning |
 |---|---|
@@ -103,7 +104,7 @@ A **pending miss** is `entry: null`, `source: 'atlas'`, the requested values in 
 | `dynamicFace` | Set when `source` is `'canvas'`: a `DynamicFace`. |
 | `outlineFace` | Set when `source` is `'outline'`: the `OutlineFace`, the run's only metrics. |
 | `substituted` | `{ requested, resolved }` when the policy substituted another family. |
-| `awaiting` | On a pending miss caused by the substitute still loading: that face. |
+| `awaiting` | On a pending miss: the face still loading that will serve, of the family or of its substitute. |
 
 `cachedFontVariant(family, weight, style)` is the same for a caller that only reads: an exact match is one
 frozen object per face, so text laid out every frame resolves without allocating.
@@ -155,7 +156,8 @@ A `BmFont` is the parsed file: `info` (`face`, `size`), `common` (`lineHeight`, 
 `color` on an emoji), `kernings` (`BmFontKerning`: `first`, `second`, `amount`, by code point), the lookup maps
 `charMap` and `kerningMap`, and optionally `faceMetrics` and `distanceRange` (field texels from 0 to 1, 4 when
 absent). `parseBmFont(raw)` validates and builds the maps, throwing with the bad field named; `info.size`,
-`scaleW`, and `scaleH` must be positive, and every glyph and kerning field finite. An atlas covers a fixed
+`scaleW`, and `scaleH` must be positive, and every glyph and kerning field finite. The image must be `scaleW` ×
+`scaleH` pixels, or `registerFont` rejects. An atlas covers a fixed
 charset; the rest escalates per glyph.
 
 ### The canvas tier

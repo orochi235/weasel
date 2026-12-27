@@ -150,6 +150,22 @@ describe('registerFont failures', () => {
     expect(isFontPending('f')).toBe(false);
   });
 
+  it('fetches the URLs of a retry it accepts, however soon after the failure', async () => {
+    const first = hold('/a.json');
+    void registerFont('f', {}, '/a.json', '/a.png').catch(() => {});
+    first.fail();
+    let retried = false;
+    for (let turn = 0; turn < 50 && !retried; turn++) {
+      // Refused while the failing load still holds the variant; the first accepted one has to load.
+      retried = await registerFont('f', {}, '/b.json', '/b.png').then(() => true, (err: Error) => {
+        if (!/already registered/.test(err.message)) throw err;
+        return false;
+      });
+    }
+    expect(retried).toBe(true);
+    expect(fetched()).toContain('/b.json');
+  });
+
   it('rejects a URL conflict rather than throwing, so a caller\'s catch hears it', async () => {
     await registerFont('f', {}, '/a.json', '/a.png');
     const report = vi.fn();

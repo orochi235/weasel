@@ -198,6 +198,18 @@ describe('serialize', () => {
     expect(serialize([[1], [2], 3, 'x'], { values: 3 })).toEqual([[1], { $type: 'cut' }, 3, 'x']);
   });
 
+  it("counts a collection's entries against the values it may write", () => {
+    expect(serialize(new URLSearchParams('a=1&b=2'), { values: 1 })).toEqual({ $class: 'URLSearchParams', entries: { $type: 'cut' } });
+    const map = new Map(Array.from({ length: 100 }, (_, i) => [i, i] as const));
+    // Each reference stands just above the depth limit, where every entry is written as a tag.
+    const refs = Array.from({ length: 50 }, () => [Array.from({ length: 100 }, () => [map])]);
+    const tags = JSON.stringify(serialize([refs])).match(/"\$type"/g)!;
+    expect(tags.length).toBeGreaterThan(5_000);
+    expect(tags.length).toBeLessThan(16_000);
+    const symbols = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [Symbol(i), i]));
+    expect(serialize([symbols, []], { values: 5 })).toMatchObject([{ $symbols: { length: 5 } }, { $type: 'cut' }]);
+  });
+
   it('caps every string an app supplies: descriptions, digits, names and keys', () => {
     const long = 'x'.repeat(50);
     const cut = `${'x'.repeat(20)}…`;
@@ -216,12 +228,27 @@ describe('serialize', () => {
     expect(Object.keys(dollar).map(unescapeKey)).toEqual([`$${'x'.repeat(19)}…`]);
   });
 
+  it('names a typed array by its real kind, whatever the string limit or a tag of its own', () => {
+    expect(serialize([new Uint8Array(2), new Uint8ClampedArray(3)], { chars: 5 }))
+      .toEqual([{ $type: 'Uint8Array', length: 2 }, { $type: 'Uint8ClampedArray', length: 3 }]);
+    const mine = Object.defineProperty(new Uint8Array(2), Symbol.toStringTag, { value: 'DataView' });
+    expect(serialize(mine)).toEqual({ $type: 'Uint8Array', length: 2 });
+  });
+
   it('keeps every entry whose key reads the same once cut', () => {
     const long = 'x'.repeat(30);
     expect(serialize({ [`${long}a`]: 1, [`${long}b`]: 2, [`${long}c`]: 3 }, { chars: 20 })).toEqual({
       [`${'x'.repeat(20)}…`]: 1, [`${'x'.repeat(20)}… (2)`]: 2, [`${'x'.repeat(20)}… (3)`]: 3,
     });
     expect(serialize(Object.assign(new Number(1), { value: 'mine' }))).toEqual({ $class: 'Number', value: 1, 'value (2)': 'mine' });
+  });
+
+  it('leaves a key that fits the limit its own name, whichever comes first', () => {
+    const expected = { 'abc…': 2, 'abc… (2)': 1 };
+    expect(serialize({ 'abc😀def': 1, 'abc…': 2 }, { chars: 4 })).toEqual(expected);
+    expect(serialize({ 'abc…': 2, 'abc😀def': 1 }, { chars: 4 })).toEqual(expected);
+    expect(serialize(Object.assign(new Number(1), { value: 'mine', 'value (2)': 'two' })))
+      .toEqual({ $class: 'Number', value: 1, 'value (3)': 'mine', 'value (2)': 'two' });
   });
 
   it('writes enumerable symbol keys as pairs, counted with the string keys against the cap', () => {

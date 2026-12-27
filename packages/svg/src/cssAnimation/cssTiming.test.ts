@@ -106,6 +106,26 @@ describe('animationsOf', () => {
     expect(cssEasing('linear(0, 25e-2 7.5e1%, 1e0)')).toEqual({ linear: [0, [0.25, 0.75], 1] });
   });
 
+  it('reads a calculation in place of any number, clamped where a literal would be rejected', () => {
+    expect(animationsFor('animation: a 1s linear both; animation-duration: calc(1s + 1s); animation-delay: min(1s, -20ms); animation-iteration-count: calc(1 + 0.5)')[0])
+      .toMatchObject({ duration: 2000, delay: -20, iterations: 1.5 });
+    expect(animationsFor('animation: a calc(0.5s * (1 + 2)) steps(calc(1.5 * 2)) max(1, 3) clamp(1ms, 1s, 5ms)')[0])
+      .toMatchObject({ name: 'a', duration: 1500, delay: 5, iterations: 3, easing: { steps: 3, jump: 'end' } });
+    expect(animationsFor('animation: a 1s; animation-duration: calc(1s - 3s); animation-iteration-count: calc(-1)')[0]).toMatchObject({ duration: 0, iterations: 0 });
+    for (const bad of ['calc(1s + 1)', 'calc(1)', 'foo(1s)', 'calc(2px)']) expect([bad, animationsFor(`animation: a 3s; animation-duration: ${bad}`)[0].duration]).toEqual([bad, 3000]);
+    expect(animationsFor('animation: b 1s; animation: a foo(1s)')[0].name).toBe('b');
+    expect(cssEasing('cubic-bezier(calc(1 + 1), min(0, (1 - 3)), 0.5, 1)')).toEqual({ bezier: [1, -2, 0.5, 1] });
+    expect(cssEasing('linear(0, calc(1 / 4) calc(50% + 25%), 1)')).toEqual({ linear: [0, [0.25, 0.75], 1] });
+    expect(cssEasing('steps(calc(0), jump-none)')).toEqual({ steps: 2, jump: 'none' });
+    for (const bad of ['cubic-bezier(calc(1px), 0, 1, 1)', 'steps(2.5)', 'steps(calc(2deg))', 'linear(0, foo(1))']) expect(cssEasing(bad), bad).toBeNull();
+  });
+
+  it('reads a duration of auto as none, over the shorthand\'s', () => {
+    const durations = (css: string) => animationsFor(css).map((a) => a.duration);
+    expect(durations('animation: fade 2s linear; animation-duration: auto')).toEqual([0]);
+    expect(durations('animation-name: a, b, c; animation-duration: 1s, AUTO')).toEqual([1000, 0, 1000]);
+  });
+
   it('names an animation by a keyword whose longhand an earlier one took', () => {
     expect(animationsFor('animation: 1s linear ease')[0]).toMatchObject({ name: 'ease', easing: undefined });
     expect(animationsFor('animation: paused 1s paused')[0].name).toBe('paused');

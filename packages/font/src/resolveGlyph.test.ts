@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import { _resetFontRegistryForTests } from './registerFont';
+import { _resetFontRegistryForTests, type AtlasResolveResult } from './registerFont';
 import { resolveFontVariant } from './resolveFontVariant';
 import { setFontFallbackPolicy, _resetFallbackForTests } from './fallback';
 import {
@@ -29,7 +29,10 @@ beforeEach(() => {
     },
   });
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 async function registerOutlineFace(family: string): Promise<void> {
   registerFontOutlines(family, { weight: 400, style: 'normal' }, new ArrayBuffer(4), {
@@ -160,7 +163,8 @@ describe('the missing-glyph warning for a substituted run', () => {
     await registerTestFont('inter');
     setFontFallbackPolicy('none');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const resolved = { ...resolveFontVariant('inter', 400, 'normal'), substituted: { requested: 'Brand', resolved: 'inter' } };
+    const inter = resolveFontVariant('inter', 400, 'normal') as AtlasResolveResult;
+    const resolved = { ...inter, substituted: { requested: 'Brand', resolved: 'inter' } };
 
     expect(resolveGlyph(resolved, 'Brand', 400, 'normal', 0x2014)).toBeNull();
     expect(warn.mock.calls[0]![0]).toContain('in "inter"');

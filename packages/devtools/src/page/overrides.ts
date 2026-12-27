@@ -3,9 +3,9 @@
  * part and writes their merge: for each overlay flag the latest panel to open wins, and highlights add up.
  */
 import type { DevtoolsRoot } from './root';
-import type { Override } from './session';
+import type { Override } from './roster';
 
-/** A session as the overrides know it: `seq` orders sessions by when their panel opened. */
+/** A session's panel as the overrides know it: `seq` orders panels by when they opened. */
 export interface OverrideOwner {
   readonly seq: number;
 }

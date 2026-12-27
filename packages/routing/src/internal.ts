@@ -8,5 +8,6 @@ export type {
   DispatcherViewTarget,
   ViewIdResolver,
 } from './interactions/dispatcher/useGestureDispatcher';
+export { keySpecKeycaps } from './interactions/actions/actionShortcuts';
 export { routedEntries } from './contributions/routedEntries';
 export type { EntrySlot, EntrySources } from './contributions/routedEntries';

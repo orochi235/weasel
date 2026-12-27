@@ -2,9 +2,10 @@
 import { cssNumber } from '../stylesheets/cssNumber';
 import { parseDeclarations, stripComments } from '../stylesheets/cssScan';
 import { closeOf, isDelim, tokenAt } from '../stylesheets/cssTokens';
-import { cssEasing, longhandOf } from './cssTiming';
+import { cssEasing, longhandOf, NAMED_EASE, readComposition, type CssComposition, type CssEasing } from './cssTiming';
 import type { Stop } from './cssKeys';
 import { longhandsOf } from '../cascade/shorthands';
+import { CSS_WIDE_KEYWORDS } from '../properties/cssWide';
 
 /** The keyframe blocks of `body`, each with its selector. */
 function blocksOf(body: string): { selector: string; block: string }[] {
@@ -50,21 +51,34 @@ function declaredIn(block: string, warn: (message: string) => void): Map<string,
 /** The animation longhands CSS ignores in a keyframe, whose easing and composition alone it reads. */
 const IGNORED = /^animation-(?!timing-function$|composition$)/;
 
-/** A `@keyframes` body as stops per longhand. */
-export function stopsOf(body: string, warn: (message: string) => void): Map<string, Stop[]> {
+/** What a keyframe's animation longhands inherit: the first item of the parent's own lists. */
+export interface InheritedTiming { easing(): CssEasing | undefined; composition(): CssComposition }
+
+/** The first item of `declared`, a keyframe's list of an animation longhand that does not inherit, as `read` reads it: a
+ *  CSS-wide keyword followed, and null, for the animation's own, where none is declared or `revert-layer` asks for it. */
+function ownOr<T>(declared: string | undefined, read: (raw: string) => T | null, initial: T, inherited: () => T): T | null {
+  const raw = longhandOf(declared ?? null, 0);
+  if (raw === undefined) return null;
+  const word = raw.toLowerCase();
+  if (word === 'revert-layer') return null;
+  if (word === 'inherit') return inherited();
+  return CSS_WIDE_KEYWORDS.has(word) ? initial : read(raw);
+}
+
+/** A `@keyframes` body as stops per longhand, for an element whose parent has `inherited`. */
+export function stopsOf(body: string, inherited: InheritedTiming, warn: (message: string) => void): Map<string, Stop[]> {
   const out = new Map<string, Stop[]>();
   for (const { selector, block } of blocksOf(body)) {
     const declared = declaredIn(block, warn);
-    // A list of them eases a keyframe by its first.
-    const ease = longhandOf(declared.get('animation-timing-function') ?? null, 0);
-    const easing = ease === undefined ? null : cssEasing(ease);
+    const easing = ownOr(declared.get('animation-timing-function'), cssEasing, NAMED_EASE, inherited.easing);
+    const composition = ownOr(declared.get('animation-composition'), readComposition, 'replace', inherited.composition);
     for (const offset of offsetsOf(selector)) {
       for (const [prop, raw] of declared) {
-        if (prop === 'animation-timing-function') continue;
+        if (prop.startsWith('animation-')) continue;
         const list = out.get(prop) ?? out.set(prop, []).get(prop)!;
         const same = list.findIndex((s) => s.offset === offset);
         if (same >= 0) list.splice(same, 1);
-        list.push({ offset, raw, easing });
+        list.push({ offset, raw, easing, composition });
       }
     }
   }

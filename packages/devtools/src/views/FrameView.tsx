@@ -43,13 +43,15 @@ export function FrameView({ client, rootId }: DevtoolsViewProps): ReactElement {
   // the switch, so a frame read in one run is never shown in another: not after the overlay turns off and on between
   // two of the page's snapshots, nor from a connection since replaced.
   const steered = overlays.includes('fps');
+  // The page's snapshot trails a press of the switch, so frames are read and shown only while both say on.
+  const on = fps && steered;
   const [run, setRun] = useState<RunKey & { id: number }>({ client, rootId, fps, steered, id: 0 });
   if (run.client !== client || run.rootId !== rootId || run.fps !== fps || run.steered !== steered) {
     setRun({ client, rootId, fps, steered, id: run.id + 1 });
   }
   const [read, setRead] = useState<FrameRead | null>(null);
   const runId = useLatest(run.id);
-  const polling = useLatest(fps);
+  const polling = useLatest(on);
   // The reader of the mounted view's client and root; a replaced or unmounted one starts nothing and keeps nothing.
   const liveReader = useRef<object | null>(null);
   const frameReader = useMemo(() => {
@@ -70,20 +72,20 @@ export function FrameView({ client, rootId }: DevtoolsViewProps): ReactElement {
     liveReader.current = frameReader.self;
     return () => { if (liveReader.current === frameReader.self) liveReader.current = null; };
   }, [frameReader]);
-  usePoll(frameReader.read, REREAD_MS, fps);
+  usePoll(frameReader.read, REREAD_MS, on);
   const current = read?.run === run.id ? read : null;
   const frame = current?.value ?? null;
 
-  const setFps = (on: boolean): void => {
-    setOverlays(on ? [...overlays, 'fps'] : overlays.filter((flag) => flag !== 'fps'));
+  const setFps = (next: boolean): void => {
+    setOverlays(next ? [...overlays, 'fps'] : overlays.filter((flag) => flag !== 'fps'));
   };
 
   if (state.error) return <p className={s.note}>{state.error}</p>;
 
   return (
     <div className={s.frame}>
-      <Switch isSelected={overlays.includes('fps')} onChange={setFps} disabled={!state.data}>fps overlay</Switch>
-      {!fps ? (
+      <Switch isSelected={steered} onChange={setFps} disabled={!state.data}>fps overlay</Switch>
+      {!on ? (
         <p className={s.note}>The canvas measures its paints only while the fps overlay is on.</p>
       ) : isFrameStats(frame) ? (
         <>
