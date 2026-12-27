@@ -1,0 +1,374 @@
+{
+ "run": 2038,
+ "areas": [
+  {
+   "area": "renderer.gpu.webgl",
+   "ledgerCommit": "a23eac7745b9839f2cef1e397b58c43074594553",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea78c3ed9d4e1eb2dea1f5b70bb6c410d7d0c19d",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glTargets.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glTargets.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glTargets.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glTargets.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glTargets.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glTargets.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glTargets.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glTargets.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glTargets.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
+        "packages/renderer/src/gpu/webgl/glResources.ts",
+        "packages/renderer/src/gpu/webgl/glCache.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glResources.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glCache.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glCache.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glResources.ts",
+        "packages/renderer/src/gpu/types.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/GlProgram.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/GlProgram.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/openWebGL.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] whole-image writes remove an opaque target's storage (scour): fixed 75be2ccaa7",
+       "sha": "75be2ccaa7"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] partial writes to opaque targets use the wrong pixel format (scour): fixed 75be2ccaa7",
+       "sha": "75be2ccaa7"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] failed stencil allocation returns a target with no stencil (scour): fixed 4b54939d6a",
+       "sha": "4b54939d6a"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] partly failed target allocation leaks its attachments (scour): fixed 4b54939d6a",
+       "sha": "4b54939d6a"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] failed framebuffer allocation is accepted as the canvas (scour): fixed 4b54939d6a",
+       "sha": "4b54939d6a"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] failed intermediate resolve is cached and the source discarded (scour): fixed 4b54939d6a",
+       "sha": "4b54939d6a"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] failed resolve framebuffer is cached and can blit into the canvas (scour): fixed 4b54939d6a",
+       "sha": "4b54939d6a"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] whole scratch resolve bypasses the Metal tile isolation (scour): fixed a79854dcdc",
+       "sha": "a79854dcdc"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] multisample resolve into an opaque target drops the copy (scour): fixed a79854dcdc",
+       "sha": "a79854dcdc"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] integer and shadow samplers accept textures they cannot sample (scour): fixed fda0e74774",
+       "sha": "fda0e74774"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] oversized replacement image is cached as uploaded (scour): fixed 7fcd4bd6ff",
+       "sha": "7fcd4bd6ff"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] leftover scissor clips a finished tile bake (scour): fixed 7ce4823cd5",
+       "sha": "7ce4823cd5"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] draw eligibility is decided from a fractional viewport (scour): fixed c225077334",
+       "sha": "c225077334"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] disjoint viewport and scissor still drop mipmaps (scour): fixed c225077334",
+       "sha": "c225077334"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] 16-bit index 65535 is treated as a primitive restart (scour): fixed 89c934cc3c",
+       "sha": "89c934cc3c"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] reading canvas pixels changes the shared draw target (scour): fixed e1f62efb4b",
+       "sha": "e1f62efb4b"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] uniform type lookup answers for nonexistent array elements (scour): fixed 83bbb625f3",
+       "sha": "83bbb625f3"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] program with no fragment output invalidates mipmaps (scour): fixed e4e0be3854",
+       "sha": "e4e0be3854"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] straight-alpha canvas double-multiplies translucent color (scour): fixed c9f60fcc15",
+       "sha": "c9f60fcc15"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour2038-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 5.046013226086956,
+     "minutes": 55.553948550724634
+    }
+   ]
+  },
+  {
+   "area": "renderer.gpu.webgpu.device",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea78c3ed9d4e1eb2dea1f5b70bb6c410d7d0c19d",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgslEntries.ts",
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuFrame.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] missing integer vertex input invalidates the draw (scour): fixed 5c4212a163",
+       "sha": "5c4212a163"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] canceled replacement keeps waiting on obsolete GPU work (scour): fixed fba07b1a61",
+       "sha": "fba07b1a61"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] drawing after a same-size resize in an open pass is lost (scour): fixed 04580196d3",
+       "sha": "04580196d3"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] programs report ready with pipelines unanswered (scour): fixed 2dc111c430",
+       "sha": "2dc111c430"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour2038-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.0623185739130434,
+     "minutes": 11.695568115942029
+    }
+   ]
+  }
+ ],
+ "commit": "ea78c3ed9d4e1eb2dea1f5b70bb6c410d7d0c19d",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-26T19:16:56.198Z"
+}
