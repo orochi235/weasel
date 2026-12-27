@@ -4,8 +4,8 @@ Repeated blind reviews of the area `devtools.views.dispatch` (13 files, 901 line
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D6 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.15. `skulkr scour report devtools.views.dispatch` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: D20 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.28. `skulkr ledger report devtools.views.dispatch` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |        7 |   3 |       12 |   7 |   4 |       16.6 |    4.6 |    28.2% | $0.33 |    $0.09 |     1.3 |
 |   5 | codex  |        6 |   3 |       15 |   9 |   3 |       25.8 |   10.8 |    30.9% | $0.35 |    $0.10 |     1.4 |
 |   6 | codex  |        6 |   1 |       16 |   9 |   2 |       32.9 |   16.9 |    26.7% | $0.34 |    $0.11 |     1.4 |
+|   7 | codex  |        6 |   6 |       22 |  15 |   2 |       70.2 |   48.2 |    38.8% | $0.42 |    $0.10 |     2.0 |
+|   8 | codex  |        4 |   2 |       24 |  15 |   4 |       48.6 |   24.6 |    34.0% | $0.49 |    $0.11 |     2.4 |
+|   9 | codex  |        4 |   0 |       24 |  13 |   4 |       42.8 |   18.8 |    26.8% | $0.37 |    $0.13 |     1.8 |
+|  10 | codex  |        7 |   3 |       27 |  14 |   5 |       44.6 |   17.6 |    24.5% | $0.49 |    $0.13 |     2.2 |
+|  11 | codex  |        6 |   2 |       29 |  15 |   4 |       54.6 |   25.6 |    23.7% | $0.59 |    $0.14 |     8.6 |
 
 ## Estimates
 
@@ -29,8 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       15 |       27.8 |   12.8 |    23.7% |       – |
-| all sources | Chao2     |         7 |       16 |        6.0 |   17.4 |    27.0% |       – |
+| codex       | Chao2     |         5 |       13 |       20.2 |    7.2 |    17.7% |       – |
+| all sources | Chao2     |        12 |       29 |       11.0 |   25.8 |    23.8% |       – |
 
 ## Defects
 
@@ -54,3 +59,16 @@ Each source's column counts the occasions that found the defect.
 | D14 | After turning FPS off and quickly back on, the previous run's frame data can briefly show in the new run                                         | packages/devtools/src/views/FrameView.tsx:40 (FrameView)                                                                              |     5 |     1 | low      |
 | D15 | In Safari, a fallthrough stage too wide for the view can't be scrolled with the keyboard because it can't take focus                             | packages/devtools/src/views/FallthroughDiagram.module.css:30 (.stage), packages/devtools/src/views/FallthroughDiagram.tsx:101 (Stage) |     5 |     1 | low      |
 | D16 | The Escape story fixture lists matcher results in ranked order rather than the order they were actually evaluated                                | packages/devtools/src/views/FallthroughDiagram.fixtures.ts:19 (escapeInPathEdit)                                                      |     6 |     1 | low      |
+| D17 | A failed Clear can restore the records it appeared to remove                                                                                     | packages/devtools/src/views/DispatchView.tsx:91 (clear)                                                                               |     7 |     1 | low      |
+| D18 | A Clear failure that arrives late can show an old root's error on a new root                                                                     | packages/devtools/src/views/DispatchView.tsx:101 (clear)                                                                              |     7 |     4 | low      |
+| D19 | A coord slice can cross an off-on toggle while waiting for Clear                                                                                 | packages/devtools/src/views/DispatchView.tsx:75 (DispatchView)                                                                        |     7 |     2 | low      |
+| D20 | Closing a keymap can hide the reason Escape was handled                                                                                          | packages/devtools/src/views/FallthroughDiagram.tsx:271 (FallthroughDiagram)                                                           |     7 |     5 | medium   |
+| D21 | The diagram-port example shows the wrong target specificity                                                                                      | packages/devtools/src/views/FallthroughDiagram.fixtures.ts:75 (portsConnect)                                                          |     7 |     3 | low      |
+| D22 | Re-enabling fps can present a paint from before the switch was turned off                                                                        | packages/devtools/src/views/FrameView.tsx:60 (FrameView)                                                                              |     7 |     3 | medium   |
+| D23 | The diagram describes an immediate action that passes as returning an empty handle                                                               | packages/devtools/src/views/FallthroughDiagram.tsx:30 (walkLabel)                                                                     |     8 |     1 | low      |
+| D24 | The bare-drag example leaves Shift out of both marquee routes                                                                                    | packages/devtools/src/views/FallthroughDiagram.fixtures.ts:31 (selectAreaSelect and ambientAreaSelect)                                |     8 |     4 | low      |
+| D25 | The bare-drag story shows the wrong modifier requirements for its third binding, the one that is not a marquee route                             | packages/devtools/src/views/FallthroughDiagram.fixtures.ts:31 (bareDragSelect)                                                        |    10 |     2 | low      |
+| D26 | The default Escape story attributes deselection to the wrong action                                                                              | packages/devtools/src/views/FallthroughDiagram.fixtures.ts:9 (escapeInPathEdit)                                                       |    10 |     1 | low      |
+| D27 | The prediction story puts mutually exclusive modifier specs on one matched binding                                                               | packages/devtools/src/views/FallthroughDiagram.fixtures.ts:100 (predictedHover)                                                       |    10 |     1 | low      |
+| D28 | The Frame tab can show frame timings while its fps switch is off                                                                                 | packages/devtools/src/views/FrameView.tsx:55 (FrameView)                                                                              |    11 |     1 | medium   |
+| D29 | The decision path drops modifiers from the input it summarizes                                                                                   | packages/devtools/src/views/DecisionPath.tsx:9 (inputText)                                                                            |    11 |     1 | low      |

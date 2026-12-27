@@ -1,0 +1,422 @@
+{
+ "run": 2315,
+ "areas": [
+  {
+   "area": "devtools.page.transport",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1560a1ef662a0d1c3b165315148357374daf7fbb",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": true,
+       "files": [
+        "packages/devtools/src/page/notices.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/notices.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/notices.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/serialize.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/serialize.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/serialize.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/serialize.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/index.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/index.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": true,
+       "files": [
+        "packages/devtools/src/page/root.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] A superseded greeting stops the current panel's notices (scour): fixed 8177a6ae2e",
+       "sha": "8177a6ae2e"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "- [D58] A removed root is still announced to the next panel (scour): fixed 8177a6ae2e",
+       "sha": "8177a6ae2e"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "- [D60] A removal is announced after the root re-registers (scour): fixed 8177a6ae2e",
+       "sha": "8177a6ae2e"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] A throwing root subscription leaves recording on (scour): fixed 8177a6ae2e",
+       "sha": "8177a6ae2e"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] A close during subscription leaves the session following (scour): fixed 8177a6ae2e",
+       "sha": "8177a6ae2e"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "- [D59] A root registered during the handshake is listed but not followed (scour): fixed 8177a6ae2e",
+       "sha": "8177a6ae2e"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "- [D56] A request with an unprintable type gets no refusal (scour): fixed caaf413a76",
+       "sha": "caaf413a76"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] A `yo` in another protocol gets no reply (scour): fixed 9e6ccae0e4",
+       "sha": "9e6ccae0e4"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- [D54] A typed array's tag is cut (scour): fixed 45992f50f0",
+       "sha": "45992f50f0"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] A platform collection ignores a spent budget (scour): fixed 9ddea07304",
+       "sha": "9ddea07304"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] Map entries bypass the budget (scour): fixed 9ddea07304",
+       "sha": "9ddea07304"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] A cut key takes an intact key's name (scour): fixed 4c9c259269",
+       "sha": "4c9c259269"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] Variants are asked for enabled state without point and view (scour): fixed 0ce6bdf61d",
+       "sha": "0ce6bdf61d"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] Held keys omit physical codes (scour): fixed 143ffab607",
+       "sha": "143ffab607"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] A throwing unsubscribe leaves the scene subscribed (scour): fixed 108f14f37f",
+       "sha": "108f14f37f"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour2315-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 576,
+       "total": 576
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.3934581111111117,
+     "minutes": 28.88360185185185
+    }
+   ]
+  },
+  {
+   "area": "devtools.views.dispatch",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1560a1ef662a0d1c3b165315148357374daf7fbb",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FallthroughDiagram.fixtures.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FallthroughDiagram.fixtures.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FallthroughDiagram.fixtures.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FallthroughDiagram.fixtures.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FallthroughDiagram.fixtures.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/DispatchView.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/DispatchView.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/DispatchView.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/DecisionPath.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/devtools/src/views/DecisionPath.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FallthroughDiagram.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/views/FrameView.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] The Escape story names the wrong action (scour): fixed 782cbe3a2e",
+       "sha": "782cbe3a2e"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] The marquee routes omit Shift (scour): fixed 782cbe3a2e",
+       "sha": "782cbe3a2e"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] The third route's modifiers are wrong (scour): fixed 782cbe3a2e",
+       "sha": "782cbe3a2e"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] The port's specificity is wrong (scour): fixed 782cbe3a2e",
+       "sha": "782cbe3a2e"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] One binding carries mutually exclusive modifier specs (scour): fixed 782cbe3a2e",
+       "sha": "782cbe3a2e"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] A coord slice crosses the toggle (scour): fixed df20ae5070",
+       "sha": "df20ae5070"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] A failed Clear restores the records (scour): fixed df20ae5070",
+       "sha": "df20ae5070"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] A late Clear error shows on the new root (scour): fixed df20ae5070",
+       "sha": "df20ae5070"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] The input label drops modifiers (scour): fixed 5d3f502407",
+       "sha": "5d3f502407"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] The closed-keymap reason is hidden (scour): fixed bbe4dd5fce",
+       "sha": "bbe4dd5fce"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] A pass is labeled as an empty handle (scour): fixed 458d67d9e8",
+       "sha": "458d67d9e8"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] Frame timings show under an off switch (scour): fixed ba1fdcf962",
+       "sha": "ba1fdcf962"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour2315-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 576,
+       "total": 576
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.7147664888888894,
+     "minutes": 23.106881481481484
+    }
+   ]
+  }
+ ],
+ "commit": "1560a1ef662a0d1c3b165315148357374daf7fbb",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-27T21:16:44.917Z"
+}
