@@ -124,7 +124,10 @@ export function CurveEditor(props: CurveEditorProps) {
   // The points a layer's edit began from, for `onChange`.
   const began = useRef<readonly ControlPoint[]>(value);
   const { edits } = useControlEdits<readonly ControlPoint[]>(value, {
-    onInput: onInput as ((next: readonly ControlPoint[]) => void) | undefined,
+    onInput: onInput && ((next) => {
+      driven.current?.part.sent?.(next);
+      onInput(next as ControlPoint[]);
+    }),
     onChange: (next) => onChange?.(next as ControlPoint[], began.current),
     onCancel,
   }, { refuses: access.state !== 'enabled' });

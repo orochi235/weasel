@@ -10936,3 +10936,8 @@ Calls the lanes made without a ruling:
   the layers that changed in the same render commits as it did. A layer that changes in a commit of its own while a drag
   runs is in no step; an independent change landing in the very commit that answers the edit cannot be told from the
   consumer's own and stays in its step (`ui.components.CurveEditor.keyframes` D31, D32, D37).
+- 2026-12-27 (the ruling's direction, scour fix 2283): the first list of the proposed length a `CurveEditor`'s owner
+  holds after an insertion is sent to it is its answer, and the point at the proposed place is the inserted one, whatever
+  the owner did to it or to the others. A list that grew otherwise ends the edit and is left alone, rather than given a
+  second point. A point the owner names keeps that id through the drag
+  (`ui.components.CurveEditor.keyframes` D35, D41).
