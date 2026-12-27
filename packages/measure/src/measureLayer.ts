@@ -1,5 +1,5 @@
 import {
-  type AnyScene, deriveParallaxView, type LayerHit, planeMap, type RenderLayer, shownLookup, toPlane, type View,
+  type AnyScene, deriveParallaxView, type LayerHit, planeMap, type RenderLayer, sceneLayerPaintedFrom, shownLookup, toPlane, type View,
   viewToTransform, worldToScreen,
 } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/renderer';
@@ -24,6 +24,7 @@ const HANDLE_PX = 3.5;
  * one, and claims a press on a measurement so a click picks it and a drag
  * edits it rather than reaching the tool. Under the measure tool it claims
  * only the picked measurement's ends, so a drag from anywhere else measures.
+ * A view that does not paint the measurements' layer shows and claims nothing.
  */
 export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLayer<unknown> {
   const parallax = () => scene.layers.find((l) => l.id === ms.layer)?.parallax;
@@ -40,7 +41,8 @@ export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLay
       const offs = [ms.picked.subscribe(listener), ms.draft.subscribe(listener), ms.measuring.subscribe(listener)];
       return () => { for (const off of offs) off(); };
     },
-    draw: (_data, view) => {
+    draw: (data, view) => {
+      if (!sceneLayerPaintedFrom(data, scene.layers)(ms.layer)) return [];
       const t = viewToTransform(planeView(view));
       const toScreen = (p: MeasurePoint): MeasurePoint => {
         const [x, y] = worldToScreen(p.x, p.y, t);
@@ -65,7 +67,8 @@ export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLay
       }
       return out;
     },
-    hitTest: (wx, wy, _data, view): LayerHit<MeasureHit> | null => {
+    hitTest: (wx, wy, data, view): LayerHit<MeasureHit> | null => {
+      if (!sceneLayerPaintedFrom(data, scene.layers)(ms.layer)) return null;
       const p = parallax();
       const at = p ? toPlane(planeMap(view, p), { x: wx, y: wy }) : { x: wx, y: wy };
       const hit = measureHitAt(scene, ms, at, MEASURE_HIT_PX, planeView(view).scale, ms.picked.get());

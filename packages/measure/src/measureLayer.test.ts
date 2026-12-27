@@ -4,6 +4,8 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import { createMeasurements } from './measurements';
 import { measureNode } from './measurement';
 import { createMeasureLayer } from './measureLayer';
+import { MEASURE_ACTION_IDS } from './actionIds';
+import { setup } from './testing/rig';
 
 /** The centers of the handle squares `cmds` draws, in screen px. */
 function handleCenters(cmds: readonly DrawCommand[]): { x: number; y: number }[] {
@@ -50,5 +52,35 @@ describe('createMeasureLayer', () => {
     scene.setLocked(id as never, false);
     scene.setLayerLocked('notes', true);
     expect(handles()).toEqual([]);
+  });
+
+  it('shows and claims nothing in a view that leaves the layer out, and both in one beside it that paints it', () => {
+    const { scene, ms, deps, press, measure, run, enabled, ids } = setup();
+    measure({ x: 0, y: 0 }, { x: 40, y: 0 });
+    const id = ids()[0]!;
+    const layer = createMeasureLayer(scene as unknown as AnyScene, ms);
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const dims = { width: 100, height: 100, dpr: 1 };
+    const drawnBy = (paints: boolean) => ({ getChromeState: () => ({ layerIsPainted: () => paints }) });
+    const drawn = (paints: boolean) => layer.draw(drawnBy(paints), view, dims) as DrawCommand[];
+    const hit = (paints: boolean) => layer.hitTest!(20, 0, drawnBy(paints), view, dims, () => true);
+    expect(handleCenters(drawn(true))).toHaveLength(2);
+    expect(hit(true)).not.toBeNull();
+    expect(drawn(false)).toEqual([]);
+    expect(hit(false)).toBeNull();
+
+    let paints = false;
+    deps['view'] = { get: () => view, set: () => {}, layerIsPainted: () => paints };
+    run(MEASURE_ACTION_IDS.pickAt, { press: { x: 20, y: 0 } });
+    expect(ms.picked.get()).toBeNull();
+    expect(enabled(MEASURE_ACTION_IDS.measure).enabled).toBe(false);
+    paints = true;
+    run(MEASURE_ACTION_IDS.pickAt, { press: { x: 20, y: 0 } });
+    expect(ms.picked.get()).toBe(id);
+    expect(enabled(MEASURE_ACTION_IDS.measure).enabled).toBe(true);
+    const g = press(MEASURE_ACTION_IDS.measure, { x: 0, y: 50 });
+    paints = false;
+    g.end({ x: 40, y: 50 });
+    expect(ids()).toEqual([id]);
   });
 });

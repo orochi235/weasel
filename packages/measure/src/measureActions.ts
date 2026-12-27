@@ -1,5 +1,5 @@
-import type { Action, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
-import { defineAction, resolveParams } from '@weasel-js/routing';
+import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import { ActionDisabledReason, defineAction, resolveParams } from '@weasel-js/routing';
 import {
   type AnyScene, commitOps, createBareSnapSession, type NodeId, SNAP_ANGLE_STEP, SNAP_ROLES, type SnapBegin, type SnapSession, snapMods,
   createSpanSnap, createUnitFrameLookup, fromPlane, inPlane, type PlaneMap,
@@ -27,6 +27,9 @@ function angleStepOf(params: Record<string, unknown> | (() => Record<string, unk
   return typeof step === 'number' ? step : ms.angleStep?.get() ?? SNAP_ANGLE_STEP;
 }
 
+/** Whether the asking view paints `ms.layer`: what a view does not draw takes no press there. */
+const paintedIn = (view: ActionDeps['view'], ms: Measurements): boolean => view?.layerIsPainted?.(ms.layer) !== false;
+
 const pointOf = (at: InvocationCtx): MeasurePoint => at.drag?.current ?? at.world;
 
 /** Where an end lands among `scene`'s unit-scope frames as they are now; the top of the tree without a scene. One
@@ -52,16 +55,17 @@ function framesOf(scene: AnyScene | undefined, plane: () => PlaneMap | null): Me
  * meets a target. Each end records the unit-scope frame it lands in
  * (`createUnitFrameLookup`), so the measurement reads in that frame's units. The drawing
  * shows in `ms.draft`; on release it becomes a measurement node, one undo
- * step, and the picked one. Disabled while `ms.layer` is locked, hidden, or
- * not in the scene; becoming so mid-drag discards the drawing on release.
+ * step, and the picked one. Disabled while `ms.layer` is locked, hidden, not
+ * in the scene, or not painted by the view drawn in; becoming so mid-drag discards the drawing on release.
  */
 export function measureCreateAction(ms: Measurements): Action {
   return inPlane(defineAction({
     id: MEASURE_ACTION_IDS.measure,
     label: 'Measure',
     modifierRoles: SNAP_ROLES,
-    requires: ['snap', 'scene', 'applyOps', 'operands'],
+    requires: ['snap', 'scene', 'applyOps', 'operands', 'view'],
     enabled: (deps) => {
+      if (!paintedIn(deps?.view, ms)) return ActionDisabledReason.NotApplicable;
       const scene = deps?.scene as AnyScene | undefined;
       return (scene && measureAddRefusal(scene, ms)) ?? true;
     },
@@ -87,7 +91,7 @@ export function measureCreateAction(ms: Measurements): Action {
               ms.draft.set(null);
               if (reason !== 'commit' || !scene) return;
               const end = endAt(endCtx);
-              if (samePoint(start, end) || measureAddRefusal(scene, ms) !== null) return;
+              if (samePoint(start, end) || measureAddRefusal(scene, ms) !== null || !paintedIn(deps.view, ms)) return;
               const { id, op } = addMeasureOp(scene, ms.layer, start, end, between(end).frames);
               if (commitOps(deps, [op], 'Measure')) ms.picked.set(id);
             } finally {
@@ -113,7 +117,9 @@ export function measurePickAtAction(ms: Measurements): Action {
         const press = params?.press;
         const scene = deps.scene as AnyScene | undefined;
         if (!scene || !press) return;
-        const hit = measureHitAt(scene, ms, press, MEASURE_HIT_PX, deps.view?.get().scale ?? { x: 1, y: 1 });
+        const hit = paintedIn(deps.view, ms)
+          ? measureHitAt(scene, ms, press, MEASURE_HIT_PX, deps.view?.get().scale ?? { x: 1, y: 1 })
+          : null;
         ms.picked.set(hit?.id ?? null);
       },
     },
@@ -163,7 +169,7 @@ export function measureDragAction(ms: Measurements): Action {
     id: MEASURE_ACTION_IDS.drag,
     label: 'Drag Measurement',
     modifierRoles: SNAP_ROLES,
-    requires: ['scene', 'snap', 'applyOps', 'operands'],
+    requires: ['scene', 'snap', 'applyOps', 'operands', 'view'],
     invoker: {
       timing: 'ongoing',
       start(ctx: InvocationCtx, opts): OngoingHandle {
@@ -173,7 +179,7 @@ export function measureDragAction(ms: Measurements): Action {
         const pressed = hit ? nodeOf(scene, hit.id) : undefined;
         if (!hit || !scene || !pressed || !measureEditable(scene, ms, hit.id)) return {};
         const target = { id: hit.id, incarnation: scene.incarnation(hit.id) };
-        const editable = () => pressedEditable(scene, ms, target);
+        const editable = () => pressedEditable(scene, ms, target) && paintedIn(deps.view, ms);
         // Read on every event: anything but the grabbed end can be edited while the drag runs.
         const node = () => nodeOf(scene, hit.id) ?? pressed;
         const end: MeasureEnd | null = hit.part !== 'line' && ms.picked.get() === hit.id ? hit.part : null;
