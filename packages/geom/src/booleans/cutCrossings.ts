@@ -1,7 +1,7 @@
 /** Where a cut crosses the contours of a path. */
 
 import type { Point } from '../paths/cubicMath';
-import { type Contour, type Seg, type Station, bernsteinRoots, evalSeg, sideCoeffs, signChanges, endSide } from './contourSegments';
+import { type Contour, type Seg, type Station, bernsteinRoots, evalSeg, sideCoeffs, signChanges, endSide, zeroSlack } from './contourSegments';
 
 export interface Crossing extends Station {
   contour: number;
@@ -212,18 +212,28 @@ function localSide(
   return { side: incoming.x * outgoing.x + incoming.y * outgoing.y < 0 ? -1 : sOut, shared: null };
 }
 
+/**
+ * The sign of a Bernstein polynomial just beyond its root `t`. The root and the derivatives there are rounded, so none
+ * of them decides by not being exactly zero: the sign is the one the terms together have where the first of them lifts
+ * the value past rounding, going out from `t`.
+ */
 function localSign(coefficients: number[], t: number, dir: 1 | -1): number {
-  // The station lies on the line; the first nonzero derivative decides its side.
+  const slack = zeroSlack(coefficients);
+  const powers: number[] = [];
   let terms = coefficients;
-  let direction = 1;
-  while (terms.length > 1) {
+  let scale = 1;
+  let reach = Infinity;
+  for (let k = 1; k < coefficients.length; k++) {
     terms = terms.slice(1).map((value, i) => value - terms[i]);
-    direction *= dir;
+    scale *= (coefficients.length - k) / k;
     let values = terms;
     while (values.length > 1) values = values.slice(1).map((value, i) => (1 - t) * values[i] + t * value);
-    if (values[0] !== 0) return Math.sign(values[0]) * direction;
+    powers.push(scale * values[0]);
+    if (values[0] !== 0) reach = Math.min(reach, (slack / Math.abs(scale * values[0])) ** (1 / k));
   }
-  return 0;
+  if (reach === Infinity) return 0;
+  const out = 2 * reach * dir;
+  return Math.sign(powers.reduceRight((v, c) => (v + c) * out, 0));
 }
 
 function directionOf(cut: Point[], k: number): Point {
