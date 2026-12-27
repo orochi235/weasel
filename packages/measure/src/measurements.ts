@@ -21,7 +21,7 @@ export interface Measurements {
   readonly layer: string;
   /** The picked measurement's id. */
   readonly picked: MeasureCell<NodeId | null>;
-  /** The measurement a measure drag is drawing, before it is added. */
+  /** The measurement a measure drag is drawing, before it is added: in its layer's own plane, as the added one is. */
   readonly draft: MeasureCell<Measurement | null>;
   /** Whether the measure tool is active, which changes what a press on a
    *  measurement does: under it, only the picked one's ends take a drag, so a

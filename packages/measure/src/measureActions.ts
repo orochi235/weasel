@@ -2,7 +2,7 @@ import type { Action, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import { defineAction, resolveParams } from '@weasel-js/routing';
 import {
   type AnyScene, commitOps, createBareSnapSession, type NodeId, SNAP_ANGLE_STEP, SNAP_ROLES, type SnapBegin, type SnapSession, snapMods,
-  createSpanSnap, createUnitFrameLookup,
+  createSpanSnap, createUnitFrameLookup, fromPlane, inPlane, type PlaneMap,
 } from '@weasel-js/core';
 import {
   measureBetween, measureEndsOf, samePoint,
@@ -30,15 +30,17 @@ function angleStepOf(params: Record<string, unknown> | (() => Record<string, unk
 const pointOf = (at: InvocationCtx): MeasurePoint => at.drag?.current ?? at.world;
 
 /** Where an end lands among `scene`'s unit-scope frames as they are now; the top of the tree without a scene. One
- *  build answers until the scene is edited or scrolled. */
-function framesOf(scene: AnyScene | undefined): MeasureFrameAt {
+ *  build answers until the scene is edited or scrolled. Frames are boxes in the camera's world, so an end is carried
+ *  out of `plane`, the parallax plane it is in, first. */
+function framesOf(scene: AnyScene | undefined, plane: () => PlaneMap | null): MeasureFrameAt {
   if (!scene) return () => null;
   let built: { version: number; scrolled: number; at: MeasureFrameAt } | null = null;
   return (p) => {
     const version = scene.getVersion();
     const scrolled = scene.scroll?.getGeneration() ?? 0;
     if (built?.version !== version || built.scrolled !== scrolled) built = { version, scrolled, at: createUnitFrameLookup(scene) };
-    return built.at(p);
+    const m = plane();
+    return built.at(m ? fromPlane(m, p) : p);
   };
 }
 
@@ -54,7 +56,7 @@ function framesOf(scene: AnyScene | undefined): MeasureFrameAt {
  * not in the scene; becoming so mid-drag discards the drawing on release.
  */
 export function measureCreateAction(ms: Measurements): Action {
-  return defineAction({
+  return inPlane(defineAction({
     id: MEASURE_ACTION_IDS.measure,
     label: 'Measure',
     modifierRoles: SNAP_ROLES,
@@ -71,7 +73,7 @@ export function measureCreateAction(ms: Measurements): Action {
         // Read on every event, so a step changed mid-drag reaches it.
         const snap = createSpanSnap(deps.snap, () => ({ step: angleStepOf(opts?.params, ms) }));
         const scene = deps.scene as AnyScene | undefined;
-        const frameAt = framesOf(scene);
+        const frameAt = framesOf(scene, () => deps.view?.plane?.() ?? null);
         const start = snap.start(ctx.drag?.start ?? ctx.world, snapMods(ctx)).point;
         const startFrame = frameAt(start);
         const endAt = (at: InvocationCtx): MeasurePoint => snap.end(pointOf(at), snapMods(at)).point;
@@ -95,13 +97,13 @@ export function measureCreateAction(ms: Measurements): Action {
         };
       },
     },
-  });
+  }), () => ms.layer);
 }
 
 /** The measure tool's click: picks the measurement under it, or drops the
  *  pick on empty canvas. */
 export function measurePickAtAction(ms: Measurements): Action {
-  return defineAction({
+  return inPlane(defineAction({
     id: MEASURE_ACTION_IDS.pickAt,
     label: 'Pick Measurement',
     requires: ['scene', 'view'],
@@ -115,7 +117,7 @@ export function measurePickAtAction(ms: Measurements): Action {
         ms.picked.set(hit?.id ?? null);
       },
     },
-  });
+  }), () => ms.layer);
 }
 
 /** What a press on the measurements layer resolved, as its hit-test claims it. */
@@ -157,7 +159,7 @@ function nodeOf(scene: AnyScene | undefined, id: NodeId) {
  * replaced, hidden, locked, or moved off `ms.layer` while the drag ran.
  */
 export function measureDragAction(ms: Measurements): Action {
-  return {
+  return inPlane({
     id: MEASURE_ACTION_IDS.drag,
     label: 'Drag Measurement',
     modifierRoles: SNAP_ROLES,
@@ -195,7 +197,7 @@ export function measureDragAction(ms: Measurements): Action {
           return session;
         };
         snapAt();
-        const frameAt = framesOf(scene);
+        const frameAt = framesOf(scene, () => deps.view?.plane?.() ?? null);
         let at = from;
         let landed = grabbed;
         // An end move the release would refuse previews the measurement as release leaves it.
@@ -232,5 +234,5 @@ export function measureDragAction(ms: Measurements): Action {
         };
       },
     },
-  };
+  }, () => ms.layer);
 }

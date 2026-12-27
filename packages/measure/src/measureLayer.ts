@@ -1,6 +1,6 @@
 import {
-  type AnyScene, type LayerHit, type RenderLayer, shownLookup, viewToTransform,
-  worldToScreen,
+  type AnyScene, deriveParallaxView, type LayerHit, planeMap, type RenderLayer, shownLookup, toPlane, type View,
+  viewToTransform, worldToScreen,
 } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { rectPath } from '@weasel-js/geom';
@@ -26,6 +26,12 @@ const HANDLE_PX = 3.5;
  * only the picked measurement's ends, so a drag from anywhere else measures.
  */
 export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLayer<unknown> {
+  const parallax = () => scene.layers.find((l) => l.id === ms.layer)?.parallax;
+  /** The view the measurements are painted through: their layer's plane under `view`. */
+  const planeView = (view: View): View => {
+    const p = parallax();
+    return p ? deriveParallaxView(view, p) : view;
+  };
   return {
     id: MEASURE_LAYER_ID,
     label: 'Measurements',
@@ -35,7 +41,7 @@ export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLay
       return () => { for (const off of offs) off(); };
     },
     draw: (_data, view) => {
-      const t = viewToTransform(view);
+      const t = viewToTransform(planeView(view));
       const toScreen = (p: MeasurePoint): MeasurePoint => {
         const [x, y] = worldToScreen(p.x, p.y, t);
         return { x, y };
@@ -60,7 +66,9 @@ export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLay
       return out;
     },
     hitTest: (wx, wy, _data, view): LayerHit<MeasureHit> | null => {
-      const hit = measureHitAt(scene, ms, { x: wx, y: wy }, MEASURE_HIT_PX, view.scale, ms.picked.get());
+      const p = parallax();
+      const at = p ? toPlane(planeMap(view, p), { x: wx, y: wy }) : { x: wx, y: wy };
+      const hit = measureHitAt(scene, ms, at, MEASURE_HIT_PX, planeView(view).scale, ms.picked.get());
       if (!hit) return null;
       const onPickedEnd = hit.part !== 'line' && hit.id === ms.picked.get();
       if (ms.measuring.get() && !onPickedEnd) return null;
