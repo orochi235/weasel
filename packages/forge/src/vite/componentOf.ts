@@ -9,6 +9,8 @@ export const titleStandIn = (title: string): string | undefined => title.split('
 export interface FoundComponent {
   props: ts.Type | null;
   declaration: ts.Declaration | undefined;
+  /** What its props type is written in: the parameter or field holding them, the component itself, and its type arguments. */
+  written: { props: readonly ts.Declaration[]; component: readonly ts.Node[] };
 }
 
 /**
@@ -76,11 +78,16 @@ function found(checker: ts.TypeChecker, source: ts.SourceFile, symbol: ts.Symbol
   const type = checker.getNonNullableType(
     specialized ? checker.getTypeAtLocation(specialized) : checker.getTypeOfSymbolAtLocation(symbol, source),
   );
-  const declaration = symbol.getDeclarations()?.[0];
-  const called = (signatures: readonly ts.Signature[]): FoundComponent => {
-    const param = signatures.find((call) => call.getParameters().length > 0)?.getParameters()[0];
-    return { props: param ? checker.getTypeOfSymbolAtLocation(param, source) : null, declaration };
-  };
+  const declarations = symbol.getDeclarations() ?? [];
+  const [declaration] = declarations;
+  const component = [...declarations, ...(specialized ? [specialized] : [])];
+  const holding = (props: ts.Symbol | undefined): FoundComponent => ({
+    props: props ? checker.getTypeOfSymbolAtLocation(props, source) : null,
+    declaration,
+    written: { props: props?.getDeclarations() ?? [], component },
+  });
+  const called = (signatures: readonly ts.Signature[]): FoundComponent =>
+    holding(signatures.find((call) => call.getParameters().length > 0)?.getParameters()[0]);
   // A union's own signature takes what every member accepts, the intersection of their props.
   const whole = type.isUnion() ? type.getCallSignatures() : [];
   if (whole.length > 0) return called(whole);
@@ -89,7 +96,7 @@ function found(checker: ts.TypeChecker, source: ts.SourceFile, symbol: ts.Symbol
     if (calls.length > 0) return called(calls);
     const instance = part.getConstructSignatures()[0]?.getReturnType();
     const held = instance?.getProperty('props');
-    if (held) return { props: checker.getTypeOfSymbolAtLocation(held, source), declaration };
+    if (held) return holding(held);
   }
   return null;
 }

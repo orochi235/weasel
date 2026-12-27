@@ -4,10 +4,11 @@ import { setOwn } from './ownKeys.ts';
 import type { ArgShape, ArgType } from '../csf/argsToSchema.ts';
 import type { ApiTable, ApiTypeRef } from '../story/api.ts';
 import { apiTable, type ReadApi } from './apiTable.ts';
-import { componentOf, metaComponentOf } from './componentOf.ts';
+import { componentOf, type FoundComponent, metaComponentOf } from './componentOf.ts';
 import { propsOf } from './componentProps.ts';
 import { createProjectConfigs, type ProjectConfig } from './tsProjects.ts';
 import { typeRefsIn } from './typeDefs.ts';
+import { createTypeSources } from './typeSources.ts';
 
 /** What a story file's component takes, as argTypes, and the files its props are declared in. */
 export interface PropTable {
@@ -124,8 +125,8 @@ export async function createPropReader(
       const found = sourceOf(file);
       if (!found) return null;
       const { checker, source, forge } = found;
-      const props = metaComponentOf(tsm, checker, source, forge)?.props;
-      return props ? propTable(tsm, checker, props, source, skipped) : null;
+      const component = metaComponentOf(tsm, checker, source, forge);
+      return component?.props ? propTable(tsm, checker, component.props, component.written, source, skipped) : null;
     },
     api(file, fallback) {
       const found = sourceOf(file);
@@ -156,28 +157,32 @@ function propTable(
   tsm: typeof ts,
   checker: ts.TypeChecker,
   props: ts.Type,
+  written: FoundComponent['written'],
   at: ts.SourceFile,
   skipped: (file: string) => boolean,
 ): PropTable {
   const argTypes: Record<string, ArgType> = {};
   const reading: Reading = { tsm, checker, at, skipped, sources: new Set() };
+  const typeSources = createTypeSources(tsm, checker);
+  for (const declaration of written.props) typeSources.follow(declaration);
+  for (const node of written.component) typeSources.followComponent(node);
   for (const { symbol: prop, own, shared } of propsOf(checker, props)) {
     const files = declaredIn(prop);
     if (files.length > 0 && files.every(skipped)) continue;
     const typeOf = (symbol: ts.Symbol) => checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(symbol, at));
     // Recorded whether or not the prop gets a control: an edit to where it or its type is declared could give it one.
     for (const symbol of own) {
-      record(reading, declaredIn(symbol));
+      for (const declaration of symbol.getDeclarations() ?? []) typeSources.follow(declaration);
       recordTypeOf(reading, typeOf(symbol));
     }
     const type = typeOf(prop);
     if (!membersAgree(reading, type, own.map(typeOf), shared)) continue;
-    const argType = controlFor(reading, type, () => writtenOrder(tsm, checker, prop, (file) => record(reading, [file])));
+    const argType = controlFor(reading, type, () => writtenOrder(tsm, checker, prop));
     if (!argType) continue;
     const description = tsm.displayPartsToString(prop.getDocumentationComment(checker)).replace(/\s+/g, ' ').trim();
     setOwn(argTypes, prop.getName(), description ? { ...argType, description } : argType);
   }
-  return { argTypes, sources: [...reading.sources] };
+  return { argTypes, sources: [...new Set([...typeSources.files, ...reading.sources])] };
 }
 
 /**
@@ -201,7 +206,10 @@ function record({ sources }: Reading, files: readonly string[]): void {
   for (const file of files) if (!IN_PACKAGES.test(file)) sources.add(file);
 }
 
-/** Records the files declaring `type`'s alias and each union member's alias or own symbol, such as an imported `Tone`. */
+/**
+ * Records the files declaring `type`'s alias and each union member's alias or own symbol, for a type the checker inferred:
+ * one that is written out is followed by `createTypeSources`.
+ */
 function recordTypeOf(reading: Reading, type: ts.Type): void {
   for (const part of type.isUnion() ? [type, ...type.types] : [type]) {
     for (const symbol of [part.aliasSymbol, part.getSymbol()]) if (symbol) record(reading, declaredIn(symbol));
@@ -315,9 +323,9 @@ function tupleShape(reading: Reading, tuple: ts.TupleTypeReference, depth: numbe
 
 /**
  * A prop's string literals in the order its type is written in, following a plain alias to where it is spelled out.
- * Null when any part of the type is computed. `followed` hears the file of each alias read through.
+ * Null when any part of the type is computed.
  */
-function writtenOrder(tsm: typeof ts, checker: ts.TypeChecker, prop: ts.Symbol, followed: (file: string) => void): string[] | null {
+function writtenOrder(tsm: typeof ts, checker: ts.TypeChecker, prop: ts.Symbol): string[] | null {
   const [declaration, ...others] = prop.getDeclarations() ?? [];
   if (!declaration || others.length > 0) return null;
   if (!tsm.isPropertySignature(declaration) && !tsm.isPropertyDeclaration(declaration)) return null;
@@ -348,7 +356,6 @@ function writtenOrder(tsm: typeof ts, checker: ts.TypeChecker, prop: ts.Symbol, 
       const target = named && named.flags & tsm.SymbolFlags.Alias ? checker.getAliasedSymbol(named) : named;
       const [alias, ...rest] = target?.getDeclarations() ?? [];
       if (alias && rest.length === 0 && tsm.isTypeAliasDeclaration(alias) && !alias.typeParameters) {
-        followed(alias.getSourceFile().fileName);
         return literals(alias.type);
       }
       // An interface or class holds no string literal of its own.
