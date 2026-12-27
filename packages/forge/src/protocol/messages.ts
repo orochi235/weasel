@@ -167,7 +167,7 @@ const tag = (type: string, value: unknown) => ({ $type: type, value });
 /**
  * `stableStringify` of a config, with what JSON writes as `null` or `{}` written apart: `Infinity`, `-Infinity`, and
  * `NaN`, an `undefined` member of a list, a Map, or a Set, and a Map's, a Set's, a RegExp's, a buffer's, or a typed
- * array's contents, so two configs that differ only there are two configs. Answers and frame-local args are keyed by it.
+ * array's contents, and where a view sits in its buffer, so two configs that differ only there are two configs. Answers and frame-local args are keyed by it.
  */
 export function configKey(config: unknown): string {
   return coreStableStringify(taggedClone(config, true));
@@ -208,6 +208,10 @@ export function taggedClone(value: unknown, preserveReferences = false): unknown
       if (isRegExp(v)) return once(tag('regexp', String(v)));
       if (isBuffer(v)) return once(tag('ArrayBuffer', [...new Uint8Array(v)]));
       if (ArrayBuffer.isView(v)) {
+        // A clone brings the whole buffer along, which the story can read through its view and share between two.
+        if (preserveReferences && isBuffer(v.buffer)) {
+          return once(tag(v.constructor.name, [tagged(v.buffer), v.byteOffset, 'length' in v ? v.length : v.byteLength]));
+        }
         const members = !('length' in v) ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength) : v;
         return once(tag(v.constructor.name, [...(members as unknown as Iterable<unknown>)].map(tagged)));
       }
