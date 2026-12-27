@@ -48,6 +48,78 @@
    "at": "2026-12-20T04:42:50.583Z",
    "matcher": "claude-opus-5-5",
    "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.49228599999999995,
+   "minutes": 4.54505,
+   "at": "2026-12-27T01:38:51.457Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4850089000000001,
+   "minutes": 3.8156166666666667,
+   "at": "2026-12-27T01:43:11.054Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.49264460000000004,
+   "minutes": 4.726783333333334,
+   "at": "2026-12-27T01:49:24.849Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6312914000000001,
+   "minutes": 5.3200666666666665,
+   "at": "2026-12-27T01:55:40.714Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 18
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5199068,
+   "minutes": 4.546533333333333,
+   "at": "2026-12-27T02:02:24.436Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4523146,
+   "minutes": 3.5283999999999995,
+   "at": "2026-12-27T02:07:31.011Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -477,6 +549,851 @@
      3
     ]
    }
+  },
+  {
+   "id": "D21",
+   "claim": "Canvas snapshots stretch bitmaps styled with object-fit",
+   "where": "packages/forge/src/shell/captureLive.ts:142 (keepCanvas)",
+   "severity": "medium",
+   "scenario": "A story shows a 200 × 100 canvas in a 100 × 100 CSS box with `object-fit: contain` → its capture stretches the bitmap over the whole square instead of preserving the aspect ratio and letterboxing the drawing.",
+   "size": "function",
+   "cause": "bitmap painted as a full-size background",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Scroll capture moves sticky headers offscreen",
+   "where": "packages/forge/src/shell/captureLive.ts:198 (keepScroll)",
+   "severity": "medium",
+   "scenario": "Scroll a nested list with a direct `position: sticky; top: 0` header down several rows → the capture subtracts the scroll offset from the header along with the rows, although the header stays at the top of the live list.",
+   "size": "design",
+   "cause": "uniform translation ignores sticky positioning",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Captured @import declaration conditions become invalid @supports rules",
+   "where": "packages/forge/src/shell/captureLive.ts:76 (importedCss)",
+   "severity": "medium",
+   "scenario": "A same-origin stylesheet imports another with `supports(display: grid)` in a browser that supports grid → the live story applies the imported rules, but the capture emits `@supports display: grid {...}`, whose declaration condition requires parentheses.",
+   "size": "function",
+   "cause": "import condition syntax copied into an at-rule with different grammar",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Document direction rules leak into flattened shadow elements",
+   "where": "packages/forge/src/shell/captureBaseline.ts:9 (FLAT_CSS)",
+   "severity": "medium",
+   "scenario": "An LTR story contains a shadow paragraph, and the document has a `p { direction: rtl }` rule for its own paragraphs → the live shadow paragraph inherits LTR, so restatement emits no direction. In the capture the document rule matches it and makes it RTL because CSS `all` excludes `direction` and `unicode-bidi`.",
+   "size": "line",
+   "cause": "CSS reset excludes bidi properties",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/captureShadow.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "Ordinary appearance rules erase the mixed checkbox glyph in captures",
+   "where": "packages/forge/src/shell/captureLive.ts:124 (LIVE_STATE_CSS)",
+   "severity": "medium",
+   "scenario": "A document story sets `input[type=checkbox] { appearance: auto }` and shows an indeterminate checkbox → the live control draws the mixed glyph; the capture retains the appearance rule, which outranks the replacement's zero-specificity `appearance: none`. The serialized checkbox has no native indeterminate state, so its native glyph is wrong.",
+   "size": "function",
+   "cause": "checkbox replacement can lose the author cascade",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Density-selected data images gain the wrong intrinsic size in captures",
+   "where": "packages/forge/src/shell/captureLive.ts:169 (keepImage)",
+   "severity": "medium",
+   "scenario": "A story uses a 200 × 200 data image as a `2x` candidate for an image with automatic CSS dimensions → the live image has an intrinsic size of 100 × 100 CSS pixels. The capture promotes the identical bytes to plain `src` and drops the density descriptor, so the image lays out at 200 × 200 and shifts nearby content.",
+   "size": "function",
+   "cause": "selected image density lost during source replacement",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A frame and its trial can settle on different state after concurrent writes",
+   "where": "packages/forge/src/shell/frameLink.ts:219 (receive)",
+   "severity": "medium",
+   "scenario": "A trial reset sends state B while the story has already sent a local update A, before the frame processes B → the frame applies B without echoing it. The shell accepts A, records A as what the frame holds, and suppresses the next state message because its trial now also holds A. The live frame continues showing B until another state change.",
+   "fix": [
+    "packages/forge/src/frame/storySession.tsx",
+    "packages/forge/src/protocol/messages.ts"
+   ],
+   "size": "design",
+   "cause": "unsolicited frame writes overwrite the sent-state cache without ordering information",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Reindexing can leave preloaded frames unable to open new stories",
+   "where": "packages/forge/src/shell/followEdits.ts:31 (followEdits)",
+   "severity": "medium",
+   "scenario": "In a framed workshop with a warm pool, add a new story file and open its new sidebar entry → the index push updates the shell, but the pool is only disposed on a story reload. An add can refresh the index and importers without a queued `forge:story` event, so the claimed preloaded document still searches its original index and reports that the new story does not exist.",
+   "fix": [
+    "packages/forge/src/shell/Workshop.tsx",
+    "packages/forge/src/shell/mountWorkshop.tsx"
+   ],
+   "size": "design",
+   "cause": "frame pool lifetime ignores index and importer changes without a story reload",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An already loaded story's initializer can abort opening or resetting its trial",
+   "where": "packages/forge/src/shell/documentInstrument.tsx:40 (documentInstrument)",
+   "severity": "medium",
+   "scenario": "Open a second instance of an already loaded document story with a configuration for which its initializer throws, or reset its trial to such a configuration → Labkit calls the initializer during the trial operation, so the exception escapes before any story boundary can display a fault. The provisional document path and isolated frame path already turn initializer exceptions into trial faults.",
+   "fix": [
+    "packages/forge/src/shell/StoryTrial.tsx"
+   ],
+   "size": "design",
+   "cause": "initializer runs during the store operation outside the story fault boundary",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Nested scrollers lose their scroll offset in captures when reached through display-contents wrappers",
+   "where": "packages/forge/src/shell/captureLive.ts:212 (keepScroll)",
+   "severity": "medium",
+   "scenario": "Scroll an overflow panel whose rows sit under a direct child with display: contents. The live scroller offsets the rows, but the capture applies translate to the wrapper only. The wrapper generates no box, so its rows paint at the unscrolled position in the picture.",
+   "size": "function",
+   "cause": "assumes every element child generates a transformable box",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Light-DOM style elements bypass capture media normalization",
+   "where": "packages/forge/src/shell/captureShadow.ts:49 (copyElement)",
+   "severity": "medium",
+   "scenario": "A story renders a style element in ordinary light DOM. The traversal clones the element as well as serializing its stylesheet in the document sheet pass. Media rewriting then applies only to the serialized copy, allowing the cloned original to apply rules based on the export viewport.",
+   "size": "line",
+   "cause": "document stylesheets also copied as DOM",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Audits can report the error boundary as the story after a render failure",
+   "where": "packages/forge/src/shell/frameLink.ts:41 (auditFault)",
+   "severity": "medium",
+   "scenario": "Render a story, then change a knob to a value that makes its React render throw. After the render fault arrives, request an accessibility audit. The link treats the frame as auditable because it rendered once, and the frame audits the wrapper containing the error fallback. The audit can report success even though the selected story failed to render.",
+   "size": "line",
+   "cause": "historical render success overrides current render failure",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Action presses made after a terminal startup fault survive into a later frame",
+   "where": "packages/forge/src/shell/frameLink.ts:82 (setStatus)",
+   "severity": "medium",
+   "scenario": "An already described story goes out of view and returns, and the replacement frame faults on import before init. Press its still-available config action after the fault. FrameView queues the press because the link has sent no init, and the one-time queue clear has already run. Scroll away and back after the import recovers. The fresh link replays the press in init even though the failed frame should have dropped it.",
+   "fix": [
+    "packages/forge/src/shell/FrameView.tsx"
+   ],
+   "size": "function",
+   "cause": "press acceptance ignores terminal link status",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Rapid edits can reload a story with the preceding importer generation",
+   "where": "packages/forge/src/shell/followEdits.ts:44 (followEdits.importers)",
+   "severity": "medium",
+   "scenario": "Edit story A, then edit story B while Vite is still fetching the first importers update. If the second forge:story notification arrives before the first accept callback, the first callback reloads both files using its importer map and clears both. The next callback installs the newer map without asking the already mounted B to reload, leaving B on its old import.",
+   "fix": [
+    "packages/forge/src/vite/plugin.ts",
+    "packages/forge/src/vite/entries.ts"
+   ],
+   "size": "design",
+   "cause": "story notifications and asynchronous importer updates lack a shared revision",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Capture restarts light-DOM CSS animations",
+   "where": "packages/forge/src/shell/captureShadow.ts:37 (copyElement)",
+   "severity": "medium",
+   "scenario": "Export an ordinary story midway through a CSS keyframe animation, such as a spinner or fade. The capture clones its elements and reapplies the animation in a fresh document, so the resulting image paints a new animation's frame instead of the source's current frame. The computed-style path that strips motion and holds the current values only runs for shadow content.",
+   "size": "design",
+   "cause": "animation state is restated only at shadow boundaries",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/captureLive.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "A breadcrumb can hide a story name that differs from the title only in meaningful punctuation",
+   "where": "packages/forge/src/shell/breadcrumb.ts:13 (restatesTitle)",
+   "severity": "low",
+   "scenario": "A syntax-highlighting workshop has a component title Languages/C++ and a story named C#. Both labels reduce to c. The breadcrumb displays Languages > C++ and drops the story name, even though it identifies a different language.",
+   "size": "function",
+   "cause": "normalization erases all punctuation and symbols",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A custom App mode is interpreted as the lab mode in the loupe",
+   "where": "packages/forge/src/shell/checkShellConfig.ts:20 (checkShellConfig)",
+   "severity": "low",
+   "scenario": "Declare a theme global with no follows callback, a real option named app, and loupe.modeGlobal set to that theme. The normal global resolver keeps app as the story's palette. The loupe's shownMode treats the same value as a sentinel and passes the lab's light or dark mode to opposite instead of the custom app palette.",
+   "fix": [
+    "packages/forge/src/shell/loupe/conditions.ts"
+   ],
+   "size": "line",
+   "cause": "loupe interprets a conditional sentinel unconditionally",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A scrolled textarea exports its first lines instead of the visible ones",
+   "where": "packages/forge/src/shell/captureLive.ts:25 (keepLive)",
+   "severity": "medium",
+   "scenario": "Scroll a multiline textarea down to the end of its value and capture the story. The copy writes the value as text and has no native scroll offset. Any replacement wrapper made by keepScroll is discarded by this textContent assignment, so the exported textarea shows its first lines.",
+   "size": "design",
+   "cause": "native text control scroll is lost during value serialization",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/captureShadow.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "Shadow text inputs lose authored placeholder styling in flattened captures",
+   "where": "packages/forge/src/shell/captureShadow.ts:73 (restate)",
+   "severity": "medium",
+   "scenario": "A shadow component styles input::placeholder to give its empty field a contrasting color. Exporting the story drops the shadow stylesheet and restates only the input and the before, after and marker pseudo-elements. The placeholder still appears but with default styling in the export.",
+   "size": "function",
+   "cause": "pseudo-element restatement covers generated content only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Scrolled captures shift fixed-position descendants that stay put in the live story",
+   "where": "packages/forge/src/shell/captureLive.ts:198 (keepScroll)",
+   "severity": "medium",
+   "scenario": "A story places a viewport-fixed control directly inside an overflow panel with no fixed-position containing block. Scrolling the panel leaves the live control fixed. The capture applies the panel's scroll delta to the control's translate and moves it.",
+   "size": "function",
+   "cause": "scroll offsets are applied without checking the positioned containing block",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Captures omit the visible frame of a playing or paused video",
+   "where": "packages/forge/src/shell/captureLive.ts:22 (keepLive)",
+   "severity": "medium",
+   "scenario": "A story displays a paused video after the user seeks past the beginning. The clone carries the video markup without its decoded frame or playback position. The SVG image also cannot load an external video URL, so it cannot show the frame the user captured.",
+   "size": "function",
+   "cause": "live-state dispatch has no video handling",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Animated images are captured from their starting frame instead of the one showing",
+   "where": "packages/forge/src/shell/captureLive.ts:164 (keepImage)",
+   "severity": "low",
+   "scenario": "A story displays an animated GIF and the user captures it while a later frame is visible. For a same-origin URL, drawing the image element to canvas uses the image's default or first frame. For a data URL the original animated resource is copied, which likewise carries no elapsed position from the source element.",
+   "size": "design",
+   "cause": "image conversion has no live animation position",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Flattening a shadow tree can bring back an overridden inline style",
+   "where": "packages/forge/src/shell/captureShadow.ts:68 (restate)",
+   "severity": "medium",
+   "scenario": "Inside an open shadow root, a span has inline color:red, overridden by a shadow rule setting color:inherit !important under a black parent. Its live color equals the black baseline, so differing emits no color declaration. The capture keeps the cloned inline color:red and drops the shadow rule. The span becomes red.",
+   "size": "design",
+   "cause": "baseline comparison assumes a blank element but the clone still has inline declarations",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/captureBaseline.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "A single trial update can leave the shell and frame holding different story state",
+   "where": "packages/forge/src/shell/frameLink.ts:108 (sendInputs)",
+   "severity": "medium",
+   "scenario": "Restoring a trial changes both a story's config and its state. The story has a layout effect that calls setState when a config field changes. The frame commits the config message with the previous state and sends the effect's state back to the shell. It then commits the separate state message with the restored state. When the earlier write arrives, the shell stores that write and marks it as the state already held by the frame at line 219. This suppresses synchronization even though the actual frame holds the restored state.",
+   "fix": [
+    "packages/forge/src/protocol/messages.ts",
+    "packages/forge/src/frame/FrameController.tsx",
+    "packages/forge/src/frame/storySession.tsx"
+   ],
+   "size": "design",
+   "cause": "updates from one shell snapshot commit separately and frame writes have no input revision",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Nested scroll offsets leave inline elements behind in captures",
+   "where": "packages/forge/src/shell/captureLive.ts:211 (keepScroll)",
+   "severity": "medium",
+   "scenario": "Scroll a nested overflow box whose text lines use spans or anchors as direct children. Capture moves bare text using relative positioning, but CSS translate has no effect on the non-replaced inline spans or anchors, so the styled text paints at its unscrolled position.",
+   "size": "function",
+   "cause": "translate applied to non-transformable boxes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The baseline probe can change the layout and styles it samples",
+   "where": "packages/forge/src/shell/captureBaseline.ts:42 (createBaselines)",
+   "severity": "low",
+   "scenario": "A workshop has a stylesheet that targets head + body via an element position rule such as body:nth-child(2) to set its font or layout. Prepending the probe before head makes body the third child while capture reads computed styles. The resulting SVG mixes measurements taken before insertion with styles sampled after that rule stopped matching.",
+   "fix": [
+    "packages/forge/src/shell/storyMarks.ts",
+    "packages/forge/src/shell/captureShadow.ts"
+   ],
+   "size": "design",
+   "cause": "measurement fixture changes live selector matching",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Shadow capture drops first-line and first-letter styling",
+   "where": "packages/forge/src/shell/captureShadow.ts:15 (PSEUDOS)",
+   "severity": "low",
+   "scenario": "A shadow component renders an article paragraph with p::first-letter styled as a drop cap. Flattening removes the shadow sheet and restores only before, after and marker rules, so the export loses the drop cap and can reflow the text.",
+   "size": "function",
+   "cause": "visible pseudo-elements omitted from flattening",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A later HMR update can reload a story that its own update already refreshed",
+   "where": "packages/forge/src/shell/followEdits.ts:37 (followEdits)",
+   "severity": "medium",
+   "scenario": "Edit a React component used by story A whose module accepts its own update. The plugin's storiesReaching walks through self-accepting scripts and sends forge:story for A, but Vite can finish the refresh without updating the importers module. Then edit story B so the importers module does update. The stale set still contains A, so followEdits reloads A too and replaces its mounted story or frame, losing component-local state.",
+   "fix": [
+    "packages/forge/src/vite/plugin.ts"
+   ],
+   "size": "design",
+   "cause": "unversioned stale set spans independently accepted HMR updates",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A global can default to a value the toolbar cannot choose",
+   "where": "packages/forge/src/shell/checkShellConfig.ts:24 (checkShellConfig)",
+   "severity": "low",
+   "scenario": "A shell declares a renderer global with one option marked disabled while that renderer is unavailable, uses it as the default, and supplies no follows callback. Validation passes. labGlobals cannot find an enabled fallback and publishes the disabled value to stories anyway, despite the toolbar forbidding the user to choose it.",
+   "size": "function",
+   "cause": "default validation checks membership without checking for an enabled fallback",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Disabled mixed checkboxes look enabled in the export",
+   "where": "packages/forge/src/shell/captureLive.ts:112 (mixedStyle)",
+   "severity": "low",
+   "scenario": "A story shows a disabled, indeterminate checkbox and an enabled, indeterminate checkbox side by side. Their native disabled and enabled marks look different live. Both get the same native capture marker and both are repainted with the same accent-colored background and dash after native appearance is removed.",
+   "size": "function",
+   "cause": "native mixed appearance simulation omits disabled state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Accessibility audits can wait forever after an iframe navigates away",
+   "where": "packages/forge/src/shell/frameLink.ts:289 (openLink)",
+   "severity": "medium",
+   "scenario": "An isolated story demonstrates an ordinary link targeting its own iframe. Follow the link to a document without a Forge entry, then ask the workshop to audit that trial. The old link is still registered and marked rendered. The request goes to the port of the discarded document, with no response or timeout, so the audit stays pending until the view unmounts or reconnects.",
+   "fix": [
+    "packages/forge/src/shell/FrameView.tsx"
+   ],
+   "size": "design",
+   "cause": "established links lack navigation invalidation or an audit deadline",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Shadow capture loses the live backdrop of modal dialogs",
+   "where": "packages/forge/src/shell/captureShadow.ts:15 (PSEUDOS)",
+   "severity": "medium",
+   "scenario": "A story opens an HTML dialog inside a shadow root with showModal() and a dimming ::backdrop. The cloned dialog carries its open attribute but loses top-layer membership, and the capture never copies or recreates its backdrop. The picture loses the scrim and can place the dialog behind other content.",
+   "size": "design",
+   "cause": "top-layer state absent from the clone",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Shell config accepts a global name that crashes the prefs schema",
+   "where": "packages/forge/src/shell/checkShellConfig.ts:8 (checkShellConfig)",
+   "severity": "medium",
+   "scenario": "Declare an unnamed global with `globals: { '': { label: 'Theme', default: 'light', options: [{ value: 'light', label: 'Light' }] } }`. Shell validation accepts it. When `withGlobals` builds the trial's pin group from that key, Labkit rejects the empty path segment. The shell config should reject the declaration before trial setup.",
+   "size": "line",
+   "cause": "empty pin segment passes validation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Queued buttons can run after the frame's first render faults",
+   "where": "packages/forge/src/shell/frameLink.ts:342 (useFrameLink init)",
+   "severity": "medium",
+   "scenario": "Press a configuration action while an isolated story is loading. Its first render throws in the story boundary after initialization. The shell sends the action immediately after init and has already removed it from the queue by the time the render fault arrives. The initialized frame still runs the action, which can change the trial's config or perform another side effect even though pre-render faults are supposed to drop these presses.",
+   "fix": [
+    "packages/forge/src/shell/FrameView.tsx"
+   ],
+   "size": "design",
+   "cause": "presses released on init before fault outcome is known",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "An isolated comparison can write its derived state back into the trial",
+   "where": "packages/forge/src/shell/frameLink.ts:218 (receive)",
+   "severity": "medium",
+   "scenario": "Open an Args comparison of an isolated story whose component calls setState from an effect when an argument changes. The comparison mounts with its own argument value, and the outgoing state message is written through the original trial's setState. The trial's state should continue to describe its own argument value while the comparison shows the alternate one.",
+   "size": "design",
+   "cause": "comparison state messages share the source trial writer",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Disabled stylesheets become active in captures",
+   "where": "packages/forge/src/shell/captureLive.ts:65 (liveSheetCss)",
+   "severity": "medium",
+   "scenario": "A story disables a loaded theme stylesheet through CSSStyleSheet.disabled. Its rules remain readable, so the capture includes and applies them even though the live story has switched themes.",
+   "size": "line",
+   "cause": "stylesheet enabled state ignored",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Flattening a custom element runs its constructor again",
+   "where": "packages/forge/src/shell/captureShadow.ts:51 (copyElement)",
+   "severity": "medium",
+   "scenario": "Capture a story containing a registered web component whose constructor subscribes to a shared store and whose disconnectedCallback unsubscribes. cloneNode runs the custom-element constructor in the live document's registry. Its clone stays detached, so disconnectedCallback never balances the extra subscription each export adds.",
+   "size": "function",
+   "cause": "snapshot clones are created in the live custom element registry",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A late accessibility response can overwrite a newer frame failure",
+   "where": "packages/forge/src/shell/frameLink.ts:228 (receive)",
+   "severity": "medium",
+   "scenario": "Start an accessibility audit, then receive a protocol mismatch while axe is running. setStatus publishes the frame failure, resolves the audit as failed and clears its request ID. When the outstanding axe response arrives, receive publishes it despite the missing ID, replacing the frame failure with an obsolete audit result.",
+   "size": "line",
+   "cause": "result published before pending request validation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -500,13 +1417,20 @@
  },
  "lines": 671,
  "firstArea": "forge.shell.part1_3",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "23ef2c6074b865b317151dc01d7b82921fe47b3b",
  "fixMoves": [
   {
    "run": 645,
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "changed": true
+  },
+  {
+   "run": 851,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "e3f7c47ed7a9b8fb78c8e185f5a1425e40577f1f",
    "changed": true
   }
  ],
@@ -517,6 +1441,12 @@
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.75,
    "gained": 3
+  },
+  {
+   "after": 3,
+   "from": "e3f7c47ed7a9b8fb78c8e185f5a1425e40577f1f",
+   "to": "23ef2c6074b865b317151dc01d7b82921fe47b3b",
+   "kept": 0.878
   }
  ]
 }

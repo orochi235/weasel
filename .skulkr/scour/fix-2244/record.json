@@ -1,0 +1,574 @@
+{
+ "run": 2244,
+ "areas": [
+  {
+   "area": "forge.shell.frames",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "20ecdd449daa3cfae6a180faac2b10458b59588a",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/captureShadow.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureBaseline.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyMarks.ts",
+        "packages/forge/src/shell/captureShadow.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureShadow.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureShadow.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/checkShellConfig.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/checkShellConfig.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/plugin.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/plugin.ts",
+        "packages/forge/src/vite/entries.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/breadcrumb.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed b91608d947 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b91608d947"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed b91608d947 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b91608d947"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed eedad1fa17 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "eedad1fa17"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 5aa74dde21 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "5aa74dde21"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 5aa74dde21 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "5aa74dde21"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed e320c554e4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e320c554e4"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed a4f2f0e936 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a4f2f0e936"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed a4f2f0e936 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a4f2f0e936"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed a4f2f0e936 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a4f2f0e936"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed e671da1bcd (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e671da1bcd"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed e671da1bcd (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e671da1bcd"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] (scour): fixed c11843d2fa (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "c11843d2fa"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed a99a6c377c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a99a6c377c"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed 72eccad871 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "72eccad871"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 72eccad871 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "72eccad871"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed f7617d6856 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "f7617d6856"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour2244-forge.shell.frames-b1",
+     "verify": {
+      "ok": true,
+      "files": 98,
+      "testFiles": {
+       "failed": 0,
+       "passed": 256,
+       "total": 256
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 45.2613
+    },
+    {
+     "n": 2,
+     "on": "f3c495860848e9fd2fc394c4f4df579b94fe1ce9",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureShadow.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureShadow.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureShadow.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureShadow.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/conditions.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/StoryTrial.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/Workshop.tsx",
+        "packages/forge/src/shell/mountWorkshop.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] density-selected data images gain the wrong intrinsic size (scour): fixed b17c4e8f10",
+       "sha": "b17c4e8f10"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] scroll capture moves sticky headers offscreen (scour): fixed 1c0616371a",
+       "sha": "1c0616371a"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] scrolled captures shift fixed descendants (scour): fixed 1c0616371a",
+       "sha": "1c0616371a"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] nested scroll offsets leave inline elements behind (scour): fixed 1c0616371a",
+       "sha": "1c0616371a"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] scrollers lose their offset through `display: contents` wrappers (scour): fixed 1c0616371a",
+       "sha": "1c0616371a"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] shadow capture drops first-line and first-letter styling (scour): fixed fba037c926",
+       "sha": "fba037c926"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] shadow inputs lose placeholder styling (scour): fixed fba037c926",
+       "sha": "fba037c926"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] shadow capture loses a modal's backdrop (scour): fixed 694302b8a1",
+       "sha": "694302b8a1"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] capture restarts light-DOM animations (scour): fixed 5ba2eb2ddb",
+       "sha": "5ba2eb2ddb"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] flattening runs a custom element's constructor again (scour): fixed 6fd96bd6b3",
+       "sha": "6fd96bd6b3"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] a custom `app` mode is read as the lab's mode in the loupe (scour): fixed a1bdb2d1cf",
+       "sha": "a1bdb2d1cf"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] a throwing initializer aborts opening or resetting a trial (scour): fixed 17bed913f4",
+       "sha": "17bed913f4"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] reindexing leaves warm frames unable to open new stories (scour): fixed a83787cbff",
+       "sha": "a83787cbff"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2244-forge.shell.frames-b2",
+     "verify": {
+      "ok": true,
+      "files": 98,
+      "testFiles": {
+       "failed": 0,
+       "passed": 256,
+       "total": 256
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 6.054332600000001,
+     "minutes": 39.8369
+    },
+    {
+     "n": 3,
+     "on": "f779b0e9163d724567bd25a7da4e087beb6fed69",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/frameLink.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/FrameView.tsx"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/frameLink.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/FrameView.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/protocol/messages.ts",
+        "packages/forge/src/frame/FrameController.tsx",
+        "packages/forge/src/frame/storySession.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/frameLink.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/storySession.tsx",
+        "packages/forge/src/protocol/messages.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/FrameView.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] an audit can report the error boundary as the story after a render failure (scour): fixed 6c432599ba",
+       "sha": "6c432599ba"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] action presses made after a terminal startup fault survive into a later frame (scour): fixed 6c432599ba. A frame that never says hello now drops its held presses too; recorded in `docs/unruled.md`.",
+       "sha": "6c432599ba"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "- [D58] a late accessibility answer overwrites a newer frame failure (scour): fixed 6c432599ba",
+       "sha": "6c432599ba"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- [D54] queued buttons run after the frame's first render faults (scour): fixed 6c432599ba",
+       "sha": "6c432599ba"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] one trial update can leave the shell and frame holding different state (scour): fixed 4c8080fee9. Protocol version is now 2. The exported `ToFrame` carries config, state and globals in one `inputs` message, and `setState` on the exported `FromFrame` now requires `seq`. The changeset is `patch`/`fix` and says this in its prose.",
+       "sha": "4c8080fee9"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] an isolated comparison writes its derived state into the trial (scour): fixed 4c8080fee9. As ruled, only the copy's opening state is withheld. A `setState` from the copy's story, including the effect in the scenario, still reaches the trial.",
+       "sha": "4c8080fee9"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] a frame and its trial settle on different state after concurrent writes (scour): fixed 4c8080fee9",
+       "sha": "4c8080fee9"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] accessibility audits wait forever after an iframe navigates away (scour): fixed 639da7f4fc. A reload whose hello comes after its `load` shows \"The frame left its story\" until the story is ready, and drops held presses; recorded in `docs/unruled.md`.",
+       "sha": "639da7f4fc"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour2244-forge.shell.frames-b3-v",
+     "verify": {
+      "ok": true,
+      "files": 98,
+      "testFiles": {
+       "failed": 0,
+       "passed": 256,
+       "total": 256
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 3.9599624000000007,
+     "minutes": 28.068516666666667
+    }
+   ]
+  }
+ ],
+ "commit": "20ecdd449daa3cfae6a180faac2b10458b59588a",
+ "on": "main",
+ "started": "2026-12-27T16:17:34.781Z"
+}
