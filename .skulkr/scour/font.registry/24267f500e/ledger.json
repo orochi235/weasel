@@ -164,6 +164,66 @@
    "at": "2026-12-22T15:29:33.220Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5011301,
+   "minutes": 2.815183333333333,
+   "at": "2026-12-27T12:44:36.414Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.43951379999999995,
+   "minutes": 2.2621333333333333,
+   "at": "2026-12-27T12:47:07.882Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4808849,
+   "minutes": 2.525233333333333,
+   "at": "2026-12-27T12:49:51.071Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5033297,
+   "minutes": 2.8314166666666667,
+   "at": "2026-12-27T12:52:46.866Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5464745,
+   "minutes": 2.9650666666666665,
+   "at": "2026-12-27T12:55:47.580Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -281,7 +341,12 @@
     10,
     11,
     12,
-    13
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
    ],
    "sources": {
     "claude": [
@@ -296,7 +361,12 @@
      10,
      11,
      12,
-     13
+     13,
+     14,
+     15,
+     16,
+     17,
+     18
     ]
    }
   },
@@ -993,18 +1063,31 @@
    "where": "packages/font/src/registerFont.ts:32 (_resetFontRegistryForTests)",
    "severity": "low",
    "scenario": "Declare a lazy atlas, reset the test registry before using it, then register or warm the same face in the next test. The original promise is still pending forever because its only settle callback was discarded. A reset that cancels outstanding registrations should settle their promises.",
-   "size": "function",
+   "size": "design",
    "cause": "reset drops declarations without settling them",
    "confidence": "sure",
    "firstOccasion": 13,
    "sightings": [
-    13
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
    ],
    "sources": {
     "codex": [
-     13
+     13,
+     14,
+     15,
+     16,
+     17,
+     18
     ]
-   }
+   },
+   "fix": [
+    "packages/font/src/atlasState.ts"
+   ]
   },
   {
    "id": "D34",
@@ -1111,6 +1194,293 @@
      13
     ]
    }
+  },
+  {
+   "id": "D39",
+   "claim": "ResolveResult.substituted is documented as proof that the requested family was unregistered, though substitution can happen for a registered family",
+   "where": "packages/font/src/resolveResult.ts:40 (ResolveResult.substituted)",
+   "severity": "low",
+   "scenario": "Register an atlas family whose only URL returns 404 and resolve it with a working default under the substitute policy. The result sets substituted even though the requested family was registered. A font picker following the field's documented condition can treat a load failure as a missing registration.",
+   "size": "line",
+   "cause": "field contract describes only one cause of substitution",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Warmup can finish before the atlas selected after an outline failure has started loading",
+   "where": "packages/font/src/warmFonts.ts:74 (variantLoads)",
+   "severity": "medium",
+   "scenario": "Explicitly enroll a family for canvas rasterization, declare its regular atlas lazily, and register italic outline bytes that fail to parse. Warm italic while that outline is idle. The pending outline initially demotes the synthetic italic atlas below canvas, so warmup waits only for the outline and resolves after it fails. The next render ranks the synthetic atlas first again, starts its fetch, and paints nothing while waiting. Warmup should fetch the atlas before returning.",
+   "size": "function",
+   "cause": "explicit canvas branch skips reranking after outline failure",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Atlas replacement can succeed with an image whose dimensions disagree with the metrics",
+   "where": "packages/font/src/registerFont.ts:174 (fetchVariant)",
+   "severity": "medium",
+   "scenario": "Replace a working 512 × 512 atlas with valid metrics for that size and a stale 1024 × 1024 PNG from a different build. The promise resolves, the previous bitmap is closed, and glyph UVs and field scaling still use the 512 × 512 metrics. The replacement can draw the wrong texels across the entire face. The incompatible pair should fail and leave the previous face usable.",
+   "fix": [
+    "packages/font/src/fetchAtlasFace.ts"
+   ],
+   "size": "function",
+   "cause": "decoded image size is never compared with the metrics page size",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A lazy substitute can trigger a missing-metrics warning while its atlas is still loading",
+   "where": "packages/font/src/resolveFontVariant.ts:116 (missResolveResult)",
+   "severity": "low",
+   "scenario": "Set a lazy atlas as the default and lay out text asking for an unregistered family. The substitution probe starts fetching the default and returns an awaiting miss. The font resolver suppresses its warning, but layoutEntries calls warnNoMetrics with the requested family, whose pending check is false. The warning says to register a font even though the default is already registered and this frame is only waiting for it.",
+   "fix": [
+    "packages/text/src/layout/layoutEntries.ts",
+    "packages/font/src/glyphWarnings.ts"
+   ],
+   "size": "function",
+   "cause": "the layout warning ignores the resolver's pending substitute",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Warmup trusts an outline load's success even after that outline registration has been released, so the face it reports warm is no longer registered",
+   "where": "packages/font/src/warmFonts.ts:76 (variantLoads)",
+   "severity": "low",
+   "scenario": "Keep a lazy atlas for Brand regular and load Brand bold through registerFontOutlines. Call warmFonts for Brand bold while the outline is ready and release the bold outline in the same turn, before awaiting warmup. loadFontOutlines has already returned a fulfilled ready promise. Warmup finishes on that stale status, leaving the regular atlas asleep. The synchronous export after warmup resolves starts loading the atlas and draws nothing on that pass.",
+   "size": "function",
+   "cause": "warmup uses a settled status without checking the current face",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Small-text area taps lose their quarter-pixel ramp as the text shrinks",
+   "where": "packages/font/src/textSdf.ts:71 (AREA_TAPS_GLSL)",
+   "severity": "medium",
+   "scenario": "Zoom an axis-aligned label until one pixel corresponds to two field units, such as a canvas face at 3 device pixels per em. aaW is capped at 0.5, so the tap ramp spans 0.25 field units or 0.125 device pixels. The tap centers remain 0.25 pixels apart. An edge moving between taps can sit in the gap between their ramps, so summed coverage stalls and then jumps as it moves, defeating the box filter that is meant to hold the stroke's ink steady through subpixel movement.",
+   "fix": [
+    "packages/font/src/textSdfWgsl.ts"
+   ],
+   "size": "function",
+   "cause": "area tap width inherits the capped center-sample width",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Nonuniform scaling blurs glyph edges differently by direction",
+   "where": "packages/font/src/textSdf.ts:113 (glyphCoverageGlsl)",
+   "severity": "medium",
+   "scenario": "Draw 24 device-pixel canvas-SDF text stretched fourfold horizontally. The field slopes on straight vertical and horizontal edges are 0.0625 and 0.25 field units per device pixel. The shader averages them to 0.15625 and uses that same transition width for both orientations. A vertical edge then antialiases over 2.5 pixels and a horizontal edge over 0.625 pixels, despite the documented one-pixel band. Both shaders share the calculation.",
+   "fix": [
+    "packages/font/src/textSdfWgsl.ts"
+   ],
+   "size": "function",
+   "cause": "coverage assumes an orientation-independent field slope",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "ResolveResult's type accepts conflicting sources at once, which consumers interpret differently",
+   "where": "packages/font/src/resolveResult.ts:9 (ResolveResult)",
+   "severity": "low",
+   "scenario": "A caller can spread a successful atlas resolution and replace source with 'outline' while supplying an OutlineFace and retaining entry. glyphIn silently uses the outline, while code following the documented non-null entry contract still sees an atlas to upload. The public type should reject contradictory source and face fields.",
+   "size": "design",
+   "cause": "source and the face payloads are independently typed",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A substitute whose atlas is still pending reports the requested weight instead of the atlas weight actually selected",
+   "where": "packages/font/src/resolveFontVariant.ts:117 (missResolveResult)",
+   "severity": "low",
+   "scenario": "Make Inter the default, declare its 400 atlas lazily, and register an idle 450 outline. Resolve an unregistered family's 450 text → Inter's 400 atlas wins the near match and starts loading, but awaiting names Inter 450. assertAtlasReady in glyphOutlines reads that identity and starts the 450 outline even though the pending atlas that will serve the run is Inter 400.",
+   "fix": [
+    "packages/font/src/resolveResult.ts"
+   ],
+   "size": "function",
+   "cause": "pending substitution copies the request instead of the selected face",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The small-text area tap filter misses subpixel stems that fall between taps, so they drop out",
+   "where": "packages/font/src/textSdf.ts:71 (AREA_TAPS_GLSL)",
+   "severity": "low",
+   "scenario": "Zoom out until a regular vertical stem covers 0.1 device pixel and the field changes by 2 units per pixel. The width cap on aaW makes the tap ramp only 0.125 pixel wide. With the stem centered between the taps at x = -0.125 and 0.125, even the closest samples are 0.075 pixel outside the stem and contribute zero. Shift the stem onto one tap and the pixel jumps to 0.25 coverage. The area path is meant to keep thin glyph ink stable through subpixel movement.",
+   "fix": [
+    "packages/font/src/textSdfWgsl.ts"
+   ],
+   "size": "function",
+   "cause": "capping the tap ramp leaves gaps between sampling footprints",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A retry can claim new URLs while still joining the failed fetch, so the newly claimed URLs are not fetched",
+   "where": "packages/font/src/registerFont.ts:186 (fetchVariant)",
+   "severity": "low",
+   "scenario": "An atlas load fails, and another registration of the same variant runs in the microtask between fetchVariant's rejection and loadVariant's done handler. The old URL claim has already been released, so registerFont accepts the retry URLs, but loads still holds the failed fetch and the retry joins it. The retry rejects without fetching its URLs, and those URLs stay claimed even though no registration ever loaded them. Release the old claim together with retiring its load so a registration can either join the old load or start the new one.",
+   "size": "function",
+   "cause": "URL claim and active load retired in separate promise jobs",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Fixture registration leaves fetch and bitmap mocks installed after mock teardown",
+   "where": "packages/font/src/testing/registerTestFont.ts:18 (registerTestFont)",
+   "severity": "low",
+   "scenario": "The property suite in packages/font/src/resolveGlyph.pbt.test.ts installs this fixture in beforeEach and calls vi.restoreAllMocks in afterEach. The helper assigns vi.fn directly to global.fetch and global.createImageBitmap, so restoration leaves both replacements installed. Any further fetch in the same environment still returns the two-glyph fixture for JSON or rejects an unrelated URL. The helper should make its stubs restorable through the test's teardown.",
+   "fix": [
+    "packages/font/src/resolveGlyph.pbt.test.ts"
+   ],
+   "size": "function",
+   "cause": "direct global assignments bypass Vitest's restoration",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Cached resolution types allow writes that throw for exact atlas matches",
+   "where": "packages/font/src/resolveFontVariant.ts:183 (cachedFontVariant)",
+   "severity": "low",
+   "scenario": "A caller reads cachedFontVariant and tries to clear the synthetic italic flag before forwarding the resolution. TypeScript accepts result.synthetic.italic = false because Readonly<ResolveResult> is shallow. The write throws when the result comes from sharedExactResult, which freezes synthetic, and succeeds for ordinary fallback results. The types should reject nested writes on this read-only surface.",
+   "fix": [
+    "packages/font/src/resolveResult.ts"
+   ],
+   "size": "design",
+   "cause": "shallow readonly type over frozen nested records",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1187,9 +1557,18 @@
    "from": "a8f850689f59717f820df11f0317e54bad53b7d5",
    "to": "a8f850689f59717f820df11f0317e54bad53b7d5",
    "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "b4fb0c58ffd2768b0bb16ab692879748caac4096",
+   "to": "5be0b172d781a0a97ec200fc84ec5446934f376b",
+   "changed": false
   }
  ],
- "reviewAt": "a8f850689f59717f820df11f0317e54bad53b7d5",
+ "reviewAt": "5be0b172d781a0a97ec200fc84ec5446934f376b",
  "firstArea": "font_3",
  "fixMoves": [
   {
@@ -1205,6 +1584,13 @@
    "from": "272c0ce41f6cd4c600105fd20b503d0c60a65e91",
    "to": "fbaf4611df8da31625f4a8bad52b06ed870c2af1",
    "changed": true
+  },
+  {
+   "run": 955,
+   "after": 13,
+   "from": "a8f850689f59717f820df11f0317e54bad53b7d5",
+   "to": "eee6b0eb1d775b550b2651e74e7b6ca33dcec8f0",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1213,6 +1599,12 @@
    "from": "fbaf4611df8da31625f4a8bad52b06ed870c2af1",
    "to": "a8f850689f59717f820df11f0317e54bad53b7d5",
    "kept": 0.998
+  },
+  {
+   "after": 13,
+   "from": "eee6b0eb1d775b550b2651e74e7b6ca33dcec8f0",
+   "to": "b4fb0c58ffd2768b0bb16ab692879748caac4096",
+   "kept": 0.978
   }
  ]
 }
