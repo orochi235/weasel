@@ -2,6 +2,6 @@
 "@weasel-js/diagram": patch
 ---
 
-A double-click that drifts off a cluster's title, a connector, an off-page tag, or a container's header before it is let go still acts on the one it pressed.
+A double-click on a diagram acts on the title, connector, or off-page tag it pressed, even when let go just off it.
 
 <!-- entry: fix -->
