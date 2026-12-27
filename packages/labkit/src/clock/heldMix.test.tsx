@@ -147,7 +147,6 @@ describe('a ClockFrames frame’s mix', () => {
       'forwards the methods of',
       (inner: Mix<string, Pose>) => ({
         probe: inner.probe.bind(inner),
-        assess: inner.assess.bind(inner),
         project: inner.project.bind(inner),
       }),
     ],
@@ -201,6 +200,41 @@ describe('a HeldClock’s mix', () => {
     expect(last).toBeCloseTo(live(spec, 1200), 8);
     rerender(held(300));
     expect(last).toBeCloseTo(live(spec, 300), 8);
+  });
+
+  it('stops reading along its run the subjects it no longer shows', () => {
+    const probed = new Set<string>();
+    const counted = patch<string, Pose, { x: number }>(
+      2000,
+      (_phase, _subject, { state }) => state,
+      {
+        writes: ['x'],
+        state: () => ({ x: 0 }),
+        step: (s, dt, subject) => {
+          probed.add(subject);
+          s.x += dt;
+        },
+      },
+    );
+    const spec = specOf(mixOf(counted as unknown as Cued));
+    let last = Number.NaN;
+    const held = (i: number) => (
+      <HeldClock spec={spec} at={(i + 1) * 50}>
+        <Read
+          subjects={[`s${i}`]}
+          into={([x]) => {
+            last = x as number;
+          }}
+        />
+      </HeldClock>
+    );
+    const { rerender } = render(held(0));
+    for (let i = 1; i < 12; i++) {
+      probed.clear();
+      rerender(held(i));
+      expect(probed.size).toBeLessThanOrEqual(3);
+      expect(last).toBeCloseTo((i + 1) * 50, 8);
+    }
   });
 
   it('reads ahead of the time it is held at', () => {
