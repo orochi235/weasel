@@ -21,6 +21,14 @@ export interface AvoidPort {
 export interface AvoidEnd {
   node: string;
   ports: readonly AvoidPort[];
+  /** The shape's box as the connector is drawn against it, before any turn. A
+   *  connector holding no route aims its other end at the middle of this box
+   *  and jogs clear of it. Default: it aims at the middle of `ports`. */
+  box?: Bounds;
+  /** Whether `ports` are the places of one named port, its own first, rather
+   *  than ports of their own. Such an end stays at its own place while none
+   *  faces where the connector goes. Default false. */
+  sites?: boolean;
 }
 
 /** A connector to route. */

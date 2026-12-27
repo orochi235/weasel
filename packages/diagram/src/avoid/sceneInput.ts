@@ -16,12 +16,12 @@ import { diagramContainerOf, headerBox, regionHeaderOf } from '../containers/tra
 import { diagramEdgeOf } from '../edgeTrait';
 import { diagramClusterOf } from '../clusterBox';
 import { diagramLabelOf } from '../labelTrait';
-import { portSitesOf, portsOf, type PortsOptions } from '../ports';
+import type { PortsOptions } from '../ports';
 import { diagramNodeOf } from '../trait';
+import { avoidEndOf } from './ends';
 import { routedNodes } from './routedNodes';
 import { worldWith } from '../worldWith';
-import type { Port } from '../types';
-import type { AvoidEdge, AvoidInput, AvoidLabel, AvoidObstacle, AvoidPort } from './types';
+import type { AvoidEdge, AvoidInput, AvoidLabel, AvoidObstacle } from './types';
 
 /** How a scene is read for routing. */
 export interface AvoidSceneOptions<TPose> extends PortsOptions<TPose> {
@@ -30,10 +30,6 @@ export interface AvoidSceneOptions<TPose> extends PortsOptions<TPose> {
 }
 
 type SceneNode = ReturnType<AnyScene['renderOrderNodes']>[number];
-
-/** The ports of `ports` that face a direction, as the router takes them. */
-export const facingPorts = (ports: readonly Port[]): AvoidPort[] =>
-  ports.flatMap((p) => (p.normal === null ? [] : [{ point: p.point, normal: p.normal }]));
 
 /** Every id under `node`, at any depth: its children, or what a derived cluster box holds. */
 function members(scene: AnyScene, node: SceneNode, into: Set<string>): Set<string> {
@@ -116,17 +112,14 @@ export function avoidSceneInput<TPose>(
     if (ends[0] === ends[1] && (edge.from.port === undefined || edge.to.port === undefined)) continue;
     const [a, b] = ends.map((id) => sc.get(id as never));
     if (a === undefined || b === undefined) continue;
-    const portsAt = (n: SceneNode, port: string | undefined) => facingPorts(port === undefined
-      ? portsOf(n as never, pose(n), portOpts)
-      : portSitesOf(n as never, pose(n), port, portOpts));
-    const from = portsAt(a, edge.from.port);
-    const to = portsAt(b, edge.to.port);
-    if (from.length === 0 || to.length === 0) continue;
+    const from = avoidEndOf(a as never, pose(a), edge.from.port, portOpts);
+    const to = avoidEndOf(b as never, pose(b), edge.to.port, portOpts);
+    if (from.ports.length === 0 || to.ports.length === 0) continue;
     connectorIds.delete(node.id);
     edges.push({
       id: node.id,
-      from: { node: a.id, ports: from },
-      to: { node: b.id, ports: to },
+      from,
+      to,
       ...(edge.waypoints !== undefined && edge.waypoints.length > 0 ? { waypoints: edge.waypoints as Vec2[] } : {}),
       ...(edge.route !== undefined ? { route: edge.route } : {}),
       ...(sc.isLocked(node.id as never) ? { locked: true } : {}),
