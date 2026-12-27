@@ -1,0 +1,347 @@
+{
+ "run": 2296,
+ "areas": [
+  {
+   "area": "diagram.containers",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "776bb731756a112a48dc69455a01fea74c137b36",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerActions.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerActions.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerActions.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerActions.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerStencils.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerStencils.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerStencils.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/laneBoundaryLayer.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerStencils.ts",
+        "packages/diagram/src/containers/laneBoundaryLayer.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/canDropInto.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/stencilTool.ts",
+        "packages/diagram/src/itemDropTarget.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/canDropInto.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/canDropInto.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] sliding along a skewed lane boundary resizes the lane (scour): fixed 1215528428",
+       "sha": "1215528428"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] deleting a lane mid-resize throws on the next move (scour): fixed 710afe15b9",
+       "sha": "710afe15b9"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] a custom commit runs after the lane has become locked (scour): fixed 710afe15b9",
+       "sha": "710afe15b9"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] a lane hidden mid-drag still accepts the resize (scour): fixed 710afe15b9",
+       "sha": "710afe15b9"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] plain container stencils accept pool options they ignore (scour): fixed 9aad299747. This breaks a published type, as the ruling directs.",
+       "sha": "9aad299747"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] scrolling a pool disables appending after a locked lane (scour): fixed 9b05ca7609",
+       "sha": "9b05ca7609"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] scrolling a pool changes where an inserted lane lands (scour): fixed 9b05ca7609",
+       "sha": "9b05ca7609"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] appending to a flattened pool stores poses that were not localized (scour): fixed 30bac97ae3",
+       "sha": "30bac97ae3"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] the add button inserts a lane into a singular pool (scour): fixed 30bac97ae3",
+       "sha": "30bac97ae3"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] drop picking ignores a container's derived pose (scour): fixed ae23b4ef9a",
+       "sha": "ae23b4ef9a"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] a later root takes an insertion from a container painted above it (scour): fixed ae23b4ef9a",
+       "sha": "ae23b4ef9a"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] a drop-parent adapter with only `compose` throws (scour): fixed ae23b4ef9a. `diagramDropParentAt` now takes a whole `Scene`, and the exported `DropParentScene` type is gone, as the ruling directs. There is no runtime test, since the type no longer admits such an adapter.",
+       "sha": "ae23b4ef9a"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] stencil insertion picks containers at their unscrolled positions (scour): fixed ae23b4ef9a",
+       "sha": "ae23b4ef9a"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2296-diagram.containers-b1",
+     "verify": {
+      "ok": true,
+      "files": 34,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/annotations/AnnotationOptions.stories.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.6129061999999994,
+     "minutes": 20.13655
+    },
+    {
+     "n": 2,
+     "on": "28134303d476688733494de616f1d0ca3d3dc331",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerStencils.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerStencils.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerTitle.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/laneBoundaryLayer.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/laneBoundaryLayer.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/laneBoundaryLayer.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/containerStencils.ts",
+        "packages/diagram/src/containers/regionSpecs.ts",
+        "packages/diagram/src/containers/containerActions.ts",
+        "packages/diagram/src/containers/laneStack.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/containers/laneStack.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] adding the first lane grows an empty pool that can already fit one (scour): fixed b2ab021100",
+       "sha": "b2ab021100"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] release checks the destination's capacity without counting out the released container (scour): fixed 2b0b475f58",
+       "sha": "2b0b475f58"
+      },
+      {
+       "id": "D37",
+       "verdict": "not a defect",
+       "line": "- [D37] double-clicking a scrolled lane header tests its unscrolled box (scour): not a defect (no longer applies). db0b732cf8, already in the tree, reads the pose as drawn, and `containerTitle.test.ts` covers a scrolled pool.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "not a defect",
+       "line": "- [D38] lane boundary hit regions stay at unscrolled positions (scour): not a defect (no longer applies). db0b732cf8 fixed this too, and `containerActions.test.ts` covers the boundary's place. A throwaway test, since deleted, dragged the boundary of a pool scrolled by 30, and the lane and pool each grew by the distance dragged.",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] a lane boundary captures input in a view that does not paint the lane (scour): fixed 5750199181",
+       "sha": "5750199181"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] a turned lane boundary shows the resize cursor of its unturned axis (scour): fixed 012ed64a2f. `@weasel-js/editing` now exports `resizeCursorAlong`, and the resize handles use it too.",
+       "sha": "012ed64a2f"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] a pool header on the stack's own axis is covered by the first lane (scour): fixed b49efbe471. 22e8f2c11a fixes a type cast in its test.",
+       "sha": "b49efbe471"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] a lane drop leaves out size-only corrections its reflow shows (scour): fixed 8feb94b99a",
+       "sha": "8feb94b99a"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour2296-diagram.containers-b2",
+     "verify": {
+      "ok": true,
+      "files": 34,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/annotations/AnnotationOptions.stories.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.8346326,
+     "minutes": 9.562483333333333
+    }
+   ]
+  }
+ ],
+ "commit": "776bb731756a112a48dc69455a01fea74c137b36",
+ "on": "main",
+ "started": "2026-12-27T19:51:26.770Z"
+}

@@ -277,6 +277,66 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 1
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.5608626999999999,
+   "minutes": 2.83685,
+   "at": "2026-12-27T13:12:44.156Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.500505,
+   "minutes": 2.443033333333333,
+   "at": "2026-12-27T13:15:19.256Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.5131441999999999,
+   "minutes": 2.9082000000000003,
+   "at": "2026-12-27T13:18:20.969Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.48929290000000003,
+   "minutes": 2.5596666666666668,
+   "at": "2026-12-27T13:21:03.575Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.4423703,
+   "minutes": 2.10945,
+   "at": "2026-12-27T13:23:22.447Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
   }
  ],
  "defects": [
@@ -511,15 +571,16 @@
    "confidence": "likely",
    "firstOccasion": 9,
    "sightings": [
-    9,
-    22
+    9
    ],
    "sources": {
     "claude": [
-     9,
-     22
+     9
     ]
-   }
+   },
+   "late": [
+    22
+   ]
   },
   {
    "id": "D12",
@@ -755,6 +816,529 @@
      19
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "Release checks the destination's capacity without crediting the container the release removes",
+   "where": "packages/diagram/src/containers/containerStencils.ts:222 (landsIn)",
+   "severity": "medium",
+   "scenario": "Outer contains a single inner container, which holds one shape. A canReparent capacity policy allows one child in Outer and credits the leaving IDs. Releasing Inner would replace it with the shape in the same edit, but the verdict receives only the incoming shape and denies the release.",
+   "size": "function",
+   "cause": "omitted leaving set",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     28,
+     29
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/containers/containerStencils.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Appending a lane to a flattened pool stores poses that were not localized",
+   "where": "packages/diagram/src/containers/containerStencils.ts:171 (addLane)",
+   "severity": "medium",
+   "scenario": "Use the flattened pool from containers.scene.test.ts, with the pool translated away from the origin, and call addLane without an index. The singular-frame guard runs only when inserting before a lane. localizeInScene keeps the composed world poses on decompose failure, then addLane inserts them as local poses. The layout likewise skips the singular pool, so the appended lane can be offset and the pool stays at its old size.",
+   "fix": [
+    "packages/diagram/src/containers/laneBoundaryLayer.ts"
+   ],
+   "size": "function",
+   "cause": "singular frame checked only for indexed insertion",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Adding the first lane grows an empty pool that can already fit a lane",
+   "where": "packages/diagram/src/containers/containerStencils.ts:178 (addLane)",
+   "severity": "medium",
+   "scenario": "Build an empty row pool with lanes: [] and a height of 80, then add a lane. Its fixed initial height of 120 makes the arrival layout grow the pool from 80 to 120. The documented first-lane behavior is to fill the existing pool, which has more than the 40-unit minimum.",
+   "size": "function",
+   "cause": "fixed size also used for the first lane",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     28,
+     29
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/containers/containerStencils.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "A later root can take an insertion from a container painted above it",
+   "where": "packages/diagram/src/containers/canDropInto.ts:108 (diagramDropParentAt)",
+   "severity": "medium",
+   "scenario": "Draw two overlapping containers on distinct layers, with the upper-layer container earlier in roots. Draw a shape centered in both bodies using the stencil tool. The traversal overwrites the earlier candidate with the later lower-layer container, although core paints the upper-layer container on top.",
+   "fix": [
+    "packages/diagram/src/stencilTool.ts",
+    "packages/diagram/src/itemDropTarget.ts"
+   ],
+   "size": "function",
+   "cause": "tree preorder used as paint order",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A lane resize can call a custom commit after the lane has become locked",
+   "where": "packages/diagram/src/containers/containerActions.ts:193 (createLaneResizeAction)",
+   "severity": "medium",
+   "scenario": "Start dragging a lane boundary with DiagramView's onEditContainer installed, then lock the lane or a later lane before releasing the pointer. The initial eligibility check has already passed. The preview continues and onEnd calls the custom commit, which emits the edit without checking lock state. The default commit alone rechecks locks.",
+   "size": "function",
+   "cause": "gesture eligibility captured only at press",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     28,
+     29
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/containers/containerActions.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "A drop-parent adapter that supplies only compose throws when a region contains the insertion",
+   "where": "packages/diagram/src/containers/canDropInto.ts:108 (diagramDropParentAt)",
+   "severity": "medium",
+   "scenario": "Pass a DropParentScene adapter for an upright region with a composition object containing only compose, as the declared interface permits. An insertion into the body reaches childVerdict, which treats that composition as frame-composing and calls its missing decompose method through frameInverts.",
+   "size": "design",
+   "cause": "narrower composition contract cast to full scene contract",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     27,
+     28,
+     29
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/containers/canDropInto.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "A lane boundary can capture input in a view that does not paint the lane",
+   "where": "packages/diagram/src/containers/laneBoundaryLayer.ts:170 (createLaneAffordance)",
+   "severity": "medium",
+   "scenario": "A scene keeps a pool on one layer and a lane on a higher layer. A view paints the pool's layer but excludes the lane's layer. The boundary is still offered as an exclusive hit because the layer gate checks the pool, while laneResizable checks scene visibility rather than the view's layer filter.",
+   "size": "function",
+   "cause": "pool layer substituted for lane layer",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     28,
+     29
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/containers/laneBoundaryLayer.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Sliding the pointer along a skewed lane boundary resizes the lane",
+   "where": "packages/diagram/src/containers/containerActions.ts:182 (createLaneResizeAction)",
+   "severity": "medium",
+   "scenario": "A row pool has affine transform [1, 0, 1, 1], so its lane boundary is horizontal while the stack axis draws diagonally. Drag 20 world units horizontally along the boundary. The dot product adds 10 units of lane height, even though the pointer did not move across the boundary.",
+   "size": "function",
+   "cause": "orthogonal projection used for skewed axes",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     28,
+     29
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/containers/containerActions.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "A rotated lane boundary shows the resize cursor for its original, unrotated axis",
+   "where": "packages/diagram/src/containers/laneBoundaryLayer.ts:171 (createLaneAffordance)",
+   "severity": "low",
+   "scenario": "Rotate a row pool by 90 degrees. Its boundary becomes vertical and dragging it resizes horizontally, but hovering still shows row-resize, indicating vertical motion.",
+   "size": "function",
+   "cause": "cursor derived from layout axis instead of drawn axis",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     29
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/containers/laneBoundaryLayer.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "A pool header that shares the stack axis is covered by the first lane",
+   "where": "packages/diagram/src/containers/laneStack.ts:54 (stackedLanes)",
+   "severity": "medium",
+   "scenario": "Use a column layout with a left header, as in the editedColumns fixture in canDropInto.test.ts. The body and drop region begin 32 units from the left edge, but the first lane still starts at the pool's left edge. The layout places lanes over the header and counts the header's space toward lane widths when fitting the stack.",
+   "fix": [
+    "packages/diagram/src/containers/containerStencils.ts",
+    "packages/diagram/src/containers/regionSpecs.ts",
+    "packages/diagram/src/containers/containerActions.ts",
+    "packages/diagram/src/containers/laneStack.ts"
+   ],
+   "size": "design",
+   "cause": "stack origin and extent read from outer bounds",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Stencil insertion picks containers at their unscrolled positions",
+   "where": "packages/diagram/src/containers/canDropInto.ts:111 (diagramDropParentAt)",
+   "severity": "medium",
+   "scenario": "An outer container scrolls its content so an inner container appears 100 units above its stored position. Drawing a stencil in the visible inner body can pick the outer container instead. Drawing at the inner body's old position can pick the inner container.",
+   "size": "function",
+   "cause": "world walk omits scrolled child frames",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28,
+     29
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/containers/canDropInto.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Deleting a lane during a resize can throw on the next move",
+   "where": "packages/diagram/src/containers/containerActions.ts:189 (createLaneResizeAction)",
+   "severity": "medium",
+   "scenario": "Begin resizing the first lane, delete a later lane through a scene edit, then move the pointer. The preview still walks the press-time lane list. When it resolves the deleted lane through the document pose adapter, requireDocumentPose throws SceneMembershipError. The gesture should drop or revalidate the stale preview.",
+   "size": "function",
+   "cause": "frozen membership paired with live pose reads",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28,
+     29
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/containers/containerActions.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "A lane that becomes hidden mid-drag still accepts the resize",
+   "where": "packages/diagram/src/containers/containerActions.ts:197 (createLaneResizeAction)",
+   "severity": "medium",
+   "scenario": "Start dragging a visible boundary, hide its lane through a scene edit, and release at a changed size. The action calls its commit and the default writer checks locks but still changes the hidden lane. Starting a resize in the same hidden state declines.",
+   "size": "function",
+   "cause": "no visibility recheck at gesture end",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Scrolling a pool can disable appending after a locked lane",
+   "where": "packages/diagram/src/containers/containerStencils.ts:134 (restackLocked)",
+   "severity": "medium",
+   "scenario": "Lock the first lane of a regular row pool and scroll the pool's content down by 20 units. Appending a lane ordinarily keeps the first lane's stored pose. The lock preflight reads that lane at y=-20 through scenePoseFrame, compares it with its layout position at y=0, and refuses the append.",
+   "size": "function",
+   "cause": "document layout compared with view-scrolled geometry",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Scrolling a pool can change where an inserted lane lands in the stack",
+   "where": "packages/diagram/src/containers/containerStencils.ts:174 (addLane)",
+   "severity": "medium",
+   "scenario": "Scroll a two-row pool down by more than half the first row's height and request insertion before the second row. The second row's viewed start supplies the insertion boundary, then the new pose is localized against the unscrolled pool. Its stored midpoint can precede the first row's midpoint, causing the layout to insert it first.",
+   "size": "function",
+   "cause": "viewed lane geometry mixed with document localization",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    29
+   ],
+   "sources": {
+    "codex": [
+     27,
+     29
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/containers/containerStencils.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "Double-clicking a scrolled lane header tests against its unscrolled box",
+   "where": "packages/diagram/src/containers/containerTitle.ts:33 (regionHeaderAt)",
+   "severity": "medium",
+   "scenario": "Scroll a pool's content along the stack. In a part of the lane's visible header that lies outside its unscrolled box, picking returns the visible lane but the subsequent header test rejects it. Its title editor fails to open there.",
+   "size": "function",
+   "cause": "document-frame lookup in a view hit test",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28,
+     29
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/containers/containerTitle.ts"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "Lane boundary hit regions stay at their unscrolled positions when the pool is scrolled",
+   "where": "packages/diagram/src/containers/laneBoundaryLayer.ts:71 (poolLanesOf)",
+   "severity": "medium",
+   "scenario": "Scroll a pool's content along the stack by 30 units. The rendered lane's far edge moves 30 units, while the exclusive resize strip remains at the document edge. Dragging the visible boundary misses the resize strip, and dragging in the lane body at the old edge can resize it.",
+   "size": "function",
+   "cause": "document-frame lookup for view affordances",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Plain container stencils accept pool options they silently ignore",
+   "where": "packages/diagram/src/containers/containerStencils.ts:40 (ContainerStencil)",
+   "severity": "low",
+   "scenario": "A palette author defines a role 'container' stencil with a lanes list, which the public type accepts. Drawing it creates no lanes and ignores the list. The stencil type should reserve lane configuration for pool stencils.",
+   "size": "design",
+   "cause": "role-independent pool fields",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Drop picking ignores a container's derived pose",
+   "where": "packages/diagram/src/containers/canDropInto.ts:99 (diagramDropParentAt)",
+   "severity": "medium",
+   "scenario": "Give a diagram container group a child-union derivation, using the same unionOfChildren pattern as the envelope test, and seed its stored pose with an empty box. The rendered region follows its members, but drawing a stencil in its visible body misses it because the picker tests the empty stored box.",
+   "size": "function",
+   "cause": "stored pose read bypasses derivation",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Lane drop commits omit size-only corrections shown by reflow",
+   "where": "packages/diagram/src/containers/laneStack.ts:173 (laneStackLayout.commitDrop)",
+   "severity": "low",
+   "scenario": "Load a saved row pool whose first lane is still at the correct start but retains a narrower width from before the pool was widened. Drag the second lane to the gap after the first. Reflow emits the first lane's full body width, but commitDrop emits no pose op for it because its x and y are unchanged. The strategy's commit should include the width correction it previewed.",
+   "size": "line",
+   "cause": "pose equality compares only position",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The add button inserts a lane into a singular pool that cannot lay it out",
+   "where": "packages/diagram/src/containers/containerStencils.ts:173 (addLane)",
+   "severity": "medium",
+   "scenario": "Flatten a pool with the singular transform used in the indexed-add regression test, then call addLane with no index. In the unlocked case the singular check is skipped, localizeInScene leaves the failed conversions in world coordinates, and the pool's layout turn cannot arrange the lane. The ordinary append should refuse a singular pool as the indexed insertion does.",
+   "fix": [
+    "packages/diagram/src/containers/containerStencils.ts",
+    "packages/diagram/src/containers/laneBoundaryLayer.ts"
+   ],
+   "size": "function",
+   "cause": "singular-frame guard only covers indexed insertion",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
   }
  ],
  "lines": 1447,
@@ -776,7 +1360,33 @@
    "from": "e368628b3040756c18b348d5f430643e730b71cb",
    "to": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
    "changed": true
+  },
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "fixed",
+   "after": 24,
+   "from": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
+   "to": "3c66ee9041718103bd019e2ac187e140e0a49860",
+   "changed": false
   }
  ],
- "reviewAt": "024e8ad90a8ccacac043993f5f762b56c97d94fd"
+ "reviewAt": "7809ae3bea58aad305abc5df55b5b8610ac80045",
+ "fixMoves": [
+  {
+   "run": 607,
+   "after": 24,
+   "from": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
+   "to": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 24,
+   "from": "3c66ee9041718103bd019e2ac187e140e0a49860",
+   "to": "7809ae3bea58aad305abc5df55b5b8610ac80045",
+   "kept": 0.969
+  }
+ ]
 }
