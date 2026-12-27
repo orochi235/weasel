@@ -26,11 +26,14 @@ import { EMPTY_STYLE, styleStateFromElement, type StyleState } from './runStyle'
 export function htmlToRuns(html: string): StyledRun[] {
   const { body, documentElement: root } = new DOMParser().parseFromString(html, 'text/html');
   const out = createPasteWriter();
-  const cells = createPasteCells(out, false);
   const outer = inheritedFrom(root, { style: EMPTY_STYLE, mode: 'collapse', visible: true });
   // The body's edges are the fragment's, so they end no line.
-  if (boxOf(root) !== 'none' && boxOf(body) !== 'none') visitChildren(out, body, inheritedFrom(body, outer), cells);
-  cells.finish();
+  if (boxOf(root) !== 'none' && boxOf(body) !== 'none') {
+    const inherited = inheritedFrom(body, outer);
+    const cells = createPasteCells(out, false, inherited.visible);
+    visitChildren(out, body, inherited, cells);
+    cells.finish();
+  }
   return mergedRuns(out.finish());
 }
 
@@ -65,11 +68,13 @@ function visitChildren(out: PasteWriter, el: HTMLElement, inherited: Inherited, 
   }
 }
 
-function visitElement(out: PasteWriter, el: HTMLElement, box: Box, inherited: Inherited): void {
-  const { style, visible } = inherited;
+function visitElement(out: PasteWriter, el: HTMLElement, box: Box, outer: Inherited): void {
+  const inherited = inheritedFrom(el, outer);
+  const { visible } = inherited;
+  const { style } = outer;
   if (el.tagName === 'BR') {
     // Chrome ends a copied fragment with one that stands for no text. A hidden one is left out, as `innerText` leaves it.
-    if (!el.classList.contains('Apple-interchange-newline') && isVisible(el, visible)) out.lineBreak(style);
+    if (!el.classList.contains('Apple-interchange-newline') && visible) out.lineBreak(style);
     return;
   }
   // The overlay's own stand-in for a hard break the browser would not break at, copied from it.
@@ -83,11 +88,12 @@ function visitElement(out: PasteWriter, el: HTMLElement, box: Box, inherited: In
     if (visible) out.text(el.firstChild?.textContent ?? '', style, 'keep');
     return;
   }
-  const ownLines = box === 'block' || box === 'row';
+  // A box that is not visible ends no line, as `innerText` has it, though what is visible in it still does.
+  const ownLines = visible && (box === 'block' || box === 'row');
   if (ownLines) out.boundary();
   const closeRow = box === 'row' ? out.openRow() : undefined;
-  const cells = createPasteCells(out, box === 'row');
-  visitChildren(out, el, inheritedFrom(el, inherited), cells);
+  const cells = createPasteCells(out, box === 'row', visible);
+  visitChildren(out, el, inherited, cells);
   cells.finish();
   closeRow?.();
   if (ownLines) out.boundary();

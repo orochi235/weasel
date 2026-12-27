@@ -176,6 +176,19 @@ describe('htmlToRuns, an element by its own styles', () => {
     expect(htmlToRuns('a<br style="visibility:hidden">b')).toEqual([{ text: 'ab' }]);
   });
 
+  it('ends no line for a hidden block or row, while what is visible in one still does', () => {
+    expect(htmlToRuns('a<div style="visibility:hidden">x</div>b')).toEqual([{ text: 'ab' }]);
+    expect(htmlToRuns('a<div style="visibility:hidden">x<p style="visibility:visible">y</p></div>b')).toEqual([{ text: 'a\ny\nb' }]);
+    expect(htmlToRuns('a<div style="visibility:hidden"><p>x</p><i style="display:table-cell">y</i></div>b')).toEqual([{ text: 'ab' }]);
+  });
+
+  it('reads an overlay stand-in by its own visibility', () => {
+    const stand = (visibility: string): string => `<span data-break="2028" style="visibility:${visibility}">\n</span>`;
+    expect(htmlToRuns(`a${stand('hidden')}b`)).toEqual([{ text: 'ab' }]);
+    expect(htmlToRuns(`a<span style="visibility:hidden">x${stand('visible')}</span>b`)).toEqual([{ text: 'a\u2028b' }]);
+    expect(htmlToRuns('a<span data-shows="" style="visibility:hidden"><span>ß</span>SS</span>b')).toEqual([{ text: 'ab' }]);
+  });
+
   it('starts lines where an element\'s own display makes it a block, and none where it makes a block inline', () => {
     expect(htmlToRuns('<span style="display:block">a</span><span style="display:block">b</span>'))
       .toEqual([{ text: 'a\nb' }]);

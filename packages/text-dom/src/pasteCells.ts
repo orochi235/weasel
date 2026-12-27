@@ -16,8 +16,9 @@ export interface PasteCells {
   finish(): void;
 }
 
-/** The cells among the children of an element, `inRow` saying whether it is a table row. */
-export function createPasteCells(out: PasteWriter, inRow: boolean): PasteCells {
+/** The cells among the children of an element, `inRow` saying whether it is a table row, and `visible` whether it is
+ *  drawn, as a row made in it then is. */
+export function createPasteCells(out: PasteWriter, inRow: boolean, visible: boolean): PasteCells {
   let count = 0;
   let closeCell: (() => void) | undefined;
   /** Whether the open cell is one made around children that are none. */
@@ -37,14 +38,14 @@ export function createPasteCells(out: PasteWriter, inRow: boolean): PasteCells {
     if (!closeRow) return;
     closeRow();
     closeRow = undefined;
-    out.boundary();
+    if (visible) out.boundary();
   };
   return {
     enter(box) {
       if (box === 'cell') {
         endCell();
         if (!inRow && !closeRow) {
-          out.boundary();
+          if (visible) out.boundary();
           closeRow = out.openRow();
           count = 0;
         }
