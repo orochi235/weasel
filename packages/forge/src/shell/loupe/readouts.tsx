@@ -27,14 +27,27 @@ export const NO_BACKGROUND = 'No opaque background behind the text';
 export const UNDETERMINED = 'An image, clip, filter, mask, or blend decides the color here';
 export const unreadable = (color: string) => `Cannot read the color "${color}"`;
 export const NO_CAPTURE = 'No capture to read';
+export const ONE_COLOR = 'No second color near the aim';
 export const OUTSIDE = 'The aim is outside the capture';
 export const NO_COLOR = 'No color under the aim';
 export const NEEDS_LIVE = 'Token needs a Live source for changed conditions';
 export const IN_FRAME = "Cannot read inside an isolated story's frame";
 
-export type ContrastReading =
-  | { ratio: number; aa: boolean; aaa: boolean; large: boolean }
-  | { unavailable: string };
+/** The contrast of text against what is drawn behind it, and what WCAG makes of it at the text's size. */
+export interface TextContrast {
+  ratio: number;
+  aa: boolean;
+  aaa: boolean;
+  large: boolean;
+}
+
+/** The contrast of two colors in a capture. Pixels do not say whether they are text, so WCAG has no verdict on them. */
+export interface PixelContrast {
+  ratio: number;
+}
+
+/** A Contrast reading, or why there is none. */
+export type ContrastReading = TextContrast | PixelContrast | { unavailable: string };
 
 /** Pixels either side of the aim that a Pixels reading looks at: a 5×5 neighborhood. */
 const REACH = 2;
@@ -49,7 +62,7 @@ function isLarge(style: CSSStyleDeclaration): boolean {
 const luminanceAt = (d: Uint8ClampedArray, i: number) =>
   relativeLuminance((d[i] as number) / 255, (d[i + 1] as number) / 255, (d[i + 2] as number) / 255);
 
-function ofPixels(capture: LensCapture | undefined, point: LoupePoint): ContrastReading {
+function ofPixels(capture: LensCapture | undefined, point: LoupePoint): PixelContrast | { unavailable: string } {
   const img = capture ? readBitmap(capture.bitmap) : null;
   if (!capture || !img) return { unavailable: NO_CAPTURE };
   const px = Math.floor(point.x * capture.dpr);
@@ -69,17 +82,20 @@ function ofPixels(capture: LensCapture | undefined, point: LoupePoint): Contrast
       }
     }
   }
-  const ratio = luminanceContrast(luminanceAt(data, center), luminanceAt(data, far));
-  return { ratio, ...wcagLevels(ratio, false), large: false };
+  if (far === center) return { unavailable: ONE_COLOR };
+  return { ratio: luminanceContrast(luminanceAt(data, center), luminanceAt(data, far)) };
 }
 
 /**
  * The contrast of what lies under a lens's aim. Over a Live source it is the
  * topmost text drawn at `point` inside `within` against what is drawn behind
  * it, each composited from every paint there (`paintsAt`, the list the Token
- * readout reads too); over Pixels it is the pixel at `point`, in host px,
- * against the most distant color within two pixels of it in `capture`.
+ * readout reads too), with its WCAG verdicts; over Pixels it is the ratio alone
+ * of the pixel at `point`, in host px, to the most distant color within two
+ * pixels of it in `capture`, and unavailable where they are all one color.
  */
+export function contrastAt(source: 'live', at: { within?: HTMLElement; point: LoupePoint }): TextContrast | { unavailable: string };
+export function contrastAt(source: 'pixels', at: { capture?: LensCapture; point: LoupePoint }): PixelContrast | { unavailable: string };
 export function contrastAt(
   source: 'live' | 'pixels',
   at: { within?: HTMLElement; capture?: LensCapture; point: LoupePoint },
@@ -132,7 +148,9 @@ const verdict = (pass: boolean) => (pass ? 'pass' : 'fail');
 
 function textOf(reading: ContrastReading): string {
   if ('unavailable' in reading) return reading.unavailable;
-  const base = `${reading.ratio.toFixed(2)}:1 · AA ${verdict(reading.aa)} · AAA ${verdict(reading.aaa)}`;
+  const ratio = `${reading.ratio.toFixed(2)}:1`;
+  if (!('aa' in reading)) return ratio;
+  const base = `${ratio} · AA ${verdict(reading.aa)} · AAA ${verdict(reading.aaa)}`;
   return reading.large ? `${base} · large text` : base;
 }
 
@@ -203,7 +221,7 @@ function usePixelsContrast(source: Source | null, request: Request | undefined):
   return got && source && request && answers(got, source, request, tick) ? got.reading : null;
 }
 
-/** The Contrast readout: the WCAG ratio of what lies under the aim, and whether it passes AA and AAA. */
+/** The Contrast readout: the WCAG ratio of what lies under the aim, and, for text on a Live lens, whether it passes AA and AAA. */
 export function ContrastReadout({ lens, settings, sources, reticle, size, slotScale, interior }: LensReadoutProps<ForgeComparison>) {
   const { source } = useShownSource(settings, sources, { lensId: lens.lensId, reticle });
   const kind = source?.kind;

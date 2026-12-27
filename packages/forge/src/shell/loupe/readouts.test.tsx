@@ -267,14 +267,13 @@ const capture = (dpr = 1): LensCapture => ({
 describe('contrastAt over a Pixels source', () => {
   it('takes the pixel at the aim against the most distant color within two pixels of it', () => {
     pixels.image = image(10, 10, (x, y) => (x === 7 && y === 3 ? [255, 255, 255] : [0, 0, 0]));
-    const got = contrastAt('pixels', { capture: capture(), point: { x: 5, y: 5 } });
-    expect('ratio' in got && got.ratio).toBeCloseTo(21, 5);
+    // The ratio alone: pixels do not say whether they are text, so there is no verdict on them.
+    expect(contrastAt('pixels', { capture: capture(), point: { x: 5, y: 5 } })).toEqual({ ratio: expect.closeTo(21, 5) });
   });
 
-  it('does not look past the 5×5 neighborhood', () => {
+  it('says there is no second color where the 5×5 neighborhood is all one, whatever lies past it', () => {
     pixels.image = image(10, 10, (x) => (x === 8 ? [255, 255, 255] : [0, 0, 0]));
-    const got = contrastAt('pixels', { capture: capture(), point: { x: 5, y: 5 } });
-    expect('ratio' in got && got.ratio).toBe(1);
+    expect(contrastAt('pixels', { capture: capture(), point: { x: 5, y: 5 } })).toEqual({ unavailable: 'No second color near the aim' });
   });
 
   it('finds the aim in capture pixels, which are dpr to a host px', () => {
@@ -399,7 +398,7 @@ describe('ContrastReadout', () => {
   });
 
   it('reads a Pixels lens’s capture instead of the page', async () => {
-    pixels.image = image(10, 10, () => [0, 0, 0]);
+    pixels.image = image(10, 10, (x) => (x === 5 ? [255, 255, 255] : [0, 0, 0]));
     const source: LensSource<ForgeComparison> = {
       ...liveSource(),
       kind: 'pixels',
@@ -408,7 +407,7 @@ describe('ContrastReadout', () => {
     };
     mount({ source: 'pixels' }, { pixels: source });
     await act(async () => {});
-    expect(await screen.findByText(/1\.00:1/)).toBeTruthy();
+    expect(await screen.findByText('21.00:1')).toBeTruthy();
   });
 
   it('shows the reason a Pixels capture was refused', async () => {
@@ -525,7 +524,7 @@ describe('ContrastReadout over Pixels, as the host under a still reticle is resi
     pixels.image = image(200, 200, (x) => (x % 2 ? [255, 255, 255] : [0, 0, 0]));
     const { unmount } = mount({ source: 'pixels', ...settings }, { pixels: source });
     await answer();
-    expect(shown()).toMatch(/^21\.00:1/);
+    expect(shown()).toBe('21.00:1');
     act(() => resize(host));
     await answer();
     expect(posts.map((p) => p.body.box.width)).toEqual([100]);
@@ -536,7 +535,7 @@ describe('ContrastReadout over Pixels, as the host under a still reticle is resi
     pixels.image = image(200, 200, (x) => (x % 2 ? [255, 255, 255] : [119, 119, 119]));
     await answer();
     expect(posts.map((p) => p.body.box.width)).toEqual(widths);
-    expect(shown()).toMatch(/^4\.48:1/);
+    expect(shown()).toBe('4.48:1');
     unmount();
     handle?.detach();
   });
@@ -572,7 +571,7 @@ describe('ContrastReadout over Pixels, while a new capture is on its way', () =>
 
   beforeEach(() => {
     vi.useFakeTimers();
-    pixels.image = image(10, 10, () => [0, 0, 0]);
+    pixels.image = image(10, 10, (x) => (x === 5 ? [255, 255, 255] : [0, 0, 0]));
     document.elementsFromPoint = () => [];
   });
 
@@ -583,7 +582,7 @@ describe('ContrastReadout over Pixels, while a new capture is on its way', () =>
   const first = async (sources: LensSources<ForgeComparison>) => {
     const view = render(readout(sources));
     await act(async () => vi.advanceTimersByTimeAsync(0));
-    expect(shown()).toMatch(/^1\.00:1/);
+    expect(shown()).toBe('21.00:1');
     return view;
   };
 
