@@ -78,10 +78,14 @@ export function useLayerGesture(host: LayerGestureHost) {
     };
     running.current = own;
     setActiveEntry(entry);
+    // A move that threw left the edit at an earlier place, so a release there is placed again, moved or not.
+    let failed = false;
     return {
       move(at, { modifiers }) {
+        failed = true;
         const placed = place(at, modifiers);
         if (placed) edit.input(placed.next);
+        failed = false;
       },
       end(how, release) {
         over();
@@ -94,7 +98,7 @@ export function useLayerGesture(host: LayerGestureHost) {
         // The gesture is no longer running, so a throw in the layer's own code below must close its edit, or the layer
         // would open none again.
         try {
-          const placed = release.moved ? place(release.at, modifiers) : null;
+          const placed = release.moved || failed ? place(release.at, modifiers) : null;
           const at = placed ? placed.next : edit.now();
           edit.commit(gesture.onCommit ? gesture.onCommit(at, ctxFor(modifiers)) : at);
         } catch (err) {
