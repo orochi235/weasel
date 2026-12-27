@@ -22,7 +22,7 @@ it('says a predicted hit would handle the input', () => {
   expect(path()).toMatch(/would handle$/);
 });
 
-it('names the owner and action of every binding a broadcast hover fired', () => {
+it('names the owner and action of every binding a broadcast hover would fire', () => {
   renderWithIcons(<DecisionPath record={broadcastHover} />);
-  expect(path()).toMatch(/^hover\s*snap\s*snap\.guides\s*select\s*hover\.highlight\s*handled$/);
+  expect(path()).toMatch(/^hover\s*snap\s*snap\.guides\s*highlight\s*hover\.highlight\s*would handle$/);
 });

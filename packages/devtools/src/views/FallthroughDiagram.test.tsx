@@ -34,7 +34,7 @@ describe('FallthroughDiagram', () => {
     expect(rows[2]!.textContent).toContain('not asked');
   });
 
-  it('marks every row a broadcast hover fired, none of them as the current one', () => {
+  it('marks every row a broadcast hover would fire, none of them as the current one', () => {
     const { container } = renderWithIcons(<FallthroughDiagram record={fixtures.broadcastHover} />);
     const winners = rankedRows(container).filter((r) => r.hasAttribute('data-winner'));
     expect(winners.map((r) => r.querySelector('code')?.textContent)).toEqual(['snap.guides', 'hover.highlight']);
@@ -46,7 +46,7 @@ describe('FallthroughDiagram', () => {
     const cells = rankedRows(container).map((r) => [...r.querySelectorAll('td')].map((td) => td.textContent));
     expect(cells.map((c) => c[0])).toEqual(['1', '2', '3']);
     expect(cells[0]).toContain('0 0 1 1');
-    expect(cells[1]).toContain('mode: path-edit');
+    expect(cells[1]).toContain('any(editingAnchors:true, mode:path-edit)');
   });
 
   it('numbers a keymap pass and the fallback pass after it each from 1, under headings of their own', () => {
@@ -90,7 +90,7 @@ describe('FallthroughDiagram', () => {
     const claim = band('Claim');
     const rows = within(claim).getAllByRole('row').slice(1);
     expect(rows.map((r) => r.querySelector('td')?.textContent)).toEqual(['move', 'viewport.dragPan']);
-    for (const r of rows) expect(r.textContent).toContain('barred by the exclusive claim of layer:diagram-ports');
+    for (const r of rows) expect(r.textContent).toContain('barred by the exclusive claim of diagram-ports');
     expect(within(band('Eligibility')).getByText('dropped nothing')).toBeTruthy();
   });
 
@@ -98,8 +98,8 @@ describe('FallthroughDiagram', () => {
     renderWithIcons(<FallthroughDiagram record={fixtures.predictedHover} />);
     const elig = band('Eligibility');
     expect(elig.getAttribute('data-filter')).toBe('ineligible');
-    expect(elig.textContent).toContain('transformSelection');
-    expect(elig.textContent).toContain('capability: has-selection does not hold');
+    expect(elig.textContent).toContain('move');
+    expect(elig.textContent).toContain('capability:selection.transform does not hold');
   });
 
   it('marks a predicted record and its would-fire winner', () => {
@@ -125,9 +125,10 @@ describe('FallthroughDiagram', () => {
   });
 
   it('draws every route of a candidate', () => {
-    renderWithIcons(<FallthroughDiagram record={fixtures.predictedHover} />);
-    expect(screen.getAllByLabelText('[*:*] drag => anchor +shift').length).toBeGreaterThan(0);
-    expect(screen.getAllByLabelText('[*:*] drag => anchor').length).toBeGreaterThan(0);
+    const routes = ['[*:*] keyDown(Delete)', '[*:*] keyDown(Backspace)'];
+    const record = { ...fixtures.escapeInPathEdit, matched: [{ ...fixtures.escapeInPathEdit.matched[0]!, routes }] };
+    renderWithIcons(<FallthroughDiagram record={record} />);
+    for (const route of routes) expect(within(band('Matched')).getAllByLabelText(route)).toHaveLength(1);
   });
 
   it('shows the owning tool or contribution, or "action" for an action binding', () => {
@@ -146,7 +147,7 @@ describe('FallthroughDiagram', () => {
   it('names the owner of each dropped row', () => {
     renderWithIcons(<FallthroughDiagram record={fixtures.claimDropped} />);
     const owners = within(band('Claim')).getAllByRole('row').slice(1).map((r) => r.querySelectorAll('td')[1]?.textContent);
-    expect(owners).toEqual(['select', 'viewport.dragPanBinding']);
+    expect(owners).toEqual(['selection.move', 'viewport.dragPanBinding']);
     expect(within(band('Claim')).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Action', 'Owner', 'Route', 'Why']);
   });
 
