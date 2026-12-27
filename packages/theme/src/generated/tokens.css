@@ -295,6 +295,10 @@
   --wzl-font-display: Oswald, 'Helvetica Neue Condensed', 'Arial Narrow', system-ui, sans-serif;
   --wzl-font-body: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --wzl-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Code snippets and inline code: a condensed mono, to sit beside the condensed UI face. Other monospaced text, such as ids and readouts, keeps font-mono. */
+  --wzl-font-code: 'Noto Sans Mono ExtraCondensed', var(--wzl-font-mono);
+  /* Inline code's size against the text around it: 90% at 13px and below, 100% from 14px. It suits font-code's face, so a theme that sets one sets both. */
+  --wzl-font-size-code: clamp(0.9em, 0.9em + (1em - 13px) * 1.4, 1em);
   --wzl-font-weight-light: 200;
   --wzl-font-weight-normal: 300;
   --wzl-font-weight-medium: 350;
@@ -540,6 +544,8 @@
   --wzl-font-display: Oswald, 'Helvetica Neue Condensed', 'Arial Narrow', system-ui, sans-serif;
   --wzl-font-body: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --wzl-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --wzl-font-code: 'Noto Sans Mono ExtraCondensed', var(--wzl-font-mono);
+  --wzl-font-size-code: clamp(0.9em, 0.9em + (1em - 13px) * 1.4, 1em);
   --wzl-font-weight-light: 200;
   --wzl-font-weight-normal: 300;
   --wzl-font-weight-medium: 350;

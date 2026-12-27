@@ -62,8 +62,12 @@
   }
 
   // The browser sets these in its own `monospace`, which no font token reaches.
-  :where(code, kbd, samp, pre) {
+  :where(kbd, samp) {
     font-family: var(--wzl-font-mono);
+  }
+
+  :where(code, pre) {
+    font-family: var(--wzl-font-code);
   }
 
   // A consumer's bare range wears weasel-ui's range skin, extended from its one

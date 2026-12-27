@@ -43,7 +43,16 @@ const FONT_FAMILIES: FamilySpec[] = [
   {
     token: '--wzl-font-mono',
     label: 'Mono',
-    role: 'Code, keystroke labels, and tabular figures.',
+    role: 'Ids, keystroke labels, and tabular figures.',
+    weights: [
+      { value: 400, label: 'Regular' },
+      { value: 700, label: 'Bold' },
+    ],
+  },
+  {
+    token: '--wzl-font-code',
+    label: 'Code',
+    role: 'Code snippets and inline code.',
     weights: [
       { value: 400, label: 'Regular' },
       { value: 700, label: 'Bold' },

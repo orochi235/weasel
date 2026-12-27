@@ -1374,6 +1374,16 @@
       ],
       "type": "fontFamily"
     },
+    "font-code": {
+      "value": "'Noto Sans Mono ExtraCondensed', var(--wzl-font-mono)",
+      "type": "fontFamily",
+      "description": "Code snippets and inline code: a condensed mono, to sit beside the condensed UI face. Other monospaced text, such as ids and readouts, keeps font-mono."
+    },
+    "font-size-code": {
+      "value": "clamp(0.9em, 0.9em + (1em - 13px) * 1.4, 1em)",
+      "type": "dimension",
+      "description": "Inline code's size against the text around it: 90% at 13px and below, 100% from 14px. It suits font-code's face, so a theme that sets one sets both."
+    },
     "font-weight-light": {
       "value": 200,
       "type": "fontWeight"
