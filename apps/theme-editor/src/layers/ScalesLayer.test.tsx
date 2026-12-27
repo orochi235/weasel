@@ -82,6 +82,13 @@ describe('<ScalesLayer>', () => {
     expect((onChange.mock.calls.at(-1)![0] as ThemeDefinition).scales!.tracking!.base).toBe(-2);
   });
 
+  it('shows a parameter finer than its slider steps by', () => {
+    const halved: ThemeDefinition = { name: 'halved', scales: { space: { steps: ['xs', 'sm'], base: 0.5, step: 4 } } };
+    const lookup = lookupOf(halved);
+    render(<ScalesLayer draft={halved} derived={deriveDraft(halved, lookup, {})} lookup={lookup} highlight={[]} onChange={vi.fn()} />);
+    expect(screen.getByRole('spinbutton', { name: 'Base' })).toHaveValue('0.5');
+  });
+
   it('draws a negative length as long as its magnitude', () => {
     const tracked: ThemeDefinition = { name: 'tracked', scales: { tracking: { steps: ['xs', 'sm'], base: -1, step: -1 } } };
     const lookup = lookupOf(tracked);

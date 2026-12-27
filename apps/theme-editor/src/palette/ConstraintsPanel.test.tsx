@@ -1,4 +1,4 @@
-import { DEFAULT_CONSTRAINTS } from '@weasel-js/theme/engine';
+import { DEFAULT_CONSTRAINTS, type Constraints } from '@weasel-js/theme/engine';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -14,6 +14,18 @@ describe('<ConstraintsPanel>', () => {
     }
     rerender(<PropertyPanel title="c"><ConstraintsPanel c={DEFAULT_CONSTRAINTS} onSet={vi.fn()} onInput={vi.fn()} fixedCount /></PropertyPanel>);
     expect(screen.queryByText('Colors')).toBeNull();
+  });
+
+  it('shows a value finer than the slider steps by, without float noise', () => {
+    const shown = (c: Partial<Constraints>, name: string) => {
+      const { unmount } = render(<PropertyPanel title="c"><ConstraintsPanel c={{ ...DEFAULT_CONSTRAINTS, ...c }} onSet={vi.fn()} onInput={vi.fn()} /></PropertyPanel>);
+      const text = screen.getByRole<HTMLInputElement>('spinbutton', { name }).value;
+      unmount();
+      return text;
+    };
+    expect(shown({}, 'Min hue gap')).toBe('32.4');
+    expect(shown({ hueFloor: (13 * 10) / 360 }, 'Min hue gap')).toBe('13');
+    expect(shown({ minContrast: 3.25 }, 'Min contrast')).toBe('3.25');
   });
 
   it('reads a hue gap typed in degrees as the share of the even spacing it is', () => {

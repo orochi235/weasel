@@ -2,6 +2,7 @@ import type { Constraints } from '@weasel-js/theme/engine';
 import { PropertyField, PropertyGroup, PropertyRow, type PropertyNumberFieldProps } from '@weasel-js/ui/components/Properties';
 import type { ReactNode } from 'react';
 import { COUNT_RANGE } from '../presets';
+import { TYPED_DISPLAY } from '../typedDisplay';
 
 export type SetConstraint = <K extends keyof Constraints>(key: K, value: Constraints[K]) => void;
 
@@ -56,6 +57,7 @@ export function ConstraintsPanel({ c, onSet, onInput, onCancel, fixedCount = fal
         onChange={(v) => onSet(key, store(v))}
         onInput={(v) => onInput(key, store(v))}
         onCancel={onCancel}
+        display={TYPED_DISPLAY}
         {...track}
       />,
     );

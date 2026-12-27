@@ -9,6 +9,7 @@ import { draftChain, type DerivedDraft } from '../theme/draft';
 import { issuesAt } from '../theme/issues';
 import { setScale } from '../theme/model';
 import { scaleTable } from '../theme/scales';
+import { TYPED_DISPLAY } from '../typedDisplay';
 import { maxOf } from '@weasel-js/geom';
 
 export interface ScalesLayerProps {
@@ -60,6 +61,7 @@ function ScaleParam({ param, value, ...edits }: { param: Param; value: number } 
       max={Math.max(reach.max, value)}
       step={param.step}
       valueRange={OPEN}
+      display={TYPED_DISPLAY}
       {...edits}
     />
   );

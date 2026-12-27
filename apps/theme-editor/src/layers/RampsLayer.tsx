@@ -20,6 +20,7 @@ import { ConstraintsPanel, type SetConstraint } from '../palette/ConstraintsPane
 import { infeasibility } from '../palette/unmetGates';
 import { draftChain, generatedStepPin, type DerivedDraft, type ModeView } from '../theme/draft';
 import { issuesAt } from '../theme/issues';
+import { TYPED_DISPLAY } from '../typedDisplay';
 import { adoptGenerated, clearPinAt, ownPinAt, pinApplies, setPin, setRamp } from '../theme/model';
 import { anchorSetsHueAndPeakEverywhere, gateConstraintsAt, rampView, readParam, writeParam, type StepView } from '../theme/ramps';
 
@@ -42,13 +43,13 @@ export interface RampsLayerProps {
 }
 
 const PARAMS = [
-  { key: 'lightness.0', label: 'First L', min: 0, max: 1, step: 0.001, digits: 3 },
-  { key: 'lightness.1', label: 'Last L', min: 0, max: 1, step: 0.001, digits: 3 },
-  { key: 'curve', label: 'Curve', min: 0, max: 1, step: 0.01, digits: 2 },
-  { key: 'hue', label: 'Hue', min: 0, max: 360, step: 1, digits: 0 },
-  { key: 'chroma.peak', label: 'Chroma peak', min: 0, max: 0.37, step: 0.0005, digits: 4 },
-  { key: 'chroma.lightBias', label: 'Light bias', min: 0, max: 2, step: 0.01, digits: 2 },
-  { key: 'chroma.darkBias', label: 'Dark bias', min: 0, max: 2, step: 0.01, digits: 2 },
+  { key: 'lightness.0', label: 'First L', min: 0, max: 1, step: 0.001 },
+  { key: 'lightness.1', label: 'Last L', min: 0, max: 1, step: 0.001 },
+  { key: 'curve', label: 'Curve', min: 0, max: 1, step: 0.01 },
+  { key: 'hue', label: 'Hue', min: 0, max: 360, step: 1 },
+  { key: 'chroma.peak', label: 'Chroma peak', min: 0, max: 0.37, step: 0.0005 },
+  { key: 'chroma.lightBias', label: 'Light bias', min: 0, max: 2, step: 0.01 },
+  { key: 'chroma.darkBias', label: 'Dark bias', min: 0, max: 2, step: 0.01 },
 ] as const;
 
 /** A lightness or a gap in it, to three places; a dash where the color has no lightness to measure. */
@@ -117,7 +118,7 @@ function LightnessParams({
               min={p.min}
               max={p.max}
               step={p.step}
-              format={(v) => v.toFixed(p.digits)}
+              display={TYPED_DISPLAY}
               onChange={(v) => onChange(setRamp(draft, lookup, name, (e) => writeParam(e as LightnessRampDef, p.key, v)), `ramps.${name}.${p.key}`)}
               onInput={(v) => onInput(setRamp(draft, lookup, name, (e) => writeParam(e as LightnessRampDef, p.key, v)), `ramps.${name}.${p.key}`)}
               onCancel={onCancelInput}
