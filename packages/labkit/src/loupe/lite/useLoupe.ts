@@ -16,7 +16,7 @@ import {
   leaveHost,
   stillOver,
 } from './hostLoupe';
-import { type CornerRadius, useInLens } from './insideLens';
+import { type LensCornerRadius, useInLens } from './insideLens';
 import type { LoupeLens, ResolvedLoupe } from './types';
 import { useFollowHost } from './useFollowHost';
 import { useLensReport } from './useLensReport';
@@ -46,7 +46,7 @@ export interface UseLoupeOptions {
   /** The radii the lens as drawn is rounded by at one corner, in host px, which a pick at a square lens's corner goes
    *  by: whatever draws the lens knows them. `corner` is the way the corner lies from the lens's center, in the host's
    *  axes. Omitted, or answering null, `--wzl-radius-sm` as the host resolves it. */
-  cornerRadius?: CornerRadius;
+  cornerRadius?: LensCornerRadius;
 }
 
 /** A loupe as a React view reads it. */

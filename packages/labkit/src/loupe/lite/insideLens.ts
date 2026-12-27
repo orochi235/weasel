@@ -11,7 +11,7 @@ export interface LensCorner {
 }
 
 /** The radii a lens is rounded by at one corner, or null where that is not known. */
-export type CornerRadius = (corner: LensCorner) => LoupePoint | null;
+export type LensCornerRadius = (corner: LensCorner) => LoupePoint | null;
 
 /** Whether a host point falls inside the lens as drawn: the ellipse a round one is clipped to, or a square one's box
  *  with each corner rounded by what `radiusAt` answers for it. */
@@ -36,7 +36,7 @@ function insideLens(
 export function useInLens(
   lensRef: { readonly current: LoupeLens },
   hostRefRef: { readonly current: RefObject<HTMLElement | null> },
-  cornerRadius: CornerRadius | undefined,
+  cornerRadius: LensCornerRadius | undefined,
 ): (p: LoupePoint) => boolean {
   const cornerRef = useLatest(cornerRadius);
   return useCallback(
