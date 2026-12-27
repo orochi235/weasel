@@ -279,7 +279,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, no
   );
 
   const themePick = (
-    <Select aria-label="Theme" width="fit" options={themes.map((t) => ({ value: t.name, label: t.name }))} selectedKey={stored.name} onSelectionChange={onPick} />
+    <Select aria-label="Theme" width="fit" options={themes.map((t) => ({ value: t.name, label: t.name }))} selectedKey={stored.name} onSelectionChange={(next) => next !== null && onPick(next)} />
   );
   if (!derived) {
     return (
@@ -384,7 +384,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, no
             width="fit"
             options={Object.keys(def.values).map((v) => ({ value: v, label: `${axis}: ${v}` }))}
             selectedKey={getOwn(fullAxisChoice(derived.axes, axisValues), axis)}
-            onSelectionChange={(v) => setAxisValues((s) => ({ ...s, [axis]: v }))}
+            onSelectionChange={(v) => v !== null && setAxisValues((s) => ({ ...s, [axis]: v }))}
           />
         ))}
       <span className={styles.overridden}>

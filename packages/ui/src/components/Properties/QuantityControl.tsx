@@ -21,7 +21,7 @@ export function QuantityControl({ kind: _kind, unit, units, onUnitChange, ...num
         disabled={number.disabled}
         disabledReason={number.disabledReason}
         options={units.map((value) => ({ value, label: unitSymbol(value).text }))}
-        onSelectionChange={onUnitChange}
+        onSelectionChange={(next) => next !== null && onUnitChange(next)}
       />
     </span>
   );

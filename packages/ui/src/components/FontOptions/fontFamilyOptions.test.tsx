@@ -146,7 +146,7 @@ describe('fontFamilyOptions', () => {
 
 function FamilySelect({ value, onChange }: { value?: string; onChange: (family: string) => void }) {
   const options = useFontFamilyOptions({ value });
-  return <Select<string> aria-label="Font" options={options} selectedKey={value ?? null} onSelectionChange={onChange} />;
+  return <Select<string> aria-label="Font" options={options} selectedKey={value ?? null} onSelectionChange={(next) => next !== null && onChange(next)} />;
 }
 
 describe('useFontFamilyOptions', () => {

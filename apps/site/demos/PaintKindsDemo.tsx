@@ -40,7 +40,7 @@ export function PaintKindsDemo() {
         <Select
           label="kind" orientation="row" width="fit"
           options={kinds.map((k) => ({ value: k.id, label: k.label }))}
-          selectedKey={kind} onSelectionChange={setKind}
+          selectedKey={kind} onSelectionChange={(next) => next !== null && setKind(next)}
         />
         <SegmentedBar items={COLORS} value={color} onChange={(v) => v && setColor(v)} aria-label="Seed color" size="sm" />
       </div>

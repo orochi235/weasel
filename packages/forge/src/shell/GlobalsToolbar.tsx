@@ -59,7 +59,7 @@ function GlobalSelect({ name, declaration, values, asked, set, labeled = false }
       {...(labeled ? { label: declaration.label } : { 'aria-label': declaration.label })}
       width={labeled ? 'fill' : 'fit'}
       selectedKey={String(getOwn(values, name))}
-      onSelectionChange={(value) => set(name, value)}
+      onSelectionChange={(value) => value !== null && set(name, value)}
       options={labOptions(declaration, asked).map(selectOption)}
     />
   );

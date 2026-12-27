@@ -169,7 +169,7 @@ const channel = () => ({
         selectedKey={easeKey(ctx.value as Ease)}
         options={eases}
         disabled={ctx.disabled === true}
-        onSelectionChange={(key) => ctx.setValue(easeOf(key))}
+        onSelectionChange={(key) => key !== null && ctx.setValue(easeOf(key))}
       />
     </PropertyRow>
   )),

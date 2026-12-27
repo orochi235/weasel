@@ -14,6 +14,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-27 (the ruling's direction, scour fix 2153): a `Select` that refuses changes, read-only included, does not
   block its form's submit, whether it is required and blank, `invalid`, or failing its `validate`. It is still marked
   required. A read-only field of the browser's own is let through the same way (`ui.components.Select` D43).
+- 2026-12-27 (the ruling's direction, scour fix 2153): a form's reset gives a `Select` back its `defaultSelectedKey`,
+  else the `selectedKey` it mounted with, and reports that through `onSelectionChange`, `null` for one that started
+  blank. The callback's type becomes `(key: T | null) => void`, as `ComboBox`'s is, which is breaking; clearing without
+  a report was the alternative and left a controlled owner holding the old key (`ui.components.Select` D44).
+- 2026-12-27 (the ruling's direction, scour fix 2153): a reset returns a `Select` to a default whose row is disabled,
+  since that is what it mounted with; a held `Select` refuses the reset (`ui.components.Select` D39).
 
 ## Audit scour fix 2106 (2026-12-26): the image cache and stroke crossings
 

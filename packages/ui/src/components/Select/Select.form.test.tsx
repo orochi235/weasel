@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Select, SelectItem } from './Select';
 
 afterEach(cleanup);
@@ -18,31 +18,109 @@ function step(trigger: HTMLElement, key = 'ArrowRight') {
   fireEvent.keyUp(trigger, { key });
 }
 
-const resetForm = () => act(() => document.querySelector('form')!.reset());
+/** Resets the form and lets the select take it, which it does once the event has ended. */
+const resetForm = () => act(async () => {
+  document.querySelector('form')!.reset();
+  await new Promise((done) => setTimeout(done, 0));
+});
+const submitted = (name = 'color') => new FormData(document.querySelector('form')!).get(name);
+const colorTrigger = () => screen.getByRole('button', { name: /Color/ });
 
 describe("a form's reset", () => {
-  it('restores the default key of an uncontrolled select that mounted mixed', () => {
+  it('restores the default key of an uncontrolled select that mounted mixed', async () => {
     const onChange = vi.fn();
     const at = (mixed: boolean) => inForm(<Select aria-label="Color" name="color" options={OPTIONS} mixed={mixed} defaultSelectedKey="r" onSelectionChange={onChange} />);
     const { rerender } = render(at(true));
     rerender(at(false));
-    const trigger = screen.getByRole('button', { name: /Color/ });
-    step(trigger);
-    expect(trigger).toHaveTextContent('Green');
-    resetForm();
-    expect(trigger).toHaveTextContent('Red');
+    step(colorTrigger());
+    expect(colorTrigger()).toHaveTextContent('Green');
+    await resetForm();
+    expect(colorTrigger()).toHaveTextContent('Red');
     expect(onChange).toHaveBeenLastCalledWith('r');
   });
 
-  it('clears an uncontrolled select that started blank without calling back with null', () => {
+  it('clears an uncontrolled select that started blank, and reports null', async () => {
     const onChange = vi.fn();
     render(inForm(<Select aria-label="Color" name="color" placeholder="Pick one" options={OPTIONS} onSelectionChange={onChange} />));
-    const trigger = screen.getByRole('button', { name: /Color/ });
-    step(trigger);
+    step(colorTrigger());
     expect(onChange).toHaveBeenCalledWith('r');
-    resetForm();
-    expect(trigger).toHaveTextContent('Pick one');
-    expect(onChange).not.toHaveBeenCalledWith(null);
+    await resetForm();
+    expect(colorTrigger()).toHaveTextContent('Pick one');
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells a controlled owner of the selection it mounted with, blank included', async () => {
+    function Owner() {
+      const [key, setKey] = useState<string | null>(null);
+      return inForm(<Select aria-label="Color" name="color" placeholder="Pick one" options={OPTIONS} selectedKey={key} onSelectionChange={setKey} />);
+    }
+    render(<Owner />);
+    step(colorTrigger());
+    expect(colorTrigger()).toHaveTextContent('Red');
+    await resetForm();
+    expect(colorTrigger()).toHaveTextContent('Pick one');
+  });
+
+  it('forgets, while mixed, a choice made before', async () => {
+    const at = (mixed: boolean) => inForm(<Select aria-label="Color" name="color" placeholder="Pick one" options={OPTIONS} mixed={mixed} />);
+    const { rerender } = render(at(false));
+    step(colorTrigger());
+    rerender(at(true));
+    await resetForm();
+    expect(submitted()).toBe('');
+    rerender(at(false));
+    expect(colorTrigger()).toHaveTextContent('Pick one');
+  });
+
+  it('returns to a default whose row is disabled', async () => {
+    const options = [{ value: 'old', label: 'Old', disabled: true }, ...OPTIONS];
+    render(inForm(<Select aria-label="Color" name="color" options={options} defaultSelectedKey="old" />));
+    step(colorTrigger());
+    expect(colorTrigger()).toHaveTextContent('Red');
+    await resetForm();
+    expect(colorTrigger()).toHaveTextContent('Old');
+    expect(submitted()).toBe('old');
+  });
+
+  it('has the restored key in form data as soon as reset() returns', () => {
+    render(inForm(<Select aria-label="Color" name="color" options={OPTIONS} defaultSelectedKey="r" />));
+    step(colorTrigger());
+    let read: unknown;
+    act(() => {
+      document.querySelector('form')!.reset();
+      read = submitted();
+    });
+    expect(read).toBe('r');
+  });
+
+  it('is left alone when a listener cancels it', async () => {
+    const onChange = vi.fn();
+    render(
+      <form onReset={(e) => e.preventDefault()}>
+        <Select aria-label="Color" name="color" options={OPTIONS} defaultSelectedKey="r" onSelectionChange={onChange} />
+      </form>,
+    );
+    step(colorTrigger());
+    onChange.mockClear();
+    await resetForm();
+    expect(colorTrigger()).toHaveTextContent('Green');
+    expect(submitted()).toBe('g');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['read-only refuses it', { readOnly: true }, 0],
+    ['controlled declines it', {}, 1],
+  ])('leaves the drawn key submitted where a select that is %s', async (_, hold, reports) => {
+    const onChange = vi.fn();
+    const at = (key: string, props: object) => inForm(<Select aria-label="Color" name="color" options={OPTIONS} selectedKey={key} onSelectionChange={onChange} {...props} />);
+    const { rerender } = render(at('r', hold));
+    rerender(at('g', hold));
+    await resetForm();
+    expect(colorTrigger()).toHaveTextContent('Green');
+    expect(submitted()).toBe('g');
+    expect(onChange).toHaveBeenCalledTimes(reports);
   });
 });
 

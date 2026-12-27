@@ -71,7 +71,9 @@ export type SelectProps<T extends OptionKey = string> = Omit<RACSelectProps<obje
   mixed?: boolean;
   selectedKey?: T | null;
   defaultSelectedKey?: T;
-  onSelectionChange?: (key: T) => void;
+  /** The key chosen, or the one a form's reset gives back: `defaultSelectedKey`, else the `selectedKey` at mount, else
+   *  `null` for a select that started blank. */
+  onSelectionChange?: (key: T | null) => void;
   /**
    * `'fill'` (the default) takes the width of whatever row the select sits in.
    * `'fit'` sizes the trigger to its widest option, so it neither swallows a
@@ -167,7 +169,7 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
   const shut = held || racHeld.isDisabled === true;
   // Uncontrolled, the key is held here rather than by React Aria, whose closed trigger changes it from the keyboard
   // whatever `isOpen` says; a shut select then drops the change with the rest.
-  const { shownKey, onChange } = useSelectKey({ selectedKey, defaultSelectedKey, mixed, onSelectionChange, shut, pick });
+  const { drawnKey, onChange } = useSelectKey({ triggerRef, selectedKey, defaultSelectedKey, mixed, onSelectionChange, shut, pick });
   const opened = useSelectOpen({ open, defaultOpen, onOpenChange, shut });
   const sized = useFieldSizeClass(size, className);
   // Named by nothing of its own, the select is named by its field, and so is its tooltip.
@@ -184,9 +186,7 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
       name={hold.access.state === 'disabled' ? undefined : rest.name}
       isOpen={opened.isOpen}
       onOpenChange={opened.onOpenChange}
-      selectedKey={mixed ? null : shownKey}
-      // Only what a form's reset restores: React Aria otherwise restores the first key it was handed, none if mixed.
-      defaultSelectedKey={defaultSelectedKey}
+      selectedKey={drawnKey}
       onSelectionChange={onChange}
       className={selectClass({ orientation, width, variant, indicator, className: sized })}
     >
@@ -208,7 +208,7 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
           {indicator === 'chevron' && <Caret className={s.chevron} />}
         </RACButton>
       </TriggerTooltip>
-      <NativeCheck triggerRef={triggerRef} required={required} behavior={rest.validationBehavior} shut={shut} drawnKey={mixed ? null : shownKey} />
+      <NativeCheck triggerRef={triggerRef} required={required} behavior={rest.validationBehavior} shut={shut} drawnKey={drawnKey} />
       <FieldFoot description={description} errorMessage={errorMessage} />
       {ready && provide(
         <SelectPopover popup={popup} triggerRef={triggerRef} pressRef={pressRef} options={options}>{children}</SelectPopover>,

@@ -121,6 +121,7 @@ export function EnumControl(p: PropertyEnumFieldProps) {
         disabledReason: o.disabledReason,
       }))}
       onSelectionChange={(v) => {
+        if (v === null) return;
         dlog('property-panel', 'select', { name: p.name, value: v });
         choose(p)(v);
       }}

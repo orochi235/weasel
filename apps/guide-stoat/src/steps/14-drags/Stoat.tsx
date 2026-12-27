@@ -212,7 +212,7 @@ function StoatEditor() {
             width="fit"
             options={GRID_SPACINGS.map((s) => ({ value: s, label: String(s) }))}
             selectedKey={spacing}
-            onSelectionChange={setSpacing}
+            onSelectionChange={(next) => next !== null && setSpacing(next)}
           />
         </Field>
         <Field orientation="row" label="Drag with">
@@ -220,7 +220,7 @@ function StoatEditor() {
             width="fit"
             options={MOVERS}
             selectedKey={mover}
-            onSelectionChange={setMover}
+            onSelectionChange={(next) => next !== null && setMover(next)}
           />
         </Field>
         {/* What the last Open did: last on the toolbar, so its changing words move nothing. */}

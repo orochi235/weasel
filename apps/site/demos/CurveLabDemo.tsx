@@ -47,7 +47,7 @@ export function CurveLabDemo() {
           width="fit"
           options={CURVE_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
           selectedKey={presetId}
-          onSelectionChange={onPresetChange}
+          onSelectionChange={(next) => next !== null && onPresetChange(next)}
         />
         <Button size="sm" disabled={!scene.canUndo()} onClick={() => scene.undo()}>Undo</Button>
         <Button size="sm" disabled={!scene.canRedo()} onClick={() => scene.redo()}>Redo</Button>

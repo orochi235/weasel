@@ -226,7 +226,7 @@ export function EffectChartBranchDemo() {
         width="fit"
         options={CHOICES.map((c) => ({ value: c, label: c }))}
         selectedKey={branch}
-        onSelectionChange={setBranch}
+        onSelectionChange={(next) => next !== null && setBranch(next)}
       />
       <DemoStage width={W} height={H}>
         <EffectChart

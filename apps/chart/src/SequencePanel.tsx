@@ -94,6 +94,7 @@ export function SequencePanel({ tools, scene, selected, values }: {
         label="Adds" orientation="row" width="fit" options={choicesOf<SeqParticipantKind>(PARTICIPANT)}
         {...shown('participants', participant, headKind)}
         onSelectionChange={(kind) => {
+          if (kind === null) return;
           setParticipant(kind);
           apply('participants', (d, id) => setParticipantOutline(d, id, kind === 'actor' ? 'actor' : undefined), 'Change participant');
         }}
@@ -102,6 +103,7 @@ export function SequencePanel({ tools, scene, selected, values }: {
         label="Arrow" orientation="row" width="fit" options={choicesOf<SeqArrowName>(MESSAGE)}
         {...shown('messages', arrowChoice, arrowNameOf)}
         onSelectionChange={(name) => {
+          if (name === null) return;
           setArrow(name);
           apply('messages', (d, id) => setMessageArrow(d, id, name), 'Change arrow');
         }}
@@ -110,13 +112,14 @@ export function SequencePanel({ tools, scene, selected, values }: {
         label="Fragment" orientation="row" width="fit" options={fragmentChoices}
         {...shown('fragments', fragment, fragType)}
         onSelectionChange={(type) => {
+          if (type === null) return;
           setFragment(type);
           apply('fragments', (d, id) => setFragmentType(d, id, type), 'Change fragment type');
         }}
       />
       <Select
         label="Mark" orientation="row" width="fit" options={choicesOf<SeqMark['kind']>(MARK)}
-        selectedKey={mark} onSelectionChange={setMark}
+        selectedKey={mark} onSelectionChange={(next) => next !== null && setMark(next)}
       />
       {sels.length > 0 && <SequenceEdits scene={scene} sels={sels} />}
     </SidebarPanel>
