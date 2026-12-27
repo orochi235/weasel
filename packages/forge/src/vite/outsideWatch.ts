@@ -6,7 +6,7 @@ import { isWithin, posixResolve } from './posixPath.ts';
 /** What this uses of a dev server's watcher. */
 interface Watcher {
   add(paths: readonly string[]): unknown;
-  on(event: 'add', listener: (path: string) => void): unknown;
+  on(event: 'add' | 'unlink', listener: (path: string) => void): unknown;
   emit(event: 'add', path: string): unknown;
 }
 
@@ -88,6 +88,11 @@ function awaitFiles(onAdd: (path: string) => void) {
       const held = dirs.get(posix.dirname(path));
       if (held?.names.has(posix.basename(path))) held.there.add(posix.basename(path));
     },
+    /** Takes `path` as deleted, so the next look reports it if it is back. */
+    gone: (path: string) => {
+      const held = dirs.get(posix.dirname(path));
+      if (held?.there.delete(posix.basename(path))) held.mtime = undefined;
+    },
     stop() {
       clearInterval(timer);
       timer = undefined;
@@ -129,6 +134,7 @@ export function createOutsideWatch(root: () => string): OutsideWatch {
         awaited.add([...read, ...bases.flatMap(candidatesAt).filter(outside)]);
       };
       watcher.on('add', (path) => awaited.seen(posixResolve(path)));
+      watcher.on('unlink', (path) => awaited.gone(posixResolve(path)));
       watch = mine;
       mine([...heard.files], [...heard.bases]);
       return () => {

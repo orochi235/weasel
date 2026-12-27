@@ -111,6 +111,9 @@ describe('forge serving', () => {
     writeFileSync(join(lib, 'unrelated.ts'), '');
     await vi.waitFor(() => expect(report).toHaveBeenCalledWith(join(lib, 'helpers/index.tsx')), 5_000);
     expect(report).toHaveBeenCalledTimes(1);
+    // Deleted and back before the next look, as a branch switch leaves it.
+    reopened.emit('unlink', join(lib, 'helpers.ts'));
+    await vi.waitFor(() => expect(report).toHaveBeenCalledWith(join(lib, 'helpers.ts')), 5_000);
     await hook(plugin.closeServer).call(undefined);
     await hook(plugin.closeServer).call(undefined);
   });
