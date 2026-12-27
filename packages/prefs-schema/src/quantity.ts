@@ -28,7 +28,7 @@ export interface PrefQuantity extends PrefValueBase<'quantity', Quantity> {
 }
 
 /** What `held`, a value of `leaf`, is in the base unit; `undefined` for one that is no quantity of its units. */
-export function quantityInBase(leaf: PrefQuantity, held: unknown): number | undefined {
+function quantityInBase(leaf: PrefQuantity, held: unknown): number | undefined {
   if (typeof held === 'number') return Number.isFinite(held) ? held : undefined;
   if (!isPlainObject(held) || typeof held.value !== 'number' || !Number.isFinite(held.value)) return undefined;
   if (held.unit !== undefined && typeof held.unit !== 'string') return undefined;
@@ -42,6 +42,12 @@ export function quantityInBase(leaf: PrefQuantity, held: unknown): number | unde
 
 /** `base` held to the leaf's bounds. */
 const bounded = (leaf: PrefQuantity, base: number): number => Math.max(leaf.min ?? -Infinity, Math.min(leaf.max ?? Infinity, base));
+
+/** What `held` is in the base unit once held to the leaf's bounds, which is what a condition compares. */
+export function quantityHeldInBase(leaf: PrefQuantity, held: unknown): number | undefined {
+  const base = quantityInBase(leaf, held);
+  return base === undefined ? undefined : bounded(leaf, base);
+}
 
 /** `held` as `leaf` reads it: held to its bounds, in its own unit; `undefined` for one that is no quantity of its units. */
 export function quantityHeld(leaf: PrefQuantity, held: unknown): Quantity | undefined {

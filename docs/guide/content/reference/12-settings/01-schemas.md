@@ -224,7 +224,7 @@ leaf or with `unset`, else the default.
 A `number` leaf with a `unit` stores one canonical unit and converts only what it shows. A `quantity` leaf stores the
 unit too, so a margin typed as `1 cm` stays `1 cm`. Its control is a number field with a unit picker beside it, and
 picking another unit keeps the amount and changes the number. A bare number stays bare while it is in the base unit.
-A condition compares a quantity in the base unit, so `1 cm` is above `5 mm`.
+A condition compares a quantity in the base unit, held to the leaf's bounds, so `1 cm` is above `5 mm`.
 
 | Function | What it does |
 |---|---|

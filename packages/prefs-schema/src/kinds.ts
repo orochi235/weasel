@@ -4,7 +4,7 @@ import type { IconSpec } from '@weasel-js/icons';
 import { isPaint, tryParseColor, type ColorRamp } from '@weasel-js/paint';
 import { PREF_CORE_KINDS, registerPrefKind, type PrefCoreKind, type PrefCoreLeaf, type PrefLeaf, type PrefValueBase } from '@weasel-js/prefs-kernel';
 import type { Display, InfinityText } from '@weasel-js/quantity';
-import { quantityHeld, quantityInBase, type PrefQuantity } from './quantity';
+import { quantityHeld, quantityHeldInBase, type PrefQuantity } from './quantity';
 
 declare module '@weasel-js/prefs-kernel' {
   interface PrefHostTypes {
@@ -81,6 +81,6 @@ registerPrefKind('quantity', {
   opaque: true,
   compares: 'number',
   // A condition compares the base unit, so 1 cm is above 5 mm.
-  scalar: (held, leaf) => quantityInBase(leaf, held),
+  scalar: (held, leaf) => quantityHeldInBase(leaf, held),
   several: true,
 });

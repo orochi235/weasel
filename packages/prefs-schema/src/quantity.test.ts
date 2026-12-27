@@ -34,6 +34,9 @@ describe('a quantity leaf', () => {
     expect(holds({ value: 4, unit: 'mm' }, { above: 5 })).toBe(false);
     expect(holds({ value: 1, unit: 'cm' }, { is: 10 })).toBe(true);
     expect(holds(undefined, { atLeast: 12 })).toBe(true);
+    // Held to the leaf's most, 100 mm, as its field shows it.
+    expect(holds({ value: 12, unit: 'cm' }, { above: 100 })).toBe(false);
+    expect(holds({ value: 12, unit: 'cm' }, { is: 100 })).toBe(true);
     expect(holds({ value: 0, unit: 'cm' }, {})).toBe(false);
   });
 
