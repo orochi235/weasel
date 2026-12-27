@@ -9,12 +9,13 @@ import { defineAction, resolveParams, type Action, type InvocationCtx, type Ongo
 import type { Rect } from '@weasel-js/geom';
 import { SEQ_ARROWS, insertMessage, seqArrowNamed, insertNote, wrapSteps, type SeqArrow } from './authorSteps';
 import { columnNear, sequenceAt, sequenceHitOf, slotNear, type SequenceHit } from './authorPlace';
-import { hasId, placeOf, sameList, stepListOf } from './edit';
+import { sameList, samePlace } from './edit';
+import { slotAnchor } from './slotAnchor';
 import { noteAt } from './authorActions';
 import { proposedLayout, sequenceCommitOf, type SequenceEditOptions } from './commit';
 import { freshSeqId } from './author';
 import { SEQ } from './metrics';
-import type { SeqFragment, SequenceData, StepPlace } from './types';
+import type { SeqFragment, SequenceData } from './types';
 import type { DrawMessageParams, WrapFragmentParams } from '../actionParamSchema';
 import { SEQUENCE_FRAGMENT_PARAMS, SEQUENCE_MESSAGE_PARAMS } from './authorParams';
 
@@ -33,20 +34,6 @@ type Slot = NonNullable<ReturnType<typeof slotNear>>;
 type Plan<P> = (
   press: SequenceHit, now: SequenceHit, slot: Slot, source: string | undefined, params: Readonly<Partial<P>>, scene: AnyScene,
 ) => Proposal | null;
-
-function slotAnchor(hit: SequenceHit, place: StepPlace): (data: SequenceData) => StepPlace | null {
-  const step = stepListOf(hit.data.steps, place.parent)?.[place.index];
-  if (step !== undefined && hasId(step)) {
-    const id = step.id;
-    return (data) => placeOf(data.steps, id);
-  }
-  return (data) => {
-    const list = stepListOf(data.steps, place.parent);
-    if (list === null) return null;
-    const index = step === undefined ? list.length : list.indexOf(step);
-    return index < 0 ? null : { parent: place.parent, index };
-  };
-}
 
 /** An ongoing action over the root a press lands on, proposing `plan` as the pointer moves and committing it on release. */
 function authorDrag<P>(id: string, label: string, opts: SequenceEditOptions, plan: Plan<P>, params?: Action['params']): Action {
@@ -77,7 +64,7 @@ function authorDrag<P>(id: string, label: string, opts: SequenceEditOptions, pla
           if (now === null) return null;
           const place = anchor(now.data);
           if (place === null) return null;
-          const currentSlot = now.root.geometry.slots.find((s) => sameList(s.place.parent, place.parent) && s.place.index === place.index);
+          const currentSlot = now.root.geometry.slots.find((s) => samePlace(s.place, place));
           if (currentSlot === undefined) return null;
           const next = plan({ ...now, local: press.local }, now, currentSlot, source, given, live);
           return next?.data === now.data ? null : next;
