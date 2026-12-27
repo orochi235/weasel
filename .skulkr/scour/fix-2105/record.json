@@ -1,0 +1,227 @@
+{
+ "run": 2105,
+ "areas": [
+  {
+   "area": "renderer.patterns",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1d5848b3037a9be77ee0449c101868d37e540973",
+     "defects": [
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lateContent.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/retainStamp.ts",
+        "packages/renderer/src/textures/registerTexture.ts",
+        "packages/core/src/canvas/lateContent.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/textures/registerTexture.ts",
+        "packages/renderer/src/retain/RetainedSources.ts",
+        "packages/renderer/src/retain/retainStamp.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/textures/registerTexture.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/resolveSpec.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/index.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/rasterizeTile.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/resolveImage.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/tileGeometry.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/batchStage.pbt.test.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/pbt.fixture.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/paintThroughMatrix.ts",
+        "packages/path-tools/src/outlines/partPaint.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/placedPaintThrough.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts",
+        "packages/renderer/src/shaders/CustomPrograms.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] idle canvas never wakes for a deferred tile (scour): fixed 7c410cc6bf. One timer retries at the earliest backoff. New public `subscribeTileReady` (renderer and core) wakes canvases and render workers. Recorded in `docs/unruled.md`.",
+       "sha": "7c410cc6bf"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] retained patterns stay blank after the 2D context recovers (scour): fixed 8ab30f6016. Only permanent failures count toward the cap. Recorded in `docs/unruled.md`.",
+       "sha": "8ab30f6016"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] evicting an unrelated failure strands a retained fill (scour): fixed 8ab30f6016, same cause as D47.",
+       "sha": "8ab30f6016"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] a registry subscriber makes eviction recurse (scour): fixed f74d8622b3. On the old code the new test crashed the test worker. Recorded in `docs/unruled.md`.",
+       "sha": "f74d8622b3"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] a revived tile is evicted during its own lookup (scour): fixed f74d8622b3, same cause as D40.",
+       "sha": "f74d8622b3"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] an async `draw` registers an incomplete tile (scour): fixed f709354189. It throws a `TypeError`. Recorded in `docs/unruled.md`.",
+       "sha": "f709354189"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] a bitmap export failure escapes the retry path (scour): fixed 6f6aee3cb8. A `getContext` that throws is now retried too.",
+       "sha": "6f6aee3cb8"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] an image tile keeps its old repeat size for the same bitmap (scour): fixed 97c8fc444a.",
+       "sha": "97c8fc444a"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] seams in solid wide hatches (scour): fixed f531e3d58d. Opaque dots already fill solid at the radius where they cover the plane, so they needed no change. The test checks the tile's shapes, not rendered pixels.",
+       "sha": "f531e3d58d"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] `spread` collapses small ranges to zero (scour): fixed 2254c30d25. `batchStage.pbt` passes with slopes that now vary. No permanent test added, since this is a test fixture.",
+       "sha": "2254c30d25"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] the polyline arbitrary emits a zero-length first segment (scour): fixed 0bc0abd531. The closing segment and the cubic had the same gap and are covered too. No permanent test or separate reproduction, since this is a test fixture.",
+       "sha": "0bc0abd531"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] `placedPaintThrough` maps screen- and bounds-relative coordinates (scour): fixed 305ceccc35. The svg package's bounds mesh caller relabels its paint for the call. Recorded in `docs/unruled.md`.",
+       "sha": "305ceccc35"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] a conic gradient's start ray lands on the wrong side under a mirror (scour): fixed 1b623c7978. It covers skews and uneven scales too.",
+       "sha": "1b623c7978"
+      },
+      {
+       "id": "D52",
+       "verdict": "not a defect",
+       "line": "- [D52] an intervening ID read changes what `drawnPrograms` uses (scour): not a defect (no longer applies). f99bdb6579 (`renderer.api` D55, D57) already keeps each program the last `render` had until the next one. `WeaselRenderer.renderIds.test.ts` covers a plain ID frame, `registerProgram` in between, and a released source, and it passes.",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour2105-renderer.patterns-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4113,
+       "total": 4113
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 5.0751952000000005,
+     "minutes": 58.9284
+    }
+   ]
+  }
+ ],
+ "commit": "1d5848b3037a9be77ee0449c101868d37e540973",
+ "on": "main",
+ "started": "2026-12-27T04:18:38.076Z"
+}
