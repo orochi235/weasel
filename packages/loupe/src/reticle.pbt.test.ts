@@ -34,9 +34,9 @@ function reach(a: LoupeOutline, b: LoupeOutline): number {
 }
 
 describe('outlinesOverlap', () => {
-  it('agrees with points sampled along both rims, in either order', () => {
+  it('agrees with points sampled along both rims, in either order', async () => {
     const seen = tally();
-    fc.assert(fc.property(outline, outline, (a, b) => {
+    await fc.assert(fc.property(outline, outline, (a, b) => {
       const least = Math.min(reach(a, b), reach(b, a));
       const got = outlinesOverlap(a, b);
       if (Math.abs(least - 1) < 0.1) { seen.count('near touching'); return; }
