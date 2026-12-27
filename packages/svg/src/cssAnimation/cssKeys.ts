@@ -6,7 +6,7 @@
 import { sampleTrack, type ClipKey, type SampledTrack } from '@weasel-js/animator';
 import { keysWithin } from '../animate/cutKeys';
 import type { SmilValue } from '../smil/smilValues';
-import { blended, passKeys } from './cssPass';
+import { blended, cutPass, passKeys } from './cssPass';
 import type { CssAnimation, CssEasing } from './cssTiming';
 
 /** One stop of a `@keyframes` for one property: offset 0..1, value as written, and the easing out of
@@ -42,7 +42,7 @@ function laidOut(values: SmilValue[], stops: Stop[], a: CssAnimation, by: Blend,
     const cut = Math.min(1, passes - k) * a.duration;
     const pass = passKeys(values, stops, a, backward, by, cut);
     const start = a.delay + k * a.duration;
-    for (const key of cut < a.duration ? windowed(pass, cut, by) : pass) out.push({ ...key, t: start + key.t, ...(k > 0 && key.t === 0 ? { easing: STEP } : {}) });
+    for (const key of cut < a.duration ? cutPass(pass, cut, backward, by) : pass) out.push({ ...key, t: start + key.t, ...(k > 0 && key.t === 0 ? { easing: STEP } : {}) });
   }
   const end = Number.isFinite(a.iterations) ? a.delay + passes * a.duration : Infinity;
   return { keys: a.delay < 0 ? windowed(out, Math.max(0, end), by) : out, end: Math.max(0, end) };

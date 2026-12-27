@@ -28,6 +28,12 @@ describe('a CSS animation at the exact times of its keyframes', () => {
     plays('in 1s linear(0.5, 1) forwards', { 0: 0.5, 500: 0.75, 1000: 1 });
   });
 
+  it('jumps within a backward pass just after the time a forward one does', () => {
+    plays('in 1s steps(4) reverse forwards', { 0: 1, 1: 0.75, 250: 0.75, 251: 0.5, 500: 0.5, 501: 0.25, 1000: 0 });
+    plays('in 1s steps(4) 2 alternate forwards', { 250: 0.25, 1250: 0.75, 1251: 0.5, 2000: 0 });
+    plays('in 1s steps(4) 0.5 reverse forwards', { 250: 0.75, 251: 0.5, 499: 0.5, 500: 0.25, 900: 0.25 });
+  });
+
   it('shows the keyframe itself through the delay it fills', () => {
     plays('in 1s step-start 1s both', { 0: 0, 500: 0, 1000: 1, 2500: 1 });
     plays('in 1s step-start 1s', { 500: 0.7, 1000: 1, 2000: 0.7 });

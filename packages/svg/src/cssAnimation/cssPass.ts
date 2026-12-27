@@ -5,6 +5,7 @@
  */
 import { resolveKeyEasing, type ClipKey } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
+import { keysWithin } from '../animate/cutKeys';
 import { expandedOf, stepsOf, stepValue } from '../animate/easing';
 import { JUST_AFTER_MS, turnedOver } from '../smil/dashSwitch';
 import type { SmilValue } from '../smil/smilValues';
@@ -81,8 +82,16 @@ function forwardKeys(values: SmilValue[], stops: Stop[], a: CssAnimation, by: Bl
   return out;
 }
 
+/** Whether a backward segment eased by `easing` has a jump to put off: one within it, or one at its start where the run
+ *  is cut short, which may split the segment there. */
+function jumpsLate(easing: ClipKey['easing'], isCut: boolean): boolean {
+  const steps = stepsOf(easing);
+  return steps !== null && (steps.steps > 1 || (isCut && steps.jump !== undefined && steps.jump !== 'end'));
+}
+
 /** `forward`'s keys traveled the other way. What shows at a keyframe's time is what a forward pass shows there, so
- *  the values beside it come just after; but where the run ends, at `cut`, a step's jump has not been reached. */
+ *  the values beside it come just after; but where the run ends, at `cut`, a step's jump has not been reached. Steps
+ *  within a segment start just after it does, so each jump comes just after the time a forward pass jumps at. */
 function backwardKeys({ keys, edges, stepped }: Forward, duration: number, cut: number): ClipKey[] {
   const out: ClipKey[] = [];
   let late = false;
@@ -93,9 +102,20 @@ function backwardKeys({ keys, edges, stepped }: Forward, duration: number, cut: 
     const along = next !== undefined && next.t === from.t;
     late = along && (late || edges.has(from) || (edges.has(next) && !(stepped.has(next) && t === cut)));
     const into = next && (late ? STEP : reversedEasing(next.easing as CssEasing | undefined));
+    const start = out.at(-1);
+    if (start && into && start.t === duration - next.t && jumpsLate(into, cut < duration)) out.push({ t: start.t + JUST_AFTER_MS, value: start.value, easing: STEP });
     out.push({ t: Math.max(late ? Math.min(duration, t + JUST_AFTER_MS) : t, out.at(-1)?.t ?? 0), value: from.value, ...(into ? { easing: into } : {}) });
   }
   return out;
+}
+
+/** `keys`, a pass's, up to `cut`, where its run ends. A backward pass's steps jump just after their time, but one the run
+ *  ends on has been taken. */
+export function cutPass(keys: ClipKey[], cut: number, backward: boolean, by: Blend): ClipKey[] {
+  const within = (to: number): ClipKey[] => keysWithin(keys, to, (a, b, u) => blended(a, b, u, by));
+  const next = keys.find((k) => k.t >= cut);
+  if (!backward || !next || next.t === cut || !stepsOf(next.easing)) return within(cut);
+  return within(cut + 2 * JUST_AFTER_MS).map((k) => (k.t > cut ? { ...k, t: cut } : k));
 }
 
 /** One pass's keys, 0 to its duration, forward or backward, eased by each stop or else by `a`; `cut` is when a run

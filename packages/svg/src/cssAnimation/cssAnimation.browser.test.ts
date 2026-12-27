@@ -259,7 +259,7 @@ describe('CSS animation import against Chromium', () => {
     const body = '<rect id="r" width="10" height="10" opacity="0.5"/>';
     const times = [0, 1, 250, 499, 500, 501, 750, 999, 1000, 1001, 1499, 1500, 1501, 2000, 2500];
     for (const easing of ['step-start', 'step-end', 'steps(2, jump-both)', 'linear(0.5, 1)', 'linear(0, 1, 0.25)']) {
-      for (const rest of ['both', '500ms both', '500ms', 'reverse both', '2 alternate both', '500ms infinite both']) compareStackedOpacity(`${frames}#r { animation: f 1s ${easing} ${rest} }`, body, times);
+      for (const rest of ['both', '500ms both', '500ms', 'reverse both', '0.75 reverse both', '2 alternate both', '500ms infinite both']) compareStackedOpacity(`${frames}#r { animation: f 1s ${easing} ${rest} }`, body, times);
     }
   });
 
