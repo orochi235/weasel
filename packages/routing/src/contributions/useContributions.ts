@@ -239,6 +239,21 @@ function useRouteConflictReport(
       });
     };
     check();
-    return actionsRegistry?.subscribe(check);
+    // A remount unregisters and registers its actions one at a time, each a change of its own, and the states between
+    // are neither the old set nor the new: check once the burst is over, not at every step of it.
+    let queued = false;
+    let live = true;
+    const unsubscribe = actionsRegistry?.subscribe(() => {
+      if (queued) return;
+      queued = true;
+      queueMicrotask(() => {
+        queued = false;
+        if (live) check();
+      });
+    });
+    return () => {
+      live = false;
+      unsubscribe?.();
+    };
   }, [entries, actionsRegistry, modesRegistry, ruleContext]);
 }
