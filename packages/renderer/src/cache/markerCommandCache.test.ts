@@ -205,13 +205,13 @@ describe('cachedMarkerHeads', () => {
     }
   });
 
-  it('places heads where an uncached stroke does, whatever vertex widths and metric came before', () => {
+  it('places heads where an uncached stroke does, whatever vertex widths and metric came before', async () => {
     const curve: PolygonPath = {
       kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_C]),
       coords: new Float32Array([0, 0, 40, 90, 60, -90, 100, 10]), fillRule: 'nonzero',
     };
     const length = fc.double({ min: 0.5, max: 30, noNaN: true });
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       length, fc.array(length, { minLength: 1, maxLength: 3 }), fc.double({ min: 1, max: 12, noNaN: true }),
       (width, widths, stretch) => {
         _resetMarkerCommandCacheForTests();
