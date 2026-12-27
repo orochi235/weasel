@@ -11,6 +11,8 @@ import type { LoupeLens, ResolvedLoupe } from './types';
  *  up or its host gone. */
 export interface HostLoupeSurface {
   lens: () => LoupeLens;
+  /** Whether a host point falls inside the lens as drawn. */
+  inLens: (p: LoupePoint) => boolean;
   sample: (p: LoupePoint) => string | null;
   shown: () => boolean;
   gone: () => boolean;
@@ -50,6 +52,7 @@ export function createHostLoupeModel(
           factor,
         };
       },
+      inLens: host.inLens,
       // The lens follows the pointer and is painted over the host rather than
       // into it, so it is never part of the picture being magnified.
       covers: () => false,

@@ -8,9 +8,11 @@
   "packages/loupe/src/canvasSource.ts",
   "packages/loupe/src/eyedropper.ts",
   "packages/loupe/src/geometry.ts",
+  "packages/loupe/src/imageSize.ts",
   "packages/loupe/src/index.ts",
   "packages/loupe/src/model.ts",
   "packages/loupe/src/pbt.fixture.ts",
+  "packages/loupe/src/reticle.ts",
   "packages/loupe/src/sampler.ts",
   "packages/loupe/src/zoomStops.ts"
  ],
@@ -122,6 +124,66 @@
    "at": "2026-12-03T02:41:20.383Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.14730919999999997,
+   "minutes": 0.13975,
+   "at": "2026-12-27T03:41:25.827Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.30376970000000003,
+   "minutes": 1.7006833333333333,
+   "at": "2026-12-27T03:43:17.174Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.39054740000000004,
+   "minutes": 2.9654999999999996,
+   "at": "2026-12-27T03:48:03.844Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3796205,
+   "minutes": 2.5374999999999996,
+   "at": "2026-12-27T03:51:06.256Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3566435,
+   "minutes": 2.4994166666666664,
+   "at": "2026-12-27T03:54:24.360Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -399,6 +461,373 @@
      10
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "A clipboard write that rejects, rather than resolving to false, bypasses the refusal callback, leaving no fallback color to copy and an unhandled promise rejection",
+   "where": "packages/loupe/src/actions.ts:121",
+   "severity": "medium",
+   "scenario": "A host whose clipboard adapter rejects instead of resolving to false: the color-copy fallback is bypassed and the promise rejection goes unhandled",
+   "cause": "only a false result is handled, not a rejection",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D14",
+   "claim": "pick samples through the lens at points in the invisible corners of a round lens, instead of what is under the point",
+   "where": "packages/loupe/src/model.ts:281 (createLoupeModel.pick)",
+   "severity": "medium",
+   "scenario": "An offset circular lens has a 100×100 bounding box and reports its actual circular shape through `covers`. Clicking one pixel inside the top-left corner of the bounding box can pick the magnified artwork and invoke `onPick` even though the lens shows nothing there. At the same point `sourceAt` correctly returns the underlying surface point.",
+   "size": "function",
+   "cause": "pick uses a bounding box in place of the lens hit test",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Switching the aim mode to Glass does not resample, leaving the readout at the old aim",
+   "where": "packages/loupe/src/model.ts:261 (createLoupeModel.setAimMode)",
+   "severity": "medium",
+   "scenario": "A surface has an offset lens whose center is over a different color from the last sampled cursor position. Switching from Follow to Glass moves `aim` to that center, but leaves `color` unchanged and sends no color notification. Adding a frame subscription does not help because the switch never queues a sample for the next frame.",
+   "size": "function",
+   "cause": "mode switch redraws without scheduling a color sample",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A color callback that moves the aim during settle can cause the next deferred aim sample to be lost",
+   "where": "packages/loupe/src/model.ts:210 (createLoupeModel settle)",
+   "severity": "medium",
+   "scenario": "On a frame-sampled surface, a consumer responds to the first color notification by restoring a different saved pin with `holdPin`. The nested call marks that pin as needing a sample. When the first frame handler returns from the callback it clears the flag, so the second pin has the first pin's color even after the next frame lands.",
+   "size": "function",
+   "cause": "pending sample cleared after the consumer callback",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Rounding the composited alpha can make the sampler discard a lower layer that would change the returned color",
+   "where": "packages/loupe/src/sampler.ts:43 (compositeOver, createSampler)",
+   "severity": "low",
+   "scenario": "Composite white below a red channel of 12 and then black, with each of the two upper pixels having alpha 244. After those two layers, alpha rounds to 255, but the accumulated red rounds to 0. The white layer still contributes enough to round red to 1. Both compositing paths stop before reading it.",
+   "size": "line",
+   "cause": "early termination checks rounded alpha alone",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A leader can be drawn between a square and a circle that already overlap",
+   "where": "packages/loupe/src/reticle.ts:82 (leaderBetween)",
+   "severity": "low",
+   "scenario": "A 100×100 square centered at (0, 0) and a radius-10 circle centered at (48, 58) overlap near (48, 49). The center-line gap is positive and the circle is too far from the square's inscribed circle to overlap it, so a leader is returned where the overlap contract calls for null.",
+   "size": "function",
+   "cause": "mixed-shape overlap substitutes an ellipse for the square",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A clean capture can remain unreadable after the original canvas is reset",
+   "where": "packages/loupe/src/canvasSource.ts:216 (createCanvasSource.capture)",
+   "severity": "medium",
+   "scenario": "Capture a 2D canvas containing a cross-origin image while a lens holds the source. Reset the original canvas by assigning its current width, render clean artwork, then capture again at the same dimensions before anyone calls `pixel`. The snapshot retains the old origin taint, so a pick on the new artwork returns null. For a canvas drawn on demand, further picks stay null until another capture.",
+   "size": "function",
+   "cause": "snapshot origin taint is tracked only after a pixel read fails",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The combined pick action reads dropping from the wrong object",
+   "where": "packages/loupe/src/actions.ts:237 (createLoupeActions)",
+   "severity": "medium",
+   "scenario": "A typed class implements `LoupeInputApi` with a `dropping()` method that reads an instance field. The combined action copies that method onto a different object, so it reads the wrong receiver and declines clicks even when the eyedropper is on. It also keeps calling the initial method if the input replaces it, despite the live-member contract.",
+   "size": "line",
+   "cause": "method captured instead of delegated through the input",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Reading the color leaves a restored pin's deferred sample pending",
+   "where": "packages/loupe/src/model.ts:239 (createLoupeModel.color)",
+   "severity": "medium",
+   "scenario": "Restore a pin with `holdPin` while a synchronous surface is hidden, then show the lens and read `model.color` to paint the readout. The documented next call that finds the pin visible should sample it. Repeated reads return the previous color or null until a method that runs `settle` is called.",
+   "size": "function",
+   "cause": "getter bypasses deferred sampling",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Reading a model after its surface is gone leaves teardown pending",
+   "where": "packages/loupe/src/model.ts:234 (createLoupeModel getters)",
+   "severity": "medium",
+   "scenario": "A host removes a surface and consequently stops landing frames. A readout keeps reading `model.color` or `model.aim`. The documented next model access should trigger teardown, but none of the getters checks `gone()`, so the frame subscription remains registered and the consumer's disposal hook never runs on this path.",
+   "size": "function",
+   "cause": "getters bypass the lifetime check",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A leave during the loupe's aim callback can be overwritten by the same hover",
+   "where": "packages/loupe/src/eyedropper.ts:71 (createEyedropperModel.hover)",
+   "severity": "medium",
+   "scenario": "Wire a synchronous loupe's color callback to close an eyedropper panel and call the eyedropper's `leave()`. An eyedropper hover aims the loupe, the callback clears the hover color, and the original hover then takes a new freshness token and publishes a color after the leave.",
+   "size": "function",
+   "cause": "hover freshness token acquired after notifying consumer code",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A failed first retain can leave a captured frame held with zero readers",
+   "where": "packages/loupe/src/canvasSource.ts:259 (createCanvasSource.retain)",
+   "severity": "low",
+   "scenario": "An on-demand WebGL source uses the documented synchronous redraw callback and captures its frame, then the draw callback throws during its remaining work. `retain()` throws and returns no release handle. The reader count rolls back to zero, but `frame()` still returns the snapshot and the source retains its backing store until a future successful retain and release.",
+   "size": "function",
+   "cause": "reader rollback leaves capture state intact",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The surface type accepts one-way pin transforms that construction rejects",
+   "where": "packages/loupe/src/model.ts:55 (LoupeSurface)",
+   "severity": "low",
+   "scenario": "A typed surface implements `worldAt` for a camera conversion and omits its inverse `pointFor`. This satisfies `LoupeSurface`, but `createLoupeModel` throws even in the default Follow mode. The documented requirement to supply both methods together can be enforced when the surface is typed.",
+   "fix": [
+    "packages/loupe/src/aim.ts"
+   ],
+   "size": "design",
+   "cause": "paired transforms declared independently optional",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Round outlines that touch between the sampled points are reported as separate",
+   "where": "packages/loupe/src/reticle.ts:47 (ellipseReaches)",
+   "severity": "low",
+   "scenario": "Two radius-10 circles centered at (0,0) and (12,16) touch at (6,8). Neither center is inside the other circle and none of the 64 rim samples hits that point. The public overlap predicate returns false despite including touching edges in its contract.",
+   "size": "function",
+   "cause": "discrete rim sampling misses contact",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A pending pin sample can let a pick run after the model is disposed",
+   "where": "packages/loupe/src/model.ts:228 (createLoupeModel)",
+   "severity": "medium",
+   "scenario": "On a frameless surface, restore a pin while hidden, show the surface, then call `pick()`. The pending sample invokes `onColorChange`. If the host disposes the model in that callback, the outer `pick()` still reads the surface and invokes `onPick` after teardown.",
+   "size": "function",
+   "cause": "lifetime checked only before a reentrant callback",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "An asynchronous read can composite layers that were absent when it started",
+   "where": "packages/loupe/src/sampler.ts:103 (createSampler)",
+   "severity": "low",
+   "scenario": "A viewer gives createSampler its mutable bottom-first list [A, B], where translucent B reads through WebGPU. While B is pending, the viewer replaces A with C in the list. The outstanding read composites B's result over newly inserted C, even though the request started with A underneath. Inserting at the bottom can also make the resumed loop skip an original layer.",
+   "size": "function",
+   "cause": "the async continuation indexes the caller's live array",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "lines": 1275,
@@ -412,5 +841,23 @@
    "to": "e82b6d7a475eb3988e90b91c98ab8133c99dd0fa"
   }
  ],
- "reviewAt": "e82b6d7a475eb3988e90b91c98ab8133c99dd0fa"
+ "reviewAt": "1afb23bde580eba72c5eec52ba9241e8aef9d528",
+ "fixMoves": [
+  {
+   "run": 766,
+   "after": 10,
+   "from": "e82b6d7a475eb3988e90b91c98ab8133c99dd0fa",
+   "to": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 10,
+   "from": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "to": "1afb23bde580eba72c5eec52ba9241e8aef9d528",
+   "kept": 0.969,
+   "gained": 2
+  }
+ ]
 }

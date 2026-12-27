@@ -104,6 +104,24 @@ describe('the eyedropper click', () => {
     expect(picks).toBe(1);
   });
 
+  it('asks the loupe it was given whether the eyedropper is on, by the method it has now', () => {
+    class Loupe {
+      on = true;
+      shown() { return false; }
+      setPeeking() {}
+      magnifyBy() {}
+      aimAt() {}
+      leave() {}
+      dropping() { return this.on; }
+      pickAtPointer() {}
+    }
+    const loupe = new Loupe();
+    const pick = createLoupeActions(loupe, null).find((a) => a.id === LOUPE_PICK_ID)!;
+    expect(pick.enabled?.({} as never)).toBe(true);
+    loupe.dropping = () => false;
+    expect(pick.enabled?.({} as never)).toBe('not-applicable');
+  });
+
   it('hands its own pick the click’s client point, or null when the click carries none', () => {
     const at: ({ x: number; y: number } | null)[] = [];
     const pick = createLoupePickAction({ dropping: () => true, pick: (client) => at.push(client) });
@@ -172,6 +190,17 @@ describe('the loupe copy', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(written).toEqual(['#336699']);
+    expect(refused).toEqual(['#336699']);
+  });
+
+  it.each([
+    ['answers false', () => false],
+    ['rejects', () => Promise.reject(new Error('denied'))],
+    ['throws', () => { throw new Error('no clipboard'); }],
+  ])('reports one refusal when the write %s', async (_, write) => {
+    const refused: string[] = [];
+    run(createLoupeCopyAction({ color: () => '#336699', write, refused: (hex) => refused.push(hex) }));
+    await new Promise((done) => setTimeout(done, 0));
     expect(refused).toEqual(['#336699']);
   });
 
