@@ -5,7 +5,7 @@ import {
 } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { withDiagramRegistry } from '../edge';
-import { CONTAINER_STENCILS, containerBuild, lanesOf, releaseMembers } from './containerStencils';
+import { CONTAINER_STENCILS, addLane, containerBuild, lanesOf, releaseMembers } from './containerStencils';
 import { commitLaneResizeToScene, createAddLaneAction, createLaneResizeAction, createReleaseMembersAction, createDiagramContainersContribution } from './containerActions';
 import { diagramCanDropInto } from './canDropInto';
 import { createLaneAffordance, LANE_AFFORDANCE_KIND, LANE_LAYER_ID, laneScratchOf, type LaneScratch } from './laneBoundaryLayer';
@@ -215,6 +215,60 @@ describe('the lane resize action', () => {
     const regions = createLaneAffordance(h.scene as never).regions({} as never, AT_ONE).map((r) => r.id);
     expect(regions).not.toContain(`${h.first}:boundary`);
     expect(resize(h, { x: 200, y: 150 })).toEqual({});
+  });
+
+  describe('when the scene changes under the drag', () => {
+    /** A drag on the boundary after the second of three lanes, moved 30, edited by `change`, moved again, and released. */
+    function interrupted(change: (h: ReturnType<typeof pool>, third: string) => void, commitResize?: (r: unknown) => void) {
+      const h = pool();
+      const third = addLane(h.scene as never, h.poolId)!;
+      const action = createLaneResizeAction({ scene: h.scene as never, ...(commitResize ? { commitResize } : {}) });
+      const payload: LaneScratch = { targetId: h.poolId, poolId: h.poolId, laneId: h.second };
+      const ctx = (y: number) => ({
+        world: { x: 200, y }, screen: { x: 200, y }, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+        deps: { scene: h.scene } as unknown as ActionDeps,
+        drag: { start: { x: 200, y: 240 }, current: { x: 200, y }, delta: { x: 0, y: y - 240 }, affordance: { kind: LANE_AFFORDANCE_KIND, payload } },
+      }) as unknown as InvocationCtx;
+      const handle = (action.invoker as OngoingInvoker).start(ctx(240), undefined) as OngoingHandle;
+      handle.onMove!(ctx(270));
+      expect(handle.previewIds!()).toContain(third);
+      change(h, third);
+      const entries = h.scene.historyIndex();
+      const atOnce = handle.previewIds!();
+      handle.onMove!(ctx(280));
+      const moved = handle.previewIds!();
+      handle.onEnd!(ctx(280), 'commit');
+      return { h, third, atOnce, moved, wrote: h.scene.historyIndex() - entries };
+    }
+
+    it('drops the preview and commits nothing once the lane or its pool can no longer be resized', () => {
+      const changes: Record<string, (h: ReturnType<typeof pool>, third: string) => void> = {
+        'lane locked': (h) => h.scene.setLocked(h.second as NodeId, true),
+        'later lane locked': (h, third) => h.scene.setLocked(third as NodeId, true),
+        'pool locked': (h) => h.scene.setLocked(h.poolId as NodeId, true),
+        'lane hidden': (h) => h.scene.setHidden(h.second as NodeId, true),
+        'pool hidden': (h) => h.scene.setHidden(h.poolId as NodeId, true),
+        'lane deleted': (h) => h.scene.remove(h.second as NodeId),
+        'pool deleted': (h) => h.scene.remove(h.poolId as NodeId),
+      };
+      for (const [name, change] of Object.entries(changes)) {
+        const heard = vi.fn();
+        for (const commit of [undefined, heard]) {
+          const { atOnce, moved, wrote } = interrupted(change, commit);
+          expect(atOnce, name).toBeNull();
+          expect(moved, name).toBeNull();
+          expect(wrote, name).toBe(0);
+        }
+        expect(heard, name).not.toHaveBeenCalled();
+      }
+    });
+
+    it('resizes past a later lane deleted partway through', () => {
+      const { h, third, atOnce, moved, wrote } = interrupted((at, id) => at.scene.remove(id as NodeId));
+      expect(atOnce).not.toContain(third);
+      expect(moved).toContain(h.second);
+      expect(wrote).toBe(1);
+    });
   });
 
   it('stops a lane at its least size', () => {

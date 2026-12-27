@@ -104,6 +104,15 @@ export function laneResizable(scene: AnyScene, pool: PoolLanes, index: number): 
   return !scene.isHidden(lane.id as NodeId) && worldToLocal(targetTransformOf(lane.at), 0, 0) !== null && !laneResizeLocked(scene, pool, index);
 }
 
+/** Lane `laneId` of pool `poolId` as the scene stands, where its boundary can be dragged: the pool is drawn and not
+ *  locked, and {@link laneResizable}. Null otherwise, as when either has left the scene. */
+export function resizableLane(scene: AnyScene, poolId: string, laneId: string): { pool: PoolLanes; index: number } | null {
+  const pool = poolLanesOf(scene, poolId);
+  if (pool === null || scene.isHidden(pool.id as NodeId) || scene.isLocked(pool.id as NodeId)) return null;
+  const index = pool.lanes.findIndex((l) => l.id === laneId);
+  return index >= 0 && laneResizable(scene, pool, index) ? { pool, index } : null;
+}
+
 /** How far the pointer going from `from` to `to`, in world, grows `lane` along `axis`, in its stored units: measured in
  *  the lane's own axes, so going along a skewed boundary grows nothing. 0 where its frame is singular. */
 export function laneGrowth(axis: 'x' | 'y', lane: { pose: RectPose; at: RectPose }, from: Point, to: Point): number {

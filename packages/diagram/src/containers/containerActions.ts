@@ -30,7 +30,7 @@ import { DIAGRAM_THEME_KEY } from '../theme/types';
 import { addLane, canAddLane, canReleaseMembers, lanesOf, releaseMembers } from './containerStencils';
 import { laneBodyStyle } from './regionSpecs';
 import {
-  LANE_AFFORDANCE_KIND, LANE_LAYER_ID, createLaneLayer, laneGrowth, laneResizable, laneResizeLocked, laneScratchOf, poolLanesOf, poolsOf, type LaneLayerOptions,
+  LANE_AFFORDANCE_KIND, LANE_LAYER_ID, createLaneLayer, laneGrowth, laneResizeLocked, laneScratchOf, poolLanesOf, resizableLane, type LaneLayerOptions,
   type PoolLanes,
 } from './laneBoundaryLayer';
 import { MIN_LANE_SIZE } from './laneStack';
@@ -169,29 +169,46 @@ export function createLaneResizeAction(opts: LaneActionOptions): Action {
     invoker: {
       timing: 'ongoing',
       start(ctx: InvocationCtx): OngoingHandle {
+        const { scene } = opts;
         const pressed = laneScratchOf(ctx.drag?.affordance);
-        const pool = poolsOf(opts.scene).find((p) => p.id === pressed?.poolId);
-        const index = pool?.lanes.findIndex((l) => l.id === pressed?.laneId) ?? -1;
-        if (pressed === null || pool === undefined || index < 0 || !laneResizable(opts.scene, pool, index)) return {};
-        const lane = pool.lanes[index]!;
-        const start = pool.axis === 'y' ? lane.pose.height : lane.pose.width;
+        if (pressed?.laneId === undefined) return {};
+        const { poolId, laneId } = pressed;
+        const found = resizableLane(scene, poolId, laneId);
+        if (found === null) return {};
+        const { axis } = found.pool;
+        const lane = found.pool.lanes[found.index]!;
+        const start = axis === 'y' ? lane.pose.height : lane.pose.width;
         const press: Vec2 = ctx.drag?.start ?? ctx.world;
-        const sizeAt = (at: Vec2) => Math.max(MIN_LANE_SIZE, start + laneGrowth(pool.axis, lane, press, at));
-        let frame: Map<string, RectPose> | null = null;
+        const sizeAt = (at: Vec2) => Math.max(MIN_LANE_SIZE, start + laneGrowth(axis, lane, press, at));
+        let size = start;
         let open = true;
+        let last: { version: number; size: number; frame: Map<string, RectPose> | null } | null = null;
+        // Resolved again whenever the scene changes: an edit during the drag may lock, hide, or delete what it writes.
+        const preview = (): Map<string, RectPose> | null => {
+          if (!open || size === start) return null;
+          const version = scene.getVersion();
+          if (last?.version !== version || last.size !== size) {
+            const now = resizableLane(scene, poolId, laneId);
+            last = { version, size, frame: now === null ? null : laneResizeFrame(scene, now.pool, now.index, size) };
+          }
+          return last.frame;
+        };
         return {
           kind: 'diagram-resize-lane',
           onMove(moveCtx: InvocationCtx): void {
-            const size = sizeAt(moveCtx.world);
-            frame = size === start ? null : laneResizeFrame(opts.scene, pool, index, size);
+            size = sizeAt(moveCtx.world);
           },
-          previewIds: () => (open && frame !== null ? [...frame.keys()] : null),
-          previewPose: (id) => (open ? frame?.get(id) ?? null : null),
+          previewIds: () => {
+            const frame = preview();
+            return frame === null ? null : [...frame.keys()];
+          },
+          previewPose: (id) => preview()?.get(id) ?? null,
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;
             if (reason === 'cancel') return;
-            const size = sizeAt(endCtx.world);
-            if (size !== start) commit({ poolId: pool.id, laneId: lane.id, size }, { ...endCtx, deps: ctx.deps });
+            const to = sizeAt(endCtx.world);
+            if (to === start || resizableLane(scene, poolId, laneId) === null) return;
+            commit({ poolId, laneId, size: to }, { ...endCtx, deps: ctx.deps });
           },
         };
       },
