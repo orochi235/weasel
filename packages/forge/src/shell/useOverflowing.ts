@@ -14,11 +14,10 @@ const NONE: Measured = { el: null, overflowing: false };
 export function useOverflowing(el: HTMLElement | null): boolean {
   // Kept with the element it measured, so it answers for no other element, null included.
   const [measured, setMeasured] = useState<Measured>(NONE);
+  // A removed element is let go of, rather than held until another is measured.
+  if (el === null && measured.el !== null) setMeasured(NONE);
   useLayoutEffect(() => {
-    if (!el) {
-      setMeasured((prev) => (prev.el === null ? prev : NONE));
-      return;
-    }
+    if (!el) return;
     const check = () => {
       const overflowing = overflows(el);
       setMeasured((prev) => (prev.el === el && prev.overflowing === overflowing ? prev : { el, overflowing }));
