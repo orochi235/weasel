@@ -12,7 +12,7 @@ Mike, word for word, 2026-12-26: ~18:15 "see if there are any todos we can do in
 - **Green:** `main` has moved since (triage landings), so it will not fast-forward. Merge `main` into the batch; if what came in is only `.skulkr`, HANDOFF, or docs, land it, else run `npm run test:fleet -- HEAD --since 5ff13b8fbf` first. `node ~/src/skulkr/bin/skulkr.mjs jams` before landing. No push without Mike's OK.
 - **Red:** fix every failure on the branch that owns it, or drop that branch, then rerun.
 
-**`lane-move-drop` is not ready** (own worktree, clean; four TODO entries retired on it). The review `/private/tmp/claude-501/s/613811423926/scratchpad/move-review.md` found ten faults by reading. **Every one now has a failing test, committed as `50fdd45148`; no fix is written yet.** They were run on the fleet and fail for the reasons the review gives. The one not confirmed is finding 4 with the layout known only to the `layout` dep: its test first failed on its own stub, since fixed. To see them:
+**`lane-move-drop` is not ready** (own worktree, clean; four TODO entries retired on it). The review `/private/tmp/claude-501/s/613811423926/scratchpad/move-review.md` found ten faults by reading. **Every one now has a failing test, committed as `50fdd45148`; no fix is written yet.** They were run on the fleet and fail for the reasons the review gives. Finding 4 fails only where the container declares its layout; its `dep` case passes already and guards the fix. To see them:
 
     onto do --kind test --expect 4m --task weasel-move-drop -- env CI=1 npx vitest run --project=core --project=weasel-ui packages/core/src/core/ops/writtenBy.test.ts packages/core/src/core/scene/arrivalWindow.test.ts packages/editing/src/actions/move packages/editing/src/actions/clone/clone.shownPose.test.ts packages/editing/src/actions/lockedMidDrag.test.ts packages/guides/src/layout/strategies
 
@@ -28,7 +28,7 @@ Mike, word for word, 2026-12-26: ~18:15 "see if there are any todos we can do in
 - **8:** give the clone the move's `reshapedStored`: a member under a posed group goes through `movedAlong`, all in the edited plane.
 - Then reread the changesets and docs the review's section 3 lists, and make each claim true or reword it. `departed-poses.md` changes with the API.
 - **Its benchmark is owed**, on the fleet with `--kind bench`, against base `a453a6812b`: the review's section 2 names the scene, sizes, and controls. Finding 3's fix adds a tree walk per move while a child is dragged outside its container, so measure that drag too.
-- Neither eslint (sent to the fleet, result not recorded here), typecheck, nor `check:unnameable` has passed on the new tests.
+- The new tests pass eslint. Neither typecheck nor `check:unnameable` has run on them.
 
 **Next lanes, offered to Mike as the order to work down, not started:** outline faces in iframes (`font`, `text-dom`), the tree layout with two parents (`diagram`), pixel-mode loupe presses (`hud`). `History.batch`, renderer, WGSL, hotkey, and prefs entries were held back because other branches are in those files; check again. This Mac's load average was about 500, so lane briefs keep everything but eslint on named files on the fleet.
 
