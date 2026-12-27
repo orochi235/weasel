@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { interBytes, withTable } from '../pbt.fixture';
 import { kernTable } from './fontFiles.fixture';
 import { gposPairKerning } from './gposKerning';
+import { pairValue } from './gposPairValue';
 import { kernExtension, pairPos, sfntWithGpos, u16, u32 } from './gposTable.fixture';
 import { createOpenTypeParser } from './opentypeParser';
 
@@ -104,5 +105,38 @@ describe('a kern lookup with a subtable that cannot be read', () => {
   ])('answers null for a font whose one pair subtable is cut short in %s', (_what, damage) => {
     expect(gposPairKerning(sfntWithGpos(lookupOf(2, [pairPos(2, -50)])))?.(1, 2)).toBe(-50);
     expect(gposPairKerning(sfntWithGpos(lookupOf(2, [damage(pairPos(2, -50))])))).toBeNull();
+  });
+});
+
+describe('a pair subtable whose record for the pair lies past the end of the table', () => {
+  // XPlacement alone, so the record holds no advance to read.
+  const pairs = [
+    ...u16(1), ...u16(12), ...u16(1), ...u16(0), ...u16(1), ...u16(18),
+    ...u16(1), ...u16(1), ...u16(1), ...u16(1), ...u16(2), ...u16(5),
+  ];
+  /** Glyph 1 in class `row` and glyph 2 in class 0, of a one-column matrix. */
+  const classes = (row: number, rows: number) => [
+    ...u16(2), ...u16(18), ...u16(1), ...u16(0), ...u16(24), ...u16(32), ...u16(rows), ...u16(1),
+    ...u16(5), ...u16(1), ...u16(1), ...u16(1), ...u16(1), ...u16(1), ...u16(1), ...u16(row), ...u16(1), ...u16(9), ...u16(0),
+  ];
+  const valueIn = (bytes: number[]) => pairValue(new DataView(new Uint8Array(bytes).buffer), 0, 1, 2, null);
+
+  it.each([
+    ['a pair list', pairs, pairs.slice(0, -2)],
+    ['a class matrix', classes(1, 2), classes(900, 1000)],
+  ])('does not apply, where one holding the whole record in %s does', (_what, whole, cut) => {
+    expect(valueIn(whole)).toBe(0);
+    expect(valueIn(cut)).toBeNull();
+  });
+
+  it('leaves the pair to the lookup\'s next subtable', () => {
+    const next = pairPos(2, -50);
+    const kern = (sub: number[]) => gposPairKerning(sfntWithGpos(lookupOf(2, [sub, next])))!(1, 2);
+    expect(kern(pairs)).toBe(0);
+    expect(kern(classes(900, 1000))).toBe(-50);
+    // The cut pair list is the font's last bytes, so its lookup's second offset points back at the valid one.
+    const gpos = lookupOf(2, [next, pairs.slice(0, -2)]);
+    gpos.splice(34, 4, ...gpos.slice(36, 38), ...gpos.slice(34, 36));
+    expect(gposPairKerning(sfntWithGpos(gpos))!(1, 2)).toBe(-50);
   });
 });

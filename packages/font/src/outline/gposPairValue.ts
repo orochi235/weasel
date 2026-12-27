@@ -38,7 +38,8 @@ export function isPairPos(v: DataView, sub: number): boolean {
   }) ?? false;
 }
 
-/** The subtable's adjustment for this pair, or `null` when it does not apply. */
+/** The subtable's adjustment for this pair, or `null` when it does not apply: a pair whose record runs past the table
+ *  has none, whichever fields the record holds. */
 export function pairValue(
   v: DataView, sub: number, left: number, right: number, deltaOf: ValueDelta | null,
 ): number | null {
@@ -58,7 +59,7 @@ export function pairValue(
       const mid = (lo + hi) >> 1;
       const rec = pairSet + 2 + mid * recordSize;
       const second = v.getUint16(rec);
-      if (second === right) return xAdvance(v, rec + 2, vf1, pairSet, deltaOf);
+      if (second === right) return rec + recordSize <= v.byteLength ? xAdvance(v, rec + 2, vf1, pairSet, deltaOf) : null;
       if (second < right) lo = mid + 1; else hi = mid - 1;
     }
     return null;
@@ -70,7 +71,7 @@ export function pairValue(
     const class2Count = v.getUint16(sub + 14);
     if (class1 >= class1Count || class2 >= class2Count) return null;
     const rec = sub + 16 + (class1 * class2Count + class2) * (recordSize - 2);
-    return xAdvance(v, rec, vf1, sub, deltaOf);
+    return rec + recordSize - 2 <= v.byteLength ? xAdvance(v, rec, vf1, sub, deltaOf) : null;
   }
   return null;
 }
