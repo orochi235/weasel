@@ -4,6 +4,8 @@
  "files": [
   "packages/labkit/src/clock/transportHold.ts",
   "packages/labkit/src/clock/trialClock.ts",
+  "packages/labkit/src/clock/trialDeclarations.ts",
+  "packages/labkit/src/clock/trialLoads.ts",
   "packages/labkit/src/clock/useLabClocks.ts",
   "packages/labkit/src/clock/useTransportControl.ts",
   "packages/labkit/src/clock/useTransportKeys.ts",
@@ -65,6 +67,66 @@
    "at": "2026-12-05T22:08:31.788Z",
    "matcher": "gpt-6.2-sol",
    "findings": 15
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4644786,
+   "minutes": 2.6417333333333333,
+   "at": "2026-12-27T04:57:11.881Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4676644,
+   "minutes": 3.026483333333333,
+   "at": "2026-12-27T05:01:19.308Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4452948,
+   "minutes": 3.235433333333333,
+   "at": "2026-12-27T05:05:39.460Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.44436299999999995,
+   "minutes": 2.54275,
+   "at": "2026-12-27T05:08:53.550Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.40817760000000003,
+   "minutes": 2.2886166666666665,
+   "at": "2026-12-27T05:11:28.208Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -583,6 +645,818 @@
      5
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Trial clock hooks call useSyncExternalStore without a server snapshot, so React server rendering throws even when the instrument has no clock",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:71 (useSeededClock)",
+   "severity": "medium",
+   "scenario": "Server-render a lab whose instrument has no clock; useSyncExternalStore throws before the hook can return null",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts",
+    "packages/labkit/src/clock/hooks.ts",
+    "packages/labkit/src/clock/useTransportControl.ts"
+   ],
+   "cause": "missing getServerSnapshot argument",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A live trial clock ignores changes to seekable, step, speeds or start in its declaration, while HeldClock treats the same change as a new clock",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:33 (shape), :140 (declare layout effect)",
+   "severity": "medium",
+   "scenario": "an instrument declares `clock: (config) => ({ duration: 2000, seekable: config.scrubbable, speeds: config.speeds })`. Toggling `scrubbable` or editing `speeds` in the panel keeps `held` (live stays true), and `shape` (duration|origin|loop|speed) is unchanged, so neither `declare` runs nor a new clock opens. The trial keeps the old `seekable`/`speeds`/`step` until remount: the transport keeps its scrub bar on a clock now declared unseekable, or offers the old speed list. `HeldClock`'s `sameDeclaration` (HeldClock.tsx:41) counts `seekable`, `step`, `start` and `speeds` as a different clock, so the two places that decide whether a declaration still matches the clock answer differently.",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts",
+    "packages/labkit/src/clock/HeldClock.tsx",
+    "packages/clock/src/clock.ts"
+   ],
+   "size": "function",
+   "cause": "change detection covers only what `declare` can take up; fields that need a reopen are not compared at all",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D6",
+    "sightings": [
+     4,
+     6,
+     10,
+     12,
+     13,
+     17,
+     18,
+     19,
+     22,
+     25,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The transport shows the held speed instead of the rate a playing clock actually runs at",
+   "where": "packages/labkit/src/clock/transportHold.ts:33 (clock.subscribe), packages/labkit/src/clock/TrialTransport.tsx:66 (rate={control.speed})",
+   "severity": "medium",
+   "scenario": "a clock is playing at rate 1 and the instrument's config redeclares `speed: 2`. `declare` updates `clock.speed` but leaves the rate alone (types.ts:126). The hold follows the declared speed (as ruled 2026-11-20), so the transport now reads \"2x\" while the clock still plays at 1x until the next pause and play. Code that sets `clock.rate` directly after the hold was made (e.g. `clock.rate = 2`) causes the same mismatch, since the hold never looks at the rate again. What should happen: while playing, the shown speed matches `|clock.rate|`, or the hold applies the new speed to a running clock.",
+   "fix": [
+    "packages/labkit/src/clock/transportHold.ts",
+    "packages/labkit/src/clock/transportControl.ts",
+    "useTrialClockSetup.tss"
+   ],
+   "size": "function",
+   "cause": "hold speed and running rate are tracked separately and only synced on play/setSpeed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D9",
+    "sightings": [
+     5,
+     6,
+     7,
+     9,
+     10,
+     11,
+     13,
+     16,
+     18,
+     20,
+     21,
+     23,
+     24,
+     26,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "With no trial focused, the transport keys still respond from outside every trial, while the lab's own chords do not",
+   "where": "packages/labkit/src/clock/useTransportKeys.ts:122 (answersFor)",
+   "severity": "medium",
+   "scenario": "a lab with two trials, each holding `<TrialTransport keys>`, and `focusedTrialId` null; focus on the page body, press Space → `from === null` and `focused === null`, so every in-trial transport answers and the first one claimed in `keys.all` plays/pauses, an arbitrary trial. The doc above `useTransportKeys` says a transport in a trial answers from outside every trial only \"while its trial is the lab's focused one, as the trial's own chords do\"; `labChords.ts` `ownerNow` → owner null, so a trial's chord does not answer there (only a trial-less claim does). Same question answered two ways.",
+   "fix": [
+    "packages/labkit/src/clock/useTransportKeys.ts"
+   ],
+   "size": "line",
+   "cause": "`focused === null` treated as \"every trial owns it\"",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D11",
+    "sightings": [
+     7,
+     15,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Which transport answers a transport key depends on mount order, not on the trial the key came from",
+   "where": "packages/labkit/src/clock/useTransportKeys.ts:65 (useTransportKeyActions act, with answersFor at :122)",
+   "severity": "medium",
+   "scenario": "a lab has a lab-level `<TrialTransport keys>` (outside every trial; on the shared clock or a fixed `trialId`) and a trial with its own `<TrialTransport keys>`. `answersFor` gives a transport outside every trial every key, and `act` takes the first claim in `keys.all`, which is a Set kept in insertion order. If the lab-level transport claimed first, Space pressed inside the trial plays and pauses the lab-level clock instead of that trial's. The trial's transport claims last whenever it remounts (`keys` toggled, a config edit that remounts the trial, a trial added later), so that is the case most of the time. Mixed scrubbing makes it worse: when the first claim's clock can't scrub, `keyAction` returns null for the arrows, so Space goes to one transport and the arrows go to another. A key from inside a trial should go to that trial's transport ahead of one outside every trial.",
+   "fix": [
+    "packages/labkit/src/clock/useTransportKeys.ts"
+   ],
+   "size": "function",
+   "cause": "first-claim-wins over an insertion-ordered set, with no specificity ranking",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D12",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Transport keys fire while a focused ARIA widget that uses the same keys (tabs, listbox, menu, grid, role=button/switch/checkbox) has focus",
+   "where": "packages/labkit/src/clock/useTransportKeys.ts:15 (OWNS_KEYS)",
+   "severity": "medium",
+   "scenario": "`OWNS_KEYS` skips native controls and `role=\"slider\"` only. Focus a React Aria tab (`div[role=tab]`) in a trial's panel, a listbox option, a menu item, a grid cell, or a `div[role=button]` wrapper (the pattern root CLAUDE.md prescribes for multi-line click targets). Then press ArrowRight, or Space. The widget moves its selection or activates, and the transport also steps the playhead or toggles playback. A key a focused widget answers itself should be left to it.",
+   "size": "line",
+   "cause": "owning-element selector lists only native controls and slider",
+   "confidence": "likely",
+   "fix": [
+    "packages/labkit/src/clock/useTransportKeys.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D13",
+    "sightings": [
+     8,
+     11,
+     16,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "`<` and `>` report the key as handled at the ends of the speed list even though nothing changes, so the key is swallowed",
+   "where": "packages/labkit/src/clock/useTransportKeys.ts:131 (keyAction)",
+   "severity": "low",
+   "scenario": "the clock is already at its fastest offered speed and the user presses `>`. `keyAction` still returns a function, so the `lab.transport.faster` action reports itself enabled and takes the press, but `stepSpeed(1)` finds no faster speed and does nothing. Through `useTransportControl` it still marks the clock as worked by hand (`touching`), which cancels `<TrialTransport replay>`. Any other binding for the key gets nothing. Other keys already return null when they don't apply (`!c.scrubs`); the speed keys should do the same when no speed exists in that direction.",
+   "fix": [
+    "packages/labkit/src/clock/useTransportKeys.ts",
+    "packages/labkit/src/clock/useTransportControl.ts"
+   ],
+   "size": "function",
+   "cause": "applicability not checked for speed steps",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D15",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A lab clock reopened past a now-shorter span is clamped and stays clamped, while a trial clock holds for the recorded position",
+   "where": "packages/labkit/src/clock/useLabClocks.ts:24 (useLabClocks)",
+   "severity": "low",
+   "scenario": "The lab's clock record has `elapsed` 6000, and the lab now opens with a run whose span is shorter, or whose span is set later by `declare`/`override`. `createTrialClock(spec, record)` clamps to the span, and nothing holds the recorded position. `useTrialClockSetup` handles the same case with `reopenAt` plus `holdPosition` (useTrialClockSetup.ts:52, :158), so a trial clock comes back where it stood once the span reaches it, and the lab clock does not.",
+   "fix": [
+    "packages/labkit/src/clock/useLabClocks.ts"
+   ],
+   "size": "function",
+   "cause": "the reopen hold exists only on the trial path",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D20",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A playing clock's stored position updates only on notifications, so a reload reopens it at the point where Play was pressed, still playing",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:144 (clock.subscribe → updateTrialClock), packages/labkit/src/clock/useLabClocks.ts:34",
+   "severity": "medium",
+   "scenario": "a trial (or the lab) clock is played and runs for 20 s, then the page is reloaded. `Clock.subscribe` fires on rate, seek and loop changes and at the run's end, never per frame (types.ts:98). The last record written is therefore `{ elapsed: <where Play was pressed>, rate: 1 }`. `createClock(spec, at)` reopens it there, playing, 20 s back. Nothing flushes the live position on `pagehide` or on unmount. The reopened clock should stand where it was when the page went away.",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts",
+    "packages/labkit/src/clock/useLabClocks.ts"
+   ],
+   "size": "function",
+   "cause": "position persisted only on discrete notifications",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D21",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A focused button is treated as owning every key, so transport keys other than Space/Enter are blocked, while the dispatcher's rule gives a button only Space/Enter",
+   "where": "packages/labkit/src/clock/useTransportKeys.ts:15 (OWNS_KEYS, used in act at :60)",
+   "severity": "medium",
+   "scenario": "a lab with `<TrialTransport keys>`; the user clicks the transport's own Play button (or any toolbar/panel button), which leaves focus on that `<button>`, then presses ArrowRight, `>`, `<`, Home, End or R. `act` sees `document.activeElement.closest('button')`, returns null, and the action reports NotApplicable, so nothing happens. Only Space belongs to a button (the comment above OWNS_KEYS says as much); the dispatcher's keyboard channel already asks `focusedControlOwnsKey(e)` (packages/gestures/src/ui/keyOwner.ts:87), which gives a button Space/Enter, a range input its navigation keys, a select its type-ahead and navigation, and a radio its arrows. The transport answers the same question a second, broader way, so after any click on a control every transport key but none goes dead until the user clicks elsewhere. Should: defer to the dispatcher's `focusedControlOwnsKey` (plus the canvas/slider exclusion it means to keep) instead of a tag blanket.",
+   "fix": [
+    "packages/labkit/src/clock/useTransportKeys.ts",
+    "canvas/slider"
+   ],
+   "size": "function",
+   "cause": "second, broader answer to \"does the focused control own this key\"",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D22",
+    "sightings": [
+     14,
+     21,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A transport key that changes nothing still marks the clock touched, which turns replay off for good",
+   "where": "packages/labkit/src/clock/useTransportControl.ts:25 (touching), packages/labkit/src/clock/useTransportKeys.ts:131 (keyAction)",
+   "severity": "low",
+   "scenario": "`<TrialTransport keys replay={1000}>`, playing at the fastest offered speed. The user presses `>`. `keyAction` returns a runner even though `stepSpeed(1)` finds no faster speed. `touching` calls `hold.touch()` before `stepSpeed` does nothing. `touched` is now true, so the replay effect never fires again, although nobody changed the clock. The same happens with `<` at the slowest speed. Expected: an action that changes nothing does not count as working the clock.",
+   "fix": [
+    "packages/labkit/src/clock/useTransportControl.ts",
+    "packages/labkit/src/clock/useTransportKeys.ts"
+   ],
+   "size": "function",
+   "cause": "touch recorded before knowing the action applies",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D25",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A persisted clock position that the current declaration refuses throws while the clock opens, taking down the trial or lab",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:37 (open); packages/labkit/src/clock/useLabClocks.ts:25 (useLabClocks)",
+   "severity": "low",
+   "scenario": "a trial played backward, so `record.clock.rate` is negative and is persisted. The instrument's declaration is then edited to `seekable: false`, or the config function returns that. Reload: `useSeededClock` calls `open(spec, record.clock)`, and `createClock` runs `checkRate(at.rate, seekable)` (clock.ts:300). That throws inside a layout effect, so the trial errors instead of opening fresh. The same happens in the lab's own clock: `useLabClocks` passes `records.get(LAB_CLOCK_RECORD)` straight to `createTrialClock` in the `useState` initializer, so the whole `<Lab>` throws. Stale or hand-edited persisted state should fall back to a fresh clock.",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts",
+    "packages/labkit/src/clock/useLabClocks.ts"
+   ],
+   "size": "function",
+   "cause": "persisted position trusted unvalidated",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.clock",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D28",
+    "sightings": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Reopening a trial clock can discard an in-progress ramp whose target the new declaration forbids",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:61 (reopen)",
+   "severity": "medium",
+   "scenario": "A seekable trial is partway through a ramp from forward to backward, while its instantaneous rate is still positive. Change its config so the clock becomes nonseekable. Reopening preserves the negative ramp target, so createClock rejects the position and reopenTrialClock opens at the declaration's start. The clock should keep its position and drop the newly forbidden motion.",
+   "size": "function",
+   "cause": "only the instantaneous rate is checked on reopen",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Loading a snapshot while its clock declaration disappears consumes the new seed, so it is not there when a clock next opens",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:129 (useSeededClock)",
+   "severity": "medium",
+   "scenario": "Load a snapshot with a saved clock position into a mounted trial whose resolved config currently has a clock, but whose loaded config temporarily declares none while awaiting data. The null-opening branch records the just-loaded seed as the dropped clock's seed and consumes the restart. When the declaration returns with that same record, the clock opens fresh. It should use the loaded position.",
+   "size": "function",
+   "cause": "restart consumed before there is a clock to reopen",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Reopening a nonseekable clock remaps its elapsed time when the span changes",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:74 (standing)",
+   "severity": "medium",
+   "scenario": "A nonseekable clock is at elapsed 1500 in a repeating 1000 ms pass. Change its duration to 2000 and its step at the same time. The step triggers a replacement, and the seekable scratch clock moves elapsed to 2500 to keep pass 1. ClockSpec promises nonseekable clocks keep elapsed (clamped) across declaration changes, so the replacement should stand at 1500, just as a duration-only edit would.",
+   "size": "function",
+   "cause": "span conversion forces seekable behavior",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A playhead still waiting for its position can land at the wrong time when the clock is replaced",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:57 (reopen)",
+   "severity": "medium",
+   "scenario": "A position recorded at elapsed 2500 with a 3000 ms pass and origin 0 is waiting on a 1000 ms clock. Change the declaration to duration 3000, origin 1000, and a different step to force a replacement. It opens at raw elapsed 2500, so there is no restore installed. The wanted shown time 2500 was reachable at elapsed 1500, where a span edit without replacement would have put it.",
+   "fix": [
+    "packages/labkit/src/clock/trialClock.ts",
+    "packages/labkit/src/clock/useTrialClockSetup.ts"
+   ],
+   "size": "function",
+   "cause": "replacement tests reachability using untranslated elapsed",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "After a clock is replaced, the transport can advertise backward playback on a forward-only clock",
+   "where": "packages/labkit/src/clock/transportHold.ts:78 (transportHoldOf)",
+   "severity": "medium",
+   "scenario": "Reverse a paused seekable trial and change its config to make it nonseekable. The replacement adopts the backward flag. Presentation state in presentationMessages.ts reports a negative rate while resumeRateOf and Play use a positive one. The hold used by these readers should agree about the active direction.",
+   "size": "function",
+   "cause": "direction adopted without checking the destination clock",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Snapshot load counters retain every deleted trial id, so they grow without bound",
+   "where": "packages/labkit/src/clock/trialLoads.ts:5 (loadsOf)",
+   "severity": "low",
+   "scenario": "Keep one lab open and repeatedly create a trial, load a snapshot over it, and close it. Each distinct loaded ID remains in the strong Map for the store's lifetime even after its record and mounted setup are gone. The counter should stop keeping closed IDs alive.",
+   "fix": [
+    "packages/labkit/src/state/trialRecordActions.ts",
+    "packages/labkit/src/lab/storeCommands.ts",
+    "packages/labkit/src/clock/trialLoads.ts"
+   ],
+   "size": "design",
+   "cause": "per-store map has no expiry for removed trials",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Focus inside an open shadow root can route a transport key to the wrong trial",
+   "where": "packages/labkit/src/clock/useTransportKeys.ts:108 (useTransportKeyActions)",
+   "severity": "medium",
+   "scenario": "Focus a non-input element inside a web component's open shadow root in trial B while trial A is the lab's focused trial. The focus lookup returns an element inside the root, and owningTrial uses closest and parentElement without crossing to the host. Space is attributed to trial A although it came from trial B.",
+   "fix": [
+    "packages/labkit/src/lab/owningTrial.ts",
+    "packages/labkit/src/clock/useTransportKeys.ts"
+   ],
+   "size": "function",
+   "cause": "trial lookup stops at the shadow boundary",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A forward-only clock loses its saved position before its duration can grow to reach it",
+   "where": "packages/labkit/src/clock/trialClock.ts:63 (restorePosition)",
+   "severity": "medium",
+   "scenario": "Reopen a nonseekable lab or trial clock at saved elapsed 2500 while its current duration is 1000, then grow its duration to 3000 when its content is ready. The clock opens at 1000 and holdPosition declines the hold because the clock cannot seek. The next span notification writes 1000 over 2500, although the setup promises to retain an out-of-range saved position until the span reaches it.",
+   "fix": [
+    "packages/labkit/src/clock/useLabClocks.ts",
+    "packages/labkit/src/clock/useTrialClockSetup.ts"
+   ],
+   "size": "design",
+   "cause": "persistence wait is tied to a seek-only hold",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A new declared speed is ignored while a ramp is starting from rest",
+   "where": "packages/labkit/src/clock/transportHold.ts:50 (transportHoldOf)",
+   "severity": "medium",
+   "scenario": "With an untouched paused clock and a mounted transport, call clock.ramp(1, 500), then change the declared speed to 2 before the first frame. The transport reports the ramp as playing, but the hold's declared-speed path sees rate 0 and leaves the old ramp intact. The clock moves toward 1, which replaces the newly declared 2 in the hold when the ramp finishes.",
+   "size": "function",
+   "cause": "declared-speed update treats an active ramp at zero as paused",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Explicitly choosing the current speed does not mark the clock touched, so automatic replay is not cancelled",
+   "where": "packages/labkit/src/clock/useTransportControl.ts:35 (useTransportControl)",
+   "severity": "low",
+   "scenario": "A trial is waiting for its automatic replay after ending. Through useTransportControl, choose the current speed before the timer fires. The call locks in that speed by changing the hold's chosen flag, but the hook compares only the hold snapshot and clock fields. The trial still automatically replays after this manual transport action.",
+   "size": "line",
+   "cause": "change detection omits the chosen flag",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Reopening a trial clock can land it in a different pass without detecting that the restore missed",
+   "where": "packages/labkit/src/clock/trialClock.ts:44 (reopenTrialClock)",
+   "severity": "medium",
+   "scenario": "Persist a paused clock at elapsed 1500 in pass 1 of a 1000 ms declaration with three passes. Reopen with the declared duration reduced to 600 ms. Elapsed 1500 still fits the run, so the function reports no restore and opens in pass 2 at 300 ms into it. The recorded pass 1 at 500 ms into it is reachable at elapsed 1100.",
+   "fix": [
+    "packages/clock/src/clock.ts",
+    "packages/clock/src/hold.ts",
+    "packages/labkit/src/clock/useTrialClockSetup.ts"
+   ],
+   "size": "design",
+   "cause": "comparing raw elapsed instead of the recorded position mapped onto the new declaration",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Changing the declared speed and an opening option together keeps the old playing speed",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:205 (useTrialClockSetup)",
+   "severity": "medium",
+   "scenario": "With a transport mounted and no manually chosen speed, play a trial at 1×. Changing only its declared speed to 2× updates the live rate through transportHoldOf. Changing speed to 2× and also changing the offered speeds in the same config edit reopens at the old recorded rate of 1×. The replacement hold initializes from that rate and has already seen the new declaration, so playback stays at 1×.",
+   "fix": [
+    "packages/labkit/src/clock/transportHold.ts",
+    "packages/labkit/src/clock/useTrialClockSetup.ts"
+   ],
+   "size": "function",
+   "cause": "replacing a clock bypasses the hold's live declaration change handling",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A ramp crossing zero can leave an out-of-date stored position on page exit",
+   "where": "packages/labkit/src/clock/useLabClocks.ts:63 (useLabClocks)",
+   "severity": "low",
+   "scenario": "Start a seekable lab clock forward at 1× and ramp it to −1× over one second. At the halfway frame, rate is zero, elapsed has advanced and the ramp still has time left. A pagehide at that point skips recording and leaves the full ramp and earlier elapsed from its initial notification. The same exit guard is used for trial clocks.",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts"
+   ],
+   "size": "line",
+   "cause": "the exit guard checks current rate alone",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Reset can place a replacement clock at the old config's opening time",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:202 (useTrialClockSetup)",
+   "severity": "medium",
+   "scenario": "An instrument derives its clock's start from an editable config field, with an opening config of 0 ms. Change the field to 500 ms, then use the lab's Reset command. The command resets the outgoing handle, which opens at 500. The restored config changes the opening shape and the hook treats it as an ordinary edit, reopening at the outgoing handle's 500 ms instead of the restored declaration's 0.",
+   "fix": [
+    "packages/labkit/src/clock/useTrialClockSetup.ts",
+    "packages/labkit/src/lab/storeCommands.ts"
+   ],
+   "size": "design",
+   "cause": "reset reaches the outgoing handle before the reset declaration takes effect",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Removing a duplicate trial view can leave a registered clock with no declaration",
+   "where": "packages/labkit/src/clock/trialDeclarations.ts:33 (createDeclarations.delete)",
+   "severity": "medium",
+   "scenario": "Mount two Trial views of the same id under one lab, with the second view mounted after the first. The clock registry explicitly supports this and falls back to the first handle when the second view unmounts. The declaration table has already overwritten the first view's entry, so removing the second leaves the first clock registered with no declaration until that view commits again. Saving a snapshot in that interval skips recording its live playhead.",
+   "size": "design",
+   "cause": "declarations discard shadowed registrations that the clock registry retains",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Pausing during a rate ramp loses the current speed",
+   "where": "packages/labkit/src/clock/useTransportControl.ts:32 (touching)",
+   "severity": "medium",
+   "scenario": "Start a ramp from rate 1 toward 3, wait until a frame advances the live rate to about 2, then pause via the transport and press Play. The hold still contains 1 because the clock has not sent a change notification since the start of the ramp. Pause cancels the ramp and sets rate to zero before the hold can sample the live rate, so Play resumes at 1.",
+   "fix": [
+    "packages/labkit/src/clock/useTransportControl.ts",
+    "packages/labkit/src/clock/transportHold.ts"
+   ],
+   "size": "function",
+   "cause": "pause uses a notification-based hold without sampling the live ramp",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Switching to a forward-only clock can discard an otherwise usable position",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:61 (reopen)",
+   "severity": "medium",
+   "scenario": "A seekable trial is midway through a forward run and has started ramping toward reverse. Config switches it to seekable false. Its current rate is still positive, so the replacement receives the old negative ramp target. Clock creation rejects that target and falls back to the declaration's start, losing the playhead. The compatibility adjustment should cancel the unsupported ramp and preserve the position.",
+   "size": "line",
+   "cause": "checks the current rate without checking the recorded ramp target",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Unmounting a playing lab clock loses its last stretch of playback",
+   "where": "packages/labkit/src/clock/useLabClocks.ts:63 (useLabClocks)",
+   "severity": "medium",
+   "scenario": "Start the lab clock, let it play for several seconds without pausing, then switch away from the lab and remount it with the same storage key. Frame-only motion produces no subscription writes. Cleanup removes the page-leave listener without saving the playhead, so the remount resumes from the last clock notification instead of where playback stopped.",
+   "size": "function",
+   "cause": "persistence has no final checkpoint on unmount",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Transport keys can use a background window's focus",
+   "where": "packages/labkit/src/clock/useTransportKeys.ts:49 (focusAmong)",
+   "severity": "low",
+   "scenario": "A lab's only enabled keyed transport is in an undocked panel in a separate window. Leave focus on a canvas in that window, switch to the main lab window, and press Space from the lab background. The main document is missing from the candidates because no keyed transport sits there. The focus check reads the popout's retained canvas focus and suppresses the shortcut from the main window.",
+   "fix": [
+    "packages/labkit/src/clock/useTransportKeys.ts",
+    "packages/labkit/src/lab/LabActions.tsx"
+   ],
+   "size": "design",
+   "cause": "guesses key origin from transport documents",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Loading a snapshot through the store leaves the mounted clock unchanged",
+   "where": "packages/labkit/src/clock/useTrialClockSetup.ts:195 (useTrialClockSetup)",
+   "severity": "medium",
+   "scenario": "Keep a trial's clock mounted at 2000 ms and call the exported lab store's loadSnapshot action with a snapshot saved at 500 ms, using the same clock declaration. The store replaces the record, but only the lab command wrapper changes the counter the clock setup watches. The clock stays at 2000 ms and its next write can replace the loaded clock position.",
+   "fix": [
+    "packages/labkit/src/state/snapshotActions.ts",
+    "packages/labkit/src/lab/snapshotCommands.ts",
+    "packages/labkit/src/clock/trialLoads.ts"
+   ],
+   "size": "design",
+   "cause": "only the command wrapper publishes clock reloads, after the store update",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "An immediately resolved restore leaves the old position in storage",
+   "where": "packages/labkit/src/clock/trialClock.ts:71 (restorePosition)",
+   "severity": "low",
+   "scenario": "A lab clock has stored elapsed 2500, measured duration 3000, and shown origin 0. Open with duration 2000 and origin 1000. The initial open clamps raw elapsed to 2000, then holdPosition maps the stored shown time to reachable elapsed 1500 and seeks there synchronously. restorePosition releases without calling its completion callback, and the caller's persistence subscription is installed afterward. If the clock stays paused, even leaving the page keeps the stale elapsed and origin in the record.",
+   "size": "line",
+   "cause": "synchronous hold completion bypasses the completion callback",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -898,8 +1772,39 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 1020
  },
  "lines": 597,
- "firstArea": "labkit.clock_2"
+ "firstArea": "labkit.clock_2",
+ "reviewAt": "deb8031e0269afab09ad9a0f8015a6569042b2da",
+ "fixMoves": [
+  {
+   "run": 344,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "43b7227ae98cbca99c619eded973bb0b94ca60d8",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "43b7227ae98cbca99c619eded973bb0b94ca60d8",
+   "to": "f4e201bc68bc5392daef8c5cc3c1bfe32fa16f8d",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "f4e201bc68bc5392daef8c5cc3c1bfe32fa16f8d",
+   "to": "deb8031e0269afab09ad9a0f8015a6569042b2da",
+   "kept": 0.858,
+   "gained": 2
+  }
+ ]
 }
