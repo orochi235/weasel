@@ -7,7 +7,8 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
-import { fileDates, versionOf } from './history';
+import { fileDates } from './fileDates';
+import { versionOf } from './history';
 
 const RUNS = 150;
 const NAMES = ['a.ts', 'b.ts', 'pkg/c.tsx', 'pkg/é d.tsx', 'R.ts', 'D.ts', 'x/A.ts'];
@@ -30,7 +31,7 @@ const dateOf = (n: number) => new Date(Date.UTC(2026, 0, 1) + n * 3_600_000).toI
 
 function commit(m: Model, r: Real, changes: readonly string[]): void {
   const n = r.commits.length;
-  r.commits.unshift([`\0c${n}\t${dateOf(n)}`, '', ...changes].join('\n'));
+  r.commits.unshift([`\0c${n}\t${n > 0 ? `c${n - 1}` : ''}\t${dateOf(n)}`, '', ...changes].join('\n'));
   const paths = [...m.live.keys(), ...NAMES.filter((name) => !m.live.has(name))];
   const got = fileDates(r.commits.join('\n'), paths);
   for (const path of paths) {

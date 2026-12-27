@@ -1,12 +1,14 @@
 import type * as t from '@babel/types';
 import { storyId, storyNameFromExport } from '../story/ids.ts';
 import type { IndexEntry } from '../story/types.ts';
+import { RESERVED_CSF_EXPORTS } from '../csf/reservedExports.ts';
 import { messageOf } from '../messageOf.ts';
 import {
   type Bindings,
   calleeOf,
   defaultExportOf,
   dottedName,
+  erasedNames,
   runtimeDefault,
   docOf,
   exportedName,
@@ -19,14 +21,16 @@ import {
   stringsOf,
   valueOf,
   uncast,
+  targetOf,
   type Wrappers,
 } from './ast.ts';
 import { bindingsOf, patternNames } from './topLevel.ts';
-import { combineTags, isolateOf, storyFilter, tagsOf, viewportOf } from './storySpec.ts';
-import { type Foreign, type ForeignSpec, mayBeStory } from './nativeExports.ts';
+import { combineTags, isolationIn, storyFilter } from './storySpec.ts';
+import { type Foreign, mayBeStory, type Scope } from './nativeExports.ts';
+import { fieldsOf } from './specReader.ts';
 
 /**
- * What a story file exports that the index cannot read: `meta`, a default re-exported from another module, whose
+ * What a story file exports that the index cannot read: `meta`, a default declared in another module, whose
  * title and story filters are not read; `star`, stories an `export *` re-exports, which are not listed.
  */
 export type UnreadExport = 'meta' | 'star';
@@ -55,7 +59,7 @@ export function indexFile(
 
 /** An import that a story file's default export or a named export is a call to. */
 export interface ForeignCallee {
-  /** The callee as written: the import's local, or `ns.name` for a member of a namespace import. */
+  /** What the callee leads to: the import's local, or `ns.name` for a member of a namespace import. */
   local: string;
   spec: string;
   imported: string;
@@ -90,7 +94,7 @@ export function foreignCalleesOf(program: t.Program): ForeignCallee[] {
     }
     if (stmt.type === 'ExportDefaultDeclaration') exported.push(stmt.declaration);
     if (stmt.type !== 'ExportNamedDeclaration' || stmt.exportKind === 'type') continue;
-    if (stmt.declaration?.type === 'VariableDeclaration') exported.push(...stmt.declaration.declarations.map((d) => d.init));
+    if (stmt.declaration?.type === 'VariableDeclaration') exported.push(...stmt.declaration.declarations.flatMap((d) => patternNames(d.id).map((name) => bindings.get(name))));
     if (stmt.source) continue;
     for (const spec of stmt.specifiers) if (spec.type === 'ExportSpecifier') exported.push(bindings.get(exportedName(spec.local)));
   }
@@ -105,8 +109,8 @@ export function foreignCalleesOf(program: t.Program): ForeignCallee[] {
   return [...found.values()];
 }
 
-/** The program's top-level bindings, its callees that are forge's `meta` or `story`, and every name it imports. */
-export function scan(program: t.Program, extra: Wrappers): { bindings: Bindings; wrappers: Map<string, 'meta' | 'story'>; imports: Set<string> } {
+/** The scope `program`'s top level is read in, `extra` being its callees known to be forge's `meta` or `story`. */
+export function scan(program: t.Program, extra: Wrappers): Scope {
   const wrappers = new Map(extra);
   const imports = new Set<string>();
   for (const stmt of program.body) {
@@ -122,7 +126,8 @@ export function scan(program: t.Program, extra: Wrappers): { bindings: Bindings;
       }
     }
   }
-  return { bindings: bindingsOf(program), wrappers, imports };
+  const bindings = bindingsOf(program, wrappers);
+  return { bindings, wrappers, imports, assigned: assignedProps(program, bindings) };
 }
 
 export function indexProgram(
@@ -134,40 +139,43 @@ export function indexProgram(
   unread?: (what: UnreadExport) => void,
   projectTags: readonly string[] = [],
 ): IndexEntry[] {
-  const { bindings, wrappers, imports } = scan(program, extra);
+  const top = scan(program, extra);
+  const { bindings, wrappers, imports } = top;
 
-  const exportedDefault = runtimeDefault(program);
+  const erased = erasedNames(program);
+  const exportedDefault = runtimeDefault(program, erased);
   if (!exportedDefault) return [];
   const metaNode = defaultExportOf(program, bindings, exportedDefault);
   let metaDoc: string | undefined;
-  // `local`: the binding exported, which CSF2 assignments name. `from`: re-exported from another module, so there is no node to read here.
-  const exported: { name: string; local: string; node: t.Node | undefined; doc: string | undefined; from?: boolean }[] = [];
+  // `from`: re-exported from another module, so there is no node to read here.
+  const exported: { name: string; node: t.Node | undefined; doc: string | undefined; from?: boolean }[] = [];
   for (const stmt of program.body) {
     if (stmt.type === 'ExportDefaultDeclaration') metaDoc = docOf(stmt);
     if (stmt.type !== 'ExportNamedDeclaration' || stmt.exportKind === 'type') continue;
     const doc = docOf(stmt);
     const decl = stmt.declaration;
-    if (decl?.type === 'VariableDeclaration') {
+    if (decl?.type === 'VariableDeclaration' && !decl.declare) {
       for (const d of decl.declarations) {
-        for (const name of patternNames(d.id)) exported.push({ name, local: name, node: declaredValue(d, name, bindings, wrappers), doc: docOf(d) ?? doc });
+        for (const name of patternNames(d.id)) exported.push({ name, node: bindings.get(name), doc: docOf(d) ?? doc });
       }
     } else if (decl?.type === 'FunctionDeclaration' && decl.id) {
-      exported.push({ name: decl.id.name, local: decl.id.name, node: decl, doc });
+      exported.push({ name: decl.id.name, node: decl, doc });
     }
     for (const spec of stmt.specifiers) {
       if (spec.type !== 'ExportSpecifier' || spec.exportKind === 'type') continue;
       const name = exportedName(spec.exported);
       const local = exportedName(spec.local);
+      if (!stmt.source && erased.has(local)) continue;
       const node = stmt.source ? undefined : bindings.get(local);
       if (name === 'default') metaDoc ??= doc;
-      else if (stmt.source) exported.push({ name, local, node, doc, from: true });
+      else if (stmt.source) exported.push({ name, node, doc, from: true });
       // An import exported as it stands is read as the identifier it is, which is what `foreign` is asked about.
-      else exported.push({ name, local, node: node ?? (spec.local.type === 'Identifier' ? spec.local : undefined), doc });
+      else exported.push({ name, node: node ?? (spec.local.type === 'Identifier' ? spec.local : undefined), doc });
     }
   }
-  if (!metaNode && exportedDefault.type === 'ExportNamedDeclaration' && exportedDefault.source) unread?.('meta');
+  const metaName = targetOf(metaNode, bindings).name;
+  if (!metaNode || (metaName !== undefined && imports.has(metaName.split('.')[0] ?? ''))) unread?.('meta');
   if (program.body.some((stmt) => stmt.type === 'ExportAllDeclaration' && stmt.exportKind !== 'type')) unread?.('star');
-  const assigned = assignedProps(program);
 
   const meta = objectOf(metaNode, bindings, wrappers);
   const title = stringOf(prop(meta, 'title', bindings, wrappers), bindings) || autoTitle;
@@ -176,34 +184,31 @@ export function indexProgram(
   const exclude = storyFilter(meta, 'excludeStories', bindings, wrappers);
   const componentNode = uncast(prop(meta, 'component', bindings, wrappers));
   const componentName = componentNode && dottedName(componentNode);
-  const metaIsolate = isolateOf(meta, bindings, wrappers, 'default') ?? undefined;
-  const ownMetaTags = tagsOf(meta, bindings, wrappers);
-  const metaTags = projectTags.length === 0 ? ownMetaTags : [...projectTags, ...(ownMetaTags ?? [])];
   const native = wrappers.has(calleeOf(metaNode, bindings) ?? '');
+  // Only a native file's imports are followed.
+  const scope: Scope = native ? { ...top, foreign } : { ...top, csf: true };
+  const metaFields = fieldsOf(metaNode, scope, 'data') ?? {};
+  const metaIsolate = isolationIn(metaFields, 'default').reason;
+  const metaTags = projectTags.length === 0 ? metaFields.tags : [...projectTags, ...(metaFields.tags ?? [])];
 
   return inNamedExportsOrder(exported, bindings)
     .filter(({ name }) => (!include || include(name)) && (!exclude || !exclude(name)))
     // The loader takes only an object or a function from a CSF file.
-    .filter((e) => native || !isPrimitiveValue(e.node, bindings))
-    .filter((e) => !native || (e.from ? (foreign?.reexport(e.name) ?? true) : mayBeStory(e.node, { bindings, wrappers, imports, foreign })))
-    .map(({ name, local, node, doc, from }) => {
-      const spec = withAssigned(objectOf(node, bindings, wrappers), from ? undefined : assigned.get(local));
-      // A story imported or re-exported has its spec where it is declared, which following it read.
-      const borrowed = native && !spec ? foreignSpec(name, node, from, foreign) : undefined;
-      const own = borrowed ? borrowed.isolate : isolateOf(spec, bindings, wrappers, name);
-      const isolate = own === undefined ? metaIsolate : (own ?? undefined);
-      const tags = combineTags(metaTags, borrowed ? borrowed.tags : tagsOf(spec, bindings, wrappers));
-      const viewport = native ? (borrowed ? borrowed.viewport : viewportOf(spec, bindings, wrappers)) : undefined;
+    .filter((e) => native || (!RESERVED_CSF_EXPORTS.has(e.name) && !isPrimitiveValue(e.node, bindings)))
+    .filter((e) => !native || (e.from ? (foreign?.reexport(e.name)?.story ?? true) : mayBeStory(e.node, scope)))
+    .map(({ name, node, doc, from }) => {
+      const fields = (from ? scope.foreign?.reexport(name)?.fields : fieldsOf(node, scope)) ?? {};
+      const own = isolationIn(fields, name);
+      const isolate = own.cleared ? undefined : (own.reason ?? metaIsolate);
+      const tags = combineTags(metaTags, fields.tags);
+      const viewport = (native && fields.viewport) || undefined;
       return {
         id: storyId(metaId ?? title, name),
         title,
         ...(metaId === undefined ? {} : { metaId }),
         // An empty name falls through, as the loader's does, so the tree and the trial name a story alike.
         name:
-          borrowed?.name ||
-          stringOf(prop(spec, 'name', bindings, wrappers), bindings) ||
-          stringOf(prop(spec, 'storyName', bindings, wrappers), bindings) ||
-          storyNameFromExport(name),
+          fields.name || fields.storyName || storyNameFromExport(name),
         exportName: name,
         file,
         ...(doc === undefined ? {} : { description: doc }),
@@ -214,27 +219,6 @@ export function indexProgram(
         ...(tags === undefined ? {} : { tags }),
       };
     });
-}
-
-/** What following an imported or re-exported story found its declaration's spec to set. */
-function foreignSpec(name: string, node: t.Node | undefined, from: boolean | undefined, foreign: Foreign | undefined): ForeignSpec | undefined {
-  if (from) return foreign?.spec(name);
-  const bare = uncast(node);
-  return bare?.type === 'Identifier' ? foreign?.spec(bare.name) : undefined;
-}
-
-/**
- * What the top-level declarator `d` binds `name` to, as the bindings read it: the declarator itself for a value
- * nothing here can read, as a reassigned `let`'s. A name destructured off an object literal reads as its property.
- */
-function declaredValue(d: t.VariableDeclarator, name: string, bindings: Bindings, wrappers: Wrappers): t.Node | undefined {
-  const bound = bindings.get(name);
-  if (d.id.type !== 'ObjectPattern') return bound;
-  const picked = d.id.properties.find(
-    (p): p is t.ObjectProperty => p.type === 'ObjectProperty' && !p.computed && p.value.type === 'Identifier' && p.value.name === name,
-  );
-  const key = picked?.key.type === 'Identifier' ? picked.key.name : picked?.key.type === 'StringLiteral' ? picked.key.value : undefined;
-  return (key !== undefined && prop(objectOf(d.init ?? undefined, bindings, wrappers), key, bindings, wrappers)) || bound;
 }
 
 /**
@@ -253,25 +237,21 @@ function inNamedExportsOrder<E extends { name: string; node: t.Node | undefined 
     .map(({ e }) => e);
 }
 
-/** The CSF2 annotations set after a story is declared, `Primary.storyName = '…'`, by the binding they are set on. */
-function assignedProps(program: t.Program): Map<string, t.ObjectProperty[]> {
-  const out = new Map<string, t.ObjectProperty[]>();
+/** The properties assigned to top-level values after they are declared, as `Scope.assigned` holds them. */
+function assignedProps(program: t.Program, bindings: Bindings): Map<string | t.Node, t.ObjectProperty[]> {
+  const out = new Map<string | t.Node, t.ObjectProperty[]>();
   for (const stmt of program.body) {
     const e = stmt.type === 'ExpressionStatement' ? stmt.expression : undefined;
     if (e?.type !== 'AssignmentExpression' || e.operator !== '=' || e.left.type !== 'MemberExpression') continue;
     const { object, property, computed } = e.left;
     const name = computed ? stringLiteral(property) : property.type === 'Identifier' ? property.name : undefined;
-    if (object.type !== 'Identifier' || name === undefined) continue;
-    const props = out.get(object.name) ?? [];
+    const target = targetOf(object, bindings);
+    const on = target.name ?? target.node;
+    if (on === undefined || name === undefined) continue;
+    const props = out.get(on) ?? [];
     const key: t.Identifier = { type: 'Identifier', name };
     props.push({ type: 'ObjectProperty', key, value: e.right, computed: false, shorthand: false } as t.ObjectProperty);
-    out.set(object.name, props);
+    out.set(on, props);
   }
   return out;
-}
-
-/** `spec` with `props` set over it, the last of them winning, as the assignments leave the story at runtime. */
-function withAssigned(spec: t.ObjectExpression | null, props: readonly t.ObjectProperty[] | undefined): t.ObjectExpression | null {
-  if (!props) return spec;
-  return { type: 'ObjectExpression', properties: [...(spec?.properties ?? []), ...props] } as unknown as t.ObjectExpression;
 }

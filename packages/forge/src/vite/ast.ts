@@ -3,12 +3,13 @@ import type * as t from '@babel/types';
 import { patternNames } from './topLevel.ts';
 
 /**
- * A program's top-level locals by name: a variable's initializer, a function, class or enum declaration, and the
- * declarator of a variable with no initializer, a destructured one, or a `let` or `var` assigned anywhere.
+ * A program's top-level locals by name: a variable's initializer, a function, class, or enum declaration, the
+ * expression a destructured name takes out of an object or array written out, and, for a variable with no initializer,
+ * a `let` or `var` assigned anywhere, or a destructured name nothing here can read, its declarator.
  */
 export type Bindings = Map<string, t.Node>;
 
-/** A file's callees that are forge's `meta` or `story`, and which, keyed as `calleeName` writes them. */
+/** A file's callees that are forge's `meta` or `story`, and which, keyed as `Target` names them. */
 export type Wrappers = ReadonlyMap<string, 'meta' | 'story'>;
 
 /** The syntax babel reads `file` with: JSX in any JavaScript file and in `.tsx`, TypeScript in any but JavaScript. */
@@ -25,14 +26,6 @@ function memberName(node: t.MemberExpression): string | undefined {
   if (!node.computed) return node.property.type === 'Identifier' ? node.property.name : undefined;
   const key = stringLiteral(node.property);
   return key && /^[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*$/u.test(key) ? key : undefined;
-}
-
-/** The name a call's callee is written as: `meta`, or `forge.meta` off a namespace import. */
-export function calleeName(callee: t.Node): string | undefined {
-  if (callee.type === 'Identifier') return callee.name;
-  if (callee.type !== 'MemberExpression' || callee.object.type !== 'Identifier') return undefined;
-  const member = memberName(callee);
-  return member === undefined ? undefined : `${callee.object.name}.${member}`;
 }
 
 /** The dotted name of a chain of statically named member accesses. */
@@ -73,18 +66,43 @@ export function uncast(node: t.Node | undefined): t.Node | undefined {
   return at;
 }
 
-/** The name `node` calls, as `calleeName` writes it, through casts and top-level `const`s. */
-export function calleeOf(node: t.Node | undefined, bindings: Bindings, depth = 0): string | undefined {
-  if (!node || depth > 16) return undefined;
-  if (isTransparent(node)) return calleeOf(node.expression, bindings, depth + 1);
-  switch (node.type) {
-    case 'CallExpression':
-      return calleeName(node.callee);
-    case 'Identifier':
-      return calleeOf(bindings.get(node.name), bindings, depth + 1);
-    default:
-      return undefined;
+/** Where a reference leads. */
+export interface Target {
+  /** The name it ends at where the file binds no such name itself: an import's local, a global, or `ns.member` of one. */
+  name?: string;
+  /** The expression or declaration it ends at; undefined past the depth followed. */
+  node: t.Node | undefined;
+  /** Whether it went through a top-level binding, so `name` and `node` are read in the file's own scope. */
+  followed: boolean;
+}
+
+/**
+ * Where `node` leads through casts, top-level `const`s, and the members of an object literal. `bindings` is what names
+ * mean where `node` is written, and `file` what they mean at the top level, where a binding's own value is written.
+ */
+export function targetOf(node: t.Node | undefined, bindings: Bindings, file = bindings, followed = false, depth = 0): Target {
+  const bare = uncast(node);
+  if (!bare || depth > 16) return { node: undefined, followed };
+  if (bare.type === 'Identifier') {
+    const bound = bindings.get(bare.name);
+    return bound ? targetOf(bound, file, file, true, depth + 1) : { name: bare.name, node: bare, followed };
   }
+  const member = bare.type === 'MemberExpression' ? memberName(bare) : undefined;
+  if (bare.type !== 'MemberExpression' || member === undefined) return { node: bare, followed };
+  const object = targetOf(bare.object, bindings, file, followed, depth + 1);
+  if (object.name !== undefined && !object.name.includes('.')) return { name: `${object.name}.${member}`, node: bare, followed: object.followed };
+  if (object.node?.type === 'ObjectExpression') {
+    const within = object.followed ? file : bindings;
+    const held = prop(object.node, member, within);
+    if (held && held.type !== 'ObjectMethod') return targetOf(held, within, file, object.followed, depth + 1);
+  }
+  return { node: bare, followed };
+}
+
+/** The name `node` calls, as `Target` writes it, where it is a call through casts and top-level `const`s. */
+export function calleeOf(node: t.Node | undefined, bindings: Bindings): string | undefined {
+  const call = targetOf(node, bindings).node;
+  return call?.type === 'CallExpression' ? targetOf(call.callee, bindings).name : undefined;
 }
 
 const LITERALS: ReadonlySet<string> = new Set([
@@ -208,8 +226,14 @@ function defaultSpecifierOf(stmt: t.Statement): t.ExportSpecifier | undefined {
   );
 }
 
-/** The runtime default export, including one supplied by another module. */
-export function runtimeDefault(program: t.Program): t.Statement | undefined {
+/** Whether `decl` declares a type or an ambient value, leaving the module no binding at runtime. */
+export const isErased = (decl: t.Node): boolean =>
+  TYPE_DECLARATIONS.has(decl.type)
+  || ('declare' in decl && decl.declare === true)
+  || (decl.type === 'TSImportEqualsDeclaration' && decl.importKind === 'type');
+
+/** The top-level names of `program` that are types or ambient alone, so an export of one is not there at runtime. */
+export function erasedNames(program: t.Program): Set<string> {
   const erased = new Set<string>();
   const values = new Set<string>();
   for (const stmt of program.body) {
@@ -222,24 +246,26 @@ export function runtimeDefault(program: t.Program): t.Statement | undefined {
     }
     const decl = stmt.type === 'ExportNamedDeclaration' || stmt.type === 'ExportDefaultDeclaration' ? stmt.declaration : stmt;
     if (!decl) continue;
-    const typeOnly = TYPE_DECLARATIONS.has(decl.type) || ('declare' in decl && decl.declare)
-      || (decl.type === 'TSImportEqualsDeclaration' && decl.importKind === 'type');
-    const names = typeOnly ? erased : values;
+    const names = isErased(decl) ? erased : values;
     if ('id' in decl && decl.id?.type === 'Identifier') names.add(decl.id.name);
     if (decl.type === 'VariableDeclaration') {
       for (const item of decl.declarations) for (const name of patternNames(item.id)) names.add(name);
     }
   }
-  const localValue = (name: string) => values.has(name) || !erased.has(name);
+  return new Set([...erased].filter((name) => !values.has(name)));
+}
+
+/** The runtime default export, including one supplied by another module. */
+export function runtimeDefault(program: t.Program, erased = erasedNames(program)): t.Statement | undefined {
   return program.body.find((stmt) => {
     if (stmt.type === 'ExportDefaultDeclaration') {
       return !TYPE_DECLARATIONS.has(stmt.declaration.type)
-        && (stmt.declaration.type !== 'Identifier' || localValue(stmt.declaration.name));
+        && (stmt.declaration.type !== 'Identifier' || !erased.has(stmt.declaration.name));
     }
     if (stmt.type !== 'ExportNamedDeclaration' || stmt.exportKind === 'type') return false;
     if (stmt.source && stmt.specifiers.some((spec) => spec.type === 'ExportNamespaceSpecifier' && exportedName(spec.exported) === 'default')) return true;
     const spec = defaultSpecifierOf(stmt);
-    return !!spec && (!!stmt.source || localValue(exportedName(spec.local)));
+    return !!spec && (!!stmt.source || !erased.has(exportedName(spec.local)));
   });
 }
 
@@ -261,12 +287,12 @@ export function docOf(node: t.Node): string | undefined {
   return text || undefined;
 }
 
-/** The node `program`'s default export is, through `export { x as default }`; undefined when it re-exports one. */
+/** The node `program`'s default export is, through `export { x as default }`; undefined when it re-exports one. An import is the name it is exported by. */
 export function defaultExportOf(program: t.Program, bindings: Bindings, stmt = runtimeDefault(program)): t.Node | undefined {
   if (stmt?.type === 'ExportDefaultDeclaration') return stmt.declaration;
   if (stmt?.type === 'ExportNamedDeclaration' && !stmt.source) {
     const spec = defaultSpecifierOf(stmt);
-    if (spec) return bindings.get(exportedName(spec.local));
+    if (spec) return bindings.get(exportedName(spec.local)) ?? spec.local;
   }
   return undefined;
 }
@@ -288,7 +314,7 @@ export function objectOf(
     case 'ObjectExpression':
       return node;
     case 'CallExpression':
-      return wrappers.has(calleeName(node.callee) ?? '')
+      return wrappers.has(targetOf(node.callee, bindings).name ?? '')
         ? objectOf(node.arguments[0], bindings, wrappers, depth + 1)
         : null;
     case 'Identifier':
@@ -297,6 +323,10 @@ export function objectOf(
       return null;
   }
 }
+
+/** The key a property is written under, where it is a name or a literal string. */
+export const keyOf = ({ key, computed }: t.ObjectProperty | t.ObjectMethod): string | undefined =>
+  !computed && key.type === 'Identifier' ? key.name : stringLiteral(key);
 
 const ABSENT = Symbol('absent');
 
@@ -330,8 +360,7 @@ function lookup(
       if (found !== ABSENT) return found;
       continue;
     }
-    const name = p.computed ? stringLiteral(p.key) : p.key.type === 'Identifier' ? p.key.name : p.key.type === 'StringLiteral' ? p.key.value : null;
-    if (name === key) return p.type === 'ObjectProperty' ? p.value : p;
+    if (keyOf(p) === key) return p.type === 'ObjectProperty' ? p.value : p;
   }
   return ABSENT;
 }

@@ -2,7 +2,7 @@ import { parse } from '@babel/parser';
 import type * as t from '@babel/types';
 import { parserPluginsFor, uncast } from './ast.ts';
 import { DEFAULT_LOCAL, patternNames } from './topLevel.ts';
-import { freeNames } from './freeNames.ts';
+import { freeNames, keyName, membersTaken, type Path, pathOf } from './freeNames.ts';
 
 export interface Import {
   spec: string;
@@ -18,16 +18,16 @@ export interface ModuleInfo {
   stars: string[];
   /** Per top-level binding, the names its declaration refers to and does not declare itself. */
   refs: Map<string, Set<string>>;
-  /** Per top-level binding, the members its declaration reads off a name it does not declare, as `Parts.Item`. */
-  memberRefs: Map<string, Set<string>>;
+  /** Per top-level binding, each use its declaration makes of a name it does not declare, as `freeNames` records it. */
+  uses: Map<string, Map<string, Path>>;
   /** `const a = b`: each top-level const bound to nothing but another name, to that name. */
   aliases: Map<string, string>;
+  /** `const a = b.c` or `const { c: a } = b`: each top-level const bound to a member of a name, to that path. */
+  picks: Map<string, Path>;
   /** Per top-level binding, the members `Object.assign(x, { a: b })` or `x.a = b` give it, to the names they are. */
   members: Map<string, Map<string, string>>;
 }
 
-/** `const { a: b } = ns`: a name destructured off a top-level identifier, which may be a namespace import; never a
- *  `let` or `var`, which a later assignment may rebind. */
 type MemberBindings = { aliases: ModuleInfo['aliases']; refs: ModuleInfo['refs']; imports: ModuleInfo['imports'] };
 
 /** `local` in `mod` through `const a = b` aliases, to the top-level binding or import it stands for. */
@@ -41,10 +41,15 @@ export function unaliased(mod: MemberBindings, local: string): string {
   return name;
 }
 
-interface Pick {
-  local: string;
-  from: string;
-  imported: string;
+/** The import `local` in `mod` comes from, through const aliases and the members a const picks; none for a local. */
+export function importBehind(mod: ModuleInfo, local: string): Import | undefined {
+  let name = unaliased(mod, local);
+  for (let depth = 0; depth < 32 && !mod.imports.has(name); depth++) {
+    const from = mod.picks.get(name)?.[0];
+    if (from === undefined) return undefined;
+    name = unaliased(mod, from);
+  }
+  return mod.imports.get(name);
 }
 
 /** What a top-level declaration records about the bindings it declares. */
@@ -53,7 +58,7 @@ interface Declarer {
   /** Records the members `expr` assigns, to its target and to `owner`, the binding `expr` is the value of. */
   assign(expr: t.Node | null | undefined, owner?: string): void;
   aliases: Map<string, string>;
-  picked: Pick[];
+  picks: Map<string, Path>;
 }
 
 /** Declares the names one top-level `var`, `let` or `const` binds, and answers them. */
@@ -62,19 +67,18 @@ function declareVariables(decl: t.VariableDeclaration, to: Declarer): string[] {
     if (d.id.type === 'Identifier') {
       to.declare(d.id.name, d.init);
       to.assign(d.init, d.id.name);
-      const target = decl.kind === 'const' && d.init ? bareName(d.init) : null;
-      if (target) to.aliases.set(d.id.name, target);
-      const read = decl.kind === 'const' && d.init ? memberRead(d.init) : null;
-      if (read) to.picked.push({ local: d.id.name, ...read });
+      const path = decl.kind === 'const' ? pathOf(d.init) : null;
+      if (path?.length === 1) to.aliases.set(d.id.name, path[0]);
+      else if (path) to.picks.set(d.id.name, path);
       return [d.id.name];
     }
     const names = patternNames(d.id);
     for (const name of names) to.declare(name, d);
-    if (decl.kind === 'const' && d.id.type === 'ObjectPattern' && d.init?.type === 'Identifier') {
-      for (const p of d.id.properties) {
-        if (p.type !== 'ObjectProperty' || p.value.type !== 'Identifier') continue;
-        const imported = keyName(p);
-        if (imported !== null) to.picked.push({ local: p.value.name, from: d.init.name, imported });
+    // Never a `let` or `var`, which a later assignment may rebind.
+    const from = decl.kind === 'const' && d.id.type === 'ObjectPattern' ? pathOf(d.init) : null;
+    if (from && d.id.type === 'ObjectPattern') {
+      for (const { members, target } of membersTaken(d.id)) {
+        if (target.type === 'Identifier' && members.length > 0) to.picks.set(target.name, [...from, ...members]);
       }
     }
     return names;
@@ -100,15 +104,15 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
   const stars: string[] = [];
   const refs = new Map<string, Set<string>>();
   const aliases = new Map<string, string>();
-  const picked: Pick[] = [];
+  const picks = new Map<string, Path>();
   /** A merged enum or namespace, or a repeated `var`, refers to what each of its declarations does. */
-  const memberRefs = new Map<string, Set<string>>();
+  const uses = new Map<string, Map<string, Path>>();
   const declare = (name: string, node: t.Node | null | undefined) => {
     const held = refs.get(name) ?? new Set<string>();
-    const read = memberRefs.get(name) ?? new Set<string>();
+    const read = uses.get(name) ?? new Map<string, Path>();
     for (const ref of node ? freeNames(node, read) : []) held.add(ref);
     refs.set(name, held);
-    memberRefs.set(name, read);
+    uses.set(name, read);
   };
   const assignments: { owner: string; members: [string, string][] }[] = [];
   const assign = (expr: t.Node | null | undefined, owner?: string) => {
@@ -129,7 +133,7 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
         declare(decl.id.name, decl);
         return [decl.id.name];
       case 'VariableDeclaration':
-        return decl.declare ? [] : declareVariables(decl, { declare, assign, aliases, picked });
+        return decl.declare ? [] : declareVariables(decl, { declare, assign, aliases, picks });
       case 'TSEnumDeclaration':
       case 'TSModuleDeclaration':
         if (decl.declare || decl.id.type !== 'Identifier') return [];
@@ -186,12 +190,13 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
     }
   }
   // Destructuring a namespace import binds what a named import of the same members would.
-  for (const { local, from, imported } of picked) {
+  for (const [local, [from, imported, ...deeper]] of picks) {
     const ns = imports.get(from);
-    if (ns?.imported === '*' && !imports.has(local)) imports.set(local, { spec: ns.spec, imported });
+    if (ns?.imported !== '*' || imported === undefined || deeper.length > 0 || imports.has(local)) continue;
+    imports.set(local, { spec: ns.spec, imported });
   }
   const members = canonicalMembers({ aliases, imports, refs }, assignments);
-  return { imports, exports, stars, refs, memberRefs, aliases, members };
+  return { imports, exports, stars, refs, uses, aliases, picks, members };
 }
 
 function canonicalMembers(bindings: MemberBindings, assignments: { owner: string; members: [string, string][] }[]) {
@@ -248,22 +253,6 @@ const isExpression = (node: t.Node): node is t.Expression => !node.type.endsWith
 function bareName(expr: t.Node): string | null {
   const node = uncast(expr) ?? expr;
   return node.type === 'Identifier' ? node.name : null;
-}
-
-/** `ns.a` or `ns['a']`, through parentheses and type-only wrappers: the identifier read and the member; else null. */
-function memberRead(expr: t.Node): { from: string; imported: string } | null {
-  const node = uncast(expr) ?? expr;
-  if (node.type !== 'MemberExpression' || node.object.type !== 'Identifier') return null;
-  const key = node.property;
-  const imported = !node.computed && key.type === 'Identifier' ? key.name : key.type === 'StringLiteral' ? key.value : null;
-  return imported === null ? null : { from: node.object.name, imported };
-}
-
-/** The member a destructured property names: a plain or quoted key, or a computed one that is a literal; else null. */
-function keyName({ key, computed }: t.ObjectProperty): string | null {
-  if (key.type === 'StringLiteral' || key.type === 'NumericLiteral') return String(key.value);
-  if (key.type === 'TemplateLiteral' && key.expressions.length === 0) return key.quasis[0]?.value.cooked ?? null;
-  return key.type === 'Identifier' && !computed ? key.name : null;
 }
 
 function nameOf(node: t.Identifier | t.StringLiteral): string {

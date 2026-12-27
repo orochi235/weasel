@@ -107,10 +107,9 @@ export const rows = rowsOf(3);
 export { Other, table } from './other';
 `;
     const foreign = {
-      value: (name: string) => ({ Shared: true, LIMIT: false })[name],
-      call: (name: string) => ({ sized: true, rowsOf: false })[name],
-      reexport: (name: string) => ({ Other: true, table: false })[name],
-      spec: () => undefined,
+      value: (name: string) => ({ Shared: { story: true }, LIMIT: { story: false } })[name],
+      call: (name: string) => ({ sized: { story: true }, rowsOf: { story: false } })[name],
+      reexport: (name: string) => ({ Other: { story: true }, table: { story: false } })[name],
     };
     expect(indexFile(code, FILE, 'ui/Auto', new Map(), foreign).map((e) => e.exportName)).toEqual(['Shared', 'Unknown', 'Small', 'Other']);
   });
@@ -127,7 +126,7 @@ export const settings = (() => 4)();
 export { Taken };
 `;
     expect(indexFile(code, FILE, 'ui/Auto').map((e) => e.exportName)).toEqual(['Made', 'Curried', 'Inline', 'Taken']);
-    const foreign = { value: () => undefined, call: () => undefined, reexport: () => undefined, spec: () => undefined };
+    const foreign = { value: () => undefined, call: () => undefined, reexport: () => undefined };
     expect(indexFile(code, FILE, 'ui/Auto', new Map(), foreign).map((e) => e.exportName)).toEqual(['Made', 'Curried', 'Inline', 'Taken']);
   });
 
@@ -254,7 +253,7 @@ export const Named = named('x');
 export const data = table();
 export const Basic = story({ render: () => null });
 `;
-    const foreign = { value: () => undefined, call: (name: string) => (name === 'makeRows' ? false : undefined), reexport: () => undefined, spec: () => undefined };
+    const foreign = { value: () => undefined, call: (name: string) => (name === 'makeRows' ? { story: false } : undefined), reexport: () => undefined };
     expect(indexFile(code, FILE, 'ui/Auto', new Map(), foreign).map((e) => [e.id, e.name])).toEqual([
       ['ui-slider--small', 'Small'],
       ['ui-slider--named', 'Named'],

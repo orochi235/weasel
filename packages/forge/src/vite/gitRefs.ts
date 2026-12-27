@@ -1,4 +1,4 @@
-import { type FSWatcher, readdirSync, readFileSync, statSync, watch } from 'node:fs';
+import { existsSync, type FSWatcher, readdirSync, readFileSync, statSync, watch } from 'node:fs';
 import { join } from 'node:path';
 import { type Git, runGit } from './history.ts';
 
@@ -22,7 +22,8 @@ function statStampOf(path: string): string {
 
 /**
  * What changes when `HEAD`'s commit or a tag does: `HEAD` itself, the branch it names, `packed-refs`, and every
- * directory under `refs/tags`, since git writes a ref by renaming a lock file into place.
+ * directory under `refs/tags`, since git writes a ref by renaming a lock file into place. A repository in the reftable
+ * format keeps all of them in tables a `tables.list` names, a worktree's own `HEAD` in a list of its own.
  */
 function refsStampOf(dir: string, shared: string): string {
   let head = '';
@@ -31,6 +32,7 @@ function refsStampOf(dir: string, shared: string): string {
   } catch {}
   const branch = /^ref: (\S+)/.exec(head)?.[1];
   const parts = [head, statStampOf(join(shared, 'packed-refs')), branch ? statStampOf(join(shared, branch)) : '-'];
+  for (const at of new Set([dir, shared])) parts.push(statStampOf(join(at, 'reftable', 'tables.list')));
   const tagDirs = [join(shared, 'refs', 'tags')];
   for (const tagDir of tagDirs) {
     parts.push(statStampOf(tagDir));
@@ -45,7 +47,7 @@ function refsStampOf(dir: string, shared: string): string {
  * Calls `onMove` once `HEAD`'s commit or a tag changes in the repository holding `root`: a commit, a checkout, a tag.
  * The component history reads only from those, and vite's watcher ignores `.git`. A file event starts a check, which
  * a change is usually reported within a fraction of a second of; a check every two seconds finds one whose event was
- * lost. Outside a repository it watches nothing. Returns the stop.
+ * lost. In a reftable repository any ref's move calls it, as one list names every ref. Outside a repository it watches nothing. Returns the stop.
  */
 export function watchGitRefs(root: string, onMove: () => void, logError: (err: unknown) => void, git: Git = runGit): () => void {
   const watchers: FSWatcher[] = [];
@@ -85,6 +87,10 @@ export function watchGitRefs(root: string, onMove: () => void, logError: (err: u
         add(dir, false, new Set(['HEAD']));
         add(shared, false, new Set(['packed-refs']));
         add(join(shared, 'refs'), true);
+        for (const at of new Set([dir, shared])) {
+          const tables = join(at, 'reftable');
+          if (existsSync(tables)) add(tables, false, new Set(['tables.list']));
+        }
       } catch (err) {
         logError(err);
       }

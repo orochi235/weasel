@@ -1,10 +1,13 @@
 // @vitest-environment node
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createServer, type IncomingMessage, request, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { withStalledCommand } from '../../testing/stalledCommand';
-import type { Git } from '../history';
+import { type Git, runGit } from '../history';
 import { ISSUE_LIMIT, type IssuesAnswer } from './answer';
 import { type Gh, ghRunner, type GhResult, repoOf, serveIssues } from './endpoint';
 
@@ -14,7 +17,7 @@ const GIT: Record<string, string> = {
   // A fork's checkout: it fetches upstream and pushes to acme's.
   'remote get-url origin': 'git@github.com:upstream/widgets.git\n',
   'remote get-url --push origin': 'git@github.com:acme/widgets.git\n',
-  'rev-parse --abbrev-ref HEAD': 'slider-fix\n',
+  'branch --show-current': 'slider-fix\n',
   'rev-parse HEAD': 'abc1234def\n',
 };
 const git: Git = async (args) => {
@@ -40,6 +43,7 @@ async function get(
   headers: Record<string, string> = {},
   allowedHosts?: string[] | true,
   config: { server?: object; preview?: object } = {},
+  checkout: { root: string; git: Git } = { root: '/repo', git },
 ): Promise<{ status: number; body: IssuesAnswer }> {
   let handler: Handler | null = null;
   const vite = {
@@ -47,7 +51,7 @@ async function get(
     config: { server: { allowedHosts, ...config.server }, preview: { ...config.preview } },
     resolvedUrls: null,
   };
-  serveIssues(vite as never, '/', () => '/repo', { gh, git });
+  serveIssues(vite as never, '/', () => checkout.root, { gh, git: checkout.git });
   server = createServer((req, res) => handler!(req, res, () => ((res.statusCode = 404), res.end('{}'))));
   await new Promise<void>((done) => server!.listen(0, '127.0.0.1', done));
   const { port } = server.address() as AddressInfo;
@@ -202,6 +206,24 @@ describe('serveIssues', () => {
     const { status } = await get('/__forge/issues', gh);
     expect(status).toBe(400);
     expect(gh).not.toHaveBeenCalled();
+  });
+});
+
+describe('serveIssues for a checkout with no commit', () => {
+  it("names the branch HEAD is on, and none once HEAD is detached", async () => {
+    const root = mkdtempSync(join(tmpdir(), 'forge-issues-'));
+    const sh = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd: root });
+    const ask = () => get('/__forge/issues?component=Button', answering({ stdout: '[]' }), {}, undefined, {}, { root, git: runGit });
+    try {
+      sh('init', '-q', '-b', 'main');
+      expect((await ask()).body).toMatchObject({ branch: 'main', commit: null });
+      server?.close();
+      sh('commit', '-q', '--allow-empty', '-m', 'a');
+      sh('checkout', '-q', '--detach');
+      expect((await ask()).body.branch).toBeNull();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

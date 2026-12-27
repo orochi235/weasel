@@ -298,4 +298,65 @@ describe('createComponentGraph', () => {
     expect(graph['ui/Badge']).toEqual({ source: null, uses: [], usedBy: [] });
     expect(graph['ui/Button']?.uses).toEqual([]);
   });
+
+  describe('through a namespace or a compound component', () => {
+    const PARTS = {
+      'ui/Kit/parts.tsx': `export { Button } from '../Button/Button';\nexport { Badge } from '../Badge/Badge';\n`,
+      'ui/Kit/stars.tsx': `export * from '../Button/Button';\nexport * from '../Badge/Badge';\n`,
+      'ui/barrel.ts': `export * as Parts from './Kit/parts';\n`,
+      'ui/Kit/Tabs.tsx': `import { Badge } from '@ui';\nconst Panel = () => null;\nconst Root = () => null;\nexport const Tabs = Object.assign(Root, { Panel });\n`,
+    };
+    /** The components `Kit`, declared by `code` in `ui/Kit/Kit.tsx`, uses. */
+    const usesOf = async (code: string): Promise<string[] | undefined> => {
+      const story = (name: string, from: string) => `import { ${name} } from '${from}';\nexport default { component: ${name} };\n`;
+      const ws = workspace({
+        ...FILES,
+        ...PARTS,
+        'ui/Kit/Kit.tsx': code,
+        'stories/Kit.stories.tsx': story('Kit', '../ui/Kit/Kit'),
+        'stories/Tabs.stories.tsx': story('Tabs', '../ui/Kit/Tabs'),
+      });
+      const entries = [
+        ...ENTRIES,
+        entry('ui/Kit', 'stories/Kit.stories.tsx', { componentName: 'Kit' }),
+        entry('ui/Tabs', 'stories/Tabs.stories.tsx', { componentName: 'Tabs' }),
+        entry('ui/Tabs Panel', 'stories/Tabs.stories.tsx', { componentName: 'Tabs.Panel' }),
+      ];
+      return (await createComponentGraph({ root: ROOT, read: ws.read }).build(entries, ws.resolve))['ui/Kit']?.uses;
+    };
+
+    it('reads a member destructured off a namespace beside one read by name', async () => {
+      const kit = `import * as Parts from './parts';\nexport const Kit = () => { const { Button } = Parts; return <><Button /><Parts.Badge /></>; };\n`;
+      expect(await usesOf(kit)).toEqual(['ui/Badge', 'ui/Button']);
+      expect(await usesOf(kit.replace('<Parts.Badge />', ''))).toEqual(['ui/Button']);
+    });
+
+    it('reaches every component of a namespace used whole beside one read by name, through export *', async () => {
+      for (const file of ['parts', 'stars']) {
+        expect(await usesOf(`import * as Parts from './${file}';\nexport const Kit = () => <><Parts.Button />{draw(Parts)}</>;\n`), file).toEqual([
+          'ui/Badge',
+          'ui/Button',
+        ]);
+      }
+    });
+
+    it('follows a member of a namespace a barrel outside the directory re-exports by name', async () => {
+      expect(await usesOf(`import { Parts } from '../barrel';\nexport const Kit = () => <Parts.Button />;\n`)).toEqual(['ui/Button']);
+      expect(await usesOf(`import { Parts } from '../barrel';\nconst { Button } = Parts;\nexport const Kit = () => <Button />;\n`)).toEqual(['ui/Button']);
+      expect(await usesOf(`import * as All from '../barrel';\nexport const Kit = () => <All.Parts.Button />;\n`)).toEqual(['ui/Button']);
+    });
+
+    it('reaches both a compound component and the member read off it', async () => {
+      expect(await usesOf(`import { Tabs } from './Tabs';\nexport const Kit = () => <Tabs.Panel />;\n`)).toEqual(['ui/Tabs', 'ui/Tabs Panel']);
+      expect(await usesOf(`import { Tabs } from './Tabs';\nexport const Kit = () => <Tabs />;\n`)).toEqual(['ui/Tabs']);
+    });
+
+    it('follows a member read off a const alias of a namespace, and off a let only as the namespace whole', async () => {
+      for (const file of ['parts', 'stars']) {
+        const kit = `import * as Parts from './${file}';\nconst UI = Parts;\nexport const Kit = () => <UI.Button />;\n`;
+        expect(await usesOf(kit), file).toEqual(['ui/Button']);
+        expect(await usesOf(kit.replace('const UI', 'let UI')), file).toEqual(['ui/Badge', 'ui/Button']);
+      }
+    });
+  });
 });

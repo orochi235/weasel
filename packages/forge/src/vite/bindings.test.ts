@@ -107,4 +107,12 @@ describe('createBindings.componentOf', () => {
     }
     expect(await bindings.componentOf(entry('/story.ts', 'Kit/Thing', 'Widgets'))).toBeNull();
   });
+  it('ends on members and const picks that lead back to each other', async () => {
+    const bindings = bindingsOver({
+      '/loop.ts': 'function Root() {}\nRoot.Next = Turn;\nconst Turn = Root.Next.Next.Next;\nconst a = b.x;\nconst b = a.y;\nexport { Root, a };\n',
+      '/story.ts': "import { Root, a } from './loop';\n",
+    });
+    expect(await bindings.componentOf(entry('/story.ts', 'Kit/Thing', 'Root.Next'))).toBe('/loop.ts#Turn');
+    expect(await bindings.componentOf(entry('/story.ts', 'Kit/Thing', 'a'))).toBe('/loop.ts#a');
+  });
 });

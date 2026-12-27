@@ -1,8 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { parseFile } from './ast.ts';
-import { freeNames } from './freeNames.ts';
+import { freeNames, type Path } from './freeNames.ts';
 
 const namesIn = (code: string): Set<string> => freeNames(parseFile(code, 'x.tsx'));
+
+const usesIn = (code: string): string[] => {
+  const uses = new Map<string, Path>();
+  freeNames(parseFile(code, 'x.tsx'), uses);
+  return [...uses.values()].map((path) => path.join('.')).sort();
+};
+
+describe('freeNames uses', () => {
+  it('records the longest path read off a name, and the name alone where it is used whole', () => {
+    expect(usesIn("f(() => <A.B.C />, D['e'].g, H[`i`]?.j, K[l], (M as never).n);")).toEqual(['A.B.C', 'D.e.g', 'H.i.j', 'K', 'M.n', 'f', 'l']);
+  });
+
+  it('records a destructure as reads of the members it takes, and of the whole object for a rest or a computed key', () => {
+    expect(usesIn('function f() { const { a, b: { c = z }, "d": e } = P.q; }')).toEqual(['P.q.a', 'P.q.b.c', 'P.q.d', 'z']);
+    expect(usesIn('function f() { const { a, ...rest } = P; }')).toEqual(['P', 'P.a']);
+    expect(usesIn('function f({ a } = P) { let b; ({ [k]: b } = Q); }')).toEqual(['P.a', 'Q', 'k']);
+    expect(usesIn('function f(P) { const { a } = P; return P.b; }')).toEqual([]);
+  });
+});
 
 describe('freeNames', () => {
   it('reads the decorators of a class method and of its parameters', () => {
