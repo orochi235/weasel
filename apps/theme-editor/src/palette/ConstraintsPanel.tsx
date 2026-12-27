@@ -22,7 +22,8 @@ export interface ConstraintsPanelProps {
 
 type NumberKey = { [K in keyof Constraints]: Constraints[K] extends number ? K : never }[keyof Constraints];
 
-type SliderField = Pick<PropertyNumberFieldProps, 'min' | 'max' | 'step' | 'valueRange' | 'unit' | 'description'> & {
+type SliderField = Pick<PropertyNumberFieldProps, 'min' | 'max' | 'step' | 'valueRange' | 'unit'> & {
+  readonly description?: string;
   /** The value shown, where that is not the constraint as held. */
   readonly value?: number;
   /** The constraint to hold for a value the field gives; the same number when absent. */
