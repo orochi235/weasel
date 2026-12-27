@@ -21,10 +21,10 @@ Mike, word for word, 2026-12-26: ~18:15 "see if there are any todos we can do in
 
 **Four of the five are in `batch/2026-12-26-lanes`** (worktree `.worktrees/batch-2026-12-26-lanes`, tip `5ff13b8fbf`, merged clean): `lane-quaternion-offsets`, `lane-pdf-text`, `lane-boolean-scale` (memory not measured), and `snippet-font` (kouhai t-1556, settle it when this lands). `pagesPdf.browser.test.ts` passed on that tip with the PDF lane's hook. `npm run test:batch` was launched on it at about 21:05, detached from any session: the verdict is `/private/tmp/claude-501/s/176455748195/scratchpad/batch.status` (`batch exit N`), the log `batch.log` beside it (grep `fleet-fail:` and `test-batch:`). If the scratchpad is gone, `onto jobs` and a rerun answer it.
 - **Green:** `main` has moved since (triage landings), so it will not fast-forward. Merge `main` into the batch; if what came in is only `.skulkr`, HANDOFF, or docs, land it, else run `npm run test:fleet -- HEAD --since 5ff13b8fbf` first. `node ~/src/skulkr/bin/skulkr.mjs jams` before landing. No push without Mike's OK.
-- **The run finished red at about 21:40: seven tests, four causes, nothing else** (42,340 and 4,630 browser tests passed, postbuild passed, tree held on `5ff13b8fbf`). Causes 1, 2, and 4 are fixed by commits on the batch branch. **1 and 2 have been seen passing on the fleet**, the rotation property included, so the lane has no bug there; 4 is waiting for a node; logs are `theme.log`, `anim.log`, and `pres.log` beside `batch.log`, and the jobs die with the session that sent them, so resend any with no verdict.
+- **The run finished red at about 21:40: seven tests, four causes, nothing else** (42,340 and 4,630 browser tests passed, postbuild passed, tree held on `5ff13b8fbf`). Causes 1, 2, and 4 are fixed by commits on the batch branch. **All three have been seen passing on the fleet**, the rotation property included, so the lane has no bug there; logs are `theme.log`, `anim.log`, and `pres.log` beside `batch.log`, and the jobs die with the session that sent them, so resend any with no verdict.
   1. Theme editor, four tests: they pin weasel's token count, which the font's two pins take from 199 to 201.
   2. `check:property-awaits`: `offsetRotations.test.ts` never awaited its property. Now awaited. If the property then fails, that is a bug in `lane-quaternion-offsets`, not in the test.
-  3. `packages/labkit/src/lab/presentation.browser.test.tsx`, "nothing between a presented trial's content and the page paints a background": it never reached the background check. Its first `expect.poll`, for the page's width to pass 0, gave up (`expected 0 to be greater than 0`). **It is real:** run alone it failed again after a 5 s wait, with the file's other 11 tests passing. Its instrument draws DOM (`<p>`), where the others draw a canvas. The same test is running on `lane-move-drop` (no labkit change) and `snippet-font`, logs `pres-<branch>.log`: failing on both means `main` already had it, and it still needs fixing before this lands.
+  3. `packages/labkit/src/lab/presentation.browser.test.tsx`, "nothing between a presented trial's content and the page paints a background": it never reached the background check. Its first `expect.poll`, for the page's width to pass 0, gave up (`expected 0 to be greater than 0`). **It is real:** run alone it failed again after a 5 s wait, with the file's other 11 tests passing. Its instrument draws DOM (`<p>`), where the others draw a canvas. **`main` already has it**: it fails the same on `lane-move-drop` (no labkit change) and on `snippet-font`, so no lane caused it, but the batch cannot be green until it is fixed. A single test that mounts the same lab and waits 1.5 s with `setTimeout` lays out right (640x450), so it takes either the test before it in the file or the `expect.poll` wait. `probe.browser.test.tsx` and `probe2.browser.test.tsx` beside it in the batch worktree (untracked, mine, delete them after) try each; output in `probe2.log`.
   4. `packages/font/src/barrel.test.ts`: the PDF lane exports `glyphPathData` from `@weasel-js/font/sfnt` on purpose, and the test's list lacked it. Its rerun's log is `font.log`.
   Once each has passed on its own, rerun `npm run test:batch`.
 
@@ -58,10 +58,10 @@ Mike, word for word, 2026-12-26: ~18:15 "see if there are any todos we can do in
 
 Mike, word for word, 2026-12-25 ~18:25: "push, and then let's delve another 50 areas" and "also should we split smil into several areas?"; ~21:25: "yes split svg once the fixes land".
 - **Delves:** all fifty ended, 238 passes, 980 new defects, $159.40, about 1,916 estimated still unseen. 46 stopped at the repeat gate, so delving them again pays only once those repeats are fixed. The table is `node ~/.local/state/weasel-skulkr/round50/watch50.mjs`'s state, `round50.json` beside it. Their defects are the guided session's.
-- **The drain (pid 22920) goes on past the fifty**, into the guide chapters and what else is above the cut (`skulkr scour delve ls --tenant weasel`). Mike has been told and has not ruled on it. Never start a second one. It pauses at 60% of msb's week through `delve-cap60.sh`, which the guided session hands on.
+- **The drain (pid 22920) goes on past the fifty**, into the guide chapters and what else is above the cut (`skulkr delve ls --tenant weasel`). Mike has been told and has not ruled on it. Never start a second one. It pauses at 60% of msb's week through `delve-cap60.sh`, which the guided session hands on.
 - **svg split:** `packages/svg/src` is in 17 topic folders beside `animate/`, on `main` at 4defac12d4 (batch run green at 914cfa4ef9), not pushed. A new file goes in the folder of its topic. Folders sit directly under `src` with ten or more source files, because skulkr folds a smaller or a nested one into its parent's area.
-  The old svg ledgers are carried into the new areas (`skulkr scour areas | grep svg`); every one of the 921 defects there is closed, so svg has nothing to fix or triage until it is delved again; copies taken during the carry are in `~/.local/state/weasel-skulkr/svg-folders/ledgers-before`. `svg.smil`, 15 files and about 1,900 lines, is still the largest: cutting it further means splitting files, not moving them.
-- **Trap for the next recut:** a name in `.skulkr/scour/names.json` whose area a recut removes, and whose new id is a real area, makes every `skulkr scour` command refuse ("still keep ledgers under ids they no longer have"). `skulkr scour name <old computed id> --clear` settles it. Clear such names right after landing a recut.
+  The old svg ledgers are carried into the new areas (`skulkr area ls | grep svg`); every one of the 921 defects there is closed, so svg has nothing to fix or triage until it is delved again; copies taken during the carry are in `~/.local/state/weasel-skulkr/svg-folders/ledgers-before`. `svg.smil`, 15 files and about 1,900 lines, is still the largest: cutting it further means splitting files, not moving them.
+- **Trap for the next recut:** a name in `.skulkr/scour/names.json` whose area a recut removes, and whose new id is a real area, makes every skulkr command on its ledgers refuse ("still keep ledgers under ids they no longer have"). `skulkr area unname <old computed id>` settles it. Clear such names right after landing a recut.
 - **Trap:** a typecheck sent by hand with `onto do` may read the node's own weasel. Run `CI=1 npx vitest list --filesOnly --project=weasel-ui packages/text` first in the same job; it rewrites the link (`docs/fleet.md`).
 
 **onto no longer lets a job stick to one machine** (installed 2026-12-25 22:41, onto 96c9946e, local `main`, not pushed). `--node` is a first choice: a job goes elsewhere when that machine has no room, turns it down, or fails to start it. `--only` insists on one machine; `--kind bench` and `--in` with `--node` still do too.
@@ -71,7 +71,7 @@ A command started before 22:41 still has the old binary, and waits for the node 
 
 Mike, word for word, carried from earlier batons: "we should be running multiple parallel guided fix rounds and passing the baton until the queue is empty", "let's keep the fix runs going, 4 at a time. landing doesn't count", "make sure we don't spawn any more small batches", "you can batch areas into one fix round", "12? i thought the number was either 16 or 32 lol" (16 is the floor), ~18:45 "pool the new delve defects as they land", ~21:15 "You merge them", then "no, YOU do the merging, not me" (the guided session merges; never pushes without a go), ~22:00 "are you watching and do you have a handle on the current failures? we should be working on them now, even before the batch is done", 2026-12-26 ~00:15 "push main once batch 28 lands" (done through 014b9a2cbb; covers nothing later). 2026-12-26, relayed: "bump minimatch in the next batch". No `--node` on fleet jobs (Mike via the delve session, 2026-12-25 ~21:35).
 
-**The number to move:** fixable defects on the queue: `skulkr scour fix ls --tenant weasel` (open column). Skip prefs-editor.*, ui.components.transport. **svg.\* has nothing to fix** (delve session, 2026-12-26 ~01:00: all 921 defects in the new svg areas are closed); leave it out until re-delved.
+**The number to move:** fixable defects on the queue: `skulkr fix ls --tenant weasel` (open column). Skip prefs-editor.*, ui.components.transport. **svg.\* has nothing to fix** (delve session, 2026-12-26 ~01:00: all 921 defects in the new svg areas are closed); leave it out until re-delved.
 
 **Scratchpad** of the batch-29 session: `/private/tmp/claude-501/s/480226765590/scratchpad/` (copy it into yours, rewrite the path inside fixer-brief.md, ctl/*.sh and the *29.sh scripts): fixer-brief.md, green-ledger.md (tail: every green today with its raise, departures, perf), next-pools.md (tail: next pools), ctl/, raise.sh (raises a branch's fix changesets' patch lines to major; check out docs-only or warning-only ones again after), batch scripts *29.sh, watch.sh, record.mjs, gr.sh.
 
@@ -81,11 +81,11 @@ Mike, word for word, carried from earlier batons: "we should be running multiple
 **Thirty-second batch: landed** at ff51b1b2c5 (record 3d615ba968, ~05:20) with 1942, 1950, 1951, 1931, 1959, and `fix-act-depth-guard` (suite-wide act guard, t-1523 settled), not pushed. Fixed in the batch: 1942 vs main in planeInput.ts, 1959's vertexInputs vs main's scanGlsl (7607ff38c6), the guard's `aroundEach(…, context)` failing every test.extend file (FixtureParseError), and Prefs drop tests' `Object.create(style)` vs 1951's rotate read. Since-run: all 7,128 files green.
 **Thirty-third batch: landed** at 364d019814 (record fded0b8505) with 1962 and 1963, not pushed. Its run failed only Foundations.stories Colors (a 5 s load timeout: 2.4 s alone, already 4.6–4.7 s under load in batch 32). Next batch: scripts *33.sh copied as 34.
 **Thirty-fourth batch: landed** at c39f8f6218 (record be73d79259, ~06:57) with 1967 and 1974 plus its four in-batch fixes (markLayers to `@weasel-js/icons/mark`, tsconfig paths, Foundations Colors timeout, typedoc categories), not pushed. Since-run on msb-uai: 68,316 passed, 1 failed (icons-plugin plugin.build watcher, a load flake that passed alone).
-**Thirty-fifth batch: landed** at 33a318c7e7 (records 75ab866b9f, ~08:20) with 1979, 1978, 1976, 1977, 1980, and 1981, 166 fixed, not pushed. Merge calls are in /private/tmp/claude-501/s/489979332748/scratchpad/merge35.log; the main one: `useSplit(range, sized, held?)` with `invert: sized === 'trailing'`, since 1979's ResizeHandle reads RTL itself. Fixed in the batch: the claim-replan bench's readonly tuples (5b6d06fb2a). Since-run: 4 CssVarsPanel timeouts (32/32 alone). Halves green. 1980 D20 set fixed in its record. Property suites: kernel3d deps/screen fail at seed 24301, already failing on `main` before this batch (told Mike, not fixed). **Trap:** never wrap `skulkr scour land --hand` in `timeout`. It writes the records into `.worktrees/audit-scour-hand` before it commits and fast-forwards; killed midway, it reports nothing unrecorded while the records sit uncommitted there (committed by hand at 75ab866b9f).
+**Thirty-fifth batch: landed** at 33a318c7e7 (records 75ab866b9f, ~08:20) with 1979, 1978, 1976, 1977, 1980, and 1981, 166 fixed, not pushed. Merge calls are in /private/tmp/claude-501/s/489979332748/scratchpad/merge35.log; the main one: `useSplit(range, sized, held?)` with `invert: sized === 'trailing'`, since 1979's ResizeHandle reads RTL itself. Fixed in the batch: the claim-replan bench's readonly tuples (5b6d06fb2a). Since-run: 4 CssVarsPanel timeouts (32/32 alone). Halves green. 1980 D20 set fixed in its record. Property suites: kernel3d deps/screen fail at seed 24301, already failing on `main` before this batch (told Mike, not fixed). **Trap:** never wrap `skulkr fix record` in `timeout`. It writes the records into `.worktrees/audit-scour-hand` before it commits and fast-forwards; killed midway, it reports nothing unrecorded while the records sit uncommitted there (committed by hand at 75ab866b9f).
 **Thirty-sixth batch: landed** at c721a7f618 (records 45feb9aa7b, ~09:05) with 1982, 1983, 1984, 1985, and 1993, not pushed. Fixed in the batch: 47-diagram's dropped `OVERVIEW` import (c149cb7fd3); three tests behind the merged behavior (c9a5cd3a50: StylePanel's stub scene lacked `incarnation`, the slider drag test's track stub was lost on remount, 46-chart's range test predated 1984's ItemList anchor kept through a Shift-click); Chapter 25's sidebar used `fit.width` where every sibling uses `fit.outer` (2d095fe803). Halves green. **1993's 15 "not fixed" ids have no `fixed` ruling yet**: they were fixed by code other drives moved (1983/1984/1985/1990/1991) or already on main; verify each against main and rule them fixed once batch 37 lands (list in the green ledger's 1993 line).
 **Thirty-seventh batch: landed** at 768ed32ce2 (records 988c8af247, ~10:10) with 1990, 1991, 1992, and 1995, merged by an agent with real conflict calls (merge37-progress.log in /private/tmp/claude-501/s/273430660003/scratchpad/), not pushed. Changesets `carry-slop-captures-late` (routing, patch) and `item-list-select-range-anchor` (ui, minor) each merged two branches' changesets into one. Preflight: gate and 31 property suites green; since-run only CssVarsPanel 20 s timeouts (32/32 alone). Halves green the first time. Worktrees and branches removed.
-**Next (no batch open):** rule 1993's 15 ids, which other drives' shared code fixed but which have no `fixed` ruling (25-followers_1 D16 D20 D21; 25-followers_2 D15 D16 D17 D18 D21; 21-surfaces D17 D19 D20 D21 D22 D23 D27): verify each against main and record `fixed` (the `skulkr-rule` skill), or reopen it as a fix. Then a fresh `skulkr scour fix ls --tenant weasel` (background) to confirm the queue is empty.
-**The fix queue is empty** apart from areas held for Mike (registry D74/D84/D71, transport, prefs-editor) and ten design calls in `skulkr scour rule` (renderWorker D47/D71, ui part1_2 D72, loupe.lenses D23, core.barrel D20, animator.colors D39, diagram.effect.looks D16, theme_1 D21, 44-sound D17, part4_2 D12). No fixers are running; the old "batches 34-35" tab closed. Leftovers the fixers named: connect fix past Chapter 25, D27 outlines in 19/36/40/46/47, usePageFit only in 23, 31-themes_2's rulings for shown pages/overview fit/guides in 23/25/26/32, 32+ Fit page on a hidden page, 11-save SelectionList near-copy of 10's.
+**Next (no batch open):** rule 1993's 15 ids, which other drives' shared code fixed but which have no `fixed` ruling (25-followers_1 D16 D20 D21; 25-followers_2 D15 D16 D17 D18 D21; 21-surfaces D17 D19 D20 D21 D22 D23 D27): verify each against main and record `fixed` (the `skulkr-rule` skill), or reopen it as a fix. Then a fresh `skulkr fix ls --tenant weasel` (background) to confirm the queue is empty.
+**The fix queue is empty** apart from areas held for Mike (registry D74/D84/D71, transport, prefs-editor) and ten design calls in `skulkr question ls` (renderWorker D47/D71, ui part1_2 D72, loupe.lenses D23, core.barrel D20, animator.colors D39, diagram.effect.looks D16, theme_1 D21, 44-sound D17, part4_2 D12). No fixers are running; the old "batches 34-35" tab closed. Leftovers the fixers named: connect fix past Chapter 25, D27 outlines in 19/36/40/46/47, usePageFit only in 23, 31-themes_2's rulings for shown pages/overview fit/guides in 23/25/26/32, 32+ Fit page on a hidden page, 11-save SelectionList near-copy of 10's.
 - **Known load set** (passes alone): site demos Parallax, SandLab, StrokeWidthLab, RepeatAlongLab, icons-plugin watch/plugin build tests. CssVarsPanel is fixed by the act guard.
 
 
@@ -106,7 +106,7 @@ then "pass the baton as needed" (a standing yes; `baton.mjs auto` is on). Nothin
 
 **`guide-shared-2` landed** at 9a96132b55, not pushed. Its full half passed but for one load timeout (`streamScene.test.ts`), which passed on a rerun of the same commit; post-build green. Step 5's Move group and Turn group
 are now off while the group is locked (a713f50a08), the TODO P2 is retired, the nineteen filed 17-presets and 18-picking defects are ruled fixed, and both `guide-shared` branches and worktrees are deleted (shas in
-`~/.local/state/weasel-skulkr/deleted-branches-2026-12-25.txt`). `skulkr tier apps.guide-stoat on` was not run: the area was never off, only priority 5. Guide chapters are open again, and both sessions that were holding know.
+`~/.local/state/weasel-skulkr/deleted-branches-2026-12-25.txt`). `skulkr priority set apps.guide-stoat on` was not run: the area was never off, only priority 5. Guide chapters are open again, and both sessions that were holding know.
 Left there, given to the guided session for its guide pools: `ResizeHandle invert` hardcoded in most steps where 10, 30, and 36 use `invert={!rtl}`; steps 31 and 40's `StencilPalette` swallow the release
 click only after Escape, not a lost window focus; step 31's canvas and sidebar are a fixed width; `DispatchLog.tsx` in 13 to 17 may set state in an effect (25-followers_1 D5, D11).
 
@@ -161,7 +161,7 @@ A full half never runs the property suites: `vitest.config.ts` leaves `*.pbt.tes
 
 **Twenty-second batch:** landed at 71fe24c812 with 1804, 1805, 1806, and 1807 (guide-stoat steps 23 to 31, 48 fixed and 49 already ruled fixed), ledgers merged at 509087b743, no changesets. All four had deleted copies of the same step files and fixed several of the same defects,
 so the batch keeps one version of each: `23-containers/canAddPage.ts`, step 27's `commands.ts` for steps 30 and 31, and `21-surfaces/sideFit.ts` and `25-followers/pages.ts` for step 26. Its preflight ran every guide-stoat test, and its halves passed the first time: 1,352 tests on msb-uai, and post-build on teitou in four minutes.
-`skulkr scour land --hand` names each branch's tip as the commit that landed it, not the merge, and takes `landedAt` from the tip, so it reads early. 1797, 1799, and 1800 are recorded the same way; `handLandedRunsOf` in skulkr's `src/scourHandLanded.mjs` is where to look. Not fixed.
+`skulkr fix record` names each branch's tip as the commit that landed it, not the merge, and takes `landedAt` from the tip, so it reads early. 1797, 1799, and 1800 are recorded the same way; `handLandedRunsOf` in skulkr's `src/scourHandLanded.mjs` is where to look. Not fixed.
 
 **Twenty-third batch:** landed at 5729139e1c with 1810 (guide-stoat steps 18 to 22) and 1811 (steps 47, 46, and 22), 22 fixed and 23 already ruled fixed, ledgers in f1353fe8fe, no changesets. Its halves passed the first time, on msb-uai and teitou, in about four minutes each.
 Guide step 28's right-click menu test was a race, fixed in 0e0f68f299: `page.viewport` resolves before the window's `resize` event, and a menu closes on a resize (`docs/traps/testing.md`). `docs/TODO.md` has a P2 for the same race in other files, to fix in the browser setup file, which selects the whole suite.
@@ -226,7 +226,7 @@ ancestor moves it advertises those keys only when told through `ancestorNudges`.
    "this run is void". Fix a failure, commit, and confirm with `npm run test:fleet -- HEAD --since <the tip that ran>`. Say `HEAD`: given a sha, the runner sees no
    branch and selects every test. A change to a fleet trigger file, or to `package-lock.json`, selects everything too.
 3. Green: from the main checkout, on `main`, `git merge --no-ff` the batch. Do not push.
-4. Ledgers, from the main checkout: `node $S/record.mjs $S/ledger-bak <runs>` previews, `--write` saves (a branch that merged `main` in counts main's commits too: set `commits` in its `record.json` to its own); then `skulkr scour land --hand --dry --tenant weasel`, which should
+4. Ledgers, from the main checkout: `node $S/record.mjs $S/ledger-bak <runs>` previews, `--write` saves (a branch that merged `main` in counts main's commits too: set `commits` in its `record.json` to its own); then `skulkr fix record --dry --tenant weasel`, which should
    list those runs, then without `--dry`. `$S/record.mjs` keeps a backup of each record in the directory it is handed, and reads a fix its branch reverted as a question or not fixed, which skulkr's own `--hand` landing misses.
 5. Remove the batch's worktree and branch, and tell the guided session.
 
@@ -315,7 +315,7 @@ stroke.trim, 17 defects) landed and pushed at a3f68d221a. 1692 (plot.xychart wit
 D24/D31 binning is slower on a line that leaves the plot at every sample (100k samples: 31.9 → 57.9 ms, teitou,
 runs in `/private/tmp/claude-501/s/914385021829/scratchpad/bench1692/`), the price of not joining pieces, stated in
 its commit. 1693 (ui.components.LayerList with Along.lab, 18 defects) was landing again at the handoff after its
-first verify went red on stale node blits; check `skulkr scour drive ls`. Not landed means take the area up again with `skulkr scour drive <area>` and `--land`.
+first verify went red on stale node blits; check `skulkr drive ls`. Not landed means take the area up again with `skulkr drive open <area>` and `--land`.
 `fix/stroke-tiny-dash` is unblocked now that 1689 landed (reapply the stroke half of 1917df7704 on a new branch);
 asked Mike whether this account takes it or leaves it for the pw account.
 **Standing order (Mike, 2026-12-24 evening): "we should be running multiple parallel guided fix rounds and passing the
@@ -328,16 +328,16 @@ onto's vitest call when the file list arrives as one filter). A repair brief: th
 lines from `~/.local/state/weasel-skulkr/scour/fix-<N>/jobs/<area>~b<k>/verify-guided-<sha>/verify.log` (grep
 `^onto: fail` and `FAIL .*ci-checks`), take the drive back up, fix, fleet-run what failed, report the new tip.
 
-**If `--land` is ever resumed, launch it under setsid**, never `nohup … &`: `perl -e 'use POSIX; setsid(); exec @ARGV' skulkr scour drive <N>
+**If `--land` is ever resumed, launch it under setsid**, never `nohup … &`: `perl -e 'use POSIX; setsid(); exec @ARGV' skulkr drive land <N>
 --land --tenant weasel >> <scratchpad>/land-<N>.log 2>&1 < /dev/null &`. A nohup'd landing dies with the shell's session
 or Monitor: 1710, 1713, 1717 and 1718 went `orphaned` when the session before this one closed. After any baton pass,
-`skulkr scour drive ls` and relaunch every `orphaned` drive with `--land`. A verify that "timed out" (GUI nodes are
+`skulkr drive ls` and relaunch every `orphaned` drive with `--land`. A verify that "timed out" (GUI nodes are
 scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-timeouts.sh` does that up to 3 times
 per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
 fast-forward at 22:10; removed, relaunched.
 
 **Update ~15:20 by the clock (baton passed; scratchpad now `/private/tmp/claude-501/s/653270530680/scratchpad/`).** The
-clock hold was a skulkr bug: `scour land --hand` wrote no `finished`, and `openGuidedRunOf` read any unfinished guided run
+clock hold was a skulkr bug: `skulkr fix record` wrote no `finished`, and `openGuidedRunOf` read any unfinished guided run
 as open, so every hand-landed area stayed held. Fixed at skulkr c2986bb4. The last pool is out: clock, pdf.text,
 text-dom.overlay, core.canvas.nodeShapes.painters, quantity.units, ui.components.Tree, diagram.body,
 diagram-formats.drawXml_1, stroke.markers (23 fixable). Past it the fix queue holds only asks for Mike, prefs-editor
@@ -375,7 +375,7 @@ drives" (ccm), scratchpad `/private/tmp/claude-501/s/072171656102/scratchpad/` (
   Mike before queueing another; the 60% watcher `ctl/delve-cap60.sh` runs under the old session, relaunch it).
   ui snap.pbt.test.ts "trackPlace … puts a stop back" fails at seed 24301 (stop 0.0010000000000000002, step 0.001),
   untouched by 1827, probably on main: told the merger.
-- **Brief also says:** run *.pbt.test.* (WEASEL_PBT=1) of changed and using packages; never a bare `skulkr scour drive`;
+- **Brief also says:** run *.pbt.test.* (WEASEL_PBT=1) of changed and using packages; never a bare `skulkr drive open`;
   guide drives merge main before final runs and never move step files; viewport-resize race in browser menu tests.
 - **Asked of Mike (new today):** animator.rig D67 (solveIk breadth-first restarts from every reached stall); text-dom.overlay D14; ui.components.Tree D33.
 - **Levels standard used this session:** a changeset is major when an exported function returns something different for
@@ -385,7 +385,7 @@ drives" (ccm), scratchpad `/private/tmp/claude-501/s/072171656102/scratchpad/` (
 - **Asked of Mike (new):** text-dom.overlay D14 (trailing spaces in the editing overlay: per-line spans, transparent overlay
   text, or accept the shift); ui.components.Tree D33 (draggable rows: touch-action none vs long-press drag).
 
-State at 2026-12-25 ~09:20 by the clock (`skulkr scour drive ls --tenant weasel` for live state; a drive stays "fixing"
+State at 2026-12-25 ~09:20 by the clock (`skulkr drive ls --tenant weasel` for live state; a drive stays "fixing"
 until the hand merger records its ledger, so "fixing" there is not a live fixer). The driving session is "Weasel guided
 skulkr fix drives" (scratchpad /private/tmp/claude-501/s/473375739970/scratchpad/); its four fixers are its own
 background subagents, so it stays open after the pass and forwards each report to its successor, which checks levels
@@ -406,7 +406,7 @@ re-call from what is committed.
 - Stale holders refuse areas: renderer.paints (guided 1735), diagram.body (1758), diagram.effect.looks (1747). Unlooked.
 - Scratch files in that scratchpad (copy forward): `fixer-brief.md` (now also: moved files in the report; onEnd
   re-reading the scene tested with the preview held through `scene.overrides.hold()`; 0x0 canvas is not "no space";
-  never a bare `skulkr scour drive`; a check failing only on untouched code is rerun on keiei), `green-ledger.md`,
+  never a bare `skulkr drive open`; a check failing only on untouched code is rerun on keiei), `green-ledger.md`,
   `next-pools.md`, `repair-*.md`, `held-areas.txt`, `ctl/` (my own fleet scripts).
 - **Levels this session raised** (fixers keep missing these): 1783 rovingGridTarget null + rangeSweep end step; 1784
   ScaleBar.places required; 1787 createClock foreign-transport mix + float32 delay feedback (newly refused input); 1789
@@ -427,7 +427,7 @@ re-call from what is committed.
   (rebuilt every pointer move; hit test 2.9-3.7x after 1781). Not tracked anywhere else.
 - Asked of Mike (carried): 1770 drawXml D13 (header band/dividers in draw-style XML: warn, draw, or silent);
   1750-repair residual in prefs' `prefSwitchOf`; 1772 ColorControl/EnumControl names with non-text row labels.
-- **skulkr bug:** `scour land --hand` misses reverted fixes once main..HEAD is empty (the 40-char-only `revertedShasIn`
+- **skulkr bug:** `skulkr fix record` misses reverted fixes once main..HEAD is empty (the 40-char-only `revertedShasIn`
   half is fixed at skulkr 86978e23).
 - Parked: `ui.components.transport` carry refused by `withLedgerHeld` (skulkr/src/scourCarry.mjs); Transport stays out.
 - Found, unowned: Mermaid ER lexer `.*direction\s+TB` matching a relationship label; labkit sidebar Undock drops focus to
@@ -435,8 +435,8 @@ re-call from what is committed.
   attach (1773, attempt reverted); React Aria Switch shows a form reset's value until next render (1778).
 - Also for Mike, carried: push main?; 1709's +13-15% on wrapped non-kerning `textLineBounds`; 1724's 5-9 s custom-snap
   listing; windease RO-callback layout (1742's cause).
-**Pool every drive (Mike, 2026-12-24 ~23:50: "we're supposed to be batching by default").** skulkr widens a named area only to small siblings in its own family, so a lone area like `history` or `geom.part2_2` opened as a 1-defect round. Hand each fixer several areas and have it open them as ONE group, `skulkr scour drive <a> <b> <c>… --tenant weasel`, pooled to about 16 open defects (at most 10 areas). Never brief one area per fixer, and **never spawn a group under 12 open defects** (Mike, same evening: "make sure we don't spawn any more small batches"): when the free areas can't reach 12, leave the slot empty until a landing frees more. Before pooling, drop areas whose open defects are all asks already waiting in `skulkr scour rule`: the drive refuses those with `nothing to fix`.
-Next drives: non-guide areas in `skulkr scour fix ls --tenant weasel` that no run holds; a non-empty blocking column
+**Pool every drive (Mike, 2026-12-24 ~23:50: "we're supposed to be batching by default").** skulkr widens a named area only to small siblings in its own family, so a lone area like `history` or `geom.part2_2` opened as a 1-defect round. Hand each fixer several areas and have it open them as ONE group, `skulkr drive open <a> <b> <c>… --tenant weasel`, pooled to about 16 open defects (at most 10 areas). Never brief one area per fixer, and **never spawn a group under 12 open defects** (Mike, same evening: "make sure we don't spawn any more small batches"): when the free areas can't reach 12, leave the slot empty until a landing frees more. Before pooling, drop areas whose open defects are all asks already waiting in `skulkr question ls`: the drive refuses those with `nothing to fix`.
+Next drives: non-guide areas in `skulkr fix ls --tenant weasel` that no run holds; a non-empty blocking column
 (asks waiting) is normal and still opens, unless every open defect is an ask. `node scripts/audit/guided/hybrid.mjs --plan 8` lists pooled groups; take the non-guide ones.
 
 **Area splits.** Mike: "can we split text.layout either before or after the current batch lands?" and "theme.dtcg also
@@ -445,7 +445,7 @@ step 2). **theme:** branch `theme-topics` (`.worktrees/theme-topics`) moves `pac
 `apply/` (2f2a5f6649, its `test:fleet` green) and drops `generated/` from skulkr's partition (da1b579539; the only
 `generated/` under the roots). Areas become theme 2,288, theme.engine 3,526, theme.model 1,200, theme.values 857 lines.
 Landed at 80f4557f72 (`test:batch` green at 16af2973d9, then `--since` green over 1686/1687), not pushed;
-`skulkr scour carry` retired theme.dtcg, theme.prefs and theme.themes into the new areas. Not done, Mike's call: `minFiles: 10` folds apply/hooks/prefs into `theme`;
+`skulkr ledger carry` retired theme.dtcg, theme.prefs and theme.themes into the new areas. Not done, Mike's call: `minFiles: 10` folds apply/hooks/prefs into `theme`;
 4 would split them but takes the repo from 327 areas to 516. **text.layout** (4,872 lines) waits for its drain fix run to
 land (kouhai t-1448).
 
@@ -482,7 +482,7 @@ start the automatic fix drain up. i don't see anything landing now".
   days, file events 2.4 to 3.8 s late and 3 of 10 lost. icons-plugin's `watch.build` and `plugin.build` tests fail there and pass on msb-uai. Until
   then run batches with `-- --node msb-uai`.
 - keiei takes weasel jobs again, though `docs/fleet.md` says it refuses them. Decide which is right and fix the other.
-- `skulkr scour land --hand` could write guided verdicts and accept a batch run as verify; both took a script today
+- `skulkr fix record` could write guided verdicts and accept a batch run as verify; both took a script today
   (`/private/tmp/claude-501/s/584031093576/scratchpad/record-guided.mjs`, `/private/tmp/claude-501/s/474435521674/scratchpad/verify.mjs`).
 - `diagram.releaseMembers` reads `deps.canDropInto` without declaring it in `requires`. A selected box inside a collapsed group keeps live
   rotate and resize zones (core).
@@ -522,7 +522,7 @@ These change an approved spec, a public contract or how something feels. None of
 ## Left from the overnight skulkr backlog drain (2026-12-21)
 
 - **`ui.components.transport` is stuck in skulkr** (11 defects open that night): it was recut away (its files are in another area now); the drain
-  drops it ("holds no files") and requeues it, and `scour carry ui.components.transport` says "another skulkr scour is
+  drops it ("holds no files") and requeues it, and `skulkr ledger carry ui.components.transport` says "another skulkr scour is
   working on" it though its lease is free (a probe took it). A skulkr bug in carry, not filed there.
 
 ## In flight: working towards a release (2026-12-18)
@@ -562,7 +562,7 @@ peer on each other exactly. Drop the `vitest` and `@vitest/*` entries from `pack
 
 **Next:** Mike's word on the release, the highlight picks (`npm run release:pick`), and q-1296.
 
-## Landed, calls not yet acknowledged: the architecture specs from the skulkr defects (2026-12-16)
+## Landed, calls not yet acknowledged: the architecture specs from the skulkr round show --json (2026-12-16)
 
 **For Mike to answer:** q-1296, whether a saved SVG should keep a page's own lock, hiding, units, level of detail and layout. Today it reports them as lost.
 
@@ -793,7 +793,7 @@ could use the new `ahead` argument on `starting`.
   BandEditor into quantity in the same change.
 
 - skulkr tiers (2026-11-28): `text-shaping`, `diagram-formats` (all four areas) and `pdf` are `low` for saturation
-  testing, because Mike wants little audit budget spent on them. The rules live in skulkr's state (`skulkr tier` lists
+  testing, because Mike wants little audit budget spent on them. The rules live in skulkr's state (`skulkr priority ls` lists
   them), not in this repo.
 
 ## Traps
