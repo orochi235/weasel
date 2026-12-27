@@ -8,16 +8,17 @@ import { forEachNearPair, segmentBoxes } from './nearPairs';
 /**
  * The rings of an even-odd fill with each `winding` set to 1 where the fill
  * lies just inside it and 0 where a hole does, or `null` when two edges touch
- * anywhere but the vertex two neighbors share, or a ring has no area. Without
- * contact, each ring is filled or empty by how many rings enclose it, so the
- * fill is the even-depth rings less their children and earcut can draw it.
+ * anywhere but the vertex two neighbors share. Without contact, each ring is
+ * filled or empty by how many rings enclose it, so the fill is the even-depth
+ * rings less their children and earcut can draw it. A ring with no area has no
+ * edges either, or they would meet; it fills nothing and keeps winding 0.
  * Contact is judged with a tolerance, so a near miss reads as a touch.
  */
 export function evenOddRings(flat: FlattenedContours): Ring[] | null {
   if (anyContact(flat)) return null;
   const rings = nestRings(flat);
-  if (rings.some((r) => r.area === 0)) return null;
   for (const r of rings) {
+    if (r.area === 0) continue;
     let depth = 0;
     for (let p = r.parent; p >= 0; p = rings[p].parent) depth++;
     r.winding = depth % 2 === 0 ? 1 : 0;
@@ -116,7 +117,7 @@ function touches(s: Segments, e: number, f: number, eps: number): boolean {
 
 /** Which of the pair hands its end to the other as its start, when they are
  *  neighbors in one contour. A contour of two segments has them meet at both
- *  ends, and is caught for having no area. */
+ *  ends, and is caught as contact. */
 function sharedEnd(s: Segments, e: number, f: number): 'e-to' | 'f-to' | null {
   if (s.contour[e] !== s.contour[f]) return null;
   const k = s.count[s.contour[e]];
