@@ -147,6 +147,14 @@ export const opOf = (w: World): fc.Arbitrary<Op> => {
   );
 };
 
+/** Does `op` to `store`. */
+export function apply(store: PrefsStore<PrefGroup>, op: Op): void {
+  if (op.do === 'set') store.set(op.path as never, op.value as never, { at: op.at, cascade: op.cascade, layer: op.layer });
+  else if (op.do === 'reset') store.reset(op.path, { at: op.at, cascade: op.cascade, layer: op.layer });
+  else if (op.do === 'auto') store.setAuto('g.n' as never, op.next, { layer: op.layer });
+  else if (op.layer !== undefined) store[op.do](op.paths, { layer: op.layer });
+}
+
 const enumLeaf = ({ ids, parents, options }: Selector) => {
   const node = (id: string) => ({ value: id, label: id, ...(parents.has(id) ? { parent: parents.get(id)! } : {}) });
   return { kind: 'enum', name: 'E', description: '', default: ids[0], options: ids.slice(0, options).map(node), groups: ids.slice(options).map(node) };
@@ -197,7 +205,7 @@ const canHold = (w: World, by: string, id: string): boolean => {
 };
 const holdsAnything = (v: unknown): boolean => (isScope(v) ? membersOf(v).some(holdsAnything) : true);
 /** Whether `v` is split by selectors the schema has, none twice on the way to a value an option can hold. */
-const isReadable = (w: World, v: unknown, met: readonly string[] = []): boolean =>
+export const isReadable = (w: World, v: unknown, met: readonly string[] = []): boolean =>
   !isScope(v) || (selectorIn(w, v.$by) !== undefined && !met.includes(v.$by)
     && [...Object.entries(v.$in).filter(([id]) => canHold(w, v.$by, id)).map(([, member]) => member), v[PREF_ELSE]].every((each) => isReadable(w, each, [...met, v.$by])));
 

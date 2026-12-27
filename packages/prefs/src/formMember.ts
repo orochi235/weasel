@@ -169,16 +169,25 @@ export function canEditMember(store: PrefsStore<PrefGroup>, places: FormPlaces, 
   });
 }
 
-/** What the answers of {@link canEditMember} turn on: two that hold the same answer alike. A leaf that no selector splits
- *  beside the form's has one answer, which is given itself: what it turns on changes far more often. */
+/**
+ * What the answers of {@link canEditMember} turn on: two that hold the same answer alike. A form asks for none of a leaf that
+ * no selector splits beside its own, whose one answer is no while a write to it is blocked. Else it is yes, unless an option
+ * may read as nothing that the edit can't leave so: only a pref that isn't clearable has those, while it is auto or has no
+ * default. So any other such leaf is told by the block alone, which reads no option of it.
+ */
 export function memberGrounds(store: PrefsStore<PrefGroup>, places: FormPlaces, path: string, formLeaf: FormLeaf): unknown {
   const { leaf } = formLeaf.place;
   const target = targetOf(store, places, path, leaf);
+  const { over, index, now } = target;
+  const isBlocked = store.blocked(path as never, { layer: places.layer?.name }) !== undefined;
+  const mayBlank = !prefIsClearable(leaf) && (leaf.default === undefined || now.auto.has(path));
+  const record = leafRecordOf(over.caches[index]!, path, leaf);
+  const splits = [now.held.get(path), record.is === 'value' ? record.value : undefined, scopeGivenBy(over.source, leaf)];
+  const selectors = new Set([...(declaredSelectorsOf(leaf) ?? []), ...splits.flatMap((each) => [...prefStoredSelectors(each)])]);
+  if (!mayBlank && [...selectors].every((by) => by === places.selector)) return isBlocked;
   const { stored, held } = heldNow(target);
-  const selectors = new Set([...(declaredSelectorsOf(leaf) ?? []), ...held.flatMap((each) => [...prefStoredSelectors(each)])]);
-  if ([...selectors].every((by) => by === places.selector)) return canEditMember(store, places, path, formLeaf, {});
   const chainOf = store.chainOf;
   const followed = [...optionsIn(target, held)].map(([by, options]) => [by, [...options, ...(by === places.selector ? [places.option] : [])].map((id) => [id, chainOf?.(by, id)])]);
   const current = [...selectors].map((by) => [by, isLeafSelector(store.schema, by) ? store.get(by as never) : undefined]);
-  return [stored, held[0], behind(target), target.now.auto.has(path), followed, current];
+  return [isBlocked, stored, held[0], behind(target), now.auto.has(path), followed, current];
 }

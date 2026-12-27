@@ -155,6 +155,15 @@ describe('a form bound to one layer', () => {
     expect(rowIn({ user: { n: mode({ dark: 4 }, where({ weasel: 5 })) }, shipped: { n: 9 } })).toEqual(['selector', 4, true, 'User']);
   });
 
+  it.each([['holds no value for it', {}], ['holds one', { n: 3 }]])('answers of a split row by another function once a nearer layer locks it, which %s', (_, project) => {
+    const { store } = make(group({ mode: MODE, n: scoped('mode', 'where') }), { project, user: { n: mode({ dark: where({ weasel: 3 }, 9) }, 1) } });
+    const { form } = bind(store, { layer: 'user', scope: { selector: 'where', option: 'weasel' } });
+    const { canEditAt } = form().scope!;
+    expect(canEditAt('n', { mode: 'dark' })).toBe(true);
+    act(() => store.lock('n', { layer: 'project' }));
+    expect([form().scope!.canEditAt('n', { mode: 'dark' }), form().scope!.canEditAt === canEditAt]).toEqual([false, false]);
+  });
+
   it('asks again whether a pref left empty takes an edit, once a layer behind has a value the edit would let the others read', () => {
     const { store } = make(group({ n: number({ default: undefined, scopes: [{ selector: 'where' }] }) }), { project: { n: emptyRecord(0) } });
     const { form } = bind(store, { layer: 'project', scope: { selector: 'where', option: 'weasel' } });
