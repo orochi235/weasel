@@ -4,12 +4,14 @@
  *
  * It reads the edge's resolved path off its dependency rather than routing
  * again, so the label and the arrowhead can never disagree about where the
- * edge went. Everything else about it is a normal scene node — its own size,
+ * edge went. It stands on that route as routed: a line jump, which bows the
+ * drawn path over another edge, moves no label. Everything else about it is a normal scene node — its own size,
  * data, styling, z-order and selection.
  */
 import type { DerivedDep } from '@weasel-js/core';
 import { diagramLabelOf } from './labelTrait';
 import { frameFor, type FrameOptions } from './layoutFrame';
+import { labelRoute } from './labels/route';
 import { labelCenter } from './labels/station';
 
 export { labelCenter };
@@ -33,11 +35,12 @@ export function labelDerivePose<TPose>(
   return (node, deps) => {
     const label = diagramLabelOf(node);
     if (label === null) return null;
-    const path = deps[0]?.path ?? null;
-    if (path === null) return null;
+    const edge = deps[0];
+    const path = edge?.path ?? null;
+    if (edge === undefined || path === null) return null;
 
     const bounds = frame.box(node.pose);
-    const center = labelCenter(path, label, bounds);
+    const center = labelCenter(labelRoute(edge.node, path), label, bounds);
     if (center === null) return null;
 
     return frame.translate(

@@ -10712,3 +10712,13 @@ Calls the lanes made without a ruling:
   alternative (`labkit.clock.transport` D36).
 - 2026-12-27 (the ruling's direction, scour fix 2168): a trial's Reset drops its stored clock position, so a trial that
   is not mounted opens afresh too (`labkit.clock.hooks` D48).
+
+## Audit scour fix 2191 (2026-12-27): avoid routing and labels on line jumps
+
+- 2026-12-27 (the ruling's direction, scour fix 2191): an edge label stands on its edge's route as routed, without the
+  line jumps the edge is drawn with, so turning jumps on moves no label, and a label at a jump sits on the straight run
+  under it. A label dragged there is read back the same way. Routing around the jumps was the alternative, and cannot
+  work: they are worked out from the routes routing has just made (`diagram.avoid.obstacles~b1` D20).
+- 2026-12-27 (the ruling's direction, scour fix 2191): a drag frame moves a connector's labels with the line it previews
+  and reroutes what they land on, each connector once a frame, and tries every unlocked connector holding no route
+  again. All of it stays within `frameBudgetMs`, the routeless ones last (`diagram.avoid.obstacles~b1` D17, D27).

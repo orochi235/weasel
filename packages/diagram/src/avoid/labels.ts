@@ -4,7 +4,9 @@
  */
 import { polylineFromPoints, type Vec2 } from '@weasel-js/core/math';
 import { labelCenter } from '../labels/station';
-import type { AvoidEdge, AvoidLabel, AvoidObstacle } from './types';
+import { sameObstacle } from './dirty';
+import type { ObstacleIndex } from './obstacles';
+import { obstacleKey, type AvoidEdge, type AvoidLabel, type AvoidObstacle } from './types';
 
 /** `label`, of connector `edge`, standing on `route`, the route with its ends;
  *  null when it finds no place there. */
@@ -14,6 +16,21 @@ export function labelObstacle(edge: string, label: AvoidLabel, route: readonly V
   if (center === null) return null;
   const { width, height } = label.size;
   return { id: label.id, kind: 'label', edge, box: { x: center.x - width / 2, y: center.y - height / 2, width, height } };
+}
+
+/** Stand `edge`'s labels in `index` on `line`, the route it has now with its ends. Answers those not already there. */
+export function stationLabels(edge: AvoidEdge, line: readonly Vec2[], index: ObstacleIndex): AvoidObstacle[] {
+  const moved: AvoidObstacle[] = [];
+  for (const label of edge.labels ?? []) {
+    const was = index.get(obstacleKey(label))?.obstacle;
+    const now = labelObstacle(edge.id, label, line);
+    if (now === null) index.delete(obstacleKey(label));
+    else if (was === undefined || !sameObstacle(was, now)) {
+      index.replace(now);
+      moved.push(now);
+    }
+  }
+  return moved;
 }
 
 /** Every label of `edges`, each on the route `routeOf` gives its connector. */

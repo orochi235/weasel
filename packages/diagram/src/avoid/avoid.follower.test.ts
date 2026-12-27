@@ -72,4 +72,25 @@ describe('the avoid follower’s first frame of a drag', () => {
       diagram: { route: expect.arrayContaining([{ x: 250, y: 140 }]) },
     });
   });
+
+  it('routes again on a still frame once an edit elsewhere has changed the scene or locked the connector', () => {
+    const scene: AvoidScene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      registry: withDiagramRegistry(),
+      initial: [box('a', 0, 0), box('b', 400, 0), {
+        id: 'ab', kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 },
+        data: { diagram: { from: { port: 'e' }, to: { port: 'w' }, router: 'avoid', route: [] } },
+        dependsOn: ['a', 'b'], derivePath: EDGE_DERIVE_PATH,
+      }] as never,
+    });
+    const { follower } = installAvoidRouting(scene, { frameBudgetMs: Infinity });
+    const frame = new Map([['b', { x: 500, y: 0, width: 100, height: 60 }]]);
+    const shown = () => follower.preview(frame, new Map()).find((p) => p.id === 'ab')?.data as { diagram: { route: unknown[] } } | undefined;
+    follower.begin?.();
+    expect(shown()!.diagram.route).toEqual([]);
+    scene.add(box('wall', 250, -100, 60, 260) as never);
+    expect(shown()!.diagram.route.length).toBeGreaterThan(0);
+    scene.setLocked('ab' as never, true);
+    expect(shown()).toBeUndefined();
+  });
 });

@@ -38,15 +38,21 @@ export function seeded(seed: number): () => number {
   };
 }
 
-/** `count` shapes on a jittered grid `pitch` apart, none closer than three clearances. */
+/** The room each grid cell leaves past its shape. */
+const CELL_GAP = 40;
+
+/** `count` shapes on a jittered grid `pitch` apart, none closer than three clearances. A shape is at least 40 by 30
+ *  and at most 100 by 70, less where the cell is too small for that. Throws on a `pitch` under 80, too small for any. */
 export function randomShapes(rand: () => number, count: number, pitch = 180): AvoidObstacle[] {
+  const room = pitch - CELL_GAP;
+  if (!(room >= 40)) throw new RangeError(`randomShapes: needs a pitch of 80 or more, not ${pitch}`);
   const cols = Math.ceil(Math.sqrt(count));
   const out: AvoidObstacle[] = [];
   for (let k = 0; k < count; k++) {
-    const width = 40 + Math.round(rand() * 60);
-    const height = 30 + Math.round(rand() * 40);
-    const x = (k % cols) * pitch + Math.round(rand() * (pitch - width - 40));
-    const y = Math.floor(k / cols) * pitch + Math.round(rand() * (pitch - height - 40));
+    const width = 40 + Math.round(rand() * (Math.min(100, room) - 40));
+    const height = 30 + Math.round(rand() * (Math.min(70, room) - 30));
+    const x = (k % cols) * pitch + Math.round(rand() * (room - width));
+    const y = Math.floor(k / cols) * pitch + Math.round(rand() * (room - height));
     out.push(rectShape(`s${k}`, x, y, width, height));
   }
   return out;

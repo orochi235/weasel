@@ -19,6 +19,9 @@ export interface PlaceRoute {
   /** Further runs it draws, apart from `points`: the far stub of a connector
    *  split across pages. Other labels keep off them; its own stands on `points`. */
   more?: readonly (readonly Vec2[])[];
+  /** The line its own labels stand on, where that is not `points`: the route
+   *  without the line jumps `points` bows over. */
+  stands?: readonly Vec2[];
 }
 
 /** A label to place, or to steer the others off. */
@@ -242,8 +245,8 @@ export function placeLabels(input: PlaceLabelsInput, opts: PlaceLabelsOptions = 
   const field: Field = { shapes: new SpatialHash(), labels: new SpatialHash(), segments: new SpatialHash(), gap: opts.gap ?? 2 };
   for (const { box } of input.shapes) field.shapes.insert(box, box);
   const routes = new Map<string, Route>();
-  for (const { id, points, more = [] } of input.routes) {
-    for (const run of [points, ...more]) fileSegments(field, id, run);
+  for (const { id, points: drawn, more = [], stands: points = drawn } of input.routes) {
+    for (const run of [drawn, ...more]) fileSegments(field, id, run);
     if (points.length < 2) continue;
     let length = 0;
     for (let i = 0; i + 1 < points.length; i++) length += Math.hypot(points[i + 1]!.x - points[i]!.x, points[i + 1]!.y - points[i]!.y);

@@ -93,4 +93,16 @@ describe('avoidSceneInput', () => {
     const box = boxOf(scene, 'in', new Map([['box', { ...stored, x: stored.x + 100 }]]));
     expect(box).toMatchObject({ x: 440, y: 260 });
   });
+
+  it('reroutes a connector holding no route when a drag puts a shape on the jog it is drawn with', () => {
+    const scene = sceneOf([
+      box('a', 0, 0), box('b', 200, 0), box('c', 0, 1000, 20, 8),
+      connector('ab', 'a', 'b', { from: { port: 'w' }, to: { port: 'w' } }),
+    ]);
+    const router = createAvoidRouter();
+    router.seed(avoidSceneInput(scene));
+    // Above both boxes, where the jog out of `a`'s far side runs, and clear of the straight line between the ports.
+    const frame = avoidSceneInput(scene, {}, new Map([['c', { x: 140, y: -20, width: 20, height: 8 }]]));
+    expect(router.update(frame, { preview: true }).has('ab')).toBe(true);
+  });
 });

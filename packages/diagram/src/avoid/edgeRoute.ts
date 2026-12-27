@@ -44,7 +44,10 @@ function exitsOf(end: AvoidEnd, edge: AvoidEdge, ctx: EdgeRouteContext) {
   const own = ctx.index.get(ownKey)?.box;
   const exits = end.ports.map((port) => ({ port, point: exitOf(port, ctx.options.clearance, own) }));
   if (exits.length < 2) return exits;
+  const blocking = ctx.index.forEdge(edge);
   const clear = exits.filter(({ port, point }) => {
+    // The search cannot start inside another obstacle's clearance, so such a port is no way out.
+    if (blocking.inside(point.x, point.y)) return false;
     const a = port.point;
     const probe = { x: Math.min(a.x, point.x), y: Math.min(a.y, point.y), width: Math.abs(a.x - point.x), height: Math.abs(a.y - point.y) };
     return !ctx.index.near(probe).some(({ obstacle }) =>
