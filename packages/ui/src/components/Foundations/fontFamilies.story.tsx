@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { Code } from '../Code';
 import { useThemeEdits } from './themeEdits.story';
 import s from './Foundations.module.css';
 
@@ -8,6 +9,8 @@ interface FamilySpec {
   /** What the face is for, which holds in any theme; the face itself is read from the token. */
   role: string;
   weights: { value: number; label: string }[];
+  /** The face as it is used, drawn in body text. */
+  inUse?: ReactNode;
 }
 
 const LIGHT_TO_REGULAR = [
@@ -57,6 +60,7 @@ const FONT_FAMILIES: FamilySpec[] = [
       { value: 400, label: 'Regular' },
       { value: 700, label: 'Bold' },
     ],
+    inUse: <>Body text around <Code>inline code</Code>, sized by --wzl-font-size-code.</>,
   },
 ];
 
@@ -90,6 +94,7 @@ function FamilyCard({ fam, sampleSize, edits }: { fam: FamilySpec; sampleSize: n
           </div>
         ))}
       </div>
+      {fam.inUse && <p className={s.familyInUse}>{fam.inUse}</p>}
     </div>
   );
 }

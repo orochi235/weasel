@@ -101,6 +101,14 @@ describe('Foundations Text story', () => {
     expect(sample.style.fontSize).toBe('var(--wzl-font-size-md)');
   });
 
+  it('lists the steps of the size scale, and shows inline code\'s relative size with the code face instead', () => {
+    render(<>{Text.render!({} as never, {} as never)}</>);
+    const steps = screen.getAllByText(/^Type set at/).map((el) => el.textContent!.replace('Type set at --wzl-font-size-', ''));
+    expect(steps).toEqual(['2xs', 'xs', 'sm', 'md', 'lg', 'xl']);
+    const card = screen.getByText('--wzl-font-code', { selector: 'code' }).closest<HTMLElement>('[style]')!;
+    expect(within(card).getByText('inline code', { selector: 'code' })).toBeInTheDocument();
+  });
+
   it('samples each face in its own token and names the face the token holds', () => {
     const faces = document.createElement('style');
     faces.textContent = ':root { --wzl-font-ui: "Ui Face", sans-serif; --wzl-font-display: "Display Face", serif; }';

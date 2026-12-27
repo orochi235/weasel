@@ -151,6 +151,12 @@
   line-height: 1.4;
 }
 
+.familyInUse {
+  font-family: var(--wzl-font-body);
+  font-size: var(--wzl-font-size-md);
+  margin: 12px 0 0 0;
+}
+
 .weightGrid {
   display: flex;
   flex-direction: column;
