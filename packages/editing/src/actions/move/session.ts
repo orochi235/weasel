@@ -109,6 +109,9 @@ export interface MoveFrame {
   /** Stored-frame pose of every displaced id, roots and descendants, and of
    *  any other id a behavior posed. */
   readonly previews: Map<NodeId, unknown>;
+  /** Ids of `previews` whose frame holds something dragged. Shown there, but not drawn as ghosts, which would draw
+   *  what is dragged as part of them. */
+  readonly holders: ReadonlySet<NodeId>;
   /** Ids the behaviors asked to have painted at full opacity. */
   readonly opaque: ReadonlySet<NodeId>;
   /** What the behaviors asked to have painted beside the drag. */

@@ -42,14 +42,14 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 
 | Member | Required | Signature | Called by |
 |---|---|---|---|
-| `childPoses` | Yes | `(container, children) => Map<string, TPose>` | The layout pass, for the resting arrangement. A drag's source container, when it has no `depart` or `fit`. |
+| `childPoses` | Yes | `(container, children) => Map<string, TPose>` | The layout pass, for the resting arrangement. |
 | `fit` | No | `(container, children) => LayoutArrival` | The pass, in place of `childPoses` wherever it would call that. Returning `bounds` resizes the container. |
 | `getDropTargets` | Yes | `(container, children, drop) => DropTarget[]` | The move action, each frame of a drag over the container. Every landing the whole drop could take. |
 | `snap` | Yes | `LayoutSnap` | The move action: `snap.pickTarget(targets, lead.probe)` picks one of `getDropTargets`' answers, or `null`. |
 | `reflowPoses` | Yes | `(container, children, drop, target) => Map<string, TPose>` | The move action, each frame, for the preview: every member's landing and each child that moves to make room. |
 | `commitDrop` | Yes | `(container, children, drop, target) => Op[]` | The move action, on release. Pose ops only; `dropOpsFor` builds them from `reflowPoses`. |
 | `arrive` | No | `(container, children, arrivals) => LayoutArrival | null | undefined` | The pass, for children that joined by any edit. `null` refuses the whole edit; `undefined` declines the call. |
-| `depart` | No | `(container, children, departed) => LayoutArrival | undefined` | The pass, for children that left by any edit; the move action too, to preview what a drag out leaves behind. `undefined` declines the call. |
+| `depart` | No | `(container, children, departed) => LayoutArrival | undefined` | The pass, for children that left by any edit, which a drag out into another container also runs each frame to show what the drop leaves behind. `undefined` declines the call. |
 | `contains` | No | `(containerPose, point) => boolean` | The move action, to test whether a world point is in a container that is not a rectangle. Handed the world pose and world point, not the upright view. Absent, the container's box in its own upright frame, so a turned container holds what its drawn box covers. |
 | `dropRegion` | No | `(container) => DropRegion | null` | The move action, choosing the drop container. A region replaces the body and `contains` as the hit area. It is authored from the top-left of the container's upright bounds. |
 | `acceptsDrop` | No | `(container, drop) => boolean` | The move action, before any drop-target work. `false` passes the drag to the next container under it. |

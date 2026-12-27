@@ -5,7 +5,7 @@ import { createTransformPreview, runBehaviorCancel, inPlane, selectionLayer, rec
 import { cancelQuietly } from '../../cancelQuietly';
 import { acceptFrame, closeSnappedRun, releaseMoved } from '../endRun';
 import { beginMove, UNMOVED, type MoveFrame } from './session';
-import type { ReparentOnDrop } from '@weasel-js/core';
+import type { NodeId, ReparentOnDrop } from '@weasel-js/core';
 import { nextFrame } from './frame';
 import { worldLeadOf } from './delta';
 import { onPressedBody } from './selectPressedBody';
@@ -48,7 +48,7 @@ export const moveAction: Action = onPressedBody(inPlane(defineAction({
     timing: 'ongoing',
     // A start that goes nowhere answers an empty handle, so the drag passes on and `onPressedBody` puts the selection back.
     start: (ctx, opts) => (() => {
-        let frame: MoveFrame = { delta: UNMOVED, dragged: false, previews: new Map(), opaque: new Set(), overlays: [] };
+        let frame: MoveFrame = { delta: UNMOVED, dragged: false, previews: new Map(), holders: new Set(), opaque: new Set(), overlays: [] };
         // How many frames were tried, a refused or throwing one included.
         let tries = 0;
         const begun = beginMove(ctx, opts, { frame: () => frame, tries: () => tries });
@@ -127,7 +127,8 @@ export const moveAction: Action = onPressedBody(inPlane(defineAction({
               closeSnappedRun(session.snap, { hold, previews: frame.previews, behaviors: session.behaviors, ctx: session.gestureCtx, lifecycle: session.lifecycle }, committed);
             }
           },
-          previewIds: preview.previewIds,
+          previewIds: () => (frame.holders.size === 0 ? preview.previewIds()
+            : [...preview.previewIds()].filter((id) => !frame.holders.has(id as NodeId))),
           previewData: preview.previewData,
           previewAdds: preview.previewAdds,
           previewRemoves: preview.previewRemoves,

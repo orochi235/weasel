@@ -1,12 +1,13 @@
-import { asNodeId, type NodeId } from '@weasel-js/core';
-import { composeWorldPose, rebaseLocalPose, sceneViewPoseAdapter, carriedDescendants, sceneCarrySource, poseDescriptorForNode, sceneKeyOf, translatePoseViaDescriptor } from '@weasel-js/core/engine';
+import { asNodeId, departedPoses, type NodeId } from '@weasel-js/core';
+import { composeWorldPose, rebaseLocalPose, sceneViewPoseAdapter, sceneKeyOf } from '@weasel-js/core/engine';
 import type { DropTarget, LayoutChild, LayoutContainer, LayoutDrop } from '@weasel-js/core/engine';
 import type { MoveDelta, MoveSession } from '../session';
 import { rankedContainers, type Candidate } from './container';
 import type { MoveRefusal } from '../refusal';
 import { dropIn, gatherDragged, selectionCenter, type DraggedChild } from './dragged';
 import type { DropPass } from './types';
-import { containerView, contentBoxOf } from './view';
+import { riderOps } from '../riders';
+import * as coreOps from '@weasel-js/core/ops';
 
 /** Dragged ids grouped by the container they are leaving, skipping any that
  *  stay put (`exclude` is the destination) or that had no container. */
@@ -57,73 +58,16 @@ function placeAll(
   return { drop, children, target, destReflow };
 }
 
-/** World poses of the leftovers that moved in each container the selection left. */
-function sourceReflow(
-  session: MoveSession, dragged: readonly DraggedChild[], destId: string,
-): Map<string, unknown> {
-  const { scene, pc, projection: d } = session;
-  const poseAdapter = sceneViewPoseAdapter(scene);
-  // Source reflow (cross-container) → fold changed leftovers into previews.
-  // One pass per container the selection left behind, with everything that
-  // left it withdrawn at once.
-  const sourceReflow = new Map<string, unknown>();
-  const layoutDep = session.layout;
-  if (!layoutDep) return sourceReflow;
-  for (const [srcId, leaving] of groupBySourceContainer(dragged.map((c) => ({
-    id: c.id,
-    sourceContainerId: c.arg.sourceContainerId,
-  })), destId)) {
-    const srcLayout = layoutDep.getLayout(srcId);
-    const srcNode = scene.get(asNodeId(srcId));
-    if (!srcLayout || !srcNode) continue;
-    const g = poseDescriptorForNode(d, srcNode);
-    const srcWorld = composeWorldPose(poseAdapter, srcId, pc.compose);
-    const view = containerView(pc, g, srcWorld);
-    if (view === null) continue;
-    const srcContainer: LayoutContainer = {
-      id: srcId, bounds: contentBoxOf(g, view, poseAdapter, srcId, srcWorld), node: srcNode, sceneKey: sceneKeyOf(scene),
-    };
-    const srcChildren: LayoutChild<unknown>[] = scene.childrenOf(asNodeId(srcId))
-      .filter((cid) => !leaving.has(cid))
-      .map((cid) => ({
-        id: cid as string,
-        pose: view.toStrategy(composeWorldPose(poseAdapter, cid as string, pc.compose)),
-        node: scene.get(cid),
-      }));
-    // The departure the commit's layout pass will run, so the preview shows what the drop leaves.
-    const left = (srcLayout.depart?.(srcContainer, srcChildren, new Set<string>(leaving))
-      ?? srcLayout.fit?.(srcContainer, srcChildren))?.poses
-      ?? srcLayout.childPoses(srcContainer, srcChildren);
-    for (const [cid, placed] of left) {
-      const pose = view.toWorld(placed);
-      const own = session.descriptorOf(cid);
-      const curPose = composeWorldPose(poseAdapter, cid, pc.compose);
-      const cur = own.getBounds(curPose);
-      const next = own.getBounds(pose);
-      const same = cur.x === next.x && cur.y === next.y
-        && cur.width === next.width && cur.height === next.height
-        && (own.getRotation?.(curPose) ?? 0) === (own.getRotation?.(pose) ?? 0);
-      if (same) continue;
-      sourceReflow.set(cid, pose); // WORLD — rebased at each consumption point
-    }
+/** `reflow` with what each node in it carries, as the commit's rider pass brings it along. */
+function withRiders(session: MoveSession, reflow: ReadonlyMap<NodeId, unknown>): Map<NodeId, unknown> {
+  const { scene, descriptorOf, view } = session;
+  const out = new Map(reflow);
+  const ops = [...reflow].map(([id, to]) => coreOps.setPose<unknown>({ id, from: scene.get(id)!.pose, to, label: '' }));
+  for (const op of riderOps({ scene, descriptorOf, shown: () => undefined, view, label: '' }, ops) ?? []) {
+    const { id, to } = op.args as { id: NodeId; to: unknown };
+    if (!session.startPoses.has(id)) out.set(id, to);
   }
-  return sourceReflow;
-}
-
-/** The stored poses that bring `id`'s descendants along to `world`, where a reflow shows it. */
-function reflowCarry(
-  session: MoveSession, id: NodeId, world: unknown, moving: (id: NodeId) => boolean,
-): Map<NodeId, unknown> {
-  const { scene, pc, descriptorOf } = session;
-  const d = descriptorOf(id);
-  const a = d.getBounds(composeWorldPose(sceneViewPoseAdapter(scene), id as string, pc.compose));
-  const b = d.getBounds(world);
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  if (dx === 0 && dy === 0) return new Map();
-  return carriedDescendants(
-    sceneCarrySource(scene), id, (pose, at) => translatePoseViaDescriptor(pose, dx, dy, descriptorOf(at)), moving,
-  );
+  return out;
 }
 
 /** The first of `ranked` that places the whole drop, or the refusal of one met before it: a refusing container
@@ -172,31 +116,18 @@ export function runDropPass(
   // Destination reflow → fold into previews (the dragged children keep their
   // pointer-following ghosts). `reflowPoses` returns world; previews are
   // local, so rebase to the child's current parent frame first.
-  const reflow = new Map<NodeId, unknown>();
-  const reflowIds = new Set<NodeId>();
+  const placedReflow = new Map<NodeId, unknown>();
   for (const [cid, pose] of placed.destReflow) {
-    const parent = scene.get(cid)?.parent ?? null;
-    const shown = rebaseLocalPose(poseAdapter, pose, parent, pc.compose, pc.decompose);
-    if (shown === null) continue;
-    reflow.set(cid, shown);
-    reflowIds.add(cid);
+    const node = scene.get(cid);
+    const shown = node && rebaseLocalPose(poseAdapter, pose, node.parent ?? null, pc.compose, pc.decompose);
+    if (shown != null) placedReflow.set(cid, shown);
   }
-
-  const leftovers = sourceReflow(session, dragged, container.id);
-  for (const [cid, pose] of leftovers) {
-    const parent = scene.get(asNodeId(cid))?.parent ?? null;
-    const shown = rebaseLocalPose(poseAdapter, pose, parent, pc.compose, pc.decompose);
-    if (shown === null) continue;
-    reflow.set(asNodeId(cid), shown);
-    reflowIds.add(asNodeId(cid));
-  }
-  const draggedIds = new Set<NodeId>(dragged.map((c) => c.id));
-  for (const [cid, pose] of [...placed.destReflow, ...leftovers] as [string, unknown][]) {
-    for (const [id, carried] of reflowCarry(session, asNodeId(cid), pose, (d) => reflow.has(d) || draggedIds.has(d))) {
-      reflow.set(id, carried);
-      reflowIds.add(id);
-    }
-  }
+  const leaving = groupBySourceContainer(dragged.map((c) => ({ id: c.id, sourceContainerId: c.arg.sourceContainerId })), container.id);
+  const departed = departedPoses(
+    scene, new Map([...leaving].map(([src, ids]) => [asNodeId(src), [...ids]])), // The drop arranges its own container.
+    (id) => (id === dest.id ? null : session.layout!.getLayout(id)), session.descriptorOf,
+  );
+  const reflow = new Map([...withRiders(session, placedReflow), ...departed.poses]);
 
   return {
     dropCenter,
@@ -207,8 +138,8 @@ export function runDropPass(
       drop: placed.drop,
       children: placed.children,
       target: placed.target,
-      sourceReflow: leftovers,
-      reflowIds,
+      departed: departed.unwritten,
+      reflowIds: new Set(reflow.keys()),
     },
     reflow,
   };

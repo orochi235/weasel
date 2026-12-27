@@ -13,7 +13,7 @@ function setup(view?: unknown) {
   const n = scene.add({ kind: 'mark', layer: 'main', parent: container, data: {}, pose: box(10, 10) });
   const any = scene as unknown as Scene<unknown, string, unknown>;
   const session = {
-    scene: any, pc: any.composition, view, caught: new Map(), startPoses: new Map([[n, box(10, 10)]]),
+    scene: any, pc: any.composition, view, caught: new Map(), carried: new Set<NodeId>(), startPoses: new Map([[n, box(10, 10)]]),
     descriptorOf: () => RECT_POSE_DESCRIPTOR as PoseDescriptor<unknown>,
   } as unknown as MoveSession;
   const settle = vi.fn();
@@ -38,5 +38,15 @@ describe('landReleased', () => {
     scene.setLayer(n, 'far');
     landReleased(session, reflow, released);
     expect(settle).toHaveBeenCalledWith(n, { from: { x: 15, y: 5, width: 5, height: 5 } });
+  });
+
+  it('leaves what a dragged frame carries to glide with the frame', () => {
+    const { scene, container, n, session, reflow, settle } = setup();
+    (session.startPoses as Map<NodeId, unknown>).set(container, scene.get(container)!.pose);
+    (session.carried as Set<NodeId>).add(n);
+    const at = { x: 40, y: 0, width: 100, height: 100 };
+    const released = releasedPoses(session, new Map<NodeId, unknown>([[container, at], [n, box(10, 10)]]));
+    landReleased(session, reflow, released);
+    expect(settle.mock.calls).toEqual([[container, { from: at }]]);
   });
 });

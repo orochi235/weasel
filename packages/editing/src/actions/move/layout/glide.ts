@@ -22,15 +22,28 @@ export function catchGliding(
   return { dx: at.x - home.x, dy: at.y - home.y };
 }
 
-/** Send this frame's reflow targets gliding and settle what stopped reflowing. */
-export function stepGlide(reflow: ReflowTransition, gliding: Set<NodeId>, targets: ReadonlyMap<NodeId, unknown>): void {
+/** Every node above a dragged one that is not dragged itself. */
+export function holdersOf({ scene, ids, startPoses }: Pick<MoveSession, 'scene' | 'ids' | 'startPoses'>): Set<NodeId> {
+  const out = new Set<NodeId>();
+  for (const id of ids) {
+    for (let at = scene.get(id)?.parent ?? null; at !== null; at = scene.get(at)?.parent ?? null) if (!startPoses.has(at)) out.add(at);
+  }
+  return out;
+}
+
+/** Send this frame's reflow targets gliding and settle what stopped reflowing. One of `holders` goes there and back at
+ *  once: what is dragged is stored in it, and is placed against it where it stands. */
+export function stepGlide(
+  reflow: ReflowTransition, gliding: Set<NodeId>, targets: ReadonlyMap<NodeId, unknown>, holders: ReadonlySet<NodeId>,
+): void {
   for (const [id, pose] of targets) {
-    reflow.glide(id as string, pose);
+    reflow.glide(id as string, pose, holders.has(id) ? { from: pose } : undefined);
     gliding.add(id);
   }
   for (const id of gliding) {
     if (targets.has(id)) continue;
-    reflow.settle(id as string);
+    if (holders.has(id)) reflow.stop(id as string);
+    else reflow.settle(id as string);
     gliding.delete(id);
   }
 }
@@ -45,11 +58,13 @@ export interface Released {
 export function releasedPoses(session: MoveSession, previews: ReadonlyMap<NodeId, unknown>): Map<NodeId, Released> {
   const out = new Map<NodeId, Released>();
   const { scene, pc } = session;
-  const adapter = sceneViewPoseAdapter(scene);
+  const base = sceneViewPoseAdapter(scene);
+  const adapter = { ...base, getPose: (id: string) => previews.get(id as NodeId) ?? base.getPose(id) };
   for (const id of session.startPoses.keys()) {
     const local = previews.get(id);
     const node = scene.get(id);
-    if (local === undefined || node === undefined) continue;
+    // One a dragged frame carries glides with it.
+    if (local === undefined || node === undefined || session.carried.has(id)) continue;
     const frame = frameAtOrAbove(adapter, node.parent ?? null);
     const world = frame === null ? local : pc.compose(composeChildFrame(adapter, frame, pc.compose), local);
     out.set(id, { world, layer: node.layer });

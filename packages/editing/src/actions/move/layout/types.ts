@@ -15,8 +15,8 @@ export interface LayoutPass {
   /** The container's children that stay, in the strategy's space. */
   children: LayoutChild<unknown>[];
   target: LayoutDropTarget<unknown>;
-  /** Source-container leftovers that actually moved (id → new pose). */
-  sourceReflow: Map<string, unknown>;
+  /** The stored poses the containers left behind take that the scene does not write itself as the drop lands. */
+  departed: ReadonlyMap<NodeId, unknown>;
   /** Siblings reflowing into their destination slots, from both containers.
    *  Surfaced as `previewOpaqueIds` so they paint settled rather than as
    *  ghosts under the pointer. */

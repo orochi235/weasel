@@ -2,6 +2,7 @@ import { withKitRegistry } from './kitRegistry';
 import { createArrivalWindow } from './arrivalWindow';
 import { documentReads, sceneMutators } from './sceneMutators';
 import { registerLayoutBracket } from './layoutWriters';
+import { registerOwnLayouts } from './departedPoses';
 import { createNotifier, type Notifier } from './notifier';
 import type { SerializedDoc } from './docValues';
 import { contentVersionOf, sceneChanges } from './sceneChanges';
@@ -314,6 +315,7 @@ function buildScene<TData, TLayer extends string, TPose>(
   };
   sessions.serve(scene);
   registerLayoutBracket(scene, poseWrites.layout);
+  registerOwnLayouts(scene, { frame: layoutFrame as never, runs: () => !arrivals.handlerInstalled() });
 
   const initial = installQuantize(scene, options.quantize, initialNodes(registry, scene), initialDoc);
   if (initial) {

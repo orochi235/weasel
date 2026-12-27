@@ -1,7 +1,7 @@
 import type { InvocationCtx, OngoingOverlay } from '@weasel-js/routing';
 import { pointerStateOf, quantizedPreview } from '@weasel-js/core';
 import type { NodeId, GestureReaders } from '@weasel-js/core';
-import type { BehaviorResult } from '@weasel-js/core/engine';
+import { rebaseLocalPose, sceneViewPoseAdapter, type BehaviorResult } from '@weasel-js/core/engine';
 import type { CursorSpec } from '@weasel-js/cursor';
 import { draggedStoredPose } from './delta';
 import { snappedDelta } from './dragSnap';
@@ -57,6 +57,33 @@ function foldBehaviors(
   return { delta, shown, others, opaque, overlays, ...(cursor !== undefined ? { cursor } : {}) };
 }
 
+/** The ids among `others` whose frame holds something dragged, and each dragged pose of `shown` as it is stored while
+ *  they stand where `others` puts them, so what is dragged stays where the drag has it. */
+function heldApart(
+  session: MoveSession, shown: ReadonlyMap<NodeId, unknown>, others: ReadonlyMap<NodeId, unknown>,
+): { holders: Set<NodeId>; stored: Map<NodeId, unknown> } {
+  const { scene, pc } = session;
+  const holders = new Set<NodeId>();
+  const stored = new Map(shown);
+  if (others.size === 0) return { holders, stored };
+  const base = sceneViewPoseAdapter(scene);
+  const posed = { ...base, getPose: (id: string) => others.get(id as NodeId) ?? base.getPose(id) };
+  for (const [id, pose] of shown) {
+    const frame = session.frames.get(id);
+    if (frame === undefined || session.carried.has(id)) continue;
+    let within = false;
+    for (let at = scene.get(id)?.parent ?? null; at !== null; at = scene.get(at)?.parent ?? null) {
+      if (!others.has(at)) continue;
+      holders.add(at);
+      within = true;
+    }
+    if (!within) continue;
+    const to = rebaseLocalPose(posed, pc.compose(frame.frameWorld, pose), scene.get(id)!.parent, pc.compose, pc.decompose);
+    if (to !== null) stored.set(id, to);
+  }
+  return { holders, stored };
+}
+
 /** One move's delta and previews: where the pointer and the behaviors take every displaced id, and whatever else
  *  the behaviors posed. */
 export function nextFrame(session: MoveSession, readers: GestureReaders, moveCtx: InvocationCtx): MoveFrame {
@@ -67,9 +94,10 @@ export function nextFrame(session: MoveSession, readers: GestureReaders, moveCtx
   // Every displaced id's pose (roots + cascade), published to the scene's
   // overrides by the action.
   const previews = new Map<NodeId, unknown>();
-  for (const [id, pose] of [...shown, ...others]) {
+  const { holders, stored } = heldApart(session, shown, others);
+  for (const [id, pose] of [...stored, ...others]) {
     previews.set(id, quantizedPreview(session.scene, id, pose));
   }
   const pointer = moveCtx.drag!.delta;
-  return { delta, dragged: pointer.x !== 0 || pointer.y !== 0, previews, opaque, overlays, ...(cursor !== undefined ? { cursor } : {}) };
+  return { delta, dragged: pointer.x !== 0 || pointer.y !== 0, previews, holders, opaque, overlays, ...(cursor !== undefined ? { cursor } : {}) };
 }

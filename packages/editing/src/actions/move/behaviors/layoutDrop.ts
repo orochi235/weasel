@@ -3,7 +3,7 @@ import type { BehaviorResult, MoveBehavior } from '@weasel-js/core/engine';
 import { layoutDropOps } from '../commit/layoutDrop';
 import { layoutReleaseOps } from '../commit/layoutRelease';
 import { runDropPass } from '../layout/dropPass';
-import { landReleased, releasedPoses, stepGlide, type Released } from '../layout/glide';
+import { holdersOf, landReleased, releasedPoses, stepGlide, type Released } from '../layout/glide';
 import type { DropPass } from '../layout/types';
 import type { MoveFrame, MoveGesture } from '../session';
 import { swapArmed } from '../sessionOf';
@@ -52,7 +52,7 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
       const session = move.session();
       const reflow = session.layout?.reflow;
       if (swapArmed(ctx)) {
-        if (reflow) stepGlide(reflow, gliding, new Map());
+        if (reflow) stepGlide(reflow, gliding, new Map(), holdersOf(session));
         return undefined;
       }
       dropAt = { x: ctx.pointer.worldX, y: ctx.pointer.worldY };
@@ -60,8 +60,11 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
       const opaque = drop?.pass?.reflowIds;
       const overlays = drop?.refused ? refusalOverlays(drop.refused, { x: ctx.pointer.worldX, y: ctx.pointer.worldY }) : undefined;
       if (!reflow) return { poses: drop?.reflow, opaque, overlays };
-      stepGlide(reflow, gliding, drop?.reflow ?? new Map());
-      return { opaque, overlays };
+      const holders = holdersOf(session);
+      const targets = drop?.reflow ?? new Map<NodeId, unknown>();
+      stepGlide(reflow, gliding, targets, holders);
+      const placed = new Map([...targets].filter(([id]) => holders.has(id)));
+      return { ...(placed.size > 0 ? { poses: placed } : {}), opaque, overlays };
     },
 
     onEnd(_ctx, end): Op[] | null | void {
