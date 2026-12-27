@@ -8,7 +8,7 @@ import { draftChain, type DerivedDraft } from '../theme/draft';
 import { issuesAt, ratioText } from '../theme/issues';
 import { clearPinAt, setSemantic } from '../theme/model';
 import { ruleSearch, type RuleSearch } from '../theme/ruleSearch';
-import { rampStepsWhere, semanticRows, type SemanticRowView } from '../theme/semantics';
+import { semanticRows, type SemanticRowView } from '../theme/semantics';
 import { SemanticDrawer } from './SemanticDrawer';
 
 export interface SemanticsLayerProps {
@@ -33,8 +33,6 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
   const rows = useMemo(() => semanticRows(draft, derived.merged, derived.views), [draft, derived]);
   // The drawer edits the draft itself, which may not derive yet; `derived` can be an older version.
   const chain = useMemo(() => draftChain(draft, lookup, derived), [draft, lookup, derived]);
-  // Each ramp's steps where a rule applies, as the definition declares them.
-  const ramps = useMemo(() => (where: Readonly<Record<string, string>>) => rampStepsWhere(chain, where), [chain]);
   const [selected, setSelected] = useState<string | null>(null);
   // What the open rule can start on and take, found by deriving the draft with each candidate written at the branch
   // being edited, at every selection where it applies; kept per draft, name and branch.
@@ -149,8 +147,6 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
           rule={ruleOf(chain, derived, open.name)}
           row={open}
           axes={chain.axes ?? {}}
-          ramps={ramps}
-          semantics={rows.map((r) => r.name)}
           search={search(open.name)}
           issues={issuesOf(open.name)}
           onRule={(rule, key) => onChange(setSemantic(draft, open.name, rule), key)}

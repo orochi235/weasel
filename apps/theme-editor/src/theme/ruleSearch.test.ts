@@ -193,4 +193,53 @@ describe('ruleSearch', () => {
     expect(rule).toMatchObject({ ramp: 'second' });
     expect(lands(def, 'edited', rule!)).toBe(true);
   });
+
+  describe('what a rule may point at', () => {
+    const stepped = (step: unknown, rampB: unknown) =>
+      ({ name: 'moved', axes: MODES, ramps: { g: gray(), b: gray(rampB) }, semantics: { x: { ramp: 'g', step } } }) as unknown as ThemeDefinition;
+    const split = { by: 'mode', light: ['l1', 'l2'], dark: ['d1'] };
+
+    it('moves a flat step rule only to a ramp with a step it lands on in every mode', () => {
+      expect(searchIn(stepped('a', split), 'x').onRamp('b')).toBeUndefined();
+      expect(searchIn(stepped('a', ['c', 'd']), 'x').onRamp('b')).toEqual({ ramp: 'b', step: 'c' });
+      expect(searchIn(stepped('b', ['a', 'b']), 'x').onRamp('b')).toEqual({ ramp: 'b', step: 'b' });
+    });
+
+    it('moves each leaf of a varying step to a step the ramp has where that leaf applies', () => {
+      const step = { by: 'mode', light: 'a', dark: 'b' };
+      expect(searchIn(stepped(step, split), 'x').onRamp('b')).toEqual({ ramp: 'b', step: { by: 'mode', light: 'l1', dark: 'd1' } });
+      expect(searchIn(stepped(step, { by: 'mode', light: ['l1'], dark: [] }), 'x').onRamp('b')).toBeUndefined();
+    });
+
+    it('takes an origin that ends on a ramp step at every selection, whatever the offset', () => {
+      const def = {
+        name: 'origins',
+        axes: MODES,
+        ramps: { g: gray(['a', 'b', 'c']), s: gray(split) },
+        semantics: {
+          x: { from: 'g-a', offset: 99, dir: 'away' },
+          onStep: { ref: 'g-b' },
+          half: { by: 'mode', light: { ref: 'g-b' }, dark: lit('#123456') },
+          loop: { from: 'x', offset: 1, dir: 'away' },
+          facing: { ramp: 'g', contrast: { min: 3, against: ['x'] } },
+          lit: lit('#123456'),
+        },
+        pins: { 'g-c': lit('{x}') },
+      } as unknown as ThemeDefinition;
+      const s = searchIn(def, 'x');
+      expect(s.origins).not.toContain('s-l1');
+      expect(s.origins.filter(s.takesOrigin)).toEqual(['onStep', 'g-a', 'g-b']);
+    });
+
+    it('knows any token derive does, ramp steps and pins included, while another surface is unknown', () => {
+      const def = {
+        name: 'known',
+        ramps: { g: gray() },
+        semantics: { x: { ramp: 'g', contrast: { min: 3, against: ['nope'] } }, ink: lit('#111111') },
+        pins: { loose: lit('#222222') },
+      } as unknown as ThemeDefinition;
+      const s = searchIn(def, 'x');
+      expect(['g-a', 'ink', 'loose', 'nope', 'g-z'].filter(s.knows)).toEqual(['g-a', 'ink', 'loose']);
+    });
+  });
 });

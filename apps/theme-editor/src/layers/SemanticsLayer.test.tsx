@@ -145,7 +145,7 @@ describe('<SemanticsLayer>', () => {
     expect(field).toHaveValue('gray-10');
   });
 
-  it('adds each name typed into Against as a token, and flags one no semantic has', async () => {
+  it('adds each name typed into Against as a token, and flags one derive does not know', async () => {
     const onChange = renderEditing(setSemantic(weasel, 'fg-muted', { ramp: 'gray', contrast: { min: 4.5, against: ['surface'] } }));
     await userEvent.click(screen.getByRole('button', { name: 'fg-muted' }));
     const field = screen.getByRole('textbox', { name: 'Add to Against' });
@@ -153,7 +153,23 @@ describe('<SemanticsLayer>', () => {
     expect(field).toHaveValue('');
     expect(lastDef(onChange).semantics!['fg-muted']).toMatchObject({ contrast: { against: ['surface', 'surface-raised'] } });
     await userEvent.type(field, 'nope{Enter}');
-    expect(screen.getByRole('button', { name: 'nope, No semantic by this name' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'nope, No token by this name' })).toBeInTheDocument();
+  });
+
+  it('takes a ramp step as an Against surface', async () => {
+    renderEditing(setSemantic(weasel, 'fg-muted', { ramp: 'gray', contrast: { min: 4.5, against: ['gray-200'] } }));
+    await userEvent.click(screen.getByRole('button', { name: 'fg-muted' }));
+    expect(screen.getByRole('button', { name: /^gray-200/ })).toHaveAccessibleName('gray-200');
+  });
+
+  it('offers ramp steps to offset from, and disables a semantic that ends on none', async () => {
+    const onChange = renderEditing(setSemantic(weasel, 'fg-muted', { from: 'gray-200', offset: 99, dir: 'away' }));
+    await userEvent.click(screen.getByRole('button', { name: 'fg-muted' }));
+    await userEvent.click(screen.getByRole('button', { name: /From$/ }));
+    const list = within(screen.getByRole('listbox'));
+    expect(list.getByRole('option', { name: /^shadow/ })).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(list.getByRole('option', { name: 'gray-300' }));
+    expect(lastDef(onChange).semantics!['fg-muted']).toMatchObject({ from: 'gray-300', offset: 99 });
   });
 
   it("starts a new rule that does not point at its own token", async () => {
