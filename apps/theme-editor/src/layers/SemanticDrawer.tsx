@@ -12,7 +12,7 @@ import { originOptions, rampOptions, ruleKindOptions, writeLeaf, type RuleSearch
 import { ruleKind, type SemanticRowView } from '../theme/semantics';
 
 /** A variation Varies by turned off, and the branch whose rule took its place. */
-interface Shelved {
+export interface Shelved {
   readonly variation: Varying<SemanticRule> & { by: string };
   readonly branch: string;
 }
@@ -30,7 +30,11 @@ export interface SemanticDrawerProps {
   readonly search: (where: Where) => RuleSearch;
   /** Described issues this semantic's rule raised, in any mode. */
   readonly issues: readonly string[];
-  readonly onRule: (rule: Varying<SemanticRule>, key: string) => void;
+  /** The variations Varies by turned off to leave `rule` as it is, newest last, each with the branch kept in its place, so
+   *  turning them on again in turn restores each one whole. */
+  readonly shelf: readonly Shelved[];
+  /** Writes a rule, with the shelf that goes with it. */
+  readonly onRule: (rule: Varying<SemanticRule>, key: string, shelf: readonly Shelved[]) => void;
   readonly onRevert: () => void;
   readonly onClose: () => void;
 }
@@ -166,12 +170,9 @@ function RuleFields({
   );
 }
 
-export function SemanticDrawer({ name, rule, row, axes, search, issues, onRule, onRevert, onClose }: SemanticDrawerProps) {
+export function SemanticDrawer({ name, rule, row, axes, search, issues, shelf, onRule, onRevert, onClose }: SemanticDrawerProps) {
   const modeValues = Object.keys(axes.mode?.values ?? {});
   const varies = isByAxis(rule);
-  // The variations Varies by turned off, newest last, each with the branch kept in its place, so turning them on again
-  // in turn restores each one whole.
-  const [shelf, setShelf] = useState<readonly Shelved[]>([]);
   const top = shelf.at(-1);
   const values = varies ? Object.keys(getOwn(axes, rule.by)?.values ?? rule).filter((k) => k !== 'by') : modeValues;
   // A pick the rule's axis no longer offers (Varies by turned off and on again) falls back to a branch it has.
@@ -185,21 +186,21 @@ export function SemanticDrawer({ name, rule, row, axes, search, issues, onRule, 
   const presentEntry = varies ? Object.entries(rule).find(([k]) => k !== 'by') : undefined;
   const present = presentEntry?.[1];
 
-  const write = (next: SemanticRule, field: string) => onRule(writeLeaf(rule, where, next), `semantics.${name}.${varies ? `${branch}.` : ''}${field}`);
+  const write = (next: SemanticRule, field: string) => onRule(writeLeaf(rule, where, next), `semantics.${name}.${varies ? `${branch}.` : ''}${field}`, shelf);
   // Turning a variation on puts the rule as it stands back in the branch the newest shelved one kept.
   const vary = () => {
     const restored = top
       ? { ...top.variation, ...Object.fromEntries([[top.branch, rule]]) }
       : { by: 'mode', ...Object.fromEntries(modeValues.map((m) => [m, rule])) };
-    if (top) setShelf(shelf.slice(0, -1));
-    onRule(restored as Varying<SemanticRule>, `semantics.${name}.by`);
+    onRule(restored as Varying<SemanticRule>, `semantics.${name}.by`, shelf.slice(0, -1));
   };
-  // Turning one off keeps the branch being edited, flat or varying itself, and shelves the rest.
+  // Turning one off keeps the branch being edited, flat or varying itself, and shelves the rest. The rule written is a new
+  // object: the branch itself may have been the whole rule before, with a shelf of its own.
   const flatten = () => {
     const keep = current ?? (present as Varying<SemanticRule> | undefined);
     if (!keep || !varies) return;
-    setShelf([...shelf, { variation: rule, branch: current !== undefined ? branch : presentEntry![0] }]);
-    onRule(keep, `semantics.${name}.by`);
+    const shelved = { variation: rule, branch: current !== undefined ? branch : presentEntry![0] };
+    onRule({ ...keep }, `semantics.${name}.by`, [...shelf, shelved]);
   };
 
   return (
@@ -245,7 +246,7 @@ export function SemanticDrawer({ name, rule, row, axes, search, issues, onRule, 
             <>
               <p className={styles.paramNote}>This rule has no {branch} branch.</p>
               {present !== undefined && (
-                <Button size="sm" onClick={() => onRule({ ...(rule as object), [branch]: present } as Varying<SemanticRule>, `semantics.${name}.${branch}`)}>
+                <Button size="sm" onClick={() => onRule({ ...(rule as object), [branch]: present } as Varying<SemanticRule>, `semantics.${name}.${branch}`, shelf)}>
                   Add a {branch} branch
                 </Button>
               )}

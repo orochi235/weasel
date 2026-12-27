@@ -9,7 +9,7 @@ import { issuesAt, ratioText } from '../theme/issues';
 import { clearPinAt, setSemantic } from '../theme/model';
 import { ruleSearch, type RuleSearch } from '../theme/ruleSearch';
 import { semanticRows, type SemanticRowView } from '../theme/semantics';
-import { SemanticDrawer } from './SemanticDrawer';
+import { SemanticDrawer, type Shelved } from './SemanticDrawer';
 
 export interface SemanticsLayerProps {
   readonly draft: ThemeDefinition;
@@ -48,6 +48,8 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
       return held;
     };
   }, [draft, lookup, derived, chain]);
+  // Each rule's shelf, kept by the draft's own rule object: undo and redo put that same object back, and its shelf with it.
+  const [shelves] = useState(() => new WeakMap<object, readonly Shelved[]>());
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.querySelector('[data-highlight]')?.scrollIntoView?.({ block: 'nearest' });
@@ -64,6 +66,7 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
       `revert ${name}`,
     );
   const open = rows.find((r) => r.name === selected);
+  const ownRule = open && getOwn(draft.semantics ?? {}, open.name);
   const allIssues = derived.views.flatMap((v) => v.result.issues);
   const issuesOf = (name: string) => issuesAt(allIssues, 'semantics', name);
 
@@ -149,7 +152,11 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
           axes={chain.axes ?? {}}
           search={search(open.name)}
           issues={issuesOf(open.name)}
-          onRule={(rule, key) => onChange(setSemantic(draft, open.name, rule), key)}
+          shelf={(ownRule && shelves.get(ownRule)) ?? []}
+          onRule={(rule, key, shelf) => {
+            shelves.set(rule, shelf);
+            onChange(setSemantic(draft, open.name, rule), key);
+          }}
           onRevert={() => revert(open.name)}
           onClose={() => setSelected(null)}
         />
