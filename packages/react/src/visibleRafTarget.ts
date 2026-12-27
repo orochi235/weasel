@@ -16,11 +16,13 @@ export const documentFor = (opts: VisibleRafOptions): Document | null =>
 
 const ambientDocument = (): Document | null => (typeof document === 'undefined' ? null : document);
 
-/** Whether `el` lies wholly outside its window's viewport: the answer its first intersection report will give,
+/** Whether `el` lies wholly outside its window's viewport, or is not rendered at all: the answer its first intersection report will give,
  *  short of an ancestor's clipping, which only that report can tell. */
 export const outsideViewport = (el: Element): boolean => {
   const view = el.ownerDocument.defaultView;
   if (!view) return false;
+  // An element with no box measures as an empty one at the origin, which is in view.
+  if (el.checkVisibility?.() === false) return true;
   const r = el.getBoundingClientRect();
   return r.bottom < 0 || r.right < 0 || r.top > view.innerHeight || r.left > view.innerWidth;
 };

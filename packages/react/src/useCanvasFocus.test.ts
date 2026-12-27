@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { act, render, renderHook } from '@testing-library/react';
 import { createElement } from 'react';
 import { useCanvasFocus } from './useCanvasFocus';
@@ -132,4 +132,44 @@ it.each(['reasserted', 'strict', 'shadow'] as const)('tracks removal of a focuse
     view.unmount();
     container.remove();
   }
+});
+
+describe('a focus change the browser sends the host no event for', () => {
+  const slowly = () => act(() => { vi.advanceTimersByTime(1000); });
+  const activeIn = (root: Document | ShadowRoot, active: () => Element | null) =>
+    Object.defineProperty(root, 'activeElement', { configurable: true, get: active });
+  const focusedHost = () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const host = render(createElement(FocusHost)).getByTestId('host');
+    act(() => host.focus());
+    expect(hostFocus!.focused).toBe(true);
+    return host;
+  };
+  afterEach(() => {
+    vi.useRealTimers();
+    delete (document as { activeElement?: Element }).activeElement;
+  });
+
+  it('turns unfocused when focus is taken from a host that stays mounted, as hiding it does', () => {
+    focusedHost();
+    activeIn(document, () => document.body);
+    expect(hostFocus!.getFocused()).toBe(false);
+    slowly();
+    expect(hostFocus!.focused).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('follows focus into and out of a shadow root attached once it had focus', () => {
+    const host = focusedHost();
+    const root = host.attachShadow({ mode: 'open' });
+    let inner: Element | null = root.appendChild(document.createElement('input'));
+    activeIn(root, () => inner);
+    expect(hostFocus!.getFocused()).toBe(false);
+    slowly();
+    expect(hostFocus!.focused).toBe(false);
+    inner = null;
+    act(() => { root.dispatchEvent(new FocusEvent('focusout', { relatedTarget: host })); });
+    expect(hostFocus!.focused).toBe(true);
+    expect(hostFocus!.getFocused()).toBe(true);
+  });
 });

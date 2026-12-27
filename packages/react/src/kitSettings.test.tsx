@@ -190,4 +190,22 @@ describe('useKitSetting', () => {
     act(() => setMs(250));
     expect(seen).toEqual([[500, 500], [250, 250]]);
   });
+
+  it('gives the hook and the store one reading of a settings object mutated between renders', () => {
+    const value = { tree: { typeaheadMs: 500 } };
+    let store!: ReturnType<typeof useKitSettings>;
+    let rendered: unknown;
+    function Probe(): null {
+      store = useKitSettings();
+      rendered = useKitSetting(at('tree.typeaheadMs'));
+      return null;
+    }
+    const tree = () => <KitSettingsProvider value={value as never}><Probe /></KitSettingsProvider>;
+    const { rerender } = render(tree());
+    let notices = 0;
+    store.subscribe(() => notices++);
+    value.tree.typeaheadMs = 250;
+    rerender(tree());
+    expect([rendered, store.get(at('tree.typeaheadMs')), notices]).toEqual([250, 250, 1]);
+  });
 });

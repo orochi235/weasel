@@ -3,6 +3,7 @@ import { act, cleanup, render, renderHook } from '@testing-library/react';
 import { useEffect } from 'react';
 import { Hideable } from './testing/hideable';
 import { useElapsed, useElapsedRaf } from './useElapsed';
+import type { VisibleRaf } from './useVisibleRaf';
 
 let hidden = false;
 
@@ -114,6 +115,27 @@ describe('useElapsedRaf', () => {
     expect(onResume).toHaveBeenCalledTimes(1);
     act(() => { clock.flush(1000); });
     expect(seen).toEqual([0, 40, 40]);
+  });
+
+  it('leaves out a Suspense hide that falls between two one-shot requests', () => {
+    const clock = makeClock();
+    const seen: number[] = [];
+    let loop: VisibleRaf | null = null;
+    const Timer = () => {
+      loop = useElapsedRaf((ms) => { seen.push(ms); }, clock);
+      return null;
+    };
+    const tree = (hide: boolean) => <Hideable hidden={hide}><Timer /></Hideable>;
+    const { rerender } = render(tree(false));
+    const step = (ms: number) => act(() => { loop!.request(); clock.flush(ms); });
+    step(16);
+    step(100);
+    rerender(tree(true));
+    clock.advance(60 * 60 * 1000);
+    rerender(tree(false));
+    step(16);
+    step(50);
+    expect(seen).toEqual([0, 100, 100, 150]);
   });
 });
 

@@ -10318,3 +10318,13 @@ Calls the lanes made without a ruling:
 - 2026-12-26 (the ruling's direction, scour fix 1997): a sample value `KindEditor`'s edited attributes no longer allow is
   shown repaired and kept as it was, so widening the attribute brings it back. Writing the repaired value into the
   attribute's undo step was the alternative (`prefs-editor.KindEditor` D16).
+
+## Audit scour fix 2026 (2026-12-26): react hooks
+
+- 2026-12-26 (the ruling's direction, scour fix 2026): `watchElementMove` compares every watched box about once a second
+  while its document is visible, not only the boxes its frames were thought blind to, since different boxes can fill the
+  frames equally. A pass over 1,000 boxes measured 0.43 ms in headless Chromium on a busy machine. A box with no area
+  is compared too, so its moves are now reported (`react.hooks` D82, D90, D104).
+- 2026-12-26 (the ruling's direction, scour fix 2026): `useClaim` keeps its claim, and its place among the owners, while a
+  Suspense boundary or an Activity hides its component, so a hidden owner that was the newest goes on holding the slot
+  (`react.hooks` D95).

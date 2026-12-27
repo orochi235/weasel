@@ -40,6 +40,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/editing/src/tools/select/pressRecords.ts', 'replaced on every select press with what that press hit, and read without being made'],
   ['packages/editing/src/actions/move/delta.ts', 'replaced every call with a value from the call\'s arguments'],
   ['packages/editing/src/actions/move/sessionOf.ts', 'set by beginMove to the session it built, and read by that gesture\'s behaviors without being made'],
+  ['packages/react/src/testing/frameClock.ts', ["`clocks` files one clock under both the function it wraps and its wrapper, so a wrapper is never wrapped again; `cancellers` is set from the clock a canceller was made for, and read without being made", 2]],
   ['packages/registry/src/extensionRegistry.ts', 'set at registry creation to its order reader, and read by its children without being made'],
   ['packages/editing/src/actions/move/dragSnap.ts', 'deleted and replaced each frame from the drag\'s output'],
   ['packages/editor/src/sessionStore.ts', 'read with a fallback, and set only under a condition on another map'],

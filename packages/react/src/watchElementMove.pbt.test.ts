@@ -4,7 +4,7 @@
  * intersecting, against the root margin it was built with, and a `ResizeObserver` reporting each new size. The
  * box translates, resizes, collapses, and comes back inside the viewport while the observers deliver in turns.
  * Every report names a box that changed since the last; a translation of a pixel or more is reported within a
- * few turns; stopping disconnects everything and nothing is reported after.
+ * few turns, and any change of more than half a pixel within a second; stopping disconnects everything and nothing is reported after.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as fc from 'fast-check';
@@ -107,6 +107,8 @@ const clampBox = (b: Box): Box => {
   return { width, height, left: Math.max(0, Math.min(W - width, b.left)), top: Math.max(0, Math.min(H - height, b.top)) };
 };
 const same = (a: Box, b: Box) => a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height;
+const within = (a: Box, b: Box) => Math.abs(a.left - b.left) <= 0.5 && Math.abs(a.top - b.top) <= 0.5
+  && Math.abs(a.width - b.width) <= 0.5 && Math.abs(a.height - b.height) <= 0.5;
 /** How many turns a translation may take to be reported: one to deliver the frame it lands in, one to spare. */
 const WITHIN = 2;
 
@@ -147,7 +149,9 @@ describe('watchElementMove against spec-following observers', () => {
           w.box = { ...w.box, width: 0 };
           owed = null;
         } else if (s.op === 'wait') {
+          if (!within(w.box, reportedAt)) seen.add('waited');
           vi.advanceTimersByTime(1000);
+          expect(within(w.box, reportedAt), 'a change went unreported for a second').toBe(true);
         } else {
           for (let i = 0; i < s.n; i++) {
             w.turn();
@@ -168,6 +172,6 @@ describe('watchElementMove against spec-following observers', () => {
       expect(reports).toBe(after);
       vi.useRealTimers();
     }), runs(200));
-    for (const k of ['owed', 'collapse', 'reported']) expect(seen.get(k), k).toBeGreaterThan(30);
+    for (const k of ['owed', 'collapse', 'reported', 'waited']) expect(seen.get(k), k).toBeGreaterThan(30);
   }, timeoutFor(200, 10));
 });

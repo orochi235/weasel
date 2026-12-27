@@ -1,5 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
-import { rootsOf } from './elementRoots';
+import { layoutRootsOf } from './elementRoots';
 import { useElementTracking } from './useElementTracking';
 import { recheckSlowly } from './slowRecheck';
 
@@ -34,11 +34,12 @@ function observeNear(
   // look once a second for a move layout made. What a late answer holds back or keeps is clipped away meanwhile.
   let stopSlow: (() => void) | undefined;
   // A scroll inside a shadow tree is heard only there.
-  const roots = new Set([doc, ...rootsOf(el)]);
+  let roots = new Set<Document | ShadowRoot>();
   const watch = (on: boolean) => {
     if (on === (stopSlow !== undefined)) return;
     if (on) {
       stopSlow = recheckSlowly(doc, recheckMoved);
+      roots = layoutRootsOf(el).add(doc);
       for (const root of roots) root.addEventListener('scroll', recheck, { capture: true, passive: true });
       win?.addEventListener('resize', recheck);
     } else {

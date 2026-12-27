@@ -33,7 +33,9 @@ export interface VisibleRafOptions {
    * that is a missing `request()`, and setting this hides it.
    */
   dangerouslyRunWhenHidden?: boolean;
-  /** Frame clock. Read live, so a test may inject one after mount. */
+  /** Frame clock. Read live, so a test may inject one after mount. The function's identity names the clock: pass the
+   *  same one for as long as it is the same clock. A wrapper built each render is a new clock each render, which moves
+   *  the outstanding frame, parts the loop from others on that clock, and makes `useElapsed` count nothing. */
   requestFrame?: (cb: FrameRequestCallback) => number;
   /** Cancels a frame `requestFrame` scheduled. Without it, such a frame is left to fire and ignored. */
   cancelFrame?: (handle: number) => void;
@@ -42,7 +44,7 @@ export interface VisibleRafOptions {
    * it. Where a loop that measures elapsed time drops the interval it spent
    * suspended — without it, an hour hidden arrives as one hour-long frame.
    * It also runs, with no `onSuspend` before it, when a component that a Suspense
-   * boundary hid is shown again with a frame it was kept from running.
+   * boundary hid is shown again, if the loop has run a frame or was kept from running one.
    */
   onResume?: () => void;
   /** Runs once as the loop goes into suspension, the counterpart of `onResume`: where a loop
@@ -64,7 +66,8 @@ export interface VisibleRaf {
   request(): void;
   /** Drop the outstanding request, held or scheduled. */
   cancel(): void;
-  /** Whether a frame would run right now, going by the element the target names now. */
+  /** Whether a frame would run right now, going by the element the target names now. False while a Suspense boundary
+   *  hides the component, and once it unmounts. */
   isVisible(): boolean;
 }
 
@@ -92,7 +95,11 @@ export function useVisibleRafOnClock(
   frame: (time: number, loop: VisibleRaf, clock: FrameClock) => void,
   options: VisibleRafOptions,
 ): VisibleRaf {
-  const frameRef = useLatest(frame);
+  const ranRef = useRef(false);
+  const frameRef = useLatest<typeof frame>((time, loop, clock) => {
+    ranRef.current = true;
+    frame(time, loop, clock);
+  });
   const optsRef = useLatest(options);
 
   const pendingRef = useRef(false);
@@ -100,7 +107,8 @@ export function useVisibleRafOnClock(
   const aliveRef = useRef(false);
   /** Whether the layout effects have been torn down: by an unmount, or by a hide that a later setup ends. */
   const tornDownRef = useRef(false);
-  /** Whether a frame was held through a teardown, so the loop is owed an `onResume` though it never heard `onSuspend`. */
+  /** Whether the loop was hidden having run a frame, or holding one, so it is owed an `onResume` though it never heard
+   *  `onSuspend`. StrictMode's replay tears down a loop that has done neither, and owes it nothing. */
   const heldRef = useRef(false);
   const handleRef = useRef<VisibleRaf | null>(null);
   const syncGateRef = useRef<() => void>(() => {});
@@ -108,7 +116,7 @@ export function useVisibleRafOnClock(
 
   const isVisible = useCallback(() => {
     syncObserver();
-    return gateOpen(optsRef.current, intersectingRef.current);
+    return aliveRef.current && gateOpen(optsRef.current, intersectingRef.current);
   }, [intersectingRef, optsRef, syncObserver]);
 
   const documentOf = useCallback(() => documentFor(optsRef.current), [optsRef]);
@@ -172,7 +180,7 @@ export function useVisibleRafOnClock(
       cancelRaf();
       // The request and the suspension outlive this: a Suspense hide tears down too, and its reveal picks both up.
       tornDownRef.current = true;
-      if (pendingRef.current) heldRef.current = true;
+      if (pendingRef.current || ranRef.current) heldRef.current = true;
       syncRemoval(false);
     };
   }, [attach, cancelRaf, listenTo, syncGate, syncRemoval]);
