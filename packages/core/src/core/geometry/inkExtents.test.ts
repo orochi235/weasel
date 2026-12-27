@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { insetBox, outsetBox } from './inkExtents';
+import { inkExtentsBetween, insetBox, outsetBox } from './inkExtents';
 
 const stroke = { left: 5, top: 5, right: 5, bottom: 5 };
+
+describe('inkExtentsBetween', () => {
+  it('reads a flipped box by what it spans, as outsetBox grows it', () => {
+    const flipped = { x: 100, y: 0, width: -50, height: 20 };
+    const e = inkExtentsBetween(flipped, { x: 45, y: 0, width: 60, height: 20 });
+    expect(e).toEqual({ left: 5, top: 0, right: 5, bottom: 0 });
+    expect(outsetBox(flipped, e)).toEqual({ x: 105, y: 0, width: -60, height: 20 });
+  });
+});
 
 describe('outsetBox', () => {
   it('grows a flipped box outward on the sides it spans', () => {
