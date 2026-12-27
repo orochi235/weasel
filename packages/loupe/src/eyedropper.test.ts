@@ -131,4 +131,42 @@ describe('eyedropper model', () => {
     expect(drop.pick(at(190, 50))).toBeNull();
     expect(onPick).toHaveBeenCalledTimes(1);
   });
+
+  describe('called back during a hover', () => {
+    const byX = (p: { x: number }) => `#${String(p.x).padStart(6, '0')}`;
+
+    /** A dropper whose loupe's first color, or whose own first sample, runs `back`. */
+    function dropper(where: 'loupe' | 'sample', back: (drop: ReturnType<typeof createEyedropperModel>) => void) {
+      let ran = false;
+      const once = () => { if (!ran) { ran = true; back(drop); } };
+      const onColorChange = vi.fn();
+      const loupe = createLoupeModel({ surface: surface(byX), onColorChange: () => { if (where === 'loupe') once(); } });
+      const drop = createEyedropperModel({
+        loupe, onColorChange,
+        sample: (p) => { if (where === 'sample') once(); return byX(p); },
+      });
+      return { drop, onColorChange };
+    }
+
+    it.each(['loupe', 'sample'] as const)('stays cleared by a leave from the %s', (where) => {
+      const { drop, onColorChange } = dropper(where, (d) => d.leave());
+      drop.hover(at(1, 0));
+      expect(drop.color).toBeNull();
+      expect(onColorChange).not.toHaveBeenCalled();
+    });
+
+    it.each(['loupe', 'sample'] as const)('keeps the color of a later hover from the %s', (where) => {
+      const { drop, onColorChange } = dropper(where, (d) => d.hover(at(2, 0)));
+      drop.hover(at(1, 0));
+      expect(drop.color).toBe('#000002');
+      expect(onColorChange).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['loupe', 'sample'] as const)('reports nothing once disposed from the %s', (where) => {
+      const { drop, onColorChange } = dropper(where, (d) => d.dispose());
+      drop.hover(at(1, 0));
+      expect(drop.color).toBeNull();
+      expect(onColorChange).not.toHaveBeenCalled();
+    });
+  });
 });
