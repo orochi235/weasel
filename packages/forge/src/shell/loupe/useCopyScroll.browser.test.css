@@ -2,6 +2,8 @@
   width: 100px;
   height: 100px;
   overflow: auto;
+  /* One that takes room would resize the scroller as its content grows. */
+  scrollbar-width: none;
 }
 
 .fg-cs-test--smooth .fg-story__scroll {

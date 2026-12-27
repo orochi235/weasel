@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { standAt } from '../../standAt';
 import { watchContent } from '../../watchContent';
 import { scrollerOf } from './trialAt';
@@ -25,7 +25,8 @@ export function useCopyScroll(main: HTMLElement, slot: HTMLElement): () => void 
     watched.current = to ? { el: to, stop: watchContent(to, () => stand(main, to)) } : null;
     stand(main, to);
   }, [main, slot]);
-  useEffect(
+  // In a layout effect, whose cleanup runs before the next commit's `sync`: a passive one would stop what that started.
+  useLayoutEffect(
     () => () => {
       watched.current?.stop();
       watched.current = null;

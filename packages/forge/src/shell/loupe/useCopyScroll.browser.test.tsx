@@ -21,12 +21,17 @@ afterEach(() => {
 const TALL = '<div class="fg-cs-test-content fg-cs-test-content--tall"></div>';
 const SHORT = '<div class="fg-cs-test-content"></div>';
 
-/** A story host whose scroller holds `content` and stands at `left`, `top`. */
-function mainAt(left: number, top: number, content = TALL) {
+/** A story host whose scroller holds `content` and stands at `left`, `top`, its scroll event past: one would have a
+ *  copy look again. */
+async function mainAt(left: number, top: number, content = TALL) {
   const host = page.appendChild(document.createElement('div'));
   host.innerHTML = `<div class="fg-story__scroll">${content}</div>`;
   const scroller = host.firstElementChild as HTMLElement;
-  scroller.scrollTo({ left, top, behavior: 'instant' });
+  if (left || top) {
+    const heard = new Promise((done) => scroller.addEventListener('scroll', done, { once: true }));
+    scroller.scrollTo({ left, top, behavior: 'instant' });
+    await heard;
+  }
   return { host, scroller };
 }
 
@@ -47,7 +52,7 @@ const standing = (el: HTMLElement) => [el.scrollLeft, el.scrollTop];
 
 it('stands a copy where the story does at once, on both axes, under a smooth scroll-behavior', async () => {
   page.classList.add('fg-cs-test--smooth');
-  const main = mainAt(40, 300);
+  const main = await mainAt(40, 300);
   const copy = copyOf(TALL);
   render(<Follow main={main.host} slot={copy.slot} />);
   expect(standing(copy.scroller)).toEqual([40, 300]);
@@ -55,4 +60,15 @@ it('stands a copy where the story does at once, on both axes, under a smooth scr
   main.scroller.scrollTo({ left: 90, top: 700, behavior: 'instant' });
   await heard;
   expect(standing(copy.scroller)).toEqual([90, 700]);
+});
+
+it('follows a story host that replaces the one it had, as the copy’s content alone grows', async () => {
+  const was = await mainAt(0, 0);
+  const copy = copyOf(SHORT);
+  const { rerender } = render(<Follow main={was.host} slot={copy.slot} />);
+  const now = await mainAt(0, 300);
+  rerender(<Follow main={now.host} slot={copy.slot} />);
+  expect(standing(copy.scroller)).toEqual([0, 0]);
+  copy.scroller.insertAdjacentHTML('beforeend', TALL);
+  await expect.poll(() => standing(copy.scroller)).toEqual([0, 300]);
 });
