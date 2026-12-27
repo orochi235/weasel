@@ -82,6 +82,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/svg/src/references/use.ts', 'a budget replaced on every call and read with a fallback'],
   ['packages/svg/src/geometry/userScale.ts', 'set by a separate copy function and read with a fallback'],
   ['packages/svg/src/read/elementId.ts', 'the name turns on the prefix and the names taken in the document, and is read by idOf without being made'],
+  ['packages/svg/src/binder/ownPaint.ts', 'set by painted to the paint it covers in the data it is given, and read by unpainted without being made'],
   ['packages/text/src/layout/paintCache.ts', 'entries are deleted'],
   ['packages/text/src/textClusters.ts', 'turns on width, scale and generation, replaced when they change'],
   ['packages/text-dom/src/overlayHolder.ts', 'set to the record of the edit an overlay is under, deleted when it has none, and read without being made'],

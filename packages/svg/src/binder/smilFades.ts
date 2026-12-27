@@ -7,6 +7,7 @@
  */
 import { createTarget, type Target } from '@weasel-js/animator';
 import { restDataField, showDataField, type DataLens, type DataTargetScene, type NodeId } from '@weasel-js/core';
+import { stillCovering } from './ownPaint';
 import { fadeData, type FadeStrength } from '../paint/fadePaint';
 import type { DraftFade } from '../unpack/draftFades';
 import type { SvgAnimatedFrom } from '../types';
@@ -64,7 +65,7 @@ export function createFadeTargets(
 
   const lensOf = (leaf: FadedLeaf): DataLens<Data, FadeStrength> => {
     const base = leaf.fade.unfaded as Data;
-    return { key: 'svg:fade', get: () => ({ fill: 1, stroke: 1, whole: 1 }), with: (data, strength) => fadeData(data, base, strength) };
+    return { key: 'svg:fade', get: () => ({ fill: 1, stroke: 1, whole: 1 }), with: (data, strength) => stillCovering(data, fadeData(data, base, strength)) };
   };
   const lenses = new Map(leaves.map((l) => [l, lensOf(l)]));
 

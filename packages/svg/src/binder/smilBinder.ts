@@ -10,8 +10,8 @@ import type { ParseResult, SvgAnimatedPaint } from '../types';
 import type { SvgSceneDraft } from '../unpack/unpack';
 import { createFadeTargets, ownFadesOf, type FadedLeaf } from './smilFades';
 import { createGeometryTargets, scaleBetween, type SvgClipScene } from './smilGeometry';
-import { lerpPathData } from '../smil/smilPathData';
-import { createSpreadTarget, paintLensFor, paintOpacityOf } from './smilPaints';
+import { INTERPOLATIONS } from '../smil/interpolations';
+import { COLOR_AXES, createSpreadTarget, paintLensFor, paintOpacityOf } from './smilPaints';
 import { createDisplayTarget } from './smilDisplay';
 import { createDraftTree } from './smilReach';
 import { createTransformTargets } from './smilTransforms';
@@ -76,8 +76,8 @@ const uniformScaleOf = (m: Affine): number => Math.sqrt(Math.abs(m[0] * m[3] - m
  * point, in the element's parent's space;
  * `<id>.display` shows the element at 1 and hides it, every leaf under it, at 0, as a timeline
  * track's `shown` does; and with `options.trims`, `<id>.trim.start` and `<id>.trim.end` move the
- * edges of the element's stroke trim, as fractions of its path. It also gives the `svg-path`
- * interpolation an animated `d` names.
+ * edges of the element's stroke trim, as fractions of its path. It also gives the
+ * interpolations an animated `d` (`svg-path`) and a color changing its alpha (`svg-color`) name.
  *
  * Any other name is `undefined`, for `options.target` to resolve.
  */
@@ -154,7 +154,7 @@ export function svgClipBinder(
         scale: scaleOf(node, attribute), dashScale: dashScaleOf(draft), dashes, opacity: opacityOf(node), latent: draft?.animatedFrom?.[attribute]?.latent,
       })!;
     };
-    const target = createSpreadTarget(scene, nodes, lensOf) as Target<unknown> | undefined;
+    const target = createSpreadTarget(scene, nodes, lensOf, attribute === 'fill' || attribute === 'stroke' ? COLOR_AXES : undefined) as Target<unknown> | undefined;
     spreads.set(name, target);
     return target;
   };
@@ -200,6 +200,6 @@ export function svgClipBinder(
 
   return {
     target: (name) => own(name) ?? options.target?.(name),
-    interpolate: { 'svg-path': lerpPathData },
+    interpolate: INTERPOLATIONS,
   };
 }

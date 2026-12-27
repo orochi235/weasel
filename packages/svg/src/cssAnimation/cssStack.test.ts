@@ -101,3 +101,13 @@ describe('a paused CSS animation', () => {
     plays('animation: in 1s linear -500ms, out 1s linear 500ms; animation-play-state: paused, running', { 250: 0.5, 1000: 0.6, 2000: 0.5 });
   });
 });
+
+describe('a CSS animation whose element has no value the clip can hold', () => {
+  it('lets its target go through the delay, sought back to from the end it fills', () => {
+    // An image's `width: auto` is a size of the image's own.
+    const { clip } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><style>@keyframes k { from { width: 1px } to { width: 3px } } #r { animation: k 1s linear 1s forwards }</style>'
+      + '<image id="r" height="10" href="data:image/png;base64,AAAA"/></svg>');
+    const got = opacityAt(clip!, [500, 1500, 5000, 500, 1500, 0], 77);
+    [77, 2, 3, 77, 2, 77].forEach((v, i) => expect(got[i], `step ${i}`).toBeCloseTo(v, 5));
+  });
+});

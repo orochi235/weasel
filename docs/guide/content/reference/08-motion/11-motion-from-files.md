@@ -40,7 +40,9 @@ the same names.
 | `<id>.display` | Shown at 1, hidden at 0; a Lottie layer's window uses it as a nested track's `shown`. |
 | `<id>.trim.start`, `<id>.trim.end` | The edges of a stroke's trim, as fractions of its path's length. |
 
-Colors are RGBA in 0..1. An animated `d` names the interpolation `svg-path`, which the binder supplies. A Lottie id
+Colors are RGBA in 0..1. An animated `d` names the interpolation `svg-path`, and a CSS animation of a color whose
+alpha changes names `svg-color`, which mixes two premultiplied; the binder supplies both. A `fill` or `stroke` value of the
+empty list is the element's own paint, where that is no color: `none`, or a gradient. A Lottie id
 never holds a dot: the reader writes `_` for one, and `#2`, `#3`, and on for an id already taken.
 
 ## Reading animated SVG
@@ -138,7 +140,7 @@ an `SvgClipScene`; a `Scene` of the drafts' poses satisfies it.
 | `<id>.display` | Shows the element at 1; hides it and every leaf under it at 0. |
 | `<id>.trim.start`, `<id>.trim.end` | With `options.trims`, the edges of the element's stroke trim. |
 
-The binder's `interpolate` holds `svg-path`. Any other name answers `undefined` from the binder's own lookup and
+The binder's `interpolate` holds `svg-path` and `svg-color`. Any other name answers `undefined` from the binder's own lookup and
 goes to `options.target`.
 
 | `SvgClipBinderOptions` field | Default | Meaning |

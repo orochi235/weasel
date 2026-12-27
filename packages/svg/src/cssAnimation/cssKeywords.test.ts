@@ -39,6 +39,14 @@ describe('a CSS-wide keyword', () => {
     expect(['initial', 'unset', 'inherit', 'revert-layer'].map(x)).toEqual([0, 0, 20, 4]);
   });
 
+  it('takes an em the parent gives a transform or its origin at the parent\'s font size', () => {
+    const rect = (style: string) => '<g font-size="20" style="transform: translateX(1em); transform-origin: 2em 1em">'
+      + `<rect id="r" width="10" height="10" font-size="50" style="${style}"/></g>`;
+    expect(boxOf('', rect('transform: inherit')).x).toBe(40);
+    expect(boxOf('', rect('transform-origin: inherit; transform: scale(2)'))).toMatchObject({ x: -20, y: -20, width: 20 });
+    expect((valuesOf(`@keyframes k { from { transform: none } to { transform: inherit } } ${RUN}`, rect(''), 'r.transform.css:t')?.at(-1) as number[])[2]).toBe(20);
+  });
+
   it('names no animation, or the parent\'s', () => {
     const rect = (style: string) => parse('@keyframes k { to { opacity: 0 } }', `<g style="animation: k 2s 1s; "><rect id="r" width="9" height="9" style="${style}"/></g>`);
     for (const style of ['animation: initial', 'animation: k 1s; animation-name: unset']) {

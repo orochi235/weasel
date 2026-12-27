@@ -18,6 +18,7 @@ import { fineText, numText, stepsPastBudget, stepsPastBudgetWarning } from './ea
 import { framedOverPlan } from './framing';
 import { groupReachesIn, type GroupReach } from './reach';
 import { lerpFor } from './lerpFor';
+import { withOwnPaints } from './ownPaints';
 import { dashTracksOf, drawnSubpathsOf, holdsFractions, trimEdgesOf, trimmedIdOf, trimsByLength, writesOnePath } from './trim';
 
 /** Where a writer reports what it could not write as given. */
@@ -95,8 +96,8 @@ export function valueText(prop: string, value: ClipKey['value']): string | null 
   if (kind === 'dashes' && Array.isArray(value) && value.length === 0) return 'none';
   if (typeof value === 'number') return text(value);
   if (typeof value === 'string') return value;
-  if (!Array.isArray(value) || !value.every((v) => typeof v === 'number')) return null;
-  if (smilKind(prop) === 'color' && value.length === 4) {
+  if (!Array.isArray(value) || (kind === 'color' && value.length !== 4) || !value.every((v) => typeof v === 'number')) return null;
+  if (kind === 'color') {
     const [r, g, b, a] = value as number[];
     return `rgba(${[r * 255, g * 255, b * 255].map(numText).join(', ')}, ${numText(a)})`;
   }
@@ -393,7 +394,7 @@ export function serializeAnimated(
     attrsOf: (id: string) => decorated.attrsOf?.(id) ?? sourceOf(copies, id, (s) => decorated.attrsOf?.(s)),
     childrenOf: (id: string) => decorated.childrenOf?.(id) ?? sourceOf(copies, id, (s) => decorated.childrenOf?.(s)),
   };
-  const plan = planClip(lowered, kinds, format, warn, groupReachesIn(asWritten, texts), timing);
+  const plan = planClip(withOwnPaints(asWritten, lowered), kinds, format, warn, groupReachesIn(asWritten, texts), timing);
   const written = write(plan, warn);
   // What the plan animates on a group cascades into its children unless they state their own.
   const groupPaints = new Map<string, string[]>();

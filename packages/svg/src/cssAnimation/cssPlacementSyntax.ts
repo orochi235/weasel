@@ -3,48 +3,32 @@
  * where it is written. It is wider than what the import reads: a value CSS takes and the import does not still stands.
  */
 import { getOwn } from '@weasel-js/registry';
-import { isLengthUnit } from '../properties/lengthUnits';
-import { cssDimension, cssNumber } from '../stylesheets/cssNumber';
-import { splitTopLevel } from '../stylesheets/cssScan';
-import { closeOf, cssTokens, tokenAt } from '../stylesheets/cssTokens';
+import { cssCalls } from '../stylesheets/cssCalls';
+import { cssNumber } from '../stylesheets/cssNumber';
+import { cssQuantity } from '../stylesheets/cssNumeric';
+import { splitSpaces } from '../stylesheets/cssScan';
+import { cssTokens } from '../stylesheets/cssTokens';
+import type { Quantity } from '../stylesheets/quantity';
 import { pathDataOfCss } from './cssPathValue';
-
-/** One function of a CSS `transform`, its name lowercase and its arguments as written. */
-export interface CssTransformCall { readonly name: string; readonly args: readonly string[] }
-
-/** The functions of the CSS `transform` `raw`, which nothing but white space parts; null where it holds anything else. */
-export function cssTransformCalls(raw: string): CssTransformCall[] | null {
-  const out: CssTransformCall[] = [];
-  for (let t = tokenAt(raw, 0); t;) {
-    let next = t.end;
-    if (t.kind === 'function') {
-      const close = closeOf(raw, t.start);
-      next = close ?? raw.length;
-      out.push({ name: t.value.toLowerCase(), args: splitTopLevel(raw.slice(t.end, close === null ? next : close - 1), ',').map((a) => a.trim()) });
-    } else if (t.kind !== 'space' && t.kind !== 'comment') return null;
-    t = tokenAt(raw, next);
-  }
-  return out;
-}
 
 type Takes = (raw: string) => boolean;
 
-/** A function in place of a number, such as `calc()`, whose own arguments are not checked. */
-const computed: Takes = (raw) => raw.includes('(');
-
-/** Whether `raw` is a number whose unit `takes`, or a function that computes one. */
-const numeric = (takes: (unit: string, n: number) => boolean): Takes => (raw) => {
-  const d = cssDimension(raw);
-  return d ? takes(d.unit, d.n) : computed(raw);
+/** Whether `raw` is one of `types`, a literal no less than `least`. A bare 0 is a length and an angle, though a calculation
+ *  of 0 is neither, and a percentage adds to a length where both are taken. */
+const numeric = (types: readonly Quantity['type'][], least = -Infinity): Takes => (raw) => {
+  const q = cssQuantity(raw);
+  if (!q) return types.includes('length') && types.includes('percentage') && cssQuantity(raw, () => null)?.type === 'length';
+  if (!q.math && q.v < least) return false;
+  return types.includes(q.type) || (q.type === 'number' && !q.math && q.v === 0 && (types.includes('length') || types.includes('angle')));
 };
 
-const number = numeric((unit) => unit === '');
-const factor = numeric((unit) => unit === '' || unit === '%');
-const angle = numeric((unit, n) => (unit === '' ? n === 0 : ['deg', 'grad', 'rad', 'turn'].includes(unit)));
-const length = numeric((unit, n) => (unit === '' ? n === 0 : isLengthUnit(unit)));
-const extent = numeric((unit, n) => unit === '%' || (unit === '' ? n === 0 : isLengthUnit(unit)));
-const size = numeric((unit, n) => n >= 0 && (unit === '%' || (unit === '' ? n === 0 : isLengthUnit(unit))));
-const depth: Takes = (raw) => raw.toLowerCase() === 'none' || numeric((unit, n) => n >= 0 && (unit === '' ? n === 0 : isLengthUnit(unit)))(raw);
+const number = numeric(['number']);
+const factor = numeric(['number', 'percentage']);
+const angle = numeric(['angle']);
+const length = numeric(['length']);
+const extent = numeric(['length', 'percentage']);
+const size = numeric(['length', 'percentage'], 0);
+const depth: Takes = (raw) => raw.toLowerCase() === 'none' || numeric(['length'], 0)(raw);
 
 /** The arguments each transform function takes, and how many of them it needs where that is not all. */
 const FUNCTIONS: Readonly<Record<string, { takes: readonly Takes[]; least?: number }>> = {
@@ -61,7 +45,7 @@ const FUNCTIONS: Readonly<Record<string, { takes: readonly Takes[]; least?: numb
 
 const isTransform: Takes = (value) => {
   if (value.toLowerCase() === 'none') return true;
-  const calls = cssTransformCalls(value);
+  const calls = cssCalls(value);
   return calls !== null && calls.length > 0 && calls.every(({ name, args }) => {
     const fn = getOwn(FUNCTIONS, name);
     return fn !== undefined && args.length >= (fn.least ?? fn.takes.length) && args.length <= fn.takes.length && args.every((a, i) => fn.takes[i](a));
@@ -69,15 +53,25 @@ const isTransform: Takes = (value) => {
 };
 
 const SIZES: ReadonlySet<string> = new Set(['auto', 'min-content', 'max-content', 'fit-content', 'stretch', 'contain']);
-const isSize: Takes = (value) => SIZES.has(value.toLowerCase()) || /^-(?:webkit|moz)-/i.test(value) || size(value);
+/** The functions a size takes beside a calculation; what is inside the last two is not checked. */
+const isSizeCall: Takes = (value) => {
+  const [call, ...more] = cssCalls(value) ?? [];
+  if (!call || more.length > 0) return false;
+  return call.name === 'fit-content' ? call.args.length === 1 && size(call.args[0]) : call.name === 'calc-size' || call.name === 'anchor-size';
+};
+const isSize: Takes = (value) => SIZES.has(value.toLowerCase()) || /^-(?:webkit|moz)-/i.test(value) || size(value) || isSizeCall(value);
 const isRadius: Takes = (value) => value.toLowerCase() === 'auto' || size(value);
-/** `none`, a `path()`, or another function, a shape the import does not read. */
-const isPathValue: Takes = (value) => pathDataOfCss(value) !== null || (computed(value) && !/^path\(/i.test(value));
+/** `none`, a `path()`, or a `shape()`, which the import does not read and whose arguments are not checked. */
+const isPathValue: Takes = (value) => {
+  if (pathDataOfCss(value) !== null) return true;
+  const calls = cssCalls(value);
+  return calls?.length === 1 && calls[0].name === 'shape';
+};
 
 const X_WORDS: ReadonlySet<string> = new Set(['left', 'center', 'right']);
 const Y_WORDS: ReadonlySet<string> = new Set(['top', 'center', 'bottom']);
 const isOrigin: Takes = (value) => {
-  const [a, b, c, ...more] = splitTopLevel(value.toLowerCase().replace(/\s/g, ' '), ' ').filter(Boolean);
+  const [a, b, c, ...more] = splitSpaces(value.toLowerCase());
   if (more.length > 0 || (c !== undefined && !length(c))) return false;
   if (b === undefined) return X_WORDS.has(a) || Y_WORDS.has(a) || extent(a);
   return ((X_WORDS.has(a) || extent(a)) && (Y_WORDS.has(b) || extent(b))) || (Y_WORDS.has(a) && X_WORDS.has(b));

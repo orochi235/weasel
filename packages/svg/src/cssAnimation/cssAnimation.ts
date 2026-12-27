@@ -12,18 +12,18 @@ import { keywordValueOf, underlyingValueOf } from '../cascade/underlyingValue';
 import { instanceParentOf } from '../cascade/useInstances';
 import type { CssAnimation } from './cssTiming';
 import { CSS_WIDE_KEYWORDS, PROPERTIES } from '../properties/properties';
-import { animationsOf } from './cssAnimationList';
+import { animationsOf, inheritedTimingOf } from './cssAnimationList';
 import { elementNamer } from '../read/elementId';
-import { undisplayedAmong } from './cssDisplayed';
+import { reachedFrom } from './cssDisplayed';
 import { stopsOf } from './cssKeyframes';
 import type { TransformStack } from '../smil/smilShapes';
 import type { Stop } from './cssKeys';
-import { propertyTracks, showingOf, type CssLoop, type Layer, type Moved, type PropertyTracks } from './cssStack';
+import { compositionsOf, firstCompositing, propertyTracks, showingOf, type CssLoop, type Layer, type Moved, type PropertyTracks } from './cssStack';
 import { accumulated, added, type TransformFn } from './cssTransformList';
 import { aboutOrigin, cssTransformRest, transformValuesOf } from './cssTransformTrack';
 import { transformOriginOf } from './cssTransformBox';
-import { dashesAlike, sameShape, smilKind, STACKS, type SmilValue } from '../smil/smilValues';
-import { lerpPathData } from '../smil/smilPathData';
+import { sameShape, smilKind, STACKS, type SmilKind, type SmilValue } from '../smil/smilValues';
+import type { InterpolationName } from '../smil/interpolations';
 import { attributeReader } from '../smil/attributeValue';
 import { switchesOf } from '../smil/dashSwitch';
 
@@ -47,21 +47,42 @@ const shownAs = (el: Element, prop: string, raw: string): string =>
 /** `v` with every number 0. */
 const zeroOf = (v: SmilValue): SmilValue => (typeof v === 'number' ? 0 : Array.isArray(v) ? v.map(() => 0) : v);
 
+/** A `fill` or a `stroke` of the element's own that is no color, `none` or a paint server: there is no color to give for
+ *  it, so its target is let go to show it. */
+const OWN_PAINT: SmilValue = [];
+
+/** How `prop`'s values in the keyframes of an animation of `el` read, and what the element shows with none: `computed` as
+ *  written, null where it has none, and `under` as read. */
+function readingOf(el: Element, prop: string): { computed: string | null; under: SmilValue | null; read: (raw: string) => SmilValue | null } {
+  const own = attributeReader(el, prop);
+  const computed = underlyingValueOf(el, prop);
+  const plain = computed === null ? null : own(computed);
+  const uncolored = plain === null && computed !== null && (prop === 'fill' || prop === 'stroke');
+  const isOwn = (value: string): boolean => uncolored && (value.trim() === computed || [value, computed].every((v) => v.trim().toLowerCase() === 'none'));
+  const read = (raw: string): SmilValue | null => {
+    if (prop === 'd' && !isKeyword(raw)) return pathDataOfCss(raw);
+    const value = isKeyword(raw) ? keywordValueOf(el, prop, raw) : raw;
+    return value === null ? null : isOwn(value) ? OWN_PAINT : own(value);
+  };
+  return { computed, under: uncolored ? OWN_PAINT : plain, read };
+}
+
+/** What `values` go between one another through: colors by themselves only where their alphas differ, since channels lerp
+ *  alike where they do not, or where one is a paint that is no color. */
+function interpolationOf(kind: SmilKind, values: readonly SmilValue[]): { interpolate?: InterpolationName } {
+  if (kind === 'path') return { interpolate: 'svg-path' };
+  const alphas = kind === 'color' ? new Set((values as number[][]).map((v) => v[3])) : new Set();
+  return alphas.size > 1 || alphas.has(undefined) ? { interpolate: 'svg-color' } : {};
+}
+
 /**
- * A property other than `transform`: its values read as SMIL's are, added onto the element's own where `a`
+ * A property other than `transform`: its values read as SMIL's are, added onto the element's own where a keyframe
  * composites. `over` says another animation in the list before it moves the property: one that composites then adds
  * onto what that shows, its values what it adds and a keyframe it gives no value at adding nothing.
  */
 function valuesMoved(el: Element, id: string, a: CssAnimation, prop: string, given: Stop[], over: boolean, warn: Warn): Moved | null {
   const kind = smilKind(prop);
-  const own = attributeReader(el, prop);
-  const value = (raw: string): SmilValue | null => {
-    if (!isKeyword(raw)) return prop === 'd' ? pathDataOfCss(raw) : own(raw);
-    const resolved = keywordValueOf(el, prop, raw);
-    return resolved === null ? null : own(resolved);
-  };
-  const computed = underlyingValueOf(el, prop);
-  const under = computed !== null ? own(computed) : null;
+  const { computed, under, read: value } = readingOf(el, prop);
   const stops = withEnds(given, under === null ? null : computed);
   const read = stops.map((s) => (s.under ? under : value(s.raw)));
   // What a shorthand sets beside the property it is there to move.
@@ -71,28 +92,29 @@ function valuesMoved(el: Element, id: string, a: CssAnimation, prop: string, giv
     return null;
   }
   let values = read as SmilValue[];
-  if (over && a.composition !== 'replace' && STACKS.has(kind)) {
+  const by = compositionsOf(stops, a);
+  const composites = firstCompositing(by);
+  if (over && composites && STACKS.has(kind) && by.every((c, i) => stops[i].under || c !== 'replace')) {
     values = values.map((v, i) => (stops[i].under ? zeroOf(v) : v));
-    return { target: `${id}.${prop}`, values, stops, rest: zeroOf(values[0]), lerps: sameShape(values), adds: true };
+    return { target: `${id}.${prop}`, values, stops, rest: zeroOf(values[0]), lerps: sameShape(values), adds: true, composites };
   }
-  if (over && a.composition !== 'replace') warn(`#${id}'s "${a.name}" composites ${prop} by ${a.composition} onto another animation of it, which the import sums for numbers alone; it replaces it`);
-  if (a.composition !== 'replace') {
+  if (over && composites) warn(`#${id}'s "${a.name}" composites ${prop} by ${composites} onto another animation of it, which the import sums for numbers alone; it replaces it`);
+  if (composites) {
     const sum = (v: SmilValue): SmilValue | null => {
       if (typeof v === 'number' && typeof under === 'number') return v + under;
       if ((kind === 'pair' || kind === 'list' || kind === 'dashes') && Array.isArray(v) && Array.isArray(under) && v.length === under.length) return v.map((x, i) => x + under[i]);
       return null;
     };
-    const summed = values.map((v, i) => (stops[i].under ? v : sum(v)));
-    if (summed.some((v) => v === null)) warn(`#${id}'s "${a.name}" composites ${prop} by ${a.composition}, which the import carries for numbers alone; it replaces the element's own`);
+    const summed = values.map((v, i) => (by[i] === 'replace' ? v : sum(v)));
+    if (summed.some((v) => v === null)) warn(`#${id}'s "${a.name}" composites ${prop} by ${composites}, which the import carries for numbers alone; it replaces the element's own`);
     else values = summed as SmilValue[];
   }
-  const dashes = kind === 'dashes' ? dashesAlike(values, under) : { values, rest: under };
   const halfway = switchesOf(kind, values);
   const switches = (i: number): Stop['switches'] =>
     (halfway.has(i) ? 'halfway' : kind === 'display' && i + 1 < values.length && values[i] !== values[i + 1] ? 'shown' : undefined);
   return {
-    target: `${id}.${prop}`, values: dashes.values, stops: stops.map((s, i) => ({ ...s, switches: switches(i) })), rest: dashes.rest,
-    lerps: sameShape(dashes.values), ...(kind === 'path' ? { interpolate: lerpPathData } : {}),
+    target: `${id}.${prop}`, values, stops: stops.map((s, i) => ({ ...s, switches: switches(i) })), rest: under, composites, ...(kind === 'dashes' ? { dashes: true } : {}),
+    lerps: sameShape(kind === 'color' ? values.filter((v) => v !== OWN_PAINT) : values), ...interpolationOf(kind, values),
   };
 }
 
@@ -116,8 +138,10 @@ function transformMoved(el: Element, id: string, a: CssAnimation, given: Stop[],
     warn(`#${id}'s "${a.name}" moves a transform with a function the import does not read; it is not imported`);
     return null;
   }
-  if (a.composition !== 'replace') {
-    const composed = lists.map((l, i) => (stops[i].under ? l : a.composition === 'add' ? added(own, l!) : accumulated(own, l!)));
+  const by = compositionsOf(stops, a);
+  const composites = firstCompositing(by);
+  if (composites) {
+    const composed = lists.map((l, i) => (by[i] === 'replace' ? l : by[i] === 'add' ? added(own, l!) : accumulated(own, l!)));
     if (composed.some((l) => l === null)) warn(`#${id}'s "${a.name}" accumulates a transform through a matrix with no inverse; it is imported as add`);
     lists = composed.map((l, i) => l ?? added(own, lists[i]!));
   }
@@ -128,7 +152,7 @@ function transformMoved(el: Element, id: string, a: CssAnimation, given: Stop[],
     values: moved.stops.map((s) => s.value),
     stops: moved.stops.map((s) => ({ offset: s.offset, raw: '', easing: s.easing, ...(s.switches ? { switches: s.switches } : {}) })),
     rest: cssTransformRest(moved.type, aboutOrigin(own, origin)),
-    lerps: true, joins: a.composition !== 'replace' || stops.some((s) => s.under),
+    lerps: true, composites, joins: composites !== undefined || stops.some((s) => s.under),
   };
 }
 
@@ -149,7 +173,7 @@ const isAnimatable = (el: Element, prop: string): boolean =>
 /** The properties `a`, whose `@keyframes` body is `body`, moves on `el`, whose id is `id`; `under` names those an animation before it in the list moves. */
 function movedBy(el: Element, id: string, a: CssAnimation, body: string, under: ReadonlySet<string>, warn: Warn): Map<string, Moved> {
   const out = new Map<string, Moved>();
-  for (const [prop, given] of stopsOf(body, warn)) {
+  for (const [prop, given] of stopsOf(body, inheritedTimingOf(el), warn)) {
     if (!isAnimatable(el, prop)) continue;
     const m = prop === 'transform' ? transformMoved(el, id, a, given, warn) : valuesMoved(el, id, a, prop, given, under.has(prop), warn);
     if (m) out.set(prop, m);
@@ -159,10 +183,10 @@ function movedBy(el: Element, id: string, a: CssAnimation, body: string, under: 
 
 /** Whether a CSS animation of `el` moves its `display`. */
 const movesDisplay = (el: Element): boolean => isAnimatable(el, 'display')
-  && animationsOf(el).some((a) => showingOf(a) !== null && stopsOf(keyframesOf(el.ownerDocument, a.name) ?? '', () => {}).has('display'));
+  && animationsOf(el).some((a) => showingOf(a) !== null && stopsOf(keyframesOf(el.ownerDocument, a.name) ?? '', inheritedTimingOf(el), () => {}).has('display'));
 
 /**
- * The CSS animations of every displayed element under `root`, as tracks, with the loop of each track that runs
+ * The CSS animations of every element under `root` the drawing can reach, as tracks, with the loop of each track that runs
  * forever by itself, and whether any among the others goes on for good. An animated element without an `id` is given
  * a name, `css-1` and on; each is entered in `targets` with what it moves. Of several animations showing on one property,
  * the last in the list stands, or adds onto the others where it composites. `smil` has the elements SMIL moves the transform
@@ -176,9 +200,9 @@ export function readCssAnimations(
   let endless = false;
   const name = elementNamer(root, 'css');
   const elements = [root, ...Array.from(root.getElementsByTagName('*'))];
-  const undrawn = undisplayedAmong(root, elements, (el) => targets?.get(el)?.has('display') === true || movesDisplay(el));
+  const reached = reachedFrom(root, (el) => targets?.get(el)?.has('display') === true || movesDisplay(el));
   for (const el of elements) {
-    if (declaredOf(el, 'animation-name') === null || undrawn.has(el)) continue;
+    if (declaredOf(el, 'animation-name') === null || !reached.has(el)) continue;
     const animations = animationsOf(el);
     if (animations.length === 0) continue;
     const id = name(el);
@@ -189,8 +213,8 @@ export function readCssAnimations(
       if (body === undefined || !showing) continue;
       for (const [prop, moved] of movedBy(el, id, a, body, new Set(byProperty.keys()), warn)) {
         const beneath = byProperty.get(prop);
-        if (beneath && !moved.adds && a.composition !== 'replace') {
-          warn(`#${id}'s "${a.name}" composites ${prop} by ${a.composition} onto "${beneath.at(-1)!.a.name}", which a clip cannot stack; it replaces it`);
+        if (beneath && !moved.adds && moved.composites) {
+          warn(`#${id}'s "${a.name}" composites ${prop} by ${moved.composites} onto "${beneath.at(-1)!.a.name}", which a clip cannot stack; it replaces it`);
         }
         byProperty.set(prop, [...(beneath ?? []), { a, moved, ...showing }]);
       }

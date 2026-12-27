@@ -5,7 +5,7 @@
  * turned, scaled or skewed about the box's center. Where several animated transforms reach one
  * leaf, their changes compose, the outer applied last, as the document nests them.
  */
-import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
+import { createTarget, type Target } from '@weasel-js/animator';
 import { boundsOfPath, transformPath, type NodeId, type Path, type PoseOverride } from '@weasel-js/core';
 import { invert, multiply, rotate, transformPoint, type Affine, type PoseLinear } from '@weasel-js/geom';
 import { parseTransform } from '../geometry/transform';
@@ -14,6 +14,7 @@ import type { AnimatedTransform } from '../types';
 import type { SvgDraftPose } from '../unpack/draftPose';
 import type { SvgClipScene } from './smilGeometry';
 import { MOTION_HELD, NEUTRAL, neutralOf, transformKeyOf, transformTypeOf } from '../smil/smilValues';
+import { letGoAxes } from './letGoAxes';
 import { createPlacements, type Mover, type Placements } from './smilPlacement';
 
 /** A leaf transforms reach: its pose with no change applied, the map from the document's
@@ -44,17 +45,6 @@ interface Element {
 const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
 
 const quiet = (): void => {};
-
-/** A transform type's values as axes, with one more that is 0 where the animation has let go, the empty list. A value
- *  shorter than `neutral` takes the rest from it. */
-function letGoAxes(neutral: readonly number[]): TargetAxes<number[]> {
-  const n = neutral.length;
-  return {
-    count: n + 1,
-    to: (v) => (v.length > 0 ? [...neutral.map((x, i) => v[i] ?? x), 1] : [...neutral, 0]),
-    from: (a) => (a[n] >= 0.5 ? Array.from({ length: n }, (_, i) => a[i]) : []),
-  };
-}
 
 /** `rest` moved by `by`, a map in its own frame's coordinates: its center carried and its linear part turned into its `transform`. */
 function poseMovedBy(rest: SvgDraftPose, by: Affine): SvgDraftPose {

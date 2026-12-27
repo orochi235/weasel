@@ -9,6 +9,20 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2309 (2026-12-27): an imported SVG's CSS animation
+
+- 2026-12-27 (the fixer's call, scour fix 2309): a query's calculation and a property's share one reader, which knows every CSS
+  math function and divides one dimension by another of its type, so `@media (min-width: calc(1px * sin(1)))` in an
+  imported SVG is now answered. A calculation that multiplies two dimensions is still rejected, even where a later
+  division would undo it. Keeping to `calc()`, `min()`, `max()`, and `clamp()` was the alternative, and dropped
+  declarations a browser takes (`svg.cssAnimation~b2` D73, D94).
+- 2026-12-27 (the fixer's call, scour fix 2309): `width` and `height` take `calc-size()` and `anchor-size()` with whatever
+  is inside, and `d` takes `shape()` the same way, each reported as unread. Checking their arguments was the
+  alternative (`svg.cssAnimation~b2` D73, D98).
+- 2026-12-27 (the fixer's call, scour fix 2309): a `<use>` inside a `<clipPath>`, `<mask>`, `<pattern>`, or `<marker>` counts as
+  drawing its target whether or not anything references that element, so an endless animation behind an unused one
+  still makes the clip loop. Following every `url()` was the alternative (`svg.cssAnimation~b2` D77).
+
 ## Audit scour fix 2303 (2026-12-27): forge's vite plugin
 
 - 2026-12-27 (the ruling's direction, scour fix 2303): forge's component graph takes the last write to a statically named
@@ -11063,6 +11077,11 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the ruling's direction, scour fix 2283): showing one layer of a `LayerList` alone keeps the containers of
   the rows it depends on, where a test held that they switch off. A row that only a layer inside the soloed one needs,
   hidden with no toggle, does not stop the solo (`ui.components.LayerList` D14, D15, D17).
+## Audit scour fix 2309 (2026-12-27): CSS animations and transform boxes in `parseSvg`
+
+- 2026-12-27 (the ruling's direction, scour fix 2309): a `transform-box: stroke-box` counts a non-scaling stroke at its
+  width in the outermost `<svg>`'s space, as SVG 2 outlines one. Chromium 159 differs: it scales a child's with the child,
+  and leaves the element's own out of its box (`svg.cssAnimation~b1` D86).
 
 ## Audit scour fix 2296 (2026-12-27): diagram containers
 

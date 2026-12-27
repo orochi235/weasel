@@ -34,6 +34,15 @@ describe('a CSS animation at the exact times of its keyframes', () => {
     plays('in 1s steps(4) 0.5 reverse forwards', { 250: 0.75, 251: 0.5, 499: 0.5, 500: 0.25, 900: 0.25 });
   });
 
+  it('jumps within a linear() easing just after that time too', () => {
+    // As Chromium 159 plays them, a run cut on the jump included, which has not been taken there.
+    plays('in 1s linear(0, 0 50%, 1 50%, 1) reverse both', { 0: 1, 499: 1, 500: 1, 501: 0, 1000: 0 });
+    plays('in 1s linear(0, 0 50%, 1 50%, 1) 2 alternate both', { 499: 0, 500: 1, 1499: 1, 1500: 1, 1501: 0 });
+    plays('in 1s linear(0, 0 50%, 1 50%, 1) 0.5 reverse both', { 499: 1, 500: 1, 900: 1 });
+    // One that does not end on 1 is laid out as keys of its own.
+    plays('in 1s linear(0, 0.2 50%, 0.8 50%, 0.5) reverse both', { 0: 0.5, 499: 0.7994, 500: 0.8, 501: 0.1996, 1000: 0 });
+  });
+
   it('shows the keyframe itself through the delay it fills', () => {
     plays('in 1s step-start 1s both', { 0: 0, 500: 0, 1000: 1, 2500: 1 });
     plays('in 1s step-start 1s', { 500: 0.7, 1000: 1, 2000: 0.7 });
