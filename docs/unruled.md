@@ -10932,3 +10932,7 @@ Calls the lanes made without a ruling:
   plot, whatever its easing, so drawing and hit testing follow what plays to one plot pixel along x, and a peak narrower
   than that can be missed. Two keys at one time are joined by a straight riser. Reading an easing's own breakpoints was
   the alternative, which blits does not export (`ui.components.CurveEditor.keyframes` D28, D34, D36, D39, D40).
+- 2026-12-27 (the ruling's direction, scour fix 2283): the layered curve editor's undo step holds the edited layer and
+  the layers that changed in the same render commits as it did. A layer that changes in a commit of its own while a drag
+  runs is in no step; an independent change landing in the very commit that answers the edit cannot be told from the
+  consumer's own and stays in its step (`ui.components.CurveEditor.keyframes` D31, D32, D37).

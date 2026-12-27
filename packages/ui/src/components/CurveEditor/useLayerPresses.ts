@@ -9,7 +9,6 @@ import { readModifiers } from './layerCtx';
 import { dispatchPress, type LayerPoint, type OpenEdit } from './layerDispatch';
 import type { LayerEntry } from './layerHost';
 import type { LayerCtx, LayerGesture } from './layerTypes';
-import type { LayerSnapshot } from './useLayerHistory';
 
 /** A press a layer took with no drag to follow: what it did, it did at once. */
 const DONE: ControlDragRun = { move: () => {}, end: () => {} };
@@ -20,10 +19,11 @@ export interface LayerPressArgs {
   /** Whether a press reaches no layer: the editor is held, or a gesture already runs. */
   refused(): boolean;
   layers(): readonly LayerEntry[];
-  snapshot(): LayerSnapshot;
+  /** A new edit begins, which settles what the last one's consumer answered. */
+  begin(): void;
   ctxFor(modifiers: ModifierState): LayerCtx;
-  /** Opens a layer's edit as one undo step back to `before`. */
-  opening(before: LayerSnapshot): OpenEdit;
+  /** Opens a layer's edit as one undo step. */
+  opening: OpenEdit;
   start(entry: LayerEntry, press: ControlPress, gesture: LayerGesture<unknown>, edit: Edit<unknown>): ControlDragRun;
 }
 
@@ -42,8 +42,8 @@ export function useLayerPresses(args: LayerPressArgs): (e: ReactPointerEvent<SVG
     const coords: LayerPoint = { plot: at, model: plot.plotToModel(at) };
     const ls = args.layers();
     dlog('layered-curve-editor', 'pointerdown', { plot: coords.plot, model: coords.model, layers: ls.length });
-    const before = args.snapshot();
-    const press = dispatchPress(ls, coords, down.event, args.ctxFor(readModifiers(down.event)), args.opening(before));
+    args.begin();
+    const press = dispatchPress(ls, coords, down.event, args.ctxFor(readModifiers(down.event)), args.opening);
     if (!press) return null;
     taken.current = down.event;
     return press.drag ? args.start(press.entry, down, press.drag.gesture, press.drag.edit) : DONE;
