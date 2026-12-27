@@ -89,8 +89,9 @@ export function paintRun(
     const dependsOn = spec.dependsOn;
     const onWire = Array.isArray(dependsOn) && dependsOn.length === 1 && passed.has(dependsOn[0] as string);
     if ((stage !== undefined && unreached.has(stage)) || passed.has(id) || onWire) next = { ...next, data: dimmed(next.data) };
-    if (id === run.at && (next.data as { stroke?: unknown }).stroke !== undefined) {
-      next = { ...next, data: { ...next.data, stroke: { paint: { color: AT_COLOR }, width: AT_WIDTH } } as DiagramSpec['data'] };
+    const { stroke } = next.data as { stroke?: object };
+    if (id === run.at && stroke !== undefined) {
+      next = { ...next, data: { ...next.data, stroke: { ...stroke, paint: { color: AT_COLOR }, width: AT_WIDTH } } as DiagramSpec['data'] };
     }
     return next;
   });

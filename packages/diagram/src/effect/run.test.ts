@@ -211,6 +211,17 @@ describe('paintRun over a run taken a step at a time, or one that failed', () =>
     expect(stroke('src')).toEqual((byId(specs, 'src').data as { stroke: unknown }).stroke);
   });
 
+  it('keeps the dash of a bypassed stage the run is `at`', () => {
+    const P: EffectPipeline = { stages: [{ ...PIPELINE.stages[0]!, bypassed: true }], wires: [] };
+    const drawn = nodeGraph(P);
+    const specs = diagramScene(drawn.data, drawn.scene);
+    const stroke = (from: readonly DiagramSpec[]) => (byId(from, 'src').data as { stroke: { dash?: unknown; paint: { color: string } } }).stroke;
+    expect(stroke(specs).dash).toBeDefined();
+    const at = stroke(paintRun(P, specs, { at: 'src', stages: { src: {} } }));
+    expect(at.paint.color).toBe(AT_COLOR);
+    expect(at.dash).toEqual(stroke(specs).dash);
+  });
+
   it('writes a failed stage\'s error where its cost goes, in the problem color', () => {
     const painted = paintRun(PIPELINE, built(), { stages: { ...RUN.stages, soft: { cost: 2, error: 'no mask' } } });
     const note = byId(painted, 'soft/cost').data as { text: string; fill: { paint: { color: string } } };
