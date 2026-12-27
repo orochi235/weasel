@@ -1,5 +1,5 @@
 import type ts from 'typescript';
-import type { ApiTypeDef } from '../story/api.ts';
+import type { ApiMember, ApiTable, ApiTypeDef, ApiTypeRef } from '../story/api.ts';
 
 /** What reading a type's definition needs. */
 export interface TypeDefReading {
@@ -22,7 +22,7 @@ const definedBy = (tsm: typeof ts, node: ts.Declaration | undefined): node is De
  */
 export interface TypeDefs {
   defs: Map<string, ApiTypeDef>;
-  seen: Map<string, Defined | null>;
+  seen: Map<string, ts.Declaration | null>;
   /** The files the definitions were printed from. */
   files: Set<string>;
 }
@@ -35,10 +35,10 @@ export const createTypeDefs = (): TypeDefs => ({ defs: new Map(), seen: new Map(
  */
 export function addTypeDefs(reading: TypeDefReading, from: ts.Node, text: string, into: TypeDefs): void {
   const { tsm, checker } = reading;
-  const references = [...referencesIn(tsm, text)].filter(([name]) => into.seen.get(name) !== null);
+  const references = referencesIn(tsm, text).filter(({ name }) => into.seen.get(name) !== null);
   if (references.length === 0) return;
   const scope = checker.getSymbolsInScope(from, tsm.SymbolFlags.Type | tsm.SymbolFlags.Alias | tsm.SymbolFlags.Namespace);
-  for (const [name, spec] of references) {
+  for (const { name, spec } of references) {
     const [head = '', ...rest] = name.split('.');
     const symbol =
       spec === undefined
@@ -76,25 +76,43 @@ function importedModule({ tsm, checker }: TypeDefReading, from: ts.Node, spec: s
   return found;
 }
 
+/** One place a type's text refers to a type by name. */
+interface Reference {
+  /** As written, a qualified name whole (`Models.Options`). */
+  name: string;
+  /** The module an `import('…')` type names it from. */
+  spec?: string;
+  /** Offsets into the text, and where the name's first segment ends. */
+  start: number;
+  end: number;
+  headEnd: number;
+}
+
+const PREFIX = 'type T = ';
+
 /**
- * The names a type's text refers to as types, a qualified one whole (`Models.Options`), each with the module an
- * `import('…')` type names it from: never a property key, a string, or a type parameter the text itself binds
- * (`<T>(value: T) => T`, `{ [K in Keys]: … }`, `infer U`).
+ * Where a type's text refers to types, in text order: never a property key, a string, or a type parameter the text
+ * itself binds (`<T>(value: T) => T`, `{ [K in Keys]: … }`, `infer U`).
  */
-function referencesIn(tsm: typeof ts, text: string): Map<string, string | undefined> {
-  const file = tsm.createSourceFile('type.ts', `type T = ${text};`, tsm.ScriptTarget.Latest, false, tsm.ScriptKind.TS);
-  const names = new Map<string, string | undefined>();
-  const dotted = (name: ts.EntityName | ts.Expression): { head: ts.Node; text: string } => {
+function referencesIn(tsm: typeof ts, text: string): Reference[] {
+  const file = tsm.createSourceFile('type.ts', `${PREFIX}${text};`, tsm.ScriptTarget.Latest, false, tsm.ScriptKind.TS);
+  const found: Reference[] = [];
+  const add = (name: ts.EntityName | ts.Expression, bound: ReadonlySet<string>, spec?: string) => {
     const segments: string[] = [];
-    while (tsm.isQualifiedName(name) || tsm.isPropertyAccessExpression(name)) {
-      segments.unshift(tsm.isQualifiedName(name) ? name.right.text : name.name.text);
-      name = tsm.isQualifiedName(name) ? name.left : name.expression;
+    let head: ts.Node = name;
+    while (tsm.isQualifiedName(head) || tsm.isPropertyAccessExpression(head)) {
+      segments.unshift(tsm.isQualifiedName(head) ? head.right.text : head.name.text);
+      head = tsm.isQualifiedName(head) ? head.left : head.expression;
     }
-    return { head: name, text: tsm.isIdentifier(name) ? [name.text, ...segments].join('.') : '' };
-  };
-  const add = (name: ts.EntityName | ts.Expression, bound: ReadonlySet<string>) => {
-    const { head, text } = dotted(name);
-    if (tsm.isIdentifier(head) && !bound.has(head.text)) names.set(text, undefined);
+    if (!tsm.isIdentifier(head) || bound.has(head.text)) return;
+    const at = (offset: number) => offset - PREFIX.length;
+    found.push({
+      name: [head.text, ...segments].join('.'),
+      ...(spec === undefined ? {} : { spec }),
+      start: at(name.getStart(file)),
+      end: at(name.end),
+      headEnd: at(head.end),
+    });
   };
   const visit = (node: ts.Node, outer: ReadonlySet<string>): void => {
     const binds = boundBy(tsm, node);
@@ -102,7 +120,8 @@ function referencesIn(tsm: typeof ts, text: string): Map<string, string | undefi
     if (tsm.isTypeReferenceNode(node)) add(node.typeName, bound);
     else if (tsm.isExpressionWithTypeArguments(node)) add(node.expression, bound);
     else if (tsm.isImportTypeNode(node) && node.qualifier && tsm.isLiteralTypeNode(node.argument) && tsm.isStringLiteral(node.argument.literal)) {
-      names.set(dotted(node.qualifier).text, node.argument.literal.text);
+      // Read from the module it names, so no type parameter of the text can shadow it.
+      add(node.qualifier, new Set(), node.argument.literal.text);
     }
     if (tsm.isConditionalTypeNode(node)) {
       const inferred = new Set([...bound, ...inferredBy(tsm, node.extendsType)]);
@@ -118,7 +137,40 @@ function referencesIn(tsm: typeof ts, text: string): Map<string, string | undefi
   tsm.forEachChild(file, (statement) => {
     if (tsm.isTypeAliasDeclaration(statement)) visit(statement.type, new Set());
   });
-  return names;
+  return found.sort((a, b) => a.start - b.start);
+}
+
+/**
+ * Where `text`, exactly as displayed, refers to one of the definitions `types` holds. A dotted name with no definition
+ * of its own refers to its head's, as `Size.Small` to `Size`.
+ */
+export function typeRefsIn(tsm: typeof ts, text: string, types: ReadonlySet<string>): ApiTypeRef[] {
+  if (types.size === 0) return [];
+  return referencesIn(tsm, text).flatMap(({ name, spec, start, end, headEnd }) => {
+    if (types.has(name)) return [{ start, end, type: name }];
+    const head = name.slice(0, name.indexOf('.'));
+    return spec === undefined && name.includes('.') && types.has(head) ? [{ start, end: headEnd, type: head }] : [];
+  });
+}
+
+/** `table`'s displayed types, each with the references in it to the definitions `types` names. */
+export function withTypeRefs<T extends Pick<ApiTable, 'props' | 'ref'>>(tsm: typeof ts, table: T, types: ReadonlySet<string>): T {
+  const refsIn = (text: string) => typeRefsIn(tsm, text, types);
+  const typed = <E extends { type: string }>(entry: E): E => {
+    const typeRefs = refsIn(entry.type);
+    return typeRefs.length > 0 ? { ...entry, typeRefs } : entry;
+  };
+  const member = (entry: ApiMember): ApiMember => {
+    const signatureRefs = refsIn(entry.signature);
+    return { ...entry, ...(signatureRefs.length > 0 ? { signatureRefs } : {}), ...overloadRefsOf(entry.overloads, refsIn) };
+  };
+  return { ...table, props: table.props.map(typed), ref: table.ref && { ...typed(table.ref), members: table.ref.members.map(member) } };
+}
+
+/** The `overloadRefs` of a member with these `overloads`: none where no overload refers to a definition. */
+export function overloadRefsOf(overloads: readonly string[] | undefined, refsIn: (text: string) => ApiTypeRef[]): Pick<ApiMember, 'overloadRefs'> {
+  const overloadRefs = (overloads ?? []).map(refsIn);
+  return overloadRefs.some((refs) => refs.length > 0) ? { overloadRefs } : {};
 }
 
 /** The type parameters `node` declares for the types inside it: a signature's, or a mapped type's key. */
@@ -147,8 +199,10 @@ function inferredBy(tsm: typeof ts, node: ts.Node): string[] {
  */
 export function addTypeDef(reading: TypeDefReading, symbol: ts.Symbol, into: TypeDefs, name = symbol.getName()): void {
   const { tsm, checker } = reading;
-  const declarations = (symbol.getDeclarations() ?? []).filter((d) => definedBy(tsm, d));
-  const declaration = declarations[0];
+  const all = symbol.getDeclarations() ?? [];
+  const declarations = all.filter((d) => definedBy(tsm, d));
+  // A class or a type parameter defines nothing here, yet it is still one of the things its name means.
+  const declaration = declarations[0] ?? all[0];
   if (!declaration) return;
   const seen = into.seen.get(name);
   if (seen !== undefined) {
@@ -159,6 +213,7 @@ export function addTypeDef(reading: TypeDefReading, symbol: ts.Symbol, into: Typ
     return;
   }
   into.seen.set(name, declaration);
+  if (declarations.length === 0) return;
   const files = declarations.map((d) => d.getSourceFile());
   if (files.some(({ fileName }) => reading.skipped(fileName) || IN_PACKAGES.test(fileName))) return;
   const printer = tsm.createPrinter({ removeComments: true });

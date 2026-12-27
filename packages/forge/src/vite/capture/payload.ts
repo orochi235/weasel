@@ -78,7 +78,7 @@ export function parsePayload(body: unknown): CapturePayload | { error: string } 
     return { error: 'overrides must map property names to strings' };
   }
   const unsafe = Object.entries(overrides as Record<string, string>).find(([name, value]) => !isSafeOverride(name, value));
-  if (unsafe) return { error: `overrides must name custom properties, with no { } or ; in a value: ${unsafe[0]}` };
+  if (unsafe) return { error: `overrides must name custom properties, each with one complete CSS value and no { }, top-level ; or !: ${unsafe[0]}` };
   if (playhead !== null && !(typeof playhead === 'number' && Number.isFinite(playhead))) {
     return { error: 'playhead must be a number or null' };
   }

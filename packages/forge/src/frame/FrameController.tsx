@@ -9,6 +9,7 @@ import { fault } from './fault';
 import { createGlobalsTarget, type GlobalsTarget } from './globalsTarget';
 import { frameDecorators } from './frameDecorators';
 import { startFrameServices } from './frameServices';
+import { releaseAll } from './releaseAll';
 import { createStorySession } from './storySession';
 
 /** The frame config: what `defineFrameConfig` returns and the `frameConfig` module default-exports. */
@@ -97,18 +98,11 @@ export function startFrame({ story, channel, container, setup = {} }: StartFrame
     }
   });
 
-  return () => {
-    const errors: unknown[] = [];
-    for (const release of [off, session.dispose, globalsTarget.dispose, services.dispose, () => root.unmount(), () => wrapper.remove()]) {
-      try {
-        release();
-      } catch (error) {
-        errors.push(error);
-      }
-    }
-    if (errors.length === 1) throw errors[0];
-    if (errors.length > 1) throw new AggregateError(errors, 'Frame disposal failed');
-  };
+  return () =>
+    releaseAll(
+      [off, session.dispose, globalsTarget.dispose, services.dispose, () => root.unmount(), () => wrapper.remove()],
+      'Frame disposal failed',
+    );
 }
 
 /** Reports an import failure — there is no story to start. */

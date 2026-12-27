@@ -24,7 +24,7 @@ const API: ApiTable = {
     type: 'ChartHandle',
     members: [
       { name: 'width', kind: 'property', signature: 'number', readonly: true, deprecated: 'use size' },
-      { name: 'toModel', kind: 'method', signature: '(pt: Point) => Point', readonly: false, description: 'Maps a point.' },
+      { name: 'toModel', kind: 'method', signature: '(pt: Point) => Point', signatureRefs: [{ start: 5, end: 10, type: 'Point' }, { start: 15, end: 20, type: 'Point' }], readonly: false, description: 'Maps a point.' },
     ],
   },
   types: { Point: { text: 'interface Point {\n    x: number;\n}', description: 'A plot point.' } },
@@ -87,13 +87,28 @@ describe('IndexApi', () => {
 
   it('shows a qualified type name’s definition on its whole dotted name', () => {
     const api: ApiTable = {
-      props: [{ name: 'options', type: 'Models.Options', required: false }],
+      props: [{ name: 'options', type: 'Models.Options', typeRefs: [{ start: 0, end: 14, type: 'Models.Options' }], required: false }],
       inherited: [],
       ref: null,
       types: { 'Models.Options': { text: 'interface Options {\n    dense: boolean;\n}' } },
     };
     render(<IndexPage env={envOf({ api })} render={null} />);
     expect(within(entry('options')).getByRole('img', { name: 'Models.Options' })).toBeTruthy();
+  });
+
+  it('shows a definition only where the type refers to it', () => {
+    const type = '(Point: string) => `at-${Point}`';
+    const api: ApiTable = {
+      props: [{ name: 'format', type, typeRefs: [{ start: 25, end: 30, type: 'Point' }], required: false }],
+      inherited: [],
+      ref: null,
+      types: API.types!,
+    };
+    render(<IndexPage env={envOf({ api })} render={null} />);
+    const [only, ...others] = within(entry('format')).getAllByRole('img', { name: 'Point' });
+    expect(others).toEqual([]);
+    expect(only!.previousSibling?.textContent).toBe('(Point: string) => `at-${');
+    expect(entry('format')).toHaveTextContent(type);
   });
 
   it('cuts a long definition short and counts what it left out', () => {

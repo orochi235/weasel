@@ -32,6 +32,11 @@ describe('scanCssVars', () => {
     expect(vars.map((v) => v.name)).toContain('--fg-t-nested');
   });
 
+  it('finds a var whose name has letters outside ASCII', () => {
+    addStyle(':root { --fg-t-café: red; } .x { color: var(--fg-t-café); }');
+    expect(scanCssVars(document)).toContainEqual({ name: '--fg-t-café', value: 'red', overridden: false, used: false });
+  });
+
   it('finds a var read only inside an adopted sheet, where a theme writes its tokens', () => {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(':root { --fg-t-alias: var(--fg-t-adopted); }');

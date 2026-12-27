@@ -64,6 +64,12 @@
   flex: 2 1 28rem;
 }
 
+/* These two take their width from the column, not from their specimen, so they have none to hold. */
+.fg-index-story__main > .fg-index-cell--padded,
+.fg-index-cell.fg-index-cell--fullscreen {
+  min-width: min(100%, 20rem);
+}
+
 /* A fullscreen story is a page of its own: it takes a row's whole width, under its text. */
 .fg-index-story__main > .fg-index-cell--fullscreen,
 .fg-index-variants__cells > .fg-index-cell--fullscreen {
@@ -100,8 +106,8 @@
   margin: var(--wzl-space-8) 0 0;
   width: fit-content;
   /* A fluid specimen (a slider, a tiled workspace) has no width of its own,
-     so hugging it alone collapses the cell to its padding. */
-  min-width: min(100%, 20rem);
+     so hugging it alone collapses the cell to its padding. An unmounted one keeps the width its specimen gave it. */
+  min-width: min(100%, max(20rem, var(--fg-cell-held-width, 0px)));
   max-width: 100%;
 }
 
@@ -126,18 +132,59 @@
   min-height: 0;
 }
 
+/* A cell never yet mounted reserves the trial's height, as a fullscreen one does, so few of a page's cells start near
+   the viewport and mount at once. */
+.fg-index-cell[data-unmeasured] > .fg-index-cell__stage {
+  min-height: 100cqb;
+}
+
 .fg-index-cell--fullscreen {
   width: auto;
 }
 
 /* The trial's height, as the story gets alone (`100cqb` is the trial host's, its size container), and more when
-   `useFullscreenFit` measures that its content needs it. Positioned, so a story inset into its box fills this one. */
+   `useFullscreenFit` measures that its content needs it. Positioned, so a story inset into its box fills
+   this one, and `contain: paint` holds its fixed-position content, as the trial host does. */
 .fg-index-cell--fullscreen > .fg-index-cell__stage {
   position: relative;
+  contain: paint;
   display: block;
   box-sizing: border-box;
   height: max(100cqb, var(--fg-cell-fit, 0px));
   padding: 0;
+}
+
+/* A story with a viewport of its own renders in a box of that size, as its trial's stage is: the cell hugs the box and
+   scrolls to it where the column is narrower. */
+.fg-index-cell.fg-index-cell--sized {
+  flex: 0 1 auto;
+  width: fit-content;
+  min-width: 0;
+}
+
+.fg-index-cell--sized > .fg-index-cell__stage {
+  display: block;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+}
+
+.fg-index-cell__viewport {
+  position: relative;
+  box-sizing: border-box;
+  contain: paint;
+  container-type: size;
+  overflow: auto;
+}
+
+.fg-index-cell--centered .fg-index-cell__viewport {
+  display: flex;
+  align-items: safe center;
+  justify-content: safe center;
+}
+
+.fg-index-cell--padded .fg-index-cell__viewport {
+  padding: var(--wzl-space-8);
 }
 
 .fg-index-cell__apart {

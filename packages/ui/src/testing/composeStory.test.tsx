@@ -55,6 +55,25 @@ describe('storiesOf', () => {
     expect(view.getByRole('button').textContent).toBe('down 5');
   });
 
+  it.each([
+    ["the whole config at ''", '', { items: ['z'] }, { items: ['z'] }],
+    ['a list entry by its index', 'items.1', 'z', { items: ['a', 'z'], size: 1 }],
+  ])("lets a native story's controls write %s", (_, path, value, after) => {
+    const mod = {
+      default: { [NATIVE]: 'meta' },
+      Rows: {
+        [NATIVE]: 'story',
+        config: { defaults: () => ({ items: ['a', 'b'], size: 1 }) },
+        render: ({ config, setConfig }: Ctx) =>
+          createElement('button', { type: 'button', onClick: () => (setConfig as (path: string, value: unknown) => void)(path, value) }, JSON.stringify(config)),
+      },
+    };
+    const [[, story]] = storiesOf(mod);
+    const view = render(createElement(story));
+    fireEvent.click(view.getByRole('button'));
+    expect(JSON.parse(view.getByRole('button').textContent!)).toEqual(after);
+  });
+
   it('skips what a CSF meta excludes, and keeps only what it includes', () => {
     const component = () => 'tag';
     expect(names({ default: { component, excludeStories: /Data$/ }, Basic: {}, sampleData: {} })).toEqual(['Basic']);

@@ -5,7 +5,7 @@ import { type ApiReading, docOf, filesOf, holds, nullishArms, tagText, unionText
 import { refOf } from './apiRef.ts';
 import { propsOf } from './componentProps.ts';
 import { packageNameOf, packageRootOf } from './packageName.ts';
-import { addTypeDef, addTypeDefs, createTypeDefs } from './typeDefs.ts';
+import { addTypeDef, addTypeDefs, createTypeDefs, withTypeRefs } from './typeDefs.ts';
 
 /** An API as read, with the project files it is declared in, which the plugin watches and the page never sees. */
 export type ReadApi = ApiTable & {
@@ -61,9 +61,8 @@ export function apiTable(reading: ApiReading, declaration: ts.Declaration | unde
     }
   }
   return {
-    props: listed,
+    ...withTypeRefs(reading.tsm, { props: listed, ref }, new Set(defs.defs.keys())),
     inherited: inheritedRows([...inherited.values()]),
-    ref,
     ...(defs.defs.size === 0 ? {} : { types: Object.fromEntries(defs.defs) }),
     sources: [...new Set([...sources, ...defs.files])],
     ...componentOf(reading.tsm, declaration),

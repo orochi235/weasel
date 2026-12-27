@@ -203,6 +203,14 @@ test("keeps a custom page's own Api within the trial's height", () => {
   expect(aside.getBoundingClientRect().height).toBeLessThanOrEqual(600);
 });
 
+test("shows a custom page's own Api whole, above what follows it, below 560px", () => {
+  const { aside } = apiPage(500, API, ({ Api }) => <Api />);
+  expect(aside.clientHeight).toBe(aside.scrollHeight);
+  expect(aside.clientHeight).toBeGreaterThan(600);
+  expect(getComputedStyle(aside).position).toBe('static');
+  expect(getComputedStyle(aside).borderInlineStartStyle).toBe('none');
+});
+
 test('puts the API beside the stories in a trial as wide as the workshop gives one', () => {
   const { aside, stories } = apiPage(700);
   expect(aside.getBoundingClientRect().left).toBeGreaterThanOrEqual(stories.getBoundingClientRect().right - 1);

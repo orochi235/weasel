@@ -10858,3 +10858,25 @@ Calls the lanes made without a ruling:
   place of callers asking at `start + 1` (`text-dom.runs~b2` D39, D57).
 - 2026-12-27 (the fixer's call, scour fix 2250): bold armed at a caret and toggled off again goes back to the weight it
   was armed over, where a selection toggled twice loses that weight (`text-dom.runs~b2` D36).
+## Audit scour fix 2254 (2026-12-27): what an index page embeds, and what its examples hold
+
+- 2026-12-27 (the ruling's direction, scour fix 2254): a custom index page's `Story` and `Variants` link to a story
+  tagged `lab` in place of embedding it, as the generated page does (`forge.frame.indexPage~b1` D21).
+- 2026-12-27 (the ruling's direction, scour fix 2254): an index cell not yet measured reserves the trial's height, so
+  the page shortens as its cells first mount. The fixer's call: centered cells do too, not only padded ones, since a page
+  of centered variants went past the margin as well (`forge.frame.indexPage~b1` D40).
+- 2026-12-27 (the fixer's call, scour fix 2254): an index cell contains fixed-position content where its box has a size
+  of its own, a fullscreen story's or one with a `viewport`. A padded or centered cell is as tall as its content in flow,
+  so containing it there would clip a dialog to nothing (`forge.frame.indexPage~b1` D28).
+- 2026-12-27 (the fixer's call, scour fix 2254): a story with a `viewport` gets a box of exactly that size on an index
+  page, scrolled where the column is narrower. Scaling it to fit was the alternative (`forge.frame.indexPage~b1` D32).
+- 2026-12-27 (the fixer's call, scour fix 2254): in a component's API, a name that is a project type in one place and a
+  class or a type parameter in another shows no definition anywhere, as one naming two project types already did
+  (`forge.frame.indexPage~b1` D34).
+- 2026-12-27 (the ruling's direction, scour fix 2254): a CSS variable override ending in `!important` is not in force,
+  since a priority is no part of a value. The fixer's call: a `!` inside brackets passes, as CSS's grammar has it, and an
+  unquoted `url()` is read as one token (`forge.frame.indexPage~b2` D43, D35).
+- 2026-12-27 (the fixer's call, scour fix 2254): the `Api` a custom index page places itself takes its narrow layout by
+  the page's width, below 560px, as the generated page does, and stays a sticky pane capped at the trial's height above
+  that. Dropping the pane wherever it stands outside the generated page was the alternative
+  (`forge.frame.indexPage~b2` D36).

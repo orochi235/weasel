@@ -68,13 +68,20 @@ function start(options: { render?: IndexRender; setup?: FrameSetup; loaded?: rea
     container,
     ...(options.setup ? { setup: options.setup } : {}),
   });
+  let stopped = false;
+  const stopOnce = () => {
+    if (!stopped) {
+      stopped = true;
+      stop();
+    }
+  };
   cleanups.push(() => {
-    stop();
+    stopOnce();
     shell.close();
     frame.close();
     container.remove();
   });
-  return { shell, received, container };
+  return { shell, received, container, stop: stopOnce };
 }
 
 const init = async (shell: ReturnType<typeof start>['shell']) => {
@@ -215,6 +222,21 @@ describe('startIndex', () => {
     shell.send({ type: 'globals', globals: { mode: 'light' } });
     await waitFor(() => expect(received).toContainEqual({ type: 'rendered' }));
     expect(screen.getByRole('heading', { name: 'Recovered index' })).toBeInTheDocument();
+  });
+
+  it('takes the page down and reports the error when a globals cleanup throws', async () => {
+    const setup: FrameSetup = {
+      applyGlobals: (_globals, target) =>
+        target.onDispose(() => {
+          throw new Error('cleanup failed');
+        }),
+    };
+    const { shell, container, stop } = start({ setup });
+    await init(shell);
+    expect(container.querySelector('h1')).not.toBeNull();
+    expect(() => act(() => stop())).toThrow('cleanup failed');
+    expect(container.childElementCount).toBe(0);
+    expect(document.querySelector('[data-fg-overrides]')).toBeNull();
   });
 
   it('outlines the elements an a11y.highlight names, and clears them on an empty one', async () => {

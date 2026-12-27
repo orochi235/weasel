@@ -76,10 +76,17 @@ function csf(meta: Csf, spec: Csf, exportName: string): ComponentType {
   return inner;
 }
 
-/** `config` with the value at `path` replaced, as a trial's `setConfig` writes one by dotted path. */
-function withValueAt(config: unknown, [key, ...rest]: string[], value: unknown): Ctx {
+/** `config` with the value at the steps of a path replaced, as a trial's `setConfig` writes one: the whole config at no
+ *  steps, and a list's entry by its index. */
+function withValueAt(config: unknown, [key, ...rest]: string[], value: unknown): unknown {
+  if (key === undefined) return value;
+  if (Array.isArray(config) && /^(0|[1-9]\d*)$/.test(key)) {
+    const list = [...config];
+    list[Number(key)] = withValueAt(config[Number(key)], rest, value);
+    return list;
+  }
   const out: Ctx = isPlainObject(config) ? { ...config } : {};
-  setOwn(out, key!, rest.length ? withValueAt(getOwn(out, key!), rest, value) : value);
+  setOwn(out, key, withValueAt(getOwn(out, key), rest, value));
   return out;
 }
 
@@ -97,7 +104,7 @@ function native(meta: { title?: string; decorators?: NativeDecorator[] }, spec: 
   return function Trial() {
     const [config, setWhole] = useState(() => spec.config?.defaults() ?? {});
     const [state, setState] = useState(() => spec.initialState?.(config) ?? null);
-    const setConfig = (path: string, value: unknown) => setWhole((prev) => withValueAt(prev, path.split('.'), value));
+    const setConfig = (path: string, value: unknown) => setWhole((prev) => withValueAt(prev, path === '' ? [] : path.split('.'), value));
     const ctx = { config, setConfig, state, setState, globals: {}, title, name };
     let inner: () => ReactNode = () => createElement(RenderStory, { render: spec.render, ctx });
     for (const decorate of [...(spec.decorators ?? []), ...(meta.decorators ?? [])]) {

@@ -1,7 +1,8 @@
 import { nestedSelector } from './nestedSelector';
+import { CUSTOM_PROPERTY } from './safeOverride';
 
-const VAR_REF = /var\(\s*(--[\w-]+)/g;
-const CUSTOM_DECL = /^\s*(--[\w-]+)\s*:/;
+const VAR_REF = new RegExp(String.raw`var\(\s*(${CUSTOM_PROPERTY})`, 'g');
+const CUSTOM_DECL = new RegExp(String.raw`^\s*(${CUSTOM_PROPERTY})\s*:`);
 const DECLARATION_TOKEN = /\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\\[\s\S]|[()[\]{};]/g;
 // A selector naming a pseudo-element, or a state the pointer or focus has to be in, matches no element at rest.
 const RESTLESS = /::?(?:before|after|first-line|first-letter|marker|placeholder|selection|backdrop|file-selector-button)\b|::[\w-]+(?:\([^)]*\))?|:(?:hover|active|focus-visible|focus-within|focus|visited|target)\b/g;

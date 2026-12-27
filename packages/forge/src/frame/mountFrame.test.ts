@@ -57,6 +57,20 @@ describe('mountFrame', () => {
     await vi.waitFor(() => expect(startFrame).toHaveBeenCalledTimes(1));
   });
 
+  it.each(['ui-résumé--one', 'ui-résumé:index'])('shows %s from a hash the browser encodes', async (id) => {
+    location.hash = id;
+    expect(location.hash).toContain('%C3%A9');
+    const load = vi.fn(async () => ({ default: { title: 'ui/Résumé' }, One: {} }));
+    void mountFrame({
+      index: [{ id: 'ui-résumé--one', title: 'ui/Résumé', file: FILE, exportName: 'One' }],
+      importers: { [FILE]: load },
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+    handoff(location.origin, window.parent);
+    await vi.waitFor(() => expect(id.endsWith(':index') ? startIndex : startFrame).toHaveBeenCalledTimes(1));
+    expect(reportImportFault).not.toHaveBeenCalled();
+  });
+
   it('ignores a port handed over by a window other than its parent', async () => {
     mount({ default: { title: 'ui/A' }, One: {} }, 'ui-a--one');
     handoff(location.origin, { postMessage() {} });

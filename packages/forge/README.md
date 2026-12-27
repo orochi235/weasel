@@ -249,8 +249,10 @@ anyone else's page:
   never from its `Host` header.
 - A POST must be `application/json`, and one whose `Origin` is not the dev
   server's own is refused.
-- A CSS variable override must be a custom property name with no `{`, `}` or
-  `;` in its value, and overrides are written through the CSSOM.
+- A CSS variable override must be a custom property name with one complete
+  value: every bracket, string and comment closed, no `{` or `}` outside a
+  string or comment, and no `;` or `!` outside those or brackets. Overrides are
+  written through the CSSOM.
 - A body past 16 MB is answered 413 and the connection closed.
 - The capture browser blocks service workers, closes every WebSocket but the
   dev server's own, and ignores certificate errors only for an https dev
@@ -364,7 +366,8 @@ export default meta({ title: 'ui/Bar', layout: 'fullscreen', tags: ['lab'] });
 
 On an index page a lab story keeps its title link and description but embeds
 no example and no variants, so a lab with many controls does not fill the page
-with copies of itself. Its rows in the sidebar, and its index page entries,
+with copies of itself. A custom page's `Story` and `Variants` link to it in place
+of an example. Its rows in the sidebar, and its index page entries,
 carry a Lab badge, so a reader knows opening one opens a screen.
 
 ## Story tests

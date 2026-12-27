@@ -1,7 +1,12 @@
 /* The trial's scroller bounds the API column (100cqh) and is what it sticks to. Where there is none, as in a frame
-   document, the column is bounded by the viewport, which is then the scroller. */
+   document, the column is bounded by the viewport, which is then the scroller. Each page is named as `.fg-index--api`
+   is, so an API a custom page places itself reads its page's width. */
 .fg-story__scroll:has(.fg-index-api) {
-  container: fg-scroller / size;
+  container: fg-index / size;
+}
+
+.fg-frame:has(.fg-index-api) {
+  container: fg-index / inline-size;
 }
 
 .fg-index--api {

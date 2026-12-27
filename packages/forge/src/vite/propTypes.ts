@@ -2,10 +2,12 @@ import { createRequire } from 'node:module';
 import type ts from 'typescript';
 import { setOwn } from './ownKeys.ts';
 import type { ArgShape, ArgType } from '../csf/argsToSchema.ts';
+import type { ApiTable, ApiTypeRef } from '../story/api.ts';
 import { apiTable, type ReadApi } from './apiTable.ts';
 import { componentOf, metaComponentOf } from './componentOf.ts';
 import { propsOf } from './componentProps.ts';
 import { createProjectConfigs, type ProjectConfig } from './tsProjects.ts';
+import { typeRefsIn } from './typeDefs.ts';
 
 /** What a story file's component takes, as argTypes, and the files its props are declared in. */
 export interface PropTable {
@@ -21,6 +23,8 @@ export interface PropReader {
    * neither names one.
    */
   api(file: string, fallback?: string): ReadApi | null;
+  /** The references in a type's `text` to the definitions in `types`, for text the API did not come with. */
+  typeRefs(text: string, types: ApiTable['types']): ApiTypeRef[];
 }
 
 /** React's own declarations and TypeScript's libraries: every DOM attribute and event handler an element takes. */
@@ -127,6 +131,7 @@ export async function createPropReader(
       if (!component) return null;
       return apiTable({ tsm, checker, at: source, skipped, platform }, component.declaration, component.props);
     },
+    typeRefs: (text, types = {}) => typeRefsIn(tsm, text, new Set(Object.keys(types))),
   };
 }
 
