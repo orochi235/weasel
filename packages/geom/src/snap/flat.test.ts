@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { nearestBetweenFlats, nearestInSpan, nearestOnFlat, flatDim, intersectFlats, type Vec } from '../nd';
+import { nearestInSpanOf } from './boundedSpan';
 import { orthonormalize, solveLeastSquares } from './flat';
 
 function expectVecClose(a: Vec, b: Vec, digits = 9) {
@@ -188,5 +189,22 @@ describe('nearestInSpan', () => {
 
   it('is the nearest point of the flat with no span', () => {
     expectVecClose(nearestInSpan({ at: [0, 0], dirs: [[2, 2]] }, [3, 1]), [2, 2]);
+  });
+});
+
+describe('nearestInSpanOf held to a flat', () => {
+  // The second direction turns off the x-axis by less than the rank cutoff, which its range multiplies.
+  const face = { at: [0, 0], dirs: [[1, 0], [1, 5e-7]] };
+  const within = { at: [0, 0], dirs: [[1, 0]] };
+
+  it('answers null when the face it is given misses, however nearly its directions repeat', () => {
+    expect(nearestInSpanOf(face, [0, 0], [[-110, 0], [100, 110]], { within })).toBeNull();
+  });
+
+  it('reaches the flat where the ranges let it', () => {
+    expectVecClose(nearestInSpanOf(face, [-3, 0], [[-110, 0], [-5, 110]], { within })!, [-3, 0], 5);
+    expectVecClose(nearestInSpanOf(face, [0, 0], [[-110, 0], [1, 110]], { within })!, [0, 0], 5);
+    expect(nearestInSpanOf(face, [0, 0], [[-5, 5], [-100, -1]], { within })![1]).toBeCloseTo(0, 5);
+    expectVecClose(nearestInSpanOf(face, [1.5, 0], [[0, 1], [0, 1]], { within })!, [1.5, 0], 5);
   });
 });
