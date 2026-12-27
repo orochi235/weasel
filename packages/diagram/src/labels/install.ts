@@ -28,11 +28,9 @@ import { simplifyStops } from '../polyline';
 import { diagramNodeOf, type DiagramNodeReader } from '../trait';
 import { labelFitOps } from './fit';
 import { placeLabels, type PlaceLabel, type PlaceLabelsOptions, type PlaceRoute } from './place';
+import { labelRoute, runsOf } from './route';
 import { labelCenter } from './station';
-import {
-  DEFAULT_FLATTEN_TOLERANCE, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, flattenCubic, flattenQuadratic, forEachSegment, growRect, originOf,
-  rectsEqual, rectsIntersect, transformPath, worldCoords, type Affine,
-} from '@weasel-js/geom';
+import { growRect, rectsEqual, rectsIntersect, transformPath, type Affine } from '@weasel-js/geom';
 import { worldWith } from '../worldWith';
 import * as coreOps from '@weasel-js/core/ops';
 
@@ -56,6 +54,7 @@ type SceneNode = ReturnType<AnyScene['renderOrderNodes']>[number];
 
 /** A connector's route as placement reads it. */
 interface ReadRoute extends PlaceRoute {
+  /** The line its labels stand on. */
   path: Path;
   ends: readonly string[];
   /** Its runs without line jumps, which are drawn after labels are placed. */
@@ -67,36 +66,6 @@ interface Reading {
   shapes: { id: string; box: Bounds }[];
   routes: Map<string, ReadRoute>;
   labels: (PlaceLabel & { node: SceneNode })[];
-}
-
-/** The points of each run of `path`, curves flattened: one run for a whole connector, a stub at each end for one split
- *  across pages. `hopped` leaves out each line jump, a curve and the line up to where it starts, so the run goes
- *  straight across where it bows. */
-export function runsOf(path: Path | null, hopped = false): Vec2[][] {
-  if (path === null || path.kind !== 'polygon') return [];
-  const { commands } = path;
-  const coords = worldCoords(path);
-  const runs: Vec2[][] = [];
-  const flat: number[] = [];
-  forEachSegment(commands, coords, (cmd, ci, x0, y0, i, opens) => {
-    if (cmd === PATH_M) {
-      runs.push([{ x: coords[ci]!, y: coords[ci + 1]! }]);
-      return;
-    }
-    if (opens || runs.length === 0) runs.push([{ x: x0, y: y0 }]);
-    const run = runs[runs.length - 1]!;
-    if (hopped && (cmd === PATH_C || commands[i + 1] === PATH_C)) return;
-    flat.length = 0;
-    if (cmd === PATH_L) flat.push(coords[ci]!, coords[ci + 1]!);
-    else if (cmd === PATH_Q) flattenQuadratic(x0, y0, coords[ci]!, coords[ci + 1]!, coords[ci + 2]!, coords[ci + 3]!, DEFAULT_FLATTEN_TOLERANCE, flat);
-    else if (cmd === PATH_C) {
-      flattenCubic(
-        x0, y0, coords[ci]!, coords[ci + 1]!, coords[ci + 2]!, coords[ci + 3]!, coords[ci + 4]!, coords[ci + 5]!, DEFAULT_FLATTEN_TOLERANCE, flat,
-      );
-    } else if (cmd === PATH_Z && run.length > 0) flat.push(run[0]!.x, run[0]!.y);
-    for (let k = 0; k + 1 < flat.length; k += 2) run.push({ x: flat[k]!, y: flat[k + 1]! });
-  }, originOf(path));
-  return runs.filter((r) => r.length >= 2);
 }
 
 /** The runs of `path` as routed, bends only, with no line jump bowing off them. */
@@ -137,7 +106,12 @@ function read(
       const into = local === null ? null : frameToWorld(sc, world, node.id, poseDescriptor);
       const path = local === null || into === null ? local : transformPath(local, into);
       const [points, ...more] = runsOf(path);
-      if (path !== null && points !== undefined) out.routes.set(node.id, { id: node.id, points, more, path, ends, bare: bareRuns(path, (edge.hops?.length ?? 0) > 0) });
+      if (path !== null && points !== undefined) {
+        const hopped = (edge.hops?.length ?? 0) > 0;
+        const bare = bareRuns(path, hopped);
+        const stands = hopped && bare[0] !== undefined ? { stands: bare[0] } : {};
+        out.routes.set(node.id, { id: node.id, points, more, path: labelRoute(node, path), ends, bare, ...stands });
+      }
       continue;
     }
     const placement = diagramLabelOf(node);

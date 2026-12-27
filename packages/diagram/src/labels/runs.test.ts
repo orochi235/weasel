@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pathFromD } from '@weasel-js/core';
-import { runsOf } from './install';
+import { runsOf } from './route';
 
 describe('runsOf', () => {
   it('reads a line jump followed by a straight leg as the route drawn, its last leg included', () => {

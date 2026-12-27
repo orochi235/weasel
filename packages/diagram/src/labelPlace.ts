@@ -8,6 +8,7 @@
 import { documentDepOf, documentPose, worldPoseOf, type Bounds as FramedBounds, type AnyScene } from '@weasel-js/core';
 import type { Path, Vec2 } from '@weasel-js/core/math';
 import { boxFrameOf, invert, multiply, poseLinearOf, transformPath, transformPoint, type Affine } from '@weasel-js/geom';
+import { labelRoute } from './labels/route';
 import { AUTO_LAYOUT_FRAME } from './layoutFrame';
 import type { Bounds } from './outline';
 
@@ -17,7 +18,7 @@ export interface LabelPlace {
   pose: unknown;
   /** The label's box in its parent's frame. */
   box: Bounds;
-  /** The edge's route in the label's parent's frame, as the label's derivation reads it. */
+  /** The edge's route in the label's parent's frame, as the label's derivation reads it: without its line jumps. */
   path: Path;
   /** The label's parent's frame to world; `null` where the two are the same. */
   toWorld: Affine | null;
@@ -49,18 +50,20 @@ function framedOf(pose: unknown): FramedBounds {
  */
 export function labelPlaceOf(scene: AnyScene, labelId: string, edgeId: string): LabelPlace | null {
   const node = scene.get(labelId as never);
-  if (node === undefined || scene.get(edgeId as never) === undefined) return null;
-  const path = documentDepOf(scene as never, edgeId as never, node as never)?.path ?? null;
-  if (path === null) return null;
+  const edge = scene.get(edgeId as never);
+  if (node === undefined || edge === undefined) return null;
+  const drawn = documentDepOf(scene as never, edgeId as never, node as never)?.path ?? null;
+  if (drawn === null) return null;
+  const path = labelRoute(edge, drawn);
   const pose = documentPose(scene as never, node as never);
   const box = AUTO_LAYOUT_FRAME.box(pose);
   const world = node.parent == null ? pose : worldPoseOf(scene as never, labelId as never, 'document');
   if (world === pose) return { pose, box, path, toWorld: null, toLocal: null, worldBox: framedOf(pose), worldPath: path };
   const local = boxFrameOf(pose);
-  const drawn = boxFrameOf(world);
+  const inWorld = boxFrameOf(world);
   const back = local === null ? null : invert(local);
-  if (back === null || drawn === null) return null;
-  const toWorld = multiply(drawn, back);
+  if (back === null || inWorld === null) return null;
+  const toWorld = multiply(inWorld, back);
   if (isIdentity(toWorld)) return { pose, box, path, toWorld: null, toLocal: null, worldBox: framedOf(world), worldPath: path };
   const toLocal = invert(toWorld);
   if (toLocal === null) return null;
