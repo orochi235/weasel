@@ -211,6 +211,18 @@ describe('a paused trial clock reopened from config', () => {
   });
 });
 
+describe('a trial clock reopened as one that cannot run backward', () => {
+  it('keeps its place and its rate, and drops a ramp to a backward one', async () => {
+    await mount((n) => ({ duration: 600_000, start: 5000, rate: 1, seekable: n === 0 }));
+    act(() => clockOf().ramp(-1, 600_000));
+    await config(1);
+    expect(clockOf().seekable).toBe(false);
+    expect(clockOf().elapsed).toBeGreaterThanOrEqual(5000);
+    expect(clockOf().rate).toBeGreaterThan(0);
+    expect(clockOf().ramping).toBe(false);
+  });
+});
+
 describe('a trial clock reopened and redeclared in one config change', () => {
   it('leaves the outgoing clock alone, which may refuse the new declaration', async () => {
     await mount((n) => (n > 0 ? { start: 0 } : { duration: 1000, start: 'end' }));

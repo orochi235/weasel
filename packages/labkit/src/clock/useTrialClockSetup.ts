@@ -51,16 +51,21 @@ function open(spec: ClockCapability, at: ClockPosition | undefined, stored = fal
 /** The hold waiting for a clock's `reopenAt`, while the effect that keeps the trial's record has one. */
 const restores = new WeakMap<Held, PlayheadHold>();
 
+/** `at` as a clock declared `spec` can take it up: one that cannot run backward drops a backward rate, and a ramp to
+ *  one, and keeps its place. */
+function playable(spec: ClockCapability, at: ClockPosition): ClockPosition {
+  if (spec.seekable !== false) return at;
+  const { ramp, ...rest } = at;
+  return { ...rest, rate: Math.max(at.rate, 0), ...(ramp && ramp.to >= 0 ? { ramp } : {}) };
+}
+
 /** `held`'s clock, last declared `from`, opened again from `spec` where it stands, or at the stored position it
- *  still waits for; paused, if it ran backward and `spec` cannot. */
+ *  still waits for. */
 function reopen(held: Held, from: ClockCapability, spec: ClockCapability): Held {
   const waiting = restores.get(held)?.pending() != null ? held.reopenAt : null;
   const at = waiting ?? standing(held, from, spec);
   // Recorded against `from`, which a reload would read against `spec`.
-  return {
-    ...open(spec, spec.seekable === false && at.rate < 0 ? { ...at, rate: 0 } : at),
-    unrecorded: true,
-  };
+  return { ...open(spec, playable(spec, at)), unrecorded: true };
 }
 
 /** Where `held`'s clock, last declared `from`, stands, for a clock opened from `spec`: carried as `declare` carries
