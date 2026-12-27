@@ -3,7 +3,7 @@
  * reads aloud. Conversion lives in a `UnitSystem`; this is everything else a
  * unit's name decides.
  */
-import { createHolds, createReflectable, type ReflectedEntry, type Reflection } from '@weasel-js/registry';
+import { createHolds, createPart, createReflectable, type ReflectedEntry, type Reflection } from '@weasel-js/registry';
 
 /** One way of writing a unit: `in`, or `″` where space is short. */
 export interface UnitForm {
@@ -159,26 +159,23 @@ export function unitNamed(name: string): CatalogUnit | undefined {
   return catalogUnits().find((u) => u.name === name);
 }
 
-/** Each listing by the registry snapshot it was made from, weakly: the registry drops a snapshot on the next change,
- *  and the units released since must not stay reachable through this. */
-const listings = new WeakMap<readonly ReflectedEntry<CatalogUnit>[], readonly CatalogUnit[]>();
-
-/** Every unit in the catalog, the newest registered under a name in place of a built-in or an older one of the
- *  same name: the built-ins in their order, then the rest in the order their names were first registered. A name
- *  whose every registration was released lists at the end when it is registered again. */
-export function catalogUnits(): readonly CatalogUnit[] {
-  const from = units.entries();
-  const known = listings.get(from);
-  if (known !== undefined) return known;
+/** The listing of a registry snapshot. Held weakly: the registry drops a snapshot on the next change, and the units
+ *  released since must not stay reachable through this. */
+const listingOf = createPart((from: readonly ReflectedEntry<CatalogUnit>[]): readonly CatalogUnit[] => {
   const byName = new Map<string, CatalogUnit>();
   for (const { key, live, shadowed } of from) {
     const named = [live, ...[...shadowed].reverse()].find((r) => r.value.name === key);
     if (named) byName.set(key, named.value);
   }
   const names = new Set([...BUILTIN.map((u) => u.name), ...registeredNames.keys()]);
-  const listing = Object.freeze([...names].flatMap((name) => byName.get(name) ?? []));
-  listings.set(from, listing);
-  return listing;
+  return Object.freeze([...names].flatMap((name) => byName.get(name) ?? []));
+});
+
+/** Every unit in the catalog, the newest registered under a name in place of a built-in or an older one of the
+ *  same name: the built-ins in their order, then the rest in the order their names were first registered. A name
+ *  whose every registration was released lists at the end when it is registered again. */
+export function catalogUnits(): readonly CatalogUnit[] {
+  return listingOf(units.entries());
 }
 
 /** How {@link unitSymbol} picks a form. */
