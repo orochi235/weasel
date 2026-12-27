@@ -8,8 +8,8 @@ import {
 import { MEASURE_ACTION_IDS } from '../actionIds';
 import { measureEndsOf } from '../measurement';
 import { createMeasurements, measureIds } from '../measurements';
-import { measureCommands } from '../measureCommands';
-import { measureCreateAction, measureDragAction, measurePickAtAction } from '../measureActions';
+import { createMeasurementsContribution } from '../measureContribution';
+import { measureCreateAction, measurePickAtAction } from '../measureActions';
 import type { MeasureHit } from '../measureHit';
 import { MEASURE_AFFORDANCE_KIND } from '../measureLayer';
 
@@ -33,7 +33,7 @@ export function setup({ parallax, view }: RigOptions = {}) {
   } as unknown as SelectionApi;
   const ms = createMeasurements({ layer: 'notes' });
   const actions: Action[] = [
-    ...measureCommands(ms), measureCreateAction(ms), measurePickAtAction(ms), measureDragAction(ms),
+    ...(createMeasurementsContribution(scene as never, ms).actions ?? []), measureCreateAction(ms), measurePickAtAction(ms),
   ];
   const action = (id: string): Action => actions.find((a) => a.id === id)!;
   const deps: Record<string, unknown> = { scene: scene as unknown as AnyScene, operands: selection };

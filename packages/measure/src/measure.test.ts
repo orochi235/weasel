@@ -110,6 +110,18 @@ describe('picking and the current measurement', () => {
     expect(rig.ms.picked.get()).toBeNull();
   });
 
+  it('picks the measurement a click under another tool lands on, and keeps the pick when it lands on none', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 100, y: 0 });
+    rig.measure({ x: 0, y: 50 }, { x: 100, y: 50 });
+    const [a] = rig.ids();
+    rig.run(MEASURE_ACTION_IDS.pick, { affordance: onHit({ id: a!, part: 'line' }) });
+    expect(rig.ms.picked.get()).toBe(a);
+    expect(rig.selection.get()).toEqual([rig.box]);
+    rig.run(MEASURE_ACTION_IDS.pick, {});
+    expect(rig.ms.picked.get()).toBe(a);
+  });
+
   it('picks the measurement under a click in a view flipped on x', () => {
     const rig = setup();
     rig.measure({ x: 0, y: 0 }, { x: 100, y: 0 });
