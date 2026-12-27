@@ -61,6 +61,9 @@ export interface CaptureShots {
   drop(side: string): void;
   /** Drops every shot, the story having been edited. */
   clear(): void;
+  /** Drops every shot and forgets who asked for the captures still out: each still answers its callers, and is closed
+   *  after their turn. What is asked for next is captured as from the start. */
+  dispose(): void;
   /** Whether it holds no shot and has no capture out: nothing a story edit could make stale. */
   idle(): boolean;
 }
@@ -176,6 +179,13 @@ export function createCaptureShots(
     return found;
   };
 
+  const clear = () => {
+    const bitmaps = new Set([...shots.values()].map((s) => s.bitmap));
+    shots.clear();
+    for (const bitmap of bitmaps) bitmap.close();
+    hooks.changed?.();
+  };
+
   return {
     revision,
     held: (request, target) => held(request, target, 'lens'),
@@ -194,11 +204,10 @@ export function createCaptureShots(
       evict(side);
       hooks.changed?.();
     },
-    clear() {
-      const bitmaps = new Set([...shots.values()].map((s) => s.bitmap));
-      shots.clear();
-      for (const bitmap of bitmaps) bitmap.close();
-      hooks.changed?.();
+    clear,
+    dispose() {
+      for (const by of [out, wants, asks, targets]) by.clear();
+      clear();
     },
     idle: () => shots.size === 0 && out.size === 0,
   };

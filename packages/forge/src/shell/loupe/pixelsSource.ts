@@ -10,6 +10,9 @@ import { aim, attachPixelsLens, drawnAt, type PayloadFor, type PixelsLens, type 
 /** The Pixels source, plus a way for its host to have every attached lens look again at what lies under it. */
 export interface PixelsSource extends Extract<LensSource<ForgeComparison>, { produces: 'pixels' }> {
   remeasure(): void;
+  /** Lets go of every capture it holds and stops hearing of story edits, for a host done with it. One used again, as
+   *  React's strict mode does, starts over. */
+  dispose(): void;
 }
 
 export interface PixelsSourceOptions {
@@ -108,5 +111,6 @@ export function createPixelsSource(opts: PixelsSourceOptions): PixelsSource {
       for (const lens of [...lenses]) lens.measure();
       remeasured.emit();
     },
+    dispose: shots.dispose,
   };
 }
