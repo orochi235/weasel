@@ -1,0 +1,380 @@
+{
+ "run": 2323,
+ "areas": [
+  {
+   "area": "forge.shell.tree",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f067470e1792f63e4a6ffe0bb0ef6770f703dbb2",
+     "defects": [
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyMarks.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyMarks.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureShadow.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureLive.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyMarks.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyMarks.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureShadow.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/tree/folderReveal.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/tree/sidebarViews.ts",
+        "packages/forge/src/shell/tree/folderReveal.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/tree/sidebarViews.ts",
+        "packages/forge/src/shell/tree/StoryTree.tsx"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/tree/StoryTree.tsx",
+        "packages/forge/src/shell/tree/buildComponents.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/tree/buildComponents.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/tree/StoryTree.tsx"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/useOverflowing.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/watchContent.ts",
+        "packages/forge/src/shell/useOverflowing.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] (scour): fixed 3a9e18618a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3a9e18618a"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] (scour): fixed 3a9e18618a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3a9e18618a"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] (scour): fixed 5456c2797e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "5456c2797e"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] (scour): fixed 5456c2797e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "5456c2797e"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] (scour): fixed 5456c2797e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "5456c2797e"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] (scour): fixed 64d3458f61 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "64d3458f61"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] (scour): fixed 64d3458f61 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "64d3458f61"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] (scour): fixed 64d3458f61 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "64d3458f61"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] (scour): fixed 3ddcc9d972 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3ddcc9d972"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] (scour): fixed 3ddcc9d972 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3ddcc9d972"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] (scour): fixed 3ddcc9d972 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3ddcc9d972"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] (scour): fixed 674ff6e403 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "674ff6e403"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] (scour): fixed 674ff6e403 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "674ff6e403"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] (scour): fixed 674ff6e403 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "674ff6e403"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] (scour): fixed 2f29b79588 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2f29b79588"
+      },
+      {
+       "id": "D88",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      }
+     ],
+     "commits": 8,
+     "branch": "scour2323-forge.shell.tree-b1",
+     "verify": {
+      "ok": true,
+      "files": 60,
+      "testFiles": {
+       "failed": 0,
+       "passed": 311,
+       "total": 311
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 45.34895
+    },
+    {
+     "n": 2,
+     "on": "16eb2dc2ae744a1f47e1ee09dbf89b1cfc80f3fe",
+     "defects": [
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/useRoute.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/useRoute.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/Workshop.tsx"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/Workshop.tsx"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyLoads.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/documentInstrument.tsx"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/tree/buildTree.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/instrumentCache.ts",
+        "packages/forge/src/shell/storyFileLoads.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] (scour): fixed ba9aed152e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ba9aed152e"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] (scour): fixed 3287ef4b67 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3287ef4b67"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] (scour): fixed a4ee876c94 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a4ee876c94"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] (scour): fixed a4ee876c94 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a4ee876c94"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] (scour): fixed 7029941e59 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "7029941e59"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] (scour): fixed 44c76f9c47 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "44c76f9c47"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] (scour): fixed 430db8e33c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "430db8e33c"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] (scour): fixed 1b1a95936c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "1b1a95936c"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour2323-forge.shell.tree-b2",
+     "verify": {
+      "ok": true,
+      "files": 60,
+      "testFiles": {
+       "failed": 0,
+       "passed": 311,
+       "total": 311
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 46.12531666666667
+    }
+   ]
+  }
+ ],
+ "commit": "f067470e1792f63e4a6ffe0bb0ef6770f703dbb2",
+ "on": "main",
+ "started": "2026-12-27T21:46:13.792Z"
+}
