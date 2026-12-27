@@ -1,6 +1,6 @@
 import { minOf } from '@weasel-js/geom';
 import { uniqueStages } from '../draw';
-import type { EffectPipeline } from '../types';
+import type { EffectInputPort, EffectPipeline, EffectPort, EffectWire } from '../types';
 
 /** The order a run evaluates stages in, and the stages it never can. */
 export interface RunOrder {
@@ -10,18 +10,33 @@ export interface RunOrder {
   cyclic: string[];
 }
 
+/** A wire that carries a value, with the ports it joins. */
+export interface CarryingWire {
+  wire: EffectWire;
+  from: EffectPort;
+  to: EffectInputPort;
+}
+
+/** The wires that run from an output a stage has to an input a stage has, in the pipeline's order. A run follows no
+ *  other. Whether the two ports' types agree is not asked. */
+export function carryingWires(pipeline: EffectPipeline): CarryingWire[] {
+  const stages = new Map(uniqueStages(pipeline).map((s) => [s.id, s]));
+  return pipeline.wires.flatMap((wire) => {
+    const from = stages.get(wire.from.stage)?.outputs?.find((p) => p.id === wire.from.port);
+    const to = stages.get(wire.to.stage)?.inputs?.find((p) => p.id === wire.to.port);
+    return from === undefined || to === undefined ? [] : [{ wire, from, to }];
+  });
+}
+
 /** The stages topologically over data and control wires alike, stable by
- *  stage order: of the stages ready to go, the earliest goes first. A stage on
- *  a cycle is left out, and so are its wires. */
+ *  stage order: of the stages ready to go, the earliest goes first. Only the
+ *  wires {@link carryingWires} answers count. A stage on a cycle is left out, and
+ *  so are its wires. */
 export function runOrder(pipeline: EffectPipeline): RunOrder {
   const ids = uniqueStages(pipeline).map((s) => s.id);
   const index = new Map(ids.map((id, i) => [id, i]));
   const next = ids.map(() => [] as number[]);
-  for (const w of pipeline.wires) {
-    const a = index.get(w.from.stage);
-    const b = index.get(w.to.stage);
-    if (a !== undefined && b !== undefined) next[a]!.push(b);
-  }
+  for (const { wire } of carryingWires(pipeline)) next[index.get(wire.from.stage)!]!.push(index.get(wire.to.stage)!);
   const onCycle = cycleMembers(next);
 
   const waiting = ids.map(() => 0);

@@ -198,6 +198,24 @@ describe('useEffectRunner', () => {
     });
   }
 
+  it('closes the previews of a run published and reset between two renders', async () => {
+    const made: { closed: boolean }[] = [];
+    const kinds = { number: { preview: () => {
+      const b = { closed: false, close() { b.closed = true; } };
+      made.push(b);
+      return b as unknown as ImageBitmap;
+    } } };
+    const { result } = renderHook(() => useEffectRunner({ pipeline: PIPELINE, evaluators: EVAL, kinds }));
+    const { runner } = result.current;
+    await act(() => runner.run());
+    act(() => runner.reset());
+    // Reset as it is published, so no render ever shows the run.
+    runner.subscribe(() => { if (runner.state.run !== undefined) runner.reset(); });
+    await act(() => runner.run());
+    expect(result.current.run).toBeUndefined();
+    expect(made.map((b) => b.closed)).toEqual([true, true]);
+  });
+
   it('leaves its clock as it is when it unmounts', async () => {
     const handle = createClock({});
     const { clock } = handle;

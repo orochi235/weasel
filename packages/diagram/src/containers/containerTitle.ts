@@ -55,7 +55,7 @@ export function createEditContainerTitleAction(commit: (id: string) => void): Ac
     invoker: {
       timing: 'immediate',
       run(deps, params) {
-        const world = params?.world;
+        const world = params?.press ?? params?.world;
         const id = world ? regionHeaderAt(deps, world) : null;
         if (id !== null) commit(id);
       },

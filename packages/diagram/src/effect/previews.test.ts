@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bitmapSrc, createScene, reconcileSpecs, type RectPose } from '@weasel-js/core';
+import { bodyFollower } from '../bodyFollower';
 import { diagramScene, SLOT_FRAME, type DiagramSceneData, type DiagramSpec } from '../fromData';
 import { PREVIEW_SIZE, previewRowId, type EffectLook, type RunRowOptions } from './draw';
 import { lanes } from './lanes';
@@ -7,6 +8,7 @@ import { nodeGraph } from './nodeGraph';
 import { rack } from './rack';
 import { paintRun } from './run';
 import type { EffectPipeline, EffectRun } from './types';
+import * as coreOps from '@weasel-js/core/ops';
 
 const PIPELINE: EffectPipeline = {
   stages: [
@@ -65,7 +67,8 @@ describe('paintRun with previews', () => {
     const specs = built();
     const out = bitmap();
     const painted = paintRun(PIPELINE, specs, runWith({ out }));
-    expect(byId(painted, slot('blur', 'out'))!.data).toEqual({ image: { src: bitmapSrc(out) } });
+    expect(byId(painted, slot('blur', 'out'))!.data)
+      .toEqual({ image: { src: bitmapSrc(out) }, bodyRow: (byId(specs, slot('blur', 'out'))!.data as { bodyRow?: number }).bodyRow });
     for (const spec of specs) expect(byId(painted, spec.id as string)!.pose).toEqual(spec.pose);
   });
 
@@ -99,5 +102,20 @@ describe('paintRun with previews', () => {
     expect(update.mock.calls.map(([id]) => id)).toEqual([slot('blur', 'out')]);
     expect(setPose).not.toHaveBeenCalled();
     expect((scene.get(slot('blur', 'out') as never)!.data as DiagramSceneData).image).toEqual({ src: bitmapSrc(next) });
+  });
+
+  it('stacks a filled slot with its body\'s other rows when the stage is resized, as an empty one', () => {
+    const resized = (specs: readonly DiagramSpec[]) => {
+      const scene = createScene<DiagramSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+      reconcileSpecs(scene, [], specs);
+      const from = scene.get('blur' as never)!.pose;
+      const to = { ...from, width: from.width + 60, height: from.height + 40 };
+      scene.applyBatch(bodyFollower(scene).finish([coreOps.setPose({ id: 'blur', from, to })], 'Resize')!, 'Resize', scene);
+      return scene.get(slot('blur', 'out') as never)!.pose;
+    };
+    const specs = built();
+    const empty = resized(specs);
+    expect(empty).not.toEqual(byId(specs, slot('blur', 'out'))!.pose);
+    expect(resized(paintRun(PIPELINE, specs, runWith({ out: bitmap() })))).toEqual(empty);
   });
 });

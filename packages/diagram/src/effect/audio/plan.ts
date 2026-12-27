@@ -1,7 +1,7 @@
 import type { GraphTarget } from '@weasel-js/audio';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { uniqueStages } from '../draw';
-import { runOrder } from '../runner/order';
+import { carryingWires, runOrder } from '../runner/order';
 import { paramValues } from '../runner/params';
 import type { EffectPipeline, EffectStage } from '../types';
 import { givenNumber, type AudioSources, type AudioStageNode, type AudioStageNodes } from './nodes';
@@ -49,13 +49,9 @@ export function livePlan(pipeline: EffectPipeline, nodes: AudioStageNodes, sourc
   for (const s of uniqueStages(pipeline)) {
     if (s.type !== undefined && (Object.hasOwn(nodes, s.type) || s.type === OUTPUT_TYPE)) stages.set(s.id, s);
   }
-  const portOf = (ports: EffectStage['inputs'], port: string) => (ports ?? []).find((p) => p.id === port);
-  /** A wire between ports its audio stages have, of one type: the chart draws no other, and loops are judged over these alone. */
-  const played = pipeline.wires.filter((w) => {
-    const from = portOf(stages.get(w.from.stage)?.outputs, w.from.port);
-    const to = portOf(stages.get(w.to.stage)?.inputs, w.to.port);
-    return from !== undefined && to !== undefined && from.type === to.type;
-  });
+  /** The wires that carry a value between audio stages, of one type: the chart draws no other, and loops are judged over these alone. */
+  const played = carryingWires({ ...pipeline, stages: [...stages.values()] })
+    .flatMap(({ wire, from, to }) => (from.type === to.type ? [wire] : []));
   const { order, cyclic } = runOrder({ ...pipeline, wires: played });
   const planNodes: Record<string, PlanNode> = {};
   const errors: Record<string, string> = {};

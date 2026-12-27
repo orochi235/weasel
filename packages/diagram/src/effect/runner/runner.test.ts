@@ -85,6 +85,64 @@ describe('createEffectRunner', () => {
     expect(runner.state.run?.stages.b?.values).toEqual({ out: '5' });
   });
 
+  /** A runner whose first evaluation waits for `release`, and the times it evaluated at. */
+  const slowFirst = () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const times: number[] = [];
+    const runner = createEffectRunner({
+      pipeline: PIPELINE,
+      evaluators: { ...EVAL, clock: async ({ time }) => { times.push(time); if (times.length === 1) await gate; return { outputs: { out: time } }; } },
+    });
+    return { runner, times, release };
+  };
+
+  it('runs a seek made after a queued run behind it, so the newest seek is the result shown', async () => {
+    const { runner, times, release } = slowFirst();
+    void runner.run();
+    runner.seek(1);
+    void runner.run();
+    runner.seek(2);
+    runner.seek(3);
+    release();
+    await runner.idle();
+    expect(times).toEqual([0, 1, 1, 3]);
+    expect(runner.state.run?.stages.t?.values).toEqual({ out: '3' });
+  });
+
+  it('runs a waiting seek at its own target, not where playback has moved the clock since', async () => {
+    const { runner, times, release } = slowFirst();
+    runner.play();
+    runner.advance(1);
+    runner.seek(10);
+    runner.advance(0.5);
+    runner.pause();
+    release();
+    await runner.idle();
+    expect(times).toEqual([1, 10]);
+    expect(runner.state.time).toBe(10.5);
+  });
+
+  it('tells its subscribers of a seek and a played frame while an evaluator is still going', () => {
+    const { runner } = slowFirst();
+    const heard: number[] = [];
+    runner.play();
+    runner.subscribe(() => { heard.push(runner.state.time); });
+    runner.advance(1);
+    runner.advance(1);
+    runner.seek(5);
+    expect(heard).toEqual([1, 2, 5]);
+  });
+
+  it('ends on the seek a subscriber makes on hearing of one', async () => {
+    const runner = createEffectRunner({ pipeline: PIPELINE, evaluators: EVAL });
+    runner.subscribe(() => { if (runner.state.time === 1) runner.seek(2); });
+    runner.seek(1);
+    await runner.idle();
+    expect(runner.state.time).toBe(2);
+    expect(runner.state.run?.stages.t?.values).toEqual({ out: '2' });
+  });
+
   it('resets to no run, no play, and the clock at zero', async () => {
     const runner = createEffectRunner({ pipeline: PIPELINE, evaluators: EVAL });
     runner.play();
@@ -139,7 +197,7 @@ describe('createEffectRunner', () => {
     await runner.run();
     const third = runner.state.run!;
     expect(kept.closed).toBe(false);
-    runner.drawn(third);
+    runner.drawn(runner.state);
     expect(kept.closed).toBe(true);
     const current = third.stages.b!.previews!.out as ImageBitmap & { closed: boolean };
     expect(current.closed).toBe(false);
@@ -157,7 +215,7 @@ describe('createEffectRunner', () => {
     await runner.run();
     current = b;
     await runner.run();
-    const middle = runner.state.run;
+    const middle = runner.state;
     current = a;
     await runner.run();
     runner.drawn(middle);
@@ -192,7 +250,7 @@ describe('createEffectRunner', () => {
     expect(shared.close).toHaveBeenCalledTimes(1);
   });
 
-  it('acknowledges delayed clears in order across multiple resets', async () => {
+  it('releases by the state drawn, however many clears went unseen, late, or acknowledged twice', async () => {
     const runner = createEffectRunner({ pipeline: PIPELINE, evaluators: EVAL, kinds: PREVIEWED });
     const publish = async () => {
       await runner.run();
@@ -200,18 +258,22 @@ describe('createEffectRunner', () => {
     };
     const first = await publish();
     runner.reset();
+    const firstClear = runner.state;
     const second = await publish();
     runner.reset();
+    const secondClear = runner.state;
     const third = await publish();
-    runner.drawn(undefined);
-    expect(first.closed).toBe(true);
-    expect(second.closed).toBe(false);
-    expect(third.closed).toBe(false);
-    runner.drawn(undefined);
-    expect(second.closed).toBe(true);
-    expect(third.closed).toBe(false);
-    runner.dispose();
-    expect(third.closed).toBe(true);
+    runner.drawn(firstClear);
+    runner.drawn(firstClear);
+    expect([first.closed, second.closed, third.closed]).toEqual([true, false, false]);
+    runner.drawn(secondClear);
+    runner.drawn(firstClear);
+    expect([second.closed, third.closed]).toEqual([true, false]);
+    runner.reset();
+    const fourth = await publish();
+    runner.reset();
+    runner.drawn(runner.state);
+    expect([third.closed, fourth.closed]).toEqual([true, true]);
   });
 
   it('keeps the previews a step run carries forward from one step to the next', async () => {
@@ -219,7 +281,7 @@ describe('createEffectRunner', () => {
     await runner.step();
     const t = runner.state.run!.stages.t!.previews!.out as ImageBitmap & { closed: boolean };
     await runner.step();
-    runner.drawn(runner.state.run);
+    runner.drawn(runner.state);
     expect(t.closed).toBe(false);
   });
 
@@ -351,5 +413,71 @@ describe('abandoning a step under way', () => {
     runner.setPipeline({ ...PIPELINE });
     expect(signals).toHaveLength(2);
     expect(signals.some((signal) => signal.aborted)).toBe(false);
+  });
+});
+
+describe('a value whose preview is the value itself', () => {
+  const ONE: EffectPipeline = { stages: [stage('t', 'clock')], wires: [] };
+  const setup = (make: EffectEvaluator, pipeline = ONE, more: EffectEvaluators = {}) => {
+    const dispose = vi.fn((v: unknown) => { (v as ImageBitmap).close(); });
+    const kinds: EffectValueKinds = { number: { preview: (v) => v as ImageBitmap, dispose } };
+    return { dispose, runner: createEffectRunner({ pipeline, evaluators: { clock: make, ...more }, kinds }) };
+  };
+
+  it('is disposed by its kind, once, when the last run showing it is let go', async () => {
+    const [shared, third] = [bitmap(), bitmap()];
+    const { runner, dispose } = setup(({ time }) => ({ outputs: { out: time < 2 ? shared : third } }));
+    await runner.run();
+    runner.seek(1);
+    await runner.idle();
+    runner.drawn(runner.state);
+    expect(dispose).not.toHaveBeenCalled();
+    runner.seek(2);
+    await runner.idle();
+    expect(dispose).not.toHaveBeenCalled();
+    runner.drawn(runner.state);
+    expect(dispose).toHaveBeenCalledExactlyOnceWith(shared);
+    expect(shared.close).toHaveBeenCalledTimes(1);
+    runner.dispose();
+    expect(third.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays open between steps', async () => {
+    const value = bitmap();
+    const { runner } = setup(() => ({ outputs: { out: value } }));
+    await runner.step();
+    runner.setPipeline({ ...ONE });
+    expect(value.closed).toBe(false);
+    runner.dispose();
+    expect(value.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('is disposed once when the run is reset partway', async () => {
+    const value = bitmap();
+    let finish!: () => void;
+    const pipeline = { stages: [stage('t', 'clock'), stage('a', 'inc', ['in'])], wires: PIPELINE.wires.slice(0, 1) };
+    const { runner } = setup(() => ({ outputs: { out: value } }), pipeline, {
+      inc: async () => { await new Promise<void>((r) => { finish = r; }); return { outputs: {} }; },
+    });
+    void runner.run();
+    await settled();
+    runner.reset();
+    expect(value.closed).toBe(false);
+    finish();
+    await settled();
+    expect(value.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('is never closed when it is one of the sources', async () => {
+    const source = bitmap();
+    const { runner, dispose } = setup(({ sources }) => ({ outputs: { out: sources.image ?? bitmap() } }));
+    runner.setSources({ image: source });
+    await runner.run();
+    runner.setSources(undefined);
+    await runner.run();
+    runner.drawn(runner.state);
+    runner.dispose();
+    expect(source.closed).toBe(false);
+    expect(dispose).toHaveBeenCalledTimes(1);
   });
 });

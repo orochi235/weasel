@@ -111,7 +111,7 @@ export function useEffectRunner(opts: UseEffectRunnerOptions): EffectRunnerHandl
 
   useEffect(() => (clock === undefined ? undefined : bridgeClock(runner, clock)), [runner, clock]);
 
-  useEffect(() => { runner.drawn(state.run); }, [runner, state.run]);
+  useEffect(() => { runner.drawn(state); }, [runner, state]);
   useEffect(() => () => runner.dispose(), [runner]);
   return { ...state, runner };
 }

@@ -4,6 +4,7 @@ import type { DiagramLabel } from '../labelTrait';
 import { sceneIdsOf } from './check';
 import { pruneClusters } from './clusterEdit';
 import { pruneLookRoutes } from './lookRoutes';
+import { paramKey } from './runner/params';
 import { formatParam } from './stageTypes';
 import type { EffectDoc, EffectParam, EffectParamControl, EffectPipeline, EffectStage, EffectWire } from './types';
 
@@ -105,7 +106,7 @@ export function reconnectWire(doc: EffectDoc, id: string, end: 'from' | 'to', to
   }), [id]);
 }
 
-const addressed = (p: EffectParam, i: number, key: string | number) => (typeof key === 'number' ? i === key : (p.id ?? p.label) === key);
+const addressed = (p: EffectParam, i: number, key: string | number) => (typeof key === 'number' ? i === key : paramKey(p) === key);
 
 /** Replaces a param's control and re-formats its display value. `param` is the param's id (its label when it has
  *  none), which reaches every param answering to it, or its index in the stage's params, which reaches that one. */

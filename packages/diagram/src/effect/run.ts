@@ -57,16 +57,22 @@ export function paintRun(
     }
   }
 
-  const values = new Map<string, string>();
-  const previews = new Map<string, ImageBitmap>();
+  const fills = new Map<string, { stage: string; text?: string; preview?: ImageBitmap }>();
   for (const [id, stage] of stages) {
     const entry = getOwn(run.stages, id);
     for (const p of shownPorts(stage)) {
-      values.set(`${id}/${valueRowId(p.id)}`, `${p.label ?? p.id}: ${(entry?.values && getOwn(entry.values, p.id)) ?? NO_VALUE}`);
+      const text = `${p.label ?? p.id}: ${(entry?.values && getOwn(entry.values, p.id)) ?? NO_VALUE}`;
+      fills.set(`${id}/${valueRowId(p.id)}`, { stage: id, text });
       const preview = entry?.previews && getOwn(entry.previews, p.id);
-      if (preview !== undefined) previews.set(`${id}/${previewRowId(p.id)}`, preview);
+      if (preview !== undefined) fills.set(`${id}/${previewRowId(p.id)}`, { stage: id, preview });
     }
   }
+  /** What fills `spec`, a row of its stage's body: a wire may be given an id that reads as a row's. */
+  const fillOf = (spec: DiagramSpec) => {
+    const fill = fills.get(spec.id as string);
+    const { bodyRow } = spec.data as { bodyRow?: number };
+    return fill !== undefined && spec.parent === fill.stage && bodyRow !== undefined ? { ...fill, bodyRow } : undefined;
+  };
 
   const thrownSecond = new Set([...stages.values()].filter((s) => {
     const outs = s.outputs ?? [];
@@ -76,17 +82,17 @@ export function paintRun(
   const out = specs.map((spec): DiagramSpec => {
     const id = spec.id as string;
     let next = spec;
-    const text = values.get(id);
+    const { text, preview, bodyRow } = fillOf(spec) ?? {};
     if (text !== undefined && (spec.data as { text?: string }).text !== text) next = { ...next, data: { ...next.data, text } };
-    const preview = previews.get(id);
-    if (preview !== undefined) next = { ...next, data: { image: { src: bitmapSrc(preview) } } };
+    if (preview !== undefined) next = { ...next, data: { image: { src: bitmapSrc(preview) }, bodyRow } };
     const stage = owner(spec);
     if (stage !== undefined && thrownSecond.has(stage)) next = thrown(next);
     const dependsOn = spec.dependsOn;
     const onWire = Array.isArray(dependsOn) && dependsOn.length === 1 && passed.has(dependsOn[0] as string);
     if ((stage !== undefined && unreached.has(stage)) || passed.has(id) || onWire) next = { ...next, data: dimmed(next.data) };
-    if (id === run.at && (next.data as { stroke?: unknown }).stroke !== undefined) {
-      next = { ...next, data: { ...next.data, stroke: { paint: { color: AT_COLOR }, width: AT_WIDTH } } as DiagramSpec['data'] };
+    const { stroke } = next.data as { stroke?: object };
+    if (id === run.at && stroke !== undefined) {
+      next = { ...next, data: { ...next.data, stroke: { ...stroke, paint: { color: AT_COLOR }, width: AT_WIDTH } } as DiagramSpec['data'] };
     }
     return next;
   });
@@ -149,11 +155,12 @@ function dimmed(data: DiagramSpec['data']): DiagramSpec['data'] {
     if (paint === undefined) return part;
     return { ...(part as object), paint: { ...paint, opacity: (paint.opacity ?? 1) * DIM } };
   };
-  const d = data as { fill?: unknown; stroke?: unknown };
+  const d = data as { fill?: unknown; stroke?: unknown; background?: unknown };
   return {
     ...data,
     ...(d.fill !== undefined ? { fill: fade(d.fill) } : {}),
     ...(d.stroke !== undefined ? { stroke: fade(d.stroke) } : {}),
+    ...(d.background !== undefined ? { background: fade(d.background) } : {}),
   } as DiagramSpec['data'];
 }
 
