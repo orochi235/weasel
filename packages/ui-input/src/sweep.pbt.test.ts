@@ -85,6 +85,22 @@ describe('valuesSweep, sweepUntil, and stepsOf', () => {
 });
 
 describe('framesSweep', () => {
+  it('puts each frame that lands on a pass’s line where a clock draws it, the pass times the duration', async () => {
+    const t = tally();
+    await fc.assert(fc.property(
+      fc.oneof(fc.constantFrom(0.1, 0.7, 16.1, 1000 / 60, 1000), fc.double({ min: 0.05, max: 2000, noNaN: true })),
+      fc.integer({ min: 1, max: 12 }),
+      fc.integer({ min: 2, max: 40 }),
+      (duration, parts, loop) => {
+        const { steps } = stepsOf(framesSweep({ duration, loop }, { every: duration / parts, passes: 'all' }), 5000);
+        expect(steps).toHaveLength(parts * loop + 1);
+        for (let pass = 0; pass <= loop; pass++) expect(steps[pass * parts]).toBe(pass * duration);
+        t.count('walked');
+      },
+    ), runs(RUNS));
+    t.atLeast('walked', RUNS / 2);
+  }, timeoutFor(RUNS, 3));
+
   it('walks from 0 a frame apart, ends a run on its end and a looping pass short of its own', async () => {
     const t = tally();
     await fc.assert(fc.property(

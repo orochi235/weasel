@@ -119,6 +119,13 @@ describe('framesSweep', () => {
     }
   });
 
+  it('puts a frame on a pass’s line where a clock draws it', () => {
+    const s = framesSweep({ duration: 0.1, loop: 4 }, { every: 0.1, passes: 'all' });
+    expect(all(s)).toEqual([0, 0.1, 0.2, 3 * 0.1, 0.4]);
+    expect(s.label(3 * 0.1)).toBe('0.3 ms');
+    expect(all(framesSweep({ duration: 0.3, loop: 2 }, { every: 0.1, passes: 'all' }))).toEqual([0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6]);
+  });
+
   it('labels a frame with the time it shows, origin included', () => {
     const s = framesSweep({ duration: 100, origin: 1000 }, { every: 50 });
     expect(s.label(50)).toBe('1050 ms');

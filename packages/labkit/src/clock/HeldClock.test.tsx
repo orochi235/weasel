@@ -421,11 +421,27 @@ describe('ClockFrames', () => {
     );
   });
 
+  function Phase() {
+    const clock = useTrialClock();
+    return <output aria-label="phase">{clock ? `${clock.pass}:${clock.phase}` : 'none'}</output>;
+  }
+
+  it('shows each pass from its start where the line is no short decimal', () => {
+    render(
+      <ClockFrames aria-label="Spin" spec={{ duration: 0.1, loop: 4 }} every={0.1} passes="all">
+        <Phase />
+      </ClockFrames>,
+    );
+    expect(screen.getAllByLabelText('phase').map((o) => o.textContent)).toEqual([
+      '0:0',
+      '1:0',
+      '2:0',
+      '3:0',
+      '3:1',
+    ]);
+  });
+
   it("shows a frame on a pass's line as the next pass's start", () => {
-    function Phase() {
-      const clock = useTrialClock();
-      return <output aria-label="phase">{clock ? `${clock.pass}:${clock.phase}` : 'none'}</output>;
-    }
     render(
       <ClockFrames aria-label="Spin" spec={{ duration: 1000, loop: 2 }} every={250} passes="all">
         <Phase />

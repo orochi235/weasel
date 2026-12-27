@@ -159,7 +159,8 @@ const ms = (t: number): string => `${shown(t)} ms`;
 /**
  * The frames of a clock's run, as elapsed ms, `every` apart from 0. A run that
  * ends shows its last frame; a pass that loops back stops short of its end,
- * which is the next pass's start. `at` is continuous over the span walked.
+ * which is the next pass's start, and a frame that lands on a pass's line is that
+ * line as a clock places it, the pass times `duration`. `at` is continuous over the span walked.
  */
 export function framesSweep(span: FrameSpan, options: FrameOptions): Sweep<number> {
   const { every } = options;
@@ -176,6 +177,11 @@ export function framesSweep(span: FrameSpan, options: FrameOptions): Sweep<numbe
   const ends = walked === passes && Number.isFinite(passes) && Number.isFinite(end);
   const origin = span.origin ?? 0;
   const label = options.label ?? ((t: number) => ms(origin + t));
+  const nth = (i: number): number => {
+    const t = every * i;
+    const line = Number.isFinite(duration) ? wholeSteps(t, duration, t) : null;
+    return line?.lands ? line.last * duration : tidy(t);
+  };
   return {
     at: (u) => {
       if (!Number.isFinite(end)) throw new RangeError('an endless run has no point a fraction of the way along');
@@ -186,7 +192,7 @@ export function framesSweep(span: FrameSpan, options: FrameOptions): Sweep<numbe
       const { last, lands } = wholeSteps(end, every, end);
       const before = lands ? last : last + 1;
       for (let i = 0; i < before; i++) {
-        const t = tidy(every * i);
+        const t = nth(i);
         if (t >= end) break;
         yield t;
       }
