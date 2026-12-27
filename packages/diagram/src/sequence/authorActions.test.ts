@@ -12,6 +12,7 @@ import { placedSequences } from './layer';
 import { createSequenceDeleteAction, selectSequencePartAction } from './select';
 import { sequenceSpecs } from './specs';
 import { sequenceRootOf } from './trait';
+import type { SequenceData } from './types';
 import type { Action } from '@weasel-js/core';
 import { DIAGRAM_THEMES } from '../theme/themes';
 import { DIAGRAM_THEME_KEY } from '../theme/types';
@@ -19,8 +20,8 @@ import { DIAGRAM_THEME_KEY } from '../theme/types';
 const AT = { x: 40, y: 30 };
 const KEYS = { alt: false, shift: false, meta: false, ctrl: false };
 
-const sceneOf = () => createScene<unknown, 'main', RectPose>({
-  systemLayers: [{ id: 'main' }], initial: sequenceSpecs(data, { id: 'seq', at: AT }) as never, registry: withDiagramRegistry(),
+const sceneOf = (seq: SequenceData = data) => createScene<unknown, 'main', RectPose>({
+  systemLayers: [{ id: 'main' }], initial: sequenceSpecs(seq, { id: 'seq', at: AT }) as never, registry: withDiagramRegistry(),
 });
 type Scene = ReturnType<typeof sceneOf>;
 
@@ -265,6 +266,14 @@ describe('the Message and Note actions', () => {
     const scene = sceneOf();
     const y = AT.y + geometry(scene).slots[0]!.y;
     drag(createDrawNoteAction(), scene, { x: col(scene, 'c'), y }, { x: col(scene, 'a'), y });
+    expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'note', over: ['a', 'b', 'c'] });
+  });
+
+  it('spans a dragged note over a lifeline created further down without naming it', () => {
+    const steps = [data.steps[4]!, { kind: 'create' as const, participant: 'b' }, data.steps[0]!].map((s) => ('id' in s && s.id === 'm5' ? { ...s, from: 'a' } : s));
+    const scene = sceneOf({ ...data, steps } as SequenceData);
+    const y = AT.y + geometry(scene).slots[0]!.y;
+    drag(createDrawNoteAction(), scene, { x: col(scene, 'a'), y }, { x: col(scene, 'c'), y });
     expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'note', over: ['a', 'c'] });
   });
 });

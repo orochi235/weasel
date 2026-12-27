@@ -142,21 +142,29 @@ export function createDrawMessageAction(opts: SequenceEditOptions = {}): Action 
 const outline = (hit: SequenceHit, { x, y, width, height }: Rect): Vec2[] =>
   [world(hit, x, y), world(hit, x + width, y), world(hit, x + width, y + height), world(hit, x, y + height), world(hit, x, y)];
 
+/** The lifelines from `from` to `to`, either way round, less any between them whose head is created below `slot`. */
+function crossed(hit: SequenceHit, from: string, to: string, slot: Slot): readonly [string, ...string[]] {
+  const { columns, heads } = hit.root.geometry;
+  const ids = columns.map((c) => c.id);
+  const [lo, hi] = [ids.indexOf(from), ids.indexOf(to)].sort((a, b) => a - b) as [number, number];
+  const later = new Set(heads.filter((h) => h.box.y > slot.y).map((h) => h.id));
+  return [ids[lo]!, ...ids.slice(lo + 1, hi).filter((id) => !later.has(id)), ids[hi]!];
+}
+
 /**
  * The Note tool's drag: a note over every lifeline from the one nearest the
- * press to the one nearest the release, on the row slot nearest the press.
+ * press to the one nearest the release, on the row slot nearest the press. A
+ * lifeline between them that starts below that row is left out.
  * Released on the lifeline it started on, it lands as a click there would.
  */
 export function createDrawNoteAction(opts: SequenceEditOptions = {}): Action {
   return authorDrag(DRAW_NOTE_ACTION_ID, 'Draw note', opts, (press, now, slot, source, _params, scene) => {
-    const index = press.root.geometry.columns.findIndex((column) => column.id === source);
-    const column = press.root.geometry.columns[index];
-    const from = column === undefined ? undefined : { ...column, index };
+    const from = press.root.geometry.columns.find((column) => column.id === source);
     const to = columnNear(now.root, now.local.x);
     if (from === undefined || to === null) return null;
     const data = from.id === to.id
       ? noteAt(press, now.local.x, press.local.y, slot)
-      : insertNote(press.data, { over: from.index < to.index ? [from.id, to.id] : [to.id, from.id], at: slot.place });
+      : insertNote(press.data, { over: crossed(press, from.id, to.id, slot), at: slot.place });
     if (data === press.data) return null;
     const id = freshSeqId(press.data, 'n');
     const box = proposedLayout(scene, press.root.id, data, opts).notes.find((note) => note.id === id)?.box;
