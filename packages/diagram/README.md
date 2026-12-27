@@ -1548,8 +1548,8 @@ stage, as the run's `at`, and back to the first after the last), `play()`,
 `pause()`, `reset()`, and `setPipeline`, `setSources`, and `setOptions` for the
 next run to follow. While playing, `advance(seconds)` moves its clock on and
 starts a run unless one is still going. It owns the previews of its runs:
-`drawn(run)` says a run is on screen, and closes the previews of every older run
-it does not show. `useEffectRunner` makes one for the life of a component,
+`drawn(state)` says a `runner.state` is on screen, and closes the previews of
+every older run it does not show; states may be skipped or told twice. `useEffectRunner` makes one for the life of a component,
 advances it from `useVisibleRaf` while playing, so time spent hidden is not
 counted, and calls `drawn` after each render.
 

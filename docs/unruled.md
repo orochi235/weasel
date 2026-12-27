@@ -3036,9 +3036,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   and `part: 'header'`. Authored ids may have any suffix or prefix, so a derived string id cannot reserve
   a namespace. `headerIdOf` is removed.
 
-- Ruled 2026-12-22 (fixer's call): an effect runner acknowledges the oldest pending reset on
-  `drawn(undefined)`. Callers acknowledge displayed states in order, once each. A skipped clear can keep
-  previews alive until a later draw or disposal. A reset token would identify skipped clears but change the API.
+- 2026-12-27 (the ruling's direction, scour fix 2216): an effect runner's `drawn` takes the `runner.state` that was
+  drawn instead of its run, a breaking change, and releases every run published before what that state shows. States may
+  be skipped, repeated, or told late. A state the runner did not hand out, such as a copy, is ignored. Counting
+  `drawn(undefined)` calls against resets was the alternative; two resets seen in one render left a run's previews open.
 
 - 2026-12-16 (my call, format coverage stage 2): a container, pool or lane whose size somebody set warns on every DOT and
   Mermaid export, since the size is gone. One built at a size its data did not give records it as `laidOut` and stays

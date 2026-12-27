@@ -1,5 +1,10 @@
 import type { EffectRun } from '../types';
 
+/** What a runner shows: a run, or none. */
+interface ShownState {
+  readonly run: EffectRun | undefined;
+}
+
 export function previewsOf(run: EffectRun): ImageBitmap[] {
   return Object.values(run.stages).flatMap((s) => Object.values(s.previews ?? {}));
 }
@@ -34,37 +39,31 @@ export function createPreviewLedger() {
   };
 }
 
-/** Published runs in display order, partitioned by the resets still awaiting acknowledgement. */
+/** The previews of published runs, held until a state that shows a later run, or a later clear, is drawn. */
 export function publishedPreviews(ledger: ReturnType<typeof createPreviewLedger>) {
-  const published: Array<{ run: EffectRun; epoch: number; release: () => void }> = [];
-  const resets: number[] = [];
-  let epoch = 0;
-  const releaseBefore = (at: number) => {
-    for (const entry of published.splice(0, at)) entry.release();
+  /** What releases each run still held, oldest first. */
+  const releases: Array<() => void> = [];
+  let released = 0;
+  /** How many runs were published before what each state shows. */
+  const before = new WeakMap<ShownState, number>();
+  const releaseTo = (count: number) => {
+    for (const release of releases.splice(0, count - released)) release();
+    released = count;
   };
   return {
     add(run: EffectRun) {
-      published.push({ run, epoch, release: ledger.hold(previewsOf(run)).release });
+      releases.push(ledger.hold(previewsOf(run)).release);
     },
-    reset() {
-      if (published.at(-1)?.epoch === epoch) resets.push(++epoch);
+    /** Takes a new state, which shows the run added last or none. */
+    note(state: ShownState) {
+      before.set(state, released + releases.length - (state.run === undefined ? 0 : 1));
     },
-    drawn(run: EffectRun | undefined) {
-      if (run === undefined) {
-        const boundary = resets.shift();
-        if (boundary === undefined) return;
-        const at = published.findIndex((entry) => entry.epoch >= boundary);
-        releaseBefore(at < 0 ? published.length : at);
-      } else {
-        const at = published.findIndex((entry) => entry.run === run);
-        if (at < 0) return;
-        while (resets[0] !== undefined && resets[0] <= published[at]!.epoch) resets.shift();
-        releaseBefore(at);
-      }
+    drawn(state: ShownState) {
+      const count = before.get(state);
+      if (count !== undefined && count > released) releaseTo(count);
     },
     release() {
-      releaseBefore(published.length);
-      resets.length = 0;
+      releaseTo(released + releases.length);
     },
   };
 }

@@ -197,7 +197,7 @@ describe('createEffectRunner', () => {
     await runner.run();
     const third = runner.state.run!;
     expect(kept.closed).toBe(false);
-    runner.drawn(third);
+    runner.drawn(runner.state);
     expect(kept.closed).toBe(true);
     const current = third.stages.b!.previews!.out as ImageBitmap & { closed: boolean };
     expect(current.closed).toBe(false);
@@ -215,7 +215,7 @@ describe('createEffectRunner', () => {
     await runner.run();
     current = b;
     await runner.run();
-    const middle = runner.state.run;
+    const middle = runner.state;
     current = a;
     await runner.run();
     runner.drawn(middle);
@@ -250,7 +250,7 @@ describe('createEffectRunner', () => {
     expect(shared.close).toHaveBeenCalledTimes(1);
   });
 
-  it('acknowledges delayed clears in order across multiple resets', async () => {
+  it('releases by the state drawn, however many clears went unseen, late, or acknowledged twice', async () => {
     const runner = createEffectRunner({ pipeline: PIPELINE, evaluators: EVAL, kinds: PREVIEWED });
     const publish = async () => {
       await runner.run();
@@ -258,18 +258,22 @@ describe('createEffectRunner', () => {
     };
     const first = await publish();
     runner.reset();
+    const firstClear = runner.state;
     const second = await publish();
     runner.reset();
+    const secondClear = runner.state;
     const third = await publish();
-    runner.drawn(undefined);
-    expect(first.closed).toBe(true);
-    expect(second.closed).toBe(false);
-    expect(third.closed).toBe(false);
-    runner.drawn(undefined);
-    expect(second.closed).toBe(true);
-    expect(third.closed).toBe(false);
-    runner.dispose();
-    expect(third.closed).toBe(true);
+    runner.drawn(firstClear);
+    runner.drawn(firstClear);
+    expect([first.closed, second.closed, third.closed]).toEqual([true, false, false]);
+    runner.drawn(secondClear);
+    runner.drawn(firstClear);
+    expect([second.closed, third.closed]).toEqual([true, false]);
+    runner.reset();
+    const fourth = await publish();
+    runner.reset();
+    runner.drawn(runner.state);
+    expect([third.closed, fourth.closed]).toEqual([true, true]);
   });
 
   it('keeps the previews a step run carries forward from one step to the next', async () => {
@@ -277,7 +281,7 @@ describe('createEffectRunner', () => {
     await runner.step();
     const t = runner.state.run!.stages.t!.previews!.out as ImageBitmap & { closed: boolean };
     await runner.step();
-    runner.drawn(runner.state.run);
+    runner.drawn(runner.state);
     expect(t.closed).toBe(false);
   });
 

@@ -53,9 +53,10 @@ export interface EffectRunner {
    *  default (`evaluators`, which has none, stays), and one left out stays. A step run under way starts over when
    *  any of them changes. */
   setOptions(opts: { [K in keyof EffectRunnerSettings]?: EffectRunnerSettings[K] | undefined }): void;
-  /** Acknowledges each displayed state once, in display order. An undefined run acknowledges
-   *  the oldest pending reset. Previews close when no retained run or active pass holds them. */
-  drawn(run: EffectRun | undefined): void;
+  /** Says `state`, an object this runner's `state` answered, is on screen, and lets go of every run published before
+   *  the one it shows, or before the reset it shows. States may be skipped, repeated, or told late. Previews close
+   *  when no retained run or active pass holds them. */
+  drawn(state: EffectRunnerState): void;
   subscribe(listener: () => void): () => void;
   /** Resets and closes every preview it still holds. The runner stays usable. */
   dispose(): void;
@@ -194,6 +195,7 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
 
   const set = (next: Partial<EffectRunnerState>) => {
     state = { ...state, ...next };
+    published.note(state);
     listeners.emit();
   };
   const publish = (run: EffectRun) => {
@@ -217,7 +219,6 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
   const stepOnce = (time: number) => (signal: AbortSignal) =>
     stepRun(stepping, () => createOwnedPass(pipeline, passOptions(time), ledger), signal, publish);
   const reset = () => {
-    published.reset();
     controller.abort();
     controller = new AbortController();
     dropStepping();
