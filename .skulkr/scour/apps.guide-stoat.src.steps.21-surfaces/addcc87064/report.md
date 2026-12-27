@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.guide-stoat.src.steps.21-surfaces` (13 
 `addcc87064`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: fewer than 1 defect per thousand lines estimated unseen (0.99). The next defect should cost about $0.19. `skulkr scour report apps.guide-stoat.src.steps.21-surfaces` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: fewer than 1 defect per thousand lines estimated unseen (0.99). The next defect should cost about $0.19. `skulkr ledger report apps.guide-stoat.src.steps.21-surfaces` rewrites this file from the ledger.
 
 ## Yield by occasion
 
