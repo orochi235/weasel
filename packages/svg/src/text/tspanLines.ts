@@ -8,6 +8,7 @@ import type { StyledRun } from '@weasel-js/text';
 import { readFirstLength } from '../properties/lengths';
 import { trimNumber } from '../geometry/transform';
 import { deepEqual, escapeText } from '@weasel-js/registry';
+import { appendAll } from './appendAll';
 import { breaksAttrs, splitAtBreaks } from './hardBreaks';
 import { runFromOf } from '../textRead/runOpacityFrom';
 
@@ -255,7 +256,7 @@ export function joinLines(lines: StyledRun[][], leading = 0, seps: readonly stri
   };
   for (const line of lines) {
     if (line.length > 0) {
-      const [first, ...rest] = line;
+      const first = line[0]!;
       const head = breaks > 0 ? { ...first, text: breakText(breaks) + first.text } : first;
       const last = out[out.length - 1];
       if (breaks > 0 && last && sameStyle(last, head)) {
@@ -263,7 +264,7 @@ export function joinLines(lines: StyledRun[][], leading = 0, seps: readonly stri
       } else {
         out.push(head);
       }
-      out.push(...rest);
+      appendAll(out, line.slice(1));
       breaks = 0;
     }
     if (out.length > 0) breaks++;

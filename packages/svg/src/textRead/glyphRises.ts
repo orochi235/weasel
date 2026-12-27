@@ -7,6 +7,7 @@
 import { resolveRunFace, resolveTextStyle, scriptMetricsFor, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { readList } from './glyphShifts';
 import { type LineTracker, writtenByWeasel } from '../text/tspanLines';
+import { replaceFrom } from '../text/appendAll';
 
 /** The `y` and `dy` values over a stretch of glyphs: glyph `i` goes to
  *  `y[i]` where it has one, and then down by `dy[i]`. */
@@ -104,5 +105,5 @@ export function raiseRuns(line: StyledRun[], rises: readonly number[], fontSize:
       last = em;
     }
   }
-  line.splice(start, line.length - start, ...out);
+  replaceFrom(line, start, out);
 }

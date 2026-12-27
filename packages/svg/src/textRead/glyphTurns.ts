@@ -8,6 +8,7 @@
 import type { StyledRun } from '@weasel-js/text';
 import { readNumbers } from '../geometry/transform';
 import { tagOf } from '../read/svgTag';
+import { replaceFrom } from '../text/appendAll';
 
 /** `el`'s own `rotate` list, empty where it has none or one that is not numbers, which is reported. */
 export function turnsOf(el: Element, onWarn: (m: string) => void): number[] {
@@ -69,5 +70,5 @@ export function turnRuns(line: StyledRun[], turns: readonly number[]): void {
       last = turn;
     }
   }
-  line.splice(start, line.length - start, ...out);
+  replaceFrom(line, start, out);
 }

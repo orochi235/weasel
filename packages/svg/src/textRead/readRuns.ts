@@ -3,6 +3,7 @@
 import { resolveScreenLength, type Stroke } from '@weasel-js/core';
 import { resolveRunFace, resolveTextStyle, scriptMetricsFor, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { joinLines, LineTracker, statesLines } from '../text/tspanLines';
+import { appendAll } from '../text/appendAll';
 import { breaksOf, HYPHEN_ATTR, SOFT_HYPHEN } from '../text/hardBreaks';
 import { TextTurns, turnRuns, turnsOf } from './glyphTurns';
 import { type Piece, placeTspanRun, readList, TextShifts } from './glyphShifts';
@@ -120,7 +121,7 @@ export function readRuns(
       const lines = tracker.startsLine(sp, afterText, { y: inherited.y[0], dy: inherited.dy[0], x }, run.text !== '');
       // A tspan opening the text steps down from nothing, so it breaks no
       // line unless it says how many it stepped.
-      seps.push(...breaksOf(sp, lines));
+      appendAll(seps, breaksOf(sp, lines));
       if (runLines.length === 1 && runLines[0].every((r) => r.text === '') && statesLines(sp)) leading += lines;
       else for (let n = 0; n < lines; n++) runLines.push([]);
       const inheritedDx = shifts.take(run);

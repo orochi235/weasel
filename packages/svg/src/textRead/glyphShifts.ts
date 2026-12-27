@@ -13,6 +13,7 @@ import { resolveScreenLength } from '@weasel-js/core';
 import { holdsRtl, layoutRuns, resolveRuns, resolveTextStyle, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { resolveLength } from '../properties/lengths';
 import { tagOf } from '../read/svgTag';
+import { appendAll, replaceFrom } from '../text/appendAll';
 import { advancesOf, anchorChunks, anchorShare, anchorsAtStart, extentOf, lastListed, lineCompensation } from './textChunks';
 
 /** A glyph positioning list: `x`, `dx`, `y` or `dy`, an `em` in it of `fontSize` where given, else of `el`'s ancestors'. */
@@ -166,11 +167,12 @@ function placeRun(
   }
   if (dx[0] !== 0 && before >= 0) {
     const glyphs = Array.from(line[before].text);
-    line.splice(before, 1, ...spread(line[before], [...glyphs.slice(1).map(() => 0), dx[0]], style));
+    const spaced = spread(line[before], [...glyphs.slice(1).map(() => 0), dx[0]], style);
+    replaceFrom(line, before, [...spaced, ...line.slice(before + 1)]);
   } else if (dx[0] !== 0 && !opens) {
     onWarn(`${named} opens a line; the line starts at the box edge, and the rest of the list is read`);
   }
-  line.push(...spread(run, dx.slice(1), style));
+  appendAll(line, spread(run, dx.slice(1), style));
   return lead;
 }
 
@@ -288,8 +290,8 @@ function foldTextPositions(
     const line = measureLine(runs, (segments[s + 1]?.start ?? glyphs) - start, style, rtl);
     if (typeof line === 'string') return line;
     const own = pensOf(line, rtl);
-    pens.push(...own);
-    adv.push(...advancesOf(line, own, rtl));
+    appendAll(pens, own);
+    appendAll(adv, advancesOf(line, own, rtl));
   }
   const starts = new Set(segments.map((s) => s.start));
   // Where each glyph's pen lands: placed by its `x`, or carried on from the one before.

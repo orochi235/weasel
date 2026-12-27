@@ -4,6 +4,7 @@ import type { StyledRun } from '@weasel-js/text';
 import { keepsParent, ownProp, ownValue } from '../cascade/cascade';
 import { instanceParentOf } from '../cascade/useInstances';
 import { leftOutOfText } from '../read/hiddenElement';
+import { replaceFrom } from '../text/appendAll';
 import { nested } from '../read/nestingLimit';
 
 const XML_NS = 'http://www.w3.org/XML/1998/namespace';
@@ -92,6 +93,5 @@ export function trimLineEnd(runs: StyledRun[]): void {
   while (last >= 0 && runs[last]!.text === '') last--;
   if (last >= 0 && !kept[last]) runs[last]!.text = runs[last]!.text.replace(/ $/, '');
   const held = runs.filter((run, i) => run.text !== '' || kept[i]);
-  runs.length = 0;
-  for (const run of held) runs.push(run);
+  replaceFrom(runs, 0, held);
 }
