@@ -3,12 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { carryPose, invertPlane, type NodeId, type RectPose } from '@weasel-js/core';
 import {
   createScene, RECT_POSE_DESCRIPTOR, RIGID_POSE_COMPOSITION, scenePoseFrame, unionOfChildren,
-  type ContainerBounds, type LayoutStrategy, type ReflowTransition,
+  type ContainerBounds, type LayoutStrategy, type MoveBehavior, type ReflowTransition,
 } from '@weasel-js/core/engine';
 import { expectSamePoseForTests as expectSamePose } from '@weasel-js/core/test-seams';
 import * as ops from '@weasel-js/core/ops';
-import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { moveAction } from './action';
+import { snapToContainer } from './behaviors/snapToContainer';
 
 type Layer = 'main' | 'far' | 'top';
 const PLANES: Record<Layer, { scale: { x: number; y: number }; offset: { x: number; y: number } } | null> = {
@@ -40,14 +41,14 @@ function world() {
 type World = ReturnType<typeof world>;
 
 /** Drags `id` by `(dx, dy)`, reads `shown` off the last preview, then drops. */
-function drop<T>({ scene }: World, id: NodeId, [dx, dy]: [number, number], shown: () => T, deps: object, params: object = {}): T {
+function drop<T>({ scene }: World, id: NodeId, [dx, dy]: [number, number], shown: () => T, deps: object, params: object = {}, { ids = [id], behaviors = [] }: { ids?: NodeId[]; behaviors?: MoveBehavior<RectPose>[] } = {}): T {
   const base = {
     world: { x: 5, y: 5 }, screen: { x: 0, y: 0 }, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
-    deps: { operands: { get: () => [id] }, scene, view: VIEW, ...deps },
+    deps: { operands: { get: () => ids }, scene, view: VIEW, ...deps },
   };
   const drag = { start: { x: 5, y: 5 }, current: { x: 5 + dx, y: 5 + dy }, delta: { x: dx, y: dy } };
   const moved = { ...base, world: drag.current, drag } as unknown as InvocationCtx;
-  const handle = (moveAction.invoker as OngoingInvoker).start(base as unknown as InvocationCtx, { params });
+  const handle = (moveAction.invoker as OngoingInvoker).start(base as unknown as InvocationCtx, { params, behaviors } as BindingOptions);
   if (!handle) throw new Error('the drag did not start');
   handle.onMove!(moved);
   const read = shown();
@@ -141,4 +142,17 @@ describe('what a dropped root carries', () => {
       expectSamePose(w.placeOn(still, caught), shown);
     }
   });
+});
+
+it('lands a node a snap has no slot for where it was shown, in a container on another plane', () => {
+  const w = world();
+  const target = w.add('group', 'far', at(40, 10, 100));
+  const first = w.add('mark', 'main', at(0, 0));
+  const second = w.add('mark', 'main', at(30, 0));
+  const snap = snapToContainer<RectPose>({
+    dwellMs: 0, isInstant: () => true, findTarget: (id) => (id === first ? { parentId: target, slotPose: at(50, 20, 5) } : null),
+  });
+  const shown = drop(w, first, [50, 20], () => w.seen(second), {}, {}, { ids: [first, second], behaviors: [snap] });
+  expect(w.scene.get(second)).toMatchObject({ parent: target, layer: 'far' });
+  expectSamePose(w.seen(second), shown);
 });

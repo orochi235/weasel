@@ -35,7 +35,8 @@ function fixture() {
   const snap: MoveBehavior<RectPose> = snapToContainer<RectPose>({
     dwellMs: 0, isInstant: () => true, findTarget: (id) => ({ parentId: bin, slotPose: slots.get(id)! }),
   });
-  return { bin, a, group, member, at, start, copied, snap };
+  const addMember = (pose: RectPose) => scene.add({ kind: 'mark', layer: 'main', parent: group, data: {}, pose });
+  return { bin, a, group, member, addMember, at, start, copied, snap };
 }
 
 describe('Alt-dragged clones', () => {
@@ -67,5 +68,19 @@ describe('Alt-dragged clones', () => {
     expect(handle.previewPose!(f.member)).toMatchObject({ x: 40, y: 40 });
     handle.onEnd!(f.at(10), 'commit');
     expect(f.copied()).toMatchObject({ parents: [null, null], a: { x: 10, y: 0 }, member: { x: 40, y: 40 } });
+  });
+
+  it('turn with the group a behavior turns, as a move of it does', () => {
+    const f = fixture();
+    f.addMember(box(20, 50));
+    const turned = { ...box(40, 40, 30, 10), rotation: Math.PI / 2 };
+    const handle = f.start({ onMove: () => ({ poses: new Map([[f.group as string, turned]]) }) });
+    handle.onMove!(f.at(10));
+    const shown = handle.previewPose!(f.member) as RectPose;
+    expect(shown.x).toBeCloseTo(50);
+    expect(shown.y).toBeCloseTo(30);
+    expect(shown.rotation).toBeCloseTo(Math.PI / 2);
+    handle.onEnd!(f.at(10), 'commit');
+    expect(f.copied().member).toEqual(shown);
   });
 });

@@ -71,6 +71,18 @@ describe('a snapped slot past a clamp edge', () => {
 });
 
 describe('a node a behavior pins', () => {
+  it('goes back to where it started, and no further, in a clamp narrower than it', () => {
+    for (const transform of [undefined, [1, 0, 0, 0] as const]) {
+      const { add, world, drag } = fixture();
+      const a = add(box(5, 0, 40));
+      const d = drag([a], [pinned(a, box(35, 0, 40)), clampMove<RectPose>({ bounds: { ...box(0, 0, 20, 100), ...(transform ? { transform } : {}) } })]);
+      d.move(100);
+      expect(world(a)).toEqual({ x: 5, y: 0 });
+      d.end(100);
+      expect(world(a)).toEqual({ x: 5, y: 0 });
+    }
+  });
+
   it('is kept when it is let go inside the snap-back radius, wherever the pointer went', () => {
     const { scene, add, world, drag } = fixture();
     const a = add(box(0, 0));

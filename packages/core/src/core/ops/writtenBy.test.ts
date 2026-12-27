@@ -367,3 +367,14 @@ describe('writesLocked', () => {
     expect(writesLocked(sc as never, [{ ...unnamed, sessionOnly: true }, write])).toBe(true);
   });
 });
+
+it('meets no lock inside scene.unlocked, as the scene does not', () => {
+  const sc = scene();
+  const a = asNodeId('a');
+  const from = sc.get(a)!.pose;
+  sc.setLocked(a, true);
+  const op = createSetPoseOp({ id: 'a', from, to: { ...from, x: 7 } });
+  expect(writesLocked(sc as never, [op])).toBe(true);
+  expect(sc.unlocked(() => writesLocked(sc as never, [op]))).toBe(false);
+  expect(writesLocked(sc as never, [op])).toBe(true);
+});
