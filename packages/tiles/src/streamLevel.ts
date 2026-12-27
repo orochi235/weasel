@@ -28,7 +28,8 @@ export function wantedUnderCount<K, V>(
   const list = (z: number): readonly WantedTile<K>[] | null => {
     let ws = listed.get(z);
     if (ws === undefined) {
-      ws = wantedOrNull(scheme, view, z);
+      ws = wantedOrNull(scheme, view, z, ring);
+      // A scheme may list the ring all the same.
       if (ws !== null && !ring) ws = ws.filter((w) => !w.ring);
       listed.set(z, ws);
     }
@@ -43,7 +44,7 @@ export function wantedUnderCount<K, V>(
   const byScreen = scheme.shownCount ? coarsenNamed(start, level, shown, under) : null;
   const z = coarsenNamed(byScreen ?? start, level, (l) => list(l)?.length ?? null, under);
   // The scheme can name no level: listing one outright says why.
-  if (z === null) return scheme.wanted(view, start);
+  if (z === null) return scheme.wanted(view, start, ring);
   let wanted = list(z)!;
   // A ring's count can rise and fall between levels, so a level that wants too many is passed over. What is on screen
   // never falls going finer, since every tile on screen holds one, so the walk ends once that alone is too many.

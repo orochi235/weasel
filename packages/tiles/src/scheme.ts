@@ -35,9 +35,11 @@ export interface TileScheme<K, V> {
   /** The level a view wants, given the level it showed last (or undefined). */
   levelFor(view: V, prev: number | undefined): number;
   /** The tiles `view` wants at `level`: those on screen first, nearest its center, then a ring past it.
-   *  Each tile's `priority` decides when it bakes among the screen's or the ring's, whatever order they are listed in. */
-  wanted(view: V, level: number): readonly WantedTile<K>[];
-  /** How many of `wanted(view, level)` are on screen, without listing them: a pyramid under a byte bound
+   *  Each tile's `priority` decides when it bakes among the screen's or the ring's, whatever order they are listed in.
+   *  With `ring` false the caller uses only the tiles on screen, and a scheme may leave the ring out; by default it is
+   *  listed. */
+  wanted(view: V, level: number, ring?: boolean): readonly WantedTile<K>[];
+  /** How many tiles of `wanted(view, level)` are on screen, without listing them: a pyramid under a byte bound
    *  asks it to pick a level before listing one. Optional; without it the pyramid lists each level it tries. */
   shownCount?(view: V, level: number): number;
 }
@@ -113,7 +115,7 @@ export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneT
       const z = prev !== undefined && l > prev - 1 - LEVEL_SLACK && l <= prev + LEVEL_SLACK ? prev : Math.ceil(l);
       return Math.min(z, exactLevel(tilePx, view.box));
     },
-    wanted: (view, z) => {
+    wanted: (view, z, withRing = true) => {
       const b = view.box;
       const s = side(z);
       const cx = (b[0]! + b[2]!) / 2, cy = (b[1]! + b[3]!) / 2;
@@ -124,7 +126,7 @@ export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneT
         const dx = (k.x + 0.5) * s - cx, dy = (k.y + 0.5) * s - cy;
         return { key: k, priority: Math.hypot(dx, dy) / s };
       });
-      const ring = view.ring ?? 1;
+      const ring = withRing ? view.ring ?? 1 : 0;
       if (ring > 0) {
         const grown = [b[0]! - ring * s, b[1]! - ring * s, b[2]! + ring * s, b[3]! + ring * s];
         const seen = new Set(on.map((k) => `${k.x}/${k.y}`));

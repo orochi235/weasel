@@ -99,3 +99,30 @@ describe('the level under a scheme that cannot name every level', () => {
     expect(asked).toBe(1);
   });
 });
+
+describe('a view asked for without its ring', () => {
+  it('lists none of the ring for where a fling lands, and loads the same tiles from a scheme that lists it anyway', () => {
+    const at: PlaneTileView = { box: [10, 10, 20, 20], pxPerUnit: 1 };
+    const ahead: PlaneTileView = { box: [5010, 5010, 5020, 5020], pxPerUnit: 1, ring: 5 };
+    const loaded = (scheme: TileScheme<PlaneTileKey, PlaneTileView>) => {
+      const started: string[] = [];
+      new TileStream<PlaneTileKey, PlaneTileView, string>({
+        scheme, level: 0, maxConcurrent: 1000, load: (k) => { started.push(plane.idOf(k)); return new Promise(() => {}); }, release: () => {},
+      }).update(at, ahead);
+      return started;
+    };
+    let ringsListed = 0;
+    const counting: typeof plane = {
+      ...plane,
+      wanted: (v, z, ring) => {
+        const ws = plane.wanted(v, z, ring);
+        if (v === ahead) ringsListed += ws.filter((w) => w.ring).length;
+        return ws;
+      },
+    };
+    const started = loaded(counting);
+    expect(ringsListed).toBe(0);
+    expect(started).toHaveLength(10);
+    expect(loaded({ ...plane, wanted: (v, z) => plane.wanted(v, z) })).toEqual(started);
+  });
+});

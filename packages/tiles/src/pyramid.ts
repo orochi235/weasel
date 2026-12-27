@@ -321,7 +321,7 @@ export class TilePyramid<K, V, P> {
     for (const k of onScreen) take(k, 'missing');
     for (const k of onScreen) take(k, 'stale');
     // A scheme with a top has no level above it to prefetch.
-    const above = onScreen.some((k) => scheme.parentOf(k) === null) ? null : wantedOrNull(scheme, view, level - 1);
+    const above = onScreen.some((k) => scheme.parentOf(k) === null) ? null : wantedOrNull(scheme, view, level - 1, false);
     const extra = [...inBakeOrder(above ?? []).onScreen, ...ring];
     const must = out.length;
     // Only a missing tile takes room: a stale one rebakes in the place it holds.
