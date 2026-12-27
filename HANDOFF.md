@@ -4,6 +4,28 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Four TODO lanes, and the snippet font (2026-12-26 evening, msb account)
+
+Mike, word for word, 2026-12-26: ~18:15 "see if there are any todos we can do in parallel"; "let's also go through kouhai's list of things this project owes--all of the open ones, not just the 6--and see how many we can close out one way or the other"; "let's launch 3 and 4 as well"; ~19:12 "yeah i like noto extracondensed. at 13 90% is better, above that, 100%"; "pass the baton whenever".
+
+**Lanes: all four are finished and committed on their branches, none merged, no diff reviewed yet.** Each is a branch and worktree of the same name under `.worktrees/`. The reports are `/private/tmp/claude-501/s/211702340578/scratchpad/<lane>.report.md` (the quaternion lane has none; its commit message and changesets say what it did).
+- `lane-quaternion-offsets`: **finished**, `9f6de136cb`, ready for a batch. Rotations hold still when a spring is retargeted, canceled, or let go to coast. The agent reports animator 1430/1430, typecheck, and lint green on the fleet. It filed one P3 (two animations on one rotation, and holds of partial weight).
+- `lane-move-drop`: finished, four entries retired. Its test jobs ran without `CI=1`, so the batch run is the first sound check of sibling packages. A drag over a layout container now runs a layout pass each frame for the containers being left, unmeasured; CLAUDE.md asks for before/after numbers.
+- `lane-pdf-text`: finished, two entries retired. Not run: `packages/diagram-formats/src/pagesPdf.browser.test.ts`, which uses the real hook. Not benchmarked: the per-glyph `inkCells` check in the paint loop.
+- `lane-boolean-scale`: finished, one entry retired, benchmarked and mostly faster. Memory not measured.
+- **Then:** read each diff, merge the four into one `batch/<date>` branch, and run `npm run test:batch` once. None has had `check:unnameable` or a suite. skulkr's own landings use the same merge lock and gate: `node ~/src/skulkr/bin/skulkr.mjs jams` first. Scour fix 2016's second batch run ended red at ~19:00 (11 of 21,428 in the main suite, 1 of 1,910 in browser); it is skulkr's to repair, and nobody here has read its failures.
+- **Next lanes, offered to Mike as the order to work down, not started:** outline faces in iframes (`font`, `text-dom`), the tree layout with two parents (`diagram`), pixel-mode loupe presses (`hud`). `History.batch`, renderer, WGSL, hotkey, and prefs entries were held back because other branches are in those files; check again. This Mac's load average was about 500, so lane briefs keep everything but eslint on named files on the fleet.
+
+**Snippet font (kouhai t-1556), next to build, nothing written yet.** Ruled: Noto Sans Mono ExtraCondensed (`wdth` 62.5), for code snippets and inline code. Inline code (`packages/ui/src/components/Code/Code.module.css`, now a flat 90%) is 90% of the text size at 13px and below, and 100% above.
+- Fonts ship from `packages/theme`: `src/faces.css`, `fonts/`, `NOTICE`, and the `font-mono` token in `themes/weasel.json`, whose default is the system mono stack. Oswald, there already, is the pattern. Generated files under `src/generated` are regenerated, not edited, and `packages/theme/src/prefs/prefs.test.ts` pins the old default.
+- Proposed CSS for the size, not tried: `font-size: clamp(0.9em, 0.9em + (1em - 13px) * 1.4, 1em)`, which gives 100% from 14px. The `xs`, `sm`, and `md` sizes stay as they are.
+- Changing `--wzl-font-mono` reaches everything that reads it (devtools, Foundations, ActionButton, the HUD), and `CodeBlock` with it. Mike chose the font for snippets and inline code, so say in the report where else it shows, or give code its own token.
+- Oswald is set at weight 300 in weasel, and the sheets showed Noto at 400. Mike picked from those, so keep 400.
+- Sheets he picked from: `condensed-mono-sheet.html` and `oswald-inline-sheet.html` in `/private/tmp/claude-501/s/211702340578/scratchpad/`.
+- **Trap:** `transom post` of an HTML page prints a link even when the wall never takes it, because its screenshot times out under load (`~/.local/state/transom/daemon.log`, "no picture"). Post PNGs shot on the fleet, and check the log for the arrival.
+
+**Kouhai, weasel's list:** 16 of the 22 open items were closed. Left: t-1211 (sortable guide tables), t-1218 (API links in the guide), and t-1220 (compact declarations in the API reference), all docs-site work that fits one lane; t-1448 (split `text.layout` into topic folders); t-1514 (prefs layers) and t-1522 (landing rethink), which belong to the sessions "Prefs layers in weasel" and "Skulkr landing flow rethink for weasel".
+
 ## Fifty delves and the svg split are done (2026-12-26, msb account)
 
 Mike, word for word, 2026-12-25 ~18:25: "push, and then let's delve another 50 areas" and "also should we split smil into several areas?"; ~21:25: "yes split svg once the fixes land".
