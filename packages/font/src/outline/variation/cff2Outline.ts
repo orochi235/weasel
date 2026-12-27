@@ -47,7 +47,7 @@ export function cff2Outlines(cff: DataView, coords: readonly number[] | undefine
   const offset = (op: number): number | undefined => top.get(op)?.[0];
   const charStrings = readIndex(cff, offset(CHARSTRINGS)!, 'CharStrings INDEX', reads, 2).items;
   const fonts = readIndex(cff, offset(FDARRAY)!, 'FDArray INDEX', reads, 2).items
-    .map((item) => fontDict(cff, item, reads));
+    .map(fontDictReader(cff, reads));
   const fdOf = fdSelect(cff, offset(FDSELECT), charStrings.length);
   // The vstore operand points at a VariationStore, whose first two bytes give its length before the item store.
   const vstore = offset(VSTORE);
@@ -68,15 +68,29 @@ export function cff2Outlines(cff: DataView, coords: readonly number[] | undefine
   };
 }
 
-function fontDict(cff: DataView, item: [number, number], reads: ReturnType<typeof createReads>): FontDict {
-  const priv = readDict(cff, item, 'FDArray Font DICT', 2).get(PRIVATE);
-  if (!priv) return { subrs: [], vsindex: 0 };
-  const [size, at] = priv as [number, number];
-  const dict = readDict(cff, [at, at + size], 'Private DICT', 2);
-  const subrs = dict.get(SUBRS);
-  return {
-    subrs: subrs ? readIndex(cff, at + subrs[0]!, 'Local Subr INDEX', reads, 2).items : [],
-    vsindex: dict.get(VSINDEX)?.[0] ?? 0,
+/** Reads Font DICTs, each Private DICT and Local Subr INDEX once however many of them share it, as `checkCff` counts them. */
+function fontDictReader(cff: DataView, reads: ReturnType<typeof createReads>): (item: [number, number]) => FontDict {
+  const privates = new Map<string, FontDict>();
+  const subrsAt = new Map<number, FontDict['subrs']>();
+  const subrsOf = (at: number): FontDict['subrs'] => {
+    const known = subrsAt.get(at);
+    if (known) return known;
+    const { items } = readIndex(cff, at, 'Local Subr INDEX', reads, 2);
+    subrsAt.set(at, items);
+    return items;
+  };
+  return (item) => {
+    const priv = readDict(cff, item, 'FDArray Font DICT', 2).get(PRIVATE);
+    if (!priv) return { subrs: [], vsindex: 0 };
+    const [size, at] = priv as [number, number];
+    const key = `${at}:${size}`;
+    const known = privates.get(key);
+    if (known) return known;
+    const dict = readDict(cff, [at, at + size], 'Private DICT', 2);
+    const subrs = dict.get(SUBRS);
+    const font = { subrs: subrs ? subrsOf(at + subrs[0]!) : [], vsindex: dict.get(VSINDEX)?.[0] ?? 0 };
+    privates.set(key, font);
+    return font;
   };
 }
 
