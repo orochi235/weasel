@@ -65,4 +65,12 @@ describe('EffectEditor with a run', () => {
     expect(released).toEqual([first]);
   });
 
+  it('frees the textures of a run still shown once its previews are turned off', () => {
+    const out = bitmap();
+    const run: EffectRun = { stages: { src: { previews: { out } } } };
+    const { rerender } = render(<EffectEditor doc={doc} onChange={() => {}} options={OPTIONS} run={run} />);
+    expect(released).toEqual([]);
+    rerender(<EffectEditor doc={doc} onChange={() => {}} options={{ showPreviews: false }} run={run} />);
+    expect(released).toEqual([out]);
+  });
 });
