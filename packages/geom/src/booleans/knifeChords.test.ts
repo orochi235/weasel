@@ -129,3 +129,10 @@ describe('a contour that shares an edge with the cut', () => {
     expect(pieces.map((p) => pathContainsPoint(p, 65, 65))).toEqual([false, true]);
   });
 });
+
+it('cuts only the loop where the cut leaves by the point it entered at', () => {
+  const pieces = splitPathByPolyline(square(0, 0, 10, 10).build(), [P(-2, 5), P(0, 5), P(5, 3), P(5, 7), P(0, 5), P(-1, 5)])!;
+  expect(pieces).toHaveLength(2);
+  expect(filledBy(pieces, 4, 5)).toBe(1);
+  expect(filledBy(pieces, 8, 5)).toBe(1);
+});

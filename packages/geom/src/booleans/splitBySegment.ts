@@ -113,6 +113,8 @@ function knife(path: Path, cut: Point[], opts: SplitBySegmentOptions, budget: nu
     const c0 = crossings[k], c1 = crossings[k + 1];
     if (!c0.enters || c1.enters || c1.s - c0.s <= 1e-9) continue;
     const run = splitLoops(cutBetween(cut, c0, c1)).spine;
+    // A stretch that comes back out where it went in is all loop, and joins nothing.
+    if (run.length < 2) continue;
     if (accepted.some((other) => polylinesMeet(run, other))) { deferred = true; continue; }
     accepted.push(run);
     partner.set(c0, c1);
