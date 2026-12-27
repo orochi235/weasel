@@ -3,6 +3,7 @@ import { activeNear, focusIsNowhere } from '../../focusNear';
 import { isHtmlElement } from '../../isHtmlElement';
 import { NOTE_ATTR } from './RowNote';
 import { drawnBy, PATH_ATTR } from './selection';
+import { makeStandIn, putStandIn, type Beside } from './standIn';
 
 const ROW = `[data-pref-leaf][${PATH_ATTR}]`;
 const CONTROLS = 'input, select, textarea, button, [tabindex]:not([tabindex="-1"])';
@@ -41,13 +42,20 @@ const aheadOf = (form: Element, el: Element): Element[] =>
   }).reverse();
 
 /** Where in `form` the control of `place` stood: the element drawn there, and the side of it that Tab goes on from. */
-function besideOf(form: HTMLElement, { el, path, before, left }: Held, isBack: boolean): { at: Element | undefined; side: 'before' | 'after' } {
+function besideOf(form: HTMLElement, { el, path, before, left }: Held, isBack: boolean): Beside {
   const row = path === null ? undefined : rowsOf(form).find((each) => each.getAttribute(PATH_ATTR) === path);
   const side = isBack ? 'before' : 'after';
   // Shift+Tab goes to another field of the row, but never into one with nothing left to edit.
   if (!left && form.contains(el)) return { at: isBack && row && !controlOf(row) ? row : el, side };
   if (row) return { at: row, side };
   return { at: before.find((each) => form.contains(each)), side: 'after' };
+}
+
+/** What holds focus while a Tab from the root is handled: an element where the control of `place` stood. */
+interface TabHold {
+  standIn: HTMLElement;
+  place: Held;
+  isBack: boolean;
 }
 
 /** Props for {@link FormFocus}. */
@@ -68,11 +76,13 @@ export interface FormFocusProps {
  * control it is on, or goes to the same row's where that control is another element now; where the row is gone, or its
  * control takes no input, it goes to the form's root, from which {@link tabFrom} goes on from where the row was.
  */
-export class FormFocus extends Component<FormFocusProps, object, Held | null> {
+export class FormFocus extends Component<FormFocusProps, object, Held | TabHold | null> {
   /** What had focus before the root took it, which Tab goes on from. */
   private place: Held | null = null;
+  /** The Tab being handled. */
+  private tab: TabHold | null = null;
 
-  override getSnapshotBeforeUpdate(was: FormFocusProps): Held | null {
+  override getSnapshotBeforeUpdate(was: FormFocusProps): Held | TabHold | null {
     const form = this.props.root.current;
     if (!form || !this.props.keeps || !was.keeps) return null;
     const { leftFrom } = this.props;
@@ -80,6 +90,7 @@ export class FormFocus extends Component<FormFocusProps, object, Held | null> {
     const isInside = isHtmlElement(el) && el !== form && form.contains(el);
     const pressed = was.target === this.props.target ? null : leftFrom.current;
     if (pressed !== null) leftFrom.current = null;
+    if (this.tab && el === this.tab.standIn) return this.tab;
     // An app may turn a name down, or answer late, and focus has gone on from it by then.
     const isOnName = focusIsNowhere(form) || (isHtmlElement(el) && el.closest(`[${NOTE_ATTR}], [role="menu"]`) !== null);
     const left = isOnName ? pressed : null;
@@ -91,9 +102,16 @@ export class FormFocus extends Component<FormFocusProps, object, Held | null> {
     return { el: el as HTMLElement, path: row?.getAttribute(PATH_ATTR) ?? null, before: stood ? aheadOf(form, stood) : [], off: isInside && isOff(el), left: left !== null };
   }
 
-  override componentDidUpdate(_was: FormFocusProps, _state: object, held: Held | null): void {
+  override componentDidUpdate(_was: FormFocusProps, _state: object, held: Held | TabHold | null): void {
     const form = this.props.root.current;
     if (!form || !held) return;
+    if ('standIn' in held) {
+      // The key's move is still to come, from the same place as it is drawn now: the update may have taken the element with
+      // the row it was in, or drawn the row again after it. A handler that moved focus somewhere of its own has the last word.
+      const isStill = activeNear(form) === held.standIn || focusIsNowhere(form);
+      if (isStill) putStandIn(held.standIn, form, besideOf(form, held.place, held.isBack));
+      return;
+    }
     const { el, path, off, left } = held;
     const isHere = el.isConnected && form.contains(el);
     if (!left && isHere && (off || !isOff(el))) return;
@@ -129,26 +147,17 @@ export class FormFocus extends Component<FormFocusProps, object, Held | null> {
     const form = this.props.root.current;
     const { place } = this;
     if (e.key !== 'Tab' || !form || e.target !== form || !place) return;
-    const standIn = form.ownerDocument.createElement('span');
-    standIn.tabIndex = -1;
-    standIn.style.position = 'absolute';
-    // The reader never stopped here, so the row it is in isn't one they picked.
-    standIn.addEventListener('focusin', (focus) => focus.stopPropagation());
-    const { at, side } = besideOf(form, place, e.shiftKey);
-    // What is inert or hidden takes no focus, nor does anything in it.
-    for (let to: Element | null = at ?? null; to && to !== form && activeNear(form) !== standIn; to = to.parentElement) {
-      to[side](standIn);
-      standIn.focus({ preventScroll: true });
-    }
-    if (activeNear(form) !== standIn) {
-      form.prepend(standIn);
-      standIn.focus({ preventScroll: true });
-    }
+    const tab: TabHold = { standIn: makeStandIn(form.ownerDocument), place, isBack: e.shiftKey };
+    this.tab = tab;
+    putStandIn(tab.standIn, form, besideOf(form, place, tab.isBack));
     // The move is made once every handler of the key has run. Something may have kept the key for itself.
     setTimeout(() => {
-      const isLeft = activeNear(standIn) === standIn && form.ownerDocument.hasFocus();
-      if (isLeft && form.isConnected) this.stand(form, place);
-      standIn.remove();
+      // An update in between may have drawn another root.
+      const now = this.props.root.current;
+      const isLeft = activeNear(tab.standIn) === tab.standIn && tab.standIn.ownerDocument.hasFocus();
+      if (isLeft && now) this.stand(now, place);
+      tab.standIn.remove();
+      if (this.tab === tab) this.tab = null;
     }, 0);
   };
 
