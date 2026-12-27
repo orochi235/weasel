@@ -1,9 +1,10 @@
 import { createEmitter, type Emitter } from '@weasel-js/registry';
+import { isMissedRelease, reportsButtons } from './missedRelease';
 import { listenOn } from './releaseListeners';
 
 /**
  * Which pointers are down on an element: pressed on it or inside it, with any
- * button, and not yet released. The one answer to "is this move a hover" for
+ * button, and that button not yet released. The one answer to "is this move a hover" for
  * everything listening on that element.
  */
 export interface HeldPointers {
@@ -11,7 +12,7 @@ export interface HeldPointers {
   /** Whether pointer `pointerId` is one of them. */
   has(pointerId: number): boolean;
   /** Apply what `event` says about the holds, for a reader that hears it before the element's own listeners do: the
-   *  element has moved to another document, or a pointer it held is moving with no button down. */
+   *  element has moved to another document, or a pointer it held is moving with none of its press's buttons down. */
   settle(event: PointerEvent): void;
   /** Call `listener` whenever {@link count} changes, until the returned function is called or this reader is released. */
   subscribe(listener: () => void): () => void;
@@ -21,8 +22,8 @@ export interface HeldPointers {
 
 interface Tracker {
   readers: number;
-  /** Pointer id to whether its press reported button state at all. */
-  held: Map<number, boolean>;
+  /** Pointer id to the buttons its press reported. */
+  held: Map<number, Pick<PointerEvent, 'buttons'>>;
   changes: Emitter;
   settle(event: PointerEvent): void;
   detach(): void;
@@ -31,7 +32,7 @@ interface Tracker {
 const trackers = new WeakMap<Element, Tracker>();
 
 function attach(element: Element): Tracker {
-  const held = new Map<number, boolean>();
+  const held: Tracker['held'] = new Map();
   const changes = createEmitter();
   const changed = (was: number): void => {
     if (held.size !== was) changes.emit();
@@ -43,11 +44,10 @@ function attach(element: Element): Tracker {
   };
   const handlers = {
     up: (e: Event): void => { drop((e as PointerEvent).pointerId); },
-    // A move with nothing held is the release this document never saw. Read
-    // only for a press that reported buttons: synthesized events carry none.
     move: (e: Event): void => {
       const p = e as PointerEvent;
-      if (held.get(p.pointerId) && p.buttons === 0) drop(p.pointerId);
+      const press = held.get(p.pointerId);
+      if (press && reportsButtons(press) && isMissedRelease(p, press)) drop(p.pointerId);
     },
     // A window that loses focus may never deliver the release.
     blur: (): void => {
@@ -71,7 +71,7 @@ function attach(element: Element): Tracker {
     rehome();
     const p = e as PointerEvent;
     const was = held.size;
-    held.set(p.pointerId, !!p.buttons);
+    held.set(p.pointerId, { buttons: p.buttons });
     changed(was);
   };
 

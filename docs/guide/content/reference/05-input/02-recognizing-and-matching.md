@@ -413,7 +413,7 @@ these (`@weasel-js/gestures`). `boundary` is a selector every instance's root ma
 | Function | Answers |
 |---|---|
 | `instanceRootOf(el: Element, boundary: string)` | The instance `el` belongs to: the nearest element strictly above it that matches `boundary`, or `null`. An instance's root belongs to the instance around it. |
-| `ownMatches(root, selector, boundary)` | The elements under `root` matching `selector`, in document order, less those in a nested instance. A nested root that matches is `root`'s. Does not look into shadow roots. |
+| `ownMatches(root, selector, boundary)` | The elements under `root` matching `selector`, in the order they are laid out, less those in a nested instance. A nested root that matches is `root`'s, and so is what is slotted into `root`, listed where its slot stands. Does not look into the shadow roots of elements under `root`. |
 | `ownClosest(root, target, selector, boundary)` | `root`'s own element matching `selector` that `target` is or lies in. A target in a nested instance answers with the element of `root` holding that instance. `null` outside `root`, as for an event bubbling from a React portal, and never `root` itself. |
 
 Every walk goes up as elements are laid out: out of a shadow root by its host, and from a slotted element to its slot.

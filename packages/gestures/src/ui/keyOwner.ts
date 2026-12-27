@@ -1,6 +1,7 @@
 import { isOneChar } from '@weasel-js/registry';
 import { composedParentOf, isHtmlElementNamed, isInputElement } from './domNode';
 import { focusedElementOf } from './eventElement';
+import { typedWithAltGraph } from './fieldChord';
 import { isApplePlatform } from './platform';
 
 /** The `<input>` types a person types text into. An unknown or missing `type` is `text`. */
@@ -44,31 +45,69 @@ const hasCommandMod = (e: KeyboardEvent): boolean => e.metaKey || e.ctrlKey || e
 
 const ACTIVATED_BY_EITHER = [
   'button', 'summary',
-  'input[type="button"]', 'input[type="submit"]', 'input[type="reset"]', 'input[type="image"]',
-  'input[type="file"]', 'input[type="color"]',
   '[role="button"]', '[role="menuitem"]', '[role="menuitemcheckbox"]', '[role="menuitemradio"]',
   '[role="tab"]', '[role="option"]',
 ].join(', ');
 const ACTIVATED_BY_SPACE = [
-  'input[type="checkbox"]', 'input[type="radio"]', '[role="checkbox"]', '[role="switch"]', '[role="radio"]',
-  'audio[controls]', 'video[controls]',
+  '[role="checkbox"]', '[role="switch"]', '[role="radio"]', 'audio[controls]', 'video[controls]',
 ].join(', ');
 const ACTIVATED_BY_ENTER = ['a[href]', '[role="link"]'].join(', ');
+// By the `type` property, which is lowercase however the markup spells it; an XHTML document's selectors match as written.
+const INPUTS_ACTIVATED_BY_EITHER = new Set(['button', 'submit', 'reset', 'image', 'file', 'color']);
+const INPUTS_ACTIVATED_BY_SPACE = new Set(['checkbox', 'radio']);
+
+/** Whether Space or Enter, whichever `e` is, activates `el`; null for an element neither key activates. */
+function activates(e: KeyboardEvent, el: Element): boolean | null {
+  // A select claims no modifier chord.
+  if (isHtmlElementNamed(el, 'select')) return !hasCommandMod(e);
+  const type = isInputElement(el) ? el.type : '';
+  if (INPUTS_ACTIVATED_BY_EITHER.has(type) || el.matches(ACTIVATED_BY_EITHER)) return true;
+  // Enter on a checkbox or radio in a form submits the form.
+  if (INPUTS_ACTIVATED_BY_SPACE.has(type)) return e.key === ' ' || (el as HTMLInputElement).form !== null;
+  if (el.matches(ACTIVATED_BY_SPACE)) return e.key === ' ';
+  return el.matches(ACTIVATED_BY_ENTER) ? e.key === 'Enter' : null;
+}
+
+/** The focused element and those around it as drawn, innermost first, up to but not including `within`. A text field
+ *  stands alone, since it answers for its own keys. */
+function* fromFocus(target: EventTarget | null, within: Element | null): Generator<Element> {
+  const focused = focusedElementOf(target);
+  if (!focused) return;
+  yield focused;
+  if (focused === within || isEditableTarget(focused)) return;
+  for (let el = composedParentOf(focused); el && el !== within; el = composedParentOf(el)) yield el;
+}
 
 /**
  * True when `e` is Space or Enter on a focused control that key activates — a
- * button, a link on Enter, a checkbox on Space. The key is that control's, so
+ * button, a link on Enter, a checkbox on Space — or on something inside one,
+ * where the nearest such control answers. The key is that control's, so
  * a page-level listener that claims it cancels the control's own activation.
  * Enter on a checkbox or radio in a form submits the form, so it is theirs too.
+ * `within` is as {@link focusedControlOwnsKey} takes it.
  */
-export function activatesFocusedControl(e: KeyboardEvent): boolean {
-  const t = focusedElementOf(e.target);
-  if (!t || (e.key !== ' ' && e.key !== 'Enter')) return false;
-  // A select claims no modifier chord.
-  if (isHtmlElementNamed(t, 'select')) return !hasCommandMod(e);
-  if (t.matches(ACTIVATED_BY_EITHER)) return true;
-  if (e.key === ' ') return t.matches(ACTIVATED_BY_SPACE);
-  return t.matches(ACTIVATED_BY_ENTER) || (isInputElement(t) && t.form !== null && t.matches(ACTIVATED_BY_SPACE));
+export function activatesFocusedControl(e: KeyboardEvent, within: Element | null = null): boolean {
+  if (e.key !== ' ' && e.key !== 'Enter') return false;
+  for (const el of fromFocus(e.target, within)) {
+    const own = activates(e, el);
+    if (own !== null) return own;
+  }
+  return false;
+}
+
+/** The composites the arrows, Home, and End move the focus along. */
+const COMPOSITE = [
+  'tablist', 'tab', 'menubar', 'listbox', 'radiogroup', 'tree', 'treegrid', 'grid', 'toolbar',
+].map((role) => `[role="${role}"]`).join(', ');
+const COMPOSITE_NAVIGATION = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
+
+/** Whether a composite around the focus moves by `e`, or, for a menu bar's Escape, lets go of it. */
+function compositeOwnsKey(e: KeyboardEvent, within: Element | null): boolean {
+  if (hasCommandMod(e) || e.shiftKey) return false;
+  const owner = COMPOSITE_NAVIGATION.has(e.key) ? COMPOSITE : e.key === 'Escape' ? '[role="menubar"]' : null;
+  if (owner === null) return false;
+  for (const el of fromFocus(e.target, within)) if (el !== within && el.matches(owner)) return true;
+  return false;
 }
 
 const SELECT_NAVIGATION = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
@@ -90,23 +129,27 @@ function stepperOwnsKey(e: KeyboardEvent): boolean {
 
 function selectOwnsKey(e: KeyboardEvent): boolean {
   if (!isHtmlElementNamed(focusedElementOf(e.target), 'select')) return false;
-  if (hasCommandMod(e)) return false;
+  // AltGr's Ctrl and Alt are part of the character it typed, not a chord.
+  if (e.metaKey || (hasCommandMod(e) && !typedWithAltGraph(e))) return false;
   // A one-character `key` is a printable character, which a select reads as type-ahead.
   return SELECT_NAVIGATION.has(e.key) || isOneChar(e.key);
 }
-
 
 /**
  * True when the key `e` reports belongs to the control it was typed on: Space
  * or Enter on anything those activate (Space plays or pauses a media element showing its controls), a `<select>`'s type-ahead
  * characters and navigation keys, a range input's or slider's navigation
- * keys, a spin button's, and a radio's arrows. A select claims nothing else,
+ * keys, a spin button's, and a radio's arrows. A composite around the focus (a tab list, menu bar, list box,
+ * radio group, tree, grid, or toolbar) owns the unmodified arrows, Home, and End, and a menu bar Escape too. A select claims nothing else,
  * so Delete, Escape, and every modifier chord typed on one are still a
  * page-level listener's to take. A text field is {@link isEditableTarget}'s question,
  * since it owns every key.
+ *
+ * Pass the element whose handler asks as `within`: only what sits inside it is asked, or the focused element itself,
+ * so a composite's own handler, or a canvas inside one, is not refused its keys on account of the composite.
  */
-export function focusedControlOwnsKey(e: KeyboardEvent): boolean {
-  return activatesFocusedControl(e) || selectOwnsKey(e) || stepperOwnsKey(e);
+export function focusedControlOwnsKey(e: KeyboardEvent, within: Element | null = null): boolean {
+  return activatesFocusedControl(e, within) || selectOwnsKey(e) || stepperOwnsKey(e) || compositeOwnsKey(e, within);
 }
 
 /** Whether the key target is inside an ARIA menu, including across slots and shadow roots. */

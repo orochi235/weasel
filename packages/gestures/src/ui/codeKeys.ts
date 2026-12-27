@@ -1,4 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
+import { foldKey } from './keyLetter';
 import { MOD_CODES, NUMPAD, US_LAYOUT_CODES, usLayoutCharsOf } from './usLayout';
 import { azertyCharsOf } from './azertyLayout';
 
@@ -51,10 +52,10 @@ export function codesTyping(key: string): readonly { code: string; shift?: boole
     typing = new Map();
     for (const code of KNOWN_CODES) {
       for (const t of keysTypedBy(code)) {
-        const lower = t.key.toLowerCase();
-        typing.set(lower, [...(typing.get(lower) ?? []), { code, ...(t.shift === undefined ? {} : { shift: t.shift }) }]);
+        const folded = foldKey(t.key);
+        typing.set(folded, [...(typing.get(folded) ?? []), { code, ...(t.shift === undefined ? {} : { shift: t.shift }) }]);
       }
     }
   }
-  return typing.get(key.toLowerCase()) ?? [];
+  return typing.get(foldKey(key)) ?? [];
 }

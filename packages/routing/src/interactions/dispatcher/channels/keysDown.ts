@@ -1,4 +1,5 @@
 /** The keys down on a page, those holding a gesture, and their release when their keyup comes or cannot. */
+import { foldKey } from '@weasel-js/gestures';
 import type { DispatchCore } from '../dispatchCore';
 import type { InputEvent } from '../matcher';
 import type { KeymapKeys } from './keymapKeys';
@@ -15,7 +16,7 @@ function releaseOf(down: HeldKey, mods: Mods): InputEvent {
   };
 }
 
-export const physicalKey = (e: KeyboardEvent): string => e.code || e.key.toLowerCase();
+export const physicalKey = (e: KeyboardEvent): string => e.code || foldKey(e.key);
 
 export interface KeysDown {
   /** Every key down on the page, taken or not, for `arrive` to press again. */

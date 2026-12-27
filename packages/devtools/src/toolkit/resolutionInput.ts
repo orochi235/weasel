@@ -21,6 +21,7 @@
 import { buildRouteRegistry } from '@weasel-js/core/routing';
 import {
   eventKeyName,
+  foldKey,
   keyRouteName,
   keysTypedBy,
   parseTargetSpec,
@@ -255,8 +256,8 @@ export function keyOptionsOf(specs: Iterable<GestureSpec>, gesture: 'key' | 'key
     if (spec.kind !== gesture) continue;
     for (const k of [spec.key].flat()) {
       const key = eventKeyName(k);
-      const lower = key.toLowerCase();
-      if (!keys.has(lower)) keys.set(lower, { value: `key:${key}`, label: keyRouteName(key), key });
+      const folded = foldKey(key);
+      if (!keys.has(folded)) keys.set(folded, { value: `key:${key}`, label: keyRouteName(key), key });
     }
     for (const c of spec.code === undefined ? [] : [spec.code].flat()) {
       if (codes.has(c)) continue;

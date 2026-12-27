@@ -2,7 +2,7 @@
  * Project an action's keyboard bindings into the shape a shortcut chip
  * renders from (`formatShortcut` / `formatShortcutParts` in `@weasel-js/gestures`).
  */
-import { isLayoutKey, usKeycapOf, usKeyNameOf, type GestureSpec, type ShortcutInput } from '@weasel-js/gestures';
+import { foldKey, isLayoutKey, usKeycapOf, usKeyNameOf, type GestureSpec, type ShortcutInput } from '@weasel-js/gestures';
 import { getOwn, isPlainObject } from '@weasel-js/registry';
 import type { Action, ActionVariant } from './action';
 import type { ActionItem } from './actionItems';
@@ -114,7 +114,7 @@ export function distinctShortcuts(specs: Iterable<GestureSpec>): ActionShortcut[
   const seen = new Set<string>();
   for (const spec of specs) {
     for (const shortcut of keySpecShortcuts(spec)) {
-      const token = `${[shortcut.key].flat().join(' ').toLowerCase()}|${shortcut.mod}|${shortcut.alt}|${shortcut.shift}`;
+      const token = `${[shortcut.key].flat().map(foldKey).join(' ')}|${shortcut.mod}|${shortcut.alt}|${shortcut.shift}`;
       if (seen.has(token)) continue;
       seen.add(token);
       out.push(shortcut);

@@ -115,7 +115,7 @@ export { ANY_MODS, hitPredicate, bodyPredicate } from './ui/spec';
 // Pure matcher functions
 export type { KeyRequirement, KeyRequirements } from './ui/match';
 export { matchSpec, matchModifiers, matchKeystrokeModifiers, modRequirements, matchKey, matchKeyEvent, matchTarget, matchPhase, parseTargetSpec, chordCodesFor } from './ui/match';
-export { CHORD_MODIFIERS, chordKey, codeLetter } from './ui/keyLetter';
+export { CHORD_MODIFIERS, chordKey, codeLetter, foldKey } from './ui/keyLetter';
 export { fieldChord, typedWithAltGraph } from './ui/fieldChord';
 export type { AltGraphPress } from './ui/fieldChord';
 export type { ChordSource } from './ui/keyLetter';
@@ -184,6 +184,7 @@ export { instanceRootOf, ownClosest, ownMatches } from './ui/ownElements';
 export { isPrimaryPress, pressButtonOf } from './ui/pressButton';
 export { heldPointers, type HeldPointers } from './ui/heldPointers';
 export { onPointerEnd } from './ui/pointerEnd';
+export { isMissedRelease, reportsButtons } from './ui/missedRelease';
 export { MENU_AFTER_RELEASE_MS, menuIsOf, menuPointerOf, nativeMenus } from './ui/nativeMenus';
 export type { ClientPoint, NativeMenus } from './ui/nativeMenus';
 export { activatesFocusedControl, focusedControlOwnsKey, isEditableTarget, menuOwnsKeys, textOwnsChord } from './ui/keyOwner';

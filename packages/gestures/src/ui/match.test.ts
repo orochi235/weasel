@@ -11,7 +11,7 @@ import {
 import { mimeMatchesGlob, matchIngestTypes, UNKNOWN_MIME } from './ingestTypes';
 import type { InputEvent } from './inputEvent';
 import type { GestureSpec, TargetSpec } from './spec';
-import { hitPredicate, bodyPredicate } from './spec';
+import { ANY_MODS, hitPredicate, bodyPredicate } from './spec';
 
 const noMods = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
 // Default wheel event data fields (matcher only reads mods; these are pass-through).
@@ -136,6 +136,8 @@ describe('matchKey (case-insensitive)', () => {
   it('single key match is case-insensitive', () => {
     expect(matchKey('a', 'A')).toBe(true);
     expect(matchKey('Escape', 'escape')).toBe(true);
+    expect(matchKey('ς', 'Σ')).toBe(true);
+    expect(matchKey('i', 'ı')).toBe(false);
     expect(matchKey('b', 'a')).toBe(false);
   });
   it('array of keys — any matches', () => {
@@ -551,10 +553,13 @@ describe('matchSpec — drop / paste', () => {
     expect(matchSpec({ kind: 'drop', items: [png], ...mods }, { kind: 'drop', types: ['image/jpeg'] }, false)).toBe(false);
   });
 
-  it('paste spec honors mods', () => {
+  it('drop spec honors mods, and a paste spec takes them only where it can match', () => {
     const shifted = { ...mods, shiftKey: true };
-    expect(matchSpec({ kind: 'paste', items: [png], ...shifted }, { kind: 'paste' }, false)).toBe(false);
-    expect(matchSpec({ kind: 'paste', items: [png], ...shifted }, { kind: 'paste', mods: { shift: true } }, false)).toBe(true);
+    expect(matchSpec({ kind: 'drop', items: [png], ...shifted }, { kind: 'drop' }, false)).toBe(false);
+    expect(matchSpec({ kind: 'drop', items: [png], ...shifted }, { kind: 'drop', mods: { shift: true } }, false)).toBe(true);
+    expect(matchSpec({ kind: 'paste', items: [png], ...mods }, { kind: 'paste', mods: ANY_MODS }, false)).toBe(true);
+    // @ts-expect-error A paste event reports no modifiers, so a spec cannot require one.
+    expect(matchSpec({ kind: 'paste', items: [png], ...mods }, { kind: 'paste', mods: { shift: true } }, false)).toBe(false);
   });
 });
 

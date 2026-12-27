@@ -1,4 +1,5 @@
 /** Each DOM input event as the `RecordedEvent` a recording keeps of it. */
+import { foldKey } from '@weasel-js/gestures';
 import {
   MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT,
   type PointerType, type RecordedClipboardItem, type RecordedEvent, type RecordedPaste, type RecordedPointer,
@@ -6,7 +7,7 @@ import {
 
 /** The physical key a key event names: its `code`, or with none its `key` case-folded, since Shift pressed mid-hold
  *  changes the `key` its release reports. */
-export const physicalKeyOf = (e: { code?: string; key?: string }): string => e.code || (e.key ?? '').toLowerCase();
+export const physicalKeyOf = (e: { code?: string; key?: string }): string => e.code || foldKey(e.key ?? '');
 
 /** What an event's `target` is recorded as. */
 export type Target = RecordedEvent['target'];
