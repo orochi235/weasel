@@ -63,7 +63,7 @@ describe('precision far from the origin (world x = 262,144 at 64x)', () => {
   function ownDrawLefts(coords: Float32Array, wrap: (cmd: DrawCommand) => DrawCommand): number[] {
     const path: DrawCommand = {
       kind: 'path',
-      path: stencilledEvenOdd({ kind: 'polygon', commands: new Uint8Array([0, 1, 1, 3]), coords }),
+      path: stencilledEvenOdd({ kind: 'polygon', commands: new Uint8Array([0, 1, 1, 4]), coords }),
       fill: { paint: { kind: 'solid', color: '#fff' } },
       // A stencilled even-odd fill keeps out of the batch, and per-vertex colors pick
       // the program this reads.
@@ -128,7 +128,7 @@ describe('precision far from the origin (world x = 262,144 at 64x)', () => {
       transform: view,
       children: [{
         kind: 'path',
-        path: stencilledEvenOdd({ kind: 'polygon', commands: new Uint8Array([0, 1, 1, 3]), coords }),
+        path: stencilledEvenOdd({ kind: 'polygon', commands: new Uint8Array([0, 1, 1, 4]), coords }),
         fill: { paint: { kind: 'solid', color: '#fff' } },
         vertexColors: [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1],
       } as unknown as DrawCommand],
@@ -160,7 +160,7 @@ describe('precision far from the origin (world x = 262,144 at 64x)', () => {
       transform,
       children: [{
         kind: 'path',
-        path: stencilledEvenOdd({ kind: 'polygon', commands: new Uint8Array([0, 1, 1, 3]), coords: new Float32Array([0, 0, 4, 0, 0, 4]) }),
+        path: stencilledEvenOdd({ kind: 'polygon', commands: new Uint8Array([0, 1, 1, 4]), coords: new Float32Array([0, 0, 4, 0, 0, 4]) }),
         fill: { paint: { kind: 'solid', color: '#fff' } },
         vertexColors: [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1],
       } as unknown as DrawCommand],

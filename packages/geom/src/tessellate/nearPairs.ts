@@ -35,23 +35,26 @@ export function grownBoxes(boxes: Float64Array, n: number, eps: ArrayLike<number
   return grown;
 }
 
+/** Calls `visit` with each pair of boxes found, until it returns `true`. */
+export type NearPairs = (visit: (a: number, b: number) => boolean) => void;
+
 /**
- * Call `visit` once for every pair `a < b` of `n` boxes (`minX, minY, maxX, maxY`) that come
- * within the larger of their two `eps` of each other on both axes, and some within the sum;
- * `visit` returns `true` to stop. Each box is looked up in a BVH, so the work grows with the
- * pairs found rather than with every pair along one axis.
+ * Every pair `a < b` of `n` boxes (`minX, minY, maxX, maxY`), once each, that come
+ * within the larger of their two `eps` of each other on both axes, and some within the sum,
+ * to be gone through as often as asked. Each box is looked up in one BVH, so the work
+ * grows with the pairs found rather than with every pair along one axis.
  */
-export function forEachNearPair(
-  boxes: Float64Array, n: number, eps: ArrayLike<number>, visit: (a: number, b: number) => boolean,
-): void {
+export function nearPairs(boxes: Float64Array, n: number, eps: ArrayLike<number>): NearPairs {
   const grown = grownBoxes(boxes, n, eps);
   const index = createBoxIndex(grown, n);
-  let stopped = false;
-  for (let a = 0; a < n && !stopped; a++) {
-    index.queryBox(grown.subarray(a * 4, a * 4 + 4), (b) => {
-      if (b <= a || !visit(a, b)) return;
-      stopped = true;
-      return false;
-    });
-  }
+  return (visit) => {
+    let stopped = false;
+    for (let a = 0; a < n && !stopped; a++) {
+      index.queryBox(grown.subarray(a * 4, a * 4 + 4), (b) => {
+        if (b <= a || !visit(a, b)) return;
+        stopped = true;
+        return false;
+      });
+    }
+  };
 }

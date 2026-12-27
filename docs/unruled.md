@@ -3636,7 +3636,7 @@ Calls the round made:
 - Cmd-0 with no `recenter` resets to `HOME_VIEW`, not to the `defaultView` a canvas opened on. Left as is.
 - A WebGPU program binds only uniforms holding a struct; `var<uniform> t: f32` fails with "no struct undefined".
   Left as is: support it, or refuse it with a clear message.
-- Fill tessellation's `crossingParams` (`stroke/tessellate/sweep.ts`) keeps the exact-zero parallel test; edges
+- Fill tessellation's `crossingParams` (`geom/src/tessellate/outlineEdges.ts`) keeps the exact-zero parallel test; edges
   collinear only up to rounding can take the slower crossing path. Not folded into geom's `nearlyParallel`.
 - forge's CSS vars report updates only an overridden var, not the vars defined through it, now in-page as well as in
   frames (the 2026-09-13 no-rescan choice). Left as is.
@@ -5074,7 +5074,8 @@ Calls the lanes made without a ruling:
 
 - 2026-11-20 (the fixer's call): a nonzero fill whose resolved boundary would not close into loops draws its
   unresolved outline, as an even-odd one keeps the stencil, rather than drawing the loops that did close and dropping
-  the rest. No outline is known to reach it since boundary pieces are judged on a ray, not at an offset point.
+  the rest. Since 2026-12-27 an outline whose loops stay open is cut again where its pieces now meet, up to eight times;
+  only random outlines made to nearly meet at the contact tolerance are known to reach the fallback, under 1 in 1,000.
 - 2026-11-20 (the fixer's call): resolving a nonzero fill's crossings has no work cap. The even-odd cap falls back to
   the parity stencil, and the renderer has no nonzero stencil to fall back to, so a cap would draw a wrong fill rather
   than a slow one. A nonzero stencil pass (increment front faces, decrement back) is what would let it have one.
