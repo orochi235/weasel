@@ -1,6 +1,5 @@
 import { Component, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
-import { createDomFocusScope } from '../../createDomFocusScope';
-import { activeNear, focusIsNowhere, rootOf } from '../../focusNear';
+import { activeNear, focusIsNowhere } from '../../focusNear';
 import { isHtmlElement } from '../../isHtmlElement';
 import { NOTE_ATTR } from './RowNote';
 import { drawnBy, PATH_ATTR } from './selection';
@@ -25,11 +24,30 @@ interface Held {
   el: HTMLElement;
   /** The row it was in. */
   path: string | null;
-  /** The rows up to and including that one, the nearest first. */
-  before: readonly HTMLElement[];
+  /** What the form draws ahead of that row, or of the control where it is in none, the nearest first: rows, and the controls in no row. */
+  before: readonly Element[];
   off: boolean;
   /** It was on a name in the row's note, which this update may put another name in. */
   left: boolean;
+}
+
+const isPast = (el: Element, from: Element): boolean => (from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+/** What `form` draws ahead of `el`, the nearest first: its rows, and the controls in none. */
+const aheadOf = (form: Element, el: Element): Element[] =>
+  [...form.querySelectorAll(`${ROW}, ${CONTROLS}`)].filter((each) => {
+    const row = each.parentElement?.closest(ROW);
+    return isPast(el, each) && !each.contains(el) && !(row && form.contains(row) && !row.contains(el));
+  }).reverse();
+
+/** Where in `form` the control of `place` stood: the element drawn there, and the side of it that Tab goes on from. */
+function besideOf(form: HTMLElement, { el, path, before, left }: Held, isBack: boolean): { at: Element | undefined; side: 'before' | 'after' } {
+  const row = path === null ? undefined : rowsOf(form).find((each) => each.getAttribute(PATH_ATTR) === path);
+  const side = isBack ? 'before' : 'after';
+  // Shift+Tab goes to another field of the row, but never into one with nothing left to edit.
+  if (!left && form.contains(el)) return { at: isBack && row && !controlOf(row) ? row : el, side };
+  if (row) return { at: row, side };
+  return { at: before.find((each) => form.contains(each)), side: 'after' };
 }
 
 /** Props for {@link FormFocus}. */
@@ -51,9 +69,8 @@ export interface FormFocusProps {
  * control takes no input, it goes to the form's root, from which {@link tabFrom} goes on from where the row was.
  */
 export class FormFocus extends Component<FormFocusProps, object, Held | null> {
-  /** Where the root's focus stands among its rows: Tab goes on after `after`, or before them all, and Shift+Tab before `row`,
-   *  the one that had focus. Where that row is gone, `after` is the row before it, which Shift+Tab goes into. */
-  private place: { after: HTMLElement | null; row: HTMLElement | null } | null = null;
+  /** What had focus before the root took it, which Tab goes on from. */
+  private place: Held | null = null;
 
   override getSnapshotBeforeUpdate(was: FormFocusProps): Held | null {
     const form = this.props.root.current;
@@ -70,14 +87,14 @@ export class FormFocus extends Component<FormFocusProps, object, Held | null> {
     if (!isInside && left === null) return null;
     const rows = rowsOf(form);
     const row = left === null ? rows.find((each) => each.contains(el)) : rows.find((each) => each.getAttribute(PATH_ATTR) === left);
-    const before = row ? rows.slice(0, rows.indexOf(row) + 1).reverse() : [];
-    return { el: el as HTMLElement, path: row?.getAttribute(PATH_ATTR) ?? null, before, off: isInside && isOff(el), left: left !== null };
+    const stood = row ?? (isInside ? el : null);
+    return { el: el as HTMLElement, path: row?.getAttribute(PATH_ATTR) ?? null, before: stood ? aheadOf(form, stood) : [], off: isInside && isOff(el), left: left !== null };
   }
 
   override componentDidUpdate(_was: FormFocusProps, _state: object, held: Held | null): void {
     const form = this.props.root.current;
     if (!form || !held) return;
-    const { el, path, before, off, left } = held;
+    const { el, path, off, left } = held;
     const isHere = el.isConnected && form.contains(el);
     if (!left && isHere && (off || !isOff(el))) return;
     // A handler that moved focus somewhere of its own has the last word.
@@ -88,10 +105,7 @@ export class FormFocus extends Component<FormFocusProps, object, Held | null> {
       control.focus({ preventScroll: true });
       return;
     }
-    const place = isHere && !left ? { after: el, row: row ?? el } : { after: row ?? before.find((each) => form.contains(each)) ?? null, row: row ?? null };
-    form.focus({ preventScroll: true });
-    // A control still in the page loses focus to the root here, and `left` hears it.
-    if (activeNear(form) === form) this.place = place;
+    this.stand(form, held);
   }
 
   /** Focus left something in the form: the place it stood in, where that was the root. A window that loses focus keeps it. */
@@ -100,33 +114,42 @@ export class FormFocus extends Component<FormFocusProps, object, Held | null> {
     if (form && activeNear(form) !== form) this.place = null;
   };
 
-  /** Tab from the root goes on from the row that had focus, and not from the form's start. */
+  /** Focuses the root, standing at `place`. */
+  private stand(form: HTMLElement, place: Held): void {
+    form.focus({ preventScroll: true });
+    // A control still in the page loses focus to the root here, and `left` hears it.
+    if (activeNear(form) === form) this.place = place;
+  }
+
+  /**
+   * Tab from the root goes on from where the control that had focus stood. An element put there holds focus while the key is
+   * handled, so the browser, or the focus trap of a dialog around the form, makes the move by its own order.
+   */
   readonly tabFrom = (e: KeyboardEvent): void => {
     const form = this.props.root.current;
-    if (e.key !== 'Tab' || !form || e.target !== form || !this.place) return;
-    const { after, row } = this.place;
-    this.place = null;
-    // Of the whole page: past the form's last row, Tab leaves it.
-    const order = createDomFocusScope(rootOf(form) as unknown as HTMLElement).tabOrder(e.shiftKey ? 'prev' : 'next');
-    const inPage = (el: HTMLElement | null): HTMLElement | null => (el?.isConnected ? el : null);
-    const [stood, from] = [inPage(row), inPage(after) ?? inPage(row)];
-    // With no row before it, the place is the form's own start.
-    const isPast = (el: HTMLElement): boolean =>
-      from === null ? form.contains(el) : !from.contains(el) && (from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-    const isBefore = (el: HTMLElement): boolean =>
-      stood ? !stood.contains(el) && (stood.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) !== 0
-        : from === null ? (form.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) !== 0 && !el.contains(form)
-          : from.contains(el) || (from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
-    const to = e.shiftKey ? order.filter(isBefore).at(-1) : order.find(isPast);
-    if (!to) {
-      // Nothing on the page is further on. From its last stop the browser's own Tab leaves the page; from the root it
-      // would go into the form again.
-      const last = order.at(-1);
-      if (!e.shiftKey && last && form.contains(last)) last.focus({ preventScroll: true });
-      return;
+    const { place } = this;
+    if (e.key !== 'Tab' || !form || e.target !== form || !place) return;
+    const standIn = form.ownerDocument.createElement('span');
+    standIn.tabIndex = -1;
+    standIn.style.position = 'absolute';
+    // The reader never stopped here, so the row it is in isn't one they picked.
+    standIn.addEventListener('focusin', (focus) => focus.stopPropagation());
+    const { at, side } = besideOf(form, place, e.shiftKey);
+    // What is inert or hidden takes no focus, nor does anything in it.
+    for (let to: Element | null = at ?? null; to && to !== form && activeNear(form) !== standIn; to = to.parentElement) {
+      to[side](standIn);
+      standIn.focus({ preventScroll: true });
     }
-    e.preventDefault();
-    to.focus();
+    if (activeNear(form) !== standIn) {
+      form.prepend(standIn);
+      standIn.focus({ preventScroll: true });
+    }
+    // The move is made once every handler of the key has run. Something may have kept the key for itself.
+    setTimeout(() => {
+      const isLeft = activeNear(standIn) === standIn && form.ownerDocument.hasFocus();
+      if (isLeft && form.isConnected) this.stand(form, place);
+      standIn.remove();
+    }, 0);
   };
 
   override render(): ReactNode {
