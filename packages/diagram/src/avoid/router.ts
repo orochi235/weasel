@@ -269,19 +269,19 @@ function bundleOf(
 ): Map<string, NudgeRoute> {
   const bundle = new Map<string, NudgeRoute>();
   const mates = new Set<string>();
-  const waypoints = new Map(edges.map((e) => [e.id, e.waypoints ?? []]));
+  const byId = new Map(edges.map((e) => [e.id, e]));
+  const nudgeable = (e: AvoidEdge, points: Vec2[]): NudgeRoute => ({ id: e.id, from: e.from, to: e.to, points, waypoints: e.waypoints ?? [] });
   for (const [id, full] of fresh) {
     if (full === null) continue;
-    bundle.set(id, { points: full, waypoints: waypoints.get(id)! });
+    bundle.set(id, nudgeable(byId.get(id)!, full));
     for (let i = 1; i + 2 < full.length; i++) clean.edgesMeeting(segmentBox(full[i]!, full[i + 1]!), mates);
   }
-  const byId = new Map(edges.map((e) => [e.id, e]));
   const queue = [...mates];
   for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
     const e = byId.get(id);
     if (e === undefined || bundle.has(id) || e.locked === true) continue;
     const points = rawOf(e);
-    bundle.set(id, { points, waypoints: e.waypoints ?? [] });
+    bundle.set(id, nudgeable(e, points));
     const along = new Set<string>();
     for (let i = 1; i + 2 < points.length; i++) clean.edgesAlong(points[i]!, points[i + 1]!, along);
     for (const mate of along) if (!bundle.has(mate)) queue.push(mate);
