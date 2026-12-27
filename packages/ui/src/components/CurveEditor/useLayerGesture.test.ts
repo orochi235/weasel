@@ -112,6 +112,19 @@ describe('a layer gesture whose own code throws', () => {
     expect(edit.open).toBe(false);
   });
 
+  it('cancels when the last move threw and the pointer is released where it was', () => {
+    const { c, edit, run } = started({ onMove: (_s, model) => {
+      if (model.x === 30) throw new Error('boom');
+      return { v: model.x };
+    } });
+    run.move({ x: 20, y: 0 }, invocation);
+    expect(() => run.move({ x: 30, y: 0 }, invocation)).toThrow('boom');
+    expect(() => act(() => run.end('commit', release(30, false), 'release'))).toThrow('boom');
+    expect(edit.open).toBe(false);
+    expect(c.told.change).toEqual([]);
+    expect(c.value()).toEqual({ v: 10 });
+  });
+
   it('cancels to where the edit began when onCancel throws, on Escape and on the editor cancel', () => {
     const throwing = dropping({ onCancel: () => { throw new Error('boom'); } });
     const escape = started(throwing);

@@ -206,6 +206,14 @@ describe('PageTabs', () => {
     expect(onTabContextMenu).toHaveBeenCalledWith('c', expect.anything());
   });
 
+  it('leaves a right-click in an open rename field to the browser', () => {
+    const { onTabContextMenu } = setup();
+    press(tab('Page 3'));
+    press(tab('Page 3'));
+    fireEvent.contextMenu(screen.getByLabelText('Page name'));
+    expect(onTabContextMenu).not.toHaveBeenCalled();
+  });
+
   it('reports a drag as the page\'s place in the new order', () => {
     const { onMove } = setup();
     const tabs = screen.getAllByRole('tab');

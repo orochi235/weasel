@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { Code } from '../Code';
 import { useThemeEdits } from './themeEdits.story';
 import s from './Foundations.module.css';
 
@@ -8,6 +9,8 @@ interface FamilySpec {
   /** What the face is for, which holds in any theme; the face itself is read from the token. */
   role: string;
   weights: { value: number; label: string }[];
+  /** The face as it is used, drawn in body text. */
+  inUse?: ReactNode;
 }
 
 const LIGHT_TO_REGULAR = [
@@ -57,6 +60,7 @@ const FONT_FAMILIES: FamilySpec[] = [
       { value: 400, label: 'Regular' },
       { value: 700, label: 'Bold' },
     ],
+    inUse: <>Body text around <Code>inline code</Code>, sized by --wzl-font-size-code.</>,
   },
 ];
 
@@ -90,15 +94,17 @@ function FamilyCard({ fam, sampleSize, edits }: { fam: FamilySpec; sampleSize: n
           </div>
         ))}
       </div>
+      {fam.inUse && <p className={s.familyInUse}>{fam.inUse}</p>}
     </div>
   );
 }
 
 /** A card for each font token: the face it holds now, read from the live document, what it is for, and its weights. */
 export function FamilyCards({ sampleSize }: { sampleSize: number }): ReactElement {
-  const edits = useThemeEdits();
+  const root = useRef<HTMLDivElement | null>(null);
+  const edits = useThemeEdits(root);
   return (
-    <div className={s.familyStack}>
+    <div ref={root} className={s.familyStack}>
       {FONT_FAMILIES.map((fam) => <FamilyCard key={fam.token} fam={fam} sampleSize={sampleSize} edits={edits} />)}
     </div>
   );

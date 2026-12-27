@@ -39,9 +39,10 @@ function ThemedSwatch({ token, theme, edits }: { token: string; theme: 'dark' | 
 
 /** Every color token in night and day mode side by side, each value read from the live document. */
 export function ColorsView(): ReactElement {
-  const edits = useThemeEdits();
+  const root = useRef<HTMLElement | null>(null);
+  const edits = useThemeEdits(root);
   return (
-    <Section title="Color tokens">
+    <Section ref={root} title="Color tokens">
       <p className={s.colorsIntro}>
         Every color token the theme declares, rendered side by side in night and day mode, each
         column forced to its mode. Hex values are read from the live document and read again when

@@ -47,6 +47,23 @@ describe('a handle dragged on a segment between two keys at one time', () => {
   });
 });
 
+describe('a handle dragged while the plot loses its span', () => {
+  it('keeps the fraction the drag last gave the axis that collapsed', () => {
+    const bezier = [0.25, 0.1, 0.6, 0.9] as const;
+    const range = { xMin: 0, xMax: 1000, yMin: 0, yMax: 10 };
+    const pressed = {
+      ...keyframeLayerState([{ t: 0, value: 0 }, { t: 1000, value: 10, easing: { bezier } }]),
+      selectedSegment: 1,
+      drag: { kind: 'handle' as const, segment: 1, bezier },
+    };
+    const across = withHandleAt(pressed, 1, 0, bezier, { x: 250, y: 0 }, range);
+    const up = withHandleAt(across, 1, 0, bezier, { x: 0, y: 4 }, { ...range, xMax: 0 });
+    expect(up.drag).toEqual({ kind: 'handle', segment: 1, bezier: [0.5, 0.5, 0.6, 0.9] });
+    const flat = withHandleAt(up, 1, 0, bezier, { x: 500, y: 0 }, { ...range, yMax: 0 });
+    expect(flat.drag).toEqual({ kind: 'handle', segment: 1, bezier: [0.75, 0.5, 0.6, 0.9] });
+  });
+});
+
 describe('a key drag snapping inside xClamp', () => {
   it('measures the snap reach from the pointer, not from the bound it is held to', () => {
     expect(snappedTime(5, [24], 6, [20, 80])).toBe(20);

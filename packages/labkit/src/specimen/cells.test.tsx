@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { ActionDisabledReason, type ActionsRegistry } from '@weasel-js/routing';
 import {
   ActionsProvider,
@@ -8,6 +9,7 @@ import {
   useCommand,
   useGestureDispatcher,
 } from '@weasel-js/routing/react';
+import { Disabled } from '@weasel-js/ui/components/Disabled';
 import { createToastQueue, ToastRegion } from '@weasel-js/ui/components/Toast';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -92,18 +94,18 @@ describe('each specimen control answers', () => {
     const italic = within(screen.getByRole('group', { name: 'Text style' })).getByRole('button', {
       name: 'I',
     });
-    expect(undo).toBeDisabled();
-    expect(redo).toBeDisabled();
+    expect(undo).toHaveAttribute('aria-disabled', 'true');
+    expect(redo).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(italic);
     expect(italic).toHaveAttribute('aria-pressed', 'true');
-    expect(undo).toBeEnabled();
+    expect(undo).not.toHaveAttribute('aria-disabled');
     fireEvent.click(undo);
     expect(italic).toHaveAttribute('aria-pressed', 'false');
-    expect(undo).toBeDisabled();
-    expect(redo).toBeEnabled();
+    expect(undo).toHaveAttribute('aria-disabled', 'true');
+    expect(redo).not.toHaveAttribute('aria-disabled');
     fireEvent.click(redo);
     expect(italic).toHaveAttribute('aria-pressed', 'true');
-    expect(redo).toBeDisabled();
+    expect(redo).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('shows which Add trial item was picked', () => {
@@ -143,18 +145,70 @@ describe('each specimen control answers', () => {
     const undo = bar.getByRole('button', { name: 'Undo' });
     const redo = bar.getByRole('button', { name: 'Redo' });
     const save = bar.getByRole('button', { name: 'Save' });
-    expect(redo).toBeDisabled();
+    expect(redo).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('1 edit, unsaved')).toBeInTheDocument();
     fireEvent.click(save);
     expect(screen.getByText('1 edit, saved')).toBeInTheDocument();
-    expect(save).toBeDisabled();
+    expect(save).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(undo);
     expect(screen.getByText('0 edits, unsaved')).toBeInTheDocument();
-    expect(undo).toBeDisabled();
-    expect(redo).toBeEnabled();
+    expect(undo).toHaveAttribute('aria-disabled', 'true');
+    expect(redo).not.toHaveAttribute('aria-disabled');
+    expect(save).not.toHaveAttribute('aria-disabled');
     fireEvent.click(redo);
-    expect(screen.getByText('1 edit, unsaved')).toBeInTheDocument();
-    expect(redo).toBeDisabled();
+    // Back at the edit that was saved.
+    expect(screen.getByText('1 edit, saved')).toBeInTheDocument();
+    expect(save).toHaveAttribute('aria-disabled', 'true');
+    expect(redo).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps focus on an Undo that ran out, with Redo an arrow key away, in both bars', () => {
+    renderWithIcons(
+      <>
+        <ButtonsAndToggles />
+        <LabChrome />
+      </>,
+    );
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Text style' })).getByRole('button', { name: 'I' }),
+    );
+    for (const name of ['History', 'My Trial']) {
+      const bar = within(screen.getByRole('toolbar', { name }));
+      const undo = bar.getByRole('button', { name: 'Undo' });
+      undo.focus();
+      fireEvent.click(undo);
+      expect(undo).toHaveAttribute('aria-disabled', 'true');
+      expect(undo).toHaveFocus();
+      fireEvent.keyDown(undo, { key: 'ArrowRight' });
+      expect(bar.getByRole('button', { name: 'Redo' })).toHaveFocus();
+    }
+  });
+
+  it('shows which Button was pressed', () => {
+    renderWithIcons(<ButtonsAndToggles />);
+    for (const name of ['Save', 'Cancel', 'Ghost', 'Add']) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(screen.getByText(`Pressed ${name}`)).toBeInTheDocument();
+    }
+  });
+
+  it('toggles the Callout from its button, which says so, and closes it on Escape there', async () => {
+    const user = userEvent.setup();
+    renderWithIcons(<OverlaysAndFeedback />);
+    const button = screen.getByRole('button', { name: 'Callout' });
+    const expectOpen = (open: boolean) => {
+      expect(button).toHaveAttribute('aria-expanded', String(open));
+      expect(screen.queryAllByText('Neutral guidance.')).toHaveLength(open ? 1 : 0);
+    };
+    act(() => button.focus());
+    expectOpen(false);
+    await user.keyboard('{Enter}');
+    expectOpen(true);
+    await user.keyboard('{Enter}');
+    expectOpen(false);
+    await user.keyboard('{Enter}');
+    await user.keyboard('{Escape}');
+    expectOpen(false);
   });
 });
 
@@ -186,6 +240,28 @@ describe('focus after a control replaces itself', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('button', { name: 'Start job' })).not.toHaveFocus();
   });
+
+  it('hands focus over inside a shadow root', () => {
+    const shadow = document.body.appendChild(document.createElement('div'));
+    const container = shadow
+      .attachShadow({ mode: 'open' })
+      .appendChild(document.createElement('div'));
+    renderWithIcons(
+      <>
+        <LabChrome />
+        <PanelsAndRows />
+      </>,
+      { container },
+    );
+    const inside = within(container);
+    const active = () => (container.getRootNode() as ShadowRoot).activeElement;
+    pressByKey(inside.getByRole('button', { name: 'Cancel' }));
+    expect(active()).toBe(inside.getByRole('button', { name: 'Start job' }));
+    pressByKey(inside.getByRole('button', { name: 'Hide panel' }));
+    expect(active()).toBe(inside.getByRole('button', { name: 'Show panel' }));
+    cleanup();
+    shadow.remove();
+  });
 });
 
 describe('the tool palette', () => {
@@ -215,6 +291,23 @@ describe('the tool palette', () => {
     fireEvent.keyDown(tool('select'), { key: 'r', metaKey: true });
     fireEvent.keyDown(tool('select'), { key: 'r', repeat: true });
     expect(isActive(tool('select'))).toBe(true);
+  });
+
+  it('leaves a key alone while a scope around it is disabled, from when that turns on', () => {
+    const page = (when: boolean) => (
+      <Disabled when={when} reason="Locked">
+        <ToolChrome />
+      </Disabled>
+    );
+    const { rerender } = renderWithIcons(page(false));
+    tool('select').focus();
+    rerender(page(true));
+    expect(tool('select')).toHaveFocus();
+    expect(fireEvent.keyDown(tool('select'), { key: 'r' })).toBe(true);
+    expect(isActive(tool('select'))).toBe(true);
+    rerender(page(false));
+    fireEvent.keyDown(tool('select'), { key: 'r' });
+    expect(isActive(tool('rect'))).toBe(true);
   });
 });
 

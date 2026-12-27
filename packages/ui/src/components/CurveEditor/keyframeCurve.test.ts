@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Keyframe } from '@weasel-js/animator';
+import type { KitSettingsStore } from '@weasel-js/react';
 import { keyframeHitAt, keyframeSegments } from './keyframeCurve';
 import { keyframeLayerState } from './keyframeEdits';
 
@@ -108,5 +109,65 @@ describe('keyframeHitAt — what the clip leaves drawn', () => {
     const collapsed = { ...ctx, modelRange: { xMin: 2, xMax: 2, yMin: 0, yMax: 1 }, toPlot: (p: { x: number; y: number }) => ({ x: 50, y: 100 - p.y * 100 }) };
     const state = keyframeLayerState([{ t: 1, value: 0.5 }]);
     expect(keyframeHitAt(state, { x: 50, y: 50 }, collapsed, true)).toEqual({ kind: 'key', payload: { index: 0 } });
+  });
+});
+
+describe('keyframeSegments — sampled in every pixel column of the plot', () => {
+  const plot = (xRange: [number, number], yRange: [number, number], width: number, height: number) => ({
+    toPlot: (p: { x: number; y: number }) => ({
+      x: ((p.x - xRange[0]) / (xRange[1] - xRange[0])) * width,
+      y: (1 - (p.y - yRange[0]) / (yRange[1] - yRange[0])) * height,
+    }),
+    modelRange: { xMin: xRange[0], xMax: xRange[1], yMin: yRange[0], yMax: yRange[1] },
+    plotSize: { width, height },
+    kitSettings: undefined,
+  });
+  const segment = { kind: 'segment', payload: { segment: 1 } };
+
+  it('draws and takes a press on a peak between two level samples', () => {
+    const peak = (u: number): number => (u < 0.02 ? u / 0.02 : u < 0.04 ? 2 - u / 0.02 : u < 0.0625 ? 0 : (u - 0.0625) / 0.9375);
+    const keys: Keyframe<number>[] = [{ t: 0, value: 0 }, { t: 1, value: 1, easing: peak }];
+    const ctx = plot([0, 1], [0, 1], 400, 300);
+    const [pts] = keyframeSegments(null, keys, ctx);
+    expect(Math.min(...pts.filter((p) => p.x < 20).map((p) => p.y))).toBeLessThan(40);
+    expect(keyframeHitAt(keyframeLayerState(keys), { x: 8, y: 40 }, ctx)).toEqual(segment);
+  });
+
+  it('holds a value to a jump smaller than a pixel', () => {
+    const [pts] = keyframeSegments(null, [{ t: 0, value: 0 }, { t: 1, value: 0.01, easing: { steps: 1 } }], plot([0, 1], [0, 2], 320, 100));
+    expect(pts.at(-2)!.y).toBe(100);
+    expect(pts.at(-2)!.x).toBeGreaterThan(318.9);
+  });
+
+  it('jumps between two keys at one time, as playback does, whatever the easing overshoots', () => {
+    const over: Keyframe<number>[] = [{ t: 0.5, value: 0 }, { t: 0.5, value: 1, easing: { bezier: [0.3, 3, 0.7, 3] } }];
+    const ctx = plot([0, 1], [0, 1], 100, 100);
+    expect(keyframeSegments(null, over, ctx)).toEqual([[{ x: 50, y: 100 }, { x: 50, y: 0 }]]);
+    expect(keyframeHitAt(keyframeLayerState(over), { x: 50, y: -20 }, ctx)).toBeNull();
+  });
+
+  it('plays the easing of a segment a collapsed range draws at one x', () => {
+    const ctx = { ...plot([0, 1], [0, 1], 100, 100), toPlot: (p: { x: number; y: number }) => ({ x: 50, y: 100 - p.y * 100 }) };
+    const [pts] = keyframeSegments(null, [{ t: 0, value: 0 }, { t: 1, value: 1, easing: (u) => u * (3 - 2 * u) }], ctx);
+    expect(Math.min(...pts.map((p) => p.y))).toBeLessThan(-10);
+  });
+
+  it('keeps a clipped segment beyond the plot coarse, and bounds one inside by the plot width', () => {
+    const ctx = plot([0.001, 0.002], [0.001, 0.002], 400, 300);
+    const [outside] = keyframeSegments(null, [{ t: 0.5, value: 0.5 }, { t: 1, value: 1 }], ctx, true);
+    expect(outside.length).toBeLessThan(20);
+    const [across] = keyframeSegments(null, [{ t: 0, value: 0 }, { t: 1, value: 1 }], ctx, true);
+    expect(across.length).toBeGreaterThan(400);
+    expect(across.length).toBeLessThan(430);
+    const inside = across.filter((p) => p.x > -1e-6 && p.x < 400 + 1e-6);
+    expect(inside[0].x).toBeCloseTo(0);
+    expect(inside.at(-1)!.x).toBeCloseTo(400);
+  });
+
+  it('takes a press on a clipped segment that only touches the edge of the plot', () => {
+    const settings = { get: (id: string) => (id === 'targets.curveKeyHitPx' ? 2 : undefined) } as unknown as KitSettingsStore;
+    const ctx = { ...plot([0, 1], [0, 1], 100, 100), kitSettings: settings };
+    const state = keyframeLayerState([{ t: -1, value: 0 }, { t: 0, value: 0.5 }]);
+    expect(keyframeHitAt(state, { x: 4, y: 50 }, ctx, true)).toEqual(segment);
   });
 });

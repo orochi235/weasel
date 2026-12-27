@@ -1,0 +1,445 @@
+{
+ "run": 2274,
+ "areas": [
+  {
+   "area": "labkit.specimen",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a948c9a79a339b128d34220b84b2980840a2e10b",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/Specimen.less"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/Specimen.less"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/Specimen.less"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/Specimen.less"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/specimen/Specimen.less"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/OverlaysAndFeedback.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/OverlaysAndFeedback.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/OverlaysAndFeedback.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/ButtonsAndToggles.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/ButtonsAndToggles.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/focusHandoff.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/cells.test.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/PrefsCell.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/specimen/ToolChrome.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] The demo toast can cover the host application's toast (scour): fixed 0053922b93",
+       "sha": "0053922b93"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] The sidebar docks left in RTL while demonstrating right-side chrome (scour): fixed fc872a38dd",
+       "sha": "fc872a38dd"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] The reported resize width excludes the pane's padding (scour): fixed 7df6edd0aa",
+       "sha": "7df6edd0aa"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] The timeline overlaps the next section in graph mode (scour): fixed 489a403a46",
+       "sha": "489a403a46"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] Resizing the specimen pane clips it in the narrow preview (scour): fixed 88f88fd90c",
+       "sha": "88f88fd90c"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] Escape leaves the Callout open after keyboard activation (scour): fixed 360b802247",
+       "sha": "360b802247"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] The Callout trigger cannot dismiss its own callout (scour): fixed 360b802247",
+       "sha": "360b802247"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] The Callout trigger does not announce its expanded state (scour): fixed 360b802247",
+       "sha": "360b802247"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] Enabled action buttons do nothing when pressed (scour): fixed 8bedf1875d",
+       "sha": "8bedf1875d"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] Undo and Redo can eject keyboard focus from both toolbars (scour): fixed 8a4d0ce1ee",
+       "sha": "8a4d0ce1ee"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] Focus is lost when a control replaces itself inside a shadow root (scour): fixed 2fe4b0853b",
+       "sha": "2fe4b0853b"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] Returning to the saved trial through history reports it as unsaved (scour): fixed 6ace7bfbb8",
+       "sha": "6ace7bfbb8"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] The preferences demo needs horizontal scrolling in a normal cell (scour): fixed 60f91172f7",
+       "sha": "60f91172f7"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] Palette shortcuts still act while the specimen's scope is disabled (scour): fixed d7cff4c9cd",
+       "sha": "d7cff4c9cd"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour2274-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 100,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 4.406062700000001,
+     "minutes": 27.139408333333332
+    }
+   ]
+  },
+  {
+   "area": "labkit.loupe.lite",
+   "ledgerCommit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a948c9a79a339b128d34220b84b2980840a2e10b",
+     "defects": [
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/liteSource.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/LiteLoupe.tsx",
+        "packages/labkit/src/trial/dropperPick.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lite/useHostMoves.ts",
+        "packages/labkit/src/loupe/lite/useLitePlacement.ts",
+        "packages/labkit/src/loupe/lite/useFollowHost.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lite/useHostMoves.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useHostMoves.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/sources/lensAim.ts",
+        "packages/labkit/src/loupe/sources/pixelSource.ts",
+        "packages/labkit/src/loupe/lite/LiteLoupe.tsx",
+        "packages/labkit/src/loupe/sources/renderSource.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lite/LiteLoupe.tsx",
+        "packages/labkit/src/loupe/lite/LoupeBubble.tsx",
+        "packages/labkit/src/loupe/lite/useLitePlacement.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/liteSeat.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/liteSeat.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLiteSlot.ts",
+        "packages/gestures/src/ui/fixedSeat.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/fixedSeat.ts",
+        "packages/labkit/src/loupe/lite/liteSeat.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/LiteLoupe.stories.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLoupe.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLensDamage.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] A Live region that cannot sample masks readable pixels in the eyedropper (scour): fixed ac6339e358",
+       "sha": "ac6339e358"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] The lite lab's toolbar eyedropper bypasses the magnified view (scour): fixed ac6339e358",
+       "sha": "ac6339e358"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] A layout shift leaves the lens and its aim stale (scour): fixed e8c6fbb57b",
+       "sha": "e8c6fbb57b"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] Scrolling inside a shadow root is not noticed (scour): fixed e8c6fbb57b",
+       "sha": "e8c6fbb57b"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] Clearing a story's pending flag leaves a still lens routed to the old content (scour): fixed e8c6fbb57b",
+       "sha": "e8c6fbb57b"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] A reflected portal shows the opposite side of the patch from the one picked (scour): fixed 5610c20703",
+       "sha": "5610c20703"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] Square-lens picking uses a different corner radius from the drawn bubble (scour): fixed 6c15e68f5a",
+       "sha": "6c15e68f5a"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] A clipped portal host cuts off a lens placed outside it (scour): fixed 8c45db9c07",
+       "sha": "8c45db9c07"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] A themed canvas chosen as the lens's seat swallows the lens (scour): fixed 8c45db9c07",
+       "sha": "8c45db9c07"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] Moving the lens out of a clipped theme drops its density (scour): fixed 8c45db9c07",
+       "sha": "8c45db9c07"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] Changing an ancestor's clipping leaves the lens in the rejected seat (scour): fixed 8c45db9c07",
+       "sha": "8c45db9c07"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] The raw-canvas story tracks blank space beside the canvas (scour): fixed e295f6a0ad",
+       "sha": "e295f6a0ad"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] A still pointer opens a lens after its host has scrolled away (scour): fixed fb918d7abd",
+       "sha": "fb918d7abd"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] Hollow-lens damage misses the previous tiles when the host moves (scour): fixed b723174d5b",
+       "sha": "b723174d5b"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour2274-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 100,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 4.406062700000001,
+     "minutes": 27.139408333333332
+    }
+   ]
+  }
+ ],
+ "commit": "a948c9a79a339b128d34220b84b2980840a2e10b",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-27T18:24:20.262Z"
+}

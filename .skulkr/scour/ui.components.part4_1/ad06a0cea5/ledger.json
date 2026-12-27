@@ -1,0 +1,392 @@
+{
+ "area": "ui.components.part4_1",
+ "commit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+ "files": [
+  "packages/ui/src/components/Foundations/modeScope.story.tsx",
+  "packages/ui/src/components/Foundations/section.story.tsx",
+  "packages/ui/src/components/Foundations/sizeScale.story.tsx",
+  "packages/ui/src/components/Foundations/themeEdits.story.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3030331,
+   "minutes": 2.078333333333333,
+   "at": "2026-12-27T06:40:48.979Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2530076,
+   "minutes": 1.4819499999999999,
+   "at": "2026-12-27T06:43:23.771Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3050588,
+   "minutes": 1.7628333333333335,
+   "at": "2026-12-27T06:45:18.748Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.36865630000000005,
+   "minutes": 2.1612666666666667,
+   "at": "2026-12-27T06:47:41.577Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Both-mode galleries lose the selected Forge theme inside each mode scope",
+   "where": "packages/ui/src/components/Foundations/modeScope.story.tsx:14 (ModeScope)",
+   "severity": "medium",
+   "scenario": "Select Interstellar in Forge and open Foundations Colors or Icon BothModes. The frame applies Interstellar through applyTrialTheme without a ThemeProvider, so ModeScope takes its bare data-wzl-mode path. Its children get built-in mode declarations where those match and inherit other values from the frame's single mode. Neither panel is guaranteed to show the selected theme resolved for its own mode.",
+   "fix": [
+    "apps/forge/forge.frame.tsx",
+    "packages/ui/src/components/Foundations/modeScope.story.tsx"
+   ],
+   "size": "design",
+   "cause": "Forge applies a DOM theme without publishing the context the mode scopes consume.",
+   "confidence": "sure",
+   "recurs": "D14",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D102",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part4_2",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D34",
+     "sightings": [
+      8
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D107"
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Both-mode galleries lose the selected Forge theme inside each mode scope",
+   "where": "packages/ui/src/components/Foundations/modeScope.story.tsx:14 (ModeScope)",
+   "severity": "medium",
+   "scenario": "Select Interstellar in Forge and open Foundations Colors or Icon BothModes. The frame applies Interstellar through applyTrialTheme without a ThemeProvider, so ModeScope takes its bare data-wzl-mode path. Its children get built-in mode declarations where those match and inherit other values from the frame's single mode. Neither panel is guaranteed to show the selected theme resolved for its own mode.",
+   "fix": [
+    "apps/forge/forge.frame.tsx",
+    "packages/ui/src/components/Foundations/modeScope.story.tsx"
+   ],
+   "size": "design",
+   "cause": "Forge applies a DOM theme without publishing the context the mode scopes consume.",
+   "confidence": "sure",
+   "recurs": "D14",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D107",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part4_1",
+     "commit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part3",
+      "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+      "id": "D102",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part4_2",
+       "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+       "id": "D34",
+       "sightings": [
+        8
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Type scale readouts go stale when a viewport-relative override resizes",
+   "where": "packages/ui/src/components/Foundations/themeEdits.story.ts:10 (useThemeEdits)",
+   "severity": "low",
+   "scenario": "In Forge's Foundations → Text story, override `--wzl-font-size-md` to `2vw`, then resize the preview. The sample recomputes its font size, but the pixel label keeps the old value until a watched DOM mutation happens. The label should track the sample as the preview resizes.",
+   "fix": [
+    "packages/ui/src/components/Foundations/themeEdits.story.ts",
+    "packages/ui/src/components/Foundations/sizeScale.story.tsx"
+   ],
+   "size": "function",
+   "cause": "DOM mutation tracking misses viewport changes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The inline-code size is previewed with the body font",
+   "where": "packages/ui/src/components/Foundations/sizeScale.story.tsx:20 (SizeRow)",
+   "severity": "low",
+   "scenario": "Open Foundations → Text with different body and code font families. The `code` row is included by the manifest prefix filter but renders in the body face. Its size token is tuned for `--wzl-font-code`, which the actual Code component uses, so the gallery misrepresents the glyphs and text metrics the token produces in use.",
+   "fix": [
+    "packages/ui/src/components/Foundations/sizeScale.story.tsx"
+   ],
+   "size": "line",
+   "cause": "uniform font family for a code-specific size token",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "ModeScope resets inherited tint and palette overrides",
+   "where": "packages/ui/src/components/Foundations/modeScope.story.tsx:16 (ModeScope)",
+   "severity": "low",
+   "scenario": "A theme provider sets a custom tint list and palette, and a light-mode preview uses ModeScope around a child that reads `useTints()` or resolves a named color via `useColorHex()`. The preview silently switches to the theme's default tint list and an empty palette, changing tint colors and making names supplied by the outer palette unavailable. Changing the preview mode should preserve those overrides.",
+   "fix": [
+    "packages/ui/src/components/Foundations/modeScope.story.tsx"
+   ],
+   "size": "line",
+   "cause": "nested provider omits the outer context's tints and palette",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The size scale lists the relative inline-code size as if it were a step of the type scale",
+   "where": "packages/ui/src/components/Foundations/sizeScale.story.tsx:9 (SIZE_TOKENS)",
+   "severity": "low",
+   "scenario": "Open Foundations → Typography at the default density. The manifest prefix filter puts `--wzl-font-size-code` in the same list as the six size steps, and SizeRow demonstrates it in the body face. The code token is a relative sizing rule paired with the code face, so the gallery should present the six ramp steps and leave code sizing to the code specimen.",
+   "fix": [
+    "packages/ui/src/components/Foundations/sizeScale.story.tsx"
+   ],
+   "size": "line",
+   "cause": "token prefix also matches the code sizing rule",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Dragging the sample-size slider triggers unrelated theme measurements",
+   "where": "packages/ui/src/components/Foundations/themeEdits.story.ts:9 (useThemeEdits)",
+   "severity": "low",
+   "scenario": "Open Foundations → All and drag the sample-size slider. InlineRange writes its fill percentage to its own inline style as the thumb moves. The document-wide observer counts each delivered style change as a theme edit, so ColorsView remeasures every swatch and SizeScale remeasures each row during the drag. The slider changes only the family specimens' sample size, so those theme measurements should stay cached.",
+   "size": "function",
+   "cause": "unfiltered document-wide style mutations invalidate theme values",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "ui.components.part4",
+ "carried": {
+  "area": "ui.components.part4_2",
+  "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+  "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.0085788,
+    "minutes": 0.18906666666666666,
+    "at": "2026-12-06T03:37:37.636Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.293078,
+    "minutes": 2.4463,
+    "at": "2026-12-06T03:40:08.704Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2201464,
+    "minutes": 1.9879333333333333,
+    "at": "2026-12-06T03:42:10.321Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.44327320000000003,
+    "minutes": 3.415633333333333,
+    "at": "2026-12-06T03:45:35.953Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 15
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.2213168,
+    "minutes": 2.007633333333333,
+    "at": "2026-12-06T03:47:37.740Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.32680790000000004,
+    "minutes": 1.3223833333333332,
+    "at": "2026-12-22T23:23:40.411Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.35857859999999997,
+    "minutes": 1.7322166666666667,
+    "at": "2026-12-22T23:25:29.308Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.40479449999999995,
+    "minutes": 2.0616333333333334,
+    "at": "2026-12-22T23:27:36.669Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.3663885,
+    "minutes": 1.9661166666666667,
+    "at": "2026-12-22T23:30:07.619Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.35142470000000003,
+    "minutes": 2.0101833333333334,
+    "at": "2026-12-22T23:32:20.061Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   }
+  ],
+  "after": 10,
+  "lines": 1216
+ },
+ "reviewAt": "12a51d2a5fb48841177167ba5bb893b4e2c286a2",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+   "to": "12a51d2a5fb48841177167ba5bb893b4e2c286a2",
+   "kept": 1,
+   "gained": 3
+  }
+ ],
+ "lines": 93
+}

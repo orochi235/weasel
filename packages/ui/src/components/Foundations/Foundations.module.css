@@ -151,6 +151,12 @@
   line-height: 1.4;
 }
 
+.familyInUse {
+  font-family: var(--wzl-font-body);
+  font-size: var(--wzl-font-size-md);
+  margin: 12px 0 0 0;
+}
+
 .weightGrid {
   display: flex;
   flex-direction: column;
@@ -203,6 +209,11 @@
   font-family: var(--wzl-font-mono);
   font-size: 11px;
   color: var(--wzl-fg-muted);
+}
+
+/* As wide as its text, so a change of size always resizes it, whatever its line height does. */
+.sizeSample {
+  justify-self: start;
 }
 
 .colorsIntro {

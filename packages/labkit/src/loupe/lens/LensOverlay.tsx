@@ -32,6 +32,7 @@ import {
   useSurfaceOptional,
 } from '../../surface/useSurfaceTile';
 import type { LensDescribeContext, LensSources } from '../sources/lensSource';
+import { watchMoves } from '../watchMoves';
 import { createSeamPreview, seamAction, seamLayer } from './compare';
 import { LensInterior, type LensReadoutProps } from './LensInterior';
 import { sceneToClient } from './lensApi';
@@ -51,7 +52,6 @@ import { useFocusReports } from './useFocusReports';
 import { useLensCanvasTarget } from './useLensCanvasTarget';
 import { useLensShapes } from './useLensShapes';
 import { useWheelPassThrough } from './useWheelPassThrough';
-import { watchMoves } from './watchMoves';
 
 /** The camera a lens scene is drawn and picked through, in the px of the
  *  layer the lens canvas covers. */
@@ -109,9 +109,8 @@ function aimOnPage<C>(
   view: View,
   layer: HTMLElement,
 ): { reticle: LoupePoint; slotScale: { x: number; y: number } } {
-  // A size: how much the slot is enlarged, whichever way a reflection runs it.
-  const signed = clientScaleOf(layer);
-  const slotScale = { x: Math.abs(signed.x), y: Math.abs(signed.y) };
+  const { x, y } = clientScaleOf(layer);
+  const slotScale = { x, y };
   const node = scene.get(lens.reticle);
   if (!node) return { reticle: { x: 0, y: 0 }, slotScale };
   const p = effectivePose(scene, node);

@@ -2,7 +2,7 @@ import { useLatest } from '@weasel-js/react';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { LoupePoint } from '../lens/lensTypes';
 import type { LensSource, LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
-import type { LiteTheme } from './liteSeat';
+import type { CarriedTheme } from './liteSeat';
 
 /** What a lite lens asks its source for: its id, where it aims in client px, how far in, its box, how
  *  much the page scales that, and the screen's density. */
@@ -66,15 +66,16 @@ export function useLiteSlot(
   }, [request]);
 }
 
-/** Stamps `theme` on the lens's own element, for a lens seated past the themed host it would otherwise inherit from. */
-export function useCarriedTheme(slot: HTMLElement | null, theme: LiteTheme | null): void {
-  const name = theme?.theme ?? null;
-  const mode = theme?.mode ?? null;
+/** Stamps `carried` on the lens's own element, and takes off what it carried before. */
+export function useCarriedTheme(slot: HTMLElement | null, carried: CarriedTheme | undefined): void {
+  // The map is a new one at each placement; what it says seldom changes.
+  const key = JSON.stringify([...(carried ?? [])]);
   useLayoutEffect(() => {
     if (!slot) return;
-    const stamp = (attr: string, value: string | null) =>
-      value === null ? slot.removeAttribute(attr) : slot.setAttribute(attr, value);
-    stamp('data-wzl-theme', name);
-    stamp('data-wzl-mode', mode);
-  }, [slot, name, mode]);
+    const stamped = JSON.parse(key) as [string, string][];
+    for (const [name, value] of stamped) slot.setAttribute(name, value);
+    return () => {
+      for (const [name] of stamped) slot.removeAttribute(name);
+    };
+  }, [slot, key]);
 }

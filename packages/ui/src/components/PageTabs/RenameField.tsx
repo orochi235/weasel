@@ -2,7 +2,7 @@ import { useEffect, useRef, type SyntheticEvent } from 'react';
 import { editEnd, imeKey, type EditEnd } from '@weasel-js/ui-input';
 import s from './PageTabs.module.css';
 
-/** Keep an event from the tab around the field: the tab would read the keys and presses as its own. */
+/** Keep an event from the tab around the field: the tab would read the keys, presses, and context menus as its own. */
 const contain = (e: SyntheticEvent) => e.stopPropagation();
 
 /** A tab's name, edited in place. `onDone` hears the new name, or `null` when the edit was abandoned, left blank, or
@@ -31,6 +31,7 @@ export function RenameField({ initial, onDone }: { initial: string; onDone(name:
       onPointerDown={contain}
       onMouseDown={contain}
       onClick={contain}
+      onContextMenu={contain}
       onKeyUp={contain}
       onKeyDown={(e) => {
         e.stopPropagation();

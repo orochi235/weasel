@@ -24,7 +24,7 @@ import { LayerHostContext, openLayer, useLayerRegistry, type LayerEntry, type La
 import { readModifiers, usePlotLayerCtx } from './layerCtx';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
-import { useLayerHistory, type LayerSnapshot } from './useLayerHistory';
+import { useLayerHistory, type TrackedEdit } from './useLayerHistory';
 import { useLayerGesture } from './useLayerGesture';
 import { useLayerPresses } from './useLayerPresses';
 
@@ -116,22 +116,21 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     return view ? watchMenuKeys(view) : undefined;
   }, []);
 
-  const { snapshot, record, begin, arrived, undo, redo } = useLayerHistory(layers);
+  const { track, report, begin, settle, committing, arrived, undo, redo } = useLayerHistory(layers);
 
   // A held editor's consumer declines what a layer reports, so its edits are no undo steps: one would drop the redo branch.
   const records = historyEnabled && !hold.refuses;
 
-  const recordLatest = useLatest((before: LayerSnapshot, entry: LayerEntry) => { if (records) record(before, entry); });
+  const reportLatest = useLatest((edit: TrackedEdit) => { if (records) report(edit); });
 
-  /** Opens a layer's edit as one undo step back to `before`, recorded if it commits and its consumer takes it. */
-  const opening = useCallback((before: LayerSnapshot) => (entry: LayerEntry) =>
-    openLayer(entry, () => recordLatest.current(before, entry)), [recordLatest]);
+  /** Opens a layer's edit as one undo step, recorded if it commits and its consumer takes it. */
+  const opening = useCallback((entry: LayerEntry) => {
+    const tracked = track(entry);
+    return openLayer(entry, () => reportLatest.current(tracked));
+  }, [track, reportLatest]);
 
-  /** The layers' states as a new press, key, or menu begins, which settles what the last edit's consumer answered. */
-  const beginning = useCallback((): LayerSnapshot => {
-    begin();
-    return snapshot();
-  }, [begin, snapshot]);
+  // Whether a press or key reaches no layer.
+  const refusedRef = useLatest(hold.refuses && !presses);
 
   const { start, busy, cancel, activeEntry } = useLayerGesture({
     toModel: (e) => plotRef.current?.clientToModel(e) ?? null,
@@ -145,8 +144,8 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   const onSvgPointerDown = useLayerPresses({
     plotRef,
     // A second touch mid-gesture is ignored.
-    refused: () => busy() || (hold.refuses && !presses),
-    layers, snapshot: beginning, ctxFor: makeCtx, opening, start,
+    refused: () => busy() || refusedRef.current,
+    layers, begin, ctxFor: makeCtx, opening, start,
   });
 
   const onSvgKeyDown = useCallback((e: ReactKeyboardEvent<SVGSVGElement>) => {
@@ -167,9 +166,13 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     // A layer prevents default on the native event, which the synthetic
     // event's `isDefaultPrevented` does not observe.
     begin();
-    dispatchKey(layers(), e.nativeEvent, makeCtx(readModifiers(e)), (entry, made) =>
-      opening(new Map([...snapshot(), ...made]))(entry));
-  }, [busy, historyEnabled, hold.refuses, undo, redo, makeCtx, begin, snapshot, opening, layers]);
+    dispatchKey(e.nativeEvent, {
+      layers: () => (refusedRef.current ? [] : layers()),
+      ctx: () => makeCtx(readModifiers(e)),
+      open: opening,
+      answered: () => { flushSync(() => {}); settle(); },
+    });
+  }, [busy, historyEnabled, hold.refuses, undo, redo, makeCtx, begin, settle, opening, layers, refusedRef]);
 
   const onSvgContextMenu = useCallback((
     e: ReactMouseEvent<SVGSVGElement>,
@@ -180,14 +183,14 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     if (e.nativeEvent.defaultPrevented) return;
     const at = menuPoint(e, coords, plotRef.current);
     if (!at) return;
-    const before = beginning();
-    dispatchContextMenu(layers(), at, e.nativeEvent, makeCtx(readModifiers(e)), opening(before));
-  }, [busy, cancel, makeCtx, beginning, opening, layers]);
+    begin();
+    dispatchContextMenu(layers(), at, e.nativeEvent, makeCtx(readModifiers(e)), opening);
+  }, [busy, cancel, makeCtx, begin, opening, layers]);
 
   // ── render ─────────────────────────────────────────────────────────
   const host = useMemo<LayerHost>(
-    () => ({ register, base: renderCtxBase, active: activeEntry, arrived }),
-    [register, renderCtxBase, activeEntry, arrived],
+    () => ({ register, base: renderCtxBase, active: activeEntry, committing, arrived }),
+    [register, renderCtxBase, activeEntry, committing, arrived],
   );
 
   const cls = [s.root, className].filter(Boolean).join(' ');

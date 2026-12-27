@@ -1,6 +1,7 @@
 export type { PixelSourceOptions } from '../sources/pixelSource';
 export { createPixelSource } from '../sources/pixelSource';
 export { useFrameSchedule } from '../sources/useFrameSchedule';
+export type { LensCorner, LensCornerRadius } from './insideLens';
 export { LabLiteLoupe, LOUPE_LITE } from './LabLiteLoupe';
 export type { LiteLoupeProps } from './LiteLoupe';
 export { LiteLoupe } from './LiteLoupe';

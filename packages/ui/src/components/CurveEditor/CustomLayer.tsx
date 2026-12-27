@@ -1,4 +1,4 @@
-import { useCallback, useContext, useLayoutEffect, useRef, type ReactElement } from 'react';
+import { useCallback, useContext, useInsertionEffect, useLayoutEffect, useRef, type ReactElement } from 'react';
 import { useColorCss, useTints } from '@weasel-js/theme/react';
 import { handleHalf as themeHandleHalf, type HandleSizeToken } from '../../handles';
 import { useControlEdits } from '../../useControlEdits';
@@ -57,10 +57,15 @@ export function CustomLayer<S>({ layer, state, onInput, onChange, onCancel }: Cu
     },
   });
   entry.current ??= { layer, state, edits, el: null } as unknown as LayerEntry;
-  const { arrived } = host;
+  const { committing, arrived } = host;
+  // React runs every insertion effect of a commit before its first layout effect, which tells two commits in one task
+  // apart.
+  useInsertionEffect(() => committing());
   useLayoutEffect(() => {
-    Object.assign(entry.current!, { layer, state });
-    arrived();
+    const own = entry.current!;
+    const prev = own.state;
+    Object.assign(own, { layer, state });
+    arrived(own, prev);
   });
 
   const colorCss = useColorCss();

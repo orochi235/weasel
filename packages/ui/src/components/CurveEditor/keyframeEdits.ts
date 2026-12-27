@@ -53,15 +53,26 @@ export function bezierOf(key: Keyframe<number> | undefined): Bezier | null {
 }
 
 /**
+ * `state` with its drag ended because its target is gone. The selection the drag carried goes with it, its index naming
+ * a neighbor now; one that points elsewhere is the owner's and stays.
+ */
+export function lostDrag(state: KeyframeLayerState): KeyframeLayerState {
+  const d = state.drag;
+  if (!d) return state;
+  if (d.kind === 'key') return { ...state, selectedKey: state.selectedKey === d.index ? null : state.selectedKey, drag: null };
+  return { ...state, selectedSegment: state.selectedSegment === d.segment ? null : state.selectedSegment, drag: null };
+}
+
+/**
  * `state` with its drag aimed at where its target sits in the keys now, and the selected key or segment with it; with
- * no drag once the target is gone. A drag that names no pressed key means its index, as it is.
+ * neither once the target is gone. A drag that names no pressed key means its index, as it is.
  */
 export function resolvedDrag(state: KeyframeLayerState): KeyframeLayerState {
   const d = state.drag;
   if (!d || d.pressed === undefined) return state;
   const index = d.kind === 'key' ? d.index : d.segment;
   const at = trackedIndex(state.keys, d.pressed, index, d.count ?? state.keys.length);
-  if (at === null || (d.kind === 'handle' && at < 1)) return { ...state, drag: null };
+  if (at === null || (d.kind === 'handle' && at < 1)) return lostDrag(state);
   const count = state.keys.length;
   if (d.kind === 'key') {
     if (at === d.index && state.selectedKey === at && d.count === count) return state;
@@ -205,8 +216,8 @@ export function nudgedBezier(
  * The handle drag in `state` with handle `handle` of `segment` moved from where it sat in `from`, the bezier at the
  * press, by the pointer's `travel` since the press, in model units: each fraction moves by the travel over the
  * segment's span on that axis, so the grab's offset holds and no travel gives `from` exactly. A handle's x stays within
- * its segment once it moves; an axis that draws nowhere ({@link handleAxes}) keeps its fraction. The segment is
- * selected with it. A state holding no handle drag, one an owner's refresh replaced, is left as it was unless
+ * its segment once it moves; an axis that draws nowhere ({@link handleAxes}) keeps the fraction the drag last gave it.
+ * The segment is selected with it. A state holding no handle drag, one an owner's refresh replaced, is left as it was unless
  * `rebuild` says the gesture carries on, when the drag is made again, following `target`.
  */
 export function withHandleAt(
@@ -221,8 +232,11 @@ export function withHandleAt(
   const bezier = [...from] as [number, number, number, number];
   const xi = handle * 2;
   const axes = handleAxes(a, b, range);
-  if (travel.x !== 0 && axes.x) bezier[xi] = clamp(from[xi] + travel.x / (b.t - a.t), 0, 1);
-  if (travel.y !== 0 && axes.y) bezier[xi + 1] = from[xi + 1] + travel.y / (b.value - a.value);
+  const last = held?.bezier ?? from;
+  if (!axes.x) bezier[xi] = last[xi];
+  else if (travel.x !== 0) bezier[xi] = clamp(from[xi] + travel.x / (b.t - a.t), 0, 1);
+  if (!axes.y) bezier[xi + 1] = last[xi + 1];
+  else if (travel.y !== 0) bezier[xi + 1] = from[xi + 1] + travel.y / (b.value - a.value);
   const followed = target.pressed === undefined ? {} : { pressed: target.pressed, count: state.keys.length };
   return { ...state, selectedSegment: segment, drag: { kind: 'handle', segment, bezier, ...followed } };
 }

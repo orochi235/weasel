@@ -1,3 +1,4 @@
+import { mirrorTransform } from './lensAim';
 import type { LensSourceHandle, LensSourceRequest } from './lensSource';
 
 /** Clears the whole of `ctx`'s canvas: what a cell shows once its source has nothing left to draw. */
@@ -16,12 +17,16 @@ export const screenDensity = (slot: HTMLElement): number =>
 const owners = new WeakMap<HTMLElement, () => void>();
 
 /** One lens slot's canvas, painted by `paint` on the next visible frame after each request, and on every frame after
- *  that while `continuous` says so. The canvas holds `densityOf` px per CSS px, the request's own DPR by default. */
+ *  that while `continuous` says so. `paint` answers the axes the cell shows what it drew mirrored on. The canvas holds `densityOf` px per CSS px, the request's own DPR by default. */
 export function attachFrameCell<C>(
   slot: HTMLElement,
   first: LensSourceRequest<C>,
   onFrame: (run: () => void) => void,
-  paint: (ctx: CanvasRenderingContext2D, request: LensSourceRequest<C>, density: number) => void,
+  paint: (
+    ctx: CanvasRenderingContext2D,
+    request: LensSourceRequest<C>,
+    density: number,
+  ) => { x: boolean; y: boolean } | undefined,
   continuous: () => boolean,
   release: () => void = () => {},
   densityOf: (slot: HTMLElement, request: LensSourceRequest<C>) => number = (_, r) => r.dpr,
@@ -57,7 +62,8 @@ export function attachFrameCell<C>(
     try {
       const density = size();
       const ctx = canvas.getContext('2d');
-      if (ctx) paint(ctx, request, density);
+      const mirrored = ctx ? paint(ctx, request, density) : undefined;
+      canvas.style.transform = mirrored ? mirrorTransform(mirrored) : '';
     } finally {
       // A paint that throws, say while a resource is unavailable, still paints again once it recovers.
       if (continuous()) schedule();

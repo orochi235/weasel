@@ -1,6 +1,6 @@
 import { messageOf } from '../../messageOf';
 import { watchDevicePixelRatio } from '@weasel-js/core';
-import { LENS_REST_MS, type LensSourceHandle, type LensSourceRequest, lensFactor, unavailableText } from '@weasel-js/labkit/loupe';
+import { LENS_REST_MS, type LensSourceHandle, type LensSourceRequest, lensFactor, lensMirror, mirrorTransform, unavailableText } from '@weasel-js/labkit/loupe';
 import type { CapturePayload } from '../../vite/capture/payload';
 import { orderedKey } from '../readyKey';
 import { type CaptureShots, type Shot, sideOf, type Target } from './captureShots';
@@ -34,6 +34,9 @@ export function aim(payloadFor: PayloadFor, request: Request, doc: Document = re
 export const drawnAt = (hit: TrialHit, request: Request): { x: number; y: number } =>
   lensFactor(request.factor, hit.scale, request.slotScale);
 
+/** The axes a lens over `hit` shows it mirrored on, so the page shows it the way round `hit` is. */
+export const mirroredAt = (hit: TrialHit, request: Request): { x: boolean; y: boolean } => lensMirror(hit.scale, request.slotScale);
+
 /** Draws `shot` into `canvas` about the hit point, each host px `drawnAt` slot px on each axis. */
 function paint(canvas: HTMLCanvasElement, shot: Shot, hit: TrialHit, request: Request) {
   const sd = canvas.ownerDocument.defaultView?.devicePixelRatio ?? 1;
@@ -43,6 +46,7 @@ function paint(canvas: HTMLCanvasElement, shot: Shot, hit: TrialHit, request: Re
   if (canvas.height !== height) canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
+  canvas.style.transform = mirrorTransform(mirroredAt(hit, request));
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
   // Canvas px per PNG px: the PNG holds `dpr` of them per host px, and the lens shows a host px `drawn` slot px wide.

@@ -81,6 +81,66 @@
    "at": "2026-12-23T23:02:39.932Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3407713,
+   "minutes": 1.7469333333333334,
+   "at": "2026-12-27T16:09:24.414Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3334396,
+   "minutes": 1.9960166666666666,
+   "at": "2026-12-27T16:11:58.588Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.420578,
+   "minutes": 2.5892333333333335,
+   "at": "2026-12-27T16:15:01.902Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3402927,
+   "minutes": 1.7839666666666667,
+   "at": "2026-12-27T16:17:29.690Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3221962,
+   "minutes": 1.59265,
+   "at": "2026-12-27T16:19:27.499Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -119,7 +179,8 @@
     3,
     4,
     5,
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
@@ -127,7 +188,8 @@
      3,
      4,
      5,
-     6
+     6,
+     7
     ]
    },
    "size": "function",
@@ -375,16 +437,275 @@
      6
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "Visibility solo turns off dependencies of a required row",
+   "where": "packages/ui/src/components/LayerList/layerSolo.ts:38 (soloLayer)",
+   "severity": "medium",
+   "scenario": "Start with three visible rows where Detail depends on Carrier and Carrier depends on Base. Alt-click Detail's visibility checkbox. The solo keeps Detail and Carrier on but turns Base off, so Carrier and Detail disappear. All three explicit visibility dependencies should be satisfied.",
+   "size": "function",
+   "cause": "explicit visibility dependencies are resolved for only one step",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/LayerList/layerSolo.ts",
+    "packages/ui/src/components/LayerList/layerSolo.test.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Soloing a group hides dependencies required by the children it keeps",
+   "where": "packages/ui/src/components/LayerList/layerSolo.ts:29 (soloLayer)",
+   "severity": "medium",
+   "scenario": "Put Detail under Folder and give Detail a visibility dependency on a visible Base in another branch. Alt-click Folder's visibility checkbox. Detail's own checkbox state stays on, but Base is switched off and Detail disappears. Solo should preserve the visibility of the descendants it keeps.",
+   "size": "function",
+   "cause": "traversal skips the soloed branch's descendants entirely",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Reparenting a row during rename silently resets its draft",
+   "where": "packages/ui/src/components/LayerList/RowParts.tsx:48 (RenameField)",
+   "severity": "medium",
+   "scenario": "Open the rename field for a child, type a new name, then have the owner reparent that child into another expanded group while retaining its ID. The recursive Tree renders the row under a different parent, so the field remounts with the old label and autofocuses again. Enter now silently drops the typed name. Keeping the rename open should preserve the draft across the move.",
+   "fix": [
+    "packages/ui/src/components/LayerList/LayerList.tsx",
+    "packages/ui/src/components/LayerList/layerNodes.tsx",
+    "packages/ui/src/components/LayerList/RowParts.tsx"
+   ],
+   "size": "design",
+   "cause": "draft belongs to a row instance while the rename session belongs to its ID",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Visibility solo hides the containers of a required layer, so the required layer is hidden with them",
+   "where": "packages/ui/src/components/LayerList/layerSolo.ts:42 (soloLayer)",
+   "severity": "medium",
+   "scenario": "The target depends on a layer nested in a different branch. Alt-clicking the target's visibility checkbox keeps the dependency checked but turns off its visible container, so the target's content is still hidden. The required layer's containers must also stay visible.",
+   "fix": [
+    "packages/ui/src/components/LayerList/layerSolo.ts",
+    "packages/ui/src/components/LayerList/layerSolo.test.ts"
+   ],
+   "size": "function",
+   "cause": "dependency lookup omits ancestor paths",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Alt-clicking a lone locked layer reports a change with no entries",
+   "where": "packages/ui/src/components/LayerList/RowParts.tsx:98 (LockToggle)",
+   "severity": "low",
+   "scenario": "In a list with one editable layer and a fixed background, lock the editable layer and Alt-click its lock. It is already the only eligible toggle and already on, so no state changes, but the callback receives an empty object. The equivalent visibility control skips the callback when the change map is empty.",
+   "fix": [
+    "packages/ui/src/components/LayerList/RowParts.tsx"
+   ],
+   "size": "function",
+   "cause": "missing empty-change check",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A row's context menu can override the rename field's text-editing menu",
+   "where": "packages/ui/src/components/LayerList/RowParts.tsx:63 (RenameField)",
+   "severity": "medium",
+   "scenario": "Supply both onRename and onRowContextMenu, with a row menu that calls preventDefault as documented. Right-click inside the open rename textbox to paste a name. The contextmenu event bubbles to Tree's row handler, which opens the layer menu and prevents the browser's text-editing menu.",
+   "fix": [
+    "packages/ui/src/components/LayerList/RowParts.tsx"
+   ],
+   "size": "line",
+   "cause": "missing context-menu propagation guard",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An icon-only title can leave a layer row without an accessible name",
+   "where": "packages/ui/src/components/LayerList/RowParts.tsx:42 (RowLabel)",
+   "severity": "medium",
+   "scenario": "Give a layer a label such as Background and an icon-only title using an aria-hidden swatch. Tree uses the rendered label span for aria-labelledby and the textValue only for type-ahead. The row loses its accessible layer name even though the caller supplied one.",
+   "fix": [
+    "packages/ui/src/components/LayerList/RowParts.tsx"
+   ],
+   "size": "function",
+   "cause": "visual title replaces the only accessible label content",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "moveLayers silently drops a requested child from the moved block",
+   "where": "packages/ui/src/components/LayerList/layerTree.ts:24 (moveLayers)",
+   "severity": "low",
+   "scenario": "Using the exported helper to apply a move from a multi-selection, pass ids ['group', 'child'] where child is inside group, and move them to the root. The move contract puts both ids in the same contiguous sibling block. The lift stops at group and never takes child, leaving it nested and silently placing only group.",
+   "fix": [
+    "packages/ui/src/components/LayerList/layerTree.ts"
+   ],
+   "size": "function",
+   "cause": "lifting a selected ancestor skips selected descendants",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A long add kind can extend past the panel even after the palette wraps",
+   "where": "packages/ui/src/components/LayerList/LayerList.module.css:36 (.add)",
+   "severity": "low",
+   "scenario": "Give a 160px inspector an add kind named \"BackgroundReferenceImage\". The palette wraps buttons onto separate lines, but the button's automatic minimum width includes the entire unbreakable label plus padding. It extends past the panel instead of fitting, leaving some of the label outside the panel or causing horizontal overflow.",
+   "fix": [
+    "packages/ui/src/components/LayerList/LayerList.module.css"
+   ],
+   "size": "line",
+   "cause": "unbreakable button text sets a minimum width larger than the panel",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The unlocked icon stays invisible when its lock toggle is reached by keyboard focus",
+   "where": "packages/ui/src/components/LayerList/LayerList.module.css:108 (.lockToggle:focus-visible)",
+   "severity": "medium",
+   "scenario": "On a desktop with the pointer away from the list, enter an unlocked row's controls with Right and focus its lock button. The focus selector loses to the more specific `.lockToggle[aria-pressed='false']` selector. The entire focused button, including its outline, stays at zero opacity. The lock should become visible on keyboard focus.",
+   "fix": [
+    "packages/ui/src/components/LayerList/LayerList.module.css"
+   ],
+   "size": "line",
+   "cause": "the opacity rule for an unlocked button outranks the focus rule",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 887,
- "reviewAt": "d8e58a549b7f3b68b4cd146227f5a4296dda9ccf",
+ "reviewAt": "73b450c245f99cbf8deab000ced6fc1548356796",
  "fixMoves": [
   {
    "run": 531,
    "after": 1,
    "from": "568f19b0a5d77f44573db285ca105b338fe55d3f",
    "to": "53d6c9fc3ffb850e70a3dd4f52b48aa9a75a1410",
+   "changed": true
+  },
+  {
+   "run": 1693,
+   "after": 6,
+   "from": "d8e58a549b7f3b68b4cd146227f5a4296dda9ccf",
+   "to": "ee53543b5d95e0dd5a7158e3d526ffabc828cd90",
    "changed": true
   }
  ],
@@ -394,6 +715,12 @@
    "from": "53d6c9fc3ffb850e70a3dd4f52b48aa9a75a1410",
    "to": "d8e58a549b7f3b68b4cd146227f5a4296dda9ccf",
    "kept": 0.988
+  },
+  {
+   "after": 6,
+   "from": "ee53543b5d95e0dd5a7158e3d526ffabc828cd90",
+   "to": "73b450c245f99cbf8deab000ced6fc1548356796",
+   "kept": 0.977
   }
  ],
  "spotFixes": [

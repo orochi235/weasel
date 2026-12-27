@@ -25,16 +25,28 @@ interface Drawn {
   at: Box;
 }
 
-/** Redraws the tiles under each drawn lens box, each converted through its own host while that is in the page, and
- *  where it was drawn once an unmount has taken the host out; false, redrawing nothing, with no damage to report to. */
+/** Whether two boxes are the same, to the half pixel a host's own scroll can leave them apart. */
+const sameBox = (a: Box, b: Box): boolean =>
+  Math.abs(a.left - b.left) < 0.5 &&
+  Math.abs(a.top - b.top) < 0.5 &&
+  Math.abs(a.width - b.width) < 0.5 &&
+  Math.abs(a.height - b.height) < 0.5;
+
+/** Redraws the tiles under each drawn lens box; false, redrawing nothing, with no damage to report to. A host that has
+ *  moved since may have carried the tiles along, as in one scroller, or slid over them, so both the client box the lens
+ *  was drawn in and the one its host gives it now redraw. */
 function invalidate(
   damage: { readonly current: { invalidateBox: (box: Box) => void } | null },
   drawn: readonly (Drawn | null)[],
 ): boolean {
   const to = damage.current;
   if (!to) return false;
-  for (const d of drawn)
-    if (d) to.invalidateBox(d.host.isConnected ? clientBoxOf(d.host, d.lens) : d.at);
+  for (const d of drawn) {
+    if (!d) continue;
+    to.invalidateBox(d.at);
+    const now = d.host.isConnected ? clientBoxOf(d.host, d.lens) : d.at;
+    if (!sameBox(now, d.at)) to.invalidateBox(now);
+  }
   return true;
 }
 
@@ -64,8 +76,8 @@ export function useLensDamage(
   host: RefObject<RefObject<HTMLElement | null>>,
 ): (lens: LoupeLens | null) => void {
   const tiles = useSurfaceOptional();
-  // Kept in the host's px with the host it was drawn over, and converted when it is invalidated: the host may have
-  // scrolled since, been replaced by another, or been detached from its ref by an unmount.
+  // With the host it was drawn over, which may have moved since, been replaced by another, or been detached from its ref
+  // by an unmount.
   const was = useRef<Drawn | null>(null);
   // Every report is heard even while solid, so a lens turned hollow where it stands knows where it is.
   const last = useRef<LoupeLens | null>(null);

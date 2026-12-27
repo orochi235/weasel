@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
+import { activeNear } from '../focusNear';
 
 /** Where focus goes once the next commit has mounted it. */
 type Target = () => HTMLElement | null | undefined;
@@ -19,7 +20,6 @@ export function useFocusHandoff(): (from: HTMLElement | null, to: Target) => voi
     to()?.focus();
   });
   return useCallback((from, to) => {
-    const active = from?.ownerDocument.activeElement;
-    if (from && active && from.contains(active)) pending.current = to;
+    if (from?.contains(activeNear(from))) pending.current = to;
   }, []);
 }

@@ -19,7 +19,8 @@ export interface LensSourceRequest<C> {
   /** The interior, in CSS px. */
   size: { width: number; height: number };
   /** Client px per CSS px of the interior on each axis, where an ancestor transform scales it: a source draws at the
-   *  factor over this, so the page shows the lens at `factor`. */
+   *  factor over this, so the page shows the lens at `factor`. Negative on an axis a reflection runs backward: a source
+   *  that is not reflected there too draws mirrored about the lens's middle (`lensMirror`). */
   slotScale: { x: number; y: number };
   /** Null: the story as it is. */
   conditions: C | null;
@@ -47,6 +48,9 @@ export interface LensCapture {
   /** Interior CSS px the source's lens shows each host px at, on each axis, which what is drawn over it lines up with.
    *  Omitted, the request's `factor`. */
   drawn?: { x: number; y: number };
+  /** The axes on which the source's lens shows the bitmap mirrored about its middle, as what is drawn over it is too.
+   *  Omitted, neither. */
+  mirrored?: { x: boolean; y: boolean };
 }
 
 /** The lens a color is read through: its id, where it aims in client px, and the document those px are in. */
@@ -105,7 +109,7 @@ export interface LensSlotProps<C> {
   sources: LensSources<C>;
   reticle: LoupePoint;
   size: { width: number; height: number };
-  /** Client px per CSS px of the interior, on each axis. */
+  /** Client px per CSS px of the interior, on each axis, negative where a reflection runs it backward. */
   slotScale: { x: number; y: number };
   describe: (c: C, at: LensDescribeContext) => string;
 }

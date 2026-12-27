@@ -28,6 +28,15 @@ export function isInputElement(target: EventTarget | null | undefined): target i
   return isHtmlElementNamed(target, 'input');
 }
 
+const CHILDLESS = new Set(['audio', 'br', 'canvas', 'embed', 'hr', 'iframe', 'img', 'input', 'meter', 'object', 'progress',
+  'select', 'textarea', 'video', 'wbr']);
+
+/** Whether an HTML element put inside `el` is drawn: not in a canvas, a control, or other replaced element, nor straight
+ *  inside an SVG element. */
+export function drawsHtmlChildren(el: Element): boolean {
+  return el.namespaceURI === HTML_NS && !CHILDLESS.has(el.localName);
+}
+
 /** The element above `el` as it is drawn: the slot it is assigned to, or its parent, stepping out of a shadow root to
  *  its host. A closed root's slot is hidden, so an element slotted there steps to its light-DOM parent. */
 export function composedParentOf(el: Element): Element | null {

@@ -95,3 +95,44 @@ describe('a drag after its owner inserts a key ahead of its target', () => {
     [0.6, 0.6, 0.2, 1].forEach((v, i) => expect(bezier[i]).toBeCloseTo(v));
   });
 });
+
+describe('a drag whose owner removes its target', () => {
+  const selected = (kind: 'keyframe' | 'segment'): Element | null => document.querySelector(`[aria-current="true"][data-${kind}-index]`);
+  /** `s` without the key at t 500, the drag and selection left as they were. */
+  const removeTarget = (s: KeyframeLayerState): KeyframeLayerState => ({ ...s, keys: s.keys.filter((k) => k.t !== 500) });
+
+  it.each([['key', 'keyframe', 0, 0], ['handle', 'segment', 100, 1]] as const)(
+    'selects no neighbor after a %s drag: at once, on the next move, or on release', (kind, mark, y, segment) => {
+      const { onChange, edit } = owner(true, { selectedSegment: segment || null });
+      const x = kind === 'key' ? 100 : 40;
+      down(x, y);
+      move(x + 10, 50);
+      edit(removeTarget);
+      expect(selected(mark)).toBeNull();
+      move(x + 20, 40);
+      expect(selected(mark)).toBeNull();
+      up(x + 20, 40);
+      expect(selected(mark)).toBeNull();
+      const committed = onChange.mock.lastCall?.[0] as KeyframeLayerState | undefined;
+      if (committed) expect(committed.keys.map((k) => k.t)).toEqual([0, 1000]);
+    },
+  );
+
+  it('selects no neighbor when released with no move after the removal', () => {
+    const { edit } = owner(true);
+    down(100, 0);
+    move(110, 50);
+    edit(removeTarget);
+    up(110, 50);
+    expect(selected('keyframe')).toBeNull();
+  });
+
+  it('keeps a selection the owner set itself', () => {
+    const { edit } = owner(true);
+    down(100, 0);
+    move(110, 50);
+    edit((s) => ({ ...removeTarget(s), selectedKey: 0 }));
+    up(110, 50);
+    expect(selected('keyframe')!.getAttribute('data-keyframe-index')).toBe('0');
+  });
+});

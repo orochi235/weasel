@@ -4,9 +4,9 @@ import s from './Sidebar.module.css';
 /** Props for {@link Sidebar}. */
 export interface SidebarProps {
   /**
-   * Edge the sidebar docks to. Adds a class hook (`s.left` / `s.right`)
-   * so consumers can target either edge for borders, shadows, etc.
-   * Purely cosmetic — layout is the parent's job.
+   * Edge the sidebar docks to in a left-to-right row; under a right-to-left
+   * one it mirrors, as the row does. It draws the border on the side facing
+   * the main area. Purely cosmetic — layout is the parent's job.
    */
   side?: 'left' | 'right';
   /**

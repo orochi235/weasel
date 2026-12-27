@@ -1,0 +1,463 @@
+{
+ "run": 2283,
+ "areas": [
+  {
+   "area": "ui.components.CurveEditor.keyframes",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dda6bf729a5ca6fcbbefe3eea20793e9caad63ea",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/CurveEditor/keyframeCurve.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/keyframeCurve.ts",
+        "packages/ui/src/components/CurveEditor/keyframeMarks.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/keyframeCurve.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/keyframeCurve.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/hitTest.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx",
+        "packages/ui/src/components/CurveEditor/useLayerHistory.ts",
+        "packages/ui/src/components/CurveEditor/layerDispatch.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/useLayerHistory.ts",
+        "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx",
+        "packages/ui/src/components/CurveEditor/layerDispatch.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/pointsPart.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/pointsPart.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/keyframeEdits.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/CurveEditor/setCurveOp.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CurveEditor/useLayerGesture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] narrow easing peak missing from curve and hit target (scour): fixed 06158cdf2e",
+       "sha": "06158cdf2e"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] huge polyline for a clipped segment outside the view (scour): fixed 06158cdf2e",
+       "sha": "06158cdf2e"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] a one-step hold with a small jump draws a diagonal (scour): fixed 06158cdf2e",
+       "sha": "06158cdf2e"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] equal-time keys draw easing overshoot (scour): fixed 06158cdf2e",
+       "sha": "06158cdf2e"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] clipped segment touching one edge can't be pressed (scour): fixed 06158cdf2e",
+       "sha": "06158cdf2e"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] a later layer's undo replays a declined proposal (scour): fixed eeb4fca9fc",
+       "sha": "eeb4fca9fc"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] undoing a drag rolls back an independent update (scour): fixed eeb4fca9fc",
+       "sha": "eeb4fca9fc"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] a layer changed by one edit is in both undo steps (scour): fixed eeb4fca9fc",
+       "sha": "eeb4fca9fc"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] an inserted point loses its drag when a sibling changes (scour): fixed ca9914d27b",
+       "sha": "ca9914d27b"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] an accepted insertion is inserted twice (scour): fixed ca9914d27b",
+       "sha": "ca9914d27b"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] removing the key under a drag selects its neighbor (scour): fixed 92395ce1e0",
+       "sha": "92395ce1e0"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] collapsing an axis mid-drag discards that axis's edit (scour): fixed 54821d02ee",
+       "sha": "54821d02ee"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] a set-curve op drops a change to a point's id (scour): fixed 283bc2dfec",
+       "sha": "283bc2dfec"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] releasing where the move failed commits the earlier preview (scour): fixed ad674b10fd",
+       "sha": "ad674b10fd"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour2283-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 62,
+      "testFiles": {
+       "failed": 0,
+       "passed": 473,
+       "total": 473
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.3511867555555557,
+     "minutes": 16.393170370370374
+    }
+   ]
+  },
+  {
+   "area": "ui.components.LayerList",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dda6bf729a5ca6fcbbefe3eea20793e9caad63ea",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/LayerList/RowParts.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/LayerList/LayerList.tsx",
+        "packages/ui/src/components/LayerList/layerNodes.tsx",
+        "packages/ui/src/components/LayerList/RowParts.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/LayerList/RowParts.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/LayerList/RowParts.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/LayerList/layerSolo.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/LayerList/layerSolo.ts",
+        "packages/ui/src/components/LayerList/layerSolo.test.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/LayerList/layerSolo.ts",
+        "packages/ui/src/components/LayerList/layerSolo.test.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/LayerList/LayerList.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] icon-only title leaves a row unnamed (scour): fixed 73513eab41",
+       "sha": "73513eab41"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] reparenting a row resets its rename draft (scour): fixed 394ccfe201",
+       "sha": "394ccfe201"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] the row's context menu overrides the rename field's (scour): fixed 5048137218",
+       "sha": "5048137218"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] Alt-clicking a lone locked layer reports an empty change (scour): fixed 8ccf9520e7",
+       "sha": "8ccf9520e7"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] soloing a group hides what its children depend on (scour): fixed d68877d17d",
+       "sha": "d68877d17d"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] solo turns off a dependency's own dependencies (scour): fixed d68877d17d",
+       "sha": "d68877d17d"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] solo hides a dependency's containers (scour): fixed d68877d17d",
+       "sha": "d68877d17d"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] a long add kind runs past the panel (scour): fixed cfbf567244",
+       "sha": "cfbf567244"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour2283-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 62,
+      "testFiles": {
+       "failed": 0,
+       "passed": 473,
+       "total": 473
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.3435352888888887,
+     "minutes": 9.367525925925927
+    }
+   ]
+  },
+  {
+   "area": "ui.components.part4_1",
+   "ledgerCommit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dda6bf729a5ca6fcbbefe3eea20793e9caad63ea",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Foundations/sizeScale.story.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Foundations/sizeScale.story.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Foundations/themeEdits.story.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Foundations/themeEdits.story.ts",
+        "packages/ui/src/components/Foundations/sizeScale.story.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Foundations/modeScope.story.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "- [D6] the size scale lists the inline-code size as a step (scour): fixed 7298eb2506",
+       "sha": "7298eb2506"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "- [D4] the inline-code size is previewed in the body font (scour): fixed 7298eb2506",
+       "sha": "7298eb2506"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "- [D7] the sample-size slider triggers theme measurements (scour): fixed fb95e9b0da",
+       "sha": "fb95e9b0da"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- [D3] type scale readouts go stale on resize (scour): fixed 5af4142866",
+       "sha": "5af4142866"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] ModeScope drops outer tints and palette (scour): fixed d2e89ded32",
+       "sha": "d2e89ded32"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour2283-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 62,
+      "testFiles": {
+       "failed": 0,
+       "passed": 473,
+       "total": 473
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.8397095555555554,
+     "minutes": 5.854703703703703
+    }
+   ]
+  }
+ ],
+ "commit": "dda6bf729a5ca6fcbbefe3eea20793e9caad63ea",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-27T19:04:46.123Z"
+}
