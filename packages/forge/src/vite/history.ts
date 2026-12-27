@@ -106,10 +106,14 @@ export function fileDates(log: string, paths: readonly string[]): Map<string, Fi
   return out;
 }
 
+const IDS = String.raw`[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*`;
+/** A release's tag, `v1.2.0`, `1.2.0` or `name@1.2.0`, whose version may carry semver's prerelease and build. */
+const RELEASE = new RegExp(String.raw`(?:^v?|@)(\d+\.\d+\.\d+(?:-${IDS})?(?:\+${IDS})?)$`);
+
 /** The version in a `git name-rev` answer such as `@scope/pkg@1.2.0~3^2`; null when it names no release. */
 export function versionOf(named: string): string | null {
   const tag = named.trim().split(/[~^]/)[0] ?? '';
-  return /(?:^v?|@)(\d+\.\d+\.\d+[-+.\w]*)$/.exec(tag)?.[1] ?? null;
+  return RELEASE.exec(tag)?.[1] ?? null;
 }
 
 /** How many commits one `git name-rev` names at most. */

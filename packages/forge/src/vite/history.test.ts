@@ -103,6 +103,14 @@ describe('versionOf', () => {
     expect(versionOf('undefined')).toBeNull();
     expect(versionOf('plan-5-complete~2')).toBeNull();
   });
+
+  it("takes semver's prerelease and build for part of the version, and any other suffix for no release", () => {
+    for (const version of ['1.2.3-rc.1', '1.2.3--x', '1.2.3+build.5', '1.2.3-beta-2.0+sha-1.7']) {
+      expect(versionOf(`v${version}`)).toBe(version);
+      expect(versionOf(`@scope/pkg@${version}~2`)).toBe(version);
+    }
+    for (const tag of ['v1.2.3_backup', '1.2.3.4', '1.2.3rc', 'v1.2.3-', 'v1.2.3-a..b', 'v1.2.3+a+b']) expect(versionOf(tag)).toBeNull();
+  });
 });
 
 describe('createHistoryReader', () => {
