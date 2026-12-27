@@ -25,7 +25,7 @@ import { noteTextRefill } from './textBounds';
 import { layoutOptsOf } from './textLayout';
 import { rememberAuthoredRuns, rememberPoseRuns } from './textRuns';
 import { outlineGeneration } from './cache/outlineGeneration';
-import { paintsResolved, rememberTextPaints } from './textPaints';
+import { forgetTextPaints, paintPlaceOf, paintsNeedPlacing, placeTextPaints } from './textPaints';
 
 /** The style each command resolves into: read while its runs resolve, and
  *  kept by nothing. */
@@ -139,13 +139,14 @@ export function textCommand(
 export function textCommandFromPose(pose: TextPose, scale = 1): TextDrawCommand {
   const generation = outlineGeneration();
   const { runs, opts, style } = textPoseLayoutInput(pose, scale);
-  // Before the paints resolve in place: what is remembered is the list, by identity.
   rememberPoseRuns(runs, pose, style, scale, generation);
+  const { x, y, width, height } = pose;
+  if (paintsNeedPlacing(runs)) placeTextPaints(runs, { x, y, width, height }, () => layoutRuns(runs, opts));
   return {
     kind: 'text',
     x: pose.x,
     y: pose.y,
-    runs: paintsResolved(runs, pose),
+    runs,
     align: opts.align,
     direction: opts.direction,
     justify: opts.justify,
@@ -157,8 +158,13 @@ export function textCommandFromPose(pose: TextPose, scale = 1): TextDrawCommand 
   };
 }
 
-/** Build the command's initial paints and remember which ones follow font metrics. */
+function placeRunPaints(cmd: TextDrawCommand): void {
+  placeTextPaints(cmd.runs, paintPlaceOf(cmd), () => layoutRuns(cmd.runs, layoutOptsOf(cmd)));
+}
+
+/** Build the command's initial paints and remember which ones follow its faces or paint kinds. */
 function resolveRunPaints(cmd: TextDrawCommand): TextDrawCommand {
-  rememberTextPaints(cmd, () => layoutRuns(cmd.runs, layoutOptsOf(cmd)));
+  if (paintsNeedPlacing(cmd.runs)) placeRunPaints(cmd);
+  else forgetTextPaints(cmd.runs);
   return cmd;
 }

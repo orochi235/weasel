@@ -1,36 +1,43 @@
-import { createPart } from '@weasel-js/registry';
 import type { Rect } from '@weasel-js/geom';
 import { isSolidPaint, type Paint } from '@weasel-js/paint';
-import type { LaidOutRuns, ResolvedRun } from '@weasel-js/text';
+import { evictRunsForRefill, type LaidOutRuns, type ResolvedRun } from '@weasel-js/text';
 import type { TextDrawCommand } from './DrawCommand';
 import { outlineGeneration } from './cache/outlineGeneration';
+import { paintDrawKindRegistry } from './paintKinds';
+import { isRegisteredPaintKind } from './paintToLocalUnits';
 import { commandFill, commandStroke } from './patterns/commandPaint';
 
 type RunPaint = Pick<ResolvedRun, 'fill' | 'stroke'>;
-interface MeasuredPaints {
-  originals: RunPaint[];
-  generation: string;
+
+/** Where a command's paints are placed: its box, a side absent where its layout decides it. */
+interface PaintPlace { x: number; y: number; width?: number; height?: number }
+
+interface PlacedPaints {
+  originals: readonly RunPaint[];
+  place: PaintPlace;
+  /** {@link outlineGeneration} as the paints were placed, for a box measured with the faces. */
+  faces?: string;
+  /** The paint kinds' registry version as they were, where a paint's kind converts it. */
+  kinds?: number;
 }
-const textPaintsOf = createPart<TextDrawCommand, { measured?: MeasuredPaints }>(() => ({}));
+
+/** What each run list's paints were placed from, for lists whose placing can change with the runs left alone: a box
+ *  measured while a face loads, or a paint whose kind has not landed or is replaced. */
+const placedOf = new WeakMap<readonly ResolvedRun[], PlacedPaints>();
 
 const isSolid = (paint: Paint | null | undefined): boolean => paint == null || isSolidPaint(paint);
+const converts = (paint: Paint | null | undefined): boolean => paint != null && isRegisteredPaintKind(paint);
 
-export function paintsResolved(runs: ResolvedRun[], box: Rect): ResolvedRun[] {
-  for (const run of runs) {
-    if (run.fill && !isSolid(run.fill.paint)) run.fill = commandFill(run.fill, box);
-    if (run.stroke && !isSolid(run.stroke.paint)) run.stroke = commandStroke(run.stroke, box) ?? undefined;
-  }
-  return runs;
+function placedPaint({ fill, stroke }: RunPaint, box: Rect): RunPaint {
+  return {
+    fill: fill && !isSolid(fill.paint) ? commandFill(fill, box) : fill,
+    stroke: stroke && !isSolid(stroke.paint) ? commandStroke(stroke, box) ?? undefined : stroke,
+  };
 }
 
-const knownWidth = (cmd: TextDrawCommand): number | undefined => {
-  const width = cmd.width ?? cmd.maxWidth;
-  return Number.isFinite(width) ? width : undefined;
-};
-
-function textPaintBox(cmd: TextDrawCommand, layout: () => LaidOutRuns): Rect {
-  const width = knownWidth(cmd);
-  if (width !== undefined && cmd.height !== undefined) return { x: cmd.x, y: cmd.y, width, height: cmd.height };
+function boxAt(place: PaintPlace, layout: () => LaidOutRuns): Rect {
+  const { x, y, width, height } = place;
+  if (width !== undefined && height !== undefined) return { x, y, width, height };
   const { lines, bounds } = layout();
   let left = 0, right = 0;
   if (width === undefined && lines.length > 0) {
@@ -46,29 +53,69 @@ function textPaintBox(cmd: TextDrawCommand, layout: () => LaidOutRuns): Rect {
       }
     }
   }
-  return { x: cmd.x + left, y: cmd.y, width: width ?? right - left, height: cmd.height ?? bounds.height };
+  return { x: x + left, y, width: width ?? right - left, height: height ?? bounds.height };
 }
 
-export function rememberTextPaints(cmd: TextDrawCommand, layout: () => LaidOutRuns): void {
-  const paints = textPaintsOf(cmd);
-  delete paints.measured;
-  if (cmd.runs.every((r) => isSolid(r.fill?.paint) && isSolid(r.stroke?.paint))) return;
-  if (knownWidth(cmd) === undefined || cmd.height === undefined) {
-    const originals = cmd.runs.map(({ fill, stroke }) => ({ fill, stroke }));
-    paints.measured = { originals, generation: outlineGeneration() };
+/** Where the paints of `cmd`, built from runs, are placed: its alignment box, measured where it states no side. */
+export function paintPlaceOf(cmd: TextDrawCommand): PaintPlace {
+  const width = cmd.width ?? cmd.maxWidth;
+  return { x: cmd.x, y: cmd.y, width: Number.isFinite(width) ? width : undefined, height: cmd.height };
+}
+
+/** Whether any of `runs` wears a paint whose place matters: a solid one has none. */
+export function paintsNeedPlacing(runs: readonly ResolvedRun[]): boolean {
+  for (const { fill, stroke } of runs) if (!isSolid(fill?.paint) || !isSolid(stroke?.paint)) return true;
+  return false;
+}
+
+/** Place the authored paints of `runs` at `place`, in the runs, and note what they were placed from where that can
+ *  change. `layout` lays the runs out, asked only where `place` leaves a side to measure. */
+export function placeTextPaints(runs: ResolvedRun[], place: PaintPlace, layout: () => LaidOutRuns): void {
+  const originals = runs.map(({ fill, stroke }) => ({ fill, stroke }));
+  const placed: PlacedPaints = { originals, place };
+  if (place.width === undefined || place.height === undefined) placed.faces = outlineGeneration();
+  if (originals.some((p) => converts(p.fill?.paint) || converts(p.stroke?.paint))) {
+    placed.kinds = paintDrawKindRegistry.getVersion();
   }
-  paintsResolved(cmd.runs, textPaintBox(cmd, layout));
+  const box = boxAt(place, layout);
+  runs.forEach((run, i) => {
+    const { fill, stroke } = placedPaint(originals[i], box);
+    run.fill = fill;
+    if (stroke !== run.stroke) run.stroke = stroke;
+  });
+  if (placed.faces !== undefined || placed.kinds !== undefined) placedOf.set(runs, placed);
+  else placedOf.delete(runs);
 }
 
-export function refreshTextPaints(cmd: TextDrawCommand, layout: LaidOutRuns): void {
-  const held = textPaintsOf(cmd).measured;
-  if (!held) return;
-  const generation = outlineGeneration();
-  if (held.generation === generation) return;
-  held.originals.forEach(({ fill, stroke }, index) => {
-    cmd.runs[index].fill = fill;
-    cmd.runs[index].stroke = stroke;
+/** Note that `runs` hold no paint {@link placeTextPaints} placed, whatever they held before. */
+export function forgetTextPaints(runs: readonly ResolvedRun[]): void {
+  placedOf.delete(runs);
+}
+
+/** Whether the paints of `runs` would be placed otherwise now; see {@link refreshTextPaints}. */
+export function textPaintsStale(runs: readonly ResolvedRun[]): boolean {
+  const placed = placedOf.get(runs);
+  if (placed === undefined) return false;
+  return (placed.faces !== undefined && placed.faces !== outlineGeneration())
+    || (placed.kinds !== undefined && placed.kinds !== paintDrawKindRegistry.getVersion());
+}
+
+/** Place the paints of `runs` again, against the faces and paint kinds registered now. Forgets what the text caches hold
+ *  for the runs, so call it before laying them out. */
+export function refreshTextPaints(runs: readonly ResolvedRun[], layout: () => LaidOutRuns): void {
+  const placed = placedOf.get(runs);
+  if (placed === undefined) return;
+  const faces = outlineGeneration(), kinds = paintDrawKindRegistry.getVersion();
+  const box = boxAt(placed.place, layout);
+  // Resolved whole before any is written: a tile registering tells subscribers, who may draw these runs.
+  const paints = placed.originals.map((p) => placedPaint(p, box));
+  evictRunsForRefill(runs);
+  runs.forEach((run, i) => {
+    const { fill, stroke } = paints[i];
+    run.fill = fill;
+    // Only the paint: a refit may have sized the stroke since.
+    if (stroke !== run.stroke) run.stroke = stroke && run.stroke ? { ...run.stroke, paint: stroke.paint } : stroke;
   });
-  paintsResolved(cmd.runs, textPaintBox(cmd, () => layout));
-  held.generation = generation;
+  if (placed.faces !== undefined) placed.faces = faces;
+  if (placed.kinds !== undefined) placed.kinds = kinds;
 }

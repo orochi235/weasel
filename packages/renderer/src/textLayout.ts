@@ -1,15 +1,15 @@
 import {
-  DEFAULT_TEXT_STYLE, cachedLayoutRuns, verticalAlignOffset, type LaidOutRuns, type LayoutRunsOptions,
+  DEFAULT_TEXT_STYLE, cachedLayoutRuns, layoutRuns, verticalAlignOffset, type LaidOutRuns, type LayoutRunsOptions,
 } from '@weasel-js/text';
 import type { TextDrawCommand } from './DrawCommand';
-import { refreshTextPaints } from './textPaints';
+import { refreshTextPaints, textPaintsStale } from './textPaints';
 import { refreshRuns } from './textRuns';
 
 /** Where a command's layout lands. */
 export interface LaidOutText { laid: LaidOutRuns; dx: number; dy: number }
 
 // Both refilled on every call, which every text command makes every frame:
-// `cachedLayoutRuns` copies what it keeps out of the options, and both callers
+// `cachedLayoutRuns` copies the options before it lays out, and both callers
 // read the result before anything calls again.
 const opts: LayoutRunsOptions = {
   maxWidth: 0, alignWidth: undefined, lineHeight: 0, align: 'left', direction: 'auto', tabSize: 0, justify: undefined,
@@ -21,8 +21,8 @@ const out = { laid: null as unknown as LaidOutRuns, dx: 0, dy: 0 };
  * lands: its position plus the `verticalAlign` shift. The layout is the cached
  * one, so drawing and bounding a command share it.
  *
- * Reads the faces registered now: a command built while one loaded has its
- * runs and `'bounds'` paints brought up to it here, so call this before
+ * Reads the faces and paint kinds registered now: a command built while one
+ * loaded has its runs and `'bounds'` paints brought up to it here, so call this before
  * reading them.
  *
  * The result is overwritten by the next call: read it, don't keep it. Nor is
@@ -32,8 +32,8 @@ const out = { laid: null as unknown as LaidOutRuns, dx: 0, dy: 0 };
  */
 export function laidOutText(cmd: TextDrawCommand, use: 'read' | 'keep' = 'read'): Readonly<LaidOutText> {
   refreshRuns(cmd.runs);
+  if (textPaintsStale(cmd.runs)) refreshTextPaints(cmd.runs, () => layoutRuns(cmd.runs, layoutOptsOf(cmd)));
   const laid = cachedLayoutRuns(cmd.runs, layoutOptsOf(cmd), use);
-  refreshTextPaints(cmd, laid);
   // Applied at upload time, not baked in: a cached layout that absorbed either
   // offset would gain another one every frame and slide off the page.
   out.laid = laid;
