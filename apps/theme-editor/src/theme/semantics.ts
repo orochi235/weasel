@@ -2,7 +2,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { AxisChoice, RawToken, ThemeDefinition, Varying } from '@weasel-js/theme';
 import { contrast, finalSolidHex, type DeriveResult, type SemanticRule } from '@weasel-js/theme/engine';
 import type { ModeView } from './draft';
-import { leafAt, ownPinAt, pinApplies, ruleProblemOf, ruleSummary, stepOf } from './model';
+import { leafAt, ownPinAt, pinApplies, ruleProblemOf, stepOf } from './model';
 import { stepsWhere } from './ramps';
 
 export type RuleKind = 'step' | 'offset' | 'contrast' | 'ref' | 'literal';
@@ -56,7 +56,6 @@ export interface SemanticCell {
 
 export interface SemanticRowView {
   readonly name: string;
-  readonly summary: string;
   readonly pinned: boolean;
   /** A pin of this definition's own applies at a shown selection, which it can revert there; an inherited pin it cannot. */
   readonly ownPin: boolean;
@@ -142,7 +141,6 @@ export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, vi
           };
     return {
       name,
-      summary: ruleSummary(rule),
       pinned: cells.some((c) => c.pin !== undefined),
       ownPin: views.some((v) => ownPinAt(draft, v.result, name, v.selection)),
       cells,

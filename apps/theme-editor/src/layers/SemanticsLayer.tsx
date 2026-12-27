@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from '../ThemeEditor.module.css';
 import { draftChain, type DerivedDraft } from '../theme/draft';
 import { issuesAt, ratioText } from '../theme/issues';
-import { clearPinAt, setSemantic } from '../theme/model';
+import { clearPinAt, ruleSummary, setSemantic } from '../theme/model';
 import { ruleSearch, type RuleSearch } from '../theme/ruleSearch';
 import { semanticRows, type SemanticRowView } from '../theme/semantics';
 import { SemanticDrawer, type Shelved } from './SemanticDrawer';
@@ -117,7 +117,7 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
                     </button>
                   </td>
                   <td>
-                    <code>{r.summary}</code>
+                    <code>{ruleSummary(ruleOf(chain, derived, r.name))}</code>
                   </td>
                   {modes.map((m) => {
                     const cell = r.cells.find((c) => c.mode === m);

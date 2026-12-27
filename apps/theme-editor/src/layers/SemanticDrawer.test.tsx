@@ -12,7 +12,7 @@ const axes = {
   mode: { values: { dark: {}, light: {} }, default: 'dark' },
   density: { values: { comfortable: {}, compact: {} }, default: 'comfortable' },
 } as unknown as AxisDefs;
-const row: SemanticRowView = { name: 'x', summary: '', pinned: false, ownPin: false, cells: [], worst: null };
+const row: SemanticRowView = { name: 'x', pinned: false, ownPin: false, cells: [], worst: null };
 
 type Ramps = Readonly<Record<string, Varying<readonly string[]>>>;
 /** The search the layer hands the drawer, over a theme of these ramps whose one semantic is `rule`. */

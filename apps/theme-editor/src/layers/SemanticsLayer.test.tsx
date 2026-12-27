@@ -154,6 +154,20 @@ describe('<SemanticsLayer>', () => {
     expect(field).toHaveValue('gray-10');
   });
 
+  it('describes the rule the draft holds in the table while its values stay at the last that derived', async () => {
+    renderEditing(weasel);
+    const row = () => screen.getByRole('button', { name: 'fg' }).closest('tr')!;
+    const values = () => [...row().querySelectorAll('td')].slice(3).map((td) => td.textContent);
+    const before = values();
+    await userEvent.click(screen.getByRole('button', { name: 'fg' }));
+    const field = screen.getByRole('textbox', { name: 'Reference' });
+    await userEvent.clear(field);
+    await userEvent.type(field, 'gray-10{Enter}');
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(row().querySelectorAll('td')[2]).toHaveTextContent('gray-10');
+    expect(values()).toEqual(before);
+  });
+
   it('adds each name typed into Against as a token, and flags one derive does not know', async () => {
     const onChange = renderEditing(setSemantic(weasel, 'fg-muted', { ramp: 'gray', contrast: { min: 4.5, against: ['surface'] } }));
     await userEvent.click(screen.getByRole('button', { name: 'fg-muted' }));
