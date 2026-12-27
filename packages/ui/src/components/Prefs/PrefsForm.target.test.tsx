@@ -292,3 +292,60 @@ describe('where focus goes', () => {
     expect(form()).not.toHaveAttribute('tabindex');
   });
 });
+
+describe.each(['a lock', 'the app’s `disabledPaths`'] as const)('a control disabled by %s while it has focus', (by) => {
+  const PATHS = ['first', 'mid', 'last', 'end'];
+  const SCHEMA = root({ first: number('First'), mid: number('Mid'), last: number('Last'), end: number('End') });
+  const outside: HTMLElement[] = [];
+  afterEach(() => { for (const el of outside.splice(0)) el.remove(); });
+
+  /** A form between two buttons, with focus in `focused` as `paths` are disabled. */
+  const draw = (focused: string, paths: readonly string[]) => {
+    const store = layeredOf(SCHEMA);
+    const { give, form } = drawForm(store, { layer: 'user', scoped: false });
+    const [before, after] = [document.createElement('button'), document.createElement('button')];
+    document.body.prepend(before);
+    document.body.append(after);
+    outside.push(before, after);
+    act(() => spin(focused).focus());
+    if (by === 'a lock') act(() => store.lock([...paths], { layer: 'project' }));
+    else give({ disabledPaths: new Set(paths) });
+    expect(form()).toHaveFocus();
+    return { user: userEvent.setup(), form, before, after };
+  };
+
+  it.each([['Tab', false, 'End'], ['Shift+Tab', true, 'Mid']] as const)('goes to the form, from which %s goes on to the row beside it', async (_, shift, to) => {
+    const { user } = draw('Last', ['last']);
+    await user.tab({ shift });
+    expect(spin(to)).toHaveFocus();
+  });
+
+  it.each([['the first row', ['first']], ['the first of rows all disabled', PATHS]] as const)('Shift+Tab leaves the form from %s', async (_, paths) => {
+    const { user, before } = draw('First', paths);
+    await user.tab({ shift: true });
+    expect(before).toHaveFocus();
+  });
+
+  it.each([['the last row', ['end']], ['the last of rows all disabled', PATHS]] as const)('Tab leaves the form from %s', async (_, paths) => {
+    const { user, after } = draw('End', paths);
+    await user.tab();
+    expect(after).toHaveFocus();
+  });
+
+  it('forgets the row once focus has left the form', async () => {
+    const { user, form, before } = draw('Last', ['last']);
+    act(() => before.focus());
+    act(() => form().focus());
+    await user.tab();
+    expect(spin('First')).toHaveFocus();
+  });
+
+  it('keeps the row while the window is away', async () => {
+    const { user, form } = draw('Last', ['last']);
+    // A window that loses focus sends the element with it a blur, and leaves it the document's active one.
+    fireEvent.blur(form());
+    fireEvent.focus(form());
+    await user.tab();
+    expect(spin('End')).toHaveFocus();
+  });
+});

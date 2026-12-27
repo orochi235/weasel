@@ -51,8 +51,9 @@ export interface FormFocusProps {
  * control takes no input, it goes to the form's root, from which {@link tabFrom} goes on from where the row was.
  */
 export class FormFocus extends Component<FormFocusProps, object, Held | null> {
-  /** Where the root's focus stands among its rows: after this element, or before them all. */
-  private place: { after: HTMLElement | null } | null = null;
+  /** Where the root's focus stands among its rows: Tab goes on after `after`, or before them all, and Shift+Tab before `row`,
+   *  the one that had focus. Where that row is gone, `after` is the row before it, which Shift+Tab goes into. */
+  private place: { after: HTMLElement | null; row: HTMLElement | null } | null = null;
 
   override getSnapshotBeforeUpdate(was: FormFocusProps): Held | null {
     const form = this.props.root.current;
@@ -87,8 +88,10 @@ export class FormFocus extends Component<FormFocusProps, object, Held | null> {
       control.focus({ preventScroll: true });
       return;
     }
-    this.place = { after: isHere && !left ? el : row ?? before.find((each) => form.contains(each)) ?? null };
+    const place = isHere && !left ? { after: el, row: row ?? el } : { after: row ?? before.find((each) => form.contains(each)) ?? null, row: row ?? null };
     form.focus({ preventScroll: true });
+    // A control still in the page loses focus to the root here, and `left` hears it.
+    if (activeNear(form) === form) this.place = place;
   }
 
   /** Focus left something in the form: the place it stood in, where that was the root. A window that loses focus keeps it. */
@@ -101,19 +104,27 @@ export class FormFocus extends Component<FormFocusProps, object, Held | null> {
   readonly tabFrom = (e: KeyboardEvent): void => {
     const form = this.props.root.current;
     if (e.key !== 'Tab' || !form || e.target !== form || !this.place) return;
-    const { after } = this.place;
+    const { after, row } = this.place;
     this.place = null;
     // Of the whole page: past the form's last row, Tab leaves it.
     const order = createDomFocusScope(rootOf(form) as unknown as HTMLElement).tabOrder(e.shiftKey ? 'prev' : 'next');
-    const from = after !== null && after.isConnected ? after : null;
+    const inPage = (el: HTMLElement | null): HTMLElement | null => (el?.isConnected ? el : null);
+    const [stood, from] = [inPage(row), inPage(after) ?? inPage(row)];
     // With no row before it, the place is the form's own start.
     const isPast = (el: HTMLElement): boolean =>
       from === null ? form.contains(el) : !from.contains(el) && (from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     const isBefore = (el: HTMLElement): boolean =>
-      from === null ? (form.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) !== 0 && !el.contains(form)
-        : from.contains(el) || (from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
+      stood ? !stood.contains(el) && (stood.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) !== 0
+        : from === null ? (form.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) !== 0 && !el.contains(form)
+          : from.contains(el) || (from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
     const to = e.shiftKey ? order.filter(isBefore).at(-1) : order.find(isPast);
-    if (!to) return;
+    if (!to) {
+      // Nothing on the page is further on. From its last stop the browser's own Tab leaves the page; from the root it
+      // would go into the form again.
+      const last = order.at(-1);
+      if (!e.shiftKey && last && form.contains(last)) last.focus({ preventScroll: true });
+      return;
+    }
     e.preventDefault();
     to.focus();
   };
