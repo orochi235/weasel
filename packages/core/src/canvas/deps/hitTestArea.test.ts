@@ -598,7 +598,7 @@ describe('a polygon-tagged pose is read as its painter draws it', () => {
 });
 
 describe('intersect takes a node by the stroke it paints', () => {
-  const solid = (color: string) => ({ paint: { kind: 'solid', color } });
+  const solid = (color: string) => ({ paint: { kind: 'solid' as const, color } });
   const wide = { ...solid('#000000'), width: 20 };
   const box = { x: 0, y: 0, width: 100, height: 100 };
   const sceneOf = (node: object, ...more: object[]) => createScene<unknown, string, unknown>({ composition: IDENTITY_POSE_COMPOSITION,

@@ -88,6 +88,21 @@ function removeSnapshot<TData, TLayer extends string, TPose>(
   return { nodes, detached, ...(fnKeys.length > 0 ? { fnKeys } : {}) };
 }
 
+/** The nodes a removal leaves that depend on one it takes. Throws where it would leave a child of one. */
+function leftBehind(
+  ids: readonly NodeId[],
+  removing: ReadonlySet<NodeId>,
+  store: Pick<TreeEditsEnv<unknown, string, unknown>['store'], 'requireNode' | 'dependents'>,
+): NodeId[] {
+  const left = new Set<NodeId>();
+  for (const nid of ids) {
+    const child = store.requireNode(nid).children?.find((c) => !removing.has(c));
+    if (child !== undefined) throw new Error(`Scene: cannot remove node "${nid}" and leave its child "${child}"`);
+    for (const d of store.dependents.dependentsOf(nid)) if (!removing.has(d)) left.add(d);
+  }
+  return [...left];
+}
+
 export function createTreeEdits<TData, TLayer extends string, TPose>(
   env: TreeEditsEnv<TData, TLayer, TPose>,
 ): TreeEdits<TData, TLayer, TPose> {
@@ -131,24 +146,13 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
     return Object.assign(payload, statedFields(spec), recordedFns(fnFields, spec as unknown as FnBearingNode));
   }
 
-  /** The nodes a removal leaves that depend on one it takes. Throws where it would leave a child of one. */
-  function leftBehind(ids: readonly NodeId[], removing: ReadonlySet<NodeId>): NodeId[] {
-    const left = new Set<NodeId>();
-    for (const nid of ids) {
-      const child = requireNode(nid).children?.find((c) => !removing.has(c));
-      if (child !== undefined) throw new Error(`Scene: cannot remove node "${nid}" and leave its child "${child}"`);
-      for (const d of env.store.dependents.dependentsOf(nid)) if (!removing.has(d)) left.add(d);
-    }
-    return [...left];
-  }
-
   function removeMany(rootIds: readonly NodeId[], options?: RemoveOptions): void {
     if (rootIds.length === 0) return;
     // Every id resolves against the pre-removal tree, so an id another one
     // cascades away is absorbed rather than being a second, failing removal.
     const { ids, removing } = removalClosure(rootIds, options?.keep && new Set(options.keep));
     if (ids.length === 0) return;
-    const dependedBy = options?.keep ? leftBehind(ids, removing) : [];
+    const dependedBy = options?.keep ? leftBehind(ids, removing, env.store) : [];
     for (const nid of ids) refuse(nid, 'remove');
     const payload = removeSnapshot(ids, removing, env.store, fnFields);
     if (dependedBy.length > 0) payload.dependedBy = dependedBy;

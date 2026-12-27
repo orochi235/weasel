@@ -152,7 +152,7 @@ describe('undoing an insert leaves the nodes it did not add untouched', () => {
     }, (s, op) => {
       const m = s.get(asNodeId('M'));
       s.overrides.set(asNodeId('M'), { pose: { ...POSE, x: 99 } });
-      s.setSelection(['M']);
+      s.setSelection([asNodeId('M')]);
       op.invert().apply(sceneMutators(s));
       expect(s.get(asNodeId('M'))).toBe(m);
       expect(s.overrides.read(asNodeId('M'))?.pose).toEqual({ ...POSE, x: 99 });
