@@ -107,42 +107,82 @@ export function cutAtContacts(edges: Edge[], max: number): boolean {
   return count <= max;
 }
 
-/** Move every node within the larger of their tolerances of one before it onto
- *  that one, so loops chain through points that differ only by rounding; the
- *  two then share that tolerance, having moved by up to it. The nodes kept in
- *  place are filed by cell, the largest tolerance wide, so a node is judged
- *  against the few kept near it, not every node in a dense cluster. */
-export function weld(edges: Edge[]): void {
+/** A point nodes sit at, and all of them. */
+interface Spot {
+  x: number;
+  y: number;
+  /** The largest tolerance among `nodes`. */
+  eps: number;
+  nodes: Node[];
+}
+
+/** The points `edges`' ends and cuts sit at, ordered by x and then y. */
+function spotsOf(edges: Edge[]): Spot[] {
   const nodes: Node[] = [];
   for (const e of edges) {
     nodes.push(e.from, e.to);
     for (const c of e.cuts) nodes.push(c.node);
   }
   nodes.sort((p, q) => p.x - q.x || p.y - q.y);
-  const size = nodes.reduce((m, n) => Math.max(m, n.eps), 0) || 1;
-  const kept = new Map<string, Node[]>();
-  const nearest = (n: Node, cx: number, cy: number): Node | undefined => {
+  const spots: Spot[] = [];
+  for (const n of nodes) {
+    const last = spots.at(-1);
+    if (last && last.x === n.x && last.y === n.y) {
+      last.eps = Math.max(last.eps, n.eps);
+      last.nodes.push(n);
+    } else {
+      spots.push({ x: n.x, y: n.y, eps: n.eps, nodes: [n] });
+    }
+  }
+  return spots;
+}
+
+/** Move the nodes at each point onto the closest point kept before it within the
+ *  larger of the two tolerances, so loops chain through points that differ only
+ *  by rounding; nodes at one point move together, and all that end up at one share
+ *  the largest tolerance among them, having moved by up to it. The points kept in
+ *  place are filed by cell, the largest tolerance wide, so a point is judged
+ *  against the few kept near it, not every one in a dense cluster. */
+export function weld(edges: Edge[]): void {
+  const spots = spotsOf(edges);
+  const size = spots.reduce((m, p) => Math.max(m, p.eps), 0) || 1;
+  const cells = new Map<string, Spot[]>();
+  const closest = (p: Spot, cx: number, cy: number): Spot | undefined => {
+    let best: Spot | undefined;
+    let bestDistance = Infinity;
     for (let i = cx - 1; i <= cx + 1; i++) {
       for (let j = cy - 1; j <= cy + 1; j++) {
-        const hit = kept.get(`${i},${j}`)?.find((k) => Math.hypot(k.x - n.x, k.y - n.y) <= Math.max(k.eps, n.eps));
-        if (hit) return hit;
+        for (const k of cells.get(`${i},${j}`) ?? []) {
+          const distance = Math.hypot(k.x - p.x, k.y - p.y);
+          if (distance > Math.max(k.eps, p.eps) || distance >= bestDistance) continue;
+          best = k;
+          bestDistance = distance;
+        }
       }
     }
-    return undefined;
+    return best;
   };
-  for (const n of nodes) {
-    const cx = Math.floor(n.x / size), cy = Math.floor(n.y / size);
-    const onto = nearest(n, cx, cy);
+  const kept: Spot[] = [];
+  for (const p of spots) {
+    const cx = Math.floor(p.x / size), cy = Math.floor(p.y / size);
+    const onto = closest(p, cx, cy);
     if (onto) {
-      n.x = onto.x;
-      n.y = onto.y;
-      n.eps = onto.eps = Math.max(n.eps, onto.eps);
+      onto.eps = Math.max(onto.eps, p.eps);
+      for (const n of p.nodes) onto.nodes.push(n);
       continue;
     }
+    kept.push(p);
     const key = `${cx},${cy}`;
-    const list = kept.get(key);
-    if (list) list.push(n);
-    else kept.set(key, [n]);
+    const list = cells.get(key);
+    if (list) list.push(p);
+    else cells.set(key, [p]);
+  }
+  for (const { x, y, eps, nodes } of kept) {
+    for (const n of nodes) {
+      n.x = x;
+      n.y = y;
+      n.eps = eps;
+    }
   }
 }
 
