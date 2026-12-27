@@ -239,6 +239,28 @@ describe('focus after a control replaces itself', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('button', { name: 'Start job' })).not.toHaveFocus();
   });
+
+  it('hands focus over inside a shadow root', () => {
+    const shadow = document.body.appendChild(document.createElement('div'));
+    const container = shadow
+      .attachShadow({ mode: 'open' })
+      .appendChild(document.createElement('div'));
+    renderWithIcons(
+      <>
+        <LabChrome />
+        <PanelsAndRows />
+      </>,
+      { container },
+    );
+    const inside = within(container);
+    const active = () => (container.getRootNode() as ShadowRoot).activeElement;
+    pressByKey(inside.getByRole('button', { name: 'Cancel' }));
+    expect(active()).toBe(inside.getByRole('button', { name: 'Start job' }));
+    pressByKey(inside.getByRole('button', { name: 'Hide panel' }));
+    expect(active()).toBe(inside.getByRole('button', { name: 'Show panel' }));
+    cleanup();
+    shadow.remove();
+  });
 });
 
 describe('the tool palette', () => {
