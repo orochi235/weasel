@@ -48,22 +48,24 @@ function laidOutWidth(runs: readonly StyledRun[], style: TextStyle, plain: strin
     tabSize: resolved.tabSize,
   });
   if (bounds.width > 0) return bounds.width;
-  return estimatedWidth(runs.length > 0 ? runs : [{ text: plain }], resolved.fontSize);
+  return estimatedWidth(runs.length > 0 ? runs : [{ text: plain }], resolved);
 }
 
-/** The widest line of `runs` at an estimated advance per glyph, each run at its own size over `fontSize`, the node's. */
-function estimatedWidth(runs: readonly StyledRun[], fontSize: number): number {
+/** The widest line of `runs` at an estimated advance per glyph and its letter spacing, each run at its own size and
+ *  spacing over the node's. */
+function estimatedWidth(runs: readonly StyledRun[], node: { fontSize: number; letterSpacing: number }): number {
   let widest = 0;
   let line = 0;
   for (const run of runs) {
-    const size = run.fontSize != null ? resolveScreenLength(run.fontSize, 1) : fontSize * (run.fontScale ?? 1);
+    const size = run.fontSize != null ? resolveScreenLength(run.fontSize, 1) : node.fontSize * (run.fontScale ?? 1);
+    const spacing = run.letterSpacing != null ? resolveScreenLength(run.letterSpacing, 1) : node.letterSpacing;
     const parts = run.text.split('\n');
     parts.forEach((part, i) => {
       if (i > 0) {
         widest = Math.max(widest, line);
         line = 0;
       }
-      line += Array.from(part).length * size * ESTIMATED_GLYPH_ADVANCE_EM;
+      line += Array.from(part).length * (size * ESTIMATED_GLYPH_ADVANCE_EM + spacing);
     });
   }
   return Math.max(widest, line);

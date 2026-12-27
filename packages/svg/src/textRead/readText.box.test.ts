@@ -1,0 +1,16 @@
+import { describe, expect, it } from 'vitest';
+import { parseSvg } from '../read/parse';
+import type { SvgTextNode } from '../types';
+
+const node = (body: string): SvgTextNode =>
+  parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`).nodes[0] as SvgTextNode;
+
+describe('the box of a text no loaded face measures', () => {
+  it('widens by the letter spacing, a run\'s own over the text\'s', () => {
+    const plain = node('<text x="200" text-anchor="end">ROOM</text>');
+    const tracked = node('<text x="200" text-anchor="end" letter-spacing="10">ROOM</text>');
+    expect(tracked.width - plain.width).toBeCloseTo(40);
+    expect(tracked.x).toBeCloseTo(200 - tracked.width);
+    expect(node('<text letter-spacing="10">RO<tspan letter-spacing="3">OM</tspan></text>').width - plain.width).toBeCloseTo(26);
+  });
+});
