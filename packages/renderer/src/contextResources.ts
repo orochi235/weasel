@@ -32,7 +32,8 @@ export class ContextResources {
    *  plain shapes builds the batch program alone. */
   readonly pathFill: LazyProgram;
   readonly pathFillVColor: LazyProgram;
-  batchFill: ShaderProgram;
+  /** Null while the context is lost, as `batch` is. */
+  private batchProgram: ShaderProgram | null = null;
   readonly batchVariants: BatchVariantPrograms;
   readonly gradFill: LazyProgram;
   readonly patternFill: LazyProgram;
@@ -48,7 +49,7 @@ export class ContextResources {
   imageCache: GLImageCache;
   gradRamps: GradientRampAtlas;
   quad: { vertices: GpuBuffer<'vertex'>; indices: GpuBuffer<'index'> } | null = null;
-  drawBatch: DrawBatch;
+  private batch: DrawBatch | null = null;
   /** 1x1 white, so a batch flush sampling no image still samples something —
    *  see `shaders/batchFill.ts`. */
   whiteTexture: GpuTexture | null = null;
@@ -57,10 +58,16 @@ export class ContextResources {
   paintResources: OwnedPaintResources = createPaintResources();
   /** From a context loss until its restore. */
   private lost = false;
+  private disposed = false;
+  private imageMinification: ImageMinification;
+
+  get batchFill(): ShaderProgram { return held(this.batchProgram); }
+  get drawBatch(): DrawBatch { return held(this.batch); }
 
   registerParts(renderer: object, groupState: GroupState): void {
+    const res = this;
     registerRendererParts(renderer, () => ({
-      drawBatch: this.drawBatch, batchVariants: this.batchVariants, meshCache: this.meshCache,
+      get drawBatch() { return res.drawBatch; }, batchVariants: this.batchVariants, meshCache: this.meshCache,
       textureCache: this.textureCache, imageCache: this.imageCache, gradRamps: this.gradRamps,
       drawContext: (frame) => this.drawContext(frame),
       groupState,
@@ -98,13 +105,14 @@ export class ContextResources {
 
   constructor(gpu: GpuDevice, imageMinification: ImageMinification) {
     this.gpu = gpu;
+    this.imageMinification = imageMinification;
     try {
       this.pathFill = new LazyProgram(gpu, PATH_FILL_SPEC);
       this.pathFillVColor = new LazyProgram(gpu, PATH_FILL_VCOLOR_SPEC);
       this.gradFill = new LazyProgram(gpu, GRAD_FILL_SPEC);
       this.patternFill = new LazyProgram(gpu, PATTERN_FILL_SPEC);
       this.batchVariants = new BatchVariantPrograms(gpu);
-      this.batchFill = createBatchFill(gpu);
+      this.batchProgram = createBatchFill(gpu);
       const glyph = (kind: GlyphPaintKind) => new LazyProgram(gpu, GLYPH_PAINT_SPECS[kind]);
       this.glyphPaintPrograms = { pattern: glyph('pattern'), gradient: glyph('gradient'), texture: glyph('texture') };
       this.glyphLayerPrograms = [new LazyProgram(gpu, GLYPH_LAYER_SPECS[0]), new LazyProgram(gpu, GLYPH_LAYER_SPECS[1])];
@@ -115,7 +123,7 @@ export class ContextResources {
       this.imageCache = new GLImageCache(gpu, imageMinification);
       this.gradRamps = new GradientRampAtlas(gpu);
       this.uploadQuadGeometry();
-      this.drawBatch = new DrawBatch(gpu, this.batchFill);
+      this.batch = new DrawBatch(gpu, this.batchFill);
       this.whiteTexture = createWhiteTexture(gpu);
       this.startFirstFrame();
     } catch (err) {
@@ -134,7 +142,7 @@ export class ContextResources {
 
   /** Whether every program started so far has finished compiling, asked without waiting. */
   programsReady(): boolean {
-    return this.batchFill.ready() && (this.idComposite?.ready() ?? true) && this.lazyPrograms().every((lazy) => lazy.ready());
+    return (this.batchProgram?.ready() ?? true) && (this.idComposite?.ready() ?? true) && this.lazyPrograms().every((lazy) => lazy.ready());
   }
 
   private lazyPrograms(): LazyProgram[] {
@@ -168,38 +176,48 @@ export class ContextResources {
   }
 
   /** Rebuild everything after the context comes back, rethrowing after the last what a paint kind's release threw.
-   *  A rebuild that fails frees what it had made, stays lost, and throws. */
-  restore(imageMinification: ImageMinification): void {
+   *  A rebuild that fails frees what it had made, stays lost, and throws. A release that disposes this leaves it
+   *  disposed: nothing is rebuilt. */
+  restore(): void {
     this.lost = true;
+    // A context lost before the renderer was built never reported its loss.
+    this.dropLost();
     const released = settle(() => this.paintResources.release());
-    try {
-      this.rebuild(imageMinification);
-    } catch (err) {
-      for (const free of this.frees()) settle(free);
-      throw err;
+    if (!this.disposed) {
+      try {
+        this.rebuild();
+      } catch (err) {
+        for (const free of this.frees()) settle(free);
+        throw err;
+      }
+      this.lost = false;
     }
-    this.lost = false;
     released();
   }
 
   get isLost(): boolean { return this.lost; }
 
-  private rebuild(imageMinification: ImageMinification): void {
-    this.dropLost(imageMinification);
+  private rebuild(): void {
     const gpu = this.gpu;
-    this.batchFill = createBatchFill(gpu);
+    this.paintResources = createPaintResources();
+    this.imageCache = new GLImageCache(gpu, this.imageMinification, this.imageCache);
+    this.batchProgram = createBatchFill(gpu);
     this.uploadQuadGeometry();
-    this.drawBatch = new DrawBatch(gpu, this.batchFill);
+    this.batch = new DrawBatch(gpu, this.batchFill);
     this.whiteTexture = createWhiteTexture(gpu);
     this.startFirstFrame();
   }
 
-  /** Drop what the lost context held, not deleting it: its handles died with it. Done before anything is made, so a
-   *  rebuild that fails frees its own work alone. */
-  private dropLost(imageMinification: ImageMinification): void {
+  /**
+   * Forget all a lost context held, not deleting it: its handles died with it, and what they were made from is
+   * pinned by nothing here. Every field `frees` frees is dropped here but `paintResources`, whose releases run at the
+   * restore or the dispose. Safe to run twice.
+   */
+  private dropLost(): void {
     const gpu = this.gpu;
-    this.paintResources = createPaintResources();
     for (const lazy of this.lazyPrograms()) lazy.abandon();
+    this.batchProgram = null;
+    this.batch = null;
     this.idComposite = null;
     this.quad = null;
     this.whiteTexture = null;
@@ -207,19 +225,19 @@ export class ContextResources {
     this.meshCache = new GLMeshCache(gpu);
     this.textureCache = new GLTextureCache(gpu, (source) => this.imageCache.noteDrawn(source));
     this.imageCache.abandon();
-    this.imageCache = new GLImageCache(gpu, imageMinification, this.imageCache);
     this.gradRamps = new GradientRampAtlas(gpu);
   }
 
-  /** Stop answering for the images the lost context held, so a context that
-   *  never comes back pins none of them and limits no other renderer's size. */
+  /** Let go of what the lost context held, so one that never comes back pins no image and limits no other
+   *  renderer's size. */
   contextLost(): void {
-    this.imageCache.abandon();
     this.lost = true;
+    this.dropLost();
   }
 
   /** Free every image texture and sample images under `mode` from here on. */
   setImageMinification(mode: ImageMinification): void {
+    this.imageMinification = mode;
     this.imageCache.dispose();
     this.imageCache = new GLImageCache(this.gpu, mode, this.imageCache);
     if (this.lost) this.imageCache.abandon();
@@ -228,6 +246,7 @@ export class ContextResources {
   /** Free every GPU resource held here. Every part is freed whatever another threw (a paint kind's release
    *  included), and the first error is rethrown after the last. */
   dispose(): void {
+    this.disposed = true;
     const outcomes = this.frees().map(settle);
     for (const rethrow of outcomes) rethrow();
   }
@@ -240,7 +259,10 @@ export class ContextResources {
       () => this.textLayers.dispose(),
       () => this.paintResources.release(),
       () => { for (const lazy of this.lazyPrograms()) lazy.release(); },
-      () => gpu.deleteProgram(this.batchFill),
+      () => {
+        if (this.batchProgram) gpu.deleteProgram(this.batchProgram);
+        this.batchProgram = null;
+      },
       () => {
         if (this.idComposite) gpu.deleteProgram(this.idComposite);
         this.idComposite = null;
@@ -257,13 +279,22 @@ export class ContextResources {
           gpu.deleteBuffer(quad.indices);
         }
       },
-      () => this.drawBatch.dispose(),
+      () => {
+        this.batch?.dispose();
+        this.batch = null;
+      },
       () => {
         if (this.whiteTexture) gpu.deleteTexture(this.whiteTexture);
         this.whiteTexture = null;
       },
     ];
   }
+}
+
+/** `part`, which only a live context holds: every draw is refused while it is lost. */
+function held<T>(part: T | null): T {
+  if (part === null) throw new Error('weasel: the renderer\'s context is lost');
+  return part;
 }
 
 /** Run `step` now, and return what rethrows its error, so a teardown can finish before reporting it. */

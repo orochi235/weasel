@@ -2,12 +2,14 @@
  * Reporting what an element sets and the parser drops: each property, whether an attribute, a `style`, or a stylesheet
  * set it, and each attribute that is no property.
  */
-import { bagOf, getOwn, vocabulary, type KeyRule, type Vocabulary, type Warnings } from '@weasel-js/registry';
+import { bagOf, excuseOf, getOwn, vocabulary, type KeyRule, type Vocabulary, type Warnings } from '@weasel-js/registry';
 import { ATTRIBUTES, unset } from './attributes';
-import { declarationsOf, unreadAttributesOf, type StyleContext } from './cascade';
-import { OWN, type ElementKind } from './own';
+import { declarationsOf, setsOwn, unreadAttributesOf, type StyleContext } from './cascade';
+import { DECORATION, OWN, type ElementKind } from './own';
 import { PROPERTIES } from '../properties/properties';
+import { DECORATION_RESETS } from '../properties/textDecoration';
 import { tagOf } from '../read/svgTag';
+import { instanceParentOf } from './useInstances';
 import { UNREAD_INHERITED, type InheritedRule, type LeafKind } from '../properties/unreadProperties';
 
 /** The sentence naming every property no table lists. */
@@ -16,7 +18,7 @@ export const UNKNOWN_PROPERTIES = 'CSS properties this reader does not know were
 export const UNKNOWN_ATTRIBUTES = 'SVG attributes this reader does not know were dropped';
 
 /** Vendor-prefixed names, and the families CSS lays out a page's boxes with, which no element of a drawing is one of. */
-const skip = (name: string): boolean => /^(?:-|(?:margin|padding|border|outline|flex|grid|inset|min|max|justify|align|place|column|scroll|overscroll|page|break|list-style|table|transition|animation|container|background|mask|caret|perspective|object)-|(?:margin|padding|border|outline|flex|grid|inset|gap|float|clear|order|position|top|right|bottom|left|z-index|vertical-align|box-sizing|box-shadow|transition|columns|content|zoom|resize|appearance|contain|all|src|quotes|color-scheme|accent-color|forced-color-adjust|print-color-adjust)$)/.test(name);
+const skip = (name: string): boolean => /^(?:-|(?:margin|padding|border|outline|flex|grid|inset|min|max|justify|align|place|column|scroll|overscroll|page|break|list-style|table|transition|animation|container|background|mask|caret|perspective|object)-|(?:margin|padding|border|outline|flex|grid|inset|gap|float|clear|order|position|top|right|bottom|left|z-index|vertical-align|box-sizing|box-shadow|transition|columns|content|zoom|resize|appearance|contain|src|quotes|color-scheme|accent-color|forced-color-adjust|print-color-adjust)$)/.test(name);
 
 const PLACES = { inert: 'read off the elements it places, by `geometryAttribute` and `transformOf`' } as const;
 /** CSS for what an attribute usually says. */
@@ -32,9 +34,9 @@ const VOCABULARIES = Object.fromEntries(Object.entries(OWN).map(([kind, rules]) 
   kind, vocabulary<Readonly<Record<string, KeyRule>>>({ ...inherited, ...PLACING, ...rules }, { unset, skip }),
 ])) as Readonly<Record<ElementKind, Vocabulary<Readonly<Record<string, KeyRule>>>>>;
 
-type Loss = { readonly prop: string } & Extract<InheritedRule, { lost: string }>;
+interface Loss { readonly prop: string; readonly lost: string; readonly excused: Extract<InheritedRule, { lost: string }>['unless'] }
 const lossesOn = (kind: LeafKind): readonly Loss[] => Object.entries(UNREAD_INHERITED as Readonly<Record<string, InheritedRule>>)
-  .flatMap(([prop, rule]) => (rule.lost !== undefined && rule.on.includes(kind) ? [{ prop, ...rule }] : []));
+  .flatMap(([prop, rule]) => (rule.lost !== undefined && rule.on.includes(kind) ? [{ prop, lost: rule.lost, excused: excuseOf(rule) }] : []));
 /** What each kind loses of a property it inherits. */
 const INHERITED_LOSSES: Partial<Readonly<Record<ElementKind, readonly Loss[]>>> = {
   shape: lossesOn('shape'), image: lossesOn('image'), text: lossesOn('text'), tspan: lossesOn('tspan'), gradient: lossesOn('gradient'),
@@ -50,6 +52,19 @@ export function reportDropped(doc: Document, warnings: Warnings): void {
 
 const asWritten = (value: string): string => value;
 
+/** Whether the line text `el` takes from an element around it is given a style, color, or thickness there, which `OWN`
+ *  leaves unsaid of a container, as it may hold no text. */
+function losesHandedDecoration(el: Element): boolean {
+  if (setsOwn(el, 'text-decoration-line')) return false;
+  let from = instanceParentOf(el);
+  while (from && !setsOwn(from, 'text-decoration-line')) from = instanceParentOf(from);
+  const declared = from && declarationsOf(from);
+  return declared !== null && Object.keys(DECORATION_RESETS).some((prop) => {
+    const value = declared.get(prop);
+    return value !== undefined && !unset(value) && !DECORATION.unless(value, (k) => declared.get(k));
+  });
+}
+
 /** Report what `el`, read as `kind`, sets and the parser drops; `style` is the cascade on it, which says what it loses of
  *  what it inherits. Nothing is said of an element in a document {@link reportDropped} was not given. */
 export function noteDropped(el: Element, kind: ElementKind, style?: StyleContext): void {
@@ -61,10 +76,11 @@ export function noteDropped(el: Element, kind: ElementKind, style?: StyleContext
   if (names !== undefined) bagOf(ATTRIBUTES, names.map((n) => [n, el.getAttribute(n) ?? ''] as const), asWritten, warnings, UNKNOWN_ATTRIBUTES);
   const losses = INHERITED_LOSSES[kind];
   if (style === undefined || losses === undefined) return;
+  if ((kind === 'text' || kind === 'tspan') && style['text-decoration-line'] !== undefined && losesHandedDecoration(el)) warnings.add(DECORATION.lost);
   const around: Readonly<Record<string, string | undefined>> = style;
   const fillable = tagOf(el) !== 'line';
-  for (const { prop, lost, unless } of losses) {
+  for (const { prop, lost, excused } of losses) {
     const value = getOwn(around, prop);
-    if (value !== undefined && !unset(value) && unless?.(value, (k) => getOwn(around, k), fillable) !== true) warnings.add(lost);
+    if (value !== undefined && !unset(value) && excused?.(value, (k) => getOwn(around, k), fillable) !== true) warnings.add(lost);
   }
 }

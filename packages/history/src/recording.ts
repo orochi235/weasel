@@ -46,6 +46,19 @@ function plainEntry(id: number, ops: Op[], label: string, timestamp: number, sel
   };
 }
 
+/** A new entry of ops recorded together, `at` that time. */
+export function entryOf(
+  id: number, { forwardOps, baseOps, runs }: Halves, label: string, at: number,
+  { selectionBefore, coalesceKey }: Pick<RecordEntryOptions, 'selectionBefore' | 'coalesceKey'>,
+): Entry {
+  return {
+    id, forwardOps, baseOps, ...(runs ? { runs } : {}), label, timestamp: at, pushes: 1,
+    touchedIds: entryTouchedIds(forwardOps, baseOps),
+    ...(selectionBefore ? { selectionBefore: [...selectionBefore] } : {}),
+    ...(coalesceKey !== undefined ? { coalesceKey } : {}),
+  };
+}
+
 export function createRecorder(env: RecorderEnv) {
   const { undoStack, forks, clock, applyBatch, readSelection, now, coalesceWindowMs, historyLimit, logger } = env;
   let nextEntryId = 1;
@@ -123,17 +136,19 @@ export function createRecorder(env: RecorderEnv) {
   /** `record` for ops that wrote to the adapter just now, outside the history. */
   function recordRan(ran: Op[], label: string, options?: RecordEntryOptions): void {
     const { ops } = recordedOps(ran, undefined, false);
+    if (ops.length === 0) return;
     if (options?.coalesceByOpKeys && options.coalesceKey === undefined) return void recordAsPushed(ops, label, options);
+    // Read before the ops are logged, so a record that throws can be made again.
+    const at = now();
     const writes = env.writes();
     // Logged before the push, which listeners hear and may write after; named once the entry is known.
     const write = writes && logBatch(writes, ops);
-    nameEntry(write, record({ forwardOps: ops, baseOps: ops }, label, options));
+    record({ forwardOps: ops, baseOps: ops }, label, at, options, ops, (entry) => nameEntry(write, entry));
   }
 
   /** Record ops that already ran under the rule a push of them follows: folded into the top entry when
    *  `canCoalesce` allows, else pushed with the coalesce window open. */
   function recordAsPushed(ops: Op[], label: string, options: RecordEntryOptions): void {
-    if (ops.length === 0) return;
     const at = now();
     const top = undoStack[undoStack.length - 1];
     if (top && canCoalesce(top, ops, at)) {
@@ -150,28 +165,25 @@ export function createRecorder(env: RecorderEnv) {
     push(entry, true);
   }
 
-  /** Record ops that already ran and any log already holds, folding them into the top entry when it
-   *  carries the same `coalesceKey` and the window is still open. Answers the entry that holds them. */
+  /** Record ops that already ran and any log already holds, as made `at` that time, folding them into the top entry when it
+   *  carries the same `coalesceKey` and the window is still open. `recorded` hears the entry that holds them, before
+   *  any listener does. */
   function record(
-    { forwardOps, baseOps, runs }: Halves, label: string, options: RecordEntryOptions = {}, applied: readonly Op[] = forwardOps,
-  ): Entry | undefined {
-    if (forwardOps.length === 0) return undefined;
-    const at = now();
+    { forwardOps, baseOps, runs }: Halves, label: string, at: number, options: RecordEntryOptions = {}, applied: readonly Op[] = forwardOps,
+    recorded?: (entry: Entry) => void,
+  ): void {
+    if (forwardOps.length === 0) return;
     const key = options.coalesceKey;
     const top = undoStack[undoStack.length - 1];
     if (key !== undefined && top?.coalesceKey === key && clock.anchored() && forwardOps === baseOps) {
       foldEntry(top, forwardOps, at);
+      recorded?.(top);
       clock.bump(clock.observed() ? coalesceStep(top, applied) : undefined, true);
-      return top;
+      return;
     }
-    const entry: Entry = {
-      id: nextEntryId++, forwardOps, baseOps, ...(runs ? { runs } : {}), label, timestamp: at, pushes: 1,
-      touchedIds: entryTouchedIds(forwardOps, baseOps),
-      ...(options.selectionBefore ? { selectionBefore: [...options.selectionBefore] } : {}),
-      ...(key !== undefined ? { coalesceKey: key } : {}),
-    };
+    const entry = entryOf(nextEntryId++, { forwardOps, baseOps, ...(runs ? { runs } : {}) }, label, at, options);
+    recorded?.(entry);
     push(entry, key !== undefined, applied);
-    return entry;
   }
 
   return {

@@ -81,6 +81,22 @@ describe('an offscreen pass', () => {
 });
 
 describe('a group whose effect has no program', () => {
+  it('leaves the effects that run reading as far past the buffer as they do alone', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const viewports = (effects: GroupDrawCommand['effects']) => {
+      const rec = createGLRecorder();
+      const r = new WeaselRenderer({ gl: rec.gl, width: 400, height: 300, dpr: 1 });
+      r.render([{ kind: 'group', effects, children: [rect(402, 10, 20, 20)] }]);
+      r.dispose();
+      return rec.calls.filter((c) => c.name === 'viewport').map((c) => c.args);
+    };
+    const alone = viewports(blur({ radius: 4 }));
+    expect(alone.length).toBeGreaterThan(1);
+    const missing = { program: { id: 'group-effects-test-unavailable', effect: true as const } };
+    expect(viewports([...blur({ radius: 4 }), missing])).toEqual(alone);
+    warn.mockRestore();
+  });
+
   it('paints its children straight through, each faded on its own, rather than isolating them', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const rec = createGLRecorder();

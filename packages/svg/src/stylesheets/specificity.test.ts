@@ -23,3 +23,21 @@ describe('specificity escapes', () => {
     expect(specificity(':nth-child(2n+1)')).toEqual([0, 1, 0]);
   });
 });
+
+describe('specificity of shadow tree selectors', () => {
+  it('adds the argument of ::slotted(), :host(), and :host-context() to their own', () => {
+    expect(specificity('::slotted(.active)')).toEqual([0, 1, 1]);
+    expect(specificity(':host(#a.b) rect')).toEqual([1, 2, 1]);
+    expect(specificity(':host-context(.a)')).toEqual([0, 2, 0]);
+    expect(specificity(':host')).toEqual([0, 1, 0]);
+    expect(specificity('::part(label)')).toEqual([0, 0, 1]);
+  });
+});
+
+describe('specificity around a pipe', () => {
+  it('counts the type before a column combinator, and not a namespace prefix', () => {
+    expect(specificity('col||td')).toEqual([0, 0, 2]);
+    expect(specificity('svg|rect')).toEqual([0, 0, 1]);
+    expect(specificity('col||svg|rect')).toEqual([0, 0, 2]);
+  });
+});

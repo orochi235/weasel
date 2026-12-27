@@ -3,7 +3,7 @@
  * suspended one, and refusing stack moves while one is open.
  */
 import {
-  createJournalInternal, _openInsideInternal, _pendingCommitInternal, type PendingCommit, _resumeJournalInternal, _resumedByOwnerInternal, _refuseWhileActiveInternal as refuseWhileActive,
+  createJournalInternal, _openInsideInternal, _pendingCommitInternal, type PendingCommit, _resumeJournalInternal, _resumedByOwnerInternal, _refuseWhileActiveInternal as refuseWhileActive, _sealsParentInternal,
   type BeginJournalOptions, type Journal,
 } from './journal';
 import type { CreateHistoryOptions, History } from './historyTypes';
@@ -24,7 +24,6 @@ export function createJournalSlot(adapter: unknown, inherited: InheritedOptions,
     },
     begin(history: History, opts: BeginJournalOptions): Journal {
       refuseWhileActive(active);
-      let suspended = false;
       const j = createJournalInternal(history, adapter, opts, (state) => {
         if (state === 'active') active = j;
         else if (active === j) active = null;
@@ -32,9 +31,7 @@ export function createJournalSlot(adapter: unknown, inherited: InheritedOptions,
           unclosed.delete(j);
           if (unclosed.size === 0) settled?.();
         }
-        // Once suspended, its edits may lie beneath entries pushed since, so its close starts a new run too.
-        if (state === 'suspended') suspended = true;
-        if (suspended && state !== 'active') seal();
+        if (state !== 'active' && _sealsParentInternal(j)) seal();
       }, inherited);
       active = j;
       unclosed.add(j);

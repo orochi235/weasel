@@ -1,4 +1,5 @@
 import { sweepVocabulary, type Swept } from '@weasel-js/registry/testing/sweepCoverage';
+import type { NodeStyle } from '@weasel-js/diagram';
 import { describe, expect, it } from 'vitest';
 import type { ImportResult } from '../document';
 import { sweepPlots, sweepSequence } from '../testing/sweepData';
@@ -17,6 +18,14 @@ it('each Mermaid chart writer does what its tables say', () => {
 
 it('the Mermaid sequence writer does what its tables say', () => {
   expect(sweepSequence(SEQUENCE_COVERAGE, DIAGRAM_MERMAID.write!)).toEqual([]);
+});
+
+it('the Mermaid sequence writer carries a region\'s fill, which its colors rule says', () => {
+  const written = (colors: Partial<NodeStyle>) => DIAGRAM_MERMAID.write!({
+    pages: [{ kind: 'sequence', id: 'p', width: 9, height: 9, data: { participants: [{ id: 'a' }], steps: [{ kind: 'fragment', id: 'f', type: 'region', sections: [{ steps: [] }], colors }] } }],
+  });
+  expect(written({ fill: '#123456' }).warnings).toEqual(written({}).warnings);
+  expect(written({ fill: '#123456' }).text).not.toBe(written({}).text);
 });
 
 /** What `text` reads as. A key Mermaid itself refuses throws, and the error names it. */

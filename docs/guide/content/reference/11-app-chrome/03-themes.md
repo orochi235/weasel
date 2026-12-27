@@ -467,6 +467,13 @@ tabular face and everything else falls through to the UI face.
 `font-variant-numeric: tabular-nums`. Compose it, mix it into Less, or put its class on the element; never restate
 the pair. `npm run check:numeric` holds every stylesheet to that.
 
+## Code
+
+`--wzl-font-code` sets code snippets and inline code, in `Noto Sans Mono ExtraCondensed` ahead of `--wzl-font-mono`.
+Other monospaced text, such as ids and readouts, reads `--wzl-font-mono`. `--wzl-font-size-code` is inline code's size
+against the text around it: 90% at 13px and below, rising to 100% at 14px. The size suits the face, so a theme that
+pins `font-code` pins `font-size-code` with it, as the desktop themes do.
+
 | Stylesheet | Gives |
 |---|---|
 | `numeric.module.css` | `.numeric`, above. |
@@ -475,7 +482,7 @@ the pair. `npm run check:numeric` holds every stylesheet to that.
 | `inherited.module.css` | `.inherited`: a value in effect but not chosen here, drawn in the secondary accent rather than dimmed. It remaps every accent token, since each resolves where it is declared. |
 | `sizer.module.css` | `.sizer`: holds a box at the width of the widest of its children, each an invisible candidate stacked in one grid cell. |
 | `fonts.css` | `faces.css` plus the document font: `:root`, and at no specificity any `[data-wzl-theme]` root or element stamping `data-wzl-mode` or `data-wzl-density`, set in `--wzl-font-ui` at `--wzl-font-weight-normal`. A theme varying its font along an axis of its own needs the same rule for that axis's attribute. |
-| `faces.css` | The `@font-face` rules alone: Oswald, Oswald Tabular, and Inter, served from the package. |
+| `faces.css` | The `@font-face` rules alone: Oswald, Oswald Tabular, Inter, and Noto Sans Mono ExtraCondensed, served from the package. |
 
 Without `fonts.css` the token stacks fall back to `system-ui`; nothing is fetched from a third-party host either
 way.

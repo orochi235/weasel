@@ -38,6 +38,7 @@ import { collectDocumentMeta, collectElementMeta, prefixesByUri } from '../meta/
 import { rootFactsOf, wrapRoot } from './rootElement';
 import { nested } from './nestingLimit';
 import { tagOf } from './svgTag';
+import { idOf } from './elementId';
 
 export { NESTING_LIMIT } from './nestingLimit';
 
@@ -90,8 +91,9 @@ function readDocument(
   const clips = collectClipPaths(root, onWarn);
   const animated = new Map<Element, Set<string>>();
   const stacks = new Map<Element, TransformStack>();
-  const clip = readAnimations(root, onWarn, animated, stacks);
-  watchShapes(doc, animated, stacks, gradients);
+  const cssMoved = new Set<Element>();
+  const clip = readAnimations(root, onWarn, animated, stacks, cssMoved);
+  watchShapes(doc, animated, stacks, cssMoved, gradients);
   let nodes: SvgNode[];
   let markers: ReturnType<typeof ingestMarkers>;
   // The root is no child of anything, so readChild's display check is made here.
@@ -176,9 +178,10 @@ function readChild(
   if (hidden && placed === parsed) for (const n of parsed) n.hidden = true;
   // What animates the element (its geometry, its paint) reaches the shape, not the group its clip makes.
   const own = parsed.length === 1 ? shapeOf(parsed[0]) : undefined;
-  if (el.id && own && !insideUse()) own.id = el.id;
+  const id = idOf(el);
+  if (id && own && !insideUse()) own.id = id;
   const outer = parsed[0];
-  if (own !== outer && outer?.kind === 'group' && isAnimatedElement(el)) outer.standsFor = el.id;
+  if (own !== outer && outer?.kind === 'group' && isAnimatedElement(el)) outer.standsFor = id;
   // A `<use>`'s copy took its paint's provenance as it was read, through the `<use>` as its parent.
   if (tagOf(el) === 'use') return placed;
   const animatedFrom = animatedFromOf(el);
@@ -240,7 +243,7 @@ function parseElement(
     const clip = clipFor(el, 'svg', multiply(own, offset), clips, onWarn);
     const meta = collectElementMeta(el, uriToPrefix, onWarn);
     // An id is the viewport's own, so it takes a group rather than naming its content.
-    if (opacity == null && !clip && !meta && (!el.id || insideUse())) return children;
+    if (opacity == null && !clip && !meta && (!idOf(el) || insideUse())) return children;
     return { kind: 'group', children, ...(clip ? { clip } : {}), ...(opacity != null ? { opacity } : {}), ...(meta ? { meta } : {}) };
   }
   // A leaf clips in its own user space, so the clip goes through its transform too.

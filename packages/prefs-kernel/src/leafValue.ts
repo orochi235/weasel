@@ -18,6 +18,17 @@ export function prefValueOrDefault(leaf: PrefLeaf, held: unknown, { unset = fals
   return (leaf as { default?: unknown }).default;
 }
 
+/** What `leaf` stores at its default. Nothing for one with an `encoding`, whose `default` is the option its control shows
+ *  and whose encoding reads holding nothing as that; else its `default`. */
+export function prefStoredDefault(leaf: PrefLeaf): unknown {
+  return prefIsEncoded(leaf) ? undefined : (leaf as { default?: unknown }).default;
+}
+
+/** Whether `leaf` stores something other than what its control shows, read back through its `encoding`. */
+export function prefIsEncoded(leaf: PrefLeaf): boolean {
+  return (leaf.kind === 'boolean' || leaf.kind === 'enum') && (leaf as { encoding?: unknown }).encoding !== undefined;
+}
+
 /** Whether `leaf` holding nothing is cleared, and shows nothing rather than its default. */
 export function prefIsClearable(leaf: PrefLeaf): boolean {
   return (leaf as { clearable?: boolean }).clearable === true;

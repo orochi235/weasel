@@ -5,6 +5,7 @@
 import { hrefElement } from '../references/fragment';
 import { imageHref } from '../read/readImage';
 import { tagOf } from '../read/svgTag';
+import { idOf } from '../read/elementId';
 
 /** The tags of SVG's animation elements, as {@link tagOf} reads them. */
 export const SMIL_TAGS = ['animate', 'set', 'animatetransform', 'animatecolor', 'animatemotion'];
@@ -30,8 +31,10 @@ export function addsOf(el: Element): { sum: boolean; accumulate: boolean; byOnly
 
 /** Named once, for the track that moves it and every warning about it: its id, or with none, what it moves. */
 export function nameOf(el: Element): string {
-  if (el.id) return `#${el.id}`;
+  const id = idOf(el);
+  if (id) return `#${id}`;
   const what = tagOf(el) === 'animatetransform' ? `type="${el.getAttribute('type') ?? 'translate'}"` : `attributeName="${el.getAttribute('attributeName') ?? ''}"`;
-  const on = hrefOf(el) ?? (el.parentElement?.id ? `#${el.parentElement.id}` : null);
+  const around = el.parentElement ? idOf(el.parentElement) : '';
+  const on = hrefOf(el) ?? (around ? `#${around}` : null);
   return tagOf(el) === 'animatemotion' ? `<animateMotion>${on ? ` on ${on}` : ''}` : `<${el.tagName} ${what}>${on ? ` on ${on}` : ''}`;
 }

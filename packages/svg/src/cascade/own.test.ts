@@ -51,7 +51,7 @@ const ref = { changes: ['url(#f)'], same: ['none', 'initial', 'unset', 'inherit'
 const moved = { changes: ['10px'], same: ['none'] };
 const color = { changes: ['green'] };
 const word = (value: string, ...same: string[]): KeySample => ({ changes: [value], same });
-const UNDERLINED = { given: { 'text-decoration': 'underline' } };
+const UNDERLINED = { given: { 'text-decoration-line': 'underline' } };
 
 /** A value, and the defaults, of every property that does not inherit. */
 const OWN_SAMPLES: Readonly<Record<keyof (typeof OWN)['root'], KeySample>> = {
@@ -163,6 +163,7 @@ describe('the SVG reader does what ATTRIBUTES says', () => {
     svg: (s) => `<svg${s}>${RECT}</svg>`, use: (s) => `<defs><rect id="r" width="9" height="9"/></defs><use ${/ href=/.test(s) ? '' : 'href="#r"'}${s}/>`,
     image: (s) => `<image href="a.png" width="5" height="5"${s}/>`, gradient: (s) => `<radialGradient id="h"${s}><stop stop-color="red"/></radialGradient><rect width="9" height="9" fill="url(#h)"/>`,
     marker: (s) => `<marker id="m"${/ markerWidth=/.test(s) ? '' : ' markerWidth="9"'}${/ markerHeight=/.test(s) ? '' : ' markerHeight="9"'}${s}><path d="M0 0L8 1L0 8Z"/></marker><line x2="9" stroke="red" stroke-width="2" marker-end="url(#m)"/>`,
+    fitted: (s) => `<marker id="m" markerWidth="9" markerHeight="9" viewBox="0 0 8 4"${s}><path d="M0 0L8 1L0 4Z"/></marker><line x2="9" stroke="red" marker-end="url(#m)"/>`,
     conic: (s) => `<wzl:conicGradient xmlns:wzl="urn:weasel-js:svg" id="h"${s}><stop stop-color="red"/></wzl:conicGradient><rect width="9" height="9" fill="url(#h)"/>`,
   };
   const tagFor = (name: string | undefined): string => {
@@ -172,11 +173,11 @@ describe('the SVG reader does what ATTRIBUTES says', () => {
     if (/^(?:gradient.*|spreadMethod|f[xyr])$/.test(name)) return 'gradient';
     if (/^(?:marker.*|ref[XY]|orient)$/.test(name)) return 'marker';
     if (/^(?:dx|dy|rotate|lang|textLength|lengthAdjust)$/.test(name)) return 'text';
-    return { points: 'polygon', d: 'path', pathLength: 'path', viewBox: 'svg', href: 'use', preserveAspectRatio: 'image', angle: 'conic' }[name] ?? 'rect';
+    return { points: 'polygon', d: 'path', pathLength: 'path', viewBox: 'svg', href: 'use', preserveAspectRatio: 'fitted', angle: 'conic' }[name] ?? 'rect';
   };
   const NUMBER = { changes: ['7'] };
   const READ: Readonly<Record<string, KeySample>> = {
-    transform: { changes: ['scale(2)'], same: ['none', ''] }, viewBox: { changes: ['0 0 5 5'] }, href: { changes: ['#g'] }, preserveAspectRatio: { changes: ['none'] },
+    transform: { changes: ['scale(2)'], same: ['none', ''] }, viewBox: { changes: ['0 0 5 5'] }, href: { changes: ['#g'] }, preserveAspectRatio: { changes: ['xMinYMin slice', 'none'], same: ['xMidYMid meet'] },
     points: { changes: ['0,0 5,5 5,0'] }, d: { changes: ['M0 0H5V5'] }, id: { changes: ['q'] }, class: { changes: ['c'] }, style: { changes: ['fill:blue'] }, lang: { changes: ['sr'] },
     requiredExtensions: { changes: ['urn:e'] }, systemLanguage: { changes: ['xx'] }, gradientUnits: { changes: ['userSpaceOnUse'], same: ['objectBoundingBox'] },
     gradientTransform: { changes: ['scale(2)'] }, spreadMethod: { changes: ['reflect'], same: ['pad'] }, pathLength: { changes: ['3'] }, textLength: { changes: ['90'], same: ['0'] },

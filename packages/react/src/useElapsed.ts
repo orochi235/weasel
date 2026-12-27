@@ -8,7 +8,8 @@ import { useVisibleRafOnClock, type VisibleRaf, type VisibleRafOptions } from '.
  * first frame and leaving out every stretch it spent suspended: an hour in a background tab adds
  * nothing. The count is a blits transport's time, synced with the frame clock rather than
  * `performance.now()`, so an injected `requestFrame` keeps it on its own clock, and a swap to another
- * clock adds nothing for the jump between their origins. A `cancel()` does not stop the count; only
+ * clock adds nothing for the jump between their origins. Another `requestFrame` function is another clock, so pass a
+ * stable one: with a wrapper built each render, the intervals between frames go uncounted. A `cancel()` does not stop the count; only
  * suspension does.
  */
 export function useElapsedRaf(

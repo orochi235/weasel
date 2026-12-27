@@ -33,7 +33,7 @@ Space for the hand tool" interactions. Either goes in an action's `defaultBindin
 | Field | Rule |
 |---|---|
 | `key` | One key or several, matched case-insensitively against `KeyboardEvent.key`. Shift is matched like any modifier, so a character typed with it needs it: `?` on a US keyboard is `{ key: '?', mods: { shift: true } }`. |
-| `code` | The physical key, as `KeyboardEvent.code` (`'BracketRight'`), or several. Tried before `key`, and either matching is enough, so the binding holds on that key whatever a layout or a held modifier makes it type. `key` is still what a route names the binding by. |
+| `code` | The physical key, as `KeyboardEvent.code` (`'BracketRight'`), or several. Tried before `key`, and either matching is enough, so that key matches whatever character a layout or a held modifier makes it type. `mods` must still allow each modifier held, as `{ shift: 'optional' }` does. `key` is still what a route names the binding by. |
 | `mods` | A spec with no `mods` matches only an unmodified key; a modifier not named must not be held. `'optional'` allows either. |
 | `phase` | When in a gesture the key is live; tool keys use `BETWEEN_GESTURES`. |
 

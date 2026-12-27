@@ -60,13 +60,14 @@ export function draggedIdsFor(nodes: readonly TreeNode[], selected: ReadonlySet<
   return selected.has(id) ? travelersOf(nodes, selected) : [id];
 }
 
-/** What a keyboard move from `id` carries: what a drag from it would, where those rows share a parent, else the one
- *  of them that is `id` or holds it. */
+/** What a keyboard move from `id` carries: the selection's travelers where one of them is `id` or holds it, else `id`
+ *  alone. Where those travelers do not share a parent, only the one that is `id` or holds it moves. */
 export function nudgedIdsFor(nodes: readonly TreeNode[], selected: ReadonlySet<string>, id: string): string[] {
   const parents = parentsOf(nodes);
-  const carried = draggedIdsFor(nodes, selected, id);
-  if (carried.every((x) => parents.get(x) === parents.get(carried[0]!))) return carried;
-  return carried.filter((x) => x === id || hasAncestorIn(parents, id, new Set([x])));
+  const travelers = travelersOf(nodes, selected);
+  const holder = travelers.find((x) => x === id || hasAncestorIn(parents, id, new Set([x])));
+  if (holder === undefined) return [id];
+  return travelers.every((x) => parents.get(x) === parents.get(holder)) ? travelers : [holder];
 }
 
 function travelersOf(nodes: readonly TreeNode[], among: ReadonlySet<string>): string[] {

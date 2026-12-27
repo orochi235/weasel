@@ -170,7 +170,7 @@ describe('present then parseAs, property', () => {
     await fc.assert(fc.property(numberish, d, locale, (text, display, loc) => {
       const n = parseAs(text, display, { locale: loc });
       expect(typeof n).toBe('number');
-    }), { numRuns: RUNS.numRuns * 3 });
+    }), { ...RUNS, numRuns: RUNS.numRuns * 3 });
   }, TIMEOUT * 3);
 
   it('nearestFraction is never beaten by a smaller denominator', async () => {

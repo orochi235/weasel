@@ -34,6 +34,21 @@ describe('bakeCursor', () => {
     expect(bakeCursor(corner, { size: 24.5 })).toContain('") 26 26,');
   });
 
+  it.each([
+    // An exact half is as near the last pixel as the one past it.
+    [24, 23.75, 26, 25], [24, 23.5, 24, 23], [24.5, 23.9, 24.5, 24], [24.5, 24.4, 26.5, 26], [32, 23.75, 34, 33],
+  ])('at %s px, keeps a hotspot at %s within half a pixel of its aim', (size, x, width, at) => {
+    const css = bakeCursor({ ...PENCIL, hotspot: [x, 12] }, { size });
+    expect(decodeURIComponent(css)).toContain(`width="${width}"`);
+    expect(Number(/"\) (\d+) /.exec(css)![1])).toBe(at);
+  });
+
+  it('adds no pixel to a one-pixel image aimed at its center', () => {
+    const css = bakeCursor({ ...PENCIL, hotspot: [12, 12] }, { size: 1 });
+    expect(decodeURIComponent(css)).toContain('width="1"');
+    expect(css).toContain('") 0 0,');
+  });
+
   it('pads past the box by the hotspot, one more pixel than it overshoots', () => {
     const aim: CursorGlyph = { ...PENCIL, hotspot: [26, 12] };
     const css = bakeCursor(aim);
@@ -51,7 +66,7 @@ describe('bakeCursor', () => {
   it('bakes every built-in glyph that fits its box without padding', () => {
     for (const name of Object.keys(GLYPHS) as (keyof typeof GLYPHS)[]) {
       if (name === 'brush') continue;
-      for (const size of [1, 7.5, 24, 64, 128]) {
+      for (const size of [3, 7.5, 24, 64, 128]) {
         expect(decodeURIComponent(bakeCursor(GLYPHS[name], { size }))).toContain(`viewBox="0 0 24 24"`);
       }
     }
@@ -236,6 +251,10 @@ describe('bakeCursor rotation', () => {
     const edge = bakeCursor({ ...offset, hotspot: [12, 0] }, { angle: Math.PI / 2 });
     expect(decodeURIComponent(edge)).toContain('width="26"');
     expect(edge).toContain('") 25 13,');
+    // One it lands a quarter pixel short of that edge rounds past the last pixel too.
+    const near = bakeCursor({ ...offset, hotspot: [12, 0.25] }, { angle: Math.PI / 2 });
+    expect(decodeURIComponent(near)).toContain('width="26"');
+    expect(near).toContain('") 25 13,');
   });
 
   it('turns a glyph whose stray arc SVG leaves out, and emits no such arc for Chromium to cap as a dot', () => {
@@ -324,6 +343,21 @@ it.each([
   'url(icon\\2e\r\npng), pointer',
 ])('reads the escapes of %j as CSS does', (fallback) => {
   expect(bakeCursor(PENCIL, { fallback }).endsWith(`, ${fallback}`)).toBe(true);
+});
+
+it.each([
+  ['url', `url(${'\\aaaaaa'.repeat(5000)}x b.png), pointer`],
+  ['short-escape url', `url(${'\\41 \\-'.repeat(5000)}x b.png), pointer`],
+  ['string', `url("${'\\aaaaaa'.repeat(5000)}), pointer`],
+])('refuses at once a %s that repeats escapes and never closes', (_, fallback) => {
+  expect(() => bakeCursor(PENCIL, { fallback })).toThrow(RangeError);
+});
+
+it('folds the case of ASCII letters alone, so a Kelvin sign is no k', () => {
+  for (const kelvin of ['\u212a', '\\212a ']) {
+    expect(() => bakeCursor(PENCIL, { fallback: `-web${kelvin}it-grab` })).toThrow(RangeError);
+  }
+  expect(bakeCursor(PENCIL, { fallback: '-WEBKIT-GRAB' }).endsWith(', -WEBKIT-GRAB')).toBe(true);
 });
 
 describe('math in a fallback', () => {

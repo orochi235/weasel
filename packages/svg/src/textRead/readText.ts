@@ -271,7 +271,7 @@ function readTextStyle(
   else if (anchor === 'end') out.align = ltr ? 'right' : 'left';
   const ls = styleValue(style, 'letter-spacing', onWarn);
   if (ls != null) out.letterSpacing = ls;
-  const decoration = styleValue(style, 'text-decoration', onWarn);
+  const decoration = styleValue(style, 'text-decoration-line', onWarn);
   if (decoration?.underline) out.underline = true;
   if (decoration?.strikethrough) out.strikethrough = true;
   if (decoration?.overline) out.overline = true;

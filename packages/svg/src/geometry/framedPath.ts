@@ -119,3 +119,16 @@ export function boxContentIn(node: SvgPathNode, pose: SvgDraftPose): PathContent
   const back = frame && invert(frame);
   return back ? contentThrough(node, back, backScaleOf(frame)) : node;
 }
+
+/** `clip`, a group's in the document's coordinates, as the group at `pose` holds it for its outline: carried back through
+ *  the frame `pose` draws in, with that frame about the clip's own box, which a node's outline is fitted to. `pose` itself
+ *  where that is its box, to the places a file is written to. */
+export function outlineIn(clip: Path, pose: SvgDraftPose): { path: Path; pose: SvgDraftPose } {
+  const frame = poseFrameOf(pose);
+  const to = frame && storedFrameOf(clip, frame);
+  const path = to ? transformPath(clip, to) : clip;
+  const { x, y, width, height } = boundsOfPath(path);
+  const same = [x - pose.x, y - pose.y, width - pose.width, height - pose.height]
+    .every((d) => Math.abs(d) <= 1e-5 * Math.max(1, Math.abs(pose.x), Math.abs(pose.y), pose.width, pose.height));
+  return { path, pose: same ? pose : { ...pose, x, y, width, height } };
+}

@@ -16,7 +16,7 @@ import { drawIdFrame } from './draw/idRender';
 import { readPixels, readPixelsSync } from './readPixels';
 import { createIdComposite } from './draw/idComposite';
 import type { ShaderProgramHandle } from './shaders/registerProgram';
-import { CustomPrograms } from './shaders/CustomPrograms';
+import { CustomPrograms, type FramePrograms } from './shaders/CustomPrograms';
 import { EffectTargets } from './effects/EffectTargets';
 import { RetainedSurfaces } from './retain/RetainedSurfaces';
 import { TileTextures } from './retain/TileTextures';
@@ -85,7 +85,7 @@ export class WeaselRenderer {
           this.res.beginBake();
           this.effectTargets.beginBake();
         },
-        (renderTarget, view) => ({ ...this.frameContext(view, undefined, undefined, { renderTarget, fragOrigin: [0, 0] }),
+        (renderTarget, view) => ({ ...this.frameContext(this.programs.current(), view, undefined, undefined, { renderTarget, fragOrigin: [0, 0] }),
           flattenTolerance: inCssPixels(this.flattenTolerance, 1) }),
         () => {
           this.res.endBake();
@@ -177,8 +177,9 @@ export class WeaselRenderer {
    *  own `width` and `height`, which only `resize()` changes, from the buffer's bottom left (the canvas's top left too
    *  where the two are one size), and its clear covers the whole buffer. Takes effect from the next `render()`.
    *
-   *  On WebGPU the renderer still presents the whole canvas each frame, so whatever else was drawn on it, outside
-   *  the rect as well, is replaced: share a canvas between renderers only on WebGL. */
+   *  What this renderer drew outside the rect before stays, on WebGPU as on a preserved WebGL buffer, until a resize.
+   *  On WebGPU it presents its whole buffer each frame, so what anything else drew on the canvas, outside the rect as
+   *  well, is replaced: share a canvas only on WebGL. */
   setTarget(target: RenderTarget | null): void {
     this.target = target;
   }
@@ -195,6 +196,7 @@ export class WeaselRenderer {
    *  now, and a tile holder sees `tiles.generation` move without waiting for a restore WebGPU never sends. */
   private onContextLost(): void {
     this.res.contextLost();
+    this.programs.contextLost();
     this.releasePools();
   }
 
@@ -205,9 +207,9 @@ export class WeaselRenderer {
     // the next group with effects.
     this.releasePools();
     try {
-      this.res.restore(this.imageMinification);
+      this.res.restore();
     } finally {
-      if (!this.res.isLost) this.programs.restore();
+      if (!this.res.isLost && !this.disposed) this.programs.restore();
     }
   }
 
@@ -270,7 +272,7 @@ export class WeaselRenderer {
     // Every stencil bit cleared, whatever the previous frame's clips left.
     gpu.beginPass(this.target?.clear !== false ? { ...canvas, clear: { color: true, stencil: true } } : canvas);
     const own = canvas.viewport;
-    const ctx = this.frameContext(viewMatrix, opts?.screen, counters, {
+    const ctx = this.frameContext(this.programs.forRender(), viewMatrix, opts?.screen, counters, {
       retained: this.retained, renderTarget: null, fragOrigin: [own.x, own.y], canvasPass: canvas,
     });
     const retained = this.retained;
@@ -337,15 +339,16 @@ export class WeaselRenderer {
     gpu.beginFrame();
     const res = this.res;
     res.idComposite ??= createIdComposite(gpu);
+    const programs = opts.drawnPrograms === true ? this.programs.lastRendered() : this.programs.current();
     const spec = {
-      ...opts, drawnProgramSource: this.programs.drawnSource, width: device.width, height: device.height, dpr: this.dpr,
+      ...opts, drawnProgramSource: programs.drawnProgramSource, width: device.width, height: device.height, dpr: this.dpr,
       scaleX: device.width / this.widthCss, scaleY: device.height / this.heightCss,
     };
     this.effectTargets.reclaim('id');
     res.imageCache.beginOffscreen();
     try {
       return drawIdFrame(gpu, this.effectTargets, res.idComposite, spec, commands, (renderTarget, ids, culled) => drawStream(
-        this.frameContext(viewMatrix, opts.screen, undefined, { renderTarget, fragOrigin: [0, 0], ids }), culled, [], [], { drawCalls: 0 }), sync);
+        this.frameContext(programs, viewMatrix, opts.screen, undefined, { renderTarget, fragOrigin: [0, 0], ids }), culled, [], [], { drawCalls: 0 }), sync);
     } finally {
       res.imageCache.endOffscreen();
       // A throw must not leave a shared context bound to a target back in the pool.
@@ -355,8 +358,8 @@ export class WeaselRenderer {
     }
   }
 
-  /** What every frame does before it draws: see `startFrame`. `refreshPrograms` false keeps the programs the last
-   *  frame drew with. */
+  /** What every frame does before it draws: see `startFrame`. `refreshPrograms` false leaves the compiled
+   *  programs as they are. */
   private beginFrame(refreshPrograms = true): void {
     resetBakeBudget(this.bakeBudget);
     startFrame(this.res, this.programs, this.groupState, refreshPrograms);
@@ -364,16 +367,14 @@ export class WeaselRenderer {
 
   /** The draw context of one frame; `target` says where it draws. */
   private frameContext(
-    viewMatrix: GlMat3 | undefined, screenMatrix: GlMat3 | undefined,
+    programs: FramePrograms, viewMatrix: GlMat3 | undefined, screenMatrix: GlMat3 | undefined,
     stats: { drawCalls: number } | undefined,
     target: Pick<DrawContext, 'renderTarget' | 'fragOrigin' | 'retained' | 'ids' | 'canvasPass'>,
   ): DrawContext {
     const device = this.deviceRect();
     return this.res.drawContext({
-      programRegistry: this.programs.registry,
-      drawnProgramSource: this.programs.drawnSource,
-      drawnProgramEpoch: this.programs.epoch,
-      ensureProgram: (id) => (this.disposed ? null : this.programs.ensure(id)),
+      ...programs,
+      ensureProgram: (id) => (this.disposed ? null : programs.ensureProgram(id)),
       state: this.groupState,
       widthCss: this.widthCss,
       heightCss: this.heightCss,

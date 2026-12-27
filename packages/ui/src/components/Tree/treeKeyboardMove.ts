@@ -13,7 +13,8 @@ const MOVE_KEYS: Record<string, KeyboardMove | undefined> = { ArrowUp: 'up', Arr
 export interface MoveKeyCtx {
   nodes: readonly TreeNode[];
   selected: ReadonlySet<string>;
-  expanded: ReadonlySet<string>;
+  /** Whether the tree shows a branch open: it is, and so is every branch it is in. */
+  showsOpen(id: string): boolean;
   /** Asks for a branch to open; false where it cannot. */
   expand(node: TreeNode): boolean;
   canDrop?(ids: readonly string[], target: TreeDropTarget, effect: TreeDragEffect): boolean;
@@ -74,7 +75,7 @@ export function useMoveKeys(ctx: MoveKeyCtx | undefined): MoveKeyHandler {
   useEffect(() => drop, [drop]);
   useLayoutEffect(() => {
     const waiting = held.current;
-    if (!waiting || (ctx && !ctx.expanded.has(waiting.into))) return;
+    if (!waiting || (ctx && !ctx.showsOpen(waiting.into))) return;
     drop();
     if (ctx) land(ctx, waiting);
   });
@@ -103,7 +104,7 @@ export function useMoveKeys(ctx: MoveKeyCtx | undefined): MoveKeyHandler {
     const ids = nudgedIdsFor(ctx.nodes, ctx.selected, nodeId);
     const target = landing(ctx, ids, dir);
     if (!target) return true;
-    if (dir === 'in' && target.parentId !== null && !ctx.expanded.has(target.parentId)) {
+    if (dir === 'in' && target.parentId !== null && !ctx.showsOpen(target.parentId)) {
       // Held before asking: an owner may render the branch open before `expand` returns.
       hold(e.currentTarget.ownerDocument, { nodeId, ids, into: target.parentId });
       if (!ctx.expand(nodeById(ctx.nodes, target.parentId)!)) drop();

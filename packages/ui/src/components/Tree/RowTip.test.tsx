@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { RowTip } from './RowTip';
 import { REST_MS } from './useRowTip';
 
@@ -36,4 +36,16 @@ it.each([['open', REST_MS + 1], ['still resting', REST_MS / 2]])('follows its ro
   rerender(<Replaced take={1} />);
   act(() => { vi.advanceTimersByTime(REST_MS + 1); });
   expect(screen.getByRole('tooltip')).toHaveTextContent('Needs a selection');
+});
+
+it('closes on Escape, and stays closed as its host renders again', () => {
+  vi.useFakeTimers();
+  const { rerender } = render(<Row tick={0} />);
+  act(() => { vi.advanceTimersByTime(REST_MS); });
+  expect(screen.getByRole('tooltip')).toBeInTheDocument();
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  rerender(<Row tick={1} />);
+  act(() => { vi.advanceTimersByTime(REST_MS); });
+  expect(screen.queryByRole('tooltip')).toBeNull();
 });

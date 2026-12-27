@@ -59,6 +59,10 @@ describe('nested tspan baseline shifts', () => {
     expect(shiftOf('<text font-size="20">a<tspan baseline-shift="super">b<tspan baseline-shift="4px">c</tspan></tspan></text>', 'c')).toBeCloseTo(0.333 + 0.2);
   });
 
+  it('takes an inherited shift at the length it comes to where it is set', () => {
+    expect(shiftOf('<text font-size="20">a<tspan baseline-shift="1em">b<tspan font-size="40" baseline-shift="inherit">c</tspan></tspan></text>', 'c')).toBeCloseTo(2);
+  });
+
   it('keeps the outer shift under an inner one of zero', () => {
     expect(shiftOf('<text font-size="20">a<tspan baseline-shift="10px">b<tspan baseline-shift="baseline">c</tspan></tspan></text>', 'c')).toBeCloseTo(0.5);
   });

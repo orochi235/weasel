@@ -196,7 +196,7 @@ export function svgNodesFromKit<TId extends string>(
     const clip = clipOf(node);
     const copies = copiesOf(node);
     const content = (): SvgGroupNode => ({ kind: 'group', children: emitChildren(), ...(clip ? { clip } : {}) });
-    const paint = groupPaintFromKit(own, below, node.pose, carried);
+    const paint = groupPaintFromKit(own, up, below, node.pose, carried);
     if (booleans) {
       const g = booleanGroupSvg(self, emitChildren(), own, paint);
       return mark ? mark(id, g) : g;

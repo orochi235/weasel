@@ -42,6 +42,24 @@ describe('a page\'s <g>', () => {
   });
 });
 
+describe('a page\'s <g> under pageGroups', () => {
+  const page = (attrs: string, inner = '<rect width="10" height="10"/>') =>
+    drafts(`<clipPath id="c"><rect width="5" height="5"/></clipPath><g ${PAGE} clip-path="url(#c)" ${attrs}>${inner}</g>`, { pageGroups: true });
+
+  it('is a group clipped to the page, without its background, whose paint what is in it takes', () => {
+    const out = page('fill="#ff0000"', `<path wzs:role="background" d="M0 0H5V5H0Z" fill="#fff"/>${RECT}`);
+    expect(out).toHaveLength(2);
+    expect(out[0]).toMatchObject({ kind: 'group', clip: 'outline', page: 'p1', parentId: null, pose: { width: 5, height: 5 }, data: { fill: RED } });
+    expect(out[1]).toMatchObject({ parentId: out[0]!.id, data: { fill: INHERIT } });
+  });
+
+  it('hides what is in it by being hidden itself', () => {
+    const [group, leaf] = page('display="none"');
+    expect(group).toMatchObject({ hidden: true });
+    expect(leaf).not.toHaveProperty('hidden');
+  });
+});
+
 describe('a mark\'s <g>', () => {
   it('leaves its paint on the mark\'s children where the mark is left out', () => {
     const left = drafts(`<g wzs:role="mark" fill="#ff0000"><rect id="own" width="10" height="10"/><g><rect id="kid" width="4" height="4"/></g></g>`,

@@ -24,4 +24,4 @@ export {
   writeDeclared,
 } from './scope';
 export { prefOverridesLookup, declaredSelectorsOf } from './scopeSpec';
-export { prefIsClearable } from './leafValue';
+export { prefIsClearable, prefIsEncoded, prefStoredDefault } from './leafValue';

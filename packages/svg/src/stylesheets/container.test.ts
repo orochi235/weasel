@@ -51,11 +51,39 @@ describe('@container against the root <svg>', () => {
     expect(fillOf('@container (block-size > 1px) { rect { fill: red } }')).toEqual(RED);
   });
 
+  it('answers size queries for a container that is one of scroll state too', () => {
+    const css = '@container (inline-size > 1px) { rect { fill: red } }';
+    for (const type of ['inline-size scroll-state', 'scroll-state size', 's\\69 ze SCROLL-STATE']) {
+      expect([type, fillOf(css, `container-type: ${type}`)]).toEqual([type, RED]);
+    }
+    expect(fillOf(css, 'container-type: scroll-state')).toEqual(BLACK);
+    expect(fillOf(css, 'container-type: size; container-type: size inline-size')).toEqual(RED);
+    expect(fillOf('@container (height > 1px) { rect { fill: red } }', 'container-type: scroll-state inline-size')).toEqual(BLACK);
+  });
+
   it('matches a named query against the names the root declares', () => {
     const root = 'container-type: size; container-name: card page';
     expect(fillOf('@container page (min-width: 1px) { rect { fill: red } }', root)).toEqual(RED);
     expect(fillOf('@container sidebar (min-width: 1px) { rect { fill: red } }', root)).toEqual(BLACK);
     expect(fillOf('@container sidebar (min-width: 1px) { rect { fill: red } }')).toEqual(BLACK);
+    expect(fillOf('@container p\\61ge (min-width: 1px) { rect { fill: red } }', root)).toEqual(RED);
+    expect(fillOf('@container page (min-width: 1px) { rect { fill: red } }', 'container: p\\61ge / size')).toEqual(RED);
+  });
+
+  it('reads a name starting with a double hyphen', () => {
+    expect(fillOf('@container --card (min-width: 1px) { rect { fill: red } }', 'container: --card / size')).toEqual(RED);
+  });
+
+  it('drops a name list holding a reserved word, escaped or not', () => {
+    for (const word of ['none', '\\6e one', 'Inherit', '\\69 nitial', 'an\\64 ', 'default']) {
+      const root = `container-type: size; container-name: main; container-name: sidebar ${word}`;
+      expect([word, fillOf('@container main (min-width: 1px) { rect { fill: red } }', root)]).toEqual([word, RED]);
+    }
+  });
+
+  it('resets the name for an escaped CSS-wide keyword', () => {
+    const root = 'container-type: size; container-name: main; container-name: \\69 nitial';
+    expect(fillOf('@container main (min-width: 1px) { rect { fill: red } }', root)).toEqual(BLACK);
   });
 
   it('never applies to the root itself, which has no container above it', () => {
@@ -68,6 +96,25 @@ describe('@container against the root <svg>', () => {
     expect(fillOf('@container style(--theme: dark) { rect { fill: red } }')).toEqual(BLACK);
     expect(fillOf('@container (prefers-color-scheme: light) { rect { fill: red } }')).toEqual(BLACK);
     expect(fillOf('@container (hover: none) { rect { fill: red } }')).toEqual(BLACK);
+  });
+
+  it('refuses a media type, and a feature that is not of its size, however the query wraps it', () => {
+    for (const query of ['not print', 'screen', '(not (scripting: enabled))', '(device-width > 1px)', '(width > 1px) or (hover: none)']) {
+      expect([query, fillOf(`@container ${query} { rect { fill: red } }`)]).toEqual([query, BLACK]);
+    }
+    expect(fillOf('@container (width > 1px) or style(--color: red) { rect { fill: red } }')).toEqual(RED);
+  });
+
+  it('takes em, rem, and ex of the root\'s font size', () => {
+    const root = 'container-type: size; font-size: 20px';
+    expect(fillOf('@container (min-width: 24em) { rect { fill: red } }', root)).toEqual(BLACK);
+    expect(fillOf('@container (width = 20em) and (width = 20rem) and (width = 40ex) { rect { fill: red } }', root)).toEqual(RED);
+  });
+
+  it('takes a calculated size, an em in it of the root\'s font size', () => {
+    const root = 'container-type: size; font-size: 20px';
+    expect(fillOf('@container (width = calc(10em + 200px)) { rect { fill: red } }', root)).toEqual(RED);
+    expect(fillOf('@container (width > calc(10em + 200px)) { rect { fill: red } }', root)).toEqual(BLACK);
   });
 
   it('nests with the other conditional rules and keeps the cascade order', () => {
@@ -89,5 +136,13 @@ describe('@container against the root <svg>', () => {
     expect(fillOf('@container side (width > 10px), card (width > 10px) { rect { fill: red } }', root)).toEqual(RED);
     expect(fillOf('@container (width > 900px), (height = 200px) { rect { fill: red } }')).toEqual(RED);
     expect(fillOf('@container card (width > 10px), side (width > 900px) { rect { fill: red } }', root)).toEqual(BLACK);
+  });
+
+  it('holds for a name alone, and not for an empty query', () => {
+    const root = 'container: side / size';
+    expect(fillOf('@container side { rect { fill: red } }', root)).toEqual(RED);
+    expect(fillOf('@container card { rect { fill: red } }', root)).toEqual(BLACK);
+    expect(fillOf('@container { rect { fill: red } }', root)).toEqual(BLACK);
+    expect(fillOf('@container (width > 900px), { rect { fill: red } }', root)).toEqual(BLACK);
   });
 });

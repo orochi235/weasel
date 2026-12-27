@@ -41,6 +41,27 @@ it('forgets a key once it holds nothing or a value JSON keeps, so it warns again
   warn.mockRestore();
 });
 
+it('remembers no warned key the store has lost by its next warning', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const warner = jsonLossWarner('a test store');
+  const store = new Set<string>();
+  const held = vi.fn((key: string) => store.has(key));
+  const write = (key: string): void => {
+    warner.writing(key, new Date(0), held)();
+    store.add(key);
+  };
+  write('a');
+  write('b');
+  store.clear();
+  write('c');
+  held.mockClear();
+  write('d');
+  expect(held.mock.calls).toEqual([['c']]);
+  write('a');
+  expect(warn).toHaveBeenCalledTimes(5);
+  warn.mockRestore();
+});
+
 it('compares values the JSON adapter writes as null with their read-back', () => {
   expect(sameStored(Symbol.for('automatic'), null)).toBe(true);
   expect(sameStored(null, () => {})).toBe(true);

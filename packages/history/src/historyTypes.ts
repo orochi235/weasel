@@ -84,8 +84,10 @@ export interface HistoryStep {
   /** The redo entries a push took off the redo stack, next redo first: evicted, or kept as a branch where the
    *  history branches. Absent when it took none. */
   retired?: HistoryStep['entries'];
-  /** For a `'discard'`, what it applied, in order: applying it to a copy of the state the step started from makes the
-   *  step's change. Absent for every other kind, whose entries say what each applied. */
+  /** What the step applied for no entry, in order: applying it to a copy of the state the step started from makes the
+   *  step's change. A `'discard'` has it, and so does a canceled journal's `'goto'` that took back only edits no entry
+   *  held, such as what a push that threw had left behind; that one lists no entries. Absent otherwise, when the
+   *  entries say what each applied. */
   applied?: readonly Op[];
 }
 
@@ -110,8 +112,13 @@ export interface HistorySession {
    * `Discard`, which one undo makes again, and the redo stack is left empty. Entries the host dropped itself
    * (`dropRedo`, `dropBranch`) stay dropped.
    *
-   * Throws while a journal is active, or while one opened since the session began is suspended; it stays open then.
-   * When an op throws, what was taken back is made again and the session stays open.
+   * An edit made through a journal that was already open when the session began is taken back as any other. Once such
+   * a journal has been committed or canceled, its edits from before the session go on the undo stack as one entry
+   * under the label it was opened with, over the entries held at the start, taking the redo stack as a push does. One
+   * still suspended with nothing written since the session began is left as it is.
+   *
+   * Throws while a journal is active, and while one opened or edited since the session began is suspended; it stays
+   * open then. When an op throws, what was taken back is made again and the session stays open.
    */
   discard(): void;
   /** Stop recording and close the session, keeping its edits. */
@@ -216,12 +223,15 @@ export interface History {
    *  the branches forking from an entry it kept. The rest is counted in
    *  `droppedEntries`. A `sessionOnly` op is left out and cuts nothing. A journal still open, active or suspended,
    *  is saved as the entry its commit would record, with any journal open inside it folded in, and the redo stack
-   *  goes as that commit's push would take it. Where this history wrote after an open journal did, the save instead
-   *  follows the order the writes were made, so every undo of the restored history lands on a state the document was
-   *  in: its entries keep their ids and labels, a journal that wrote on both sides of one of its writes is saved as an
-   *  entry per stretch, an undo or redo across a journal's edits is saved as the write it was, and the redo stack is
-   *  left out. The live commit still records one entry on top, so there a save differs from committing first. The
-   *  in-memory stacks aren't modified. `options.keepSessionOnly` keeps the `sessionOnly` ops too, saved as any other
+   *  goes as that commit's push would take it. Where this history wrote after an open journal did, or open journals wrote
+   *  by turns, the save instead follows the order the writes were made, so every undo of the restored history lands on
+   *  a state the document was in: this history's entries keep their ids and labels, a journal that wrote on both sides
+   *  of another write is saved as an entry per stretch, and an undo or redo across a journal's edits is saved as the
+   *  write it was. The redo stack is then left out if this history wrote after an open journal did, and goes as a push
+   *  would take it if only the journals wrote. Each journal's entry is stamped with the time of its last edit there,
+   *  held between its neighbors' stamps, and an entry saved below an older one takes that one's stamp, so
+   *  the saved stamps stay in order. The live commit still
+   *  records one entry on top, so there a save differs from committing first. The in-memory stacks aren't modified. `options.keepSessionOnly` keeps the `sessionOnly` ops too, saved as any other
    *  op. */
   serialize(options?: SerializeOptions): SerializedHistory;
   /** Replace the current undo + redo stacks with the deserialized contents

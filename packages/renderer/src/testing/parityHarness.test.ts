@@ -47,10 +47,11 @@ function stubCanvases(fake: FakeGpuDevice) {
   return { unconfigured, contexts };
 }
 
-const { closeBackends, diff, openBackends, parityDevice, releaseDevice, renderEach, requireGpu, report, scoped, takeErrors } = await import('./parityHarness');
+const { closeBackends, diff, openBackends, parityDevice, releaseDevice, renderBoth, renderEach, requireGpu, report, scoped, takeErrors } = await import('./parityHarness');
+const { recordedDevices } = await import('./parityDevices');
 
-afterEach(() => {
-  closeBackends();
+afterEach(async () => {
+  await closeBackends();
   releaseDevice();
   takeErrors();
   requested.length = 0;
@@ -84,6 +85,26 @@ describe('parityDevice', () => {
     expect(takeErrors()).toEqual([]);
     raise(requested[1].device, 'current');
     expect(takeErrors()).toEqual(['uncaptured: current']);
+  });
+
+  it('holds no device it lost once its errors are taken, and no released one', async () => {
+    for (let i = 0; i < 3; i++) {
+      await parityDevice();
+      requested[i].lose('unknown');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(takeErrors()).toEqual(['device lost: lost']);
+    }
+    const last = await parityDevice();
+    expect(recordedDevices()).toEqual([last]);
+    releaseDevice();
+    expect(recordedDevices()).toEqual([]);
+  });
+
+  it('still hears the shared device after a case closes', async () => {
+    const device = await parityDevice();
+    await closeBackends();
+    raise(device, 'between cases');
+    expect(takeErrors()).toEqual(['uncaptured: between cases']);
   });
 
   it("collects no browser copy into the canvas, but any scope's error whatever its label", async () => {
@@ -267,15 +288,17 @@ it('allows a scoped callback to await a nested scope on the same device', async 
   expect(takeErrors()).toEqual([]);
 });
 
-it('cancels an opening pair before acquiring contexts if teardown runs during device setup', async () => {
+const TEARDOWNS = [['closeBackends', closeBackends], ['releaseDevice', releaseDevice]] as const;
+
+it.each(TEARDOWNS)('cancels an opening pair before acquiring contexts if %s runs during device setup', async (_, teardown) => {
   const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   const opening = openBackends({ width: 4, height: 4, dpr: 1 });
-  closeBackends();
+  await teardown();
   await expect(opening).rejects.toThrow('backends closed during setup');
   expect(getContext).not.toHaveBeenCalled();
 });
 
-it('disposes an opening pair during validation and rejects the open', async () => {
+it.each(TEARDOWNS)('disposes an opening pair and rejects the open when %s runs during validation', async (_, teardown) => {
   const { gl } = createGLRecorder();
   const device = await parityDevice();
   const fake = requested[0];
@@ -296,7 +319,7 @@ it('disposes an opening pair during validation and rejects the open', async () =
   });
   const opening = openBackends({ width: 4, height: 4, dpr: 1 });
   await validating;
-  closeBackends();
+  await teardown();
   expect(dispose).toHaveBeenCalledTimes(2);
   finishValidation();
   await expect(opening).rejects.toThrow('backends closed during setup');
@@ -363,17 +386,30 @@ describe('closeBackends', () => {
     try {
       const pairs = [await openBackends({ width: 4, height: 4, dpr: 1 }), await openBackends({ width: 4, height: 4, dpr: 1 })];
       for (const pair of pairs) pair.gl.render(FRAME);
-      expect(() => closeBackends()).toThrow(AggregateError);
+      await expect(closeBackends()).rejects.toThrow(AggregateError);
       expect([...unconfigured.values()]).toEqual([1, 1]);
       for (const { calls } of contexts) {
         expect(calls.some((c) => c.name === 'getExtension' && c.args[0] === 'WEBGL_lose_context')).toBe(true);
       }
       (await openBackends({ width: 4, height: 4, dpr: 1 })).gl.render(FRAME);
-      expect(() => closeBackends()).toThrow('release failed');
+      await expect(closeBackends()).rejects.toThrow('release failed');
     } finally {
       unregister();
     }
   });
+});
+
+it('disposes an open pair and destroys the device on release, though disposing throws', async () => {
+  const device = await parityDevice();
+  const { unconfigured } = stubCanvases(requested[0]);
+  const b = await openBackends({ width: 4, height: 4, dpr: 1 });
+  const dispose = b.gl.dispose.bind(b.gl);
+  b.gl.dispose = () => { dispose(); throw new Error('dispose failed'); };
+  expect(releaseDevice).toThrow('dispose failed');
+  expect([...unconfigured.values()]).toEqual([1]);
+  expect(await device.lost).toMatchObject({ reason: 'destroyed' });
+  await expect(renderEach(b, [])).rejects.toThrow(/closed pair/);
+  expect(await parityDevice()).not.toBe(device);
 });
 
 it('refuses a frame on a closed pair without configuring its canvas again', async () => {
@@ -381,7 +417,7 @@ it('refuses a frame on a closed pair without configuring its canvas again', asyn
   stubCanvases(requested[0]);
   const b = await openBackends({ width: 4, height: 4, dpr: 1 });
   await renderEach(b, []);
-  closeBackends();
+  await closeBackends();
   await expect(renderEach(b, [])).rejects.toThrow(/closed pair/);
   expect((requested[0].contextOf(b.canvas) as unknown as { configured: boolean }).configured).toBe(false);
 });
@@ -391,7 +427,8 @@ describe('a frame that raises a GPU error', () => {
     kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 4, height: 4 }, fill: { paint: { color: '#ff0000' } },
   }];
 
-  it('fails on a pipeline the renderer had refused, with no report', async () => {
+  /** A pair on the shared device, whose renderer hands a refused pipeline on as an uncaptured error. */
+  async function refusingPair() {
     vi.stubGlobal('GPUUncapturedErrorEvent', class extends Event {
       readonly error: GPUError;
       constructor(type: string, init: { error: GPUError }) {
@@ -404,7 +441,36 @@ describe('a frame that raises a GPU error', () => {
     stubCanvases(requested[0]);
     const b = await openBackends({ width: 4, height: 4, dpr: 1 });
     requested[0].failPipelines = true;
+    return b;
+  }
+
+  it('fails on a pipeline the renderer had refused, with no report', async () => {
+    const b = await refusingPair();
     await expect(renderEach(b, RECT)).rejects.toThrow(/WebGPU errors: uncaptured: invalid pipeline/);
+  });
+
+  it('fails on a refusal that arrives after its readback, and passes the next frame', async () => {
+    const b = await refusingPair();
+    const { device } = b;
+    const pop = device.popErrorScope.bind(device);
+    const render = b.gpu.render.bind(b.gpu);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    let drawing = false;
+    vi.spyOn(b.gpu, 'render').mockImplementation((...args) => {
+      drawing = true;
+      try { render(...args); } finally { drawing = false; }
+    });
+    vi.spyOn(device, 'popErrorScope').mockImplementation(() => {
+      const popped = pop();
+      return drawing ? held.then(() => popped) : popped;
+    });
+    const frames = Promise.allSettled([renderEach(b, RECT), renderEach(b, RECT)]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    release();
+    const [first, second] = await frames;
+    expect(first).toMatchObject({ status: 'rejected', reason: { message: expect.stringMatching(/invalid pipeline/) } });
+    expect(second.status).toBe('fulfilled');
   });
 
   it('leaves nothing for the next case when its readback fails', async () => {
@@ -416,7 +482,7 @@ describe('a frame that raises a GPU error', () => {
     raise(device, 'invalid copy');
     await expect(renderEach(b, [])).rejects.toMatchObject({ name: 'OperationError' });
     raise(device, 'after the frame');
-    closeBackends();
+    await closeBackends();
     fake.failMaps = false;
     const next = await openBackends({ width: 4, height: 4, dpr: 1 });
     const { gl } = await renderEach(next, []);
@@ -446,6 +512,23 @@ describe('GPU errors belong to the device and frame that raised them', () => {
     expect(second).toMatchObject({ status: 'rejected', reason: { message: expect.stringMatching(/from the second/) } });
   });
 
+  it('fails a frame whose device parityDevice never opened, and passes the next', async () => {
+    const fake = fakeGpuDevice();
+    await expect(renderEach(pairOn(fake, () => raise(fake.device, 'unheard')), [])).rejects.toThrow(/uncaptured: unheard/);
+    await expect(renderEach(pairOn(fake), [])).resolves.toBeDefined();
+    expect(takeErrors()).toEqual([]);
+  });
+
+  it('reports the loss of a device once, however many frames follow it', async () => {
+    const fake = fakeGpuDevice();
+    fake.lose('unknown');
+    await expect(renderEach(pairOn(fake), [])).rejects.toThrow();
+    takeErrors();
+    await expect(renderEach(pairOn(fake), [])).rejects.toThrow();
+    expect(takeErrors()).toEqual([]);
+    expect(recordedDevices()).toEqual([]);
+  });
+
   it("passes a replacement device's first frame, leaving the old device's loss to be taken", async () => {
     await parityDevice();
     requested[0].lose('unknown');
@@ -453,6 +536,26 @@ describe('GPU errors belong to the device and frame that raised them', () => {
     await parityDevice();
     await expect(renderEach(pairOn(requested[1]), [])).resolves.toBeDefined();
     expect(takeErrors()).toEqual(['device lost: lost']);
+  });
+
+  it("reports a replacement device's clean comparison, leaving the old device's loss to be taken", async () => {
+    await parityDevice();
+    requested[0].lose('unknown');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await parityDevice();
+    const drawn = await renderBoth(pairOn(requested[1]), []);
+    const { device: _, ...bare } = drawn;
+    expect(report('drawn', drawn)).toMatch(/^parity drawn: max 0/);
+    expect(report('bare', bare)).toMatch(/^parity bare: max 0/);
+    expect(takeErrors()).toEqual(['device lost: lost']);
+  });
+
+  it('reports the loss of the shared device where nothing replaced it', async () => {
+    await parityDevice();
+    requested[0].lose('unknown');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const pixel = new Uint8Array(4);
+    expect(() => report('after the loss', diff(pixel, pixel, 1))).toThrow(/device lost: lost/);
   });
 
   it('reports nothing of a device released before its loss arrived', async () => {
@@ -463,16 +566,17 @@ describe('GPU errors belong to the device and frame that raised them', () => {
     expect(takeErrors()).toEqual([]);
   });
 
-  it('rejects a frame whose pair closed while it read back, and leaves the next case its errors', async () => {
+  /** A frame on the shared device held at its readback until `finish`. */
+  async function heldFrame() {
     const device = await parityDevice();
     stubCanvases(requested[0]);
     const b = await openBackends({ width: 4, height: 4, dpr: 1 });
     const make = device.createBuffer.bind(device);
     let reachMap!: () => void;
     const mapping = new Promise<void>((resolve) => { reachMap = resolve; });
-    let finishMap!: () => void;
-    const mapped = new Promise<void>((resolve) => { finishMap = resolve; });
-    vi.spyOn(device, 'createBuffer').mockImplementation((desc) => {
+    let finish!: () => void;
+    const mapped = new Promise<void>((resolve) => { finish = resolve; });
+    const createBuffer = vi.spyOn(device, 'createBuffer').mockImplementation((desc) => {
       const buffer = make(desc);
       if (desc.usage & BufferUsage.MAP_READ) {
         const map = buffer.mapAsync.bind(buffer);
@@ -486,10 +590,33 @@ describe('GPU errors belong to the device and frame that raised them', () => {
     });
     const frame = renderEach(b, []);
     await mapping;
-    closeBackends();
+    createBuffer.mockRestore();
+    return { device, frame, finish };
+  }
+
+  it('closes only once a frame in flight has settled, and leaves the next case its errors', async () => {
+    const { device, frame, finish } = await heldFrame();
+    const refused = expect(frame).rejects.toThrow(/closed pair/);
+    let settled = false;
+    const closing = closeBackends().then(() => { settled = true; });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(settled).toBe(false);
+    finish();
+    await closing;
     raise(device, 'the next case');
-    finishMap();
-    await expect(frame).rejects.toThrow(/closed pair/);
+    await refused;
     expect(takeErrors()).toEqual(['uncaptured: the next case']);
+  });
+
+  it("drops a closed frame's late error rather than fail the next frame with it", async () => {
+    const { device, frame, finish } = await heldFrame();
+    const refused = expect(frame).rejects.toThrow(/closed pair/);
+    const closing = closeBackends();
+    raise(device, 'from the closed frame');
+    finish();
+    await closing;
+    await refused;
+    const next = await openBackends({ width: 4, height: 4, dpr: 1 });
+    await expect(renderEach(next, [])).resolves.toBeDefined();
   });
 });

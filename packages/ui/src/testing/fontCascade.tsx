@@ -17,13 +17,14 @@ const PAGE = 'Page Probe';
 /** Each role token set to a face of its own, so text in a role reads apart from text that reset the base face. */
 const ROLES: Record<string, string> = {
   '--wzl-font-mono': 'Probe Mono',
+  '--wzl-font-code': 'Probe Code',
   '--wzl-font-display': 'Probe Display',
   '--wzl-font-numeric': 'Probe Numeric',
   '--wzl-panel-title-font': 'Probe Title',
   '--wzl-font-ui': 'Probe UI',
   '--wzl-font-body': 'Probe Body',
 };
-const ROLE_FACES = new Set(['Probe Mono', 'Probe Display', 'Probe Numeric', 'Probe Title']);
+const ROLE_FACES = new Set(['Probe Mono', 'Probe Code', 'Probe Display', 'Probe Numeric', 'Probe Title']);
 
 /** Faces a component documents as its own, each with its reason (`ALLOWED` in scripts/check-fonts.ts). */
 const EXCEPTIONS: Record<string, string> = {

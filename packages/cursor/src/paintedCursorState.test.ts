@@ -108,6 +108,22 @@ describe('createPaintedCursorState', () => {
     expect(changed).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['setBase', 'setOverride'] as const)('shows a cursor edited in place once %s hands it in again', (set) => {
+    const state = createPaintedCursorState();
+    const brush = { kind: 'painted' as const, glyph: 'brush' as const, angle: 0, worldRadius: 10 };
+    state.setPointer(4, 5);
+    state[set](brush);
+    const changed = vi.fn();
+    state.subscribe(changed);
+    brush.worldRadius = 20;
+    expect(state.current()?.cursor.worldRadius).toBe(10);
+    state[set](brush);
+    expect(state.current()?.cursor.worldRadius).toBe(20);
+    expect(changed).toHaveBeenCalledTimes(1);
+    state[set]({ ...brush });
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
   it('runs every subscriber past one that throws, and does not throw into the setter', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const state = createPaintedCursorState();

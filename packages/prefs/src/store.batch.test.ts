@@ -63,4 +63,16 @@ describe('PrefsStore.batch', () => {
     await store.flush();
     expect([...backing.keys()].sort()).toEqual(['p.density', 'p.name']);
   });
+
+  it('tells every subscriber last of the value a subscriber wrote in answer to a batch', () => {
+    const { store } = make();
+    const later: unknown[] = [];
+    store.subscribe((changes) => {
+      if (changes.some((c) => c.value === 100)) store.set('density', 96);
+    });
+    store.subscribe((changes) => later.push(...changes.map((c) => c.value)));
+    store.batch(() => store.set('density', 100));
+    expect(store.get('density')).toBe(96);
+    expect(later.at(-1)).toBe(96);
+  });
 });

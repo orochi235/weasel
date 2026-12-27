@@ -1,6 +1,6 @@
 import { checkResolveTarget, clipResolve } from '../resolveTarget';
 import { normalizeScissor, scissorIsEmpty } from '../scissor';
-import { viewportIsEmpty } from '../viewport';
+import { drawIsEmpty, normalizeViewport } from '../viewport';
 /** The GPU layer over a WebGL2 context. */
 import { PREMULTIPLIED } from '../blend';
 import { createPart } from '@weasel-js/registry';
@@ -22,14 +22,18 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   private target: GlTarget | null = null;
   /** The scissor the pass draws under, as last set and as GL applies it (`normalizeScissor`). */
   private scissor: GpuRect | null = null;
-  /** The viewport the pass draws under, as last set; `null` before any pass set one. */
+  /** The viewport the pass draws under, as last set and as GL applies it (`normalizeViewport`); `null` before any pass
+   *  set one. */
   private viewport: GpuRect | null = null;
   private drawnInto: readonly (res.GlTexture | null)[] = [];
   /** One transparent texel, sampled where a program has no texture it can sample, as WebGPU's dummy is. */
   private unset: res.GlTexture | null = null;
   private renderers = 0;
   private watchingRestore = false;
-  private readonly onRestore = () => { this.parallel = completionStatusOf(this.gl); };
+  private readonly onRestore = () => {
+    this.parallel = completionStatusOf(this.gl);
+    this.cache.forgetLimits();
+  };
 
   readonly limits: GpuLimits;
   private parallel: number | null;
@@ -184,8 +188,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     this.beginFrame();
     this.cache.bindFramebuffer(null);
     this.cache.setDrawBuffers(null, 'single');
-    this.cache.setViewport(viewport);
-    this.viewport = { ...viewport };
+    this.setViewport(viewport);
     this.scissor = normalizeScissor(scissor);
     this.cache.setScissor(this.scissor);
   }
@@ -199,15 +202,15 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     cache.bindFramebuffer(target ? target.fbo : null);
     if (target?.color) cache.unbindTexture(target.color.handle);
     if (target?.ids) cache.unbindTexture(target.ids.handle);
-    cache.setViewport(desc.viewport);
-    this.viewport = { ...desc.viewport };
+    this.setViewport(desc.viewport);
     this.scissor = normalizeScissor(desc.scissor);
     cache.setScissor(this.scissor);
     const clear = desc.clear;
     if (!clear || (!clear.color && !clear.stencil)) return;
     let bits = 0;
     if (clear.color) {
-      this.dropPassMips(true, true);
+      const size = target ?? this.canvasSize();
+      if (!scissorIsEmpty(this.scissor, size.width, size.height)) this.dropPassMips(true, true);
       cache.setColorMask(true);
       cache.setDrawBuffers(target?.fbo ?? null, target?.ids ? 'both' : 'single');
       bits |= gl.COLOR_BUFFER_BIT;
@@ -219,11 +222,9 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     gl.clear(bits);
   }
 
-  /** Mark what the pass writes as holding a new level 0, unless the scissor leaves it no pixel to write. */
+  /** Mark what the pass writes as holding a new level 0. */
   private dropPassMips(color: boolean, ids: boolean): void {
     const target = this.target;
-    const size = target ?? this.canvasSize();
-    if (scissorIsEmpty(this.scissor, size.width, size.height)) return;
     if (color && target?.color) res.dropTextureMips(this.gl, this.cache, target.color);
     if (ids && target?.ids) res.dropTextureMips(this.gl, this.cache, target.ids);
   }
@@ -234,8 +235,8 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   }
 
   setViewport(rect: GpuRect): void {
-    this.cache.setViewport(rect);
-    this.viewport = { ...rect };
+    this.viewport = normalizeViewport(rect);
+    this.cache.setViewport(this.viewport);
   }
 
   setScissor(rect: GpuRect | null): void {
@@ -253,24 +254,25 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     // A draw that can write no pixel changes nothing, its target's mipmaps included, as on WebGPU.
     if (count === 0 || instances === 0) return false;
     const size = this.target ?? this.canvasSize();
-    if (this.viewport && viewportIsEmpty(this.viewport, size.width, size.height)) return false;
+    if (this.viewport && drawIsEmpty(this.viewport, this.scissor, size.width, size.height)) return false;
     const gl = this.gl;
     const cache = this.cache;
     const program = state.program as GlProgram;
-    program.settle();
+    const writes = program.drawWrites(state);
     cache.useProgram(program.handle);
     cache.setBlend(state.blend);
     const target = this.target;
-    // A read-back or a new target inside the pass binds another framebuffer.
+    // A new target inside the pass binds another framebuffer.
     cache.bindFramebuffer(target ? target.fbo : null);
-    if (target?.ids && (state.colorWrite || state.ids)) {
+    // Only what the program outputs is left enabled: GL refuses or leaves undefined a buffer it has no output for.
+    if (target?.ids && (writes.color || writes.ids)) {
       cache.setColorMask(true);
-      cache.setDrawBuffers(target.fbo, !state.ids ? 'color' : state.colorWrite ? 'both' : 'ids');
+      cache.setDrawBuffers(target.fbo, !writes.ids ? 'color' : writes.color ? 'both' : 'ids');
     } else {
-      cache.setColorMask(state.colorWrite);
-      if (state.colorWrite) cache.setDrawBuffers(target?.fbo ?? null, 'single');
+      cache.setColorMask(writes.color);
+      if (writes.color) cache.setDrawBuffers(target?.fbo ?? null, 'single');
     }
-    this.dropPassMips(state.colorWrite, state.ids === true);
+    this.dropPassMips(writes.color, writes.ids);
     cache.setStencil(state.stencil);
     const geom = geometry as res.GlGeometry;
     cache.bindVertexArray(geom.vao);
@@ -342,9 +344,10 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
         + '`CANVAS_CONTEXT_ATTRIBUTES` from `@weasel-js/core`.');
     }
     const bytes = new Uint8Array(rect.width * rect.height * 4);
-    this.cache.bindFramebuffer(null, true);
-    gl.readBuffer(gl.BACK);
-    readRgba(gl, rect, bytes);
+    this.cache.readingFrom(null, () => {
+      gl.readBuffer(gl.BACK);
+      readRgba(gl, rect, bytes);
+    });
     return bytes;
   };
 }

@@ -1,0 +1,408 @@
+{
+ "run": 2026,
+ "areas": [
+  {
+   "area": "react.hooks",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a3b2bb534d4bfd3c2ac645054d2bfb0b54e718f7",
+     "defects": [
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/renderSettled.tsx"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/renderSettled.tsx"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/scheduledFrame.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/renderSettled.tsx"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/renderSettled.tsx"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/renderSettled.tsx"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/scheduledFrame.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/elementRoots.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useCanvasFocus.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/elementRoots.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/elementRoots.ts",
+        "packages/react/src/useNearViewport.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useLatestOnly.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useWindowEvent.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useWindowEvent.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/stubMatchMedia.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/stubMatchMedia.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "- [D76] a saved frame wrapper bypasses later holds (scour): `fixed 359cdc3fe1`",
+       "sha": "359cdc3fe1"
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "- [D103] settling misses loops that captured the native clock before the helper ran (scour): `fixed 359cdc3fe1`. A function saved before the testing module loads still escapes; `actSettled`'s doc says so.",
+       "sha": "359cdc3fe1"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "- [D98] the helper splits loops that share the native clock (scour): `fixed 359cdc3fe1`",
+       "sha": "359cdc3fe1"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "- [D96] a held frame canceled through a previously saved canceller still runs (scour): `fixed 359cdc3fe1`",
+       "sha": "359cdc3fe1"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "- [D91] a frame canceled after `actSettled` returns keeps its callback (scour): `fixed 359cdc3fe1`",
+       "sha": "359cdc3fe1"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "- [D85] undoing a stub made inside `actSettled` reinstalls an expired wrapper (scour): `fixed 359cdc3fe1`",
+       "sha": "359cdc3fe1"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "- [D88] a one-shot frame runs on the old window after its target changes windows (scour): `fixed e74cdd888a`",
+       "sha": "e74cdd888a"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "- [D101] focus stays true after the browser removes it without a blur (scour): `fixed c064006e6b`",
+       "sha": "c064006e6b"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "- [D77] focus stays true when a shadow root is attached to an already focused host (scour): `fixed c064006e6b`",
+       "sha": "c064006e6b"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "- [D92] an element replacement on an owner commit reconciles twice (scour): `fixed 823ba4072a`",
+       "sha": "823ba4072a"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "- [D80] a slotted element misses scrolls in the shadow tree that lays it out (scour): `fixed 9e558a468f`",
+       "sha": "9e558a468f"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "- [D79] a removed hidden Suspense tree keeps its ticket through layout effects on React 18 (scour): `fixed 501bed5769`, docs only, as ruled",
+       "sha": "501bed5769"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "- [D89] a removed Suspense child still handles window events on older React (scour): `fixed 501bed5769`, docs only, as ruled",
+       "sha": "501bed5769"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "- [D94] window events dispatched in layout after an option change are lost (scour): `fixed 640a5c898e`. On the very first mount the listener still goes on in the caller's layout effect, because an insertion effect cannot tell that an Activity is hiding the caller. A child's layout effect in that first commit is therefore not heard.",
+       "sha": "640a5c898e"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "- [D99] media query changes fire in subscription order (scour): `fixed 05462e1044`",
+       "sha": "05462e1044"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "- [D86] media stubs miss queries written without a space after the colon (scour): `fixed 36aa63c0d4`; letter case is ignored too",
+       "sha": "36aa63c0d4"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2026-react.hooks-b1",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "apps/guide-stoat/src/steps/50-replay/Replay.browser.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.011925,
+     "minutes": 43.32236666666667
+    },
+    {
+     "n": 2,
+     "on": "fa4b7c2756bee6ee0b2a84150b02a94958f9dbea",
+     "defects": [
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/watchElementMove.ts"
+       ]
+      },
+      {
+       "id": "D104",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/watchElementMove.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/watchElementMove.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useVisibleRaf.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useVisibleRaf.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useClaim.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useElapsed.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": true,
+       "files": [
+        "packages/react/src/useKitSetting.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/visibleRafTarget.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/FloatingPanel/floatingBoxes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "- [D82] a 4px box shrinks a pixel unreported (scour): fixed 7154bf8985. In real Chromium the old code reported nothing and the new code reports it.",
+       "sha": "7154bf8985"
+      },
+      {
+       "id": "D104",
+       "verdict": "fixed",
+       "line": "- [D104] waiting on a zero-area anchor reads layout in hidden documents (scour): fixed 7154bf8985. It now waits on the shared slow check and has no timer of its own.",
+       "sha": "7154bf8985"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "- [D90] width and height changing together goes unreported (scour): fixed 7154bf8985. Same Chromium check as D82. The once-a-second comparison takes 0.43 ms median per 1,000 boxes (headless Chromium 1255, heavily loaded laptop) and adds no observers.",
+       "sha": "7154bf8985"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "- [D100] a one-shot elapsed loop counts Suspense-hidden time between requests (scour): fixed 044d0bb48e. `onResume` now also runs on reveal for a loop that had run a frame but held none.",
+       "sha": "044d0bb48e"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "- [D93] `isVisible` true while suspended (scour): fixed a53c92def7. It is also false after an unmount.",
+       "sha": "a53c92def7"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "- [D95] a hidden Suspense owner loses its claim and retakes it as newest (scour): fixed ee736b70ce. `useSettleOnRemoval` moved to `@weasel-js/react` as `useOnRemoval`, a new export with its own `api` changeset. NumberField and `useClaim` use it, and `useLatestOnly` shares its version check.",
+       "sha": "ee736b70ce"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "- [D87] an elapsed loop loses intervals when its frame wrapper is rebuilt (scour): fixed edd4677137. Docs only, as ruled: `requestFrame`'s identity names the clock. No non-test caller builds one during render.",
+       "sha": "edd4677137"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "- [D78] a mutated settings object splits the React and imperative readings (scour): fixed 567adc90f4",
+       "sha": "567adc90f4"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "- [D81] a `display: none` target can run a frame before its first intersection report (scour): fixed 5b7856c212. Fixed in `outsideViewport`, with browser tests for `useVisibleRaf` and `useClockLoop`.",
+       "sha": "5b7856c212"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "- [D84] the border-box fallback drops padding and borders (scour): fixed 22cba5c583. It also counts a scrollbar on HTML elements.",
+       "sha": "22cba5c583"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour2026-react.hooks-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 57,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "apps/guide-stoat/src/steps/50-replay/Replay.browser.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.6162064,
+     "minutes": 17.47148333333333
+    }
+   ]
+  }
+ ],
+ "commit": "a3b2bb534d4bfd3c2ac645054d2bfb0b54e718f7",
+ "on": "main",
+ "started": "2026-12-26T18:14:23.562Z"
+}

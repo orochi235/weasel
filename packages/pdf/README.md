@@ -63,9 +63,10 @@ a raster's pixels and smoothed, under a matrix that reads or changes alpha or ma
 outside 0 to 1; one whose texels the matrix keeps inside 0 to 1, or drawn with `nearest` sampling, stays an image.
 
 Handed to the `rasterize` hook: effects groups, shader commands, fills in a
-registered paint kind, what a color matrix cannot be drawn on natively (above: an isolated group, and an
+registered paint kind, glyphs only the renderer can draw (a color glyph, or one whose face has neither a font file
+nor outlines), what a color matrix cannot be drawn on natively (above: an isolated group, and an
 enlarged smoothed image, sprite, or texture fill whose texels it clamps), and groups
-with a Porter-Duff `composite` other than `source-over`, which PDF has no operator for. Without a hook the first three are
+with a Porter-Duff `composite` other than `source-over`, which PDF has no operator for. Without a hook the first four are
 skipped, a color matrix is approximated, and a composite is drawn source-over.
 
 ```ts
@@ -77,6 +78,10 @@ the page's `view`, which `world`-unit paint in `commands` resolves through.
 `data` is straight RGBA, top-down. The hook draws `commands` in order onto a
 clear raster, and the pixels are placed as they come: `commands` hold what is drawn inside a group
 carrying the transform, alpha, and color matrix of every group around it.
+
+For glyphs, the text command is the whole of its text with `inkCells` naming the cells to draw. A hook that
+draws text itself, rather than through `commandRasterizer`, lays all of it out and puts ink down for those
+alone. The image reaches over all of their ink, past their slots included.
 
 For a composite group, `commands` are the page up to and including that group,
 so the raster is the group composited onto what it was drawn over. It is placed
@@ -96,7 +101,8 @@ Each entry is `{ kind: 'glyph' | 'command' | 'font', detail }`. It reports:
 
 - an effects group, shader command or registered-paint fill with no `rasterize` hook, a composite group with none (drawn source-over), or a raster whose hook threw or returned the wrong number of pixels;
 - an image that could not be read, and a texture that cannot be drawn;
-- a glyph nothing can draw: a color glyph, a slot the layout left empty, or one with no outline in the outline fallback;
+- a glyph nothing can draw: a slot the layout left empty, or, with no `rasterize` hook, a color glyph or one with no font file and no outline;
+- a face whose text is drawn as an image through the hook, once per face, as kind `font`;
 - a face that could not be read for embedding or is not well-formed TrueType, once per face; its text is drawn as outlines;
 - a command holding NaN or an infinity, which is left out whole;
 - the approximations below, except the stroke width.

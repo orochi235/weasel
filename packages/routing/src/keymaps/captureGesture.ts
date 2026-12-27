@@ -107,7 +107,7 @@ export function captureGesture(target: EventTarget, opts: CaptureGestureOptions 
       // An autorepeat continues a press made before the capture began; taken, so it repeats nothing on the page.
       if (k.repeat) { if (keyKind) take(k); return; }
       const chord = chordOf(k);
-      const typed = chordKey(chord);
+      const typed = chordKey(chord, apple);
       if (MODIFIER_KEYS.has(k.key) || NO_KEY.has(typed)) return;
       // A click waiting out the double-click window came first; the key is not the capture's.
       if (capture?.flush()) return;

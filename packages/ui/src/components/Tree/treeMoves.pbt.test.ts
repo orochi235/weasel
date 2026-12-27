@@ -8,7 +8,7 @@ import * as fc from 'fast-check';
 import { resolveDrop } from '../../dropTarget';
 import { runs, tally, timeoutFor, uniform } from '../../pbt.fixture';
 import { filterTree, treeBranchIds } from './treeFilter';
-import { draggedIdsFor, isNoopMove, keyboardTarget, landsInside, nodeById, parentsOf, siblingsOf } from './treeMoves';
+import { draggedIdsFor, isNoopMove, keyboardTarget, landsInside, nodeById, nudgedIdsFor, parentsOf, siblingsOf } from './treeMoves';
 import { branchIds, forest, idsOf, outline, rowsOf } from './tree.fixture';
 import { applyMove } from './Tree.fixtures';
 import type { TreeNode } from './treeTypes';
@@ -50,6 +50,34 @@ describe('draggedIdsFor', () => {
     }), runs(RUNS));
     t.atLeast('alone', 20);
     t.atLeast('carried by ancestor', 20);
+  }, timeoutFor(RUNS, 2));
+});
+
+describe('nudgedIdsFor', () => {
+  it('carries the node, or what it travels with, and only rows that share a parent', async () => {
+    const t = tally();
+    const held = (nodes: readonly TreeNode[], ids: readonly string[]): TreeNode[] => nodes.map((n) => ({
+      ...n, ...(ids.includes(n.id) ? { immovable: true } : {}), ...(n.children ? { children: held(n.children, ids) } : {}),
+    }));
+    const arb = scene.chain((s) => fc.record({ s: fc.constant(s), stay: fc.subarray(idsOf(s.nodes).filter((id) => id !== s.from)) }));
+    await fc.assert(fc.property(arb, ({ s: { nodes: free, selected, from }, stay }) => {
+      const nodes = held(free, stay);
+      const parents = parentsOf(nodes);
+      const out = nudgedIdsFor(nodes, selected, from);
+      const path = [from, ...ancestors(parents, from)];
+      // The outermost selected node on the way up that moves takes the rest along.
+      const top = path.filter((id) => selected.has(id) && !stay.includes(id)).at(-1);
+      expect(out.filter((id) => path.includes(id))).toEqual([top ?? from]);
+      expect(new Set(out.map((id) => parents.get(id))).size).toBe(1);
+      expect(out).toEqual(before(idsOf(nodes), out));
+      if (top === undefined) { expect(out).toEqual([from]); t.count('alone'); return; }
+      for (const id of out) expect(selected.has(id) && !stay.includes(id)).toBe(true);
+      if (!selected.has(from)) t.count('unselected, carried');
+      if (out.length > 1) t.count('several');
+    }), runs(RUNS));
+    t.atLeast('alone', 20);
+    t.atLeast('unselected, carried', 10);
+    t.atLeast('several', 10);
   }, timeoutFor(RUNS, 2));
 });
 

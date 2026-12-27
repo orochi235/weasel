@@ -753,7 +753,7 @@ itself replaces whatever face its consumer chose, so only these set a family:
 |---|---|
 | a theme or page root (`:root`, `html`, `body`, `#root`, labkit's `.lk-root`, and in `fonts.css` a themed subtree's root or an element stamping a built-in axis) | any face |
 | a control the user agent gives its own face (`button`, `input`, `select`, `textarea`, `math`) | `inherit` |
-| a role: code, ids and readouts; headings; a stance's title; figures | its token: `--wzl-font-mono`, `--wzl-font-display`, a `*-title-font`, the numeric module |
+| a role: code; ids and readouts; headings; a stance's title; figures | its token: `--wzl-font-code`, `--wzl-font-mono`, `--wzl-font-display`, a `*-title-font`, the numeric module |
 | a documented exception | listed with its reason in `ALLOWED` in `scripts/check-fonts.ts` |
 
 A consumer retargets a role by setting its token, so the choice stays theirs. Code that measures text for a

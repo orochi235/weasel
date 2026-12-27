@@ -1,6 +1,7 @@
 /** What a WGSL module's entry points read and write: the names its vertex
  *  stage takes attributes under, by location, and the locations its fragment
  *  stage writes. */
+import { numericType, type WgslScalar } from './wgslReflect';
 import { attributeInt, moduleConsts, wgslReaderSource, WGSL_ATTRIBUTES } from './wgslLexical';
 
 export interface WgslEntries {
@@ -9,17 +10,25 @@ export interface WgslEntries {
   /** Each vertex input by name, and by `a_<name>` where it lacks that prefix,
    *  the way a GLSL program names its attributes. */
   readonly attributes: ReadonlyMap<string, number>;
-  /** Every location the vertex stage reads. */
-  readonly inputs: readonly number[];
+  /** Every location the vertex stage reads, and the scalar its type is made of: `f32` for a type not recognized. */
+  readonly inputs: ReadonlyMap<number, WgslScalar>;
   /** Every location the fragment stage writes. */
   readonly outputs: ReadonlySet<number>;
 }
 
-/** `@location(N) name: type` pairs in a parameter list or struct body. */
-function locationsIn(text: string, consts: ReadonlyMap<string, number>): Array<[string, number]> {
-  const out: Array<[string, number]> = [];
-  const re = new RegExp(String.raw`(@location\s*\(([^)]*)\))\s*${WGSL_ATTRIBUTES}(\w+)\s*:`, 'g');
-  for (let m = re.exec(text); m; m = re.exec(text)) out.push([m[3], attributeInt(m[1], m[2], consts)]);
+interface Located {
+  readonly name: string;
+  readonly location: number;
+  readonly scalar: WgslScalar;
+}
+
+/** Each `@location(N) name: type` in a parameter list or struct body. */
+function locationsIn(text: string, consts: ReadonlyMap<string, number>): Located[] {
+  const out: Located[] = [];
+  const re = new RegExp(String.raw`(@location\s*\(([^)]*)\))\s*${WGSL_ATTRIBUTES}(\w+)\s*:\s*(\w+\s*(?:<[^>]*>)?)`, 'g');
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    out.push({ name: m[3], location: attributeInt(m[1], m[2], consts), scalar: numericType(m[4])?.scalar ?? 'f32' });
+  }
   return out;
 }
 
@@ -65,7 +74,7 @@ export function fragmentHasPositionInput(src: string): boolean {
   }
 }
 
-function inputsOf(src: string, params: string, consts: ReadonlyMap<string, number>): Array<[string, number]> {
+function inputsOf(src: string, params: string, consts: ReadonlyMap<string, number>): Located[] {
   const out = locationsIn(params, consts);
   for (const body of structInputs(src, params)) out.push(...locationsIn(body, consts));
   return out;
@@ -77,19 +86,19 @@ export function reflectEntries(source: string): WgslEntries {
   const fs = entry(src, 'fragment');
   const consts = moduleConsts(src);
   const attributes = new Map<string, number>();
-  const inputs: number[] = [];
+  const inputs = new Map<number, WgslScalar>();
   const read = inputsOf(src, vs.params, consts);
-  for (const [name, location] of read) {
+  for (const { name, location, scalar } of read) {
     attributes.set(name, location);
-    if (!inputs.includes(location)) inputs.push(location);
+    if (!inputs.has(location)) inputs.set(location, scalar);
   }
   // An input's a_ alias never stands in for an input of that name.
-  for (const [name, location] of read) {
+  for (const { name, location } of read) {
     if (!name.startsWith('a_') && !attributes.has(`a_${name}`)) attributes.set(`a_${name}`, location);
   }
   const direct = /^@location\s*\(([^)]*)\)/.exec(fs.result);
   const outputs = new Set<number>(direct
     ? [attributeInt(direct[0], direct[1], consts)]
-    : locationsIn(structBody(src, fs.result.replace(/\W/g, '')), consts).map(([, l]) => l));
+    : locationsIn(structBody(src, fs.result.replace(/\W/g, '')), consts).map(({ location }) => location));
   return { vertex: vs.name, fragment: fs.name, attributes, inputs, outputs };
 }

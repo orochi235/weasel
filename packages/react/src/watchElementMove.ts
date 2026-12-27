@@ -1,4 +1,5 @@
 import { isContainingBlock } from './containingBlock';
+import { laidOutIn } from './elementRoots';
 import { recheckSlowly } from './slowRecheck';
 import { watchResize } from './watchResize';
 
@@ -11,10 +12,6 @@ function movedTo(box: DOMRectReadOnly, now: DOMRectReadOnly): boolean {
   return Math.abs(now.left - box.left) > 0.5 || Math.abs(now.top - box.top) > 0.5
     || Math.abs(now.width - box.width) > 0.5 || Math.abs(now.height - box.height) > 0.5;
 }
-
-/** The element `el` is laid out inside: the slot it is assigned to, else its parent, else its shadow root's host. */
-const laidOutIn = (el: Element): Element | null =>
-  el.assignedSlot ?? el.parentElement ?? (el.parentNode as Partial<ShadowRoot> | null)?.host ?? null;
 
 const clips = (overflow: string): boolean => overflow !== '' && overflow !== 'visible';
 
@@ -46,21 +43,11 @@ function rootFrame(root: Element | null, doc: HTMLElement) {
   const top = r && root ? r.top + root.clientTop * scaleY : 0;
   const right = root ? left + root.clientWidth * scaleX : doc.clientWidth;
   const bottom = root ? top + root.clientHeight * scaleY : doc.clientHeight;
-  // A layout size is rounded to whole pixels, so the drawn one can pass it by up to one unscaled.
-  const enlarged = Boolean(r && layout
-    && (r.width > (layout.offsetWidth ?? r.width) + 1 || r.height > (layout.offsetHeight ?? r.height) + 1));
-  return { left, top, right, bottom, scaleX, scaleY, enlarged };
+  return { left, top, right, bottom, scaleX, scaleY };
 }
 
 /** The least size, in the root's local pixels, a frame a pixel inside the box can be inset along. */
 const MIN_INSET = 4;
-
-/**
- * Whether the outer and inner frames of a box shown whole follow every change of a viewport pixel, on both axes. A
- * thin axis has no inset, and margins are whole local pixels, each more than a viewport pixel in an enlarged root.
- */
-const framesFollow = (box: DOMRectReadOnly, root: ReturnType<typeof rootFrame>): boolean =>
-  !root.enlarged && box.width / root.scaleX >= MIN_INSET && box.height / root.scaleY >= MIN_INSET;
 
 /** The observer applies root margins in the root's local pixels, before transforming its frame. */
 function marginAround(box: DOMRectReadOnly, root: ReturnType<typeof rootFrame>, inside = false): string {
@@ -111,19 +98,14 @@ function watchRatio(
   return stop;
 }
 
+const hasArea = (box: DOMRectReadOnly): boolean => box.width !== 0 && box.height !== 0;
+
 /**
- * Calls `onArea` once `element`'s box has an area, which a box with none needs before it can be framed. A transform
- * (an opening `scale(0)`) gives it one without resizing its layout box, so a transition or animation ending, and a
- * look every second, check as well as a resize. Returns the function that stops waiting.
+ * Calls `check` when `element`'s box, which has no area to frame, may have gained one: on a resize, and as a
+ * transition or animation ends, since a transform (an opening `scale(0)`) resizes no layout box. Returns the function
+ * that stops waiting.
  */
-function awaitArea(element: Element, onArea: () => void): () => void {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const check = (): void => {
-    clearTimeout(timer);
-    const box = element.getBoundingClientRect();
-    if (box.width === 0 || box.height === 0) timer = setTimeout(check, 1000);
-    else onArea();
-  };
+function awaitArea(element: Element, check: () => void): () => void {
   // From the next task: a watch can start in a commit inside another ResizeObserver's delivery, where observing an
   // element no deeper than the one delivered skips it and Chrome reports a loop. Its first report checks the box.
   let unwatchResize: (() => void) | undefined;
@@ -132,9 +114,7 @@ function awaitArea(element: Element, onArea: () => void): () => void {
   }, 0);
   element.addEventListener('transitionend', check);
   element.addEventListener('animationend', check);
-  timer = setTimeout(check, 1000);
   return () => {
-    clearTimeout(timer);
     clearTimeout(startResize);
     unwatchResize?.();
     element.removeEventListener('transitionend', check);
@@ -160,11 +140,12 @@ function awaitArea(element: Element, onArea: () => void): () => void {
  *
  * An element an ancestor clips is framed inside that ancestor, which is the
  * observer's root, so no clip stands between the element and its frame; and the
- * ancestor is watched the same way, for a move that carries both. Some boxes can
- * change without changing either ratio: a clipped one, one under 4 pixels wide or
- * tall, and one whose clipping ancestor is scaled up. Those are also checked
- * about once a second while their document is visible. The clipping
+ * ancestor is watched the same way, for a move that carries both. The clipping
  * ancestor is the one found when the watch starts.
+ *
+ * Different boxes can fill a frame equally, so the frames can miss a change. The
+ * box itself is also compared about once a second while its document is visible,
+ * which reports any change of more than half a pixel that they missed.
  */
 export function watchElementMove(element: Element, onMove: () => void): () => void {
   if (typeof IntersectionObserver === 'undefined') return () => {};
@@ -174,7 +155,9 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
   let unwatchShown: (() => void) | undefined;
   let unwatchSize: (() => void) | undefined;
   let unwatchInner: (() => void) | undefined;
-  let unwatchSlow: (() => void) | undefined;
+  /** The box the frames are built around, and how much of it the outer one last held. */
+  let framed: DOMRectReadOnly;
+  let held: number;
   // An observer still delivers entries queued before it disconnected, so each answers only while it is the one
   // installed; and `onMove` may stop the watch itself.
   let stopped = false;
@@ -185,8 +168,6 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
   };
 
   const disconnect = (): void => {
-    unwatchSlow?.();
-    unwatchSlow = undefined;
     observer?.disconnect();
     observer = null;
     unwatchInner?.();
@@ -197,11 +178,14 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
     unwatchSize = undefined;
   };
 
-  const awaitSize = (): void => {
-    unwatchSize = awaitArea(element, () => { if (report()) frame(1); });
-  };
-
   const reframe = (): void => { if (report()) frame(1); };
+
+  const compare = (): void => {
+    if (stopped) return;
+    const now = element.getBoundingClientRect();
+    if (movedTo(framed, now) || (hasArea(now) && !hasArea(framed))) reframe();
+    else if (held === 0) frame(1e-7, framed);
+  };
 
   /**
    * A box an ancestor clips can move without its overlap with the frame changing: the part it hid comes into view
@@ -234,8 +218,10 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
     disconnect();
     if (stopped) return;
     const box = at ?? element.getBoundingClientRect();
-    if (box.width === 0 || box.height === 0) {
-      awaitSize();
+    framed = box;
+    held = 1;
+    if (!hasArea(box)) {
+      unwatchSize = awaitArea(element, compare);
       return;
     }
     const root = rootFrame(clipRoot, doc);
@@ -252,17 +238,11 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
           return;
         }
         first = false;
+        held = ratio;
         if (ratio === 1) watchInner(box, root);
         if (ratio !== 0 && ratio !== threshold) {
           frame(ratio, box);
           watchShown(box, ratio);
-        }
-        if (!unwatchSlow && (ratio < 1 || !framesFollow(box, root))) {
-          unwatchSlow = recheckSlowly(element.ownerDocument, () => {
-            const moved = movedTo(box, element.getBoundingClientRect());
-            if (moved) reframe();
-            else if (ratio === 0) frame(1e-7, box);
-          });
         }
       },
       {
@@ -278,8 +258,10 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
 
   const unwatchClip = clipRoot ? watchElementMove(clipRoot, () => void report()) : undefined;
   frame(1);
+  const unwatchSlow = recheckSlowly(element.ownerDocument, compare);
   return () => {
     stopped = true;
+    unwatchSlow();
     unwatchClip?.();
     disconnect();
   };

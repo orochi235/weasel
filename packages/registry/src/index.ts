@@ -2,7 +2,7 @@ export { createReflectable, createValuesReader } from './reflectable';
 export { createExtensionRegistry, ExtensionConflictError } from './extensionRegistry';
 export type { ExtensionRegistry, ExtensionRegistryOptions, ExtensionRegisterOptions, OwnedExtensionRegistry } from './extensionRegistry';
 export { createEmitter, createKeyedEmitter, type Emitter, type KeyedEmitter } from './emitter';
-export { createChangeBatch, type ChangeBatch } from './changeBatch';
+export { createChangeBatch, type ChangeBatch, type ChangeBatchOptions } from './changeBatch';
 export { createValueStore, type ValueStore } from './valueStore';
 export { isDev } from './isDev';
 export { createWarnOnce } from './warnOnce';
@@ -40,7 +40,7 @@ export { xmlParseError, type XmlParseNode } from './xmlParseError';
 export { GRADES, type Grade } from './grade';
 export { cssString, cssUnescape } from './cssString';
 export {
-  bagOf, lossReporter, lossesOf, readsKey, vocabulary,
-  type Bag, type Coverage, type CoverageByKind, type FieldOf, type FieldRule, type FieldValue, type KindFields, type KeyRule, type KeyedBag, type Loss, type ReadKey, type SharedLosses, type Vocabulary,
+  bagOf, excuseOf, lossReporter, lossesOf, readsKey, vocabulary,
+  type Bag, type Coverage, type CoverageByKind, type Excuse, type FieldOf, type FieldRule, type FieldValue, type KindFields, type KeyRule, type KeyedBag, type Loss, type ReadKey, type SharedLosses, type Vocabulary,
 } from './coverage';
 export { Warnings } from './warnings';

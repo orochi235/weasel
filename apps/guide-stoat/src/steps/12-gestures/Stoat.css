@@ -126,7 +126,7 @@
 }
 
 .stoat-gestures code {
-  font-family: var(--wzl-font-mono);
+  font-family: var(--wzl-font-code);
 }
 
 /* A row the typed route matches. */

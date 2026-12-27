@@ -126,7 +126,7 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
 
   const openOn = (st: SampledTrack<unknown>, h: Held): TrackHold => openHold(open, st, h);
 
-  const place = (st: SampledTrack<unknown>, path: string, value: unknown, t: number): void => {
+  const place = (st: SampledTrack<unknown>, path: string, value: unknown, t: number, restores: boolean): void => {
     const runs = held.get(st) ?? new Map<string, Held>();
     held.set(st, runs);
     let h = runs.get(path);
@@ -154,14 +154,15 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
       h.hold?.leave(false);
       h.hold = null;
     } else if (h.where !== 'after' || edited) {
-      // Past its last key the move is made: the target keeps it, and is free for others to move.
-      (h.hold ?? openOn(st, h)).leave(true);
+      // Past its last key the move is made: the target keeps it unless what holds the track restores it, and is free for others to move.
+      if (!restores) (h.hold ?? openOn(st, h)).leave(true);
+      else h.hold?.leave(false);
       h.hold = null;
     }
     h.where = where;
   };
 
-  const visit = (tracks: Track[], t: number, path: string, mine: number): void => {
+  const visit = (tracks: Track[], t: number, path: string, mine: number, restores: boolean): void => {
     for (let k = 0; k < tracks.length; k += 1) {
       const track = tracks[k];
       if (gone() || applying !== mine) return;
@@ -169,31 +170,32 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
         const st = track as SampledTrack<unknown>;
         const v = sampleTrack(st, t, cacheFor(st));
         if (v === undefined) continue;
-        if (st.target) place(st, path, v, t);
+        if (st.target) place(st, path, v, t, restores);
         st.onTick?.(v);
       } else if (track.kind === 'timeline') {
         const inside = !track.window || (t >= track.window[0] && t < track.window[1]);
         const nested = nestedPath(tracks, k, path);
-        if (track.shown) place(shownTrackOf(track), nested, inside ? 1 : 0, t);
+        if (track.shown) place(shownTrackOf(track), nested, inside ? 1 : 0, t, false);
         // Left unvisited, its tracks' holds are let go below, as an edit's removed tracks are.
-        if (inside) visit(track.timeline.tracks, nestedTime(track, t - track.at), nested, mine);
-        else hide(track.timeline.tracks, t, nested, t < track.window![0]);
+        const lets = restores || track.restores === true;
+        if (inside) visit(track.timeline.tracks, nestedTime(track, t - track.at), nested, mine, lets);
+        else hide(track.timeline.tracks, t, nested, lets || t < track.window![0]);
       }
     }
   };
 
   /** Holds every `shown` under a nested timeline that does not exist at `t` at 0, as its own window closing would, and
    *  lets go of its sampled tracks' holds here, in track order, so a later track placing on the same target this pass
-   *  is not overwritten by their release. They keep what they moved only past the window's end: `before` it, where
-   *  `t` is before its start, they let go as a track before its first key does. */
-  const hide = (tracks: Track[], t: number, path: string, before: boolean): void => {
+   *  is not overwritten by their release. They keep what they moved unless `restored`: where `t` is
+   *  before the window's start they let go as a track before its first key does, and past its end where it restores them. */
+  const hide = (tracks: Track[], t: number, path: string, restored: boolean): void => {
     for (let k = 0; k < tracks.length; k += 1) {
       const track = tracks[k];
       if (track.kind === 'sampled') {
         const runs = held.get(track as SampledTrack<unknown>);
         const h = runs?.get(path);
         if (runs && h) {
-          h.hold?.leave(!before);
+          h.hold?.leave(!restored);
           runs.delete(path);
           if (runs.size === 0) held.delete(track as SampledTrack<unknown>);
         }
@@ -201,8 +203,8 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
       }
       if (track.kind !== 'timeline') continue;
       const nested = nestedPath(tracks, k, path);
-      if (track.shown) place(shownTrackOf(track), nested, 0, t);
-      hide(track.timeline.tracks, t, nested, before);
+      if (track.shown) place(shownTrackOf(track), nested, 0, t, false);
+      hide(track.timeline.tracks, t, nested, restored);
     }
   };
 
@@ -211,7 +213,7 @@ export function createTrackSampler(open?: OpenTrackHold, gone: () => boolean = (
       pass += 1;
       applying += 1;
       const mine = applying;
-      visit(tracks, t, '', mine);
+      visit(tracks, t, '', mine, false);
       if (applying !== mine) return;
       // A track an edit took out of the timeline, or emptied, was not sampled this pass.
       for (const [st, runs] of held) {

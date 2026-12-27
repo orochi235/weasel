@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { drawsNothing } from '../../drawsNothing';
 import type { TreeNode } from './Tree';
 
 export function textOf(node: TreeNode): string {
@@ -7,7 +8,7 @@ export function textOf(node: TreeNode): string {
 
 /** Whether any node, shown or folded away, has controls. */
 export function hasControls(nodes: readonly TreeNode[]): boolean {
-  return nodes.some((n) => n.controls != null || (!!n.children && hasControls(n.children)));
+  return nodes.some((n) => !drawsNothing(n.controls) || (!!n.children && hasControls(n.children)));
 }
 
 /** The ids of every node, shown or folded away, that `test` holds for. */

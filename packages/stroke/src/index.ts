@@ -49,6 +49,7 @@ export {
 /** @internal */
 export { withResolvedWidth } from './markerHeads';
 export { markerReach } from './markerReach';
+export { drawnPxAt, PX_WIDTH_TOLERANCE, quantizeStrokeScale } from './quantizeStrokeScale';
 export type { MarkerHead, MarkerPlacement, PaintedMarkerParts } from './markerHeads';
 
 export { strokeEdgesAtAnchors } from './anchorEdges';

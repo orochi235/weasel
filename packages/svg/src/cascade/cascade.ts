@@ -25,7 +25,7 @@ import {
 import { computeFontRelative, fontSizeOf } from '../properties/fontSize';
 import { parseUrlRef } from '../properties/color';
 import { isQuietAttribute } from './attributes';
-import { longhandsOf } from './shorthands';
+import { LayeredValues } from './layered';
 import { tagOf } from '../read/svgTag';
 
 export { parseDeclarations, specificity, type Declaration, type Specificity };
@@ -42,6 +42,10 @@ export type StyleContext = Readonly<Partial<Record<InheritedPropertyName, string
 
 /** The empty cascade — seeds the root. */
 export const EMPTY_STYLE: StyleContext = {};
+
+const XHTML_NS = 'http://www.w3.org/1999/xhtml';
+/** Whether a `<style>` is SVG's, or XHTML's, which browsers apply inside an SVG too. */
+const isStyle = (style: Element): boolean => tagOf(style) === 'style' || style.namespaceURI === XHTML_NS;
 
 function appliesAsCss(style: Element, ctx: StylesheetContext): boolean {
   const type = style.getAttribute('type')?.trim().toLowerCase();
@@ -64,6 +68,13 @@ interface BoundSheet {
   /** The root's computed font size, settled once for the document: what an `em` side of its viewport is of. */
   readonly rootFontSize: number;
   readonly onWarn?: (message: string) => void;
+  /** What an element sets under these rules, found once for each. */
+  readonly cascadeOf: (el: Element) => Cascade;
+}
+
+function boundSheet(parts: Omit<BoundSheet, 'cascadeOf'>): BoundSheet {
+  const sheet: BoundSheet = { ...parts, cascadeOf: createPart((el: Element) => cascadeWith(el, sheet)) };
+  return sheet;
 }
 
 const sheetCache = new WeakMap<Document, BoundSheet>();
@@ -96,15 +107,15 @@ function settledSheet(doc: Document, overrides: Partial<SvgMediaEnvironment>, on
   const root = doc.documentElement;
   if (!root) {
     const media = { ...DEFAULT_MEDIA_ENVIRONMENT, ...overrides };
-    return { ...collectRules(doc, media, onWarn), media, rootFontSize: fontSizeOf(EMPTY_STYLE), onWarn };
+    return boundSheet({ ...collectRules(doc, media, onWarn), media, rootFontSize: fontSizeOf(EMPTY_STYLE), onWarn });
   }
   const first = mediaEnvironmentFor(root, overrides);
-  const firstPass: BoundSheet = { ...collectRules(doc, first), media: first, rootFontSize: fontSizeOf(EMPTY_STYLE) };
-  const size = cascadeWith(root, firstPass).values.get('font-size');
+  const firstPass = boundSheet({ ...collectRules(doc, first), media: first, rootFontSize: fontSizeOf(EMPTY_STYLE) });
+  const size = firstPass.cascadeOf(root).values.get('font-size');
   const rootFontSize = fontSizeOf(size === undefined ? EMPTY_STYLE : { 'font-size': size });
   const settled = mediaEnvironmentFor(root, overrides, rootFontSize);
   const media = settled.width === first.width && settled.height === first.height ? first : settled;
-  return { ...collectRules(doc, media, onWarn), media, rootFontSize, onWarn };
+  return boundSheet({ ...collectRules(doc, media, onWarn), media, rootFontSize, onWarn });
 }
 
 /** The environment `doc`'s media queries answer to, which its viewport units are of too. */
@@ -118,11 +129,11 @@ export const rootFontSizeOf = (doc: Document): number => documentSheet(doc).root
  * root `<svg>` has a box a static parse knows the size of, so it is the one
  * query container, and the root itself has none above it to be queried.
  */
-function containersHold(el: Element, containers: readonly string[], media: SvgMediaEnvironment): boolean {
+function containersHold(el: Element, containers: readonly string[], sheet: BoundSheet): boolean {
   const root = el.ownerDocument?.documentElement;
   if (!root || el === root) return false;
-  const declared = cascaded(root);
-  const container = queryContainerOf((prop) => declared.get(prop), media);
+  const declared = sheet.cascadeOf(root).values;
+  const container = queryContainerOf((prop) => declared.get(prop), sheet.media, sheet.rootFontSize);
   return containers.every((prelude) => containerQueryHolds(prelude, container));
 }
 
@@ -135,10 +146,9 @@ function collectRules(
   };
   const layers = new CascadeLayers();
   const rules: StyleRule[] = [];
-  const styles = doc.getElementsByTagNameNS('*', 'style');
-  for (let i = 0; i < styles.length; i++) {
-    if (!appliesAsCss(styles[i], ctx)) continue;
-    appendAll(rules, parseStylesheet(styles[i].textContent ?? '', rules.length, ctx, layers));
+  for (const style of Array.from(doc.getElementsByTagNameNS('*', 'style'))) {
+    if (!isStyle(style) || !appliesAsCss(style, ctx)) continue;
+    appendAll(rules, parseStylesheet(style.textContent ?? '', rules.length, ctx, layers));
   }
   const ranks = layers.ranks();
   const rankOf = (r: { layer: string }): number => ranks.get(r.layer) ?? 0;
@@ -181,74 +191,46 @@ const ANIMATION_TAGS = new Set(['animate', 'set', 'animatetransform', 'animateco
  * `!important` inline (CSS Cascade 5, SVG2). Layers order the rules within
  * each importance, reversed for `!important`. A value CSS rejects is dropped,
  * as CSS drops it, so the one below it stands. `revert` rolls back every author
- * declaration and `revert-layer` those of its own layer, leaving the property unset where nothing is left.
+ * declaration, presentation attributes among them, and `revert-layer` those of its own layer, normal and `!important`
+ * alike, leaving the property unset where nothing is left (`LayeredValues`).
  */
 const cascaded = (el: Element): ReadonlyMap<string, string> => cascadeOf(el).values;
 
-/** What `el` sets: each property's cascaded value, and the attributes that are none and not plainly nothing to report. */
-interface Cascade { readonly values: ReadonlyMap<string, string>; readonly others: readonly string[] | undefined }
+/** What `el` sets: each property's cascaded value, and in `others` the attributes that are none and not plainly nothing to report. */
+interface Cascade {
+  readonly values: ReadonlyMap<string, string>;
+  /** The properties whose winning declaration is `!important`. */
+  readonly important: ReadonlySet<string>;
+  readonly others: readonly string[] | undefined;
+}
 
-const cascadeOf = createPart((el: Element): Cascade => cascadeWith(el, el.ownerDocument && documentSheet(el.ownerDocument)));
+const cascadeOf = (el: Element): Cascade => documentSheet(el.ownerDocument).cascadeOf(el);
+
+/** What `el` sets by itself, in its `style` attribute over its presentation attributes, no stylesheet asked. */
+export const statedOf = createPart((el: Element): ReadonlyMap<string, string> => cascadeWith(el, null).values);
 
 /** What `el` sets under `sheet`'s rules. */
 function cascadeWith(el: Element, sheet: BoundSheet | null): Cascade {
   const matched = (sheet ? sheet.rules : []).filter((r) => matches(el, r.selector)
-    && (!r.containers || containersHold(el, r.containers, sheet!.media)));
-  const inline = parseDeclarations(el.getAttribute('style') ?? '');
-  const out = new Map<string, string>();
-  // What the layers below the one being applied gave, which `revert-layer` rolls back to.
-  let below: ReadonlyMap<string, string> = out;
-  const enterLayer = (): void => {
-    below = new Map(out);
-  };
-  const take = (prop: string, value: string, written: string): void => {
-    const longhands = longhandsOf(prop, value);
-    if (longhands === null) {
-      sheet?.onWarn?.(`${written} is not a valid ${prop}; it is ignored, as CSS ignores it`);
-      return;
-    }
-    for (const [longhand, part] of longhands) takeLonghand(longhand, part);
-  };
-  const takeLonghand = (prop: string, value: string): void => {
-    const word = value.trim().toLowerCase();
-    // Every declaration here is the author's, and no user-agent rule sets an SVG property.
-    const rolledBack = word === 'revert' ? undefined : word === 'revert-layer' ? below.get(prop) : value;
-    if (rolledBack === undefined) out.delete(prop);
-    else out.set(prop, rolledBack);
-  };
-  enterLayer();
+    && (!r.containers || containersHold(el, r.containers, sheet!)));
+  const layered = new LayeredValues(sheet?.onWarn);
   const timed = ANIMATION_TAGS.has(tagOf(el));
   let others: string[] | undefined;
   for (const name of el.getAttributeNames()) {
     if (ATTRIBUTE_PROPERTIES.has(name)) {
-      if (timed && name === 'fill') continue;
-      const attr = el.getAttribute(name)!;
-      take(name, attr, `${name}="${attr}"`);
+      if (!timed || name !== 'fill') layered.attribute(name, el.getAttribute(name)!);
     } else if (!isQuietAttribute(name)) (others ??= []).push(name);
   }
-  const importantOrder = [...matched].sort((x, y) => y.rank - x.rank || compareCascade(x, y));
-  for (const [important, ordered] of [[false, matched], [true, importantOrder]] as const) {
-    const declare = (d: Declaration): void => {
-      if (d.important === important) take(d.prop, d.value, `${d.prop}: ${d.value}`);
-    };
-    let rank: number | null = null;
-    for (const r of ordered) {
-      if (r.rank !== rank) {
-        rank = r.rank;
-        enterLayer();
-      }
-      r.declarations.forEach(declare);
-    }
-    enterLayer();
-    inline.forEach(declare);
-  }
+  const byImportance = [...matched].sort((x, y) => y.rank - x.rank || compareCascade(x, y));
+  layered.declare(matched, byImportance, parseDeclarations(el.getAttribute('style') ?? ''));
+  const out = layered.values();
   for (const prop of UNREAD_PAINT_UNSETS) {
     const value = out.get(prop);
     if (value == null || CSS_WIDE_KEYWORDS.has(value.trim().toLowerCase()) || readProperty(prop, value) !== undefined) continue;
     out.set(prop, 'unset');
     sheet?.onWarn?.(`${prop}: ${value} is not a color this reader can read; it is read as unset`);
   }
-  return { values: out, others };
+  return { values: out, important: layered.importantProperties(), others };
 }
 
 /** Everything `el` sets in CSS or as a presentation attribute, each at its cascaded value. */
@@ -273,6 +255,11 @@ export function declaredOf(el: Element, prop: string): string | null {
   return cascaded(el).get(prop) ?? null;
 }
 
+/** Whether an `!important` declaration sets `prop` on `el`, which CSS ranks over an animation of it. */
+export function isImportant(el: Element, prop: string): boolean {
+  return cascadeOf(el).important.has(prop);
+}
+
 /** The body of the `@keyframes` named `name` in `doc`'s stylesheets, as written; undefined for none. */
 export function keyframesOf(doc: Document, name: string): string | undefined {
   return documentSheet(doc).keyframes.get(name);
@@ -284,10 +271,14 @@ export function keepsParent(value: string): boolean {
   return word === 'inherit' || word === 'unset';
 }
 
+/** {@link keepsParent} for `prop`: `color: currentColor` is `inherit` by another name (CSS Color 4). */
+const takesParent = (prop: InheritedPropertyName, value: string): boolean =>
+  keepsParent(value) || (prop === 'color' && value.trim().toLowerCase() === 'currentcolor');
+
 /** Whether `el` gives an inherited property a value of its own rather than taking its parent's. */
 export function setsOwn(el: Element, prop: InheritedPropertyName): boolean {
   const own = ownProp(el, prop);
-  return own != null && !keepsParent(own);
+  return own != null && !takesParent(prop, own);
 }
 
 /**
@@ -302,8 +293,7 @@ export function deriveStyle(parent: StyleContext, el: Element): StyleContext {
   for (const [name, own] of cascaded(el)) {
     if (!CARRIED_PROPERTIES.has(name)) continue;
     const prop = name as InheritedPropertyName;
-    // `color: currentColor` is `inherit` by another name (CSS Color 4).
-    if (keepsParent(own) || (prop === 'color' && own.trim().toLowerCase() === 'currentcolor')) continue;
+    if (takesParent(prop, own)) continue;
     if (!next) next = { ...parent };
     if (own.trim().toLowerCase() === 'initial') delete next[prop];
     else next[prop] = own;

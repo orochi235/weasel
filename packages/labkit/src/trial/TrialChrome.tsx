@@ -33,7 +33,7 @@ import type { JobHandle } from '../job/types';
 import { useLabCommands } from '../lab/LabContext';
 import { type ChordTarget, LAB_CHORDS, type LabChord, useLabChords } from '../lab/labChords';
 import { usePublishPanels } from '../lab/panelHost';
-import { usePresentedTrial } from '../lab/presentation';
+import { PresentedStageShown, usePresentedTrial } from '../lab/presentation';
 import { JobProgress } from '../primitives/JobProgress';
 import type { TrialGuidesChrome } from '../rulers/types';
 import { LabStoreContext } from '../state/context';
@@ -190,7 +190,7 @@ export function TrialChrome({
   children,
 }: TrialChromeProps) {
   const lab = useLabCommands();
-  const { presented, ref: presentedRef } = usePresentedTrial(trialId);
+  const { presented, ref: presentedRef, onStage } = usePresentedTrial(trialId);
   const storeCtx = useContext(LabStoreContext);
   if (!storeCtx) throw new Error('[labkit] TrialChrome requires <LabStoreProvider>');
   const { store } = storeCtx;
@@ -280,6 +280,7 @@ export function TrialChrome({
             <TrialTheme mode={drawsDom(instrument) ? (record.colorMode ?? 'auto') : null}>
               <Titled title={title}>{children}</Titled>
             </TrialTheme>
+            <PresentedStageShown presented={presented} onStage={onStage} />
             <ViewportRegion contributions={inRegion('viewport')} ctx={ctx} />
             {undocked}
           </TrialBody>

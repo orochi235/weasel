@@ -109,7 +109,7 @@ const UNKNOWN = 'Lottie fields the import does not know were dropped';
 const jsonOf = (v: unknown): string => (typeof v === 'number' ? String(v) : JSON.stringify(v));
 
 /** Reports each field of `item`, which `what` names, that `vocabulary` calls lost or does not name. A rule's `unless`
- *  reads values as JSON. */
+ *  and `carries` read values as JSON. */
 export function checkKeys({ rules, silent }: Vocabulary<Rules>, item: object, what: string, ctx: ReadCtx): void {
   for (const key in item) {
     if (silent.has(key)) continue;
@@ -122,7 +122,8 @@ export function checkKeys({ rules, silent }: Vocabulary<Rules>, item: object, wh
         const beside = getOwn(item as Readonly<Record<string, unknown>>, k);
         return beside === undefined ? undefined : jsonOf(beside);
       };
-      if (rule.unless?.(jsonOf(value), get) !== true) ctx.warn(`${what} ${rule.lost}`);
+      const json = jsonOf(value);
+      if (rule.unless?.(json, get) !== true && rule.carries?.(json, get) !== true) ctx.warn(`${what} ${rule.lost}`);
     }
   }
 }

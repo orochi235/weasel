@@ -32,7 +32,8 @@ export const ID_UNIFORM = 'u_weaselId';
  *  identity's, so a draw that never sets it claims at the alpha painted. */
 export const ID_MAP_UNIFORM = 'u_weaselIdMap';
 
-function globalTokens(tokens: GlslToken[]): number[] {
+/** The indices of the tokens outside every brace and parenthesis. */
+export function globalTokens(tokens: readonly GlslToken[]): number[] {
   const globals: number[] = [];
   let braces = 0;
   let parens = 0;

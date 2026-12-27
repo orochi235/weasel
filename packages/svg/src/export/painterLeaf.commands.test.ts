@@ -4,6 +4,7 @@ import { solid } from '@weasel-js/paint';
 import {
   bitmapSrc, mat3, registerNodeShape, releaseImage, textCommand, textCommandFromRuns, type DrawCommand, type TextDrawCommand,
 } from '@weasel-js/core';
+import { dropShadowCommand } from '@weasel-js/renderer';
 import { loadFontOutlines, registerFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { resolveRuns, resolveTextStyle, toRuns } from '@weasel-js/text';
@@ -86,6 +87,26 @@ describe("a painter's text command", () => {
     expect(resolvedOf(text)).toEqual(faded);
   });
 
+  it('paints nothing with the cells it does not ink, and keeps their text', () => {
+    const cmd = {
+      ...textCommandFromRuns(0, 0, [{ text: 'ab\ncd' }, { text: 'ef', underline: true, stroke: { paint: solid('#f00'), width: 1 } }],
+        { fontFamily: 'bars', fontSize: 20, underline: true }, 200, 40, undefined, INK),
+      inkCells: [[1, 3], [5, 6]] as const,
+    } as TextDrawCommand;
+    const text = lowered([cmd]).nodes[0] as SvgTextNode;
+    expect(text.text).toBe('ab\ncdef');
+    const runs = resolvedOf(text).map((r) => ({
+      text: r.text, inked: r.fill !== null, stroked: r.stroke !== undefined, ruled: r.underline,
+    }));
+    expect(runs).toEqual([
+      { text: 'a', inked: false, stroked: false, ruled: false },
+      { text: 'b\nc', inked: true, stroked: false, ruled: true },
+      { text: 'd', inked: false, stroked: false, ruled: false },
+      { text: 'e', inked: false, stroked: false, ruled: false },
+      { text: 'f', inked: true, stroked: true, ruled: true },
+    ]);
+  });
+
   it('takes a world gradient back through the group around it, on its fill and its stroke, so it lands where the canvas paints it', () => {
     const world = { kind: 'linear-gradient' as const, units: 'world' as const, from: { x: 0, y: 0 }, to: { x: 100, y: 0 }, stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff' }] };
     const cmd = textCommandFromRuns(0, 0, [{ text: 'ab', stroke: { paint: world, width: 1 } }], { fontFamily: 'bars', fontSize: 20 }, 100, 40, undefined, { fill: { paint: world } });
@@ -141,4 +162,24 @@ it("still leaves out a shader command, which SVG cannot draw, saying so", () => 
   }]);
   expect(nodes).toEqual([]);
   expect(warnings).toEqual(['a shader draw command from painter test:lane has no SVG lowering and is left out']);
+});
+
+describe("a painter's blurred drop shadow", () => {
+  const BOXED = { x: 0, y: 0, width: 60, height: 30 };
+
+  it("is written in the shadow's color, faded once by the group around its layers", () => {
+    const { nodes, warnings } = lowered([dropShadowCommand(BOXED, 0, { x: 0, y: 0, blur: 8 }, 'rgb(51 102 204 / 0.4)')]);
+    expect(warnings).toEqual([]);
+    const shadow = nodes[0] as SvgGroupNode;
+    expect(shadow.opacity).toBeCloseTo(0.4, 10);
+    const xml = serializeSvg(nodes);
+    expect(xml.match(/#3366cc/g)).toHaveLength(7);
+    expect(xml).not.toContain('#000');
+  });
+
+  it('is reported where the color matrix around its paint is not one color', () => {
+    const matrix = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0];
+    const { warnings } = lowered([{ kind: 'group', colorMatrix: matrix, children: [{ kind: 'path', path: { kind: 'rect', ...BOXED }, ...INK }] }]);
+    expect(warnings).toEqual(['a group color matrix from painter test:lane is not written']);
+  });
 });

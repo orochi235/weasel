@@ -1,54 +1,75 @@
 /** Geometry and transforms a document states in CSS, which rank over the attributes of the same names. */
 import { getOwn } from '@weasel-js/registry';
 import { declaredOf } from '../cascade/cascade';
+import { specifiedFrom } from '../cascade/specified';
 import { aboutOrigin } from './cssTransformTrack';
-import { transformOriginOf } from './cssTransformBox';
-import { transformListOf } from './cssTransformList';
+import { pathDataOfCss } from './cssPathValue';
+import { lengthReaderOf, transformOriginOf } from './cssTransformBox';
+import { attributeTransformList, transformListOf, type TransformBox, type TransformFn } from './cssTransformList';
+import { CSS_GEOMETRY } from '../properties/geometryProperties';
 import { CSS_WIDE_KEYWORDS } from '../properties/properties';
-import { isTransformAnimated } from '../smil/smilShapes';
+import { isTransformSmilAlone } from '../smil/smilShapes';
 import { tagOf } from '../read/svgTag';
 import { parseTransform } from '../geometry/transform';
+import { isOutermostSvg } from '../properties/lengths';
 import { IDENTITY_MATRIX, type Matrix } from '../types';
 
-const BOX = ['x', 'y', 'width', 'height'] as const;
-/** The geometry each element takes from CSS (SVG 2, "Geometry properties"). */
-export const CSS_GEOMETRY: Readonly<Record<string, readonly string[]>> = {
-  rect: [...BOX, 'rx', 'ry'], svg: BOX, image: BOX, use: BOX, circle: ['cx', 'cy', 'r'], ellipse: ['cx', 'cy', 'rx', 'ry'], path: ['d'],
-};
+/** Whether `name` is geometry `el` takes from CSS. */
+export const isCssGeometry = (el: Element, name: string): boolean => getOwn(CSS_GEOMETRY, tagOf(el))?.includes(name) === true;
 
-/** A number with no unit, which CSS takes as a length only where it is 0. */
-const UNITLESS = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
-
-/** The path data a CSS `d` value holds: what is inside its `path()`, empty for `none`; null for any other shape. */
-export function pathDataOfCss(css: string): string | null {
-  const text = css.trim();
-  return /^none$/i.test(text) ? '' : /^path\(\s*(?:(?:nonzero|evenodd)\s*,\s*)?(["'])(.*)\1\s*\)$/is.exec(text)?.[2] ?? null;
-}
-
-/** `el`'s geometry attribute `name`, or what CSS sets it to where it can. The root's own size is its page's, so CSS leaves it. */
+/** `el`'s geometry attribute `name`, or what CSS sets it to where it can, its parent's for `inherit`. The root's own size
+ *  is its page's, so CSS leaves it. */
 export function geometryAttribute(el: Element, name: string): string | null {
-  const css = declaredOf(el, name)?.trim();
-  if (css === undefined || css === null || el.parentElement === null || !getOwn(CSS_GEOMETRY, tagOf(el))?.includes(name)) return el.getAttribute(name);
-  if (CSS_WIDE_KEYWORDS.has(css.toLowerCase())) return null;
-  if (name === 'd') return pathDataOfCss(css) ?? el.getAttribute(name);
-  return UNITLESS.test(css) && Number(css) !== 0 ? el.getAttribute(name) : css;
+  return el.parentElement === null || !isCssGeometry(el, name) ? el.getAttribute(name) : geometryFrom(el, name, el);
 }
+
+/** Geometry `name` as `start`, `el` or its parent, has it, for `el`: a percentage stays one. Null for its initial value. */
+export function geometryFrom(el: Element, name: string, start: Element): string | null {
+  const { value } = specifiedFrom(el, (at) => geometrySaid(at, name), start);
+  return value === 'initial' ? null : value;
+}
+
+/** What `el` says of geometry `name`: its CSS, where CSS takes it, else its attribute where its tag has one. */
+function geometrySaid(el: Element, name: string): string | null {
+  const css = declaredOf(el, name)?.trim();
+  const attribute = isCssGeometry(el, name) ? el.getAttribute(name) : null;
+  if (css === undefined) return attribute;
+  if (CSS_WIDE_KEYWORDS.has(css.toLowerCase())) return css;
+  return name === 'd' ? pathDataOfCss(css) ?? attribute : css;
+}
+
+/** A `transform` as written, and whether in the attribute's syntax rather than CSS's. */
+export interface GivenTransform { readonly raw: string; readonly attribute: boolean }
+
+/** The transform `start`, `el` or its parent, has, for `el`; null for none. */
+export function givenTransform(el: Element, start = el): GivenTransform | null {
+  const { at, value } = specifiedFrom(el, (e) => declaredOf(e, 'transform') ?? e.getAttribute('transform'), start);
+  return value === null || value === 'initial' ? null : { raw: value, attribute: declaredOf(at, 'transform') === null };
+}
+
+/** The CSS `transform` `raw` on `el` as primitives, a percentage of `box`; null where it is not one the import reads. */
+export const cssTransformOf = (el: Element, raw: string, box: TransformBox | null): TransformFn[] | null => transformListOf(raw, box, lengthReaderOf(el));
+
+/** `given`, a transform `el` has, as primitives; null where it is not one the import reads. */
+export const givenListOf = (el: Element, given: GivenTransform, box: TransformBox | null): TransformFn[] | null =>
+  (given.attribute ? attributeTransformList(given.raw) : cssTransformOf(el, given.raw, box));
 
 /**
- * `el`'s own transform: what CSS sets over its attribute, about its `transform-origin`. One an animation moves is its
- * attribute's alone, since the animation's samples carry the rest.
+ * `el`'s own transform: what CSS sets over its attribute, about its `transform-origin`. One SMIL alone moves is its
+ * attribute's, which is what SMIL animates.
  */
 export function transformOf(el: Element, onWarn?: (m: string) => void): Matrix {
-  const css = declaredOf(el, 'transform');
   const attribute = el.getAttribute('transform');
-  if ((css === null && (attribute === null || declaredOf(el, 'transform-origin') === null)) || isTransformAnimated(el)) return parseTransform(attribute, onWarn);
-  if (css !== null && CSS_WIDE_KEYWORDS.has(css.trim().toLowerCase())) return IDENTITY_MATRIX;
-  const placed = transformOriginOf(el);
-  if ('error' in placed) onWarn?.(`a CSS transform has ${placed.error}; it turns about 0 0`);
-  const origin = 'error' in placed ? [0, 0] as const : placed.origin;
-  const fns = css === null ? [['m', ...parseTransform(attribute, onWarn)] as const] : transformListOf(css, 'error' in placed ? null : placed.box);
+  // The outermost `<svg>` turns about its center where nothing says otherwise, its attribute too.
+  const plain = attribute === null || (declaredOf(el, 'transform-origin') === null && !isOutermostSvg(el));
+  if (isTransformSmilAlone(el) || (declaredOf(el, 'transform') === null && plain)) return parseTransform(attribute, onWarn);
+  const given = givenTransform(el);
+  if (given === null) return IDENTITY_MATRIX;
+  const { origin, box, error } = transformOriginOf(el);
+  if (error) onWarn?.(`a CSS transform has ${error}; it turns about 0 0`);
+  const fns = given.attribute ? [['m', ...parseTransform(given.raw, onWarn)] as const] : cssTransformOf(el, given.raw, box);
   if (fns === null) {
-    onWarn?.(`the CSS transform "${css}" is not one this reader reads; what it moves is drawn unmoved`);
+    onWarn?.(`the CSS transform "${given.raw}" is not one this reader reads; what it moves is drawn unmoved`);
     return IDENTITY_MATRIX;
   }
   return fns.length === 0 ? IDENTITY_MATRIX : aboutOrigin(fns, origin);

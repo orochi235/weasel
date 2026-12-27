@@ -239,7 +239,7 @@ describe('an encoded leaf', () => {
       kind: 'enum'; default: 'solid'; options: readonly [{ value: 'solid' }, { value: 'dashed' }];
       encoding: { read: (stored: unknown) => 'solid' | 'dashed' | undefined; write: (option: 'solid' | 'dashed') => unknown };
     };
-    expectTypeOf<PrefValueOf<Italic>>().toEqualTypeOf<'italic' | 'normal'>();
+    expectTypeOf<PrefValueOf<Italic>>().toEqualTypeOf<'italic' | 'normal' | undefined>();
     expectTypeOf<PrefValueOf<Dash>>().toEqualTypeOf<unknown>();
   });
 });
@@ -280,8 +280,8 @@ it('infers the stored types of encoded and auto preference builders', () => {
   const _mode = pref.enum('Mode', 'basic', ['basic'], { encoding: { read: () => 'basic', write: () => 1 } });
   const _auto = pref.number('Size', 1, { auto: { on: true } });
   const _valued = pref.number('Size', 1, { auto: { on: true, value: 2 } });
-  expectTypeOf<PrefValueOf<typeof _toggle>>().toMatchTypeOf<string>();
-  expectTypeOf<PrefValueOf<typeof _mode>>().toMatchTypeOf<number>();
+  expectTypeOf<PrefValueOf<typeof _toggle>>().toEqualTypeOf<string | undefined>();
+  expectTypeOf<PrefValueOf<typeof _mode>>().toEqualTypeOf<number | undefined>();
   expectTypeOf<PrefValueOf<typeof _auto>>().toEqualTypeOf<number | undefined>();
   expectTypeOf<PrefValueOf<typeof _valued>>().toEqualTypeOf<number>();
 });

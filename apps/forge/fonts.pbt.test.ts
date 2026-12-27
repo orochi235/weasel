@@ -11,7 +11,7 @@ import { FONT_GLOBALS, fontRule, fontTheme } from './fonts';
 import { resolveMode } from './mode';
 
 const DEEP = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-const RUNS = Number.isSafeInteger(DEEP) && DEEP > 200 ? DEEP : 200;
+const RUNS = Number.isSafeInteger(DEEP) && DEEP > 200 ? { numRuns: DEEP, seed: (Math.random() * 2 ** 32) | 0 } : { numRuns: 200 };
 const PROTO = ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'valueOf'];
 
 const family = fc.constantFrom('oswald', 'helvetica', 'inter', 'mono', 'theme', 'nope', '', ...PROTO);
@@ -46,7 +46,7 @@ describe('fontRule and fontTheme', () => {
           else expect(familyOf(rule, slot)).toBeUndefined();
         }
       }),
-      { numRuns: RUNS },
+      RUNS,
     );
   });
 
@@ -61,7 +61,7 @@ describe('fontRule and fontTheme', () => {
         const italic = /font-style: ([^;]+);/.exec(rule)![1];
         if (italic === 'italic') expect(FONT_GLOBALS.fontStyle!.shows!('italic', g)).toBe(true);
       }),
-      { numRuns: RUNS },
+      RUNS,
     );
   });
 });
@@ -72,7 +72,7 @@ describe('resolveMode', () => {
       fc.property(fc.oneof(fc.constantFrom('light', 'dark', 'auto', ...PROTO), fc.anything()), fc.constantFrom('light', 'dark' as const), (picked, system) => {
         expect(resolveMode(picked, system)).toBe(picked === 'light' || picked === 'dark' ? picked : system);
       }),
-      { numRuns: RUNS },
+      RUNS,
     );
   });
 });

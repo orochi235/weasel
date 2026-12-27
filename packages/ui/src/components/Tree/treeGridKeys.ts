@@ -4,7 +4,7 @@ import { CONTROLS_ATTR } from './TreeRowControls';
 
 /**
  * A key pressed inside a treegrid row's control cell, with the row as `currentTarget`. Up and Down still move
- * between rows, by `go`; Left, Right and Escape walk the controls, and step back to the row past the first.
+ * between rows, by `go`, unless Alt, Ctrl, or Meta is held; Left, Right and Escape walk the controls, and step back to the row past the first.
  * Returns whether the key came from the cell: every other key there, and one a control has already prevented the
  * default of, is the control's own, and not the tree's.
  */
@@ -13,6 +13,7 @@ export function controlCellKey(e: KeyboardEvent<HTMLElement>, go: (delta: -1 | 1
   if (!cell || !e.currentTarget.contains(cell)) return false;
   if (e.defaultPrevented) return true;
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    if (e.altKey || e.ctrlKey || e.metaKey) return true;
     e.preventDefault();
     go(e.key === 'ArrowDown' ? 1 : -1, e.shiftKey);
   } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Escape') {
@@ -26,5 +27,5 @@ export function controlCellKey(e: KeyboardEvent<HTMLElement>, go: (delta: -1 | 1
 export function enterControls(e: KeyboardEvent<HTMLElement>, closedBranch: boolean): boolean {
   if (closedBranch) return false;
   const cell = e.currentTarget.querySelector<HTMLElement>(`[${CONTROLS_ATTR}]`);
-  return !!cell && !cell.hasAttribute('inert') && walkControls(e, cell, e.currentTarget, true);
+  return !!cell && walkControls(e, cell, e.currentTarget, true);
 }

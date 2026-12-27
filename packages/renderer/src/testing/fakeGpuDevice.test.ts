@@ -49,6 +49,22 @@ describe('fakeGpuDevice', () => {
     expect(seen).toEqual(['invalid pipeline']);
   });
 
+  it('hands an uncapturederror to the onuncapturederror handler, until it is cleared', () => {
+    const fake = fakeGpuDevice();
+    const { device } = fake;
+    const seen: string[] = [];
+    fake.failPipelines = true;
+    const fail = () => device.createRenderPipeline({} as GPURenderPipelineDescriptor);
+    expect(device.onuncapturederror).toBeNull();
+    device.onuncapturederror = () => seen.push('replaced');
+    device.addEventListener('uncapturederror', () => seen.push('listener'));
+    device.onuncapturederror = (e) => seen.push(e.error.message);
+    fail();
+    device.onuncapturederror = null;
+    fail();
+    expect(seen).toEqual(['invalid pipeline', 'listener', 'listener']);
+  });
+
   it('hands a dispatched uncapturederror to its listeners, as the renderer re-raises a scoped one', () => {
     const { device } = fakeGpuDevice();
     const seen: string[] = [];
@@ -156,6 +172,27 @@ describe('buffer mapping', () => {
     await expect(buffer.mapAsync(MapMode.READ)).resolves.toBeUndefined();
   });
 
+  it.each<[string, (o: Opened) => Promise<unknown>]>([
+    ['a mode its usage lacks', ({ buffer }) => buffer.mapAsync(MapMode.WRITE)],
+    ['a range past its end', ({ buffer }) => buffer.mapAsync(MapMode.READ, 0, 512)],
+    ['a buffer already pending', ({ buffer }) => { void buffer.mapAsync(MapMode.READ); return buffer.mapAsync(MapMode.READ); }],
+    ['a destroyed buffer', ({ buffer }) => { buffer.destroy(); return buffer.mapAsync(MapMode.READ); }],
+  ])('raises a validation error beside its rejection for %s', async (_, map) => {
+    const opened = open();
+    opened.fake.device.pushErrorScope('validation');
+    const refused = expect(map(opened)).rejects.toMatchObject({ name: 'OperationError' });
+    expect(await opened.fake.device.popErrorScope()).toMatchObject({ message: expect.stringMatching(/^mapAsync: /) });
+    await refused;
+  });
+
+  it('raises nothing for a map its lost device refuses', async () => {
+    const { fake, buffer } = open();
+    fake.device.pushErrorScope('validation');
+    fake.lose();
+    await expect(buffer.mapAsync(MapMode.WRITE)).rejects.toMatchObject({ name: 'OperationError' });
+    expect(await fake.device.popErrorScope()).toBeNull();
+  });
+
   it('gives a range only while mapped, and only the bytes asked for', async () => {
     const { buffer } = open();
     const refused = expect.objectContaining({ name: 'OperationError' });
@@ -244,6 +281,38 @@ describe('creation records', () => {
     expect(recorded.viewFormats).toEqual(['rgba8unorm']);
   });
 
+  it('keep an extent and an attachment held in class instances, accessors included', () => {
+    class Extent {
+      constructor(public width: number, private rows: number) {}
+      get height() { return this.rows; }
+      resize(width: number, rows: number) { Object.assign(this, { width, rows }); }
+    }
+    class Target implements GPURenderPassColorAttachment {
+      readonly storeOp = 'store';
+      readonly owner = this;
+      constructor(readonly view: GPUTextureView, readonly resolveTarget: GPUTextureView, public loadOp: GPULoadOp) {}
+    }
+    class View { label = 'own'; }
+    const fake = fakeGpuDevice();
+    const size = new Extent(64, 32);
+    const texture = fake.device.createTexture({ size, format: 'rgba8unorm', usage: TextureUsage.RENDER_ATTACHMENT });
+    size.resize(128, 128);
+    expect([texture.width, texture.height]).toEqual([64, 32]);
+    expect(fake.textures[0].desc.size).toMatchObject({ width: 64, height: 32 });
+
+    const [plain, classed] = [texture.createView(), new View() as unknown as GPUTextureView];
+    const occlusionQuerySet = { label: 'queries' } as GPUQuerySet;
+    const target = new Target(plain, classed, 'clear');
+    fake.device.createCommandEncoder().beginRenderPass({ colorAttachments: [target], occlusionQuerySet });
+    target.loadOp = 'load';
+    const [pass] = fake.passes;
+    const [attachment] = pass.desc.colorAttachments;
+    expect(attachment?.loadOp).toBe('clear');
+    expect(attachment?.view).toBe(plain);
+    expect(attachment?.resolveTarget).toBe(classed);
+    expect(pass.desc.occlusionQuerySet).toBe(occlusionQuerySet);
+  });
+
   it('keep the descriptor a view was made with, and none for a view made with none', () => {
     const fake = fakeGpuDevice();
     const texture = fake.device.createTexture({ size: [8, 8], format: 'rgba8unorm', usage: TextureUsage.RENDER_ATTACHMENT });
@@ -308,6 +377,19 @@ describe('queue writes', () => {
     fake.device.queue.writeBuffer(buffer, 0, new Uint8Array([9, 9, 9, 9]));
     expect(seen).toHaveLength(4);
     expect([...new Uint8Array(buffer.getMappedRange())]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it('are refused for a buffer another device made, until the device is lost', async () => {
+    const [fake, other] = [fakeGpuDevice(), fakeGpuDevice()];
+    const buffer = other.device.createBuffer({ size: 8, usage: READBACK });
+    const write = async () => {
+      fake.device.pushErrorScope('validation');
+      fake.device.queue.writeBuffer(buffer, 0, new Uint8Array(4));
+      return fake.device.popErrorScope();
+    };
+    expect(await write()).toMatchObject({ message: 'writeBuffer: the buffer is not of this device' });
+    fake.lose();
+    expect(await write()).toBeNull();
   });
 
   it('are refused once the buffer is destroyed', () => {

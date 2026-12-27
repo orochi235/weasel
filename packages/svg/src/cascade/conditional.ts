@@ -1,6 +1,6 @@
 /** SVG conditional processing: `<switch>`, `systemLanguage` and `requiredExtensions`. */
 
-import { SUPPORTED_LEAF_TAGS, SVG_NS, tagOf } from '../read/svgTag';
+import { SUPPORTED_LEAF_TAGS, tagOf } from '../read/svgTag';
 
 
 /** What this parser draws; `<switch>` passes over any other child for the next one. */
@@ -38,8 +38,7 @@ export function drawnChildren(el: Element, onWarn: (m: string) => void): ArrayLi
   }
   if (tag !== 'switch') return el.children;
   for (const child of Array.from(el.children)) {
-    if (child.namespaceURI !== SVG_NS || !conditionsHold(child)) continue;
-    if (DRAWN_TAGS.has(tagOf(child))) return [child];
+    if (DRAWN_TAGS.has(tagOf(child)) && conditionsHold(child)) return [child];
   }
   return [];
 }

@@ -1,7 +1,7 @@
 import type { Behind, TargetState } from '../target';
 import type { Codec, Reader } from './codec';
 import { bump, bumpOn, runsOn, seat } from './offsets';
-import { composeOffsets, isZeroOffset, lerpAxes, offsetUnder, zeroOffset } from './offsetMath';
+import { isZeroOffset, lerpAxes, restOffset, wholeOffset, zeroOffset } from './offsetMath';
 
 /** What {@link createTweenVoices} takes. */
 export interface TweenVoicesOptions {
@@ -47,7 +47,7 @@ export function createTweenVoices(codec: Codec, s: TargetState, o: TweenVoicesOp
   const shape = { ms: o.ms, atEnd: o.atEnd, clock: o.id, tag: o.tag, angles: ax.angles, rotations: ax.rotations };
   const moveAt = (u: number): number[] => lerpAxes(ax, o.move, zero, o.ease(u));
   const whole = o.at ?? ((u: number) => lerpAxes(ax, o.first, zero, o.ease(u)));
-  const rests = o.at !== null || !isZeroOffset(ax, offsetUnder(ax, o.first, o.move));
+  const rests = o.at !== null || !isZeroOffset(ax, restOffset(ax, o.first, o.move));
   const moves = !rests || !isZeroOffset(ax, o.move);
   let first = true;
   const idOf = (): number => {
@@ -61,21 +61,21 @@ export function createTweenVoices(codec: Codec, s: TargetState, o: TweenVoicesOp
     return id;
   };
 
+  // The rest is what the whole offset leaves of the move at each step.
+  const resting = rests
+    ? join(s, (id) => codec.path({ id, on: s, ...shape, axes: ax.count, at: (u) => restOffset(ax, whole(u), moveAt(u)) }))
+    : -1;
+  if (resting >= 0) bump(s, codec.own(resting)!.value, 1);
   const moveOn = runsOn(s, o.behind);
   const moving = moves
     ? join(moveOn, (id) => codec.tween({ id, on: moveOn, ...shape, ease: o.ease, from: o.move.slice(), to: zero }))
     : -1;
   if (moving >= 0) bumpOn(s, o.behind, codec.own(moving)!.value, 1);
-  // The rest is what the whole offset leaves of the move at each step.
-  const resting = rests
-    ? join(s, (id) => codec.path({ id, on: s, ...shape, axes: ax.count, at: (u) => offsetUnder(ax, whole(u), moveAt(u)) }))
-    : -1;
-  if (resting >= 0) bump(s, codec.own(resting)!.value, 1);
 
   const of = (id: number): number[] => (id >= 0 ? codec.own(id)?.value : undefined) ?? zero.slice();
   const all = [moving, resting].filter((id) => id >= 0);
   return {
-    own: () => composeOffsets(ax, of(moving), of(resting)),
+    own: () => wholeOffset(ax, of(resting), of(moving)),
     moved: () => of(moving),
     rewound: () => all.every((id) => codec.rewound(id)),
     stop() {

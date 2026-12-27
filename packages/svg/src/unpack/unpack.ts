@@ -41,19 +41,19 @@ export interface SvgDraftEffect {
  * A group's `data` is empty unless its `<g>` is clipped. A clipped one declares
  * `clip: 'outline'` and holds the clip as an unpainted path,
  * `{ path, fill: null }`, which is the outline a group clips to; its `pose` is
- * the clip's box rather than its children's. A mark declares a clip only when
+ * the clip's box rather than its children's, in the turn or frame the file states for the group. A mark declares a clip only when
  * it is read from a `<g>` `options.mark` claims.
  *
- * `source` is the id of the element a draft was lowered from, where it has one. A leaf that an
- * opacity animation in the parsed `clip` reaches carries `fade`: what `svgClipBinder` needs to
- * fade it again, and one whose paint an animated element moves carries `animatedFrom`.
+ * `source` is the id of the element a draft was lowered from, where it has one. A leaf, or a group
+ * with a `background` or `border`, that an opacity animation in the parsed `clip` reaches
+ * carries `fade`: what `svgClipBinder` needs to fade it again. A leaf whose paint an animated element moves carries `animatedFrom`.
  * `locked`, `page`, `effect`, and the fields of {@link SvgDraftFields} come from the scene vocabulary (`wzs`): a node written locked, a
  * root written in a page's group, which names that page's id, and a group written for a live path effect.
  */
 export type SvgSceneDraft<TData = Record<string, unknown>> = SvgDraftFields & (
   | {
     kind: 'group'; id: string; parentId: string | null; pose: SvgDraftPose; data: SvgKitLeafData; clip?: NodeClip; hidden?: true;
-    source?: string; animatedFrom?: SvgAnimatedFrom; locked?: true; page?: string;
+    source?: string; fade?: DraftFade; animatedFrom?: SvgAnimatedFrom; locked?: true; page?: string;
     /** The id of the element this group only clips the draft of (`SvgGroupNode.standsFor`), which moves as one with it. */
     standsFor?: string;
     /** The id of the element whose animated `display` shows and hides this group (`SvgGroupNode.shownBy`). */
@@ -97,9 +97,14 @@ export interface SvgNodesToKitDraftsOptions<TData> {
    *  mark instead, since the mark's own clip would cut them too. A clip on the
    *  claimed `<g>` itself clips the mark as a group around it. A `<g>` whose
    *  first element is a group, or whose second is there and is not, is a
-   *  group; one holding a single element is a childless mark. Default:
+   *  group, and so is one whose first element is hidden while a later one
+   *  shows; one holding a single element is a childless mark. Default:
    *  a `<g>` marked `wzs:role="mark"`. */
   mark?(source: SvgGroupNode): boolean;
+  /** Draft a page's `<g>` as a group clipped to the page, for a scene that does
+   *  not have the document's pages. By default it is no draft, since the
+   *  page node it reopens onto clips what is on it. */
+  pageGroups?: boolean;
 }
 
 /**
@@ -112,7 +117,7 @@ export interface SvgNodesToKitDraftsOptions<TData> {
  * A stroke keeps the document's own markers in its data (`MarkerRef`'s
  * `drawing`), so they last as long as the nodes do and register nothing.
  * Containers carry no opacity, so an element or group `opacity` is multiplied
- * into the paints of every leaf under it. Nor do they carry a transform: a
+ * into the paints of every leaf under it, and of its own box. Nor do they carry a transform: a
  * group's `transform` is baked into what it holds, as `parseSvg` bakes one,
  * except over a stroked path it skews or scales unevenly, which keeps it as
  * its pose's `rotation` and `transform` so its stroke stretches with it.
@@ -129,8 +134,8 @@ export interface SvgNodesToKitDraftsOptions<TData> {
  * (`label`) land in its data, before `options.leaf` sees it; a group's name lands
  * in its data, and its lock and live path effect on the draft, the effect's
  * sources linked to the drafts of the leaves the file names. A page's group is
- * no draft: each draft directly under it names the page as `page`, and a page's
- * background is left out. A group for an effect is kept with nothing under it.
+ * no draft, unless `options.pageGroups` asks for one: each draft put in its place
+ * names the page as `page`, and a page's background is left out. A group for an effect is kept with nothing under it.
  */
 export function svgNodesToKitDrafts<TData = Record<string, unknown>>(
   input: ParseResult | readonly SvgNode[],

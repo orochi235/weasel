@@ -190,6 +190,17 @@ describe('<HistoryView>', () => {
     expect((await screen.findByRole('list', { name: 'History entries' })).textContent).toBe('#1');
   });
 
+  it('opens a step that names no entry to what it applied', async () => {
+    const page = fakePage();
+    renderWithIcons(<HistoryView client={page.client} rootId="r" />);
+    act(() => page.push({
+      ...step('unused'), step: 'goto', entries: [], entryCount: 0,
+      applied: { opCount: 1, ops: [{ kind: 'kit:left', targets: ['n1'], summary: null }] },
+    }));
+    fireEvent.click(await screen.findByText('goto'));
+    expect((await screen.findByRole('region', { name: 'Applied' })).textContent).toContain('kit:left');
+  });
+
   it('leaves the open step open when a step with nothing to show is clicked', async () => {
     const page = fakePage();
     renderWithIcons(<HistoryView client={page.client} rootId="r" />);

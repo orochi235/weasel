@@ -1,5 +1,6 @@
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { Header, ListBoxSection } from 'react-aria-components';
+import { drawsNothing } from '../../drawsNothing';
 import listbox from './listbox.module.css';
 import type { ListOption } from '../listOption';
 import type { OptionKey } from '../../optionKey';
@@ -47,10 +48,9 @@ export function textValueOf(children: ReactNode, explicit: string | undefined): 
   return typeof children === 'string' || typeof children === 'number' ? String(children) : undefined;
 }
 
-/** A label led by its icon, as a row draws it. An icon React draws nothing for, as `show && <svg />` gives while
- *  `show` is false, is no icon and keeps no room. */
+/** A label led by its icon, as a row draws it. An icon React draws nothing for is no icon and keeps no room. */
 export function withIcon(icon: ReactNode, label: ReactNode): ReactNode {
-  if (icon === undefined || icon === null || typeof icon === 'boolean' || icon === '') return label;
+  if (drawsNothing(icon)) return label;
   return (
     <>
       <span className={listbox.optionIcon} aria-hidden="true">{icon}</span>

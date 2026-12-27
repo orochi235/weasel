@@ -1,4 +1,4 @@
-/** Both backends apply one scissor for a rect: its own copy, in whole pixels truncated toward zero, bottom-up. */
+/** Both backends apply one scissor, and one viewport, for a rect: its own copy, in whole pixels truncated toward zero, bottom-up. */
 import { describe, expect, it } from 'vitest';
 import { createGLRecorder } from '../testing/glRecorder';
 import { fakeGpuDevice } from '../testing/fakeGpuDevice';
@@ -111,5 +111,25 @@ describe('a scissor both backends apply', () => {
         expect([name, accept, color.mipmapped]).toEqual([name, accept, keepsMips]);
       }
     }
+  });
+});
+
+describe('a viewport both backends apply', () => {
+  it('is in whole pixels, truncated toward zero, and a copy of the rect', () => {
+    const rec = createGLRecorder();
+    const gl = new WebGLDevice(rec.gl);
+    gl.beginFrame();
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    for (const device of [gl, gpu]) {
+      const target = device.createTarget({ width: 8, height: 8 });
+      device.beginPass({ target, viewport: full });
+      device.setViewport({ x: 1.7, y: 2.5, width: 3.9, height: 4.5 });
+      device.endPass();
+    }
+    expect(rec.calls.filter((c) => c.name === 'viewport').at(-1)?.args).toEqual([1, 2, 3, 4]);
+    // Top-down: 8 - 2 - 4.
+    expect(fake.passCalls.filter(([m]) => m === 'setViewport').at(-1)).toEqual(['setViewport', 1, 2, 3, 4, 0, 1]);
   });
 });

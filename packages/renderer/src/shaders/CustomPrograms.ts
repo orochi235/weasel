@@ -5,6 +5,7 @@ import { getProgramSource, programSourceRegistry, sameProgramSource, type Progra
 import { wgslModuleOf } from '../gpu/webgpu/wgsl/customPrelude';
 import { wgslUniformNames } from '../gpu/webgpu/wgslNames';
 import { warnMissingProgram } from '../warnOnce';
+import type { DrawContext } from '../draw/drawContext';
 
 /** Compile a registered program's source on `gpu`, with every uniform
  *  location and array base it may be written through. */
@@ -38,6 +39,11 @@ class MissingSourceError extends Error {
   }
 }
 
+/** What a frame resolves its custom programs through. */
+export type FramePrograms = Required<Pick<DrawContext, 'programRegistry' | 'drawnProgramSource' | 'drawnProgramEpoch' | 'ensureProgram'>>;
+
+interface Compiled { readonly src: ProgramSource; readonly program: ShaderProgram }
+
 /** One renderer's compiled copies of the module-level registered programs. */
 export class CustomPrograms {
   readonly registry = new Map<string, ShaderProgram>();
@@ -51,11 +57,71 @@ export class CustomPrograms {
   private readonly declined = new Map<string, ProgramSource>();
   private sourceVersion = programSourceRegistry.getVersion();
   /** A replacement in trial for each id, which the program it replaces draws in place of until the trial ends. */
-  private readonly pending = new Map<string, { src: ProgramSource; program: ShaderProgram }>();
+  private readonly pending = new Map<string, Compiled>();
+  /** What the last render had for each id replaced or dropped since: the canvas still shows it. Freed as the next
+   *  render takes over. */
+  private readonly presented = new Map<string, Compiled>();
+  /** Programs in `registry` no render has had. */
+  private readonly unseen = new Set<ShaderProgram>();
+  /** Advanced when `presented` is emptied, which changes what `presentedSource` answers and no retained surface. */
+  private handovers = 0;
 
   constructor(private readonly gpu: GpuDevice) {}
 
   readonly drawnSource = (id: string): ProgramSource | null => this.sources.get(id) ?? getProgramSource(id);
+
+  private readonly presentedSource = (id: string): ProgramSource | null => this.presented.get(id)?.src ?? this.drawnSource(id);
+
+  /** The programs a render has from here on: those compiled now, and each it goes on to compile. Frees what only the
+   *  render before it had. */
+  forRender(): FramePrograms {
+    this.unseen.clear();
+    if (this.presented.size > 0) {
+      for (const { program } of this.presented.values()) this.gpu.deleteProgram(program);
+      this.presented.clear();
+      this.handovers++;
+    }
+    return {
+      ...this.current(),
+      ensureProgram: (id) => {
+        const program = this.ensure(id);
+        if (program) this.unseen.delete(program);
+        return program;
+      },
+    };
+  }
+
+  /** The programs compiled now, for a frame that is not the canvas's. */
+  current(): FramePrograms {
+    return {
+      programRegistry: this.registry, drawnProgramSource: this.drawnSource, drawnProgramEpoch: this.epoch,
+      ensureProgram: (id) => this.ensure(id),
+    };
+  }
+
+  /** The programs the last render had, and the current one for an id it had none for. */
+  lastRendered(): FramePrograms {
+    const programRegistry = new Map(this.registry);
+    for (const [id, { program }] of this.presented) programRegistry.set(id, program);
+    return {
+      programRegistry, drawnProgramSource: this.presentedSource, drawnProgramEpoch: this.epoch + this.handovers,
+      ensureProgram: (id) => this.presented.get(id)?.program ?? this.ensure(id),
+    };
+  }
+
+  /** Stop drawing with `id`'s `program`: kept while the canvas shows it, else deleted. */
+  private retire(id: string, program: ShaderProgram): void {
+    const src = this.sources.get(id);
+    if (this.unseen.delete(program) || this.presented.has(id) || !src) this.gpu.deleteProgram(program);
+    else this.presented.set(id, { src, program });
+  }
+
+  /** Draw `id` with `program`, built from `src`, which no render has had yet. */
+  private place(id: string, src: ProgramSource, program: ShaderProgram): void {
+    this.registry.set(id, program);
+    this.sources.set(id, src);
+    this.unseen.add(program);
+  }
 
   /** Compile `id`'s registered source, unless the program held is already
    *  built from it. Throws when there is none, or on a compile failure. */
@@ -101,11 +167,10 @@ export class CustomPrograms {
         return;
       }
       this.gpu.holdInTrial?.(program, null);
-      this.gpu.deleteProgram(previous);
+      this.retire(id, previous);
     }
     if (previous || this.declined.has(id)) this.epoch++;
-    this.registry.set(id, program);
-    this.sources.set(id, src);
+    this.place(id, src, program);
     this.declined.delete(id);
   }
 
@@ -144,7 +209,7 @@ export class CustomPrograms {
   private drop(id: string): void {
     this.discardPending(id);
     const program = this.registry.get(id);
-    if (program) this.gpu.deleteProgram(program);
+    if (program) this.retire(id, program);
     this.registry.delete(id);
     this.sources.delete(id);
     this.epoch++;
@@ -212,6 +277,16 @@ export class CustomPrograms {
     return this.registry.get(id) ?? null;
   }
 
+  /** Forget every program a lost context took with it, deleting none. What each was built from is kept, for `restore`. */
+  contextLost(): void {
+    for (const { program } of this.pending.values()) this.gpu.holdInTrial?.(program, null);
+    this.pending.clear();
+    this.registry.clear();
+    this.presented.clear();
+    this.unseen.clear();
+    this.handovers++;
+  }
+
   /** Compile every program again on a restored context. A re-registered source
    *  that fails falls back to the one the program was drawing with, as it did
    *  before the loss. One with neither is dropped, not left holding the lost
@@ -219,23 +294,20 @@ export class CustomPrograms {
    *  again, as the loss may be why it failed. */
   restore(): void {
     this.epoch++;
-    for (const id of [...this.pending.keys()]) this.discardPending(id);
+    this.contextLost();
     this.declined.clear();
-    for (const id of [...this.registry.keys()]) {
+    for (const [id, drawn] of [...this.sources]) {
       const src = getProgramSource(id);
-      const drawn = this.sources.get(id);
       try {
         if (!src) throw new Error('its source is no longer registered');
-        this.registry.set(id, compileCustomProgram(this.gpu, id, src));
-        this.sources.set(id, src);
+        this.place(id, src, compileCustomProgram(this.gpu, id, src));
       } catch (e) {
-        if (src && drawn && drawn !== src && this.restoreDrawn(id, drawn)) {
+        if (src && drawn !== src && this.restoreDrawn(id, drawn)) {
           this.declined.set(id, src);
           console.error(`weasel: failed to recompile re-registered program "${id}" after context restore; `
             + 'still drawing the previous one:', e);
           continue;
         }
-        this.registry.delete(id);
         this.sources.delete(id);
         if (src) this.declined.set(id, src);
         console.error(`weasel: failed to recompile program "${id}" after context restore:`, e);
@@ -245,7 +317,7 @@ export class CustomPrograms {
 
   private restoreDrawn(id: string, drawn: ProgramSource): boolean {
     try {
-      this.registry.set(id, compileCustomProgram(this.gpu, id, drawn));
+      this.place(id, drawn, compileCustomProgram(this.gpu, id, drawn));
       return true;
     } catch {
       return false;
@@ -266,6 +338,9 @@ export class CustomPrograms {
   dispose(): void {
     for (const id of [...this.pending.keys()]) this.discardPending(id);
     for (const prog of this.registry.values()) this.gpu.deleteProgram(prog);
+    for (const { program } of this.presented.values()) this.gpu.deleteProgram(program);
+    this.presented.clear();
+    this.unseen.clear();
     this.registry.clear();
     this.sources.clear();
     this.declined.clear();

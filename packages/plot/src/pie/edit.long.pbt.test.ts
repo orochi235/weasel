@@ -5,15 +5,15 @@ import { LONG, longText, quick } from '@weasel-js/registry/testing/hostile.fixtu
 import { pieValueOf } from './edit';
 import { runs } from '../pbt.fixture';
 
-const RUNS = runs(40).numRuns;
-const TIMEOUT = Math.max(5_000, RUNS * 300);
+const RUNS = runs(40);
+const TIMEOUT = Math.max(5_000, RUNS.numRuns * 300);
 
 describe('pieValueOf on very long text, property', () => {
   it('answers in bounded time', async () => {
     await fc.assert(fc.property(longText().chain((run) => fc.constantFrom(run, `[${run}`, `[${run}]`)), (text) => {
       const got = quick(() => pieValueOf(text));
       expect(got === null || Number.isFinite(got)).toBe(true);
-    }), { numRuns: RUNS });
+    }), RUNS);
   }, TIMEOUT);
 });
 

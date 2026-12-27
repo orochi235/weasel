@@ -4,6 +4,12 @@ import type { Codec } from './codec';
 import type { TargetBook } from './offsets';
 import type { Timed } from './timers';
 
+/** Where a target stands: its committed value's axes, and what waits beside its holds, null for nothing. */
+export interface Standing {
+  readonly committed: number[];
+  readonly beside: readonly number[] | null;
+}
+
 /** One row of the animator's table. */
 export interface ActiveAnimation extends Timed {
   id: number;
@@ -58,9 +64,9 @@ export interface ActiveAnimation extends Timed {
   /** Called when the animation is canceled, and stops its voices. Skips onDone. With `commit`
    *  false, a target it moves is left at its committed value. */
   onCancel?(commit?: boolean): void;
-  /** The axes its `target` would stand at were it canceled now, from `at`, where it stands without it. Reads only.
+  /** Where its `target` would stand were it canceled now, from `at`, where it stands without it. Reads only.
    *  Absent where canceling it leaves the target standing where it did. */
-  stopsAt?(at: number[]): number[];
+  stopsAt?(at: Standing): Standing;
   /** Called when its pause state or time scale is set, by handle or by key, and when the
    *  animator turns direction. `rate` is what its voices play at: 0 while paused, below 0
    *  backward. */

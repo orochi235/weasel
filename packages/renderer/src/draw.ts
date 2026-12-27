@@ -5,7 +5,7 @@ import { isOwnComposite } from './effects/compositeOp';
 import type { DrawContext } from './draw/drawContext';
 import { drawShader } from './draw/customShader';
 import { enterGroupClip, leaveClip, flushForOwnDraw } from './draw/clip';
-import { drawGroupWithEffects, effectProgram } from './draw/groupEffects';
+import { drawGroupWithEffects, hasRunnableEffect } from './draw/groupEffects';
 import { drawRetainedGroup } from './draw/retained';
 import { drawPath } from './draw/pathPaint';
 import { drawText } from './draw/text';
@@ -30,7 +30,7 @@ export function dispatch(ctx: DrawContext, cmd: DrawCommand): void {
  *  do not make it: such a group paints straight through, as one with no effects would. */
 function ownsSurface(ctx: DrawContext, cmd: GroupDrawCommand): boolean {
   return cmd.isolate === true || isOwnComposite(cmd.composite)
-    || (cmd.effects !== undefined && cmd.effects.some((effect) => effectProgram(ctx, effect.program.id) !== null));
+    || hasRunnableEffect(ctx, cmd);
 }
 
 export function drawGroup(ctx: DrawContext, cmd: GroupDrawCommand): void {

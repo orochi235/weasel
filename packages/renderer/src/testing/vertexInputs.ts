@@ -1,6 +1,6 @@
 import { glslInteger, scanGlsl, type GlslToken } from '../shaders/glslSource';
 
-/** One input a vertex shader declares: its name, the location its layout fixes, and how many locations it spans. */
+/** One input of a vertex shader: its name, the location its layout fixes, and how many locations it spans. */
 export interface VertexInput {
   readonly name: string;
   readonly location: number | undefined;
@@ -29,6 +29,16 @@ function globalStatements(tokens: readonly GlslToken[]): GlslToken[][] {
   return statements;
 }
 
+/** Where the `(` at `open` closes, or `-1`. */
+function closingParen(words: readonly GlslToken[], open: number): number {
+  let depth = 0;
+  return words.findIndex(({ text }, i) => {
+    if (i < open) return false;
+    if (text === '(') depth++;
+    return text === ')' && --depth === 0;
+  });
+}
+
 /** The location a `layout( … )` qualifier names, `undefined` for none, and `null` where it cannot be read. */
 function layoutLocation(words: readonly GlslToken[]): number | undefined | null {
   const at = words.findIndex((w) => w.text === 'location');
@@ -40,25 +50,29 @@ function layoutLocation(words: readonly GlslToken[]): number | undefined | null 
 }
 
 /**
- * The inputs `source`, a vertex shader, declares, in order, or `null` where they cannot be read: `scanGlsl` cannot
- * follow the source, or a declaration's location or array size is not a constant it can work out.
+ * The active inputs of `source`, a vertex shader, in the order it declares them, or `null` where they cannot be read: `scanGlsl` cannot
+ * follow the source, or a declaration's location or array size is not a constant it can work out. An input is active
+ * when the expanded code names it anywhere past its declaration. That counts a local that shadows it and a function
+ * nothing calls, as GLSL ES lets a compiler that cannot rule an access out. A GLSL ES 1.00 shader's are its
+ * `attribute`s.
  */
 export function vertexInputs(source: string): VertexInput[] | null {
   const scan = scanGlsl(source);
   if (!scan) return null;
+  const qualifier = scan.version >= 300 ? 'in' : 'attribute';
   const inputs: VertexInput[] = [];
   for (const words of globalStatements(scan.tokens)) {
     let i = 0;
     let location: number | undefined;
     if (words[0]?.text === 'layout' && words[1]?.text === '(') {
-      const close = words.findIndex((w) => w.text === ')');
+      const close = closingParen(words, 1);
       if (close < 0) return null;
       const found = layoutLocation(words.slice(2, close));
       if (found === null) return null;
       location = found;
       i = close + 1;
     }
-    if (words[i]?.text !== 'in') continue;
+    if (words[i]?.text !== qualifier) continue;
     i++;
     if (PRECISIONS.has(words[i]?.text ?? '')) i++;
     const columns = MATRIX_COLUMNS.exec(words[i]?.text ?? '');
@@ -83,5 +97,7 @@ export function vertexInputs(source: string): VertexInput[] | null {
       i++;
     }
   }
-  return inputs;
+  const named = new Map<string, number>();
+  for (const { text } of scan.tokens) named.set(text, (named.get(text) ?? 0) + 1);
+  return inputs.filter(({ name }) => named.get(name)! > 1);
 }

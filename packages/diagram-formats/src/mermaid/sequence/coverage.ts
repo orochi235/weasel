@@ -37,7 +37,8 @@ export const SEQUENCE_COVERAGE: SequenceCoverage = {
     activate: mark, deactivate: mark, create: mark, destroy: mark,
     fragment: {
       id: NAMED, type: 'kept', sections: 'kept',
-      colors: { lost: OTHER_COLORS, unless: (v, f) => f.type === 'region' || setsNone(v, ['fill', 'stroke', 'text']) },
+      // `regionColors` says what a region loses of its own.
+      colors: { lost: OTHER_COLORS, unless: (v) => setsNone(v, ['fill', 'stroke', 'text']), carries: (_v, f) => f.type === 'region' },
     },
   },
   section: { label: 'kept', steps: 'kept' },

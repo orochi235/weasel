@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { rootsOf, watchRoots } from './elementRoots';
+import { recheckSlowly } from './slowRecheck';
 
 /** Options for `useCanvasFocus`. */
 export interface UseCanvasFocusOptions {
@@ -38,7 +39,9 @@ export interface UseCanvasFocusReturn {
   /** Stable getter for the live focused state. Use inside per-frame closures
    *  like `RenderLayer.draw`, where the layer is constructed once and
    *  reading `focused` directly would capture the value at construction
-   *  time. The getter always returns the current value. */
+   *  time. It asks the DOM while the element has focus, so it is right at
+   *  once where `focused` may take up to a second to notice: after a loss the
+   *  browser sends no event for, as when the element is hidden. */
   getFocused: () => boolean;
   /** Imperative focus / blur. Useful for tests and programmatic control. */
   setFocused: (next: boolean) => void;
@@ -76,16 +79,22 @@ export function useCanvasFocus(options: UseCanvasFocusOptions = {}): UseCanvasFo
     stopWatching();
     const element = elementRef.current;
     if (!element) return;
+    let unwatchShadow: (() => void) | undefined;
     const check = () => {
       if (elementRef.current !== element) return;
-      if (isActive(element)) show(!shadowHoldsFocus(element));
-      else change(false);
+      if (!isActive(element)) {
+        change(false);
+        return;
+      }
+      show(!shadowHoldsFocus(element));
+      // A shadow root can be attached at any time, with nothing to say so.
+      unwatchShadow ??= watchShadowFocus(element, show);
     };
     check();
     if (elementRef.current !== element) return;
     const unwatchRoots = watchRoots(rootsOf(element), check);
-    const unwatchShadow = watchShadowFocus(element, show);
-    unwatch.current = () => { unwatchRoots(); unwatchShadow(); };
+    const stopSlow = recheckSlowly(element.ownerDocument, check);
+    unwatch.current = () => { unwatchRoots(); stopSlow(); unwatchShadow?.(); };
   }, [change, show, stopWatching]);
 
   const onFocus = useCallback((event?: FocusTargets) => {
@@ -101,7 +110,10 @@ export function useCanvasFocus(options: UseCanvasFocusOptions = {}): UseCanvasFo
     if (event && !isOwn(event)) return;
     change(false);
   }, [change]);
-  const getFocused = useCallback(() => focusedRef.current, []);
+  const getFocused = useCallback(() => {
+    const element = elementRef.current;
+    return element ? isActive(element) && !shadowHoldsFocus(element) : focusedRef.current;
+  }, []);
   const setFocused = useCallback((next: boolean) => change(next), [change]);
   useEffect(() => {
     watch();
@@ -134,10 +146,11 @@ const isActive = (element: Element): boolean =>
 /** Whether focus is on something inside `element`'s open shadow root rather than on `element`. */
 const shadowHoldsFocus = (element: Element): boolean => Boolean(element.shadowRoot?.activeElement);
 
-/** Reports focus moving between `element` and its open shadow tree, a move `element` itself gets no event for. */
-function watchShadowFocus(element: Element, onOwnFocus: (own: boolean) => void): () => void {
+/** Reports focus moving between `element` and its open shadow tree, a move `element` itself gets no event for;
+ *  undefined while it has no such tree. */
+function watchShadowFocus(element: Element, onOwnFocus: (own: boolean) => void): (() => void) | undefined {
   const root = element.shadowRoot;
-  if (!root) return () => {};
+  if (!root) return undefined;
   const onIn = () => onOwnFocus(false);
   // Focus has left the tree and not yet arrived, so only the event knows where it goes.
   const onOut = (event: Event) => onOwnFocus((event as FocusEvent).relatedTarget === element);

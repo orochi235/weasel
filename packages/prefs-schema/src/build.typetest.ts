@@ -24,12 +24,12 @@ const encoding = { read: (): Style => 'normal', write };
 // @ts-expect-error with the option type given, what `write` stores cannot be read from the call
 pref.enum<Style>('Style', 'normal', ['normal', 'italic'], { encoding });
 const _style = pref.enum('Style', 'normal', ['normal', 'italic'], { encoding });
-is<Same<PrefValueOf<typeof _style>, 0 | 1>>();
+is<Same<PrefValueOf<typeof _style>, 0 | 1 | undefined>>();
 const _inline = pref.enum('Style', 'normal', ['normal', 'italic'], { encoding: { read: () => 'normal', write: (v) => (v === 'italic' ? 1 : 0) } });
-is<Same<PrefValueOf<typeof _inline>, 0 | 1>>();
+is<Same<PrefValueOf<typeof _inline>, 0 | 1 | undefined>>();
 const _named = pref.enum<Style>('Style', 'normal', ['normal', 'italic'], { description: 'Slant' });
 is<Same<PrefValueOf<typeof _named>, Style>>();
 const _ramp = pref.ramp('Colors', 'warm', { warm: ['#f00', '#ff0'] }, { encoding: { read: () => 'warm', write: () => 7 } });
-is<Same<PrefValueOf<typeof _ramp>, number>>();
+is<Same<PrefValueOf<typeof _ramp>, number | undefined>>();
 const _plain = pref.enum('Style', 'normal', ['normal', 'italic'], { encoding: { read: () => 'normal', write: () => 7 } });
-is<Same<PrefValueOf<typeof _plain>, number>>();
+is<Same<PrefValueOf<typeof _plain>, number | undefined>>();

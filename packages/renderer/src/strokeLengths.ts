@@ -2,10 +2,8 @@ import { resolveScreenLength, scaledDash, type CommandPaint, type MarkerRef, typ
 import type { PathDrawCommand } from './DrawCommand';
 import type { GlMat3 } from '@weasel-js/geom';
 import {
-  strokeMetricOf, strokeSpacesOf, type StrokeSpaces,
+  quantizeStrokeScale, resolveMarkerSize, strokeMetricOf, strokeSpacesOf, type StrokeSpaces,
 } from '@weasel-js/stroke';
-import { quantizeStrokeScale } from './cache/strokeMeshCache';
-import { resolveMarkerSize } from '@weasel-js/stroke';
 
 /** A path command whose stroke paints. */
 export type StrokedPathCommand = PathDrawCommand & { stroke: CommandStroke & { paint: CommandPaint } };

@@ -33,18 +33,16 @@ export function pairRuns<T>(
 
 type LeafEntry = readonly [path: string, leaf: PrefLeaf] | undefined;
 
-/** The index past the row the item at `start` begins: its partners in order, each one's own partners after them. */
+/** The index past the row the item at `start` begins: each item after it that is the next partner of a leaf in the row,
+ *  whichever leaf that is. */
 function runEnd(leaves: readonly LeafEntry[], start: number, visible: ReadonlySet<string>): number {
-  // The row's members, then those still to come, each once however many leaves name it.
   const row = new Set(leaves[start] ? [leaves[start][0]] : []);
-  const add = (entry: LeafEntry): void => {
-    for (const path of partnersOf(entry)) if (visible.has(path)) row.add(path);
-  };
-  add(leaves[start]);
+  const nextPartner = (entry: LeafEntry): string | undefined => partnersOf(entry).find((path) => visible.has(path) && !row.has(path));
   let end = start + 1;
-  while (end - start < row.size && leaves[end]?.[0] === [...row][end - start]) {
-    add(leaves[end]);
-    end += 1;
+  for (; end < leaves.length; end += 1) {
+    const path = leaves[end]?.[0];
+    if (path === undefined || !leaves.slice(start, end).some((entry) => nextPartner(entry) === path)) break;
+    row.add(path);
   }
   return end;
 }

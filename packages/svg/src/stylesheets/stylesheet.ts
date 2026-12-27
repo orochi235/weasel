@@ -1,6 +1,6 @@
 /** Stylesheet text read into cascade rules: conditional at-rules, layers and source order. */
 
-import { nameOf, parseDeclarations, selectorText, splitTopLevel, stripComments, stripMarkers, type Declaration } from './cssScan';
+import { customIdent, parseDeclarations, selectorText, splitTopLevel, stripComments, stripMarkers, type Declaration } from './cssScan';
 import { closeOf, closerOf, cssTokens, isDelim, tokenAt } from './cssTokens';
 import { specificityFor, type Specificity } from './specificity';
 import { DEFAULT_MEDIA_ENVIRONMENT, evaluateMediaQuery, type SvgMediaEnvironment } from './media';
@@ -101,9 +101,9 @@ export function parseStylesheet(
   return rules;
 }
 
-/** The names in a `@layer` prelude, each as its segments unescaped, or null when any is malformed. */
+/** The names in a `@layer` prelude, each as its segments unescaped: none where it holds only comments, null when any is malformed. */
 function layerNames(prelude: string): string[][] | null {
-  if (!prelude) return [];
+  if (selectorText(prelude) === '') return [];
   const names = splitTopLevel(prelude, ',').map(layerSegments);
   return names.every((n) => n !== null) ? names : null;
 }
@@ -111,15 +111,23 @@ function layerNames(prelude: string): string[][] | null {
 /** One layer name's identifiers, which nothing but a dot may stand between. */
 function layerSegments(name: string): string[] | null {
   const tokens = [...cssTokens(selectorText(name))];
-  const wellFormed = tokens.length % 2 === 1 && tokens.every((t, i) => (i % 2 ? isDelim(t, '.') : t.kind === 'ident'));
-  return wellFormed ? tokens.filter((t) => t.kind === 'ident').map((t) => t.value) : null;
+  if (tokens.length % 2 === 0 || tokens.some((t, i) => i % 2 === 1 && !isDelim(t, '.'))) return null;
+  const segments = tokens.filter((_, i) => i % 2 === 0).map((t) => customIdent(t));
+  return segments.every((s) => s !== null) ? segments : null;
+}
+
+/** The name in a `@keyframes` prelude: a string, or an identifier `animation-name` could give unquoted. */
+function keyframesName(prelude: string): string | null {
+  const [name, ...rest] = [...cssTokens(prelude)].filter((t) => t.kind !== 'space');
+  if (rest.length > 0) return null;
+  return name?.kind === 'string' ? name.value : customIdent(name, ['none', 'default']);
 }
 
 /** A rule's text up to its block or its `;`: an at-rule's name with the rest as written, or `name` null; null when blank. */
 function preludeOf(text: string): { name: string | null; rest: string } | null {
   for (const t of cssTokens(text)) {
     if (t.kind === 'space') continue;
-    return t.kind === 'at' ? { name: t.value.toLowerCase(), rest: text.slice(t.end).trim() } : { name: null, rest: text };
+    return t.kind === 'at' ? { name: t.value.toLowerCase(), rest: text.slice(t.end) } : { name: null, rest: text };
   }
   return null;
 }
@@ -155,9 +163,11 @@ function parseRuleList(reading: Reading, from: number, to: number, layer: string
     }
     i = start > i ? start : closerOf(t) ? closeOf(src, i) ?? to : t.end;
   }
+  // CSS ends an at-rule left open at the end of the sheet or of the block around it.
+  readStatement(src.slice(start, to), layer, reading);
 }
 
-/** An at-rule that ends at a `;`. */
+/** An at-rule that ends at a `;`, or at the end of what holds it. */
 function readStatement(text: string, layer: string, { ctx, state }: Reading): void {
   const prelude = preludeOf(text);
   if (!prelude) return;
@@ -184,14 +194,14 @@ function readBlock(text: string, from: number, to: number, layer: string, readin
   if (names && names.length <= 1) {
     parseRuleList(reading, from, to, names.length ? state.layers.declare(layer, names[0]) : state.layers.declareAnonymous(layer));
   } else if (name === 'keyframes' || name === '-webkit-keyframes') {
-    const keyframes = nameOf(rest);
-    if (keyframes) ctx.onKeyframes?.(keyframes.value, stripComments(src.slice(from, to)), layer);
+    const keyframes = keyframesName(rest);
+    if (keyframes !== null) ctx.onKeyframes?.(keyframes, stripComments(src.slice(from, to)), layer);
   } else if (name === 'container') {
     const outer = state.containers;
-    state.containers = [...(outer ?? []), stripComments(rest)];
+    state.containers = [...(outer ?? []), rest];
     parseRuleList(reading, from, to, layer);
     state.containers = outer;
-  } else if (conditionHolds(name, stripComments(rest), ctx)) {
+  } else if (conditionHolds(name, rest, ctx)) {
     parseRuleList(reading, from, to, layer);
   }
 }

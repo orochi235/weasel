@@ -67,7 +67,7 @@ const uniformScaleOf = (m: Affine): number => Math.sqrt(Math.abs(m[0] * m[3] - m
 /**
  * A `ClipBinder` for `parsed.clip` over `scene`, holding the nodes `drafts` describe: the drafts
  * as `svgNodesToKitDrafts` made them from `parsed`, ids and all, once they are in the scene.
- * `<id>.opacity` fades every leaf the element reaches, a group's included; `fill-opacity`,
+ * `<id>.opacity` fades every leaf the element reaches, and every group's background and border; `fill-opacity`,
  * `stroke-opacity`, `stroke-width`, `stroke-dasharray`, `stroke-dashoffset` and a shape's
  * geometry (`r`, `cx`, `width`, `points`, `d`, …) move that shape; `fill` and `stroke` set a
  * solid color on the element and every node taking that paint from it; `<id>.transform.<type>`
@@ -94,7 +94,7 @@ export function svgClipBinder(
   const leaves: FadedLeaf[] = [];
   const statics = new Map<string, number>();
   for (const d of drafts) {
-    if (d.kind !== 'mark' || !d.fade) continue;
+    if (!d.fade) continue;
     const own = ownFadesOf(d.animatedFrom);
     const runs = d.fade.runs?.map((r) => (r ? ownFadesOf(r) : null));
     leaves.push({ node: d.id, fade: d.fade, own, ...(runs ? { runs } : {}) });

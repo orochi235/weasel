@@ -6,7 +6,7 @@
  *     (`curveBoolean`). Inputs of straight lines only, very large inputs, and
  *     the cases `curveBoolean` declines (some tangencies) are flattened, to
  *     within a ten-thousandth of the inputs' extent and at most
- *     `DEFAULT_FLATTEN_TOLERANCE`, and clipped by `polygon-clipping` instead,
+ *     `DEFAULT_FLATTEN_TOLERANCE` (finer for a contour small beside the rest), and clipped by `polygon-clipping` instead,
  *     so their result has only M/L/Z commands.
  *   - Crop, trim and merge keep curves the same way (`curvePieces`), and
  *     fall back to the clipper in the same cases.
@@ -20,14 +20,14 @@
  * the `@weasel-js/geom/booleans` subpath so the core stays `deps: {}`.
  */
 import { clipper } from './clipper';
-import { pathToMultiPolygonAbout, multiPolygonToPath, multiPolygonToPathAbout, type About, type MultiPolygon } from './adapter';
+import { contoursToMultiPolygon, measuredFrom, multiPolygonToPath, multiPolygonToPathAbout, type About, type MultiPolygon } from './adapter';
 import { curveBoolean, writeLoops } from './curveBoolean';
 import { curveFaces, requireTolerance, type FaceNeighbor } from './curveFaces';
 import { curveMerge, curveTrim, strictKey, type CurvePiece } from './curvePieces';
 import type { Path, PolygonPath } from '../path';
 import { keepCorners } from '../paths/cornerRestore';
 import { DEFAULT_FLATTEN_TOLERANCE } from '../flatten';
-import { extentOf, parseContours } from './contours';
+import { extentOf, flatteningFor, parseContours } from './contours';
 
 /** `mp`, measured from `about`, as a path, with the corners of `sources` it still draws whole kept as corners. */
 function toPath(mp: MultiPolygon, sources: readonly Path[], about: About): PolygonPath {
@@ -36,15 +36,20 @@ function toPath(mp: MultiPolygon, sources: readonly Path[], about: About): Polyg
 
 type Clip = (head: MultiPolygon, ...rest: MultiPolygon[]) => MultiPolygon;
 
+/** How finely curves are flattened for the clipper, as a share of the inputs' extent. */
+const CLIPPED = 1e-4;
+
 /**
- * `paths` flattened for the clipper, all at one tolerance: a ten-thousandth of their extent, and at most the
- * default. They are measured from the first one's origin, since added to it a small shape far from 0 rounds away.
+ * `paths` flattened for the clipper within {@link CLIPPED} of their extent, and at most the default; a contour
+ * that would lose its shape at that is flattened finer. They are measured from the first one's origin, since added to it a small shape far from 0 rounds away.
  */
 function flattened(paths: readonly Path[]): { mps: MultiPolygon[]; about: About } {
-  const extent = extentOf(paths.flatMap((p) => parseContours(p)));
-  const flattenTolerance = Math.min(DEFAULT_FLATTEN_TOLERANCE, extent * 1e-4) || DEFAULT_FLATTEN_TOLERANCE;
   const about = paths.find((p): p is PolygonPath => p.kind === 'polygon' && p.origin !== undefined)?.origin;
-  return { mps: paths.map((p) => pathToMultiPolygonAbout(p, about, { flattenTolerance })), about };
+  const operands = paths.map((p) => parseContours(measuredFrom(p, about)));
+  const tolerance = Math.min(DEFAULT_FLATTEN_TOLERANCE, extentOf(operands.flat()) * CLIPPED) || DEFAULT_FLATTEN_TOLERANCE;
+  const mps = paths.map((p, i) =>
+    contoursToMultiPolygon(operands[i], p.kind === 'polygon' ? p.fillRule : 'nonzero', (c) => flatteningFor(c, tolerance, CLIPPED)));
+  return { mps, about };
 }
 
 /** `keep` over `paths` with curves kept, or `clip` on their flattening where that declines. */
@@ -121,6 +126,7 @@ export interface FaceArrangementOptions {
   /**
    * How far the flattening the arrangement is cut from may stray from a
    * curve, in path units. Default a hundred-thousandth of the inputs' extent.
+   * A contour too small to keep its shape at that is flattened finer.
    * Anything but a positive finite number throws a `RangeError`, as does one
    * so fine that a segment would need more than 1024 chords.
    */

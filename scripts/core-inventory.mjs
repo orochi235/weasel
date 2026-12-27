@@ -62,6 +62,17 @@ function kindOf(checker, symbol) {
   return 'value';
 }
 
+/** This checkout's source for each sibling package. alpo's config comes last in core's tsconfig, and on a machine
+ *  that links weasel into other apps its paths name another checkout's build. */
+function siblingPaths() {
+  const file = join(CORE, 'tsconfig.paths.json');
+  const { config, error } = ts.readConfigFile(file, ts.sys.readFile);
+  if (error) throw new Error(ts.flattenDiagnosticMessageText(error.messageText, '\n'));
+  return Object.fromEntries(
+    Object.entries(config.compilerOptions.paths).map(([name, targets]) => [name, targets.map((t) => join(CORE, t))]),
+  );
+}
+
 /** `{ subpath: { name: kind } }`, every level sorted. */
 export function collectInventory() {
   const points = entryPoints();
@@ -73,7 +84,7 @@ export function collectInventory() {
   });
   const program = ts.createProgram({
     rootNames: Object.values(points),
-    options: { ...config.options, noEmit: true, skipLibCheck: true, types: [] },
+    options: { ...config.options, paths: { ...config.options.paths, ...siblingPaths() }, noEmit: true, skipLibCheck: true, types: [] },
   });
   const checker = program.getTypeChecker();
   const out = {};

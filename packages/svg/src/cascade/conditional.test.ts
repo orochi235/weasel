@@ -23,6 +23,10 @@ describe('conditional processing', () => {
     expect(out.warnings).toEqual([]);
   });
 
+  it('draws from a <switch> in a document of no namespace', () => {
+    expect(parseSvg('<svg><switch><rect width="10" height="10"/></switch></svg>').nodes).toHaveLength(1);
+  });
+
   it('takes the fallback after a <foreignObject> in a <switch>', () => {
     const out = parse(
       '<switch><foreignObject width="9" height="9"><div xmlns="http://www.w3.org/1999/xhtml">a</div></foreignObject>'

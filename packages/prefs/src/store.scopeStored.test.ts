@@ -109,6 +109,23 @@ describe('an option JSON storage could lose', () => {
     for (const s of [store, reopened()]) expect(s.get('gap', at('light'))).toBeNull();
   });
 
+  it('keeps an option of a paint empty, apart from no paint and the shared value', () => {
+    const [red, green] = ['#ff0000', '#00ff00'].map((color) => ({ fill: 'solid', color }));
+    const paint = { kind: 'paint', default: undefined, auto: { on: true, value: { ...byMode({ light: undefined, dark: null }), [PREF_ELSE]: red } } };
+    const { store, reopened } = make(paint);
+    store.setAuto('gap', false);
+    for (const s of [store, reopened()]) {
+      expect([s.get('gap', at('light')), s.get('gap', at('dark'))]).toEqual([undefined, null]);
+      expect((s.scope('gap') as { $in: object }).$in).toEqual({ light: undefined, dark: null });
+    }
+    const pinned = make({ kind: 'paint', default: red, clearable: true });
+    pinned.store.set('gap', undefined);
+    pinned.store.set('gap', green, at('light'));
+    for (const s of [pinned.store, pinned.reopened()]) {
+      expect([s.get('gap', at('light')), s.get('gap', at('dark'))]).toEqual([green, undefined]);
+    }
+  });
+
   it('leaves the other options of an empty pin empty when one is written', () => {
     const { store, reopened } = make({ clearable: true });
     store.set('gap', undefined);

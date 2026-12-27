@@ -76,6 +76,13 @@ it('the draw-style XML reader does what its vocabulary says with a shape\'s styl
   }, (p) => vertex('&lt;b&gt;a&lt;/b&gt;', styled(p), 'width="80" height="60"') + vertex('b', '', 'x="200" width="80" height="60"'))).toEqual([]);
 });
 
+it('the draw-style XML reader reports a symbol inside a BPMN event, and not the one an event-based gateway is drawn with', async () => {
+  const warned = async (shape: string) => (await DIAGRAM_DRAW_XML.read!(`<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>${
+    vertex('a', `shape=mxgraph.bpmn.${shape};outline=catching;symbol=multiple;`, 'width="50" height="50"')}</root></mxGraphModel>`)).warnings;
+  expect(await warned('event')).toContain('Symbols inside BPMN figures were left out.');
+  expect(await warned('gateway2')).not.toContain('Symbols inside BPMN figures were left out.');
+});
+
 it('the draw-style XML reader does what its vocabulary says with a swimlane\'s style', async () => {
   expect(await faultsOf(REGION_KEYS, {
     ...COLORS, ...DEFAULTS, dashPattern: { changes: ['8 8'] }, fixDash: { changes: ['1'] },

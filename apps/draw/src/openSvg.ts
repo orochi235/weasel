@@ -22,13 +22,14 @@ export interface OpenedSvg {
 /** Thrown by Open and Import for text that is not an SVG document, before the scene is touched. */
 export class UnreadableSvgError extends Error {}
 
-/** `text` parsed, a file from before the kit's scene vocabulary read as one written with it. */
-function parseDrafts(scene: DrawScene, text: string, onWarn: OnWarn): { parsed: ParseResult; drafts: SvgSceneDraft[] } {
+/** `text` parsed, a file from before the kit's scene vocabulary read as one written with it. Without `keepPages` each page
+ *  of the file is a group clipped to it, since no page of its own will be there to clip what is on it. */
+function parseDrafts(scene: DrawScene, text: string, keepPages: boolean, onWarn: OnWarn): { parsed: ParseResult; drafts: SvgSceneDraft[] } {
   const read = parseSvg(text, { namespaces: LEGACY_DRAW_NAMESPACES, keepHidden: true });
   if (read.error !== undefined) throw new UnreadableSvgError(read.error);
   for (const w of read.warnings) onWarn(w);
   const parsed = withLegacyDrawMeta(read);
-  return { parsed, drafts: svgNodesToKitDrafts(parsed, () => scene.mintId()) };
+  return { parsed, drafts: svgNodesToKitDrafts(parsed, () => scene.mintId(), { pageGroups: !keepPages }) };
 }
 
 /** Call inside a batch: `drafts` on the default layer, each root on the page the file saved it on with
@@ -60,7 +61,7 @@ export function openSvgText(
   onWarn: OnWarn = () => {},
   beforeReplace: () => void = () => {},
 ): OpenedSvg {
-  const { parsed, drafts } = parseDrafts(scene, text, onWarn);
+  const { parsed, drafts } = parseDrafts(scene, text, true, onWarn);
   const listed = pagesOf(parsed);
   const { pasteboard, ...layout } = svgDocumentPageLayout(parsed);
   const pages = listed ? { pages: listed, layout } : onePage(placedPagesOf(scene)[0] ?? paperSize(DEFAULT_PAPER));
@@ -80,7 +81,7 @@ export function openSvgText(
  * document throws `UnreadableSvgError` and adds nothing.
  */
 export function importSvgText(scene: DrawScene, text: string, onWarn: OnWarn = () => {}): void {
-  const { drafts } = parseDrafts(scene, text, onWarn);
+  const { drafts } = parseDrafts(scene, text, false, onWarn);
   scene.batch('Import SVG', () => addDrafts(scene, drafts, false, onWarn));
 }
 

@@ -152,7 +152,7 @@ whose data the kit's built-in path, text, and image painters draw (`SvgKitLeafDa
 document's own markers in its data, and none is registered.
 
 - **Poses are world boxes** (`SvgDraftPose`: a `Rect` with optional `rotation` and `transform`). A group's is the
-  union of its children's, or its clip's box when it has one.
+  union of its children's, or its clip's box when it has one, in the turn or skew the file states for the group.
 - **Containers carry no opacity or transform.** A group's `opacity` is multiplied into the paints of every leaf
   under it, and its transform is baked into what it holds. A path with a `frame`, or a stroked one under a skew or
   an uneven scale, is the exception: it keeps the frame in its pose (`rotation` and `transform`), its geometry and
@@ -163,14 +163,15 @@ document's own markers in its data, and none is registered.
 - **Read back as one node**: a boolean group `svgNodesFromKit` wrote (a mark with `boolean`, its operands under it),
   and a text frame (a text leaf with `background`, `padding`, and `overflow: 'clip'` where it clips).
 - **The scene vocabulary** lands in the drafts: a leaf's corners, generator, frame edge, shadow, minimum size, and
-  `label` in its data; `locked`, `page`, and `effect` on the draft. A page's group is no draft, and a page's
-  background is left out.
+  `label` in its data; `locked`, `page`, and `effect` on the draft. A page's group is no draft unless `pageGroups`
+  asks for one, and a page's background is left out.
 
 | `SvgNodesToKitDraftsOptions` | Default | Meaning |
 |---|---|---|
 | `leaf(id, draft, source)` | the kit data | Return a leaf's data in your own shape, from the default data and the source node; `null` leaves it out. |
 | `keepEmpty(source)` | none kept | Keep a group that draws nothing, drafted with its clip's box or a zero box at the origin. |
-| `mark(source)` | a `<g>` marked `wzs:role="mark"` | Whether a `<g>` is a mark with children: its first element is the mark, the rest its children. |
+| `mark(source)` | a `<g>` marked `wzs:role="mark"` | Whether a `<g>` is a mark with children: its first element is the mark, the rest its children. One whose first element alone is hidden is a group. |
+| `pageGroups` | `false` | Draft a page's `<g>` as a group clipped to the page, for a scene without the file's pages. |
 
 `fillDataFromSvg(paint, box)` and `strokeDataFromSvg(stroke, box)` are the paint lowering alone: `none` becomes
 `null`, and a `userSpaceOnUse` gradient is rebased onto the leaf's box.
@@ -192,7 +193,7 @@ everything under it is in.
 | `AddSvgDraftsOptions` | Default | Meaning |
 |---|---|---|
 | `layer` | required | The layer every node goes on. |
-| `pages` | `false` | Put each root on the page the file wrote it in, where the scene has that page. Otherwise each root goes on the page holding it. |
+| `pages` | `false` | Put each root on the page the file wrote it in, where the scene has that page. Otherwise each root goes on the page holding it; draft with `pageGroups` then, or what a page cut off shows. |
 
 `svgDraftSpecs(drafts, { layer, composition, pathEffects? })` is the step before: the drafts as `SvgDraftSpec`s for
 `scene.add` or `ops.insert`, each pose made local to its frame (`composition`), a boolean draft given core's

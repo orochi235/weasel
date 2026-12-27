@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { drawsNothing } from '../../drawsNothing';
 import { Tooltip, TooltipTrigger, type TooltipProps } from '../Tooltip';
 import { useRowTip } from './useRowTip';
 
 /** A collection row's tooltip, opened once the highlight rests on it, by pointer or by key: a menu row saying why it
- *  is disabled or what it does, or a disabled tab saying why. `why` undefined is a row with nothing to say. The row is
+ *  is disabled or what it does, or a disabled tab saying why. A `why` React draws nothing for is a row with nothing to say. The row is
  *  `el`, or else the element whose id is `rowId`. */
 export function RowTip({ rowId, why, el, placement = 'right' }: {
   rowId: string;
@@ -12,7 +13,7 @@ export function RowTip({ rowId, why, el, placement = 'right' }: {
   placement?: TooltipProps['placement'];
 }) {
   const rowTip = useRowTip();
-  const says = why !== undefined;
+  const says = !drawsNothing(why);
   const last = useRef<{ rowId: string; at: HTMLElement | null } | null>(null);
   // Before paint, so a tooltip handed from one row to the next moves in the same frame rather than closing for one.
   // After every commit, since the row's element can be replaced under the same id. Not on a new `why`: an element
@@ -21,7 +22,7 @@ export function RowTip({ rowId, why, el, placement = 'right' }: {
     const at = says ? (el?.current ?? document.getElementById(rowId)) : null;
     if (last.current?.rowId === rowId && last.current.at === at) return;
     last.current = { rowId, at };
-    if (at) rowTip.rest(rowId, at);
+    if (at) rowTip.rest('hover', rowId, at);
     else rowTip.clear();
   };
   useLayoutEffect(follow);
@@ -32,7 +33,7 @@ export function RowTip({ rowId, why, el, placement = 'right' }: {
   useLayoutEffect(() => () => { last.current = null; }, []);
   // Drawn while the tip still names the last row, too: the layout effect above moves it before paint, and closing it
   // for that one render would replay its fade.
-  if (!rowTip.tip || why === undefined) return null;
+  if (!rowTip.tip || !says) return null;
   return (
     <TooltipTrigger open>
       <Tooltip triggerRef={{ current: rowTip.tip.el }} placement={placement}>{why}</Tooltip>

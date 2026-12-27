@@ -2,7 +2,7 @@
 
 The package's source code is licensed under the MIT License (see LICENSE).
 
-This package additionally redistributes three font binaries under the SIL Open
+This package additionally redistributes four font binaries under the SIL Open
 Font License, Version 1.1. The OFL applies to these files only:
 
   fonts/oswald-latin-variable.woff2
@@ -15,5 +15,10 @@ Font License, Version 1.1. The OFL applies to these files only:
     Copyright (c) 2016 The Inter Project Authors
     https://github.com/rsms/inter
     License: fonts/OFL-Inter.txt
+
+  fonts/noto-sans-mono-extracondensed.woff2
+    Copyright 2022 The Noto Project Authors
+    https://github.com/notofonts/latin-greek-cyrillic
+    License: fonts/OFL-NotoSansMono.txt
 
 See fonts/README.md for the exact subsetting commands used.

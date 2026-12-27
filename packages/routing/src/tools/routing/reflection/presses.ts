@@ -1,4 +1,4 @@
-import { chordCodesFor, codesTyping, eventKeyName, keysTypedBy, matchSpec, type GestureSpec, type InputEvent, type KeyHeldSpec, type KeySpec } from '@weasel-js/gestures';
+import { chordCodesFor, codesTyping, eventKeyName, foldKey, keysTypedBy, matchSpec, type GestureSpec, type InputEvent, type KeyHeldSpec, type KeySpec } from '@weasel-js/gestures';
 import { createPart } from '@weasel-js/registry';
 import { argKeysOf, modifierStates, rowModifiers, rowSpec, type ConflictRow, type Platform } from './conflictKeys';
 
@@ -54,7 +54,7 @@ function matchedKeystrokes(spec: KeySpec | KeyHeldSpec, platform: Platform): Pre
       const flags = { altKey: mods.includes('alt'), ctrlKey: mods.includes('ctrl'), metaKey: mods.includes('meta'), shiftKey: mods.includes('shift') };
       const event = { kind: spec.kind, key, ...(code ? { code } : {}), ...(spec.kind === 'keyHeld' ? { phase: 'down' } : {}), ...flags } as InputEvent;
       if (!matchSpec(event, bare as GestureSpec, platform === 'mac')) continue;
-      const id = `${key.toLowerCase()}\u0001${code}\u0001${mods.join('+')}`;
+      const id = `${foldKey(key)}\u0001${code}\u0001${mods.join('+')}`;
       if (seen.has(id)) continue;
       seen.add(id);
       out.push({ id, arg: key, mods });

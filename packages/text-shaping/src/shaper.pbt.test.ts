@@ -113,7 +113,7 @@ describe('loadShaper, property', () => {
       expect(outcome(warmed, then)).toEqual(fresh);
       t.count(typeof fresh === 'string' ? 'refused' : 'shaped');
       if (first.text !== then.text || first.feats.join() !== then.feats.join()) t.count('rewritten');
-    }), { numRuns: Math.min(runs(RUNS).numRuns, 1_000) });
+    }), { ...runs(RUNS), numRuns: Math.min(runs(RUNS).numRuns, 1_000) });
     t.atLeast('refused', 30);
     t.atLeast('shaped', 30);
     t.atLeast('rewritten', 30);

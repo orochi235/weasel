@@ -1,4 +1,4 @@
-import { mat3, type Path, type Rect } from '@weasel-js/geom';
+import { mat3, type Rect } from '@weasel-js/geom';
 import {
   commandsBounds,
   type DrawCommand,
@@ -8,7 +8,6 @@ import {
   type PathDrawCommand,
   readsBackdrop,
   type ShaderDrawCommand,
-  type TextDrawCommand,
 } from '@weasel-js/renderer';
 import { composeMatrix, splitFade } from './color';
 import { ContentStream } from './content';
@@ -99,12 +98,6 @@ export async function writeShader(ctx: PageCtx, cmd: ShaderDrawCommand, state: D
 /** A fill only the renderer can draw, rasterized on its own. */
 export function rasterFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState, reason: string): Promise<boolean> {
   return rasterCommand(ctx, { ...cmd, stroke: undefined }, state, reason, `${reason} needs a raster`);
-}
-
-/** A text command, drawn by the renderer and placed as an image: cut to `clip`, in the command's own frame,
- *  when one is given. */
-export function rasterText(ctx: PageCtx, cmd: TextDrawCommand, clip: Path | undefined, state: DrawState): Promise<boolean> {
-  return rasterCommand(ctx, clip ? { kind: 'group', clip, children: [cmd] } : cmd, state, 'text');
 }
 
 /** A group, drawn whole by the renderer. */

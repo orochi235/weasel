@@ -48,6 +48,12 @@ describe('scanGlsl conditions', () => {
     expect(pick('~0u != 0')).toBe('yes');
   });
 
+  it('takes __VERSION__ from the #version line, and as 100 without one', () => {
+    expect(pick('__VERSION__ == 300', '#version 300 es')).toBe('yes');
+    expect(pick('__VERSION__ == 100', '#version 100')).toBe('yes');
+    expect(pick('__VERSION__ == 100')).toBe('yes');
+  });
+
   it('reads an undefined name as 0 and a macro by its value', () => {
     expect(pick('UNDEFINED_NAME')).toBe('no');
     expect(pick('LEVEL > 1', '#define LEVEL 2')).toBe('yes');

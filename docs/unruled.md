@@ -9,6 +9,137 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2033 (2026-12-26): the renderer's test stand-ins and parity harness
+
+- 2026-12-26 (the ruling's direction, scour fix 2033): the GL recorder gives a draw every uploaded float with at least
+  one byte not written over, at its uploaded value, so a float partly written over is listed as it was sent rather than
+  as the buffer now holds it (`renderer.testing.parity` D80).
+- 2026-12-26 (the ruling's direction, scour fix 2033): the parity harness's `closeBackends` returns a promise that
+  settles once the frames in flight have, dropping their errors; a caller awaits it (D87). `releaseDevice` also closes
+  every open pair and cancels every setup (D89).
+- 2026-12-26 (the ruling's direction, scour fix 2033): `report()` with no errors given reads only those of the device
+  its comparison drew on, or of the shared device last opened where the comparison names none (D81). `takeErrors()`
+  still takes every device's.
+- 2026-12-26 (the ruling's direction, scour fix 2033): on a lost context the GL recorder logs a call and does nothing
+  else. A `create…` still answers a handle, dead from birth as the WebGL spec has it, and the other queries answer as
+  the spec says, `getContextAttributes()` `null` among them (`renderer.testing.parity` D86).
+## Audit scour fix 2039 (2026-12-26): storage
+
+- 2026-12-26 (the ruling's direction, scour fix 2039): a `RecordEdit` whose `onto` throws while a late first read makes
+  it again is reported as an uncaught error and skipped: the record keeps what storage held with the writes before the
+  edit, and that is written in place of the partial value queued. Failing the read was the alternative; every retry
+  would meet the same throw (`storage` D131).
+- 2026-12-26 (the ruling's direction, scour fix 2039): URL fragment storage treats every edit as one the events of
+  earlier navigations may still change, for 250 ms after its fragment was first seen; an event later than that is an
+  ordinary navigation. A timer with no delay was the alternative, but nothing promises it runs after a `hashchange`
+  already queued (`storage` D126, D127).
+- 2026-12-26 (the ruling's direction, scour fix 2039): when the browser refuses to write records that a `hashchange`
+  changed, URL fragment storage keeps them, tells its subscribers, warns once, and tries again at the next edit, the
+  next event, and on a backoff from 1 s to 30 s. An edit the browser refuses still rejects and changes nothing
+  (`storage` D136).
+- 2026-12-26 (the ruling's direction, scour fix 2039): with no window, URL fragment storage rejects every read, and
+  every delete, as it has every set since 2026-12-22, so a cache opened in a server render stays unread and holds its
+  writes. Reading as an empty store was the alternative (`storage` D125).
+- 2026-12-26 (the ruling's direction, scour fix 2039): `createIndexedDbAdapter` returns an `IndexedDbAdapter`, whose
+  `close()` closes its connection; whoever created the adapter calls it. A record cache does not, since caches may
+  share an adapter, and `StorageAdapter` does not name it. Using the adapter again opens a new connection. Closing one
+  left idle was the alternative, but nobody has said how long is idle (`storage` D128).
+- 2026-12-26 (the fixer's call, scour fix 2039): `downloadBlob` cuts a name past 239 bytes of UTF-8 before its
+  extension: the 255 a file system takes, less the 16 Chromium keeps free on Windows. An ending longer than 32 bytes
+  counts as part of the name. Leaving each browser to cut or refuse the name was the alternative (`storage` D117).
+## Audit scour fix 2038 (2026-12-26): renderer GPU backends
+
+- 2026-12-26 (the ruling's direction, scour fix 2038): a whole or partial write to an opaque WebGL target's color works
+  and drops the alpha it is given, rather than being refused, so the target's alpha still reads 1
+  (`renderer.gpu.webgl` D33, D34).
+- 2026-12-26 (the ruling's direction, scour fix 2038): a registered image past the context's texture limit throws a
+  `RangeError` on WebGL when a draw uploads it, as it does on WebGPU, rather than leaving the old image drawing
+  (`renderer.gpu.webgl` D44).
+- 2026-12-26 (the ruling's direction, scour fix 2038): a GLSL program using an integer, shadow, 3D, cube or array sampler
+  fails its link with a `ShaderCompileError`, rather than the texture formats growing to feed one
+  (`renderer.gpu.webgl` D39).
+- 2026-12-26 (the ruling's direction, scour fix 2038): `uint16` indices address vertices 0 to 65534 on both backends, and
+  an index buffer given a `Uint16Array` holding 65535 throws a `RangeError`, rather than WebGL widening the buffer to
+  uint32 (`renderer.gpu.webgl` D46).
+- 2026-12-26 (the ruling's direction, scour fix 2038): a fractional viewport is truncated toward zero on WebGPU, as GL
+  does and as scissors already were, which moves what WebGPU draws under one (`renderer.gpu.webgl` D45).
+- 2026-12-26 (the ruling's direction, scour fix 2038): `WeaselRenderer` refuses a WebGL2 context made with
+  `premultipliedAlpha: false`, unless it has no alpha, rather than converting its pixels (`renderer.gpu.webgl` D36).
+## Audit scour fix 1996 (2026-12-26): the coverage sweeps
+
+- 2026-12-26 (the ruling's direction, scour fix 1996): for a field or key declared `'kept'`, `'warned'`, or `'read'`, the
+  coverage sweeps count only a warning a value adds. One it takes away proves nothing, since a codec that drops the
+  value in silence looks the same. `inert`, excused, and `same` values must still leave the warnings exactly as they
+  were. Lottie's `hasMask`, whose `false` only takes the masks warning away, is left out of its layer sweep and has a
+  test of its own (the fixer's call) (`registry` D74).
+- 2026-12-26 (the ruling's direction, scour fix 1996): `sweepVocabulary` holds a `'read'` key its `base` or `given`
+  already sets to two files, the one with that value and the one without the key. A value that comes out as either does,
+  with no warning of its own, is lost; a file that cannot be read without the key counts as different. A `same` value
+  is still compared with the base. `sweepCoverage` is unchanged, since its base is a `T` whose required fields cannot be
+  unset. The Lottie samples that meant what leaving the key out does were corrected: a trim's `m` of 1, an `ind` and a
+  precomposition's `id` nothing names, and a null layer, which draws nothing, as one of no type does (`registry` D71).
+- 2026-12-26 (the ruling's direction, scour fix 1996): a `lost` rule takes a second predicate, `carries`, for a value the
+  codec does write or read, and `unless` means only that a value says nothing. Both keep the loss from being reported.
+  The sweeps hold a value `unless` excuses to leaving the output and the warnings as they were, and one the codec
+  `carries` to changing the output with no warning. Moved to `carries`: svg's `color-interpolation: linearRGB`, the
+  `note` outline in a Mermaid class diagram, a Mermaid block diagram's grid with cells placed, and the colors of a
+  Mermaid sequence region, whose own table reports those it loses. Dismissing the finding, with `unless` covering
+  both, was the alternative (`registry` D84).
+## Audit scour fix 2060 (2026-12-26): fitting and fading an imported SVG
+
+- 2026-12-26 (the ruling's direction, scour fix 2060): a group draft from `svgNodesToKitDrafts` carries `fade` where an
+  animated opacity reaches the background or border it paints, which only a leaf's did (`svg.unpack~b1` D38).
+- 2026-12-26 (the ruling's direction, scour fix 2060): opening an SVG drops a group that held only path effects with
+  nothing left to show, and keeps one that was empty in the file (`svg.unpack~b1` D32, D36).
+- 2026-12-26 (the fixer's call, scour fix 2060): `unpackSvgFiles` fits a shape with a fill that shows and a transparent
+  stroke by its fill alone. Counting the stroke's width was the alternative (`svg.unpack~b1` D37).
+- 2026-12-26 (the ruling's direction, scour fix 2060): where a dropped file's pixel-wide strokes cannot fit 90% of the
+  view by themselves, `unpackSvgFiles` fits the rest and lets them run past it (`svg.unpack~b1` D27, D40).
+- 2026-12-26 (the ruling's direction, scour fix 2060): `parseSvg` gives a `<g>` that turns its stroke off a `stroke` of paint `none`, and an absent `fill` or
+  `stroke` on an `SvgGroupNode` means only that it states nothing (`svg.unpack~b2` D29, D39).
+- 2026-12-26 (the fixer's call, scour fix 2060): a `<g>` that would be a mark or a boolean opens as a plain group where its own element is hidden
+  and something after it shows, since hiding a mark hides what it holds. Keeping the mark and moving its children out
+  from under it was the alternative (`svg.unpack~b2` D41).
+- 2026-12-26 (the ruling's direction, scour fix 2060): a clipping group whose clip is not the box its file states takes its box from the clip and keeps
+  the stated turn, and one that also paints its box opens as a box beside a clipped group (`svg.unpack~b2` D35).
+- 2026-12-26 (the ruling's direction, scour fix 2060): a page of a dropped file arrives as a group clipped to the page, through `svgNodesToKitDrafts`' new
+  `pageGroups`; loose content running past the page was the alternative. WeaselDraw's Import SVG does the same
+  (the fixer's call) (`svg.unpack~b2` D28).
+## Audit scour fix 2053 (2026-12-26): CSS animations in `parseSvg`
+
+- 2026-12-26 (the fixer's call, scour fix 2053): `parseSvg` keeps the CSS animation of an element inside `display: none`
+  where a `<use>` names that element or one around it below the hidden one, since the copy is drawn and CSS animates it.
+  A `<use>` that is itself hidden counts too (`svg.cssAnimation` D51).
+- 2026-12-26 (the fixer's call, scour fix 2053): `transform-origin: initial` and `unset` on an SVG element are the center
+  of its reference box, as Chromium computes them, not the `0 0` an undeclared one has (`svg.cssAnimation` D43).
+- 2026-12-26 (the fixer's call, scour fix 2053): a keyframe keyword that comes to `auto`, such as `width: initial`, is
+  reported and its property not imported, as a written `auto` is, rather than read as 0 (`svg.cssAnimation` D58).
+- 2026-12-26 (the ruling's direction, scour fix 2053): `transform-box: fill-box` and `stroke-box` in `parseSvg` are SVG 2's
+  tight boxes, of the transformed shapes and of the outline each stroke covers, dashes and markers left out. Chromium may
+  answer a looser box for a container with rotated children and for some strokes (`svg.cssAnimation` D31, D32, D62, D52).
+- 2026-12-26 (the fixer's call, scour fix 2053): the outermost `<svg>`'s `transform` attribute turns about the center of its
+  box in `parseSvg`, as its CSS `transform` does, and its reference box is that box whatever its `transform-box` says
+  (`svg.cssAnimation` D36, D60).
+- 2026-12-26 (the fixer's call, scour fix 2053): `animation-composition: accumulate` in `parseSvg` sums two transform lists
+  whose functions differ as matrices from the first pair that does, as CSS Transforms 2 says, where they were imported
+  as `add` with a warning. Only a matrix with no inverse still is (`svg.cssAnimation` D68).
+- 2026-12-26 (the fixer's call, scour fix 2053): a CSS `transform` animation in `parseSvg` that composites, or gives no
+  value at 0% or 100%, over an `<animateTransform>` takes up the `transform` attribute as written and is reported; CSS
+  takes up what SMIL shows at each moment (`svg.cssAnimation` D50).
+- 2026-12-26 (the fixer's call, scour fix 2053): a property a keyframe holds at the value its element already has, such as
+  the `font-style` a `font` shorthand resets, is not reported where the import does not carry it (`svg.cssAnimation` D65).
+- 2026-12-26 (the fixer's call, scour fix 2053): the data in a CSS `path()` is not checked, so one CSS rejects for its
+  path syntax still wins the cascade and is drawn up to its error (`svg.cssAnimation` D30).
+## Audit scour fix 2064 (2026-12-26): the SVG cascade
+
+- 2026-12-26 (the ruling's direction, scour fix 2064): in `parseSvg`, an `!important` `revert-layer` rolls back its
+  layer's normal and `!important` declarations alike, to what the layers below give. A normal unlayered rule over that
+  layer does not come back, and one in a `style` attribute leaves `!important` rules standing (svg.cascade D20).
+- 2026-12-26 (the ruling's direction, scour fix 2064): `revert` on `transform` or a geometry property in `parseSvg`
+  rolls back the attribute too, and on the root's `width` leaves that side unsized (svg.cascade D37).
+- 2026-12-26 (the fixer's call, scour fix 2064): a function in a `font` shorthand before its size is the weight where a
+  size follows it, and the size otherwise, since `calc()` is not worked out here (svg.cascade D35).
+
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 
 - 2026-12-26 (the ruling's direction, scour fix 1991): unticking "To other boxes" in Stoat (steps 20 to 47) turns off
@@ -102,8 +233,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 1975): an option of a scoped pref that Auto, a default, or an empty pin
   held empty is stored as `null` once a write or a pin copies it into the record, so it stays empty after a reload
   (`prefs.store` D97, D103). Writing one option of a pref pinned empty now leaves its others empty, where they took the
-  default (the fixer's call). A kind that counts `null` as a value, a paint, has no stored form for an empty option, so
-  one its schema gives as `undefined` is still lost on reload. `null` in an option of an unclearable pref whose default
+  default (the fixer's call). A kind that counts `null` as a value, a paint, stores one as `{ $empty: true }` instead
+  (scour fix 2059, `prefs.store` D116). `null` in an option of an unclearable pref whose default
   is `undefined` now reads as empty, whatever its kind or `encoding`.
 - 2026-12-26 (the fixer's call, scour fix 1975): `PrefsStore.set` given a whole `PrefScope` split by a selector the schema
   does not have, or by one twice, warns and ignores the write. Storing it, as before, lost the value held for one that
@@ -122,6 +253,19 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   packages are inlined and give their `browser` export, and one that cannot be evaluated in Node fails the build. Node
   itself loads a CommonJS package, so what that package requires still resolves under Node's conditions (the fixer's
   call: `prefs.store` D102).
+
+## Audit scour fix 2059 (2026-12-26): the prefs store
+
+- 2026-12-26 (the ruling's direction, scour fix 2059): a prefs store reads a leaf with an `encoding` that holds nothing as
+  `undefined`, its stored form at its default, where it handed out the `default` its control shows. `PrefValueOf` of one
+  includes `undefined`, and writing `undefined` to one pins it empty. Typing the raw default instead, and storing
+  `encoding.write(default)`, were the alternatives; both disagree with what a reset writes (`prefs.store` D130).
+- 2026-12-26 (the ruling's direction, scour fix 2059): `weaselPrefsCss` loads schemas through the app's own Vite plugins,
+  those that apply to its client, where it ran none. Only their `resolveId`, `load`, and `transform` run, on the app's
+  own instances, so nothing is configured, started, or ended twice; a plugin still sees an environment named `inline`
+  with a `server` consumer there (the fixer's call), since the schema is evaluated in Node. Documenting that a schema
+  cannot import what a plugin serves was the alternative (`prefs.store` D114).
+
 ## Audit scour fix 1979 (2026-12-26): replay records pastes
 
 - 2026-12-26 (the ruling's direction, scour fix 1979): a recording keeps a `paste` the canvas's dispatcher took, with
@@ -381,6 +525,21 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   kept for a raster source too, where the direction named only SVGs (D40).
 - 2026-12-25 (the ruling's direction, scour fix 1879): releasing a source closes its SVG raster at once, though a
   sharper one is still being made (D45).
+## Audit scour fix 1881 (2026-12-25): ui's Tree
+
+- 2026-12-25 (the ruling's direction, scour fix 1881): a `Tree` row's tooltip follows whichever of the pointer and keyboard focus
+  came to a row last, and goes back to the other's row when it leaves. Escape closes it until either comes to a row again,
+  and is kept from the rest of the page only when the row itself has focus (ui.components.Tree D44, D47, D51).
+- 2026-12-25 (scour fix 1881): Shift with an arrow onto a `Tree` row no range holds selects the rest of the range up to it,
+  which is nothing where every row in it is one no range holds (ui.components.Tree D41).
+- 2026-12-25 (the ruling's direction, scour fix 1881): a `Tree` under `selectionMode="single"` shows, drags, and moves only the
+  first of several `selectedIds` in tree order. The rest come back with `'multiple'` (ui.components.Tree D45).
+- 2026-12-25 (the ruling's direction, scour fix 1881): a `Tree` node's `leading`, `trailing`, `controls`, or `tooltip` counts as
+  not given when React draws nothing for it: null, undefined, a boolean, the empty string, or an array or fragment of only
+  those. A component that renders nothing still counts (ui.components.Tree D50).
+- 2026-12-25 (the ruling's direction, scour fix 1881): a point where an ancestor's overflow clips a `Tree` away is off the
+  tree, for a drag begun in it and for one from outside. What merely lies over the tree at that point does not count
+  (ui.components.Tree D36).
 
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 
@@ -1426,6 +1585,27 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   an undo entry as `null` where its key would be. Read back from JSON, the step still runs, leaves the field off, and
   warns. Making the entry unresolvable, so a strict restore throws, was the alternative.
 
+- 2026-12-26 (the ruling's direction, scour fix 2017, `history_1` D38): an open journal's edits saved in write order are
+  stamped with the time of their last edit in that stretch, held between the stamps of the entries saved around them,
+  rather than with the time of the save. The fixer's call beside it: an entry saved below an older one (another
+  journal's commit, whose edits came first) is saved with that one's stamp, since `depthAt` needs stamps that never
+  decrease. Keeping its commit time, and letting a restored history seek wrongly, was the alternative.
+- 2026-12-26 (the ruling's direction, scour fix 2017, `history_1` D42): open journals whose writes alternate are saved
+  in the order they wrote too. With none of the history's own writes after the first of them, the redo stack goes as a
+  push would take it, kept as a branch where the history branches, rather than being left out.
+- 2026-12-26 (the ruling's direction, scour fix 2017, `history_1` D54): a session discard takes back every write made
+  since the session began, through a journal opened before it too, and throws while such a journal is still open with
+  one. Once that journal has closed, its edits from before the session go on the undo stack as one entry under the
+  label it was opened with. The fixer's calls beside it: that entry goes over the ones held at the start, stamped with
+  the time of the discard, and retires the redo stack as a push does; it is not put back when the host cleared or
+  restored the history after the journal closed. Refusing to begin a session with a journal open was the alternative.
+- 2026-12-26 (the ruling's direction, scour fix 2017, `history_1` D56): a journal's commit, and a save with it open,
+  records what a push or an undo that threw left in the document, even where the journal holds no entry.
+- 2026-12-26 (the fixer's call, scour fix 2017, `history_1` D41): `commitJournalsWithin` throws for a suspended journal
+  with one open inside it. Resuming the suspended journal itself, when nothing else is active, was the alternative.
+- 2026-12-26 (the ruling's direction, scour fix 2017, `history_1` D55): a cancel that took back only writes no entry held
+  reports the ops on its `'goto'` step's top-level `applied`, listing no entry. Giving them an entry id no observer had
+  seen was the alternative.
 - 2026-12-26 (the ruling's direction, scour fix 1917, `history_1` D26 D29): `Journal.cancel` restores the selection the
   journal opened under, which its committed entry would restore, rather than the selection from before the first edit
   still on its stacks; the two differ when the user reselected in between. A cancel with nothing to take back leaves the
@@ -3133,6 +3313,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   (b686c535b). It does not report them; nothing in symmetry has a place to.
 - 2026-11-11 (my call, cursor second pass): `placeCursorPath` throws a `RangeError` for a scale or move that makes a
   coordinate `NaN` or infinite (e3481a9d2), as `bakeCursor` refuses an infinite size, rather than dropping the point.
+- 2026-12-26 (the ruling's direction, cursor scour fix 2044): `placeCursorPath` writes coordinates and radii unrounded,
+  where it wrote two decimals, which closed a nearly full arc and so dropped it. Baked cursors with a mark carry longer
+  numbers. Rejected: a guard for ends that meet, as rounding a short chord also turns it and moves the arc's center.
 - 2026-12-25 (the fixer's call, cursor scour fix 1845): `bakeCursor` writes a form feed in a path or an accent's
   `fill` as a space, which means the same in path data and in a CSS color and which XML allows, and throws a
   `RangeError` for any other character XML 1.0 forbids (the other C0 controls but tab, newline and carriage return,
@@ -3183,13 +3366,18 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   throws in `bakeCursor` and is painted by `resolveCursor`. Rejected: refusing the turn. Since scour fix 1794
   (2026-12-25) it holds the hotspot's pixel, numbered 0 to the width less one: a hotspot at h px in a box of s px
   gets a pad of at least -h and more than h - s, so one on the far edge, such as [24, 24] at 24, adds a pixel rather
-  than being clamped one pixel off its aim. Rejected: clipping or shifting the glyph.
+  than being clamped one pixel off its aim. Rejected: clipping or shifting the glyph. Since scour fix 2044
+  (2026-12-26) one more than half a pixel past the last pixel, such as [23.75, 12] at 24, adds one too, as it rounds
+  past the image; an exact half keeps the last pixel, so a 1 px glyph aimed at its center stays 1 px. A built-in glyph
+  bakes as before from 2.4 px up. Rejected: padding for the rounded hotspot, which grows that 1 px glyph to 3.
 - 2026-12-23 (the fixer's call, cursor scour fix 1285): a painted cursor shown again under a resting pointer draws at
   once, at the pointer, where it had waited for the next move. While nothing is painted the hover pump leaves the
   store a reader of the last client point (`PaintedCursorState.setPointerFrom`), so it still measures nothing then.
 - 2026-12-22 (cursor audit 1018): Cursor types allow marks only on glyphs with slots and allow either a fixed
   size or a world radius. Runtime resolution still rejects an invalid mark from an untyped caller and gives
-  a valid world radius precedence over a fixed size.
+  a valid world radius precedence over a fixed size. Since scour fix 2044 (2026-12-26) the bare `CursorForOptions` and
+  `CursorGlyphOptions` are the options of a glyph that can carry a mark, so they hold one; a value of the bare type no
+  longer passes for a glyph with no slot, which takes `CursorForOptions<'resize'>` or `BakeOptions`.
 - 2026-12-25 (the fixer's call, cursor scour fix 1794): `brushRing(r, 'px')` gives the glyph size `r × 24 / 9.9`
   unrounded, at least one pixel, so the painted tier draws the radius asked for; the baked tier takes the fractional
   size as `bakeCursor` does. Rejected: rounding in `brushRing`, which cannot know the tier `resolveCursor` picks.
@@ -3203,14 +3391,24 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   when it would show, and a refused `rest` writes `''`, so a cleared override is removed rather than left showing.
   Every style assignment, the question's included, can run host code that writes the sink again: the outer write
   then stops, writing neither tier from what it read before, and a question it left halfway is put back first, so
-  the value it was trying is never taken for the element's own.
+  the value it was trying is never taken for the element's own. Since scour fix 2044 (2026-12-26) that covers a
+  target's `element()` and `painted()` too. An element with a document is asked through a detached element of that
+  document, so its own style is never touched to ask, and what it reads back for a string is remembered with the
+  verdict: anything else found there later is another writer's and is left alone, an observer's own value set during
+  the sink's assignment included. A target that is only `{ style }` is still asked itself, and a nested write asking
+  the same string takes the question over. The limit: such an adapter whose observer replaces the value during the
+  question cannot be told from one that serializes it that way.
 - 2026-12-25 (the fixer's call, cursor scour fix 1845): a `PaintedCursorState` keeps one override entry per writer,
   in the order written: `setOverride(cursor, owner?)` sets or, with null, withdraws `owner`'s entry (any object; none
   is the anonymous writer's), the entry written last shows, and `clearOverrides()` withdraws them all, for the sink
   that owns the base and with it the slot. `getOverride()` answers the one showing, `getOverride(owner)` that
   writer's. A cursor sink writes under an owner of its own and keeps no `prior`, so clearing its override never puts
-  back one withdrawn since, nor hides one written later. Rejected: a unique token per write, which still restores a
+  back one withdrawn since, nor hides one written later. Since scour fix 2044 (2026-12-26) it writes its entry only
+  for a `setOverride`, a new state, or a changed verdict, so a base change never moves it ahead of a later one. Rejected: a unique token per write, which still restores a
   withdrawn override when two sinks clear in the order they wrote.
+- 2026-12-26 (the ruling's direction, cursor scour fix 2044): a `PaintedCursorState` keeps its own copy of a cursor set
+  as its base or an override, so one edited in place and set again is a change it reports, and `getOverride()` and
+  `current()` no longer answer the caller's object. An edit alone shows nothing until the cursor is set again.
 - Open (dither second pass, 2026-11-11): `dither()` takes an output grid whose pitch is 0, `NaN`, or infinite, as
   `deviceGrid` gives for a view scaled to 0, and passes it to the shader, which divides by it. No ruling on whether
   it throws, draws nothing, or falls back to the screen grid.
@@ -9922,6 +10120,13 @@ Calls the lanes made without a ruling:
   scan) while still compiling a program never built. Core's `useIdReaders` asks on both readers, so a canvas pick
   answers the frame on screen; `renderIds` without it still draws as `render` would now. Dropping the refresh for every
   id frame was the alternative.
+- 2026-12-26 (the ruling's direction, renderer.api D55, D57): the programs an id frame with `drawnPrograms` draws with
+  are those the last `render` had, whatever has replaced or dropped them since: a plain id frame, a tile bake,
+  `registerProgram`, or a released source. `CustomPrograms` keeps each until the next `render` takes over, at most one
+  per id. Narrowing the option's contract to sources not yet compiled was the alternative.
+- 2026-12-26 (the ruling's direction, renderer.api D60): on WebGPU `programsReady` is false while the GPU has yet to
+  answer for any pipeline a draw made, so a draw in a new state can turn it false again. `registerProgramAsync` still
+  resolves a first registration on its module alone. Documenting that it speaks of modules only was the alternative.
 
 ## Audit scour fix 1974 (2026-12-26): audio.part1 and audio.part2_1
 
@@ -10297,3 +10502,27 @@ Calls the lanes made without a ruling:
 - 2026-12-26 (the ruling's direction, scour fix 1997): a sample value `KindEditor`'s edited attributes no longer allow is
   shown repaired and kept as it was, so widening the attribute brings it back. Writing the repaired value into the
   attribute's undo step was the alternative (`prefs-editor.KindEditor` D16).
+
+## Audit scour fix 2026 (2026-12-26): react hooks
+
+- 2026-12-26 (the ruling's direction, scour fix 2026): `watchElementMove` compares every watched box about once a second
+  while its document is visible, not only the boxes its frames were thought blind to, since different boxes can fill the
+  frames equally. A pass over 1,000 boxes measured 0.43 ms in headless Chromium on a busy machine. A box with no area
+  is compared too, so its moves are now reported (`react.hooks` D82, D90, D104).
+- 2026-12-26 (the ruling's direction, scour fix 2026): `useClaim` keeps its claim, and its place among the owners, while a
+  Suspense boundary or an Activity hides its component, so a hidden owner that was the newest goes on holding the slot
+  (`react.hooks` D95).
+## Audit scour fix 2054 (2026-12-26): the gestures package's input rules
+
+- 2026-12-26 (the ruling's direction, scour fix 2054): `PasteSpec.mods` admits no required modifier, `ANY_MODS` has an
+  exact type, and `routeToSpec` throws on a `paste` route requiring one. Inferring the modifiers from the last keydown
+  was the alternative (`gestures.ui_2` D43).
+- 2026-12-26 (the ruling's direction, scour fix 2054): the unmodified arrows, Home, and End typed inside any tab list,
+  menu bar, list box, radio group, tree, grid, or toolbar are its own, and a menu bar's Escape, so a canvas shortcut on
+  them does not run while a toolbar button has focus, whether or not that widget moves by them. An arrow held with
+  Shift stays the page's, though some lists extend their selection with it. `focusedControlOwnsKey` and
+  `activatesFocusedControl` take `within`, the element whose handler asks, and look only inside it; the dispatcher
+  passes its canvas, so a canvas in a grid keeps its arrows (`gestures.ui_2` D34, D47, D48).
+- 2026-12-26 (the ruling's direction, scour fix 2054): on a Mac an Option chord typing anything but a Latin letter or
+  digit reads as its key's letter or digit, shifted or not, beside the character it typed. Elsewhere a shifted digit-row
+  key reads as what it typed alone, a dead key included (`gestures.ui_2` D28, D46).

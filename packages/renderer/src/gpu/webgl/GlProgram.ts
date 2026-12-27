@@ -14,6 +14,9 @@ import type {
 } from '../types';
 import { setUniformData } from './uniformUpload';
 import { glUniformTypes } from './glUniformTypes';
+import { fragmentOutputNames, linkedOutputs, WRITES_BOTH, type FragmentOutputs } from './fragmentOutputs';
+import { compileStage, linkFailure } from './glStages';
+import { activeUniforms, LinkedDeclarations, unsupportedSampler } from './linkedUniforms';
 import { checkSamplerIndex, samplerLookedUp, samplerSlot } from '../samplerIndex';
 
 /** What a program needs of the device that made it. */
@@ -54,8 +57,9 @@ export class GlProgram implements GpuProgram {
   private pending: Lookup[] | null = [];
   private readonly reflectUniforms: boolean;
   private linkedUniformCount = 0;
-  /** Each active uniform's declaration, by the name the link reports and an array's by its base too. */
-  private readonly declarations = new Map<string, UniformDeclaration>();
+  private readonly outputNames: readonly string[] | null;
+  private outputs: FragmentOutputs = WRITES_BOTH;
+  private readonly declarations = new LinkedDeclarations();
   private failure: ShaderCompileError | null = null;
 
   constructor(
@@ -70,8 +74,9 @@ export class GlProgram implements GpuProgram {
     if (color) fragSrc = color.frag;
     const rewritten = options.ids === false ? null : withIdOutput(vertSrc, fragSrc);
     if (rewritten) ({ vert: vertSrc, frag: fragSrc } = rewritten);
-    const vs = this.compile(gl.VERTEX_SHADER, vertSrc);
-    const fs = vs && this.compile(gl.FRAGMENT_SHADER, fragSrc);
+    this.outputNames = fragmentOutputNames(fragSrc);
+    const vs = compileStage(gl, gl.VERTEX_SHADER, vertSrc);
+    const fs = vs && compileStage(gl, gl.FRAGMENT_SHADER, fragSrc);
     const program = fs && gl.createProgram();
     this.injectsIds = rewritten !== null;
     if (!program) {
@@ -107,6 +112,12 @@ export class GlProgram implements GpuProgram {
     return this.linkedIdUniform;
   }
 
+  /** What a draw under `state` writes: the color and the ids it asks to, where the program has an output for each. */
+  drawWrites(state: { readonly colorWrite: boolean; readonly ids: boolean }): FragmentOutputs {
+    this.settle();
+    return { color: state.colorWrite && this.outputs.color, ids: state.ids && this.outputs.ids };
+  }
+
   /** Free the program, and its stages where it was deleted before its link was waited on. */
   delete(): void {
     const gl = this.host.gl;
@@ -117,15 +128,6 @@ export class GlProgram implements GpuProgram {
       this.pending = null;
     }
     gl.deleteProgram(this.handle);
-  }
-
-  private compile(type: number, source: string): WebGLShader | null {
-    const gl = this.host.gl;
-    const shader = gl.createShader(type);
-    if (!shader) return null;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    return shader;
   }
 
   /** Whether the program has finished compiling and linking, asked without waiting for it. A failed one has
@@ -162,27 +164,39 @@ export class GlProgram implements GpuProgram {
     this.stages = null;
     const lookups = this.pending!;
     this.pending = null;
-    const failed = ([[vs, 'vertex'], [fs, 'fragment']] as const).find(([sh]) => !gl.getShaderParameter(sh, gl.COMPILE_STATUS));
-    if (failed || !gl.getProgramParameter(this.handle!, gl.LINK_STATUS)) {
-      // A lost context answers every status as failed; the program draws nothing, and a restore builds a new one.
-      if (gl.isContextLost()) return;
-      this.failure = failed
-        ? new ShaderCompileError(failed[1], gl.getShaderInfoLog(failed[0]) ?? '')
-        : new ShaderCompileError('link', gl.getProgramInfoLog(this.handle!) ?? '');
-      gl.deleteShader(vs);
-      gl.deleteShader(fs);
-      gl.deleteProgram(this.handle);
+    this.failure = linkFailure(gl, this.handle!, vs, fs);
+    // A lost context answers every status as failed; the program draws nothing, and a restore builds a new one.
+    if (this.failure && gl.isContextLost()) {
+      this.failure = null;
       return;
     }
     // Flagged for deletion, attached shaders live exactly as long as the program, so `deleteProgram` frees them too.
     gl.deleteShader(vs);
     gl.deleteShader(fs);
-    this.readLinkedUniforms();
+    this.failure ??= this.readLink();
+    if (this.failure) {
+      gl.deleteProgram(this.handle);
+      return;
+    }
     for (const lookup of lookups) {
       if (lookup.kind === 'uniforms') this.lookupUniforms(lookup.names);
       else if (lookup.kind === 'arrays') this.lookupUniformArrays(lookup.decls);
       else this.lookupAttributes(lookup.names);
     }
+  }
+
+  /** Take in what a successful link reports, or answer why the program samples what no texture here can feed. */
+  private readLink(): ShaderCompileError | null {
+    const gl = this.host.gl;
+    this.outputs = linkedOutputs(gl, this.handle!, this.outputNames);
+    const count: unknown = gl.getProgramParameter(this.handle!, gl.ACTIVE_UNIFORMS);
+    if (typeof count !== 'number') return null;
+    const linked = activeUniforms(gl, this.handle!, count);
+    const unsupported = unsupportedSampler(gl, linked);
+    if (unsupported !== null) return new ShaderCompileError('link', unsupported);
+    this.linkedUniformCount = count;
+    this.readLinkedUniforms(linked);
+    return null;
   }
 
   lookupUniforms(names: readonly string[]): void {
@@ -292,33 +306,22 @@ export class GlProgram implements GpuProgram {
   /** What the link reports for uniform `name`, or its array for an element (`u_a[2]`); none from a stub context. */
   private declaration(name: string): UniformDeclaration | undefined {
     this.settle();
-    return this.declarations.get(name) ?? this.declarations.get(name.replace(/\[\d+\]$/, ''));
+    return this.declarations.get(name);
   }
 
-  /** Every 2D sampler the link reports gets a unit of its own, an array's as one block, so one nothing sets
+  /** Every sampler the link reports gets a unit of its own, an array's as one block, so one nothing sets
    *  samples the unset texel, as on WebGPU, rather than whatever unit 0 holds. A context that reports none
    *  (a stub) has a unit handed out when a sampler is first set. */
-  private readLinkedUniforms(): void {
+  private readLinkedUniforms(linked: readonly WebGLActiveInfo[]): void {
     const gl = this.host.gl;
     const handle = this.handle!;
-    const count: unknown = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS);
-    if (typeof count !== 'number') return;
-    this.linkedUniformCount = count;
-    const types: readonly number[] = [gl.SAMPLER_2D, gl.INT_SAMPLER_2D, gl.UNSIGNED_INT_SAMPLER_2D, gl.SAMPLER_2D_SHADOW];
     const typeNames = glUniformTypes(gl);
     const names = this.reflectUniforms ? typeNames : undefined;
-    for (let i = 0; i < count; i++) {
-      const info = gl.getActiveUniform(handle, i);
-      if (!info) continue;
+    for (const info of linked) {
       if (info.name === ID_UNIFORM) this.linkedIdUniform = true;
       const type = typeNames.get(info.type);
-      if (type !== undefined) {
-        // GL names every array, one of a single element too, by its first element.
-        const array = info.name.endsWith('[0]');
-        this.declarations.set(info.name, { type, array });
-        if (array) this.declarations.set(info.name.slice(0, -3), { type, array });
-      }
-      const sampler = types.includes(info.type);
+      if (type !== undefined) this.declarations.add(info, type);
+      const sampler = info.type === gl.SAMPLER_2D;
       if (!names && !sampler) continue;
       const loc = gl.getUniformLocation(handle, info.name);
       if (loc === null) continue;

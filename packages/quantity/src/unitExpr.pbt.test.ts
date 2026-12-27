@@ -114,7 +114,7 @@ describe('parseUnitExpr and resolveUnitExpr, property', () => {
       }
       tally.read++;
       expect(Number.isFinite(got.value), JSON.stringify(text)).toBe(true);
-    }), { numRuns: RUNS.numRuns * 3 });
+    }), { ...RUNS, numRuns: RUNS.numRuns * 3 });
     expect(tally.read).toBeGreaterThan(0);
   }, TIMEOUT * 3);
 });

@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { createMemoryAdapter } from '@weasel-js/storage';
-import { describe, expect, it } from 'vitest';
-import type { PrefGroup } from '@weasel-js/prefs-schema';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import type { PrefEnum, PrefGroup } from '@weasel-js/prefs-schema';
 import { openPrefsSync } from './open';
-import { usePrefChoice, usePrefToggle } from './prefBindings';
+import { type PrefChoiceValue, usePrefChoice, usePrefToggle } from './prefBindings';
 
 const SCHEMA = {
   name: 'Test',
@@ -36,6 +36,48 @@ describe('usePrefToggle and usePrefChoice over an encoded leaf', () => {
     act(() => choice.result.current.onChange('bold'));
     expect(store.get('weight')).toBe(700);
     expect(choice.result.current.value).toBe('bold');
+  });
+});
+
+describe('an encoded leaf holding nothing', () => {
+  const option = (value: string) => ({ value, label: value });
+  const { italic, weight } = SCHEMA.children;
+  const ON = {
+    name: 'Test',
+    children: {
+      mode: { kind: 'enum', name: 'Mode', description: '', default: 'light', options: [option('light'), option('dark')] },
+      upright: { ...italic, default: true, encoding: { read: (stored: unknown) => stored !== 'italic', write: (on: boolean) => (on ? 'normal' : 'italic') } },
+      scoped: { ...weight, scopes: [{ selector: 'mode' }] },
+      auto: { ...weight, auto: { on: true, value: 700 } },
+    },
+  } as const satisfies PrefGroup;
+  const reopen = (backing: Map<string, unknown>) =>
+    openPrefsSync(ON, { storage: createMemoryAdapter(new Map(JSON.parse(JSON.stringify([...backing])))), prefix: 'p.' });
+
+  it('reads as nothing from the store and as its default from a control', () => {
+    const store = openPrefsSync(ON, { storage: createMemoryAdapter(), prefix: 'p.' });
+    expect(store.get('upright')).toBeUndefined();
+    expect(store.values()).toEqual({ mode: 'light', upright: undefined, scoped: undefined, auto: 700 });
+    expect([store.isSet('upright'), store.isAtReset('upright')]).toEqual([false, true]);
+    expect(renderHook(() => usePrefToggle(store, 'upright')).result.current.isSelected).toBe(true);
+  });
+
+  it('keeps an option with no value of its own at nothing beside one that has one', async () => {
+    const backing = new Map<string, unknown>();
+    const store = openPrefsSync(ON, { storage: createMemoryAdapter(backing), prefix: 'p.' });
+    store.set('scoped', 700, { at: { mode: 'dark' } });
+    await store.flush();
+    for (const s of [store, reopen(backing)]) {
+      expect([s.get('scoped'), s.get('scoped', { at: { mode: 'dark' } })]).toEqual([undefined, 700]);
+    }
+  });
+
+  it('is pinned at nothing, not at its Auto', async () => {
+    const backing = new Map<string, unknown>();
+    const store = openPrefsSync(ON, { storage: createMemoryAdapter(backing), prefix: 'p.' });
+    store.set('auto', undefined);
+    await store.flush();
+    for (const s of [store, reopen(backing)]) expect([s.get('auto'), s.isAuto('auto')]).toEqual([undefined, false]);
   });
 });
 
@@ -74,5 +116,22 @@ describe('usePrefChoice deselecting a scoped clearable leaf', () => {
     const again = openPrefsSync(schema, { storage: createMemoryAdapter(json), prefix: 'p.' });
     expect(again.get('size')).toBeUndefined();
     expect(again.get('size', { at: { mode: 'dark' } })).toBe(dark);
+  });
+});
+
+describe('PrefChoiceValue', () => {
+  type Weight = { kind: 'enum'; default: 'regular'; options: readonly [{ value: 'regular' }, { value: 'bold' }] };
+  type Reading<V> = { read: (stored: unknown) => V; write: (option: string) => number };
+
+  it('has null where an encoding, required or optional, may read no option', () => {
+    expectTypeOf<PrefChoiceValue<Weight & { encoding: Reading<'bold' | undefined> }>>().toEqualTypeOf<'regular' | 'bold' | null>();
+    expectTypeOf<PrefChoiceValue<Weight & { encoding?: Reading<'bold' | undefined> }>>().toEqualTypeOf<'regular' | 'bold' | null>();
+    expectTypeOf<PrefChoiceValue<PrefEnum & { default: 'regular' }>>().toEqualTypeOf<string | null>();
+  });
+
+  it('has none where every read gives an option, or there is no encoding', () => {
+    expectTypeOf<PrefChoiceValue<Weight & { encoding: Reading<'bold'> }>>().toEqualTypeOf<'regular' | 'bold'>();
+    expectTypeOf<PrefChoiceValue<Weight & { encoding?: Reading<'bold'> }>>().toEqualTypeOf<'regular' | 'bold'>();
+    expectTypeOf<PrefChoiceValue<Weight>>().toEqualTypeOf<'regular' | 'bold'>();
   });
 });

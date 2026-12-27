@@ -84,7 +84,8 @@ describe('CSS animation import', () => {
         + '#r { animation: f 1s linear(0, 0.25 75%, 1) }', '<rect id="r" width="10" height="10"/>'),
       'r.opacity',
     );
-    expect(t?.keys.map((k) => k.easing)).toEqual([undefined, { linear: [0, [0.25, 0.75], 1] }, { steps: 3, jump: 'both' }, { steps: 1 }]);
+    // The last segment has jumped to its first step where it starts, so what is left of it jumps at its end alone.
+    expect(t?.keys.map((k) => [k.value, k.easing])).toEqual([[0, undefined], [0.5, { linear: [0, [0.25, 0.75], 1] }], [0.625, undefined], [1, { steps: 3, jump: 'end' }], [1, { steps: 1 }]]);
     expect(parsed.warnings).toEqual([]);
   });
 
@@ -119,6 +120,8 @@ describe('CSS animation import', () => {
     const eased = (easings: string) => keys(`from { opacity: 0; ${easings} } to { opacity: 1 }`)?.[1].easing;
     const by = (easing: string) => `animation-timing-function: ${easing};`;
     expect(eased(by('ease-in') + by('linear'))).toBeUndefined();
+    expect(eased(by('ease-in, linear') + by('linear, bogus'))).toEqual({ bezier: [0.42, 0, 1, 1] });
+    expect(eased(by('linear, ease-in'))).toBeUndefined();
     expect(eased(by('linear') + by('ease-in !important') + by('cubic-bezier(2, 0, 1, 1)'))).toBeUndefined();
   });
 
@@ -126,6 +129,7 @@ describe('CSS animation import', () => {
     const values = (frames: string) => track(doc(`@keyframes k { ${frames} } #r { animation: k 1s forwards }`, '<rect id="r" width="10" height="10"/>'), 'r.opacity').track?.keys.map((k) => k.value);
     expect(values('from { --note: "}"; opacity: 0.25 } to { opacity: 0.5 }')).toEqual([0.25, 0.5]);
     expect(values('from { opacity: 0.25 } from, middle { opacity: 0.75 } to { opacity: 0.5 }')).toEqual([0.25, 0.5]);
+    expect(values('-0%, 5e1% { opacity: 0.25 } to { opacity: 0.5 } -1%, to { opacity: 0.75 }')).toEqual([0.25, 0.25, 0.5]);
   });
 
   it('fades from the computed value where the keyframes give no 0% and the element sets none', () => {
@@ -159,7 +163,7 @@ describe('CSS animation import', () => {
   });
 
   it('turns about 0 0, as it warns, where one transform-origin component is unreadable', () => {
-    const { parsed, track: t } = track(doc('@keyframes spin { to { transform: rotate(90deg) } } #g { animation: spin 1s linear forwards; transform-origin: 10px 2em }',
+    const { parsed, track: t } = track(doc('@keyframes spin { to { transform: rotate(90deg) } } #g { animation: spin 1s linear forwards; transform-origin: 10px 2ch }',
       '<g id="g"><rect width="10" height="10"/></g>'), 'g.transform.css:r');
     expect(t?.keys.at(-1)?.value).toEqual([0, 0, 90, 1, 0, 0, 1, 0, 0]);
     expect(parsed.warnings.some((w) => w.includes('0 0'))).toBe(true);
@@ -209,6 +213,42 @@ describe('CSS animation import', () => {
     near(shown(t!, 1500), [1.5 * Math.cos(r), 1.5 * Math.sin(r), -1.5 * Math.sin(r), 1.5 * Math.cos(r), 0, 0]);
   });
 
+  it('turns over halfway between two keyframes a matrix with no inverse lies between, and plays the rest', () => {
+    const at = (animation: string) => {
+      const { parsed, track: t } = track(doc('@keyframes k { 0% { transform: scale(1) } 40% { transform: scale(0) } 60% { transform: rotate(90deg) } 100% { transform: rotate(0) } } '
+        + `#r { animation: k 1s linear ${animation}; transform-origin: 5px 5px }`, '<rect id="r" width="10" height="10"/>'), 'r.transform.css:s|r');
+      expect(parsed.warnings).toEqual([]);
+      return (ms: number) => shown(t!, ms);
+    };
+    const r = Math.SQRT1_2;
+    const [half, none, turned, turning] = [[0.5, 0, 0, 0.5, 2.5, 2.5], [0, 0, 0, 0, 5, 5], [0, 1, -1, 0, 10, 0], [r, r, -r, r, 5, 5 - 10 * r]];
+    const want: [number, number[]][] = [[200, half], [400, none], [490, none], [510, turned], [600, turned], [800, turning]];
+    const [forward, back] = [at('both'), at('reverse both')];
+    for (const [ms, m] of want) {
+      near(forward(ms), m);
+      near(back(1000 - ms), m);
+    }
+  });
+
+  it('starts from a minified transform attribute, and scales by a percentage', () => {
+    const { parsed, track: t } = track(doc('@keyframes k { to { transform: translate(20px, 5px) } } #r { animation: k 1s linear both }',
+      '<path id="r" d="M0 0H9" transform="translate(10-5)"/>'), 'r.transform.css:t');
+    expect(parsed.warnings).toEqual([]);
+    near(shown(t!, 0), [1, 0, 0, 1, 10, -5]);
+    const { track: s } = track(doc('@keyframes k { from { transform: scale(100%) } to { transform: scale(150%) } } #r { animation: k 1s linear both }',
+      '<rect id="r" width="10" height="10"/>'), 'r.transform.css:s');
+    near(shown(s!, 500), [1.25, 0, 0, 1.25, 0, 0]);
+  });
+
+  it('reads a translation and an origin in em at the element\'s font size', () => {
+    const { parsed, track: t } = track(doc('@keyframes k { to { transform: translate(2em, 1in) } } #r { animation: k 1s linear both; font-size: 20px }',
+      '<rect id="r" width="10" height="10"/>'), 'r.transform.css:t');
+    expect(parsed.warnings).toEqual([]);
+    near(shown(t!, 1000), [1, 0, 0, 1, 40, 96]);
+    const still = (style: string) => JSON.stringify(parseSvg(doc('', `<rect width="10" height="10" style="font-size: 20px; ${style}"/>`)).nodes);
+    expect(still('transform: translate(2em)')).toBe(still('transform: translate(40px)'));
+  });
+
   it('turns about a percentage transform-origin in the element\'s fill-box', () => {
     const { parsed, track: t } = track(doc('@keyframes k { to { transform: rotate(90deg) } } '
       + '#r { animation: k 1s linear forwards; transform-box: fill-box; transform-origin: 50% 50% }', '<rect id="r" x="10" y="20" width="10" height="10"/>'), 'r.transform.css:r');
@@ -236,7 +276,8 @@ describe('CSS animation import', () => {
     const { parsed, track: t } = track(doc('@keyframes k { 50% { d: path("M0 0L20 0") } to { d: none } } #r { animation: k 1s linear forwards }',
       '<path id="r" d="M0 0L10 0"/>'), 'r.d');
     expect(parsed.warnings).toEqual([]);
-    expect(t?.keys.map((k) => k.value)).toEqual(['M0 0L10 0', 'M0 0L20 0', '']);
+    // Nothing is between a path and none, so it turns over halfway there.
+    expect(t?.keys.map((k) => [k.t, k.value])).toEqual([[0, 'M0 0L10 0'], [500, 'M0 0L20 0'], [750, ''], [1000, '']]);
   });
 
   it('adds an animation onto the element\'s own value where its composition says to', () => {

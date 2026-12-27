@@ -3,10 +3,11 @@ import { cssUnescape } from '@weasel-js/registry';
 
 /**
  * `function` runs through its `(`, `url` through the `)` of an unquoted one, and `number` through its unit.
+ * `bad-string` is one an unescaped newline cuts off, which it stops before.
  * `marker` is one an XML `<style>` can carry around its sheet: `<!--`, `-->`, `<![CDATA[`, or `]]>`.
  */
 export type CssTokenKind =
-  | 'ident' | 'function' | 'at' | 'hash' | 'string' | 'url' | 'number' | 'space' | 'comment' | 'marker' | 'delim';
+  | 'ident' | 'function' | 'at' | 'hash' | 'string' | 'bad-string' | 'url' | 'number' | 'space' | 'comment' | 'marker' | 'delim';
 
 /** One token of CSS source: its kind, its value, and where it sits in the source. */
 export interface CssToken {
@@ -48,17 +49,19 @@ function nameEnd(s: string, i: number): number {
   }
 }
 
-/** The string whose quote is at `start`, which runs to the end of the input where none closes it. A backslash that
- *  ends the input inside a string is dropped, as CSS drops it there. */
+/** The string whose quote is at `start`, which runs to the end of the input where none closes it, or as a
+ *  `bad-string` to an unescaped newline. A backslash that ends the input inside a string is dropped, as CSS drops it there. */
 function stringToken(s: string, start: number): CssToken {
   let j = start + 1;
   let body = s.length;
-  while (j < s.length && s[j] !== s[start]) {
+  while (j < s.length && s[j] !== s[start] && !NEWLINE.test(s[j])) {
     if (s[j] !== '\\') j++;
     else if (j + 1 === s.length) body = j++;
     else j = escapeEnd(s, j);
   }
-  return { kind: 'string', value: cssUnescape(s.slice(start + 1, Math.min(j, body))), start, end: Math.min(j + 1, s.length) };
+  const value = cssUnescape(s.slice(start + 1, Math.min(j, body)));
+  if (j < s.length && s[j] !== s[start]) return { kind: 'bad-string', value, start, end: j };
+  return { kind: 'string', value, start, end: Math.min(j + 1, s.length) };
 }
 
 /** The end of the unquoted `url(` whose contents start at `i`, or null where they are a string. */

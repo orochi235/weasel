@@ -29,6 +29,7 @@ function opOf(op: StepEntry['ops'][number]): DevtoolsHistoryOp {
 function recordOf(step: HistoryStep, history: Pick<History, 'undoDepth' | 'redoDepth'>): DevtoolsHistoryRecord {
   const index = history.undoDepth();
   const opsOf = APPLYING.has(step.kind) ? (e: StepEntry) => e.applied : (e: StepEntry) => e.ops;
+  const { applied } = step;
   return {
     ts: Date.now(),
     step: step.kind,
@@ -39,7 +40,8 @@ function recordOf(step: HistoryStep, history: Pick<History, 'undoDepth' | 'redoD
       ops: opsOf(e).slice(0, HISTORY_RECORD_LIMITS.ops).map(opOf),
     })),
     entryCount: step.entries.length,
-    opCount: step.entries.reduce((n, e) => n + opsOf(e).length, 0),
+    ...(applied ? { applied: { opCount: applied.length, ops: applied.slice(0, HISTORY_RECORD_LIMITS.ops).map(opOf) } } : {}),
+    opCount: applied ? applied.length : step.entries.reduce((n, e) => n + opsOf(e).length, 0),
     position: { index, total: index + history.redoDepth() },
   };
 }

@@ -267,4 +267,26 @@ describe('watchElementMove', () => {
     box.style.transform = 'translateX(0.5px)';
     await expect.poll(() => onMove.mock.calls.length, { timeout: 2000 }).toBeGreaterThanOrEqual(1);
   });
+
+  // Each pair of boxes fills the outer frame alike, and the inner one within the slack its thresholds leave.
+  it.each([
+    ['a small box narrowing by a pixel', [0, 0, 4, 4], [0, 0, 3, 4]],
+    ['a width and a height changing together', [0, 0, 1000, 100.2], [1, 0, 998, 100.4]],
+  ])('reports %s', async (_, from, to) => {
+    page = document.createElement('div');
+    page.style.cssText = 'position:fixed;left:0;top:0';
+    const box = page.appendChild(document.createElement('div'));
+    const place = ([left, top, width, height]: number[]) => {
+      box.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${width}px;height:${height}px`;
+    };
+    place(from);
+    document.body.appendChild(page);
+    const onMove = vi.fn();
+    stop = watchElementMove(box, onMove);
+    await baseline();
+    await baseline();
+    onMove.mockClear();
+    place(to);
+    await expect.poll(() => onMove.mock.calls.length, { timeout: 2500 }).toBe(1);
+  });
 });

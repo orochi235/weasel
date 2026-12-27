@@ -6,7 +6,7 @@ import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, sectionLeavesUnchecked, prefValueAt } from './helpers';
 import { fieldHolding, prefEntrySplits, prefSchemaHolding } from './holding';
 import { prefObjectField, prefObjectOf } from './object';
-import { prefIsClearable, prefValueAbsent } from './leafValue';
+import { prefIsClearable, prefIsEncoded, prefValueAbsent } from './leafValue';
 import { prefChildrenOf, prefLeafLacks } from './lacks';
 import { prefListHeld, type PrefList } from './list';
 import type { PrefMap } from './map';
@@ -191,7 +191,7 @@ function entryAt(leaf: PrefLeaf, value: unknown, rest: string, read: Read): unkn
  * selects; a list, held to its length limits; a union's value whose tag names no variant, the union's default.
  */
 function shownValue(leaf: PrefLeaf, held: unknown, read: Read): unknown {
-  const fallback = STORED_FORM.has(read) && isEncoded(leaf) ? undefined : leaf.default;
+  const fallback = STORED_FORM.has(read) && prefIsEncoded(leaf) ? undefined : leaf.default;
   const scoped = scopedValue(leaf, prefValueAbsent(leaf, held) ? unsetValue(leaf, fallback) : held, read, fallback);
   const value = leaf.kind === 'list' && Array.isArray(scoped) ? prefListHeld(leaf as PrefList, scoped) : scoped;
   const stale = leaf.kind === 'union' && value !== undefined && prefLeafLacks(leaf) === undefined && prefVariantOf(leaf as PrefUnion, value) === undefined;
@@ -217,10 +217,6 @@ function scopedValue(leaf: PrefLeaf, value: unknown, read: Read, fallback: unkno
   }
   return value;
 }
-
-/** Whether `leaf` stores something other than what its control shows, which its `encoding` reads back. */
-const isEncoded = (leaf: PrefLeaf): boolean =>
-  (leaf.kind === 'boolean' || leaf.kind === 'enum') && (leaf as { encoding?: unknown }).encoding !== undefined;
 
 function unsetValue(leaf: PrefLeaf, fallback: unknown): unknown {
   if (prefHoldsValue(leaf) && typeof leaf.auto === 'object' && leaf.auto !== null && leaf.auto.on === true) return leaf.auto.value;

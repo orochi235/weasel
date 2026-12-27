@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openRecords, type RecordChange } from './records';
 import { cloneEqual, cloneEqualNow } from './cloneEqual';
+import { StorageAbsentError } from './absent';
 import { createRemote, type RemoteOptions } from './remote';
 
 /** A remote over `values` whose record `x` is contested: another writer set it while a write of ours was on its way. */
@@ -56,6 +57,23 @@ describe('reconciling a contested record', () => {
     expect(values.get('x')).toBe('B');
     expect(read).toHaveBeenCalledTimes(2);
     expect(remote.tracked()).toBe(0);
+  });
+
+  it('leaves no timer once storage is absent, and takes the next change heard', async () => {
+    const read = vi.fn<RemoteOptions['read']>()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValue(new StorageAbsentError('gone'));
+    const values = new Map<string, unknown>([['x', 'A']]);
+    const { remote } = contestedRemote(values, read);
+    remote.settled('x');
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(remote.tracked()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+    read.mockResolvedValue('B');
+    remote.apply([['p:x', 'B']]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(values.get('x')).toBe('B');
   });
 
   it('drops a read that began before a heard delete of a record the cache no longer holds', async () => {

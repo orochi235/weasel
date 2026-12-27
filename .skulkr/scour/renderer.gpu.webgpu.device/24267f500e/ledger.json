@@ -212,6 +212,30 @@
    "at": "2026-12-24T15:10:02.736Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.5162151,
+   "minutes": 2.7906,
+   "at": "2026-12-26T18:04:54.787Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.5408790000000001,
+   "minutes": 3.4171,
+   "at": "2026-12-26T18:08:28.918Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -390,7 +414,9 @@
     14,
     16,
     17,
-    18
+    18,
+    19,
+    20
    ],
    "sources": {
     "codex": [
@@ -408,7 +434,9 @@
      14,
      16,
      17,
-     18
+     18,
+     19,
+     20
     ]
    }
   },
@@ -849,14 +877,16 @@
     10,
     12,
     14,
-    15
+    15,
+    20
    ],
    "sources": {
     "codex": [
      10,
      12,
      14,
-     15
+     15,
+     20
     ]
    }
   },
@@ -1111,6 +1141,94 @@
      17
     ]
    }
+  },
+  {
+   "id": "D38",
+   "claim": "Cancelling a shader replacement leaves its registration waiting for obsolete GPU work",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:253 (settled)",
+   "severity": "medium",
+   "scenario": "Start a replacement with registerProgramAsync after drawing its predecessor, let it reach pipeline validation, and dispose the renderer or supersede the replacement before the GPU answers. CustomPrograms.discardPending ends the trial and deletes the candidate, but settled is already suspended in Promise.all and observes neither change until all the obsolete pipeline answers arrive. Its contract promises that this wait ends when the trial is ended or the program is deleted.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+   ],
+   "size": "design",
+   "cause": "trial lifetime changes do not wake awaiting callers",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Drawing after a same-size resize in an open pass writes into discarded canvas textures",
+   "where": "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:81 (canvasResized)",
+   "severity": "medium",
+   "scenario": "Extend the same-size resize during a pass covered in WebGPUDevice.test.ts by issuing another valid draw immediately after canvasResized instead of reading back. CanvasTarget.dispose nulls its backing textures, but the open encoder still targets the retired views. With a settled pipeline and no intervening flush, draw returns true and endPass submits, yet CanvasTarget.finish has no frame texture to present. The resize should discard pre-resize pixels and subsequent draws should reach the fresh buffer.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuFrame.ts"
+   ],
+   "size": "function",
+   "cause": "resize invalidates backing storage without restarting the active canvas pass",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A missing integer vertex input invalidates a whole-module shader draw",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts:111 (ensurePipeline)",
+   "severity": "low",
+   "scenario": "Register a whole WGSL module that takes the usual vec2f position and an additional u32 vertex flag at location 2, then draw it as a shader command. The renderer's quad supplies position and UV only. The WebGPU pipeline adds a float32x4 fallback for location 2, which fails vertex input validation against u32. The fallback promises a disabled attribute's default value, so the shader should see the integer form of zero and still draw.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslEntries.ts",
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+   ],
+   "size": "design",
+   "cause": "fallback vertex formats ignore reflected input types",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Programs report ready while their newly created pipelines are still unanswered",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:239 (ready)",
+   "severity": "medium",
+   "scenario": "Let the renderer's shader modules finish, then render the first frame that uses a new blend or stencil state. Call WeaselRenderer.programsReady immediately after render. ensurePipeline has added the new pipeline to program.unsettled and the error scope promises have yet to settle, but ready returns true for the program because it is outside a replacement trial. The renderer documents that it waits for every started pipeline as well as every shader module.",
+   "size": "function",
+   "cause": "readiness outside trials checks only module compilation",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1133,7 +1251,7 @@
   "lines": 3304
  },
  "firstArea": "renderer.gpu.webgpu_1",
- "reviewAt": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+ "reviewAt": "a470458785c5c6c1298c148f220ee3ebd1ef60b3",
  "fixMoves": [
   {
    "run": 713,
@@ -1176,6 +1294,12 @@
    "from": "881516960580715d6b72bfe9a382e557a2218ce3",
    "to": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
    "kept": 0.926
+  },
+  {
+   "after": 18,
+   "from": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
+   "to": "a470458785c5c6c1298c148f220ee3ebd1ef60b3",
+   "kept": 0.925
   }
  ],
  "lines": 1040,
@@ -1205,6 +1329,24 @@
    "after": 11,
    "from": "881516960580715d6b72bfe9a382e557a2218ce3",
    "to": "881516960580715d6b72bfe9a382e557a2218ce3",
+   "changed": false
+  },
+  {
+   "id": "D33",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+   "to": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
+   "changed": true
+  },
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "filed",
+   "after": 20,
+   "from": "a470458785c5c6c1298c148f220ee3ebd1ef60b3",
+   "to": "a470458785c5c6c1298c148f220ee3ebd1ef60b3",
    "changed": false
   }
  ]

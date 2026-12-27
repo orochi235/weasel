@@ -313,6 +313,10 @@ these are the renderer's own functions.
 - **Output is premultiplied.** A program declaring `u_colorMatrix` (mat4) and `u_colorBias` (vec4) is handed
   the group's color matrix to apply to its straight color; one declaring neither draws unmapped, and
   development warns once.
+- **A vertex stage may only add varyings.** GLSL or WGSL, it places each vertex where the kit's does,
+  `u_proj * u_model * (a_position - u_origin)`: culling, stencils, retained surfaces, and picking all read the
+  path. Geometry that moves belongs in the path, or in a `shader` command with its own vertex stage, which is
+  never culled.
 - **Paint from `v_world` through `spaceInverse`**, never from `a_position`: text below the outline tier paints
   a quad over its glyphs' box and masks it.
 - **A declared program holding other source** than another kind's or a `registerProgram` registration under the

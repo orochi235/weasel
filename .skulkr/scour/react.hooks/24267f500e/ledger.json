@@ -189,6 +189,66 @@
    "at": "2026-12-23T04:13:18.376Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.41245509999999996,
+   "minutes": 2.7768333333333333,
+   "at": "2026-12-26T16:12:23.055Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4748812,
+   "minutes": 3.3685,
+   "at": "2026-12-26T16:15:50.155Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.4321733,
+   "minutes": 2.6703,
+   "at": "2026-12-26T16:18:35.409Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.4457601,
+   "minutes": 2.526116666666667,
+   "at": "2026-12-26T16:21:19.656Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.40963249999999995,
+   "minutes": 2.1874833333333332,
+   "at": "2026-12-26T16:23:35.934Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -1865,6 +1925,630 @@
      15
     ]
    }
+  },
+  {
+   "id": "D76",
+   "claim": "A saved frame wrapper bypasses later actSettled holds",
+   "where": "packages/react/src/testing/renderSettled.tsx:70 (wrapFrames)",
+   "severity": "medium",
+   "scenario": "A test saves requestAnimationFrame while the first actSettled is running and gives that function to a recurring useVisibleRaf loop as its requestFrame. During a later actSettled the saved function goes straight to the original clock because its phase is released. The later act cannot hold those frames and can hang on the same continuously updating loop that actSettled is meant to settle.",
+   "size": "function",
+   "cause": "saved wrappers bypass subsequent holds",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Focus stays true when a shadow root is attached to an already focused host",
+   "where": "packages/react/src/useCanvasFocus.ts:87 (useCanvasFocus)",
+   "severity": "medium",
+   "scenario": "Focus a host using focusProps, then attach an open shadow root and focus its input. The initial watch installed no shadow listeners. Host-to-shadow focus is retargeted to the host on both sides, so the host gets no focus transition, and attaching the root and inserting its input do not mutate any watched root. The hook keeps reporting host focus while the input is focused.",
+   "size": "design",
+   "cause": "shadow listeners only installed for the root present at initial focus",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Reusing a mutated settings object splits the React and imperative readings",
+   "where": "packages/react/src/useKitSetting.ts:39 (KitSettingsProvider)",
+   "severity": "medium",
+   "scenario": "Render a provider with a settings object, change one scalar leaf in that object, then render the provider again with the same object. The render rebuilds the flattened context snapshot and useKitSetting returns the new value. The insertion effect skips staging because the object identity is unchanged, so useKitSettings().get still returns the old value and subscribers hear nothing.",
+   "size": "line",
+   "cause": "store staging keyed on object identity while context merging reads content",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Removing a hidden Suspense tree leaves its ticket live through layout effects on React 18",
+   "where": "packages/react/src/useLatestOnly.ts:17 (useLatestOnly)",
+   "severity": "low",
+   "scenario": "On React 18, a mounted component takes a ticket, suspends behind a fallback, and is then removed. A surviving sibling validates that ticket in its layout effect in the deletion commit, as in useLatestOnly.test.tsx's sibling scenario with a hidden owner. React skips the hidden owner's insertion cleanup, and the passive fallback runs later, so the sibling can still accept an answer whose owner has been removed.",
+   "size": "design",
+   "cause": "passive fallback runs after layout on hidden deletion",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A slotted element misses scrolls in the shadow tree that lays it out, so its near-viewport answer goes stale",
+   "where": "packages/react/src/useNearViewport.ts:37 (observeNear)",
+   "severity": "low",
+   "scenario": "A light-DOM tile is assigned to a slot inside a shadow root's scrolling pane. While an inner overflow clip fully hides the tile, scrolling the pane can move its box across the preloading margin without changing the intersection state. rootsOf(tile) only returns its DOM document, so the shadow pane's non-composed scroll never triggers the immediate recheck. The near flag can lag until the slow poll.",
+   "fix": [
+    "packages/react/src/elementRoots.ts",
+    "packages/react/src/useNearViewport.ts"
+   ],
+   "size": "function",
+   "cause": "scroll listeners follow DOM ancestry and omit slot ancestry",
+   "confidence": "sure",
+   "recurs": "D73",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "An observed display-none target can run a frame before its first intersection report",
+   "where": "packages/react/src/visibleRafTarget.ts:77 (useRafTarget)",
+   "severity": "medium",
+   "scenario": "Mount a loop with a connected target inside a display:none pane and request a frame in a layout effect. Its empty bounding rect is at the origin, so outsideViewport returns false and the initial gate accepts it. The browser can deliver the requested animation frame before the first intersection report, which would have kept the request suspended.",
+   "size": "line",
+   "cause": "a boxless target's zero rect is treated as visible",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A four-pixel box can shrink a whole pixel without a move report",
+   "where": "packages/react/src/watchElementMove.ts:86 (watchRatio)",
+   "severity": "medium",
+   "scenario": "Start with a fully visible, pixel-aligned 4×4 marker and shrink its width from 4px to 3px while keeping its top-left corner fixed. The outer frame still holds it whole. The inner frame still holds 4 square px, so the ratio moves from 0.25 to 0.333, both within the original 0.125–0.375 threshold band. framesFollow also disables the slow check for the initial dimensions, leaving the old size unreported indefinitely.",
+   "size": "function",
+   "cause": "inner ratio tolerance exceeds the resize signal",
+   "confidence": "sure",
+   "recurs": "D68",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "useElapsed overflows the stack on a synchronous frame clock",
+   "where": "packages/react/src/useElapsed.ts:48 (useElapsed)",
+   "severity": "low",
+   "scenario": "Pass the synchronous requestFrame used by useVisibleRaf.test.tsx's immediate-clock test to useElapsed. The mount effect requests a frame, the clock calls it immediately, and the frame immediately requests again before publishing elapsed state. This repeats until the stack overflows. The shared options type accepts this clock and useVisibleRaf explicitly supports synchronous delivery.",
+   "size": "design",
+   "cause": "unconditional inline rearming on a clock that can deliver inline",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "The border-box fallback drops padding and borders from the reported size",
+   "where": "packages/react/src/watchResize.ts:50 (borderBoxOf)",
+   "severity": "low",
+   "scenario": "A ResizeObserver implementation supplies contentRect without borderBoxSize for a padded FloatingPanel. floatingBoxes.ts calls borderBoxOf on the delivery and receives the content dimensions, so the measured size used for placement excludes padding and borders.",
+   "size": "function",
+   "cause": "content-box fallback used for a border-box measurement",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/FloatingPanel/floatingBoxes.ts"
+   ]
+  },
+  {
+   "id": "D85",
+   "claim": "Restoring a frame stub installed inside actSettled reinstalls its expired wrapper",
+   "where": "packages/react/src/testing/renderSettled.tsx:100 (wrapFrames)",
+   "severity": "low",
+   "scenario": "With native frame functions installed, use the supported pattern of calling `vi.stubGlobal('requestAnimationFrame', stub)` inside `actSettled`, then call `vi.unstubAllGlobals()` in cleanup. Vitest saved the wrapper as the original, and release leaves the stub in place, so cleanup restores the expired wrapper and changes the global clock identity for subsequent tests.",
+   "size": "design",
+   "cause": "temporary wrapper becomes the stub's restore value",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Media query stubs miss equivalent queries written without a space after the colon",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:62 (stubColorScheme and stubReducedMotion)",
+   "severity": "low",
+   "scenario": "Start the stub in dark mode or with reduced motion enabled, then call `matchMedia('(prefers-color-scheme:dark)')` or `matchMedia('(prefers-reduced-motion:reduce)')`. Both valid CSS queries answer false, and changes to the mocked preference never produce their expected events.",
+   "size": "function",
+   "cause": "literal whitespace-sensitive substring matching",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "An elapsed loop loses intervals when an inline frame wrapper is recreated",
+   "where": "packages/react/src/useElapsed.ts:24 (useElapsedRaf)",
+   "severity": "medium",
+   "scenario": "Call `useElapsed({ requestFrame: cb => requestAnimationFrame(cb), cancelFrame: cancelAnimationFrame })`. Each elapsed update rerenders the caller and creates another wrapper over the same native clock. The next frame rebases and fails to count its interval. When rebasing yields the same state, React can skip the next commit, so the loop alternates between counting intervals and dropping them.",
+   "size": "design",
+   "cause": "scheduler callback identity is treated as timestamp origin identity",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "A one-shot frame can run on the old window after its target changes windows",
+   "where": "packages/react/src/useVisibleRaf.ts:109 (useVisibleRafOnClock)",
+   "severity": "medium",
+   "scenario": "Request a frame for a target in the main window, then repoint its ref to an onscreen element in a same-origin popout before delivery, without rerendering the owner. When the old frame arrives, the visibility check observes the new element and accepts the frame. The callback consumes the one-shot request using the old window's timestamp and phase group. A one-shot frame for the new target should run on its window's clock.",
+   "fix": [
+    "packages/react/src/scheduledFrame.ts"
+   ],
+   "size": "function",
+   "cause": "frame delivery checks the live visibility gate without validating the live clock",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "A removed Suspense child can still handle window events on supported older React versions",
+   "where": "packages/react/src/useWindowEvent.ts:29 (useWindowEvent)",
+   "severity": "medium",
+   "scenario": "On React 18 or 19.1, hide a mounted subscriber with Suspense, then delete the hidden tree. Have a surviving sibling dispatch a resize in its layout effect for that deletion. React skips the deleted hidden tree's insertion cleanup, so the mounted flag is still true and the old passive listener invokes the removed child's handler.",
+   "size": "design",
+   "cause": "unmount guard relies on insertion cleanup React can skip",
+   "confidence": "likely",
+   "recurs": "D49",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Simultaneous width and height changes can leave both movement observers silent",
+   "where": "packages/react/src/watchElementMove.ts:260 (watchElementMove)",
+   "severity": "low",
+   "scenario": "Start with a visible box from x=0 to 1000 and y=0 to 100.2, then resize it with CSS to x=1 through 999 and y=0 through 100.4. The outer frame still contains the whole box because its bottom is rounded to 101. The inner frame remains contained by the box and its intersection ratio barely changes because the box area barely changes. With neither threshold crossed and no slow check for this fully framed box, the watcher never reports either the 1px movement or the 2px resize.",
+   "size": "design",
+   "cause": "both observations reduce independent geometry changes to area ratios",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Canceling a frame after actSettled restores the globals can retain its callback",
+   "where": "packages/react/src/testing/renderSettled.tsx:82 (wrapFrames)",
+   "severity": "low",
+   "scenario": "Capture the wrapped request function as a frame clock during `actSettled` and leave a frame due for a later browser frame. After the helper returns, cancel that frame through the restored global `cancelAnimationFrame`. The host cancels delivery, but only the wrapper's canceller or the delivery callback deletes the pending entry. Keeping the captured clock alive also keeps the canceled callback and its captures alive.",
+   "size": "function",
+   "cause": "native cancellation after release bypasses wrapper bookkeeping",
+   "confidence": "sure",
+   "recurs": "D59",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "An element replacement on an owner commit invokes reconciliation twice",
+   "where": "packages/react/src/useElementTracking.ts:27 (useElementTracking)",
+   "severity": "low",
+   "scenario": "A component uses the public hook to install an observer in reconcile, then swaps the element under its ref on an owner commit. tracker.sync() calls reconcile(true) for the replacement and the next line calls reconcile(false). The hook promises one commit reconciliation and reserves the true report for changes outside owner commits. Even the initial commit with a populated ref gets both reports.",
+   "fix": [
+    "packages/react/src/elementRoots.ts"
+   ],
+   "size": "function",
+   "cause": "explicit sync dispatches the observer callback",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "isVisible reports that a suspended component could run a frame",
+   "where": "packages/react/src/useVisibleRaf.ts:109 (useVisibleRafOnClock)",
+   "severity": "low",
+   "scenario": "A consumer retains the handle from a loop without a target. A Suspense boundary hides the loop while the document stays visible. isVisible still returns true, but request is held until reveal because the layout cleanup set aliveRef to false.",
+   "size": "function",
+   "cause": "visibility query ignores layout teardown",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "Window events dispatched in layout after an option change can be lost",
+   "where": "packages/react/src/useWindowEvent.ts:33 (useWindowEvent)",
+   "severity": "low",
+   "scenario": "An update changes a mounted listener from hashchange to popstate. A subsequent layout effect dispatches popstate in that commit. The old listener is still installed and the new listener has not been added, so the mounted caller misses the event. The same gap exists when enabling a listener.",
+   "size": "line",
+   "cause": "listener replacement waits for passive effects",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "A hidden Suspense owner loses its claim and takes it back as the newest on reveal",
+   "where": "packages/react/src/useClaim.ts:20 (useClaim)",
+   "severity": "medium",
+   "scenario": "An older mounted owner and a newer mounted owner hold one registry slot with default options. Suspense hides the older owner and later reveals it. Its layout cleanup releases the claim while it is still mounted, then layout setup makes a new claim and takes the slot from the newer owner without any value change or raise.",
+   "size": "function",
+   "cause": "layout effect lifetime replaces claim order",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "Canceling a held animation frame through a previously saved canceller still runs it",
+   "where": "packages/react/src/testing/renderSettled.tsx:79 (wrapFrames)",
+   "severity": "low",
+   "scenario": "A component or test utility saves the native canceller during setup, then requests a frame through the global during an actSettled-driven commit. After the wrapper receives the native callback during the hold, a later task in the same act cancels the handle through the saved function. The native callback already ran, so cancellation cannot reach the held callback, which still runs on release.",
+   "size": "design",
+   "cause": "holding a callback after its native handle has been consumed",
+   "confidence": "sure",
+   "recurs": "D45",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "Nested renderSettled can yield before the requested component mounts",
+   "where": "packages/react/src/testing/renderSettled.tsx:12 (renderSettled)",
+   "severity": "low",
+   "scenario": "Inside an actSettled callback, await renderSettled(<Widget />) and immediately query the returned container for the widget. The nested React acts share the outer queue, whose render work is flushed when the outer callback finishes. The supposedly settled result can therefore have an empty container, and awaiting a signal from the widget's mount inside the outer callback can deadlock.",
+   "size": "design",
+   "cause": "nested async act shares the outer queue",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "The settling helper splits loops that share the same native frame clock",
+   "where": "packages/react/src/testing/renderSettled.tsx:77 (wrapFrames)",
+   "severity": "low",
+   "scenario": "A paint loop is already scheduled on the native clock when actSettled starts. An update loop requests during the callback, which keeps waiting across the next animation frame. The paint callback runs first and cannot drain the pending update because the update is associated with wrappedRequest. Paint shows the old state even though both callbacks received the same native frame timestamp. A useElapsedRaf loop also sees a temporary wrapper as a clock replacement and can rebase away an ordinary frame interval.",
+   "fix": [
+    "packages/react/src/scheduledFrame.ts"
+   ],
+   "size": "design",
+   "cause": "temporary wrapper changes the scheduler's clock identity",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "Media query change events run in subscription order instead of query creation order",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:35 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Create two lists for the same query, subscribe to the second list first, and have each listener record its list's name. Toggle the shared answer. The stub dispatches the second list first because it entered active first, while browsers report matching changes in matchMedia creation order. Removing and re-adding a list's last listener can likewise change the stub's order without changing query creation order.",
+   "size": "function",
+   "cause": "active-list insertion order tracks listener registration",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "One-shot elapsed loops count time spent hidden by Suspense between requests",
+   "where": "packages/react/src/useElapsed.ts:30 (useElapsedRaf)",
+   "severity": "medium",
+   "scenario": "Request one frame, let it finish without requesting another, hide the component with Suspense, reveal it much later, and request another frame after the reveal. No outstanding frame survived the hide, so useVisibleRaf does not call onResume. The transport syncs against its old timestamp and adds the entire hidden interval, even though useElapsedRaf promises to exclude suspension and supports one-shot requests.",
+   "fix": [
+    "packages/react/src/useVisibleRaf.ts"
+   ],
+   "size": "function",
+   "cause": "elapsed rebasing only sees Suspense reveals with a retained request",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "Focus can stay true after the browser removes focus without a blur event",
+   "where": "packages/react/src/useCanvasFocus.ts:86 (useCanvasFocus)",
+   "severity": "low",
+   "scenario": "Focus a host and then hide it with a CSS class or the hidden attribute while leaving it mounted. In browsers that perform focus fixup without dispatching blur for the loss, the watcher never checks activeElement because watchRoots only observes child-list changes. The focused state and per-frame getter can stay true after focus goes to the body.",
+   "fix": [
+    "packages/react/src/elementRoots.ts"
+   ],
+   "size": "function",
+   "cause": "focus fixup detected only by child-list observation",
+   "confidence": "likely",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "The media stub can send an old transition to a newly subscribed list listener",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:42 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Subscribe to two lists whose answers both change. In the first list's handler remove the second list's only listener and add a replacement to that same list. The replacement subscribes with the new answer already current, but it receives the queued transition anyway because both subscriptions use the same list identity.",
+   "size": "function",
+   "cause": "queued reports check list identity without checking subscription lifetime",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "Frame settling misses loops that captured the native clock before the helper ran",
+   "where": "packages/react/src/testing/renderSettled.tsx:74 (wrapFrames)",
+   "severity": "low",
+   "scenario": "Mount a continuous useVisibleRaf loop with its supported requestFrame option set to a native RAF function captured before renderSettled, or call actSettled around updates to that loop. The callback keeps requesting directly through the captured clock. The global wrapper holds none of those frames, so the helper can still hang when each render takes a frame or longer.",
+   "size": "design",
+   "cause": "holding applies only to requests through the patched global",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "Waiting for a zero-area anchor measures layout in hidden documents",
+   "where": "packages/react/src/watchElementMove.ts:125 (awaitArea)",
+   "severity": "low",
+   "scenario": "Watch a mounted anchor that stays collapsed with display:none or scale(0), then switch tabs. Its private timer continues reading getBoundingClientRect and rearming itself in the hidden document, with one timer per anchor. The regular slow checks use recheckSlowly to avoid these hidden layout reads.",
+   "size": "function",
+   "cause": "zero-area polling bypasses the visibility-aware shared timer",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1906,9 +2590,18 @@
    "from": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
    "to": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
    "changed": false
+  },
+  {
+   "id": "D61",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
+   "to": "e65faab442e3845c41148cf17970ffb6abb86295",
+   "changed": true
   }
  ],
- "reviewAt": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
+ "reviewAt": "6917024d216a22300321959f37b17347c44d5037",
  "fixMoves": [
   {
    "run": 748,
@@ -1938,6 +2631,12 @@
    "from": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
    "to": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
    "kept": 1
+  },
+  {
+   "after": 15,
+   "from": "e65faab442e3845c41148cf17970ffb6abb86295",
+   "to": "6917024d216a22300321959f37b17347c44d5037",
+   "kept": 0.975
   }
  ]
 }

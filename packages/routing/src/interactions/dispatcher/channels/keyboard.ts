@@ -86,7 +86,7 @@ export function keyboardInput(
     if (e.key === 'Meta') keys.cmdDown();
     // A key that something focused or modal owns is not this page's to press again when the pointer arrives.
     const focused = focusedElementOf(e.target);
-    if (menuOwnsKeys(focused) || focusedControlOwnsKey(e) || (isEditableTarget(e.target) && !fieldChord(e))) return;
+    if (menuOwnsKeys(focused) || focusedControlOwnsKey(e, core.canvas) || (isEditableTarget(e.target) && !fieldChord(e))) return;
     if (inModalOver(focused, core.canvas)) return;
     // A key a focused widget handled is its own; one another surface's dispatcher took is still down.
     if (e.defaultPrevented && !eventTaken(e)) return;

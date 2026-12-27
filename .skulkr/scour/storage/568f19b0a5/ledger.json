@@ -2,7 +2,9 @@
  "area": "storage",
  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
  "files": [
+  "packages/storage/src/absent.ts",
   "packages/storage/src/adapterContract.ts",
+  "packages/storage/src/backoff.ts",
   "packages/storage/src/cloneEqual.ts",
   "packages/storage/src/defaultStorage.ts",
   "packages/storage/src/fileIO.ts",
@@ -18,6 +20,7 @@
   "packages/storage/src/recent.ts",
   "packages/storage/src/records.ts",
   "packages/storage/src/remote.ts",
+  "packages/storage/src/sendTimer.ts",
   "packages/storage/src/types.ts",
   "packages/storage/src/urlHash.ts",
   "packages/storage/src/urlHashAdapter.ts",
@@ -350,6 +353,66 @@
    "at": "2026-12-25T18:17:38.886Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.5745844,
+   "minutes": 3.609933333333333,
+   "at": "2026-12-26T15:55:57.840Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.4833698,
+   "minutes": 2.7211333333333334,
+   "at": "2026-12-26T15:58:47.691Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 32,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/32-codex.md",
+   "costUsd": 0.4745817,
+   "minutes": 2.70325,
+   "at": "2026-12-26T16:01:42.604Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 33,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/33-codex.md",
+   "costUsd": 0.49820729999999996,
+   "minutes": 3.0616,
+   "at": "2026-12-26T16:04:51.052Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 34,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/34-codex.md",
+   "costUsd": 0.5264319000000001,
+   "minutes": 3.1563666666666665,
+   "at": "2026-12-26T16:08:07.016Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
   }
  ],
  "defects": [
@@ -3027,6 +3090,699 @@
      29
     ]
    }
+  },
+  {
+   "id": "D117",
+   "claim": "Long document names exceed filesystem filename limits after sanitization",
+   "where": "packages/storage/src/fileIO.ts:15 (savableName)",
+   "severity": "low",
+   "scenario": "Export a document whose title is 100 Japanese characters with a .json suffix. Every character survives sanitization, but the basename exceeds the 255-byte component limit on common Linux filesystems. The browser or OS has to truncate or reject the name despite the helper's cross-browser filename guarantee.",
+   "size": "function",
+   "cause": "no filename length budget",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    33
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     33
+    ]
+   },
+   "fix": [
+    "packages/storage/src/fileIO.ts"
+   ]
+  },
+  {
+   "id": "D118",
+   "claim": "Clone equality treats resizable and fixed buffers as interchangeable",
+   "where": "packages/storage/src/cloneEqual.ts:110 (walk)",
+   "severity": "low",
+   "scenario": "Compare a fixed four-byte buffer with a resizable four-byte buffer holding the same bytes and a larger maximum. Equality returns true, even though a structured clone preserves resizability and maximum length and a caller can grow only the resizable clone. Views over the two buffers inherit the same false equality.",
+   "size": "function",
+   "cause": "buffer comparison omits resize metadata",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     32,
+     33
+    ]
+   },
+   "fix": [
+    "packages/storage/src/cloneEqual.ts"
+   ]
+  },
+  {
+   "id": "D119",
+   "claim": "Replaying edits after a failed read changes their cross-record order",
+   "where": "packages/storage/src/localWrites.ts:87 (land)",
+   "severity": "medium",
+   "scenario": "While the cache is unread, edit A's title, edit B to copy A's title from the replay map, then edit A's title again. The replay runs both edits to A before it runs B, so B copies the later title. The documented replay map includes edits made before the current edit, so B should copy the first title.",
+   "size": "design",
+   "cause": "replay groups edits by record",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     32,
+     33
+    ]
+   },
+   "fix": [
+    "packages/storage/src/localWrites.ts"
+   ]
+  },
+  {
+   "id": "D120",
+   "claim": "A rebased edit cannot see an earlier whole-record write to another record",
+   "where": "packages/storage/src/localWrites.ts:88 (land)",
+   "severity": "medium",
+   "scenario": "After a first read fails, set a default style record to blue and edit a document with an onto callback that reads the default style. When the read recovers with a red default style on disk, the replay skips the whole-record set and writes red into the document, despite the documented inclusion of earlier edits in the replay map.",
+   "size": "design",
+   "cause": "whole-record writes are discarded from replay history",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    32,
+    34
+   ],
+   "sources": {
+    "codex": [
+     30,
+     32,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D121",
+   "claim": "Closing an unread cache retains edits it can never replay",
+   "where": "packages/storage/src/localWrites.ts:54 (createLocalWrites)",
+   "severity": "medium",
+   "scenario": "After an initial read fails, make partial document edits and then call stopWriting or close while retaining the cache for display. The cache permanently retains every saved edit callback and whatever each captured, although land is now unreachable. The replay history should be released on teardown.",
+   "fix": [
+    "packages/storage/src/records.ts"
+   ],
+   "size": "function",
+   "cause": "replay state has no teardown path",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32,
+    33,
+    34
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     32,
+     33,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D122",
+   "claim": "One absent write disables retries for unrelated transient failures in its batch",
+   "where": "packages/storage/src/writeQueue.ts:109 (deliver)",
+   "severity": "medium",
+   "scenario": "A routing StorageAdapter sends document records to a temporarily unavailable server and view records to a browser store absent in the current environment. A batch contains a transiently rejected document write and an absent view write. The absent result cancels the entire retry, so the document never saves when the server recovers without another edit or explicit flush.",
+   "size": "design",
+   "cause": "absence is handled at batch scope",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    32,
+    33,
+    34
+   ],
+   "sources": {
+    "codex": [
+     30,
+     32,
+     33,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D123",
+   "claim": "Reconciliation retries indefinitely when storage reports that it is absent",
+   "where": "packages/storage/src/remote.ts:127 (readBack)",
+   "severity": "medium",
+   "scenario": "A connected adapter reports a peer change to a recently written record, then its read returns StorageAbsentError because the backing store is gone. With default retry options the cache keeps scheduling reads at the backoff cap. The StorageAdapter contract says absence is never retried automatically.",
+   "size": "function",
+   "cause": "reconciliation ignores absence errors",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     32,
+     33
+    ]
+   },
+   "fix": [
+    "packages/storage/src/remote.ts"
+   ]
+  },
+  {
+   "id": "D124",
+   "claim": "An initial read can launch more storage requests after a listener stops the cache",
+   "where": "packages/storage/src/remote.ts:101 (readKeys)",
+   "severity": "low",
+   "scenario": "A slow initial list and its three read-back rounds leave a peer notification still buffered. The cache reports the initial records, and a listener calls stopWriting. The first-read completion then hands the remaining key to readKeys, which starts a new storage.get even though the cache has already stopped.",
+   "fix": [
+    "packages/storage/src/firstRead.ts"
+   ],
+   "size": "line",
+   "cause": "late reconciliation lacks a liveness check before I/O",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D125",
+   "claim": "URL storage reports an empty store and successful deletes on the server",
+   "where": "packages/storage/src/urlHashRecords.ts:56 (read)",
+   "severity": "medium",
+   "scenario": "During server rendering, openRecords over urlHashAdapter lists an empty store and makes the cache writable. Flushing a delete for a name in a client's link can then appear to succeed without any access to the fragment. The adapter contract requires unavailable storage to report StorageAbsentError, which keeps the first read unresolved and writes held.",
+   "fix": [
+    "packages/storage/src/urlHashAdapter.ts",
+    "packages/storage/src/urlHashRecords.ts"
+   ],
+   "size": "function",
+   "cause": "absence is interpreted as an empty store",
+   "confidence": "sure",
+   "recurs": "D71",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32,
+    33,
+    34
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     32,
+     33,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D126",
+   "claim": "First use between two queued hash changes can overwrite linked records",
+   "where": "packages/storage/src/urlHashRecords.ts:50 (listen)",
+   "severity": "medium",
+   "scenario": "Before the adapter has been used, navigate to a fragment holding a document and then to an anchor in the same turn. Write a view setting before either hashchange is delivered. The adapter initializes settled to the anchor, writes the setting over its empty map, and keeps no early edit to replay. Both events then read the setting-only fragment, losing the linked document.",
+   "size": "design",
+   "cause": "first observed URL is assumed settled",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D127",
+   "claim": "A query-string update starts an edit history that never expires",
+   "where": "packages/storage/src/urlHashRecords.ts:77 (edit)",
+   "severity": "medium",
+   "scenario": "With URL storage active, update a search parameter using history.replaceState while preserving the fragment. This queues no hashchange, but comparing the full href marks the next record write as early. Subsequent sets and deletes keep adding keys and tombstones to that same early entry indefinitely, even if the fragment holds only a few live records.",
+   "size": "design",
+   "cause": "full URL comparison assumes every change queues hashchange",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    33,
+    34
+   ],
+   "sources": {
+    "codex": [
+     30,
+     33,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D128",
+   "claim": "Dropped IndexedDB adapters keep their connections open",
+   "where": "packages/storage/src/indexedDbConnection.ts:76 (createTransactions)",
+   "severity": "medium",
+   "scenario": "Repeatedly create an adapter, open a cache, close it, and drop both. Draw's openSession and closeSession test helpers exercise this lifecycle. Cache close drops the subscription but leaves the database connection open with a versionchange listener, which keeps the connection alive under IndexedDB's garbage collection rules. Each cycle can leave another live connection until an upgrade, deletion, or page teardown.",
+   "fix": [
+    "packages/storage/src/indexedDb.ts"
+   ],
+   "size": "design",
+   "cause": "open database connections have no owner release",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D129",
+   "claim": "Equal custom objects are misclassified when they use a known clone tag",
+   "where": "packages/storage/src/cloneEqual.ts:87 (walk)",
+   "severity": "low",
+   "scenario": "Compare two otherwise identical plain-record class instances with a Symbol.toStringTag getter returning Map. Each structured clone is the same plain record, but the matching known tag bypasses cloneTag and sends both instances to the Map branch. Spreading the noniterable objects throws internally and equality returns false.",
+   "size": "design",
+   "cause": "matching known tags bypass kind validation",
+   "confidence": "sure",
+   "recurs": "D104",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    32
+   ],
+   "sources": {
+    "codex": [
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D130",
+   "claim": "Empty caches share a revision despite the exposed uniqueness guarantee",
+   "where": "packages/storage/src/records.ts:304 (HeldRecords)",
+   "severity": "low",
+   "scenario": "Open two empty stores and switch a reader that memoizes by revision from one cache to the other. Both report revision zero, so the reader's documented revision-only validation treats the replacement as the same cache. The uniqueness guarantee also covers an empty cache and its detached copy.",
+   "size": "line",
+   "cause": "all new maps start with the same revision",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    32
+   ],
+   "sources": {
+    "codex": [
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D131",
+   "claim": "An edit throwing during first-read replay leaves the cache half initialized",
+   "where": "packages/storage/src/firstRead.ts:91 (land)",
+   "severity": "high",
+   "scenario": "A caller registers an edit whose onto function rejects an unexpected stored schema by throwing. When storage recovers, the read rejects after setting unread to false and before clearing the notice buffer or resolving whenRead. Explicit reads then report success, remote changes still go into the first-read buffer, and a flush can persist provisional values over the unread data.",
+   "fix": [
+    "packages/storage/src/localWrites.ts",
+    "packages/storage/src/records.ts"
+   ],
+   "size": "design",
+   "cause": "read marked complete before fallible replay",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    32,
+    33,
+    34
+   ],
+   "sources": {
+    "codex": [
+     31,
+     32,
+     33,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D132",
+   "claim": "Replaying a delete can erase an unrelated URL anchor",
+   "where": "packages/storage/src/urlHashRecords.ts:102 (recordsAfter)",
+   "severity": "medium",
+   "scenario": "The adapter knows records a and b. The browser navigates to a fragment holding only a, then to #section before either event dispatches. Deleting a over #section initially writes stale b into the URL. When the first event arrives, replay correctly produces no records but clears the URL fragment instead of restoring #section. Deleting a after the events have arrived preserves the anchor.",
+   "fix": [
+    "packages/storage/src/urlHashRecords.ts"
+   ],
+   "size": "function",
+   "cause": "replay discards the original anchor when a provisional edit rewrote it",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D133",
+   "claim": "Web Storage retains warning keys removed by other tabs when no one subscribes",
+   "where": "packages/storage/src/webStorage.ts:70 (heard)",
+   "severity": "low",
+   "scenario": "A page uses localStorageAdapter directly to write Date values under distinct draft IDs, while another tab deletes expired drafts. With no subscriptions on the writing page, the warning set retains every deleted draft ID for the page lifetime even if the backing store stays small.",
+   "fix": [
+    "packages/storage/src/json.ts"
+   ],
+   "size": "design",
+   "cause": "pruning relies on a subscription listener",
+   "confidence": "sure",
+   "recurs": "D74",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    32,
+    33,
+    34
+   ],
+   "sources": {
+    "codex": [
+     31,
+     32,
+     33,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D134",
+   "claim": "Recent-write detection can exceed its documented deadline in a suspended tab",
+   "where": "packages/storage/src/recent.ts:17 (createRecent)",
+   "severity": "medium",
+   "scenario": "A tab is suspended for more than 30 seconds after committing a record. If its queued cross-tab notification runs before the expiration timer when it resumes, the name still counts as recently written and the cache performs a reconciliation read, even though the deadline has passed and this notice should be applied directly. If the extra read fails, the notification can be delayed further or lost with retries disabled.",
+   "fix": [
+    "packages/storage/src/recent.ts"
+   ],
+   "size": "function",
+   "cause": "timer delivery is used as the deadline check",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    32,
+    33,
+    34
+   ],
+   "sources": {
+    "codex": [
+     31,
+     32,
+     33,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D135",
+   "claim": "The file-picker gesture guard can stay held across a fresh assistive activation",
+   "where": "packages/storage/src/fileIO.ts:57 (holdGesture)",
+   "severity": "low",
+   "scenario": "In a browser that omits the file-input cancel event, cancel a pick and then activate the import button again through an assistive trusted click that delivers neither pointerdown nor keydown. The prior pick holds the guard, so the fresh activation resolves null without opening a picker.",
+   "size": "function",
+   "cause": "guard only observes pointerdown and keydown",
+   "confidence": "likely",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D136",
+   "claim": "A refused URL replay loses the records it was trying to merge",
+   "where": "packages/storage/src/urlHashRecords.ts:117 (receive)",
+   "severity": "medium",
+   "scenario": "Navigate to a records link containing a new key, then to an anchor, and set a local key before either hashchange arrives. The initial local replaceState succeeds. The replay over the records link is then rate-limited, throwing in writeFragment. The catch discards the merged map, and the following anchor event supplies no records to replay, leaving the link's new key missing with no retry or notification.",
+   "size": "function",
+   "cause": "failed replay drops the only copy of the merge input",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D137",
+   "claim": "A detached cache shares mutable record values with its source",
+   "where": "packages/storage/src/records.ts:273 (detachedCopy)",
+   "severity": "medium",
+   "scenario": "Create a cache with a record containing a nested object or Uint8Array, call detached(), then mutate the value returned by the copy's get(). The source's get() now shows the mutation even though the detached cache promises that writes cannot reach the source.",
+   "size": "function",
+   "cause": "copies entry pairs while sharing their values",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D138",
+   "claim": "First-read snapshots are reported as overruled foreign writes",
+   "where": "packages/storage/src/records.ts:162 (buildCache)",
+   "severity": "medium",
+   "scenario": "Storage already holds a record before startup. The first list fails, the caller queues a replacement and registers onOverruled, then a retry lists the unchanged old record. The listener is told another writer's change was overruled even though no other writer changed it while the cache was open.",
+   "fix": [
+    "packages/storage/src/remote.ts"
+   ],
+   "size": "function",
+   "cause": "initial hydration uses the foreign-notification path",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D139",
+   "claim": "Storage absence raised from another browser realm is treated as a transient failure",
+   "where": "packages/storage/src/absent.ts:14 (isStorageAbsent)",
+   "severity": "low",
+   "scenario": "Pass a same-origin iframe's storage adapter to a parent cache. A StorageAbsentError constructed by the iframe has the documented name but does not inherit from the parent's Error.prototype. The parent retries the unavailable storage instead of recognizing the sentinel.",
+   "size": "line",
+   "cause": "name check is gated by same-realm instanceof",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D140",
+   "claim": "Edits replayed after the first read see deleted keys as present",
+   "where": "packages/storage/src/firstRead.ts:165 (readHeard)",
+   "severity": "medium",
+   "scenario": "While a recovering cache lists records, another tab deletes A. The read-back gets undefined, but the first-read map still has A as a key. A held edit of B whose onto callback checks records.has('A') or enumerates the records acts on a record that no longer exists. An ordinary first read after the delete would omit A.",
+   "fix": [
+    "packages/storage/src/localWrites.ts"
+   ],
+   "size": "function",
+   "cause": "read-back and replay use tombstones in a map documented to hold existing records",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D141",
+   "claim": "pickFile called without user activation can hang on browsers that lack the activation API",
+   "where": "packages/storage/src/fileIO.ts:77 (pickFile)",
+   "severity": "low",
+   "scenario": "On a browser that provides file inputs but lacks navigator.userActivation, call pickFile from a timer. The guard falls through, the browser refuses the synthetic file picker click, and no change or cancel event settles the promise or removes the hidden input. The documented no-gesture path resolves null immediately.",
+   "size": "function",
+   "cause": "missing activation information is treated as permission to open",
+   "confidence": "likely",
+   "recurs": "D7",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D142",
+   "claim": "Deleting an absent record after close reports a successful flush",
+   "where": "packages/storage/src/localWrites.ts:66 (remove)",
+   "severity": "medium",
+   "scenario": "Create a cache without an initial read over a backing store that already holds a record. Close the cache and call delete for that record, or set it to undefined. The cache has never held the name, so the call skips the lost-write flag and flush resolves true even though the stored record remains. A set to a defined value after the same close makes flush return false.",
+   "size": "line",
+   "cause": "absent-in-memory shortcut bypasses the stopped-write check",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D143",
+   "claim": "A failed late write can retain its full payload after close",
+   "where": "packages/storage/src/writeQueue.ts:120 (sendClosing)",
+   "severity": "medium",
+   "scenario": "Start a write of a large document, queue a write under a different name, and close. Dispatch pagehide while the document write is pending. The closing batch sends the other name immediately and finishes first, stripping the payloads of any failures queued by then. If the document write rejects afterward, its full payload is put back in the closed queue. Close resolves false, and the payload stays retained even after the cache's in-memory document changes.",
+   "size": "function",
+   "cause": "one-time payload cleanup can precede later rejection",
+   "confidence": "sure",
+   "recurs": "D81",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D144",
+   "claim": "Deleting over a pending anchor transition can leave bookmarkable state behind",
+   "where": "packages/storage/src/urlHashRecords.ts:94 (recordsAfter)",
+   "severity": "medium",
+   "scenario": "The cache knows {a:1}. Navigate to a fragment carrying {a:2,b:2}, then to an anchor before either event arrives. Delete a immediately. The provisional delete sees no records left and leaves the anchor. Replay later computes {b:2}, but skips rewriting the fragment because it still holds the anchor. The same delete after the navigation events writes b into the URL, since there is still a record to save.",
+   "size": "function",
+   "cause": "replay bases persistence on the provisional fragment rather than the final records",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D145",
+   "claim": "DOMQuad comparison treats its component points as shared clone references",
+   "where": "packages/storage/src/cloneEqual.ts:193 (platformParts)",
+   "severity": "low",
+   "scenario": "Store an object with both a DOMQuad and one of its corner points as separate fields. The browser clones the quad by serializing point coordinates and reconstructing its points, so the separately stored corner clones to a different object. cloneEqual enters the quad's corner into the shared identity table and then rejects the correctly cloned standalone point.",
+   "size": "function",
+   "cause": "serialized quad coordinates are compared as graph references",
+   "confidence": "likely",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D146",
+   "claim": "Stopping a cache during an adapter callback still sends unsent records from the batch",
+   "where": "packages/storage/src/writeQueue.ts:105 (deliver)",
+   "severity": "medium",
+   "scenario": "A batch contains writes to two keys. The first adapter call synchronously notifies application code that invokes stopWriting, such as a storage bridge reporting that ownership was revoked. The batch has been removed from the queue already, so discard cannot remove the second write. The map proceeds to call the adapter for that write after stopWriting returns.",
+   "size": "function",
+   "cause": "the send loop bypasses stop checks once records are taken",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
   }
  ],
  "lines": 1704,
@@ -3107,9 +3863,36 @@
    "from": "d8676151d9db170b27c864dbf62007d9af535241",
    "to": "b10cb93d71fbb6f20257bdec0a8c7a76930b00b5",
    "changed": true
+  },
+  {
+   "id": "D99",
+   "run": null,
+   "verdict": "fixed",
+   "after": 29,
+   "from": "ba1b4d2cc225d4bb3e0c3afe64c7be34d83c7b08",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": true
+  },
+  {
+   "id": "D103",
+   "run": null,
+   "verdict": "fixed",
+   "after": 29,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": false
+  },
+  {
+   "id": "D104",
+   "run": null,
+   "verdict": "fixed",
+   "after": 29,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": false
   }
  ],
- "reviewAt": "ba1b4d2cc225d4bb3e0c3afe64c7be34d83c7b08",
+ "reviewAt": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
  "fixMoves": [
   {
    "run": 438,
@@ -3145,6 +3928,13 @@
    "from": "b10cb93d71fbb6f20257bdec0a8c7a76930b00b5",
    "to": "ba1b4d2cc225d4bb3e0c3afe64c7be34d83c7b08",
    "kept": 0.987,
+   "gained": 3
+  },
+  {
+   "after": 29,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
+   "kept": 0.962,
    "gained": 3
   }
  ]

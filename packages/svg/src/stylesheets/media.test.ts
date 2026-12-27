@@ -19,6 +19,7 @@ describe('evaluateMediaQuery: media types', () => {
     expect(q('SCREEN')).toBe(true);
     expect(q('print')).toBe(false);
     expect(q('print', { type: 'print' })).toBe(true);
+    expect(q('print', { type: 'PRINT' })).toBe(true);
   });
   it('matches no deprecated or unknown type', () => {
     expect(q('tv')).toBe(false);
@@ -237,7 +238,7 @@ describe('mediaEnvironmentFor', () => {
     // A declaration wins over the attribute, and `auto` leaves the side unsized.
     expect(mediaEnvironmentFor(root('<svg width="10" style="width:auto"/>'))).toMatchObject({ width: 300, height: 150 });
     expect(mediaEnvironmentFor(root('<svg width="600" height="100" viewBox="0 0 200 100" style="width:auto"/>'))).toMatchObject({ width: 200, height: 100 });
-    for (const word of ['initial', 'unset', 'inherit']) {
+    for (const word of ['initial', 'unset', 'inherit', 'revert']) {
       expect(mediaEnvironmentFor(root(`<svg width="600" height="100" viewBox="0 0 200 100" style="width:${word}"/>`)).width).toBe(200);
     }
   });
@@ -252,6 +253,18 @@ describe('mediaEnvironmentFor', () => {
     expect(mediaEnvironmentFor(root('<svg width="10em" height="5em" style="font-size: 30px !important; font-size: 20px"/>')))
       .toMatchObject({ width: 300, height: 150 });
   });
+  it.each([
+    ['width:120px;width:bogus;height:60px', { width: 120, height: 60 }],
+    ['width:240px;width:revert-layer', { width: 100 }],
+    ['font:30px sans-serif;width:10em', { width: 300 }],
+  ])('cascades the root\'s own style %s as any element\'s', (style, size) => {
+    expect(mediaEnvironmentFor(root(`<svg width="100" style="${style}"/>`))).toMatchObject(size);
+  });
+  it('answers media queries for a root whose font shorthand sizes it', () => {
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg" width="10em" style="font: 30px sans-serif">'
+      + '<style>@media (min-width: 200px) { svg { font-size: 40px !important } }</style><rect width="100%" height="10"/></svg>');
+    expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 400 });
+  });
   it('lets overrides win over everything derived', () => {
     expect(mediaEnvironmentFor(root('<svg width="10" height="20"/>'), { width: 1200, prefersColorScheme: 'dark' }))
       .toMatchObject({ width: 1200, height: 20, prefersColorScheme: 'dark' });
@@ -259,6 +272,61 @@ describe('mediaEnvironmentFor', () => {
   it('keeps the default for an override given as undefined', () => {
     expect(mediaEnvironmentFor(root('<svg width="10" height="20"/>'), { width: undefined, prefersColorScheme: undefined }))
       .toMatchObject({ width: 10, height: 20, prefersColorScheme: 'light' });
+  });
+});
+
+describe('evaluateMediaQuery: features read as CSS tokens', () => {
+  it('decodes escapes in a feature name, a unit, and a value', () => {
+    expect(q('(min-\\77 idth: 600px)')).toBe(true);
+    expect(q('(min-\\57 idth: 600P\\58 )')).toBe(true);
+    expect(q('(min-width: 600p\\78 )')).toBe(true);
+    expect(q('(orientation: l\\61ndscape)')).toBe(true);
+  });
+  it('decodes escapes in a media type and the keywords around it', () => {
+    expect(q('scr\\65 en an\\64  (width > 1px)')).toBe(true);
+    expect(q('n\\6ft print')).toBe(true);
+    expect(q('(height > 1px) an\\64  (width > 1px)')).toBe(true);
+    expect(q('screen and(width > 1px)')).toBe(false);
+  });
+  it('rejects a number CSS does not tokenize as one dimension', () => {
+    expect(q('(min-width: 300.px)')).toBe(false);
+    expect(q('(min-width: 300.5px)')).toBe(true);
+    expect(q('(width > = 1px)')).toBe(false);
+  });
+  it('takes only a number written as an integer for an integer feature', () => {
+    expect(q('(color: 8)')).toBe(true);
+    expect(q('(color: +8)')).toBe(true);
+    expect(q('(color: 8.0)')).toBe(false);
+    expect(q('(color: 8e0)')).toBe(false);
+  });
+});
+
+describe('evaluateMediaQuery: calculated values', () => {
+  const at = (query: string, over: Partial<SvgMediaEnvironment> = {}): boolean => q(query, { width: 800, height: 400, ...over });
+  it('calculates a length in any value position', () => {
+    expect(at('(min-width: calc(40em + 100px))')).toBe(true);
+    expect(at('(min-width: calc(40em + 161px))')).toBe(false);
+    expect(at('(calc(100px * 7) < width <= CALC((1in + 4px) * 2 * (3 + 1)))')).toBe(true);
+    expect(at('(width = max(50vw, min(800px, 100em), 1px))')).toBe(true);
+    expect(at('(width: clamp(100px, 900px, 10in / 1.2))')).toBe(true);
+    expect(at('(width < calc(1px * infinity))')).toBe(true);
+  });
+  it('calculates a ratio, a resolution, and an integer', () => {
+    expect(at('(aspect-ratio: calc(1 + 1))')).toBe(true);
+    expect(at('(aspect-ratio: calc(8 / 2) / max(1, 2))')).toBe(true);
+    expect(at('(resolution: calc(48dpi + 0.5dppx))')).toBe(true);
+    expect(at('(color: calc(17 / 2 - 0.6))')).toBe(true);
+    expect(at('(color: calc(8.0))')).toBe(true);
+  });
+  it('is unknown for a calculation CSS rejects, even under not', () => {
+    for (const value of [
+      '1px + 1', '0 + 1px', '0', '1px * 1px', '1px / 1px', '1px + 1dppx', '1px +1px', '1px+ 1px', '1px/**/+ 1px', '1px, 2px', '', '1px + ', '(1px', '1px 2px',
+      'sin(1) * 1px', '1foo',
+    ]) {
+      expect([value, at(`(min-width: calc(${value}))`), at(`not (min-width: calc(${value}))`)]).toEqual([value, false, false]);
+    }
+    expect(at('(min-width: clamp(1px, 2px))')).toBe(false);
+    expect(at('(min-width: min(1px, 2))')).toBe(false);
   });
 });
 

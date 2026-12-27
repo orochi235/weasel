@@ -1,7 +1,7 @@
 .block {
   margin: 0;
   overflow: auto;
-  font-family: var(--wzl-font-mono);
+  font-family: var(--wzl-font-code);
   color: var(--wzl-fg);
   tab-size: 2;
 }

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import type { SvgGroupNode, SvgPathNode } from '../types';
+import { boundsOfPath } from '@weasel-js/core';
+import type { SvgGroupNode, SvgPathNode, SvgTextNode } from '../types';
 import {
-  declaredOf, deriveStyle, EMPTY_STYLE, ownProp, parseDeclarations, parseStylesheet, resolveCurrentColor, specificity,
+  bindStylesheets, declaredOf, deriveStyle, EMPTY_STYLE, ownProp, parseDeclarations, parseStylesheet, resolveCurrentColor, specificity,
 } from './cascade';
 import { DEFAULT_MEDIA_ENVIRONMENT } from '../stylesheets/media';
 import { parseSvg } from '../read/parse';
@@ -70,7 +71,7 @@ describe('deriveStyle', () => {
     const get = els('<svg><g id="g" text-decoration="underline"><text id="t">hi</text></g></svg>');
     const parent = deriveStyle(EMPTY_STYLE, get('g'));
     const style = deriveStyle(parent, get('t'));
-    expect(style['text-decoration']).toBe('underline');
+    expect(style['text-decoration-line']).toBe('underline');
   });
 });
 
@@ -226,12 +227,38 @@ describe('stylesheet cascade', () => {
     expect(deriveStyle(parent, get('r'))['fill']).toBe('#f00');
   });
 
+  it('reads a <style> of SVG, of XHTML, or of no namespace, and of no other', () => {
+    const fill = (style: string, root = 'xmlns="http://www.w3.org/2000/svg"') => ownProp(els(`<svg ${root}>${style}<rect id="r"/></svg>`)('r'), 'fill');
+    expect(fill('<s:style xmlns:s="http://www.w3.org/2000/svg">rect{fill:red}</s:style>')).toBe('red');
+    expect(fill('<h:style xmlns:h="http://www.w3.org/1999/xhtml">rect{fill:red}</h:style>')).toBe('red');
+    expect(fill('<style>rect{fill:red}</style>', '')).toBe('red');
+    expect(fill('<app:style xmlns:app="urn:app">rect{fill:red}</app:style>')).toBeNull();
+  });
   it('ignores a <style> whose type is not CSS', () => {
     const get = els(
       '<svg xmlns="http://www.w3.org/2000/svg"><style type="text/less">.a{fill:#f00}</style>'
         + '<rect id="r" class="a"/></svg>',
     );
     expect(ownProp(get('r'), 'fill')).toBeNull();
+  });
+});
+
+describe('setsOwn', () => {
+  it('takes color: currentColor for the parent\'s color, so a run under it keeps the text\'s fill', () => {
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><text y="9" color="red" fill="currentColor">a<tspan color="currentColor" font-weight="bold">b</tspan></text></svg>');
+    expect((nodes[0] as SvgTextNode).runs?.find((r) => r.text === 'b')).toEqual({ text: 'b', bold: true });
+  });
+});
+
+describe('bindStylesheets', () => {
+  it('reads an element already read under the rules bound since', () => {
+    const doc = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg"><style>rect { fill: red } @media (min-width: 500px) { rect { fill: blue } }</style><rect/></svg>', 'image/svg+xml');
+    const rect = doc.querySelector('rect')!;
+    const fills = [100, 600].map((width) => {
+      bindStylesheets(doc, { width });
+      return ownProp(rect, 'fill');
+    });
+    expect(fills).toEqual(['red', 'blue']);
   });
 });
 
@@ -335,6 +362,18 @@ describe('cascade layers', () => {
     expect(fill('rect { fill: revert-layer }', 'fill="#00f"')).toBe('#00f');
     expect(fill('rect { fill: #f00 }', 'fill="#00f" style="fill: revert-layer"')).toBe('#f00');
     expect(fill('@layer a { rect { fill: #f00 } } rect { fill: revert }', 'fill="#00f"')).toBeNull();
+  });
+  it('rolls an !important revert-layer back past both importances of its own layer', () => {
+    expect(fill('@layer a { rect { fill: #f00; fill: revert-layer !important } }', 'fill="#00f"')).toBe('#00f');
+    expect(fill('@layer a { rect { fill: #0f0 } } @layer b { rect { fill: #f00; fill: revert-layer !important } }')).toBe('#0f0');
+    expect(fill('@layer a { rect { fill: revert-layer !important } } rect { fill: #f00 }', 'fill="#00f"')).toBe('#00f');
+    expect(fill('@layer a { rect { fill: #0f0 !important } } @layer b { rect { fill: revert-layer !important } }')).toBe('#0f0');
+  });
+  it('rolls an !important revert-layer in a style attribute back to the rules', () => {
+    const inline = 'fill="#00f" style="fill: #f00; fill: #ff0 !important; fill: revert-layer !important"';
+    expect(fill('', inline)).toBe('#00f');
+    expect(fill('rect { fill: #0f0 }', inline)).toBe('#0f0');
+    expect(fill('rect { fill: #0f0 !important }', inline)).toBe('#0f0');
   });
   it('lets a revert child take its parent paint', () => {
     const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><g fill="#ff0000"><rect width="5" height="5" style="fill: revert"/></g></svg>');
@@ -443,6 +482,36 @@ describe('declarations CSS rejects', () => {
     const initial = fillOf(`<svg ${NS} fill="red"><rect width="1" height="1" style="fill: initial"/></svg>`);
     expect(initial.fill).toEqual({ kind: 'solid', color: '#000000' });
     expect(initial.warnings).toEqual([]);
+  });
+});
+
+describe('the all shorthand', () => {
+  const rect = (css: string, attrs = '') => {
+    const { nodes, warnings } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="red">'
+      + `<style>${css}</style><rect width="10" height="10" transform="translate(20)" ${attrs}/></svg>`);
+    const node = nodes[0] as SvgPathNode | undefined;
+    return { fill: (node?.fill as { color?: string } | undefined)?.color, x: node && boundsOfPath(node.path).x, warnings };
+  };
+  const SIZED = 'width: 10px; height: 10px';
+
+  it('resets every property, geometry and transform among them, and what it follows stands', () => {
+    expect(rect('', `opacity="0.5" style="all: initial; ${SIZED}"`)).toEqual({ fill: '#000000', x: 0, warnings: [] });
+    expect(rect('', `fill="blue" style="all: unset; ${SIZED}"`)).toEqual({ fill: '#ff0000', x: 0, warnings: [] });
+    expect(rect('', `style="all: initial; ${SIZED}; fill: lime"`).fill).toBe('#00ff00');
+    expect(rect('', `style="fill: lime; all: initial; ${SIZED}"`).fill).toBe('#000000');
+    expect(rect('', `style="fill: lime !important; all: initial; ${SIZED}"`).fill).toBe('#00ff00');
+    expect(parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><rect width="9" height="9" style="all: initial"/></svg>').nodes).toEqual([]);
+  });
+
+  it('rolls back with revert and revert-layer', () => {
+    expect(rect(`rect { all: revert; ${SIZED} }`, 'fill="blue"')).toEqual({ fill: '#ff0000', x: 0, warnings: [] });
+    expect(rect('@layer a { rect { fill: lime } } @layer b { rect { fill: blue; all: revert-layer } }')).toEqual({ fill: '#00ff00', x: 20, warnings: [] });
+  });
+
+  it('leaves direction alone, and takes a CSS-wide keyword only', () => {
+    const get = els('<svg><text id="t" direction="rtl" style="all: initial">a</text></svg>');
+    expect(ownProp(get('t'), 'direction')).toBe('rtl');
+    expect(rect('', 'style="all: none"')).toEqual({ fill: '#ff0000', x: 20, warnings: ['all: none is not a valid all; it is ignored, as CSS ignores it'] });
   });
 });
 

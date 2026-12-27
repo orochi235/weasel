@@ -2,8 +2,9 @@ import { describe, it, expect } from 'vitest';
 import type { DrawCommand, GroupDrawCommand, PathDrawCommand } from './DrawCommand';
 import { cullDrawCommands } from './cullDrawCommands';
 import { strokeReachAt } from './paintedBounds';
-import { mat3 } from '@weasel-js/geom';
+import { mat3, pathFromD, rectPath } from '@weasel-js/geom';
 import { PATH_M, PATH_L, PATH_C } from '@weasel-js/geom';
+import { registerMarker } from '@weasel-js/stroke';
 import { blur, vignette } from './effects/builtins';
 import { registerProgram } from './shaders/registerProgram';
 
@@ -93,6 +94,17 @@ describe('cullDrawCommands', () => {
       stroke: { width: { px: 30 }, miterLimit: 1, paint },
     };
     expect(cullDrawCommands([stroked], tall, SCREEN, 1)).toEqual([stroked]);
+  });
+
+  it('keeps a pixel-sized head long enough that its snapped size carries it into view', () => {
+    const dispose = registerMarker({ id: 'cull-long-head', reads: [], path: ({ size }) => rectPath(0, -size, 30 * size, 2 * size) });
+    const end = -32 / 1.1;
+    const cmd: PathDrawCommand = {
+      kind: 'path', path: pathFromD(`M${end - 50} 100L${end} 100`),
+      stroke: { width: 1, paint, markerEnd: { key: 'cull-long-head', size: { px: 1 } } },
+    };
+    expect(cullDrawCommands([cmd], mat3.scaled(I, 1.1, 1.1), SCREEN, 1)).toEqual([cmd]);
+    dispose();
   });
 
   describe('a stroke carrying a marker', () => {

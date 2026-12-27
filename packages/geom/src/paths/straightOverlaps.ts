@@ -36,7 +36,7 @@ function curvedOverlapCuts(segs: readonly CubicSegment[], cuts: Cut[][], snap: n
   for (const [i, j] of boxPairs(boxes, snap)) {
     const a = segs[i]!, b = segs[j]!;
     if (a.line && b.line) continue;
-    const stretch = sharedStretch(asSeg(a), asSeg(b), snap);
+    const stretch = sharedStretch(asSeg(a), asSeg(b), { x: snap, y: snap });
     if (!stretch) continue;
     for (const end of stretch) {
       const p: Pt = [end.p.x, end.p.y];

@@ -112,6 +112,75 @@ it('sweeps own vocabulary keys and respects filtering when choosing an unknown k
   })).toEqual([]);
 });
 
+it('counts only a warning the field adds, not a baseline warning it takes away', () => {
+  interface Paint { name: string; color?: string }
+  const write = (i: Paint): Swept => ({ out: i.name, warnings: i.color === undefined ? ['No color: drawn black.'] : [] });
+  const samples: Samples<Paint> = { name: { changes: ['b'] }, color: { changes: ['red'] } };
+  expect(sweepCoverage<Paint>({ base: { name: 'a' }, table: { name: 'kept', color: 'warned' }, samples, write }))
+    .toEqual(['color = "red" is lost without a word.', 'color is declared warned, and no value warned.']);
+  expect(sweepVocabulary({
+    vocabulary: vocabulary({ color: 'read' }, { skip: () => true }), samples: { color: { changes: ['red'] } }, read: (p) => write({ name: 'a', ...p }),
+  })[0]).toBe('color = "red" is lost without a word.');
+});
+
+describe('sweepVocabulary, a key the base already sets', () => {
+  const keys = vocabulary({ stroke: 'read' }, { skip: (key) => key !== 'app' });
+  const sweep = (read: (stroke: string | undefined) => Swept, changes = ['red']) => sweepVocabulary({
+    vocabulary: keys, samples: { stroke: { changes } }, base: { stroke: '#000' }, stray: { key: 'app', value: 'x' },
+    read: (p) => { const s = read(p.stroke); return { ...s, warnings: [...s.warnings, ...(p.app !== undefined ? ['app'] : [])] }; },
+  });
+
+  it('catches a value read as the key left out, though it differs from the base', () => {
+    expect(sweep((s) => ({ out: s === '#000' ? 'black' : 'default', warnings: [] }))).toEqual(['stroke = "red" is lost without a word.']);
+    expect(sweep((s) => ({ out: s ?? 'default', warnings: [] }))).toEqual([]);
+  });
+
+  it('catches a value read as the base has it, and takes a warning of its own', () => {
+    expect(sweep((s) => ({ out: s === undefined ? 'default' : 'black', warnings: [] }))).toEqual(['stroke = "red" is lost without a word.']);
+    expect(sweep((s) => ({ out: s === '#000' ? 'black' : 'default', warnings: s === 'red' ? ['No red.'] : [] }))).toEqual([]);
+  });
+
+  it('takes a file that cannot be read without the key as different', () => {
+    expect(sweep((s) => {
+      if (s === undefined) throw new Error('no stroke');
+      return { out: s, warnings: [] };
+    })).toEqual([]);
+  });
+});
+
+describe('a lost rule that says nothing of a value', () => {
+  const samples = { ...SAMPLES, pad: { changes: [4, 8] } } satisfies Samples<Item>;
+  const pad = (shown: number | undefined, i: Item): Swept => ({ ...good(i), out: `${good(i).out as string}${i.pad === shown ? ` ${i.pad}` : ''}` });
+
+  it('holds one `unless` excuses to the output of leaving it unset', () => {
+    expect(sweep((i) => pad(8, i), TABLE, samples)).toEqual(['pad = 8 is excused, and changed the output.']);
+    expect(sweep((i) => ({ ...pad(8, i), ...(i.pad === 8 ? { fallback: true } : {}) }), TABLE, samples)).toEqual([]);
+    expect(sweep(good, TABLE, samples)).toEqual([]);
+  });
+
+  it('holds one the codec `carries` to changing the output, with no warning', () => {
+    const table: Coverage<Item> = { ...TABLE, pad: { lost: 'Padding was dropped.', carries: (v) => v === 8 } };
+    expect(sweep((i) => pad(8, i), table, samples)).toEqual([]);
+    expect(sweep(good, table, samples)).toEqual(['pad = 8 is declared carried, and left the output as it was.']);
+    expect(sweep((i) => ({ ...pad(8, i), warnings: i.pad !== undefined ? ['Padding was dropped.'] : [] }), table, samples))
+      .toEqual(['pad = 8 is declared carried, and warned.']);
+  });
+
+  it('holds a key to the same', () => {
+    const keys = vocabulary({ space: { lost: 'Blending.', unless: (v) => v === 'srgb', carries: (v) => v === 'linear' } });
+    const faults = (drawn: readonly string[]) => sweepVocabulary({
+      vocabulary: keys, samples: { space: { changes: ['oklab', 'linear', 'srgb'] } },
+      read: (p) => {
+        const warnings = new Warnings();
+        bagOf(keys, Object.entries(p), (v) => v, warnings, 'Unknown');
+        return { out: drawn.includes(p.space!) ? p.space : null, warnings: warnings.all() };
+      },
+    });
+    expect(faults(['linear'])).toEqual([]);
+    expect(faults(['srgb'])).toEqual(['space = "linear" is declared carried, and left the output as it was.', 'space = "srgb" is excused, and changed the output.']);
+  });
+});
+
 it('leaves no write unhandled when a later write throws before it is awaited', async () => {
   const unhandled: unknown[] = [];
   const hear = (reason: unknown) => { unhandled.push(reason); };

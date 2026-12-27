@@ -8,12 +8,13 @@ third-party host at runtime.
 | `oswald-latin-variable.woff2` | `--wzl-font-ui`, `--wzl-font-display` | condensed UI/display face, variable `wght 200–700` |
 | `oswald-tabular-digits.woff2` | `--wzl-font-numeric` | Oswald's digits 0–9, plus (U+002B) and minus (U+2212), both an en dash long, and dollar sign (U+0024), each in one advance at every weight, the widest digit's at the default 400 (heavier weights narrowed to fit it, lighter ones centered in it), a figure space (U+2007) that wide, and Oswald's comma and period, drawn closer after a narrow digit, as family `Oswald Tabular` |
 | `inter-latin.woff2` | `--wzl-font-body` | body/prose face, weight 400 |
+| `noto-sans-mono-extracondensed.woff2` | `--wzl-font-code` | code snippets and inline code, Noto Sans Mono at `wdth` 62.5, variable `wght 400–700` |
 
 Loading them is opt-in: `import '@weasel-js/theme/fonts.css'`, or
 `faces.css` for the `@font-face` rules without the `:root` font. Skip both and
 the token font stacks fall back to `system-ui`.
 
-**Not opt-in through labkit.** `@weasel-js/labkit` concatenates `faces.css` into its one `dist/styles.css` and copies both `.woff2`
+**Not opt-in through labkit.** `@weasel-js/labkit` concatenates `faces.css` into its one `dist/styles.css` and copies the `.woff2`
 files to `dist/fonts/`, so a lab renders in them without importing anything
 here. Renaming or dropping a face changes what a consumer's text looks like
 with no error anywhere.
@@ -99,8 +100,27 @@ README for the original command):
   --output-file=inter-latin.woff2
 ```
 
+## Provenance: Noto Sans Mono ExtraCondensed
+
+Upstream `ofl/notosansmono/NotoSansMono[wdth,wght].ttf` (version 2.014) from https://github.com/google/fonts, held at
+its narrowest width and cut to weights 400 to 700, then subset:
+
+```sh
+/tmp/fontvenv/bin/python -m fontTools.varLib.instancer "NotoSansMono[wdth,wght].ttf" wdth=62.5 wght=400:700 -o pinned.ttf
+/tmp/fontvenv/bin/pyftsubset pinned.ttf \
+  --unicodes="U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-200F,U+2010-2027,U+202F-205F,U+2074,U+20AC,U+2122,U+2190-2199,U+21A9-21AA,U+21B5,U+21D0-21D5,U+2200-2209,U+2211-2212,U+2215,U+221A,U+221E,U+2227-222B,U+2248,U+2260-2265,U+2500-257F,U+2580-259F,U+25A0-25CF,U+FEFF,U+FFFD" \
+  --layout-features="ccmp,mark,mkmk,locl" \
+  --no-hinting \
+  --flavor=woff2 \
+  --output-file=noto-sans-mono-extracondensed.woff2
+```
+
+1.7 MB → 27 kB. The arrows, math signs, and box drawing are there because code uses them, and a character from another
+mono face would be wider than its column. The family is named for its width, so it never stands in for an installed
+Noto Sans Mono. Its OFL notice carries no Reserved Font Name.
+
 ## License
 
-All three faces are SIL Open Font License 1.1 — `OFL-Oswald.txt` and `OFL-Inter.txt`,
+All four faces are SIL Open Font License 1.1 — `OFL-Oswald.txt`, `OFL-Inter.txt`, and `OFL-NotoSansMono.txt`,
 redistributed with the fonts as the license requires. The OFL covers these font
 binaries only; the package's code is MIT (see `../LICENSE`).

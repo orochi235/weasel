@@ -95,15 +95,18 @@ describe.each(backends)('a uniform write on %s', (_, open) => {
     expect(wrote()).toBeGreaterThan(0);
     program.set('u_weights', 'vec4', new Float32Array(12).fill(1));
     expect(wrote()).toBeGreaterThan(0);
+    program.lookupUniforms(['u_weights[1]']);
     program.set('u_weights[1]', 'vec4', [2, 2, 2, 2]);
     expect(wrote()).toBeGreaterThan(0);
+    expect(() => program.set('u_weights[1]', 'float', [2])).toThrow(TypeError);
   });
 
   it('reports each declared type', () => {
     const { program } = open();
     expect(NAMES.map((n) => program.uniformType?.(n))).toEqual(['float', 'vec4', 'mat3', 'vec4']);
     expect(program.uniformType?.('u_weights[1]')).toBe('vec4');
-    expect(program.uniformType?.('u_missing')).toBeUndefined();
+    expect(program.uniformType?.('u_weights[0]')).toBe('vec4');
+    for (const name of ['u_missing', 'u_weights[2]', 'u_alpha[0]']) expect(program.uniformType?.(name)).toBeUndefined();
   });
 });
 

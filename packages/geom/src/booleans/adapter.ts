@@ -21,6 +21,7 @@ import type { Path, PolygonPath } from '../path';
 import { resolveCorners } from '../paths/corners';
 import { originOf, polygonPathFrom, worldCoords } from '../paths/pathOrigin';
 import { ringSignedArea } from '../polyline';
+import type { Contour } from './contourSegments';
 import { resolveRingFill } from './ringFill';
 
 /** A `[x, y]` 2-tuple. */
@@ -43,22 +44,9 @@ export function pathToMultiPolygon(
   given: Path,
   opts: PathToMultiPolygonOptions = {},
 ): MultiPolygon {
-  return pathToMultiPolygonAbout(given, undefined, opts);
-}
-
-/** A point the clipper's coordinates are measured from, so geometry far from 0 keeps its detail there. */
-export type About = { readonly x: number; readonly y: number } | undefined;
-
-/** {@link pathToMultiPolygon} with every coordinate measured from `about`. */
-export function pathToMultiPolygonAbout(
-  given: Path,
-  about: About,
-  opts: PathToMultiPolygonOptions = {},
-): MultiPolygon {
   const path = resolveCorners(given);
   if (path.kind === 'rect') {
-    const x = path.x - (about?.x ?? 0), y = path.y - (about?.y ?? 0);
-    const { width, height } = path;
+    const { x, y, width, height } = path;
     const ring: Ring = [
       [x, y],
       [x + width, y],
@@ -73,12 +61,12 @@ export function pathToMultiPolygonAbout(
   const rings: Ring[] = [];
   let current: Ring | null = null;
   const origin = originOf(path);
-  let cx = origin.x - (about?.x ?? 0), cy = origin.y - (about?.y ?? 0);
+  let cx = origin.x, cy = origin.y;
   // Where `Z` returns the pen, and so where a command after it starts.
   let startX = cx, startY = cy;
   let ci = 0;
   const { commands } = path;
-  const coords = coordsAbout(path, about);
+  const coords = worldCoords(path);
 
   const fillsOpen = fillsOpenSubpaths(path);
   const finalizeCurrent = (closed = fillsOpen) => {
@@ -159,17 +147,36 @@ export function ringsToMultiPolygon(given: readonly Ring[], fillRule: PolygonPat
   return resolved ? groupRings(resolved, 'nonzero') : groupRings(rings, fillRule);
 }
 
-/** `path`'s coords measured from `about`: its origin's offset from `about` added to each, in doubles. */
-function coordsAbout(path: PolygonPath, about: About): ArrayLike<number> {
-  if (!about) return worldCoords(path);
+/** A point the clipper's coordinates are measured from, so geometry far from 0 keeps its detail there. */
+export type About = { readonly x: number; readonly y: number } | undefined;
+
+/** `path` with every coordinate measured from `about`. */
+export function measuredFrom(path: Path, about: About): Path {
+  if (!about) return path;
+  if (path.kind === 'rect') return { ...path, x: path.x - about.x, y: path.y - about.y };
   const o = originOf(path);
-  const dx = o.x - about.x, dy = o.y - about.y;
-  const out = Float64Array.from(path.coords);
-  for (let i = 0; i + 1 < out.length; i += 2) {
-    out[i] += dx;
-    out[i + 1] += dy;
-  }
-  return out;
+  return { ...path, origin: { x: o.x - about.x, y: o.y - about.y } };
+}
+
+/** What `contours` cover under `fillRule`, each flattened within what `toleranceOf` answers for it. */
+export function contoursToMultiPolygon(
+  contours: readonly Contour[], fillRule: PolygonPath['fillRule'], toleranceOf: (contour: Contour) => number,
+): MultiPolygon {
+  const rings = contours.map((contour): Ring => {
+    const tolerance = toleranceOf(contour);
+    const flat = [contour[0][0].x, contour[0][0].y];
+    for (const s of contour) {
+      if (s.length === 2) flat.push(s[1].x, s[1].y);
+      else if (s.length === 3) {
+        flattenCubic(s[0].x, s[0].y, ...elevateQuadraticToCubic(s[0].x, s[0].y, s[1].x, s[1].y, s[2].x, s[2].y), s[2].x, s[2].y, tolerance, flat);
+      } else flattenCubic(s[0].x, s[0].y, s[1].x, s[1].y, s[2].x, s[2].y, s[3].x, s[3].y, tolerance, flat);
+    }
+    const ring: Ring = [];
+    for (let i = 0; i < flat.length; i += 2) ring.push([flat[i], flat[i + 1]]);
+    return ring;
+  });
+  // 3 unique + 1 closing: fewer bounds nothing.
+  return ringsToMultiPolygon(rings.filter((ring) => ring.length >= 4), fillRule);
 }
 
 const ringArea = (ring: Ring): number => ringSignedArea(ring.flat(), 0, ring.length - 1);

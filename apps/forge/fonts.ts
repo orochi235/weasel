@@ -151,6 +151,9 @@ function chosenSlots(globals: StoryContext['globals']): ChosenSlot[] {
 const numericLeavesOswald = (chosen: ChosenSlot[]): boolean =>
   chosen.some(({ token, key }) => token === 'font-ui' && key !== 'oswald');
 
+/** The theme names a face for code ahead of the mono stack, so a mono chosen here is set for code too. */
+const monoChosen = (chosen: ChosenSlot[]): boolean => chosen.some(({ token }) => token === 'font-mono');
+
 const themes = new WeakMap<Theme, Map<string, Theme>>();
 
 /** `base` with each slot's chosen family; one theme per base, combination, and `name`, which defaults to one naming the combination. */
@@ -169,6 +172,7 @@ export function fontTheme(base: Theme, globals: StoryContext['globals'], name?: 
         { value: fontFamilies(font.family), type: 'fontFamily' },
       ]),
       ...(numericLeavesOswald(chosen) ? [['font-numeric', '{font-ui}']] : []),
+      ...(monoChosen(chosen) ? [['font-code', '{font-mono}']] : []),
     ]);
     theme = defineTheme({ name: named, extends: base, pins });
     made.set(key, theme);
@@ -235,6 +239,7 @@ export function fontRule(globals: StoryContext['globals'], scope = ':root'): str
       ...(ALIASES.get(slot.token) ?? []).map((alias) => `--wzl-${alias}: var(--wzl-${slot.token});`),
     ]),
     ...(numericLeavesOswald(chosen) ? ['--wzl-font-numeric: var(--wzl-font-ui);'] : []),
+    ...(monoChosen(chosen) ? ['--wzl-font-code: var(--wzl-font-mono);'] : []),
   ].join(' ');
   return [
     `${scope} { font-family: var(--wzl-font-ui); font-weight: ${weight}; font-stretch: ${stretch}; font-style: ${italic ? 'italic' : 'normal'}; }`,
@@ -249,6 +254,7 @@ export function fontRule(globals: StoryContext['globals'], scope = ':root'): str
     // attribute, (0,1,0), which would otherwise beat every one-class component rule, such as a select's trigger.
     // Form controls do not inherit a font, and code elements take the browser's monospace rather than the theme's.
     ` :where(${scope}) :where(button, input, select, textarea) { font: inherit; }`,
-    ` :where(${scope}) :where(code, kbd, samp, pre) { font-family: var(--wzl-font-mono); }`,
+    ` :where(${scope}) :where(kbd, samp) { font-family: var(--wzl-font-mono); }`,
+    ` :where(${scope}) :where(code, pre) { font-family: var(--wzl-font-code); }`,
   ].join('');
 }

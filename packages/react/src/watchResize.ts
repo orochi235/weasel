@@ -1,3 +1,5 @@
+import { cssPx } from './cssPx';
+
 /** What {@link watchResize} watches: one element or several. A null or undefined among them is skipped. */
 export type ResizeTargets = Element | null | undefined | Iterable<Element | null | undefined>;
 
@@ -41,13 +43,26 @@ export function watchResize(
   return () => observer.disconnect();
 }
 
+function borderBoxWithoutSize({ target, contentRect }: ResizeObserverEntry): { width: number; height: number } {
+  // Counts a scrollbar, which the content box and the edges below leave out. An SVG element has none of its own.
+  const { offsetWidth, offsetHeight } = target as HTMLElement;
+  if (offsetWidth > 0 || offsetHeight > 0) return { width: offsetWidth, height: offsetHeight };
+  const css = getComputedStyle(target);
+  const edges = (...sides: string[]): number => sides.reduce((sum, side) => sum + cssPx(side), 0);
+  return {
+    width: contentRect.width + edges(css.paddingLeft, css.paddingRight, css.borderLeftWidth, css.borderRightWidth),
+    height: contentRect.height + edges(css.paddingTop, css.paddingBottom, css.borderTopWidth, css.borderBottomWidth),
+  };
+}
+
 /**
  * The physical width and height of `entry`'s border box. `borderBoxSize` measures in the target's logical axes,
- * so in a vertical or sideways writing mode its inline size is the height; this turns them back.
+ * so in a vertical or sideways writing mode its inline size is the height; this turns them back. An entry without it,
+ * as an older browser gives, is answered from the target, to the whole pixel where it is an HTML element.
  */
 export function borderBoxOf(entry: ResizeObserverEntry): { width: number; height: number } {
   const box = entry.borderBoxSize?.[0];
-  if (!box) return { width: entry.contentRect.width, height: entry.contentRect.height };
+  if (!box) return borderBoxWithoutSize(entry);
   const vertical = /^(vertical|sideways)/.test(getComputedStyle(entry.target).writingMode);
   return vertical ? { width: box.blockSize, height: box.inlineSize } : { width: box.inlineSize, height: box.blockSize };
 }

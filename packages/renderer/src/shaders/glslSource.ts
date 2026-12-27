@@ -1,5 +1,5 @@
 /**
- * The GLSL ES 3.00 preprocessor, as far as the kit follows it: which code is active, and the tokens it expands to,
+ * The GLSL ES preprocessor, as far as the kit follows it: which code is active, and the tokens it expands to,
  * each traced to where it is spelled, so a reader judges what the compiler sees and a rewrite edits the source.
  */
 
@@ -41,6 +41,8 @@ export interface GlslToken {
 }
 
 export interface GlslScan {
+  /** What `__VERSION__` is: the `#version` line's number, or 100 where there is none, which makes it GLSL ES 1.00. */
+  version: number;
   tokens: GlslToken[];
   /** How many expanded tokens each spelling, by its `start`, became: in active code and in conditions. */
   uses: ReadonlyMap<number, number>;
@@ -202,7 +204,7 @@ function conditionHolds(words: Tok[], macros: GlslMacros, uses: Map<number, numb
 
 const known = (value: string): GlslMacro => ({ params: null, body: [{ text: value, start: -1, end: -1 }] });
 const PREDEFINED: GlslMacros = new Map<string, GlslMacro>([
-  ['__VERSION__', known('300')], ['GL_ES', known('1')], ['GL_FRAGMENT_PRECISION_HIGH', known('1')],
+  ['__VERSION__', known('100')], ['GL_ES', known('1')], ['GL_FRAGMENT_PRECISION_HIGH', known('1')],
   ['__LINE__', { params: null, body: null }], ['__FILE__', { params: null, body: null }],
 ]);
 
@@ -235,6 +237,7 @@ export function scanGlsl(source: string): GlslScan | null {
     return { text: w[0], start: offsets[s], end: offsets[s + w[0].length - 1] + 1 };
   });
   let macros: Map<string, GlslMacro> = new Map(PREDEFINED);
+  let version = 100;
   const user = new Set<string>();
   const stack: { parent: boolean; taken: boolean }[] = [];
   const active: Tok[] = [];
@@ -270,6 +273,10 @@ export function scanGlsl(source: string): GlslScan | null {
       if (holds === null) return null;
       on = holds;
       branch.taken ||= on;
+    } else if (on && kind === 'version') {
+      version = Number.parseInt(body, 10);
+      if (Number.isNaN(version)) return null;
+      macros = new Map(macros).set('__VERSION__', known(String(version)));
     } else if (on && (kind === 'define' || kind === 'undef')) {
       const definition = /^([A-Za-z_]\w*)(.*)$/.exec(body);
       if (!definition) return null;
@@ -291,7 +298,7 @@ export function scanGlsl(source: string): GlslScan | null {
   if (!expanded || expanded.some((t) => t.unknown)) return null;
   countUses(expanded, uses);
   const tokens = expanded.map(({ text, start, end, call, first, macros: m }) => ({ text, start, end, call, first, macros: m }));
-  return { tokens, uses, defined: user };
+  return { version, tokens, uses, defined: user };
 }
 
 /**

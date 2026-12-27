@@ -103,4 +103,40 @@ describe('across a shadow root', () => {
     const { outer } = drawShadow();
     expect(ids(ownMatches(outer, ITEM, ROOT))).toEqual(['host', 'plain']);
   });
+
+  /** An instance drawn in a shadow root around a slot, which `slotted` fills from the host's light DOM. */
+  function drawAround(slotted: string): Element {
+    document.body.innerHTML = `<div id="host">${slotted}</div>`;
+    const shadow = byId('host').attachShadow({ mode: 'open' });
+    shadow.innerHTML = `
+      <div id="root" data-root>
+        <u id="before" data-item></u><slot><u id="fallback" data-item></u></slot><u id="after" data-item></u>
+      </div>`;
+    return shadow.getElementById('root')!;
+  }
+
+  it('lists what is slotted into the root where its slot stands, each as ownClosest finds it', () => {
+    const root = drawAround(`
+      <button id="slotted" data-item></button>
+      <p><button id="deep" data-item></button></p>
+      <div id="nested" data-root data-item><button id="nestedA" data-item></button></div>`);
+    const own = ownMatches(root, ITEM, ROOT);
+    expect(ids(own)).toEqual(['before', 'slotted', 'deep', 'nested', 'after']);
+    for (const el of own) expect(ownClosest(root, el, ITEM, ROOT)).toBe(el);
+  });
+
+  it('lists the fallback content of a slot that is assigned nothing', () => {
+    expect(ids(ownMatches(drawAround(''), ITEM, ROOT))).toEqual(['before', 'fallback', 'after']);
+  });
+
+  it('lists what reaches the root through a slot passed on to another slot', () => {
+    document.body.innerHTML = '<div id="outerHost"><button id="passed" data-item></button></div>';
+    const outer = byId('outerHost').attachShadow({ mode: 'open' });
+    outer.innerHTML = '<div id="innerHost"><slot></slot></div>';
+    const inner = outer.getElementById('innerHost')!.attachShadow({ mode: 'open' });
+    inner.innerHTML = '<div id="root" data-root><slot></slot></div>';
+    const root = inner.getElementById('root')!;
+    expect(ids(ownMatches(root, ITEM, ROOT))).toEqual(['passed']);
+    expect(ownClosest(root, byId('passed'), ITEM, ROOT)).toBe(byId('passed'));
+  });
 });

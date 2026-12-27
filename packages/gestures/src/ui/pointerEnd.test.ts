@@ -85,6 +85,30 @@ describe('onPointerEnd', () => {
     expect(blurred.mock.calls).toEqual([[undefined]]);
   });
 
+  it.each(['document', 'window'])("hears a frame's document for a press dispatched on its %s", (on) => {
+    const doc = document.body.appendChild(document.createElement('iframe')).contentDocument!;
+    const down = new PointerEvent('pointerdown', { pointerId: 3, bubbles: true });
+    (on === 'document' ? doc : doc.defaultView!).dispatchEvent(down);
+    const end = vi.fn();
+    onPointerEnd(down, end);
+    lift('pointerup', 3, doc.body);
+    expect(end).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends when the pressing button comes up while another stays down, which the browser reports as a move', () => {
+    const el = document.body.appendChild(document.createElement('div'));
+    const down = new PointerEvent('pointerdown', { pointerId: 3, button: 0, buttons: 1, bubbles: true });
+    el.dispatchEvent(down);
+    const end = vi.fn();
+    onPointerEnd(down, end);
+    const chord = (button: number, buttons: number) =>
+      document.body.dispatchEvent(new PointerEvent('pointermove', { pointerId: 3, button, buttons, bubbles: true }));
+    chord(2, 3);
+    expect(end).not.toHaveBeenCalled();
+    chord(0, 2);
+    expect(end).toHaveBeenCalledTimes(1);
+  });
+
   it("hears the pressed element's own document, in a popout", () => {
     const frame = document.body.appendChild(document.createElement('iframe'));
     const doc = frame.contentDocument!;

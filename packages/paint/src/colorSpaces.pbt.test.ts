@@ -41,7 +41,7 @@ describe('OKLab, property', () => {
   it('carries every 8-bit color through OKLab and back to its own bytes', async () => {
     await fc.assert(fc.property(byte, byte, byte, (r, g, b) => {
       expect(oklabToSrgbU8(...srgbU8ToOklab(r, g, b))).toEqual([r, g, b]);
-    }), { numRuns: RUNS.numRuns * 10 });
+    }), { ...RUNS, numRuns: RUNS.numRuns * 10 });
   }, timeoutFor(300, 0.5));
 
   it('clips any OKLab color to whole bytes', async () => {

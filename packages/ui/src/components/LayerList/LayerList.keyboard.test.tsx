@@ -1,5 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { renderWithIcons } from '../../testing/withIcons';
 import { LayerList, type LayerListItem, type LayerListProps } from './LayerList';
 import { BG, FLAT, list, row, TREE } from './layerList.fixture';
 import { isApplePlatform } from '@weasel-js/gestures';
@@ -105,11 +107,16 @@ describe('LayerList keyboard', () => {
 
   it('selects a range with Shift+arrows, passing over a fixed row', () => {
     const onSelectionChange = vi.fn();
-    list({ items: [...FLAT, BG], selectedIds: [], onSelectionChange });
+    function Held() {
+      const [ids, setIds] = useState<string[]>([]);
+      return <LayerList items={[...FLAT, BG]} selectedIds={ids} onSelectionChange={(next) => { onSelectionChange(next); setIds(next); }} />;
+    }
+    renderWithIcons(<Held />);
     act(() => row('Beta').focus());
     fireEvent.keyDown(row('Beta'), { key: 'ArrowDown', shiftKey: true });
     expect(onSelectionChange).toHaveBeenLastCalledWith(['b', 'c']);
     fireEvent.keyDown(row('Gamma'), { key: 'End', shiftKey: true });
+    expect(document.activeElement).toBe(row('Background'));
     expect(onSelectionChange).toHaveBeenCalledTimes(1);
   });
 

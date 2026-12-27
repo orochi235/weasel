@@ -461,7 +461,7 @@ a:hover { text-decoration: underline; }
 
 .ckd-source-plain {
   margin: 0;
-  font-family: var(--wzl-font-mono);
+  font-family: var(--wzl-font-code);
 }
 
 .ckd-source pre {

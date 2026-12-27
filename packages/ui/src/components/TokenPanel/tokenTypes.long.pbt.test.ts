@@ -5,8 +5,8 @@ import { LONG, longText, quick } from '@weasel-js/registry/testing/hostile.fixtu
 import { bezierPoints, inferTokenType, splitUnit } from './tokenTypes';
 import { runs } from '../../pbt.fixture';
 
-const RUNS = runs(40).numRuns;
-const TIMEOUT = Math.max(5_000, RUNS * 300);
+const RUNS = runs(40);
+const TIMEOUT = Math.max(5_000, RUNS.numRuns * 300);
 
 describe('token value readers on very long text, property', () => {
   it('inferTokenType, splitUnit and bezierPoints answer in bounded time', async () => {
@@ -15,7 +15,7 @@ describe('token value readers on very long text, property', () => {
       expect(typeof quick(() => inferTokenType(text))).toBe('string');
       quick(() => splitUnit(text));
       quick(() => bezierPoints(text));
-    }), { numRuns: RUNS });
+    }), RUNS);
   }, TIMEOUT);
 });
 

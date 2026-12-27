@@ -1,0 +1,403 @@
+{
+ "run": 2039,
+ "areas": [
+  {
+   "area": "storage",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea78c3ed9d4e1eb2dea1f5b70bb6c410d7d0c19d",
+     "defects": [
+      {
+       "id": "D131",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/localWrites.ts",
+        "packages/storage/src/records.ts"
+       ]
+      },
+      {
+       "id": "D140",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/localWrites.ts"
+       ]
+      },
+      {
+       "id": "D121",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/records.ts"
+       ]
+      },
+      {
+       "id": "D142",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/localWrites.ts"
+       ]
+      },
+      {
+       "id": "D119",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/localWrites.ts"
+       ]
+      },
+      {
+       "id": "D120",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/localWrites.ts"
+       ]
+      },
+      {
+       "id": "D126",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/urlHashRecords.ts"
+       ]
+      },
+      {
+       "id": "D127",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/urlHashRecords.ts"
+       ]
+      },
+      {
+       "id": "D144",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/urlHashRecords.ts"
+       ]
+      },
+      {
+       "id": "D132",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/urlHashRecords.ts"
+       ]
+      },
+      {
+       "id": "D136",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/urlHashRecords.ts"
+       ]
+      },
+      {
+       "id": "D125",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/urlHashAdapter.ts",
+        "packages/storage/src/urlHashRecords.ts"
+       ]
+      },
+      {
+       "id": "D129",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/cloneEqual.ts"
+       ]
+      },
+      {
+       "id": "D118",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/cloneEqual.ts"
+       ]
+      },
+      {
+       "id": "D145",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/cloneEqual.ts"
+       ]
+      },
+      {
+       "id": "D139",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/absent.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D131",
+       "verdict": "fixed",
+       "line": "[D131] (scour): fixed 548aaa57ef (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "548aaa57ef"
+      },
+      {
+       "id": "D140",
+       "verdict": "fixed",
+       "line": "[D140] (scour): fixed 191104b2a9 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "191104b2a9"
+      },
+      {
+       "id": "D121",
+       "verdict": "fixed",
+       "line": "[D121] (scour): fixed 2179c25399 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2179c25399"
+      },
+      {
+       "id": "D142",
+       "verdict": "fixed",
+       "line": "[D142] (scour): fixed 2116f3f10a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2116f3f10a"
+      },
+      {
+       "id": "D119",
+       "verdict": "fixed",
+       "line": "[D119] (scour): fixed 8f25b93243 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "8f25b93243"
+      },
+      {
+       "id": "D120",
+       "verdict": "fixed",
+       "line": "[D120] (scour): fixed 8f25b93243 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "8f25b93243"
+      },
+      {
+       "id": "D126",
+       "verdict": "fixed",
+       "line": "[D126] (scour): fixed ad83bdaf94 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ad83bdaf94"
+      },
+      {
+       "id": "D127",
+       "verdict": "fixed",
+       "line": "[D127] (scour): fixed ad83bdaf94 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ad83bdaf94"
+      },
+      {
+       "id": "D144",
+       "verdict": "fixed",
+       "line": "[D144] (scour): fixed ad83bdaf94 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ad83bdaf94"
+      },
+      {
+       "id": "D132",
+       "verdict": "fixed",
+       "line": "[D132] (scour): fixed ad83bdaf94 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ad83bdaf94"
+      },
+      {
+       "id": "D136",
+       "verdict": "fixed",
+       "line": "[D136] (scour): fixed ad83bdaf94 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ad83bdaf94"
+      },
+      {
+       "id": "D125",
+       "verdict": "fixed",
+       "line": "[D125] (scour): fixed f2f7232dd9 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "f2f7232dd9"
+      },
+      {
+       "id": "D129",
+       "verdict": "fixed",
+       "line": "[D129] (scour): fixed 990d0136a7 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "990d0136a7"
+      },
+      {
+       "id": "D118",
+       "verdict": "fixed",
+       "line": "[D118] (scour): fixed 3a5b26f820 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3a5b26f820"
+      },
+      {
+       "id": "D145",
+       "verdict": "fixed",
+       "line": "[D145] (scour): fixed 178274a608 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "178274a608"
+      },
+      {
+       "id": "D139",
+       "verdict": "fixed",
+       "line": "[D139] (scour): fixed 285da7c135 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "285da7c135"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour2039-storage-b1",
+     "verify": {
+      "ok": true,
+      "files": 64,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1652,
+       "total": 1652
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 50.31245
+    },
+    {
+     "n": 2,
+     "on": "336b48854d9ac0e5dd4825d70b11374d238ba09c",
+     "defects": [
+      {
+       "id": "D146",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/writeQueue.ts"
+       ]
+      },
+      {
+       "id": "D122",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/writeQueue.ts"
+       ]
+      },
+      {
+       "id": "D143",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/writeQueue.ts"
+       ]
+      },
+      {
+       "id": "D117",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/fileIO.ts"
+       ]
+      },
+      {
+       "id": "D135",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/fileIO.ts"
+       ]
+      },
+      {
+       "id": "D128",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/indexedDb.ts"
+       ]
+      },
+      {
+       "id": "D134",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/recent.ts"
+       ]
+      },
+      {
+       "id": "D124",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/firstRead.ts"
+       ]
+      },
+      {
+       "id": "D123",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/remote.ts"
+       ]
+      },
+      {
+       "id": "D133",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/json.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D146",
+       "verdict": "fixed",
+       "line": "[D146] stopping a cache mid-batch still sends the rest (scour): fixed bc76399fb2",
+       "sha": "bc76399fb2"
+      },
+      {
+       "id": "D122",
+       "verdict": "fixed",
+       "line": "[D122] one absent write stops retries for the rest of its batch (scour): fixed 3c6be095e7. The batch helpers moved to `batches.ts` to keep `writeQueue.ts` under 400 lines.",
+       "sha": "3c6be095e7"
+      },
+      {
+       "id": "D143",
+       "verdict": "fixed",
+       "line": "[D143] a write that fails late keeps its payload after close (scour): fixed e101269b6f. Same rule as D81: the value is now dropped where the failed write goes back into the queue, and D81's sweep of never-taken writes moved into `close`. No permanent test: a throwaway garbage-collection test failed on the old code and passed on the new.",
+       "sha": "e101269b6f"
+      },
+      {
+       "id": "D117",
+       "verdict": "fixed",
+       "line": "[D117] long names exceed file name limits (scour): fixed 67545b50b1. Names are cut to 239 bytes of UTF-8, before the extension: the 255 a file system takes, less the 16 Chromium keeps free on Windows. My call, recorded in `docs/unruled.md`.",
+       "sha": "67545b50b1"
+      },
+      {
+       "id": "D135",
+       "verdict": "fixed",
+       "line": "[D135] the file-picker guard holds across an assistive click (scour): fixed 1f41b2b4c6. If a pick is made during a press whose own click never comes, the first assistive click after it is still ignored; the second opens the picker.",
+       "sha": "1f41b2b4c6"
+      },
+      {
+       "id": "D128",
+       "verdict": "fixed",
+       "line": "[D128] dropped IndexedDB adapters keep their connections open (scour): fixed 9af5a297c1. `createIndexedDbAdapter` returns the new exported type `IndexedDbAdapter`, which has `close()`. Draw's `closeSession` calls it, as does `openSession` when no session opens. labkit re-exports the type, and the choice is recorded in `docs/unruled.md`.",
+       "sha": "9af5a297c1"
+      },
+      {
+       "id": "D134",
+       "verdict": "fixed",
+       "line": "[D134] recent-write detection outlives its deadline in a suspended tab (scour): fixed 9229283018",
+       "sha": "9229283018"
+      },
+      {
+       "id": "D124",
+       "verdict": "fixed",
+       "line": "[D124] a read starts after a listener stops the cache (scour): fixed 98fb695912. The check sits in the one function every read-back goes through; the first read's own read-back rounds check too.",
+       "sha": "98fb695912"
+      },
+      {
+       "id": "D123",
+       "verdict": "fixed",
+       "line": "[D123] read-back retries forever against absent storage (scour): fixed 5d20c44b83, in both the record cache and the IndexedDB subscription.",
+       "sha": "5d20c44b83"
+      },
+      {
+       "id": "D133",
+       "verdict": "fixed",
+       "line": "[D133] warned keys removed by other tabs are kept (scour): fixed dfe18fbaf6. The warner now prunes itself, which also covers the URL fragment and `writeLocal` areas.",
+       "sha": "dfe18fbaf6"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2039-storage-b2",
+     "verify": {
+      "ok": true,
+      "files": 64,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1652,
+       "total": 1652
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.6319770000000005,
+     "minutes": 17.767466666666667
+    }
+   ]
+  }
+ ],
+ "commit": "ea78c3ed9d4e1eb2dea1f5b70bb6c410d7d0c19d",
+ "on": "main",
+ "started": "2026-12-26T19:18:03.021Z"
+}

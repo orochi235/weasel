@@ -221,4 +221,25 @@ describe('watchElementMove on a box with no area', () => {
       vi.useRealTimers();
     }
   });
+
+  it('measures nothing while its document is hidden, and arms once it shows', () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      const { element, grow } = scaled();
+      const onMove = vi.fn();
+      const stop = watchElementMove(element, onMove);
+      const measure = vi.spyOn(element, 'getBoundingClientRect');
+      grow();
+      vi.advanceTimersByTime(5000);
+      expect(measure).not.toHaveBeenCalled();
+      visibility.mockReturnValue('visible');
+      vi.advanceTimersByTime(1000);
+      expect(onMove).toHaveBeenCalledTimes(1);
+      stop();
+    } finally {
+      visibility.mockRestore();
+      vi.useRealTimers();
+    }
+  });
 });

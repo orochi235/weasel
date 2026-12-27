@@ -299,6 +299,40 @@ test('hears a scroll inside the shadow tree a clipped element is in', () => {
   host.remove();
 });
 
+/** A pane in a shadow root, and where under `outer` the light DOM it lays out through its slot goes. */
+function slottedPane(outer: Element, depth: number): { pane: Element; light: Element } {
+  const host = outer.appendChild(document.createElement('div'));
+  const pane = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+  let slot: Element = pane.appendChild(document.createElement('slot'));
+  if (depth > 1) {
+    const inner = pane.appendChild(document.createElement('div'));
+    inner.append(slot);
+    inner.attachShadow({ mode: 'open' }).appendChild(document.createElement('slot'));
+    slot = inner;
+  }
+  return { pane: depth > 1 ? slot.shadowRoot!.firstElementChild! : pane, light: host };
+}
+
+test.each([1, 2])('hears a scroll in the shadow tree a slotted element is laid out in, %i deep', (depth) => {
+  const observe = vi.fn();
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(cb: (entries: Entry[]) => void) { report = cb; }
+    observe = observe;
+    unobserve() {}
+    disconnect() {}
+  });
+  const { pane, light } = slottedPane(document.body, depth);
+  const view = render(<Probe />, { container: light.appendChild(document.createElement('div')) });
+  act(() => report([{ isIntersecting: false, rootBounds: ROOT, boundingClientRect: rect(2000, 2080) }]));
+  observe.mockClear();
+  pane.dispatchEvent(new Event('scroll'));
+  expect(observe).toHaveBeenCalledOnce();
+  view.unmount();
+  pane.dispatchEvent(new Event('scroll'));
+  expect(observe).toHaveBeenCalledOnce();
+  light.remove();
+});
+
 test("observes through the target's own window where the hook's has no observer", () => {
   vi.stubGlobal('IntersectionObserver', undefined);
   const iframe = document.body.appendChild(document.createElement('iframe'));

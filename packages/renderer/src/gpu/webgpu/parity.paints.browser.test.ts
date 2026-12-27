@@ -39,8 +39,8 @@ beforeAll(async () => {
   await registerFont(FAMILY, { weight: 400, style: 'normal' }, metricsUrl, atlasUrl);
 });
 beforeEach(requireGpu);
-afterEach(() => {
-  closeBackends();
+afterEach(async () => {
+  await closeBackends();
   for (const h of registered.splice(0)) unregisterTexture(h);
 });
 

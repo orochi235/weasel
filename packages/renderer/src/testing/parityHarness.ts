@@ -21,11 +21,16 @@ import type { TestContext } from 'vitest';
 import type { GlMat3 } from '@weasel-js/geom';
 import { WeaselRenderer } from '../WeaselRenderer';
 import type { DrawCommand } from '../DrawCommand';
-import { forgetRendererDevice, requestRendererDevice } from '../gpu/webgpu/requestRendererDevice';
 import { BufferUsage, MapMode } from '../gpu/webgpu/flags';
 import { readRgba } from '../gpu/webgl/glTargets';
 import { configureCanvas } from '../gpu/webgpu/openWebGPU';
+import { pipelineAnswers } from '../gpu/webgpu/wgpuPipelines';
+import {
+  destroySharedDevice, forgetIdleRecords, forgetSpent, framesSettled, latestDevice, parityDevice, recordOf, takeErrorsOf,
+} from './parityDevices';
 import { sameGpu, type Rasterizers } from './sameGpu';
+
+export { parityDevice, takeErrors } from './parityDevices';
 
 /** How far one channel may differ between the backends. */
 export const TOLERANCE = 2;
@@ -55,74 +60,8 @@ export interface Diff {
   readonly over: number;
   readonly compared: number;
   readonly first: readonly string[];
-}
-
-let device: { opening: Promise<GPUDevice>; request: Promise<GPUDevice | null>; listening: AbortController } | null = null;
-
-/** One device's share of the harness. */
-interface DeviceRecord {
-  /** What the device raised outside any scope, and its loss. A scope's own error rejects that scope. */
-  readonly errors: string[];
-  /** Settles once the last frame queued on the device has, either way: the next frame waits for it, since WebGPU
-   *  gives an uncaptured error no frame to belong to. */
-  tail: Promise<void>;
-  /** How many frames are queued on the device or drawing. */
-  frames: number;
-}
-
-/** Every device's record, made on first use: a test may hand a frame a device `parityDevice` never opened. */
-const records = new Map<GPUDevice, DeviceRecord>();
-
-function recordOf(gpu: GPUDevice): DeviceRecord {
-  let record = records.get(gpu);
-  if (!record) {
-    record = { errors: [], tail: Promise.resolve(), frames: 0 };
-    records.set(gpu, record);
-  }
-  return record;
-}
-
-/** The shared device, every uncaptured error it raises collected for `takeErrors`,
- *  and requested again once it is lost. */
-export function parityDevice(): Promise<GPUDevice> {
-  if (device) return device.opening;
-  const request = requestRendererDevice();
-  const listening = new AbortController();
-  const forget = (): void => {
-    listening.abort();
-    if (device?.opening === opening) device = null;
-  };
-  const opening = openDevice(request, listening.signal, forget).catch((err: unknown) => {
-    forget();
-    throw err;
-  });
-  device = { opening, request, listening };
-  return opening;
-}
-
-/** `forget` stops listening to this open's device once it is lost, and drops
- *  its promise from the cache, only that promise: a later open may hold the
- *  cache by then. */
-async function openDevice(request: Promise<GPUDevice | null>, listening: AbortSignal, forget: () => void): Promise<GPUDevice> {
-  const gpu = await request;
-  if (!gpu) throw new Error('no WebGPU device: the browser project launches Chromium with --enable-unsafe-webgpu');
-  gpu.addEventListener('uncapturederror', (e) => {
-    const { message } = (e as GPUUncapturedErrorEvent).error;
-    // The browser's own copy into the canvas, which headless Chromium without
-    // the GPU attempts into a texture it cannot make.
-    if (!message.includes('CopyTextureForBrowser')) recordOf(gpu).errors.push(`uncaptured: ${message}`);
-  }, { signal: listening });
-  void gpu.lost.then((info) => {
-    // A device released before its loss arrived is no case's to report.
-    if (!listening.aborted && info.reason !== 'destroyed') recordOf(gpu).errors.push(`device lost: ${info.message}`);
-    forget();
-  });
-  return gpu;
-}
-
-/** The WebGPU errors no scope caught since the last call, from every device. */
-export function takeErrors(): string[] {
-  return [...records.values()].flatMap((record) => record.errors.splice(0));
+  /** The device the WebGPU side was drawn on, where the comparison knows it. */
+  readonly device?: GPUDevice;
 }
 
 /** `err`, with the GPU errors found beside it as its cause where it names none. */
@@ -247,30 +186,34 @@ export async function openBackends({ width, height, dpr, antialias = false }: Pa
   }
 }
 
-/** End a case: dispose all backend pairs, including those still awaiting validation, and drop the GPU errors
- *  nothing took, then throw what disposing threw. */
-export function closeBackends(): void {
+/** Dispose every pair, those still awaiting validation included, and cancel every setup not yet that far. What
+ *  disposing threw is returned. */
+function disposePairs(): unknown[] {
   teardownGeneration++;
-  const thrown = [...opened].flatMap(disposeBackend);
-  for (const [gpu, record] of records) {
-    record.errors.length = 0;
-    if (record.frames === 0) records.delete(gpu);
-  }
+  return [...opened].flatMap(disposeBackend);
+}
+
+function throwDisposal(thrown: readonly unknown[]): void {
   if (thrown.length === 1) throw thrown[0];
   if (thrown.length > 1) throw new AggregateError(thrown, `parity: closing the backends threw ${thrown.length} errors`);
 }
 
-/** Destroy the shared device, once a file is done with it. */
+/** End a case: at the call, dispose its backend pairs and cancel its setups; once the frames in flight have settled,
+ *  drop the GPU errors nothing took, theirs included, and reject with what disposing threw. An error raised once this
+ *  settles is the next case's, so await it before one starts. */
+export async function closeBackends(): Promise<void> {
+  const thrown = disposePairs();
+  await framesSettled();
+  forgetIdleRecords();
+  throwDisposal(thrown);
+}
+
+/** Destroy the shared device, once a file is done with it, and with it every pair and setup, as `closeBackends`
+ *  does; then throw what disposing them threw. */
 export function releaseDevice(): void {
-  const held = device;
-  device = null;
-  if (!held) return;
-  held.listening.abort();
-  forgetRendererDevice(held.request);
-  void held.opening.then((gpu) => {
-    records.delete(gpu);
-    gpu.destroy();
-  }, () => {});
+  const thrown = disposePairs();
+  destroySharedDevice();
+  throwDisposal(thrown);
 }
 
 function readGl(gl: WebGL2RenderingContext, width: number, height: number): Uint8Array {
@@ -360,18 +303,20 @@ async function renderFrame(b: Backends, commands: DrawCommand[], view?: GlMat3) 
     requireUnclosed(b);
     let frame: Awaited<ReturnType<typeof drawFrame>>;
     try {
-      frame = await drawFrame(b, commands, view);
+      // Neither the frame's scope nor its readback waits for the GPU to refuse a pipeline.
+      frame = await drawFrame(b, commands, view).finally(() => pipelineAnswers(b.device));
     } catch (err) {
       requireUnclosed(b, err);
       throw withCause(err, record.errors.splice(0));
     }
-    // What the device holds now may be the next case's.
+    // `closeBackends`, which waits for this frame, drops what it raised.
     requireUnclosed(b);
     const raised = record.errors.splice(0);
     if (raised.length > 0) throw new Error(`parity: the frame raised WebGPU errors: ${[...new Set(raised)].join(' | ')}`);
     return frame;
   } finally {
     record.frames--;
+    forgetSpent(b.device, record);
     settle();
   }
 }
@@ -404,11 +349,17 @@ function drawFrame(b: Backends, commands: DrawCommand[], view?: GlMat3) {
 /** Render `commands` on both backends and compare what each canvas holds. */
 export async function renderBoth(b: Backends, commands: DrawCommand[], view?: GlMat3, interiorOnly = false): Promise<Diff> {
   const { gl, gpu, width } = await renderFrame(b, commands, view);
-  return diff(gl, gpu, width, interiorOnly);
+  return { ...diff(gl, gpu, width, interiorOnly), device: b.device };
+}
+
+/** The errors still held by the device `d` was drawn on, or the shared one last opened where `d` names none. */
+function errorsBehind(d: Diff): string[] {
+  const gpu = d.device ?? latestDevice();
+  return gpu ? takeErrorsOf(gpu) : [];
 }
 
 /** The line a failure prints, and every case logs, so a run's log is the parity table. */
-export function report(name: string, d: Diff, gpuErrors: readonly string[] = takeErrors()): string {
+export function report(name: string, d: Diff, gpuErrors: readonly string[] = errorsBehind(d)): string {
   const line = `parity ${name}: max ${d.max}, ${d.over} pixel(s) past ${TOLERANCE}`
     + (d.compared === 0 ? '; no pixels compared' : '')
     + (d.first.length ? `; first ${d.first.join('; ')}` : '')

@@ -4,6 +4,7 @@
  */
 import type { ClipKey } from '@weasel-js/animator';
 import { breakpointsOf } from '../animate/easing';
+import { cssDimension, cssNumber } from '../stylesheets/cssNumber';
 import { nameOf, splitTopLevel } from '../stylesheets/cssScan';
 
 type Bezier = [number, number, number, number];
@@ -41,11 +42,9 @@ export const PLAY_STATES: ReadonlySet<string> = new Set(['running', 'paused']);
 
 /** A CSS `<time>` in ms, or null for none. */
 export function cssTime(raw: string): number | null {
-  const m = /^([+-]?(?:\d+\.?\d*|\.\d+))(ms|s)$/i.exec(raw.trim());
-  return m ? Number(m[1]) * (m[2].toLowerCase() === 's' ? 1000 : 1) : null;
+  const d = cssDimension(raw.trim());
+  return d?.unit === 's' ? d.n * 1000 : d?.unit === 'ms' ? d.n : null;
 }
-
-const NUMBER = /^[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?$/i;
 
 /** A CSS `<easing-function>` as a clip key's easing: null where it is none, undefined for linear. */
 export function cssEasing(raw: string): CssEasing | undefined | null {
@@ -60,7 +59,7 @@ export function cssEasing(raw: string): CssEasing | undefined | null {
   if (!fn) return null;
   const args = fn[2].split(',').map((a) => a.trim());
   if (fn[1] === 'cubic-bezier') {
-    const b = args.map((a) => (NUMBER.test(a) ? Number(a) : NaN));
+    const b = args.map((a) => cssNumber(a) ?? NaN);
     const timed = (x: number): boolean => x >= 0 && x <= 1;
     return b.length === 4 && b.every(Number.isFinite) && timed(b[0]) && timed(b[2]) ? { bezier: b as Bezier } : null;
   }
@@ -86,9 +85,9 @@ function linearPoint(raw: string): LinearPoint | null {
   let out: number | undefined;
   const at: number[] = [];
   for (const part of raw.split(/\s+/)) {
-    const pct = /^([+-]?(?:\d+\.?\d*|\.\d+))%$/.exec(part);
-    if (pct) at.push(Number(pct[1]) / 100);
-    else if (out === undefined && /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(part)) out = Number(part);
+    const d = cssDimension(part);
+    if (d?.unit === '%') at.push(d.n / 100);
+    else if (out === undefined && d?.unit === '') out = d.n;
     else return null;
   }
   if (out === undefined || at.length > 2) return null;
@@ -163,6 +162,9 @@ const READERS: Readonly<Record<string, (raw: string) => unknown>> = {
   'animation-composition': (v) => (COMPOSITIONS.has(v.toLowerCase()) ? v : null),
 };
 
+/** Every longhand of an animation, `animation-composition` among them, which the shorthand leaves alone. */
+export const animationLonghandNames = (): readonly string[] => Object.keys(READERS);
+
 /** Whether CSS drops `prop: value` for an animation longhand whose list has an item it cannot read. */
 export function isAnimationLonghandInvalid(prop: string, value: string): boolean {
   const read = Object.hasOwn(READERS, prop) ? READERS[prop] : undefined;
@@ -170,14 +172,14 @@ export function isAnimationLonghandInvalid(prop: string, value: string): boolean
   return splitTopLevel(value, ',').some((i) => read(i.trim()) === null);
 }
 
-/** Whether `prop: value` is an animation longhand the import reads as asked; `inherit` it does not follow. */
+/** Whether `prop: value` is an animation longhand the import reads as asked. */
 export function isAnimationLonghandRead(prop: string, value: string): boolean {
-  return Object.hasOwn(READERS, prop) && value.trim().toLowerCase() !== 'inherit' && !isAnimationLonghandInvalid(prop, value);
+  return Object.hasOwn(READERS, prop) && !isAnimationLonghandInvalid(prop, value);
 }
 
 /** Item `i` of a longhand's declared list, cycling as CSS repeats a short list; undefined where none is declared. */
 export function longhandOf(declared: string | null, i: number): string | undefined {
-  if (declared === null || WIDE.has(declared.trim().toLowerCase())) return undefined;
+  if (declared === null) return undefined;
   const list = splitList(declared);
   return list.length === 0 ? undefined : list[i % list.length];
 }
@@ -189,7 +191,8 @@ export function nonNegativeTime(raw: string): number | null {
 
 export function iterationCount(raw: string): number | null {
   if (raw.toLowerCase() === 'infinite') return Infinity;
-  return /^\d*\.?\d+$/.test(raw) ? Number(raw) : null;
+  const n = cssNumber(raw);
+  return n !== null && n >= 0 ? n : null;
 }
 
 export const NAMED_EASE: CssEasing = { bezier: [0.25, 0.1, 0.25, 1] };

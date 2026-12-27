@@ -15,6 +15,7 @@
   "packages/renderer/src/testing/trimClip.ts",
   "packages/renderer/src/testing/trimCutBands.ts",
   "packages/renderer/src/testing/trimRibbonPolygons.ts",
+  "packages/renderer/src/testing/vertexInputs.ts",
   "packages/renderer/src/testing/vertexUploads.ts",
   "packages/renderer/src/testing/wgsl.ts"
  ],
@@ -288,6 +289,66 @@
    "at": "2026-12-26T03:52:12.820Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.47612179999999993,
+   "minutes": 2.0591166666666667,
+   "at": "2026-12-26T16:53:30.961Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.5059961000000001,
+   "minutes": 2.47235,
+   "at": "2026-12-26T16:56:04.100Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.47875829999999997,
+   "minutes": 2.1622666666666666,
+   "at": "2026-12-26T16:58:19.214Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.49165529999999996,
+   "minutes": 2.203316666666667,
+   "at": "2026-12-26T17:00:38.712Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.5429082000000001,
+   "minutes": 2.8330166666666665,
+   "at": "2026-12-26T17:03:34.098Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -1815,6 +1876,504 @@
      24
     ]
    }
+  },
+  {
+   "id": "D66",
+   "claim": "A null element-buffer upload throws in the recorder",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:73 (writeIndices)",
+   "severity": "medium",
+   "scenario": "Bind an element buffer, call the nullable three-argument `bufferData(ELEMENT_ARRAY_BUFFER, null, STATIC_DRAW)` overload, then continue setting up the buffer. The recorder calls `null.slice(0)` and aborts instead of recording the call without index data.",
+   "size": "line",
+   "cause": "nullable buffer data treated as a byte source",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Index uploads through copy targets are lost before the first element binding",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:141 (writeBuffer)",
+   "severity": "medium",
+   "scenario": "Allocate and fill an index buffer on COPY_WRITE_BUFFER with Uint16Array([0, 1, 2]), then bind it as ELEMENT_ARRAY_BUFFER and draw one triangle. With separate pending vertex writes for vertices 0–2 and 3–5, the recorder consumes both writes on the first draw because it never saved the index bytes. A later draw of vertices 3–5 can no longer report their upload.",
+   "size": "design",
+   "cause": "byte tracking starts only at writes through the element target",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     27,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Rewriting an index buffer after an unknown copy never restores precise draw tracking",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:157 (copyBuffer)",
+   "severity": "medium",
+   "scenario": "Initialize an element buffer, copy bytes from a staging buffer whose contents the recorder did not track, then replace every index with bufferSubData on ELEMENT_ARRAY_BUFFER. Draw the first triangle with independent vertex uploads for two triangles. The recorder consumes both uploads because the copy erased even the destination's known extent and the subsequent complete write cannot restore its contents.",
+   "size": "design",
+   "cause": "unknown copies discard destination allocation metadata",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A sparse indexed draw consumes uploads for vertices its indices skip",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:89 (windowOf)",
+   "severity": "medium",
+   "scenario": "Upload vertices for a mesh in separate writes and draw a triangle indexed by [0, 2, 4]. Pending uploads for vertices 1 and 3 are attributed to this draw too and disappear from a later draw that actually uses them.",
+   "fix": [
+    "packages/renderer/src/testing/recordedVertices.ts",
+    "packages/renderer/src/testing/drawnRanges.ts"
+   ],
+   "size": "design",
+   "cause": "exact indices reduced to a minimum and maximum",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Deleting the current program drops its input mask while its draws still run",
+   "where": "packages/renderer/src/testing/recordedProgramState.ts:79 (recordAttributes.remove)",
+   "severity": "medium",
+   "scenario": "Use a linked program that reads location 0, enable a second vertex buffer at location 1, delete the current program and draw before switching programs. The recorder still reports that program as current but forgets its input mask, so the draw consumes the second buffer's pending upload. The linked executable remains current and only fetches location 0.",
+   "fix": [
+    "packages/renderer/src/testing/recordedProgramState.ts",
+    "packages/renderer/src/testing/glRecorder.ts",
+    "packages/renderer/src/testing/recordedVertices.ts"
+   ],
+   "size": "design",
+   "cause": "linked input state removed before the current binding releases it",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Parenthesized layout expressions erase the recorder's shader input map",
+   "where": "packages/renderer/src/testing/vertexInputs.ts:54 (vertexInputs)",
+   "severity": "medium",
+   "scenario": "Link a vertex shader with `layout(location = (1 + 2)) in vec2 position;` and query position. The parser stops at the inner closing parenthesis, sends an unbalanced expression to the integer reader, and falls back to assigning location 0 instead of 3.",
+   "size": "function",
+   "cause": "layout qualifier is closed at the first right parenthesis",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Class-backed WebGPU dictionaries stay live in a recorded descriptor",
+   "where": "packages/renderer/src/testing/recordedArg.ts:47 (copied)",
+   "severity": "medium",
+   "scenario": "Use a class with public width and height fields as the size of a texture passed to the fake GPU. Change its width before creating another texture. The first recorded texture's size changes too, though the creation call took the earlier extent.",
+   "size": "design",
+   "cause": "every nonplain object is treated as a GPU handle",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "GLSL ES 1.00 vertex attributes vanish from the recorder's linked input map",
+   "where": "packages/renderer/src/testing/vertexInputs.ts:61 (vertexInputs)",
+   "severity": "medium",
+   "scenario": "Use a WebGL2 recorder to link a GLSL ES 1.00 vertex shader with `attribute vec2 position;` and `gl_Position = vec4(position, 0.0, 1.0);`. Even if position was bound before linking, lookup returns -1 and a draw consumes no upload for it. WebGL2 also accepts GLSL ES 1.00, where this is an active vertex attribute.",
+   "size": "function",
+   "cause": "input parser recognizes only the GLSL ES 3.00 storage qualifier",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     25,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A draw through a GPU buffer copy loses the original vertex upload",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:150 (copyBuffer)",
+   "severity": "medium",
+   "scenario": "Stage a triangle as a Float32Array in a vertex buffer, copy it into a second vertex buffer, then bind the second buffer's VAO and draw. The first draw that reads the staged triangle reports no upload. The copy only erases tracking in the destination and never carries the source upload through to it.",
+   "fix": [
+    "packages/renderer/src/testing/recordedVertices.ts",
+    "packages/renderer/src/testing/pendingUploads.ts"
+   ],
+   "size": "design",
+   "cause": "GPU copy tracking invalidates the destination without tracking the copied vertex bytes",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A draw consumes uploads written exclusively to vertex padding",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:169 (draw)",
+   "severity": "medium",
+   "scenario": "Configure a vec2 attribute with byte stride 16 and offset 0. Write two floats at offset 8, then draw two vertices. The draw consumes that write because it falls between the first and last attribute fetches, though both fetches skip those bytes. A later VAO using the other vec2 at offset 8 loses the upload.",
+   "fix": [
+    "packages/renderer/src/testing/recordedVertices.ts",
+    "packages/renderer/src/testing/drawnRanges.ts"
+   ],
+   "size": "design",
+   "cause": "a strided attribute read is modeled as one contiguous byte interval",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    27,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     27,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Vertex data uploaded before the first ARRAY_BUFFER bind disappears from the draw log",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:138 (writeBuffer)",
+   "severity": "medium",
+   "scenario": "Allocate and fill a Float32Array vertex buffer through COPY_WRITE_BUFFER, then bind it as ARRAY_BUFFER, set and enable its pointer, and draw. The draw reads the uploaded data, but recordedDraw reports no upload because the initial write occurred before the buffer entered vertexBuffers.",
+   "size": "design",
+   "cause": "upload eligibility depends on bind history at write time",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27,
+    29
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Index data copied from a staging buffer loses its known index range",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:138 (writeBuffer)",
+   "severity": "medium",
+   "scenario": "Upload Uint16Array indices to a COPY_READ_BUFFER, allocate the index buffer using ELEMENT_ARRAY_BUFFER, and copy the indices into it. A drawElements using indices 0, 1, and 2 then also consumes a separate pending upload for vertices 3 through 5. The staging bytes were available in the log, but the recorder discarded them and falls back to treating all vertex bytes as read.",
+   "size": "design",
+   "cause": "byte capture is restricted to already recognized index buffers",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "The upload tracker reports an unbound vertex upload that WebGL rejects",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:131 (write)",
+   "severity": "low",
+   "scenario": "Unbind ARRAY_BUFFER after a draw, then issue bufferSubData on that target by mistake. WebGL rejects the write. The recorder stores the Float32Array as an upload anyway, and createUploadTracker.uploads throws a missing-pointer error over the phantom write, even if every actual upload has a known stride.",
+   "size": "line",
+   "cause": "upload registration proceeds without a bound buffer",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "The trim comparison counts zero-work draw calls as evidence the trim shader drew",
+   "where": "packages/renderer/src/testing/trimClip.ts:63 (paint)",
+   "severity": "low",
+   "scenario": "A clipped frame issues a zero-count draw with the trim program, then draws the actual stroke using the rebuilt route. The comparison can pass both its pixel check and its programs check because the wrapper counts the zero-count draw as a shader execution. Zero-instance calls have the same problem.",
+   "size": "function",
+   "cause": "program accounting ignores draw counts",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "The even-odd stencil comparison can pass without either fill using the stencil",
+   "where": "packages/renderer/src/testing/trimClip.ts:378 (stencilCases)",
+   "severity": "low",
+   "scenario": "If the tessellator resolves the padded rectangles into ordinary triangles, both rectangles still ink their probes and both comparison frames still agree. The test passes without checking stencil interaction between the trimmed stroke and either fill. The renderer's testing guidance calls for pinning this premise with draw accounting.",
+   "size": "function",
+   "cause": "fill probes establish coverage only",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Relinking a program reads the shader's current source text even when that text has never been compiled, so the recorded inputs can differ from the linked program's",
+   "where": "packages/renderer/src/testing/recordedProgramState.ts:73 (recordAttributes.link)",
+   "severity": "medium",
+   "scenario": "Compile and link a vertex shader with its position at location 0. Set replacement source moving position to location 2, then relink before compiling the replacement → the recorder reports location 2 and excludes the enabled location-0 buffer from draw attribution. The link should keep using the compiled shader at location 0.",
+   "fix": [
+    "packages/renderer/src/testing/glRecorder.ts"
+   ],
+   "size": "design",
+   "cause": "submitted shader text doubles as the last compiled shader",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A queued vertex upload keeps an obsolete stride after its only attribute pointer is replaced",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:108 (setPointer)",
+   "severity": "low",
+   "scenario": "Set and enable a two-float pointer to buffer A, upload A, then update that pointer to buffer B. With no pointers left to A, use another VAO to configure A with a three-float pointer, and inspect createUploadTracker before drawing. Restriding the old layout with no readers is a no-op, so A's pending upload stays associated with the old layout and reports two floats despite the only remaining layout reading it at three.",
+   "fix": [
+    "packages/renderer/src/testing/pendingUploads.ts"
+   ],
+   "size": "function",
+   "cause": "removing the last reader cannot release the pending upload's layout association",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "An attribute the shader declares but never uses counts as a program input, so a draw consumes an upload it does not read",
+   "where": "packages/renderer/src/testing/recordedProgramState.ts:30 (linkInputs)",
+   "severity": "low",
+   "scenario": "Link a GLSL ES 3.00 shader with position at location 0 and an unused UV input at location 1. Reuse a VAO with enabled arrays and pending uploads at both locations. The recorder exposes UV as an active attribute and consumes both uploads on the draw, while WebGL reports -1 for UV and reads only the position input.",
+   "size": "design",
+   "cause": "the linked input set contains every declaration regardless of activity",
+   "confidence": "sure",
+   "recurs": "D65",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Curved cut bands excuse pixel differences at places where a dashed stroke has no cap",
+   "where": "packages/renderer/src/testing/trimCutBands.ts:80 (trimCutBands)",
+   "severity": "low",
+   "scenario": "Build a uniform-width open curved ribbon with dashes and place its end trim strictly inside a dash gap on a flattened curved segment. The helper cuts the continuous flattening and adds an outline band around a cap in that gap. The clipped and rebuilt meshes stop at the preceding dash, so a stray pixel near that fictitious cap can pass offCuts despite being away from every painted edge.",
+   "size": "function",
+   "cause": "cut-band construction uses the undashed polyline",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Upload inspection assigns a per-vertex stride to a buffer mixing per-vertex and per-instance data",
+   "where": "packages/renderer/src/testing/recordedLayout.ts:52 (strideOf)",
+   "severity": "low",
+   "scenario": "Store vec2 positions and vec2 instance offsets in one buffer, with offsets 0 and 8 and both byte strides 16. Give the instance attribute divisor 1. The upload tracker returns stride 4 and describes each record as one vertex even though one attribute advances by instance and the other by vertex. The layout has no single logical vertex stride under the helper's contract.",
+   "fix": [
+    "packages/renderer/src/testing/recordedVertices.ts"
+   ],
+   "size": "design",
+   "cause": "stride inference ignores attribute divisors",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A zero-byte buffer copy discards the known indices of the destination buffer",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:146 (copyBuffer)",
+   "severity": "low",
+   "scenario": "Bind a populated index buffer to COPY_WRITE_BUFFER and an allocated staging buffer without an index shadow to COPY_READ_BUFFER. Call copyBufferSubData with size 0, then draw with the original index buffer. The copy writes no bytes, but it deletes the destination shadow, so the draw consumes vertex uploads outside its known index range.",
+   "size": "line",
+   "cause": "empty copies run the unknown-source invalidation path",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Two valid names for the first element of a uniform array mint different recorded locations",
+   "where": "packages/renderer/src/testing/recordedProgramState.ts:120 (recordUniforms.location)",
+   "severity": "low",
+   "scenario": "On a linked program with a uniform array `u_weights`, query `u_weights` and `u_weights[0]`, then match a write by the recorded location of the first element. Both lookup spellings address the same element in WebGL, but the recorder generates distinct tokens, so an assertion against the other spelling misses the write.",
+   "fix": [
+    "packages/renderer/src/testing/glRecorder.ts"
+   ],
+   "size": "function",
+   "cause": "uniform locations keyed by raw lookup spelling",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1836,7 +2395,7 @@
   ],
   "lines": 1347
  },
- "reviewAt": "36abbf2ca711085a5d626b161c9b4407f8cd5fc8",
+ "reviewAt": "76ae48f721d27ab2d1af6b589a280018d9f9b1ff",
  "fixMoves": [
   {
    "run": 765,
@@ -1864,6 +2423,13 @@
    "after": 14,
    "from": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
    "to": "fdac1c499ed64a445688755e31a6407d7947d4f0",
+   "changed": true
+  },
+  {
+   "run": 1959,
+   "after": 24,
+   "from": "36abbf2ca711085a5d626b161c9b4407f8cd5fc8",
+   "to": "76ae48f721d27ab2d1af6b589a280018d9f9b1ff",
    "changed": true
   }
  ],

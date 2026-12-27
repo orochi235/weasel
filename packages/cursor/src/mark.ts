@@ -1,23 +1,23 @@
-import { trimNumber } from '@weasel-js/geom';
 import { readCursorPath } from './path';
 import type { CursorGlyph, CursorMark, CursorPath } from './types';
 
 /**
- * Path data scaled by `k` and moved by `(dx, dy)`, to two decimals. Reads the authored dialect, absolute `M`, `L`,
+ * Path data scaled by `k` and moved by `(dx, dy)`, unrounded: rounding can close a nearly full arc, or turn its short
+ * chord and move its center. Reads the authored dialect, absolute `M`, `L`,
  * circular `A` and `Z`, and throws on anything else rather than misplace it, and a `RangeError` for a coordinate that lands
  * past the double range or is not a number.
  */
 export function placeCursorPath(d: string, k: number, dx: number, dy: number): string {
-  const r2 = (v: number): string => {
+  const num = (v: number): string => {
     if (!Number.isFinite(v)) throw new RangeError(`placeCursorPath: scaled by ${k} and moved by ${dx}, ${dy}, a coordinate of ${d} is ${v}`);
-    return trimNumber(v, 2);
+    return String(v);
   };
   const out: string[] = [];
   for (const { cmd, args: nums } of readCursorPath(d)) {
     if (cmd === 'Z') { out.push('Z'); continue; }
     if (cmd === 'M' || cmd === 'L') {
       const pts: string[] = [];
-      for (let i = 0; i + 2 <= nums.length; i += 2) pts.push(`${r2(nums[i]! * k + dx)} ${r2(nums[i + 1]! * k + dy)}`);
+      for (let i = 0; i + 2 <= nums.length; i += 2) pts.push(`${num(nums[i]! * k + dx)} ${num(nums[i + 1]! * k + dy)}`);
       out.push(`${cmd} ${pts.join(' ')}`);
       continue;
     }
@@ -26,7 +26,7 @@ export function placeCursorPath(d: string, k: number, dx: number, dy: number): s
     const arcs: string[] = [];
     for (let i = 0; i + 7 <= nums.length; i += 7) {
       const [rx, ry, rot, large, sweep, x, y] = nums.slice(i, i + 7) as [number, number, number, number, number, number, number];
-      arcs.push(`${r2(rx * size)} ${r2(ry * size)} ${rot} ${large} ${sweep} ${r2(x * k + dx)} ${r2(y * k + dy)}`);
+      arcs.push(`${num(rx * size)} ${num(ry * size)} ${rot} ${large} ${sweep} ${num(x * k + dx)} ${num(y * k + dy)}`);
     }
     out.push(`A ${arcs.join(' ')}`);
   }

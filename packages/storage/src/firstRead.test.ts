@@ -357,6 +357,42 @@ describe('a cache over storage that does not exist here', () => {
   });
 });
 
+it('starts no read once a listener told of the first read stops the cache', async () => {
+  let notify = (_: StorageChange[]): void => {};
+  const inner = createMemoryAdapter(new Map([['p:a', 1]]));
+  // Changed again during every read, so the key is still to be read back when the first read lands.
+  const get = vi.fn(async (key: string) => {
+    notify([[key, 1]]);
+    return inner.get(key);
+  });
+  const storage: SyncStorageAdapter = {
+    ...inner,
+    get,
+    listSync: () => {
+      throw new Error('busy');
+    },
+    list: async (prefix) => {
+      notify([['p:a', 1]]);
+      return inner.list(prefix);
+    },
+    subscribe: (_, on) => {
+      notify = on;
+      return () => {};
+    },
+  };
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const cache = openRecordsSync({ storage, prefix: 'p:', retryMs: false });
+  let readsAtStop = 0;
+  cache.subscribe(() => {
+    cache.stopWriting();
+    readsAtStop = get.mock.calls.length;
+  });
+  expect(await cache.read()).toBe(true);
+  expect(readsAtStop).toBe(3);
+  expect(get).toHaveBeenCalledTimes(3);
+  warn.mockRestore();
+});
+
 describe('an edit to part of a record made before the first read lands', () => {
   const add = (field: string, value: number) => ({
     key: field,

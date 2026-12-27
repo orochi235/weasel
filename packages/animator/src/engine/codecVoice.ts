@@ -115,7 +115,7 @@ export function cueQueued(v: Voice, fault: (id: number, error: unknown) => void)
 }
 
 /** What {@link cueSpring} reads of a spring's start. */
-export type SpringCue = Pick<SpringStart, 'from' | 'to' | 'velocity' | 'stiffness' | 'damping' | 'mass' | 'settle' | 'tag'>;
+export type SpringCue = Pick<SpringStart, 'from' | 'to' | 'velocity' | 'stiffness' | 'damping' | 'mass' | 'settle' | 'tag' | 'rotations'>;
 
 // A voice cued now reads voice time 0 at codec time `time`. Each patch starts its subject at `from`
 // and its velocity, and the codec releases it toward a `to` timed at 0. With `replaces`, it takes
@@ -127,7 +127,9 @@ export function cueSpring(mix: Mix<unknown, Out>, key: unknown, sp: SpringCue, r
     from: sp.from, to: sp.from, velocity: sp.velocity,
     stiffness: sp.to == null ? 0 : sp.stiffness, damping: sp.damping, mass: sp.mass,
     ...(sp.settle !== undefined && {
-      settle: sp.settle, settleBy: 'length' as const, settleOn: sp.to == null ? 'speed' as const : 'reach' as const,
+      settle: sp.settle, settleBy: 'length' as const,
+      // blits refuses to land a rotation's coast on its speed alone.
+      settleOn: sp.to == null && !sp.rotations?.length ? 'speed' as const : 'reach' as const,
     }),
   });
   const handle = mix.cue({

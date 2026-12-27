@@ -176,3 +176,29 @@ describe('svgClipBinder on a paint an element both animates and inherits', () =>
     expect(colorOf('r', 2500)).toBe('#0000ff');
   });
 });
+
+describe('svgClipBinder on CSS animations of a paint that is no color', () => {
+  const FRAMES = '@keyframes s { from { stroke: #ff0000 } to { stroke: #0000ff } } @keyframes f { from { fill: #ff0000 } to { fill: #0000ff } } ';
+  const strokeAt = (animation: string) => {
+    const { dataAt } = play(`<style>${FRAMES}#r { animation: ${animation} }</style><rect id="r" width="5" height="5" stroke="none"/><rect id="s" width="5" height="5" style="animation: f 9s"/>`);
+    return (ms: number) => dataAt('r', ms).stroke?.paint?.color;
+  };
+
+  it('leaves a stroke of none undrawn wherever the animation does not show', () => {
+    const once = strokeAt('s 1s step-end');
+    expect([0, 999, 1000, 2000, 500].map(once)).toEqual(['#ff0000', '#ff0000', undefined, undefined, '#ff0000']);
+    const late = strokeAt('s 1s step-end 1s');
+    expect([0, 500, 1000, 1500, 2500, 500].map(late)).toEqual([undefined, undefined, '#ff0000', '#ff0000', undefined, undefined]);
+    const often = strokeAt('s 1s step-end 1s 5');
+    expect([500, 1500, 3500, 5500, 6000, 7000].map(often)).toEqual([undefined, '#ff0000', '#ff0000', '#ff0000', undefined, undefined]);
+    const held = strokeAt('s 1s step-end 1s forwards');
+    expect([0, 500, 1500, 2000, 5000].map(held)).toEqual([undefined, undefined, '#ff0000', '#0000ff', '#0000ff']);
+  });
+
+  it('gives a gradient fill back once the animation ends', () => {
+    const { dataAt } = play(`<style>${FRAMES}#r { animation: f 1s linear }</style><linearGradient id="l"><stop stop-color="red"/><stop offset="1" stop-color="lime"/></linearGradient>`
+      + '<rect id="r" width="5" height="5" fill="url(#l)"/>');
+    expect(dataAt('r', 0).fill?.paint?.color).toBe('#ff0000');
+    expect(dataAt('r', 1500).fill?.paint).toMatchObject({ kind: 'linear-gradient' });
+  });
+});

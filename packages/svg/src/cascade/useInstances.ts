@@ -9,7 +9,7 @@ const targets: Element[] = [];
 export const insideUse = (): boolean => drawing.length > 0;
 
 /** Whether `use` is being drawn now, so drawing it again would be a reference cycle. */
-export const isDrawingUse = (use: Element): boolean => drawing.includes(use);
+const isDrawingUse = (use: Element): boolean => drawing.includes(use);
 
 /** Mark `use` as drawing `target` until {@link leaveUse}. */
 export function enterUse(use: Element, target: Element): void {
@@ -34,8 +34,11 @@ export function drawingUseOf(target: Element): Element | null {
   return at >= 0 ? drawing[at]! : null;
 }
 
+/** Whether `use` drawing `target` would draw itself again. */
+export const isUseCycle = (use: Element, target: Element): boolean => isDrawingUse(use) || target.contains(use) || isInstanceAncestor(target, use);
+
 /** Whether referencing `target` would put an element above itself in the instance tree. */
-export function isInstanceAncestor(target: Element, use: Element): boolean {
+function isInstanceAncestor(target: Element, use: Element): boolean {
   if (!insideUse()) return false;
   for (let at: Element | null = use; at; at = instanceParentOf(at)) {
     if (at === target) return true;

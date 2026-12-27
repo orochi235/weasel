@@ -158,7 +158,8 @@ into data of your own shape, from the source node's metadata too. `options.mark`
 says which `<g>`s are marks with children; by default, those marked `wzs:role="mark"`.
 What the scene namespace carries is read into the drafts. `addSvgDrafts(scene, drafts, { layer, pages })`
 adds them: each root on the page it was saved on with `pages`, locks restored, and a path effect live again
-over its sources where the file holds them, else as the paths it shows.
+over its sources where the file holds them, else as the paths it shows. For a scene without the file's pages,
+draft with `pageGroups: true`, which makes each page a group clipped to it.
 
 `svgNodesFromKit(scene)` goes the other way: containers become groups, and
 each leaf is written the way its painter draws it, with the pose baked into
@@ -282,8 +283,8 @@ each one is reported in `warnings`. Rules inside other at-rules are skipped.
 `@container` size queries are answered against the root `<svg>`, the one box a
 parse knows the size of: the same viewport `@media` sees. They apply to its
 descendants when the root declares `container-type: size` or `inline-size`
-(or the `container` shorthand), by name when the query gives one. A style
-query never holds.
+(or the `container` shorthand), by name when the query gives one. An `em` in a
+query is of the root's font size. A style query never holds.
 
 ## Raster images
 

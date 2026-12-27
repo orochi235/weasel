@@ -170,8 +170,8 @@ export function exactPointsOf(easing: KeyEasing | undefined): readonly Point[] |
   return typeof easing === 'string' && Object.hasOwn(EXACT, easing) ? EXACT[easing] : undefined;
 }
 
-/** Points a writer inserts where its format has no form for the easing. */
-function expandedOf(easing: KeyEasing | undefined): readonly Point[] {
+/** Points to insert where a format, or a cut, has no form for the easing. */
+export function expandedOf(easing: KeyEasing | undefined): readonly Point[] {
   const steps = stepsOf(easing);
   // Past the budget, a straight line, off by at most about one step; writers warn of it.
   if (steps) return stepsPastBudget(steps) ? [{ t: 0, v: 0 }, { t: 1, v: 1 }] : staircase(steps);

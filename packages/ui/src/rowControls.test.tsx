@@ -31,6 +31,13 @@ it('steps across the buttons of a row\'s controls with the arrows', () => {
   expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'kind' }));
 });
 
+it('steps across the controls of a row in a grid, which owns the arrows itself', () => {
+  render(<div role="grid"><Row /></div>);
+  screen.getByRole('button', { name: 'last' }).focus();
+  fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' });
+  expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'kind' }));
+});
+
 it.each([
   ['a text field', () => screen.getByRole('textbox', { name: 'name' })],
   ['a slider', () => screen.getByRole('slider', { name: 'level' })],

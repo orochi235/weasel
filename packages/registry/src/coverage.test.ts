@@ -45,6 +45,17 @@ describe('lossReporter', () => {
   });
 });
 
+it('a value a lost rule carries is reported by nothing, as one its `unless` excuses is not', () => {
+  const table: Coverage<{ pad?: number }> = { pad: { lost: 'Padding.', unless: (v) => v === 8, carries: (v) => v === 4 } };
+  expect([8, 4, 6].map((pad) => lossesOf(table, { pad }).length)).toEqual([0, 0, 1]);
+  const said: string[] = [];
+  const report = lossReporter(table, (m) => said.push(m));
+  for (const pad of [8, 4]) report({ pad });
+  expect(said).toEqual([]);
+  report({ pad: 6 });
+  expect(said).toEqual(['Padding.']);
+});
+
 describe('a Coverage', () => {
   it('typechecks only with a rule for every field and for no other', () => {
     // @ts-expect-error — `tags` has no rule.

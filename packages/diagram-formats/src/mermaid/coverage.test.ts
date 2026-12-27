@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { DataNode, DiagramData } from '@weasel-js/diagram';
 import { sweepVocabulary } from '@weasel-js/registry/testing/sweepCoverage';
-import { BASE_LANE, NODE_SAMPLES, ROW_SAMPLES, samplePage } from '../testing/graphSamples';
+import { BASE_LANE, NODE_SAMPLES, PAGE_SAMPLES, ROW_SAMPLES, samplePage } from '../testing/graphSamples';
 import { sweepGraph } from '../testing/sweepGraph';
 import { ARCHITECTURE_COVERAGE } from './architecture/coverage';
 import { writeArchitecture } from './architecture/write';
 import { BLOCK_COVERAGE } from './block/coverage';
+import { BLOCK_GAPS } from './block/read';
 import { writeBlockDiagram } from './block/write';
 import { C4_COVERAGE } from './c4/coverage';
 import { writeC4 } from './c4/write';
@@ -109,7 +110,12 @@ describe('each Mermaid graph writer does what its tables say', () => {
   });
 
   it('block diagram', () => {
+    const cells = [{ columns: 2 }, { spans: { a: 2 } }, { skips: { b: 1 } }].map((grid) => ({ name: 'grid', options: { ...BLOCK_GAPS, grid } }) as const);
     expect(sweepGraph(BLOCK_COVERAGE, writeBlockDiagram, {
+      page: { samples: { layout: {
+        changes: [...PAGE_SAMPLES.layout.changes, ...cells],
+        same: [...PAGE_SAMPLES.layout.same!, { name: 'grid', options: { ...BLOCK_GAPS, grid: {} } }],
+      } } },
       node: { base: NODE }, container: { base: { id: 'k', role: 'container', members: ['a'] } },
       lane: { base: { id: 'l', members: ['a'] } }, cluster: { base: { id: 'g', members: ['a'] } }, edgeStyle: BARE,
     })).toEqual([]);

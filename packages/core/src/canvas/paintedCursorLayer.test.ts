@@ -161,11 +161,11 @@ describe('createPaintedCursorState', () => {
     const over: PaintedCursor = { kind: 'painted', glyph: 'rotate', angle: 0, size: 200 };
     state.setPointer(1, 1);
     state.setBase(base);
-    expect(state.current()?.cursor).toBe(base);
+    expect(state.current()?.cursor).toEqual(base);
     state.setOverride(over);
-    expect(state.current()?.cursor).toBe(over);
+    expect(state.current()?.cursor).toEqual(over);
     state.setOverride(null);
-    expect(state.current()?.cursor).toBe(base);
+    expect(state.current()?.cursor).toEqual(base);
   });
 
   it('stops drawing when the pointer leaves the surface', () => {

@@ -84,3 +84,29 @@ it('uses the target window observer and follows its visibility events on request
   act(() => { doc.dispatchEvent(new view.Event('visibilitychange')); });
   expect(onSuspend).toHaveBeenCalledOnce();
 });
+
+it('moves a frame to the window its target went to before the frame arrived', () => {
+  const iframe = document.body.appendChild(document.createElement('iframe'));
+  const view = iframe.contentWindow as Window & typeof globalThis;
+  const here: FrameRequestCallback[] = [];
+  const there: FrameRequestCallback[] = [];
+  const step = (queued: FrameRequestCallback[], time: number) => act(() => { for (const cb of queued.splice(0)) cb(time); });
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => here.push(cb));
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  view.requestAnimationFrame = (cb) => there.push(cb);
+  view.cancelAnimationFrame = () => {};
+  const target = { current: document.body.appendChild(document.createElement('div')) };
+  const frame = vi.fn();
+  let loop!: VisibleRaf;
+  function Host() {
+    loop = useVisibleRaf((time) => frame(time), { target });
+    return null;
+  }
+  render(<Host />);
+  act(() => loop.request());
+  target.current = iframe.contentDocument!.body.appendChild(iframe.contentDocument!.createElement('div'));
+  step(here, 16);
+  expect(frame).not.toHaveBeenCalled();
+  step(there, 5000);
+  expect(frame.mock.calls).toEqual([[5000]]);
+});

@@ -33,11 +33,12 @@ export function KitSettingsProvider({ value, children }: { value: KitSettingsOve
   if (nextSnapshot !== snapshot) setSnapshot(nextSnapshot);
   const [store, setStore] = useState(() => ({ parent, store: createStagedKitSettingsStore(value, parent) }));
   if (store.parent !== parent) setStore({ parent, store: createStagedKitSettingsStore(value, parent) });
+  // Every commit, not only for a new object: the snapshot above reads what a mutated one holds now.
   // Insertion effects run before every layout effect of the commit, descendants' included, but may not
   // schedule updates; so the value is written here and listeners hear of it in the layout effect.
   useInsertionEffect(() => {
     store.store.stage(value);
-  }, [store, value]);
+  });
   useLayoutEffect(() => {
     store.store.flush();
   });

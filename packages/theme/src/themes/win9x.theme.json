@@ -424,6 +424,14 @@
       ],
       "type": "fontFamily"
     },
+    "font-code": {
+      "value": "{font-mono}",
+      "type": "fontFamily"
+    },
+    "font-size-code": {
+      "value": "0.9em",
+      "type": "dimension"
+    },
     "font-size-2xs": {
       "by": "density",
       "compact": {

@@ -9,6 +9,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { createGLRecorder } from './glRecorder';
+import { recordAttributes } from './recordedProgramState';
 import { recordedDraw } from './recordedVertices';
 import { WeaselRenderer } from '../WeaselRenderer';
 
@@ -109,18 +110,20 @@ describe('createGLRecorder', () => {
     expect(recorder.calls).toEqual([]);
   });
 
-  it('knows every constant the renderer names', () => {
+  it('knows every constant the renderer and its recorder tests name', () => {
     const { gl } = createGLRecorder();
-    const sources = readdirSync(join(__dirname, '..'), { recursive: true, encoding: 'utf8' })
-      .filter((file) => file.endsWith('.ts') && !file.includes('.test.'));
+    const src = join(__dirname, '..');
     const named = new Set<string>();
-    for (const file of sources) {
-      const text = readFileSync(join(__dirname, '..', file), 'utf8');
+    for (const file of readdirSync(src, { recursive: true, encoding: 'utf8' })) {
+      if (!/\.tsx?$/.test(file) || file.includes('.browser.')) continue;
+      const text = readFileSync(join(src, file), 'utf8');
+      if (file.includes('.test.') && !/createGLRecorder|recorderCtx/.test(text)) continue;
       for (const m of text.matchAll(/\bgl\.([A-Z][A-Z_0-9]+(?:x\d)?)\b/g)) named.add(m[1]);
     }
-    expect(named.size).toBeGreaterThan(20);
+    expect(named).toContain('STREAM_DRAW');
     const constants = gl as unknown as Record<string, number>;
-    expect([...named].filter((name) => (constants[name] === 0 || typeof constants[name] !== 'number') && name !== 'NO_ERROR' && name !== 'ZERO' && name !== 'NONE').sort()).toEqual([]);
+    const zero = new Set(['NO_ERROR', 'ZERO', 'NONE', 'POINTS']);
+    expect([...named].filter((name) => !constants[name] && !zero.has(name)).sort()).toEqual([]);
   });
 });
 
@@ -283,6 +286,16 @@ it('mints new uniform locations when a program links again', () => {
   expect(gl.getUniformLocation(program, 'u_color')).not.toBe(first);
 });
 
+it('answers one uniform location for an array and its first element', () => {
+  const { gl } = createGLRecorder();
+  const program = gl.createProgram()!;
+  gl.linkProgram(program);
+  const first = gl.getUniformLocation(program, 'u_weights[0]');
+  expect(gl.getUniformLocation(program, 'u_weights')).toBe(first);
+  expect(gl.getUniformLocation(program, 'u_weights[1]')).not.toBe(first);
+  expect(gl.getUniformLocation(program, 'u_lights[0].color')).not.toBe(gl.getUniformLocation(program, 'u_lights[1].color'));
+});
+
 it('reports the context lost from the loss to the restore, as a renderer attaching meanwhile sees it', () => {
   const recorder = createGLRecorder();
   const { gl } = recorder;
@@ -295,6 +308,74 @@ it('reports the context lost from the loss to the restore, as a renderer attachi
   expect(gl.isContextLost()).toBe(false);
 });
 
+describe('while the context is lost', () => {
+  const lose = (gl: WebGL2RenderingContext) => gl.canvas.dispatchEvent(new Event('webglcontextlost'));
+  const restore = (gl: WebGL2RenderingContext) => gl.canvas.dispatchEvent(new Event('webglcontextrestored'));
+
+  it('hands out handles that are dead then and after the restore', () => {
+    const { gl, calls } = createGLRecorder();
+    lose(gl);
+    const texture = gl.createTexture();
+    const framebuffer = gl.createFramebuffer();
+    expect(texture).not.toBeNull();
+    const use = () => {
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      return gl.isTexture(texture);
+    };
+    expect(use()).toBe(false);
+    expect(calls.map((call) => call.name)).toEqual([
+      'createTexture', 'createFramebuffer', 'bindTexture', 'bindFramebuffer', 'isTexture',
+    ]);
+    restore(gl);
+    expect(use()).toBe(false);
+    expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBeNull();
+  });
+
+  it('changes nothing for a call given no handle of its own, or one it never minted', () => {
+    const { gl } = createGLRecorder();
+    lose(gl);
+    const own = {} as WebGLProgram;
+    gl.useProgram(own);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, own as WebGLFramebuffer);
+    gl.bindAttribLocation(own, 3, 'a_position');
+    gl.linkProgram(own);
+    gl.enableVertexAttribArray(0);
+    restore(gl);
+    expect(gl.getParameter(gl.CURRENT_PROGRAM)).toBeNull();
+    expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBeNull();
+    expect(gl.getAttribLocation(own, 'a_position')).toBe(0);
+  });
+
+  it('answers queries as WebGL does', () => {
+    const { gl } = createGLRecorder();
+    lose(gl);
+    const program = gl.createProgram();
+    expect(gl.getAttribLocation(program, 'a_position')).toBe(-1);
+    expect(gl.getUniformLocation(program, 'u_color')).toBeNull();
+    expect(gl.getProgramParameter(program, gl.LINK_STATUS)).toBeNull();
+    expect(gl.getContextAttributes()).toBeNull();
+    expect(gl.checkFramebufferStatus(gl.FRAMEBUFFER)).toBe(gl.FRAMEBUFFER_UNSUPPORTED);
+    expect([gl.getError(), gl.getError()]).toEqual([gl.CONTEXT_LOST_WEBGL, gl.NO_ERROR]);
+    restore(gl);
+    expect(gl.getContextAttributes()).toMatchObject({ stencil: true });
+  });
+});
+
+it('holds a deleted current program’s inputs until another program is used', () => {
+  const attributes = recordAttributes();
+  const [program, shader] = [{}, {}];
+  attributes.createShader(shader, 0x8B31);
+  attributes.shaderSource(shader, 'attribute vec2 a_position; void main() { gl_Position = vec4(a_position, 0, 1); }');
+  attributes.compileShader(shader);
+  attributes.attach(program, shader);
+  attributes.link(program);
+  attributes.remove(program, program);
+  expect(attributes.inputs(program)).toEqual(new Set([0]));
+  attributes.use();
+  expect(attributes.inputs(program)).toBeNull();
+});
+
 describe('a link', () => {
   /** A program linked from a vertex shader of `source`, after `before` ran on it. */
   function linked(source: string, before: (gl: WebGL2RenderingContext, program: WebGLProgram) => void = () => {}) {
@@ -303,6 +384,7 @@ describe('a link', () => {
     const program = gl.createProgram()!;
     const shader = gl.createShader(gl.VERTEX_SHADER)!;
     gl.shaderSource(shader, source);
+    gl.compileShader(shader);
     gl.attachShader(program, shader);
     before(gl, program);
     gl.linkProgram(program);
@@ -311,12 +393,28 @@ describe('a link', () => {
 
   it('puts an input where its layout says, over a bound location', () => {
     const { gl, program } = linked(
-      '#version 300 es\nlayout(location = 3) in vec2 a_position;\nin vec4 a_color;\nvoid main() {}',
+      '#version 300 es\nlayout(location = 3) in vec2 a_position;\nin vec4 a_color;\nvoid main() { gl_Position = vec4(a_position, 0, 1) + a_color; }',
       (gl, program) => gl.bindAttribLocation(program, 0, 'a_position'),
     );
     expect(gl.getAttribLocation(program, 'a_position')).toBe(3);
     expect(gl.getAttribLocation(program, 'a_color')).toBe(0);
     expect(gl.getAttribLocation(program, 'a_missing')).toBe(-1);
+  });
+
+  it('gives an input the shader never reads no location, and leaves its slots to the others', () => {
+    const { gl, program } = linked([
+      '#version 300 es',
+      '#define READ a_position',
+      'in vec2 a_uv;',
+      'in vec2 a_position;',
+      'layout(location = 1) in vec4 a_unread;',
+      'in vec4 a_color;',
+      'void main() { gl_Position = vec4(READ, 0, 1) + a_color; }',
+    ].join('\n'));
+    expect(gl.getAttribLocation(program, 'a_uv')).toBe(-1);
+    expect(gl.getAttribLocation(program, 'a_unread')).toBe(-1);
+    expect(gl.getAttribLocation(program, 'a_position')).toBe(0);
+    expect(gl.getAttribLocation(program, 'a_color')).toBe(1);
   });
 
   it('reads layout locations through macros, and skips inputs in inactive branches and comments', () => {
@@ -330,7 +428,7 @@ describe('a link', () => {
       'layout(location = POS + 1) in highp vec2 a_position;',
       'in mat3 a_matrix;',
       'in vec2 a_uv;',
-      'void main() { vec2 a = vec2(0.0); }',
+      'void main() { vec3 p = a_matrix * vec3(a_position + a_uv, 1); }',
     ].join('\n'));
     expect(gl.getAttribLocation(program, 'a_position')).toBe(3);
     expect(gl.getAttribLocation(program, 'a_matrix')).toBe(0);
@@ -339,28 +437,63 @@ describe('a link', () => {
     expect(gl.getAttribLocation(program, 'a_commented')).toBe(-1);
   });
 
-  it('takes the shader source and bindings as they stood at the link', () => {
-    const { gl, program, shader } = linked('#version 300 es\nin vec2 a_position;\nvoid main() {}');
-    gl.shaderSource(shader, '#version 300 es\nlayout(location = 5) in vec2 a_position;\nvoid main() {}');
+  it('reads a layout location written with parentheses, and the qualifiers after it', () => {
+    const { gl, program } = linked([
+      '#version 300 es',
+      '#define SLOT(n) ((n) + 1)',
+      'layout(location = (1 + 2)) in vec2 a_position;',
+      'layout(location = SLOT(4)) in vec2 a_uv;',
+      'void main() { gl_Position = vec4(a_position, a_uv); }',
+    ].join('\n'));
+    expect(gl.getAttribLocation(program, 'a_position')).toBe(3);
+    expect(gl.getAttribLocation(program, 'a_uv')).toBe(5);
+  });
+
+  it('places a GLSL ES 1.00 shader’s attributes, bound ones first', () => {
+    const { gl, program } = linked([
+      '#if __VERSION__ == 100',
+      'attribute highp vec2 a_position;',
+      '#endif',
+      'attribute mat3 a_matrix;',
+      'attribute vec4 a_color;',
+      'attribute vec4 a_unread;',
+      'void main() { gl_Position = vec4(a_matrix * vec3(a_position, 1.0), 1.0) + a_color; }',
+    ].join('\n'), (gl, program) => gl.bindAttribLocation(program, 3, 'a_position'));
+    expect(gl.getAttribLocation(program, 'a_position')).toBe(3);
+    expect(gl.getAttribLocation(program, 'a_matrix')).toBe(0);
+    expect(gl.getAttribLocation(program, 'a_color')).toBe(4);
+    expect(gl.getAttribLocation(program, 'a_unread')).toBe(-1);
+  });
+
+  it('takes the source the shader last compiled and the bindings as they stood at the link', () => {
+    const { gl, program, shader } = linked('#version 300 es\nin vec2 a_position;\nvoid main() { vec2 p = a_position; }');
+    gl.shaderSource(shader, '#version 300 es\nlayout(location = 5) in vec2 a_position;\nvoid main() { vec2 p = a_position; }');
+    expect(gl.getAttribLocation(program, 'a_position')).toBe(0);
+    gl.linkProgram(program);
+    expect(gl.getAttribLocation(program, 'a_position'), 'linked before the new source compiled').toBe(0);
+    gl.compileShader(shader);
     gl.bindAttribLocation(program, 7, 'a_position');
     expect(gl.getAttribLocation(program, 'a_position')).toBe(0);
     gl.linkProgram(program);
     expect(gl.getAttribLocation(program, 'a_position')).toBe(5);
   });
 
-  it('leaves an enabled attribute the program has no input for out of its draw', () => {
+  /** A path program reading attribute 0 and a batch one reading 0 and 1, both attributes enabled over an upload of
+   *  their own, and how many floats each upload a draw was given has. */
+  function twoPrograms() {
     const recorder = createGLRecorder();
     const { gl } = recorder;
-    const program = (source: string) => {
+    const program = (source: string, position: string) => {
       const p = gl.createProgram()!;
       const shader = gl.createShader(gl.VERTEX_SHADER)!;
-      gl.shaderSource(shader, `#version 300 es\n${source}\nvoid main() {}`);
+      gl.shaderSource(shader, `#version 300 es\n${source}\nvoid main() { gl_Position = ${position}; }`);
+      gl.compileShader(shader);
       gl.attachShader(p, shader);
       gl.linkProgram(p);
       return p;
     };
-    const path = program('layout(location = 0) in vec2 a_position;');
-    const batch = program('layout(location = 0) in vec2 a_position;\nlayout(location = 1) in vec4 a_color;');
+    const path = program('layout(location = 0) in vec2 a_position;', 'vec4(a_position, 0, 1)');
+    const batch = program('layout(location = 0) in vec2 a_position;\nlayout(location = 1) in vec4 a_color;', 'vec4(a_position, 0, 1) + a_color');
     gl.bindVertexArray(gl.createVertexArray());
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -370,14 +503,53 @@ describe('a link', () => {
     gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(1);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(12).fill(1), gl.STREAM_DRAW);
+    const given = () => recorder.calls.flatMap((call) => {
+      const draw = recordedDraw(call);
+      return draw ? [draw.uploads.map((u) => u.length)] : [];
+    });
+    return { gl, path, batch, given };
+  }
+
+  it('leaves an enabled attribute the program has no input for out of its draw', () => {
+    const { gl, path, batch, given } = twoPrograms();
     gl.useProgram(path);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.useProgram(batch);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    const given = recorder.calls.flatMap((call) => {
-      const draw = recordedDraw(call);
-      return draw ? [draw.uploads.map((u) => u.length)] : [];
-    });
-    expect(given).toEqual([[6], [12]]);
+    expect(given()).toEqual([[6], [12]]);
+  });
+
+  it('keeps a deleted program’s inputs for its draws while it is in use, and answers no lookup on it', () => {
+    const { gl, path, batch, given } = twoPrograms();
+    gl.useProgram(path);
+    expect(gl.getUniformLocation(path, 'u_color')).not.toBeNull();
+    gl.deleteProgram(path);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    expect(gl.getUniformLocation(path, 'u_color')).toBeNull();
+    expect(gl.getAttribLocation(path, 'a_color')).toBe(-1);
+    gl.useProgram(batch);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    expect(given()).toEqual([[6], [12]]);
+    expect(gl.getUniformLocation(path, 'u_color')).toBeNull();
+    expect(gl.getAttribLocation(path, 'a_color')).toBe(-1);
+  });
+
+  it('still reads only its own inputs once its program is deleted while current', () => {
+    const { recorder, gl, program } = linked('#version 300 es\nin vec2 a_position;\nvoid main() { vec2 p = a_position; }');
+    for (const [index, value] of [[0, 1], [1, 2]]) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.vertexAttribPointer(index, 2, gl.FLOAT, false, 0, 0);
+      gl.enableVertexAttribArray(index);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([value, value]), gl.STREAM_DRAW);
+    }
+    gl.useProgram(program);
+    gl.deleteProgram(program);
+    expect(gl.getParameter(gl.CURRENT_PROGRAM)).toBe(program);
+    expect(gl.getAttribLocation(program, 'a_position')).toBe(-1);
+    gl.drawArrays(gl.POINTS, 0, 1);
+    expect(recordedDraw(recorder.calls.at(-1)!)?.uploads).toEqual([new Float32Array([1, 1])]);
+    gl.useProgram(null);
+    gl.useProgram(program);
+    expect(gl.getParameter(gl.CURRENT_PROGRAM), 'a deleted program is not used again').toBeNull();
   });
 });

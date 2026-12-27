@@ -59,7 +59,7 @@ never disagree on what a glob means:
 | `UNKNOWN_MIME` | `'*/*'` | The MIME of a file hovering in an OS drag that the browser has not named yet. It passes every glob. |
 
 - **A paste carries no modifiers and no point.** The browser's `ClipboardEvent` has neither, so the event's
-  modifier flags are all false. A spec that requires a modifier never matches a paste.
+  modifier flags are all false. `PasteSpec.mods` can require none: each modifier is `false` or `'optional'`.
 - **Bind with `ANY_MODS`.** A spec with no `mods` matches only unmodified input, which would refuse a macOS
   Option-drag drop. The kit's `ingest` bindings declare every modifier optional.
 - **A carry matches on `'enter'` and `'drop'`.** A `'leave'` never matches a spec; it belongs to the handle in

@@ -78,10 +78,9 @@ describe('weaselPrefsCss', () => {
 
   it('watches an imported file whose syntax prevents the sheet from loading', async () => {
     const plugin = plugins()[0]!;
-    (plugin.configResolved as (config: typeof server.config) => void)(server.config);
     const watched: string[] = [];
     const load = () => (plugin.load as (this: unknown, id: string) => Promise<string>)
-      .call({ addWatchFile: (file: string) => watched.push(file) }, '\0virtual:weasel-prefs.css');
+      .call({ addWatchFile: (file: string) => watched.push(file), environment: server.environments.client }, '\0virtual:weasel-prefs.css');
     const file = join(root, 'look.ts');
     writeFileSync(file, 'export const GAP = ;');
     try {

@@ -1,0 +1,1183 @@
+{
+ "area": "svg.cascade",
+ "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+ "files": [
+  "packages/svg/src/cascade/attributes.ts",
+  "packages/svg/src/cascade/cascade.ts",
+  "packages/svg/src/cascade/conditional.ts",
+  "packages/svg/src/cascade/dropped.ts",
+  "packages/svg/src/cascade/own.ts",
+  "packages/svg/src/cascade/rootStyle.ts",
+  "packages/svg/src/cascade/shorthands.ts",
+  "packages/svg/src/cascade/styleAt.ts",
+  "packages/svg/src/cascade/underlyingValue.ts",
+  "packages/svg/src/cascade/useInstances.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.38273959999999996,
+   "minutes": 2.541116666666667,
+   "at": "2026-12-26T19:13:51.355Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.41931460000000004,
+   "minutes": 2.475233333333333,
+   "at": "2026-12-26T19:16:36.789Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4295008,
+   "minutes": 2.6881999999999997,
+   "at": "2026-12-26T19:19:28.866Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4189177,
+   "minutes": 2.14655,
+   "at": "2026-12-26T19:21:49.371Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4559864,
+   "minutes": 2.5976166666666667,
+   "at": "2026-12-26T19:24:33.155Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Language matching in switch reverses the language-range prefix",
+   "where": "packages/svg/src/conditional.ts:27 (conditionsHold)",
+   "severity": "medium",
+   "scenario": "With browser language `en-US`, a switch's `systemLanguage=\"en\"` branch is skipped and its fallback is drawn. The requested range `en` should match `en-US` before the fallback.",
+   "size": "line",
+   "cause": "prefix comparison tests the range against the user language in reverse",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D32",
+     "sightings": [
+      7,
+      10,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A passed-over CSS longhand can still replace the previous shorthand's name and timing",
+   "where": "packages/svg/src/cascade.ts:187 (cascadeOf)",
+   "severity": "medium",
+   "scenario": "A rule declares `animation: fade 1s linear` then `animation: slide -1s ease`. CSS rejects the second declaration. Import rejects only its negative duration and plays slide with the previous duration.",
+   "fix": [
+    "packages/svg/src/cssTiming.ts"
+   ],
+   "size": "function",
+   "cause": "shorthand validated after expansion with per-longhand application",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D45",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A decoration using currentColor can change color without an import warning",
+   "where": "packages/svg/src/own.ts:52 (ruled)",
+   "severity": "low",
+   "scenario": "Import <text style=\"fill: red; color: blue; text-decoration-line: underline; text-decoration-color: currentColor\">Label</text>. SVG resolves currentColor from color, so the underline is blue. The imported decoration uses the red text fill, and the currentColor exception suppresses the visual loss warning.",
+   "size": "line",
+   "cause": "decoration color compares a keyword without resolving the text fill",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D63",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D219",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D49",
+      "sightings": [
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "CSS transforms on clip shapes can disappear without a warning",
+   "where": "packages/svg/src/own.ts:92 (OWN.clipShape)",
+   "severity": "low",
+   "scenario": "Import a group clipped by a clipPath containing a rect with style=\"translate: 20px\". The clip outline stays at the original position because the individual translate property is unsupported. The clipShape rule classifies it as inert and suppresses the warning that the equivalent declaration on a visible rect gets.",
+   "size": "line",
+   "cause": "clip geometry inherits the diagnostic rules for properties with no effect",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D64",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D222",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D54",
+      "sightings": [
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Explicit inherit inside a use instance resolves against the original DOM parent instead of the use element.",
+   "where": "packages/svg/src/own.ts:104 (ownRaw)",
+   "severity": "medium",
+   "scenario": "Put a rect with opacity=\"inherit\" in defs and reference it from a use with opacity=\".5\". In SVG the instance rect inherits .5 from the use, whose own .5 opacity then composites the instance. The importer follows the source rect's parent into defs, leaves the instance rect opaque, and gives the result only the use's .5 opacity.",
+   "fix": [
+    "packages/svg/src/use.ts",
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "design",
+   "cause": "explicit inheritance bypasses the instance parent",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D65",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D225",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D57",
+      "sightings": [
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A font-specified text decoration thickness is silently discarded on import.",
+   "where": "packages/svg/src/own.ts:52 (ruled)",
+   "severity": "low",
+   "scenario": "Import SVG text with `text-decoration:underline;text-decoration-thickness:from-font`. The thickness rule declares this value harmless even when the font's underline metric differs from the kit's chosen thickness. The underline is imported with the kit thickness and the unsupported feature warning is suppressed.",
+   "size": "line",
+   "cause": "thickness value treated as an equivalent default",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D66",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D226",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D61",
+      "sightings": [
+       10
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Looking up an animation's base value brings back presentation attributes that had been reverted.",
+   "where": "packages/svg/src/underlyingValue.ts:24 (underlyingValueOf)",
+   "severity": "medium",
+   "scenario": "A rect has `opacity=\"0.25\"` and author CSS sets `opacity: revert` plus an animation with only a to keyframe. The cascade removes the author opacity, but the animation reads the raw attribute again and starts from 0.25 instead of the initial 1.",
+   "size": "function",
+   "cause": "raw attribute fallback after cascade resolution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D5",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Animations lose the underlying color of paints set to currentColor.",
+   "where": "packages/svg/src/underlyingValue.ts:26 (underlyingValueOf)",
+   "severity": "medium",
+   "scenario": "Import a rect with `color=\"red\" fill=\"currentColor\"` and a CSS animation whose only fill keyframe is `to { fill: blue }`. Static import resolves red, but the base lookup returns the keyword, which the animation's color reader rejects. The track has no red start or red return value.",
+   "size": "function",
+   "cause": "base lookup returns the declared paint before resolving currentColor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D8",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Animations lose font-relative stroke widths as their base value.",
+   "where": "packages/svg/src/underlyingValue.ts:26 (underlyingValueOf)",
+   "severity": "medium",
+   "scenario": "A group sets `font-size=\"20\" stroke-width=\"2em\"`, and a child with a stroke has a CSS animation with only a to keyframe of `stroke-width: 10px`. The static stroke is 40 units wide, but the base lookup returns the uncomputed 2em. The animation reader rejects it, and the track lacks the 40-unit start and rest.",
+   "size": "function",
+   "cause": "inherited font-relative lengths bypass computed style",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D9",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Animation base lengths are read in different units from the static shape.",
+   "where": "packages/svg/src/underlyingValue.ts:24 (underlyingValueOf)",
+   "severity": "medium",
+   "scenario": "In a 200-unit viewport, a rectangle has width=\"50%\" and animates width to 150 with no from value. The shape lowers its initial width to 100, but the animation reader gets the raw \"50%\" and rejects it as a numeric base, dropping the animation.",
+   "fix": [
+    "packages/svg/src/smil.ts",
+    "packages/svg/src/smilValues.ts"
+   ],
+   "size": "function",
+   "cause": "animation reads cascaded syntax before length resolution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D32",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "SVG opacity animations use the initial value when opacity explicitly specifies inherit.",
+   "where": "packages/svg/src/underlyingValue.ts:21 (underlyingValueOf)",
+   "severity": "medium",
+   "scenario": "A rect with opacity=\"inherit\" under a group with opacity=\"0.4\" animates only to=\"0.8\". Explicit inherit should start the rect's own opacity at 0.4. The lookup stops after the rect because opacity does not inherit by default, so its track starts at 1.",
+   "size": "function",
+   "cause": "explicit inheritance treated as default inheritance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D38",
+      "sightings": [
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A stroke-box transform inside a use copy measures the original element's stroke instead of the copy's.",
+   "where": "packages/svg/src/underlyingValue.ts:30 (inheritedValueOf)",
+   "severity": "medium",
+   "scenario": "Define an unstroked rectangle in defs with transform-box:stroke-box, transform-origin:0% 0%, and a CSS rotation. Reference it with a use that supplies a black stroke 10 units wide. The path gets that stroke from the use, but cssTransformBox measures its origin through underlyingValueOf and styleAt, which follow the original DOM ancestry. The origin stays on the fill corner instead of moving 5 units outward on each axis with the copied stroke.",
+   "fix": [
+    "packages/svg/src/styleAt.ts",
+    "packages/svg/src/cssTransformBox.ts"
+   ],
+   "size": "function",
+   "cause": "physical ancestry used for copied geometry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D27",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A to-only geometry animation starts from a CSS declaration that was rejected as invalid.",
+   "where": "packages/svg/src/underlyingValue.ts:36 (ownValueOf)",
+   "severity": "medium",
+   "scenario": "A rect has width=\"10\" and style=\"width:30\", with an animate element moving width to 50 over one second. geometryAttribute rejects the nonzero unitless CSS width and draws the rectangle at 10. The underlying-value reader gives the SMIL length reader the raw 30, so the to-only animation starts from 30 instead of the drawn 10.",
+   "fix": [
+    "packages/svg/src/cssGeometry.ts",
+    "packages/svg/src/underlyingValue.ts"
+   ],
+   "size": "function",
+   "cause": "duplicate geometry value resolution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D28",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A to-only radius animation loses the base radius implied by the shape's other axis.",
+   "where": "packages/svg/src/underlyingValue.ts:25 (underlyingValueOf)",
+   "severity": "medium",
+   "scenario": "Import `<rect width=\"80\" height=\"40\" rx=\"6\"><animate attributeName=\"ry\" to=\"14\" dur=\"1s\"/></rect>` → static lowering uses 6 for both radii, but the underlying animation lookup returns null for omitted `ry`. SMIL drops the animation instead of starting at 6 and moving to 14. The same inconsistency affects ellipses with one explicit radius.",
+   "fix": [
+    "packages/svg/src/underlyingValue.ts",
+    "packages/svg/src/lowerLeaf.ts",
+    "packages/svg/src/smil.ts",
+    "packages/svg/src/shapes.ts"
+   ],
+   "size": "function",
+   "cause": "underlying lookup bypasses the shape's auto-radius resolution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D37",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An invalid font shorthand can override an earlier valid font.",
+   "where": "packages/svg/src/shorthands.ts:18 (fontLonghands)",
+   "severity": "low",
+   "scenario": "A text has style=\"font: italic 18px serif; font: italic oblique 24px monospace\". CSS discards the second shorthand because it specifies font-style twice. The expansion accepts it, takes the last style token, and overrides the size and family too.",
+   "size": "function",
+   "cause": "duplicate shorthand components overwrite each other",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/shorthands.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D232",
+    "sightings": [
+     7,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A valid font family containing repeated spaces changes in the shorthand",
+   "where": "packages/svg/src/shorthands.ts:20 (fontLonghands)",
+   "severity": "low",
+   "scenario": "A stylesheet supplies an @font-face named \"Workshop  Sans\" and a text rule font: italic 16px \"Workshop  Sans\". Global whitespace replacement collapses the two spaces inside the quoted family, so the parsed font-family names \"Workshop Sans\" instead of the supplied face.",
+   "size": "function",
+   "cause": "whitespace normalization also rewrites quoted tokens",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D249",
+    "sightings": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An em-sized viewport in a use instance takes the definition's font size",
+   "where": "packages/svg/src/styleAt.ts:6 (styleAt)",
+   "severity": "medium",
+   "scenario": "Define a nested SVG with width and height of 10em under a 10px font in defs. Give it a rect of width 50% and instantiate the nested SVG with a use element setting font-size to 20px. The rect should be 100 units wide. Viewport lookup finds the instance's SVG, but its em lengths call styleAt, which walks the definition's parents and yields a 50-unit rect.",
+   "size": "line",
+   "cause": "DOM ancestors used in place of instance ancestors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_3",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D82",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Rebinding stylesheets leaves already-read elements on the previous cascade",
+   "where": "packages/svg/src/cascade/cascade.ts:75 (bindStylesheets)",
+   "severity": "medium",
+   "scenario": "Read a rect under a narrow media environment, then bind the same document with a wider width that activates a different fill rule. Further reads of that rect still return the old fill because its cascade is cached independently of the sheet.",
+   "size": "function",
+   "cause": "element cache keyed without sheet identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The cascade disagrees with its override check on color:currentColor",
+   "where": "packages/svg/src/cascade/cascade.ts:288 (setsOwn)",
+   "severity": "low",
+   "scenario": "A text element uses fill:currentColor and a tspan sets color:currentColor. deriveStyle correctly inherits the text’s color, but setsOwnFill treats the tspan as repainting itself and gives the imported run an explicit fill. Changing the imported text’s fill consequently leaves that run with its old fill.",
+   "size": "line",
+   "cause": "inconsistent handling of the color inheritance alias",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An important revert-layer can restore a normal declaration from the layer it rolls back",
+   "where": "packages/svg/src/cascade/cascade.ts:215 (cascadeWith)",
+   "severity": "medium",
+   "scenario": "A rect has fill=\"blue\" and the sheet contains @layer theme { rect { fill:red; fill:revert-layer !important } }. The rollback snapshot already contains the normal red declaration from theme, so red survives. Rolling back theme should expose the blue presentation attribute.",
+   "size": "design",
+   "cause": "rollback snapshots cross importance without excluding the current layer",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The all shorthand silently fails to reset supported properties",
+   "where": "packages/svg/src/cascade/shorthands.ts:94 (longhandsOf)",
+   "severity": "medium",
+   "scenario": "A red group contains a rect with style=\"all:initial\". The cascade stores an unused all entry, and the rect still inherits red instead of starting with the initial black fill. Dropped-property reporting also skips all.",
+   "fix": [
+    "packages/svg/src/cascade/dropped.ts",
+    "packages/svg/src/cascade/shorthands.ts"
+   ],
+   "size": "design",
+   "cause": "missing shorthand expansion",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A switch drops drawable children in namespace-free SVG",
+   "where": "packages/svg/src/cascade/conditional.ts:41 (drawnChildren)",
+   "severity": "medium",
+   "scenario": "Import <svg><switch><rect width=\"10\" height=\"10\"/></switch></svg>. The importer accepts a namespace-free root and would draw the rect directly under it, but the switch excludes the same rect and emits nothing.",
+   "size": "line",
+   "cause": "stricter namespace check than normal element dispatch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/read/hiddenElement.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Invalid line-height inside font overrides the previous valid font",
+   "where": "packages/svg/src/cascade/shorthands.ts:40 (fontLonghands)",
+   "severity": "medium",
+   "scenario": "A text element uses style=\"font:italic 18px serif;font:24px/bad monospace\". The line-height token is nonempty and has no validator, so the second shorthand resets the font to 24px monospace. CSS rejects the whole second declaration and retains italic 18px serif.",
+   "size": "function",
+   "cause": "line-height grammar is unchecked",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Font shorthand rejects a size in scientific notation",
+   "where": "packages/svg/src/cascade/shorthands.ts:15 (SIZE)",
+   "severity": "low",
+   "scenario": "A generated SVG writes style=\"font:1.6e1px sans-serif\". The CSS length is 16px, which the font-size reader can parse, but the shorthand rejects it and loses the family and size together.",
+   "size": "line",
+   "cause": "size token pattern omits exponents",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "text-decoration-line accepts style and color tokens",
+   "where": "packages/svg/src/cascade/shorthands.ts:83 (SHORTHANDS)",
+   "severity": "medium",
+   "scenario": "A text element uses style=\"text-decoration-line:underline;text-decoration-line:red\". Red is invalid for the line longhand, but the shorthand validator accepts it as a color and replaces the previous underline with an empty decoration.",
+   "size": "function",
+   "cause": "longhand validated against the shorthand grammar",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/properties/propertyText.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Decoration loss reporting misses inherited underlines",
+   "where": "packages/svg/src/cascade/own.ts:61 (ruled)",
+   "severity": "low",
+   "scenario": "A group declares text-decoration=\"underline\" and its text child sets text-decoration-style:wavy. The child draws its inherited solid underline and omits the loss warning because the warning predicate sees only the child’s declarations and assumes there is no line.",
+   "fix": [
+    "packages/svg/src/cascade/dropped.ts"
+   ],
+   "size": "function",
+   "cause": "warning predicate consults declarations instead of resolved decoration",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Invalid inline root width discards a usable earlier width",
+   "where": "packages/svg/src/cascade/rootStyle.ts:15 (rootStyleOf)",
+   "severity": "medium",
+   "scenario": "A root with no viewBox uses style=\"width:120px;width:bogus;height:60px\". The width property lacks a declaration validator, so bogus replaces 120px and outerSide falls back to the default width of 300. The invalid declaration should leave the width at 120px.",
+   "fix": [
+    "packages/svg/src/properties/lengths.ts"
+   ],
+   "size": "function",
+   "cause": "width validation happens after the winner has been selected",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A root viewport side retains an inline declaration rolled back by revert-layer",
+   "where": "packages/svg/src/cascade/rootStyle.ts:15 (rootStyleOf)",
+   "severity": "medium",
+   "scenario": "Import a root with width=\"120\" and style=\"width:240px;width:revert-layer\". The root sizing reader ignores revert-layer and returns 240px, even though rollback should clear the earlier inline width and expose the 120-unit attribute.",
+   "size": "function",
+   "cause": "rollback keywords are skipped as invalid declarations",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/properties/lengths.ts",
+    "packages/svg/src/stylesheets/media.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "An animation loses its implicit endpoint for an absolute font size in inches",
+   "where": "packages/svg/src/cascade/underlyingValue.ts:36 (inheritedValueOf)",
+   "severity": "medium",
+   "scenario": "A text element with font-size=\"1in\" and a CSS animation whose only font-size key is to { font-size: 48px } renders at 96px at rest. The underlying-value reader returns 1in, which the animation's numeric reader rejects, so the animation loses the implicit 96px starting key.",
+   "size": "function",
+   "cause": "the animation base retains an absolute length in its authored unit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The settled root font size and rendered root font size can disagree",
+   "where": "packages/svg/src/cascade/cascade.ts:95 (settledSheet)",
+   "severity": "medium",
+   "scenario": "An SVG with width=\"10em\" starts at 16px. A rule inside @media (min-width: 150px) sets the root font size to 10px. The first pass picks 10px and settles the width at 100px. The final sheet drops that rule, so deriveStyle renders root text and em-sized descendants using 16px even though the documented first-pass decision picked 10px.",
+   "size": "function",
+   "cause": "the settled size is stored for viewport consumers alone",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The root's initial media pass ignores inline font shorthands",
+   "where": "packages/svg/src/cascade/rootStyle.ts:11 (rootStyleOf)",
+   "severity": "medium",
+   "scenario": "With width=\"10em\" and style=\"font: 30px sans-serif\", a min-width: 200px rule containing svg { font-size: 40px !important } should participate in the first pass because the root's own inline font makes the viewport 300px wide. rootStyleOf only looks for a literal font-size declaration, so the first pass uses 160px and misses that rule. A semantically equivalent inline font-size: 30px picks it up.",
+   "size": "function",
+   "cause": "the early style reader bypasses shorthand expansion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/cascade/shorthands.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Decoration loss reporting keeps a style reset by a later shorthand",
+   "where": "packages/svg/src/cascade/shorthands.ts:76 (SHORTHANDS)",
+   "severity": "low",
+   "scenario": "A text element with style=\"text-decoration-style: wavy; text-decoration: underline\" correctly draws a solid underline, but noteDropped still reports losing the wavy style. The shorthand resets the style to solid, so the output has no loss to report.",
+   "fix": [
+    "packages/svg/src/properties/propertyText.ts",
+    "packages/svg/src/cascade/own.ts"
+   ],
+   "size": "function",
+   "cause": "the cascade treats the decoration shorthand as a single property",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Inherited geometry has a different base in animation and static drawing",
+   "where": "packages/svg/src/cascade/underlyingValue.ts:57 (ownValueOf)",
+   "severity": "medium",
+   "scenario": "With a group declaring style=\"x: 40px\" and a child rectangle declaring style=\"x: inherit\", an animation with only a to key for x starts at 40, but the static shape starts at 0. The underlying-value walk follows explicit inherit to the group while geometryAttribute returns null for inherit and the shape reader substitutes its zero default.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssGeometry.ts",
+    "packages/svg/src/properties/lengths.ts"
+   ],
+   "size": "function",
+   "cause": "geometry inheritance is resolved only for animations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A nested viewport silently loses overflow clipping when overflow is auto",
+   "where": "packages/svg/src/cascade/dropped.ts:59 (noteDropped)",
+   "severity": "low",
+   "scenario": "A nested svg with overflow=\"auto\", width=\"20\", and a 40-unit-wide rectangle paints past its viewport edge. The svg rule in OWN calls for reporting lost clipping for values other than visible, but bagOf discards auto using the shared unset predicate before the rule is consulted.",
+   "fix": [
+    "packages/svg/src/cascade/attributes.ts",
+    "packages/svg/src/cascade/own.ts"
+   ],
+   "size": "function",
+   "cause": "the shared neutral-value predicate suppresses meaningful auto values",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A valid font shorthand with a decimal weight can be dropped before validation",
+   "where": "packages/svg/src/cascade/shorthands.ts:15 (WEIGHT)",
+   "severity": "low",
+   "scenario": "With style=\"font: .5e3 16px Arial\", the weight is the CSS number 500. The weight recognizer rejects number syntax that starts with a decimal point or uses an exponent, and the size recognizer rejects the weight token too, so the entire declaration is dropped. The equivalent font: 500 16px Arial is accepted.",
+   "size": "line",
+   "cause": "the font shorthand matches a narrower number grammar than CSS",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A keyframe definition from an inactive container query replaces the active definition",
+   "where": "packages/svg/src/cascade/cascade.ts:134 (collectRules)",
+   "severity": "medium",
+   "scenario": "An SVG stylesheet defines @keyframes fade with a red end color, then defines fade with a blue end color inside @container (min-width: 2000px). On a 200px root, a rect using fade still gets the blue definition. The keyframes callback carries the layer but drops the container conditions before the last definition wins.",
+   "fix": [
+    "packages/svg/src/stylesheets/stylesheet.ts",
+    "packages/svg/src/cssAnimation/cssAnimation.ts"
+   ],
+   "size": "design",
+   "cause": "keyframe definitions lose their container query context",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Reverting transform restores the presentation transform",
+   "where": "packages/svg/src/cascade/cascade.ts:216 (cascadeWith)",
+   "severity": "medium",
+   "scenario": "A rect with transform=\"translate(20 0)\" and style=\"transform:revert\" still moves 20 units. The cascade drops the transform key to roll back the author origin, but transformOf sees an absent key and reads the author presentation attribute again.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssGeometry.ts"
+   ],
+   "size": "design",
+   "cause": "rolled-back declaration is indistinguishable from an absent one",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Style elements from arbitrary XML namespaces affect SVG paint",
+   "where": "packages/svg/src/cascade/cascade.ts:138 (collectRules)",
+   "severity": "medium",
+   "scenario": "An SVG contains <app:style xmlns:app=\"urn:app\">rect { fill: red }</app:style> as application metadata. The rect is imported red because stylesheet collection accepts the local name style in any namespace. The application element should contribute no author rules.",
+   "size": "line",
+   "cause": "namespace wildcard treats foreign data as a stylesheet",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "An opacity animation's implicit endpoint uses the authored opacity before it is clamped to the valid range",
+   "where": "packages/svg/src/cascade/underlyingValue.ts:63 (ownValueOf)",
+   "severity": "medium",
+   "scenario": "A rect with opacity=\"150%\" and a linear CSS animation with only a to { opacity:0 } keyframe is statically drawn at opacity 1. The implicit start key is read from 150% as 1.5, so halfway through the imported fade it reaches .75 instead of .5.",
+   "size": "function",
+   "cause": "animation base bypasses the static property's ratio clamp",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "An invalid CSS geometry declaration erases an earlier valid one",
+   "where": "packages/svg/src/cascade/cascade.ts:207 (cascadeWith)",
+   "severity": "medium",
+   "scenario": "A rect with width=\"10\" and style=\"width: 40px; width: 5\" draws 10 units wide. CSS rejects the nonzero unitless width, so the earlier 40px declaration should still win. The cascade accepts both widths and the geometry reader rejects the invalid winner only after the 40px value is gone.",
+   "fix": [
+    "packages/svg/src/cascade/shorthands.ts",
+    "packages/svg/src/cssAnimation/cssGeometry.ts"
+   ],
+   "size": "function",
+   "cause": "geometry validation after cascade selection",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Explicitly inherited baseline lengths are recomputed at the child's font size",
+   "where": "packages/svg/src/cascade/own.ts:129 (ownOf)",
+   "severity": "medium",
+   "scenario": "A nested tspan with font-size=\"40px\" and baseline-shift=\"inherit\" takes its shift from an outer tspan with font-size=\"20px\" and baseline-shift=\"1em\". The outer shift computes to 20 units. ownOf obtains its raw 1em and reads it with the inner run's 40px font size, so the inner run gets a 40-unit shift.",
+   "fix": [
+    "packages/svg/src/textRead/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "explicit inheritance carries a specified length without its computed value",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "carried": {
+  "area": "svg.part1",
+  "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+  "occasions": [],
+  "after": 0
+ },
+ "reviewAt": "e6374762bd50d8e3f563c2d5608036243f47e081",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "to": "e6374762bd50d8e3f563c2d5608036243f47e081",
+   "kept": 1
+  }
+ ],
+ "lines": 889
+}

@@ -126,7 +126,7 @@
   border: 1px solid var(--wzl-border-strong);
   border-radius: var(--wzl-radius-md);
   background: var(--wzl-surface-sunken);
-  font-family: var(--wzl-font-mono);
+  font-family: var(--wzl-font-code);
   font-size: var(--wzl-font-size-sm);
   line-height: 1.5;
   white-space: pre-wrap;
@@ -173,7 +173,7 @@
 }
 
 .detail dt code {
-  font-family: var(--wzl-font-mono);
+  font-family: var(--wzl-font-code);
 }
 
 .detail dd {

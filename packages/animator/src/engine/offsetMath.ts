@@ -15,6 +15,13 @@ import type { TargetAxes } from '../target';
  *
  * An offset multiplies on the left, so it turns in the frame the committed value is written in.
  * `compose(a, b)` puts `a` outermost, as blits' `quat()` composes voices in the order they were cued.
+ *
+ * An animation with a destination splits its offset in two, `rest ⊗ move`. The move, what is left of
+ * the way its destination moved the committed value, is always the inner end, against that value: so
+ * it goes into the committed value, or is covered with it by a hold, with the rest showing on top
+ * unchanged. What waits beside a hold is between the two, `rest ⊗ move ⊗ beside ⊗ held`, and takes a
+ * stopped rest on its outer end. {@link wholeOffset} and {@link restOffset} join and split the two, and
+ * the voices that play them are cued rest first.
  */
 
 /** The first axis of each rotation block, checked against `axes` once; null where it has none. */
@@ -102,6 +109,12 @@ export function withoutOffset(axes: TargetAxes<unknown>, a: readonly number[], b
   if (blocks) for (const at of blocks) mul(a, at, conj(b, at), 0, out, at);
   return out;
 }
+
+/** An animation's whole offset, from its rest and its move. */
+export const wholeOffset = composeOffsets;
+
+/** What is left of an animation's whole offset with its move taken off. */
+export const restOffset = withoutOffset;
 
 /** `a` with `b` taken off its outer end: what `b` composed before gives `a`. */
 export function offsetUnder(axes: TargetAxes<unknown>, a: readonly number[], b: readonly number[]): number[] {
@@ -272,6 +285,43 @@ export function velocityUnder(
       mul(va, at, b, at, p, 0);
       for (let i = 0; i < 4; i++) p[i] = v[at + i]! - p[i]!;
       mul(conj(a, at), 0, p, 0, out, at);
+    }
+  }
+  return out;
+}
+
+/** The velocity `a` needs for `a` then `b` to move at `v`, given `a`, `b`, and `b`'s velocity `vb`:
+ *  `a′ = (v − a ⊗ b′) ⊗ b⁻¹` on a rotation, `v − vb` on a plain axis. */
+export function velocityOver(
+  axes: TargetAxes<unknown>, a: readonly number[], b: readonly number[], vb: readonly number[], v: readonly number[],
+): number[] {
+  const out = v.map((x, i) => x - vb[i]!);
+  const blocks = rotationBlocks(axes);
+  if (blocks) {
+    const p = [0, 0, 0, 0];
+    for (const at of blocks) {
+      mul(a, at, vb, at, p, 0);
+      for (let i = 0; i < 4; i++) p[i] = v[at + i]! - p[i]!;
+      mul(p, 0, conj(b, at), 0, out, at);
+    }
+  }
+  return out;
+}
+
+/** The velocity of `a` scaled by `ws` as {@link scaleOffsetBy} scales it, given `a`'s velocity `v`: a
+ *  rotation keeps its first axis's share of its angular velocity. */
+export function scaleVelocityBy(
+  axes: TargetAxes<unknown>, a: readonly number[], v: readonly number[], ws: readonly number[],
+): number[] {
+  const out = v.map((x, i) => x * ws[i]!);
+  const blocks = rotationBlocks(axes);
+  if (blocks) {
+    const spin = angular(blocks, a, v);
+    const to = scaleOffsetBy(axes, a, ws);
+    for (const at of blocks) {
+      const w = ws[at]!;
+      if (w !== 1) mul(to, at, spin, at, out, at);
+      for (let i = at; i < at + 4; i++) out[i] = w === 1 ? v[i]! : 0.5 * w * out[i]!;
     }
   }
   return out;

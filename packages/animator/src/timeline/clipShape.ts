@@ -133,6 +133,7 @@ function timeline(v: unknown, where: string, depth: number): void {
     else if (t.kind === 'timeline') {
       need(typeof t.at === 'number', `${at}'s at`, 'is not a number');
       need(t.window === undefined || isWindow(t.window), `${at}'s window`, 'is not two times');
+      need(t.restores === undefined || typeof t.restores === 'boolean', `${at}'s restores`, 'is neither true nor false');
       optionalString(t.shown, `${at}'s shown`);
       retiming(t, at);
       timeline(t.timeline, `${at}'s timeline`, depth + 1);

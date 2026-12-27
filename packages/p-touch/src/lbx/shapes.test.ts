@@ -111,6 +111,10 @@ describe('text boxes', () => {
     expect(await written(box({}, [run('Label', { fontFeatures: [], strutSize: 12 })]))).toBeDefined();
   });
 
+  it('rasterizes a box that inks only some of its cells', async () => {
+    expect(await written(box({ inkCells: [[0, 2]] }))).toBeUndefined();
+  });
+
   it('rasterizes a box whose runs name a language, which a text object cannot', async () => {
     expect(await written(box({}, [run('Label', { lang: 'sr' })]))).toBeUndefined();
     expect(await written(box({}, [run('a'), run('b', { lang: 'ja' })]))).toBeUndefined();

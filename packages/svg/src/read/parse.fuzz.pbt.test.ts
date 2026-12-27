@@ -10,8 +10,8 @@ import { serializeSvg } from '../write/serialize';
 import { escapeAttr, escapeText } from '@weasel-js/registry';
 import { runs } from '../pbt.fixture';
 
-const RUNS = runs(150).numRuns;
-const TIMEOUT = Math.max(5_000, RUNS * 10);
+const RUNS = runs(150);
+const TIMEOUT = Math.max(5_000, RUNS.numRuns * 10);
 
 /** Every number reachable in `value`, with where it was found. */
 function* numbers(value: unknown, at = '$', seen = new Set<unknown>()): Generator<[string, number]> {
@@ -92,7 +92,7 @@ describe('parseSvg as a fuzz target, property', () => {
       const out = parseSvg(text);
       if (out.nodes.length === 0 && out.error === undefined) return;
       expectFinite(out);
-    }), { numRuns: RUNS });
+    }), RUNS);
   }, TIMEOUT);
 
   it('reads any well-formed document without throwing, every number finite, and its output round-trips', async () => {
@@ -103,7 +103,7 @@ describe('parseSvg as a fuzz target, property', () => {
       const again = parseSvg(serializeSvg(out.nodes));
       expect(again.error).toBeUndefined();
       expectFinite(again.nodes);
-    }), { numRuns: RUNS });
+    }), RUNS);
   }, TIMEOUT);
 });
 

@@ -1,6 +1,6 @@
 import { createChangeBatch, createKeyedEmitter, deepEqual, getOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
-import { changesBetween, holdsOver } from './hold';
+import { changesBetween, heldWrites, holdsOver } from './hold';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
 import { isAutoRecord, isEmptyRecord, recordValue } from './stamp';
@@ -27,7 +27,8 @@ export interface PrefChange {
 export interface PrefsStore<S extends PrefGroup> {
   readonly schema: S;
   /**
-   * The leaf's value, repaired against the schema; its default when unset, and while it is auto its
+   * The leaf's value, repaired against the schema; its default when unset (`undefined` for a leaf with an `encoding`,
+   * whose value is its stored form and which stores nothing at its default), and while it is auto its
    * `auto.value` (`undefined` where it declares none). A
    * split value is folded: under the selectors' own values it is the member
    * they name, and under `weights` it is the blend its kind makes of the
@@ -42,8 +43,8 @@ export interface PrefsStore<S extends PrefGroup> {
    *  with `at` the one named with each selector there set to the option given,
    *  making what is stored the shape its `scopes` declare on the way. A
    *  {@link PrefScope} given as the value replaces the whole of what is held. `undefined` on a leaf that may
-   *  read nothing, a clearable one or one whose default is `undefined`, pins it empty; only `reset` stores nothing for
-   *  it. On a scoped one it clears the value it names, and clearing the last pins the leaf empty, unless it reads
+   *  read nothing, a clearable one, one with an `encoding`, or one whose default is `undefined`, pins it empty; only
+   *  `reset` stores nothing for it. On a scoped one it clears the value it names, and clearing the last pins the leaf empty, unless it reads
    *  nothing with nothing stored. */
   set<P extends PrefPath<S>>(path: P, value: PrefValueAt<S, P> | PrefScope, write?: { at?: PrefSelection }): void;
   /** Runs `write`, telling subscribers once, when it ends, of every leaf it changed, at the value each is left at.
@@ -71,8 +72,8 @@ export interface PrefsStore<S extends PrefGroup> {
   /** Whether the leaf is auto now. */
   isAuto(path: PrefPath<S>): boolean;
   /** Unpin the leaf, given true; given false, pin it at the value it reads now. One reading nothing is
-   *  pinned empty where it is clearable or its default is `undefined`, else at its default. A leaf whose schema does not
-   *  declare `auto` is always pinned, and turning it auto warns and does nothing. */
+   *  pinned empty where it is clearable, has an `encoding`, or its default is `undefined`, else at its default. A leaf
+   *  whose schema does not declare `auto` is always pinned, and turning it auto warns and does nothing. */
   setAuto(path: PrefPath<S>, next: boolean): void;
   /** Every leaf's value as a nested tree. The same object until something
    *  changes. With `at`, the tree as it would read with each selector named
@@ -92,7 +93,8 @@ export interface PrefsStore<S extends PrefGroup> {
    *  was written by a newer schema. Changes still apply for this session, and
    *  ones made before a late read lands are persisted when it does, one to a
    *  single option of a scoped pref beside the other options found. False for
-   *  good once the store is closed. */
+   *  good once the store is closed. False during a `hold`, since nothing written
+   *  then persists, however storage stands. */
   readonly writable: boolean;
   /** True once `close` was called. A write after that changes what this store
    *  reads and reaches neither storage nor its subscribers, and the first one
@@ -106,7 +108,8 @@ export interface PrefsStore<S extends PrefGroup> {
    *  with its values, and when a later read lands for one that could not.
    *  Never resolves for a store closed before that. */
   whenRead(): Promise<void>;
-  /** Resolves true when every queued write reached storage. */
+  /** Resolves true when every queued write reached storage. During a `hold` it sends those queued before it; what the
+   *  hold writes is never queued, and does not make it false. */
   flush(): Promise<boolean>;
   /** Resolves as `flush` does, with the writes it sends before closing. */
   close(): Promise<boolean>;
@@ -114,6 +117,7 @@ export interface PrefsStore<S extends PrefGroup> {
    * Keep every leaf in memory until the returned release runs, with `values`, by leaf path, set over what each holds
    * now: reads see the held values, and nothing written meanwhile reaches storage. The release puts every leaf back as
    * storage holds it, telling subscribers of each that reads differently. A path that names no leaf is left out.
+   * The values are set together, a scoped one for the options the held selectors name, whatever order they come in.
    * Holding again replaces the hold, whose release then does nothing; a closed store holds nothing.
    */
   hold(values: Readonly<Record<string, unknown>>): () => void;
@@ -233,6 +237,8 @@ export function createPrefsStore<S extends PrefGroup>(
   };
   const writes = prefWrites({ source, version, migrations, selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection, warnIfClosed });
   let closing: Promise<boolean> | undefined;
+  /** The records reading storage goes by: a hold's copy never reads it. */
+  const ownRecords = (): OwnedRecordCache => (closed ? cache : persistent);
   return {
     schema,
     set: writes.set,
@@ -274,17 +280,17 @@ export function createPrefsStore<S extends PrefGroup>(
     get closed() {
       return closed;
     },
-    read: () => cache.read(),
-    whenRead: () => cache.whenRead(),
+    read: () => ownRecords().read(),
+    whenRead: () => ownRecords().whenRead(),
     flush: async () => {
-      if (!closing) return cache.flush();
+      if (!closing) return persistent.flush();
       return (await closing) && (await cache.flush());
     },
     hold: (values) => {
       if (closed) return () => {};
       return holds.hold((take) => telling.batch(() => {
         take();
-        for (const [path, value] of Object.entries(values)) if (leaves.has(path)) writes.set(path as never, value as never);
+        for (const [path, value, at] of heldWrites(source, values)) writes.set(path, value, { at });
       }), () => closed);
     },
     close: () => {

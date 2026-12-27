@@ -12,7 +12,8 @@ import type {
 import { BufferUsage, ShaderStage } from './flags';
 import { Frame, UniformRing } from './wgpuFrame';
 import { DEFAULT_ATTRIBUTE, drawWrites, needsDefaultAttribute, ensurePipeline, trialWaits } from './wgpuPipelines';
-import { normalizeScissor, scissorIsEmpty } from '../scissor';
+import { normalizeScissor } from '../scissor';
+import { drawIsEmpty, normalizeViewport } from '../viewport';
 import { NDC_GROUP, WgpuProgram, type WgpuProgramHost } from './wgpuProgram';
 import * as res from './wgpuResources';
 import { mergeSampling } from '../samplingMerge';
@@ -66,7 +67,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     this.ndcGroup = device.createBindGroup({
       layout: this.ndcLayout, entries: [{ binding: 0, resource: { buffer: this.ringBuffer, size: 16 } }],
     });
-    this.defaultAttribute = device.createBuffer({ size: 16, usage: BufferUsage.VERTEX | BufferUsage.COPY_DST });
+    this.defaultAttribute = device.createBuffer({ size: DEFAULT_ATTRIBUTE.byteLength, usage: BufferUsage.VERTEX | BufferUsage.COPY_DST });
     device.queue.writeBuffer(this.defaultAttribute, 0, DEFAULT_ATTRIBUTE);
     this.dummyTexture = res.createTexture(this.frame, 'rgba8', { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' },
       { width: 1, height: 1, data: new Uint8Array(4) });
@@ -79,7 +80,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   canvasResized(): void {
-    this.canvas.dispose();
+    this.frame.replacing(this.canvas, () => this.canvas.dispose());
   }
 
   canvasSize(): { width: number; height: number } {
@@ -98,14 +99,12 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   deleteProgram(program: GpuProgram): void {
-    const p = program as WgpuProgram;
-    p.deleted = true;
-    p.pipelines.clear();
+    (program as WgpuProgram).delete();
   }
 
   holdInTrial(candidate: GpuProgram, predecessor: GpuProgram | null): void {
     const program = candidate as WgpuProgram;
-    program.trial = predecessor && { waits: () => trialWaits(this.device, program, predecessor as WgpuProgram) };
+    program.holdInTrial(predecessor && (() => trialWaits(this.device, program, predecessor as WgpuProgram)));
   }
 
   createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K> {
@@ -180,7 +179,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   setViewport(rect: GpuRect): void {
     const pass = this.frame.pass;
     if (!pass) return;
-    pass.viewport = { ...rect };
+    pass.viewport = normalizeViewport(rect);
     this.frame.applyViewport(pass);
   }
 
@@ -197,7 +196,9 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
 
   draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex = 0, instances = 1): boolean {
     const frame = this.frame;
-    if (!frame.pass || frame.pass.skip || count === 0 || instances === 0) return false;
+    if (!frame.pass || count === 0 || instances === 0) return false;
+    const { viewport, scissor, target: size } = frame.pass;
+    if (drawIsEmpty(viewport, scissor, size.width, size.height)) return false;
     const program = state.program as WgpuProgram;
     if (program.refused) return false;
     const geom = geometry as res.WgpuGeometry;
@@ -210,10 +211,8 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     if (unsettled) frame.flush();
     const pass = frame.pass;
     const { target, encoder } = pass;
-    if (!scissorIsEmpty(pass.scissor, target.width, target.height)) {
-      const writes = drawWrites(program, state);
-      target.dropMips?.(writes.color, writes.ids);
-    }
+    const writes = drawWrites(program, state);
+    target.dropMips?.(writes.color, writes.ids);
     if (pass.pipeline !== pipeline) {
       encoder.setPipeline(pipeline);
       pass.pipeline = pipeline;

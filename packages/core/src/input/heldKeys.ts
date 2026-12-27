@@ -1,3 +1,5 @@
+import { foldKey } from '@weasel-js/gestures';
+import { isOneChar } from '@weasel-js/registry';
 import type { ModifierState } from '@weasel-js/routing';
 
 const MODIFIER_CODES: Record<keyof ModifierState, readonly string[]> = {
@@ -17,7 +19,7 @@ export const isChord = (e: KeyboardEvent): boolean =>
 const sameModifiers = (a: ModifierState, b: ModifierState): boolean =>
   a.shift === b.shift && a.ctrl === b.ctrl && a.alt === b.alt && a.meta === b.meta;
 
-const fold = (key: string): string => (key.length === 1 ? key.toLowerCase() : key);
+const fold = (key: string): string => (isOneChar(key) ? foldKey(key) : key);
 /** A key's entry in what is down: its code, or for a key with none, its key, which no code can equal. */
 export const idOf = (e: KeyboardEvent): string => e.code || ` ${fold(e.key)}`;
 

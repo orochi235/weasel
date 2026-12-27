@@ -220,7 +220,10 @@ export interface DevtoolsHistoryRecord {
    *  something (a push, a coalesce, an undo, a redo, a goto), each entry's ops are what the step applied for it: a
    *  coalesce's own, an undo's inverses. For the rest, they are the entry's forward ops. */
   entries: { id: string; label: string; opCount: number; ops: DevtoolsHistoryOp[] }[];
-  /** How many entries the step touched, and ops among them: `entries` and each entry's `ops` may hold fewer. */
+  /** What the step applied for no entry: a session's discard, or a canceled journal's edits no entry held. */
+  applied?: { opCount: number; ops: DevtoolsHistoryOp[] };
+  /** How many entries the step touched, and ops among them, or in `applied` when it has that: `entries` and each list
+   *  of ops may hold fewer. */
   entryCount: number;
   opCount: number;
   /** Where the history stood after the step: entries applied, and entries in all. */

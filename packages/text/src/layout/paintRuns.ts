@@ -18,6 +18,7 @@ import type { ResolvedRun } from '../runs/resolveRuns';
 import { emboldenGlyphD } from '../syntheticBold';
 import { lineDecorations, type DecorationKind } from './decorationMetrics';
 import { doubles, takeDoubles, truncate } from './arrayPool';
+import { inksCell, type InkCells } from './inkCells';
 import { blankGlyph, LineBox } from './layoutColumns';
 import type { LaidOutRuns, PlacedGlyph } from './layoutRuns';
 import { hasGlyphQuad, QUAD_STRIDE, writeGlyphQuad, type LaidOutQuad } from './glyphQuads';
@@ -119,6 +120,9 @@ export interface PaintRunsOptions {
    * atlas: there the geometry is the only rendering. `NaN` throws a `RangeError`.
    */
   outlineMinSize?: number;
+  /** The cells to paint, glyph, stroke, and decoration rule alike. Default all of them. Not to be written to once
+   *  handed over: `cachedPaintRuns` knows it by identity. */
+  inkCells?: InkCells;
 }
 
 /** Throws on a `NaN` {@link PaintRunsOptions.outlineMinSize}, which no size is at or above
@@ -255,6 +259,9 @@ export function paintRunsInto(
   let sized: LaidOutGroup | null = null;
   let sizedAt = 0;
 
+  const { inkCells } = opts;
+  /** The cells on the lines before this one. */
+  let before = 0;
   for (let li = 0; li < lines.length; li++) {
     const line = lines[li];
     const cols = LineBox.columns(line);
@@ -264,7 +271,9 @@ export function paintRunsInto(
     for (let slot = 0; slot < count; slot++) {
       const pos = cols !== null ? cols.visual(start, slot) : -1;
       const g = cols !== null ? cols.glyph(start, pos, cursor) : line.glyphs[slot];
-      rules?.add(g);
+      const inked = inkCells === undefined || inksCell(inkCells, before + g.cell);
+      rules?.add(g, inked);
+      if (!inked) continue;
       const run = runs[g.run];
       // A color cluster's leading code points draw no ink of their own, though
       // an outline face has a glyph for each: a keycap would paint its digit.
@@ -306,6 +315,7 @@ export function paintRunsInto(
       }
       (group.colorGlyphs as BmFontChar[] | undefined)?.push(q.glyph!);
     }
+    before += count;
     if (!rules) continue;
     for (const rule of rules.end()) {
       const { run, ...rect } = rule;

@@ -4,7 +4,7 @@
  */
 import { deepEqual } from '../deepEqual';
 import { coverageKeys, UNKNOWN_VOCABULARY_KEY, vocabularyWarning, type Coverage, type FieldOf, type FieldRule, type FieldValue, type KeyRule, type Vocabulary } from '../coverage';
-import { getOwn } from '../getOwn';
+import { getOwn, hasOwnKey } from '../getOwn';
 
 /** Values to set one field to. */
 export interface Sample<V, T> {
@@ -44,18 +44,30 @@ function added(now: readonly string[], before: readonly string[]): string[] {
   });
 }
 
+/** What a `lost` rule says of one value: the sentence it is reported with, or why nothing is said of it. */
+type Verdict = { readonly sentence: string } | 'unset' | 'carried';
+
 interface Probe {
   name: string;
-  rule: { lost?: (value: unknown) => string | undefined } | 'kept' | 'warned' | 'read' | 'inert';
+  rule: { lost: (value: unknown) => Verdict } | 'kept' | 'warned' | 'read' | 'inert';
   sample: Sample<unknown, object>;
   run(value?: { set: unknown }): Swept;
+  /** What the codec gives with the field left out, where the item sets it already. */
+  unset?: Swept;
 }
 
-function probe({ name, rule, sample, run }: Probe): string[] {
+const sameOut = (a: Swept, b: Swept): boolean => deepEqual(a.out, b.out, { undefinedAsAbsent: true });
+/** Whether `now` warns of something `before` did not. A warning it takes away says nothing of whether a value was carried. */
+const warnsOver = (now: Swept, before: Swept): boolean => added(now.warnings, before.warnings).length > 0;
+
+function probe({ name, rule, sample, run, unset }: Probe): string[] {
   const faults: string[] = [];
   const base = run();
-  const outputs = (s: Swept) => !deepEqual(s.out, base.out, { undefinedAsAbsent: true });
-  const warns = (s: Swept) => !deepEqual(s.warnings, base.warnings);
+  const outputs = (s: Swept) => !sameOut(s, base);
+  // Any change of the warnings, for a value that must leave them alone.
+  const changesWarnings = (s: Swept) => !deepEqual(s.warnings, base.warnings);
+  const warns = (s: Swept) => warnsOver(s, base);
+  const lostTo = (s: Swept, ref: Swept) => sameOut(s, ref) && !warnsOver(s, ref);
   let written = 0;
   let said = 0;
   let warned = 0;
@@ -66,15 +78,22 @@ function probe({ name, rule, sample, run }: Probe): string[] {
     if (warns(swept)) warned++;
     if (rule === 'kept' || rule === 'warned' || rule === 'read') {
       if (outputs(swept)) written++;
-      else if (!warns(swept)) faults.push(`${at} is lost without a word.`);
+      if (lostTo(swept, base) || (unset !== undefined && lostTo(swept, unset))) faults.push(`${at} is lost without a word.`);
     } else if (rule === 'inert') {
-      if (outputs(swept) || warns(swept)) faults.push(`${at} is declared inert, and changed the ${outputs(swept) ? 'output' : 'warnings'}.`);
+      if (outputs(swept) || changesWarnings(swept)) faults.push(`${at} is declared inert, and changed the ${outputs(swept) ? 'output' : 'warnings'}.`);
     } else {
-      const sentence = rule.lost!(value);
-      if (sentence === undefined) {
-        if (warns(swept)) faults.push(`${at} is excused, and warned.`);
+      const verdict = rule.lost(value);
+      if (verdict === 'carried') {
+        if (!outputs(swept)) faults.push(`${at} is declared carried, and left the output as it was.`);
+        if (warns(swept)) faults.push(`${at} is declared carried, and warned.`);
         continue;
       }
+      if (verdict === 'unset') {
+        if (changesWarnings(swept)) faults.push(`${at} is excused, and changed the warnings.`);
+        if (outputs(swept) && !swept.fallback) faults.push(`${at} is excused, and changed the output.`);
+        continue;
+      }
+      const { sentence } = verdict;
       said++;
       if (!swept.warnings.includes(sentence)) faults.push(`${at} is declared lost, and nothing said so.`);
       else if (base.warnings.includes(sentence)) faults.push(`${at} cannot be checked: the item it is set on already gives its warning.`);
@@ -86,7 +105,7 @@ function probe({ name, rule, sample, run }: Probe): string[] {
   if (typeof rule === 'object' && said === 0 && sample.changes.length > 0) faults.push(`${name} is declared lost, and every value tried is excused.`);
   for (const value of sample.same ?? []) {
     const swept = run({ set: value });
-    if (outputs(swept) || warns(swept)) faults.push(`${name} = ${show(value)} means unset, and changed the ${outputs(swept) ? 'output' : 'warnings'}.`);
+    if (outputs(swept) || changesWarnings(swept)) faults.push(`${name} = ${show(value)} means unset, and changed the ${outputs(swept) ? 'output' : 'warnings'}.`);
   }
   return faults;
 }
@@ -103,8 +122,10 @@ export function sweepCoverage<T extends object>(o: {
       name: String(field),
       rule: typeof rule === 'string' ? rule : rule.inert !== undefined ? 'inert' : {
         lost: (value) => {
-          if (rule.unless?.(value, { ...item, [field]: value }) === true) return undefined;
-          return typeof rule.lost === 'string' ? rule.lost : rule.lost(value);
+          const set = { ...item, [field]: value };
+          if (rule.unless?.(value, set) === true) return 'unset';
+          if (rule.carries?.(value, set) === true) return 'carried';
+          return { sentence: typeof rule.lost === 'string' ? rule.lost : rule.lost(value) };
         },
       },
       sample: sample as Sample<unknown, object>,
@@ -130,13 +151,25 @@ export async function sweepCoverageAsync<T extends object>(o: {
   return sweepCoverage({ ...o, write: () => written[next++]! });
 }
 
+/** What `read` gives for `pairs` without `key`, or `undefined` where they do not set it or a file without it cannot be read. */
+function readWithout(pairs: Readonly<Record<string, string>>, key: string, read: (pairs: Readonly<Record<string, string>>) => Swept): Swept | undefined {
+  if (!hasOwnKey(pairs, key)) return undefined;
+  const { [key]: _set, ...rest } = pairs;
+  try {
+    return read(rest);
+  } catch {
+    return undefined;
+  }
+}
+
 /** A {@link Sample} of values for every key `R` names, `given` the other keys it needs beside it. */
 export type KeySamples<R> = { readonly [K in keyof R]: Sample<string, Readonly<Record<string, string>>> };
 
 /**
  * The faults of `vocabulary`: each key's samples set alone on `base` and given to `read`, and then a key it does not
  * name, which must be named in a warning. A `'read'` key may change the output or only warn, as a turn that a diagram
- * cannot draw does. `stray` is the key and value to try for that last check, for a vocabulary whose `skip` or `unset`
+ * cannot draw does, and where `base` or `given` sets it already, a value is held to the file without it as well.
+ * `stray` is the key and value to try for that last check, for a vocabulary whose `skip` or `unset`
  * passes over every name the sweep would make up; with none given and none of those reportable, the check is a fault.
  */
 export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: {
@@ -157,11 +190,15 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
           const trial = new Map(Object.entries(pairs));
           trial.set(key, value as string);
           const warning = vocabularyWarning(o.vocabulary, key, value as string, trial, String);
-          return typeof warning === 'string' ? warning : undefined;
+          if (typeof warning === 'string') return { sentence: warning };
+          const get = (neighbor: string) => trial.get(neighbor);
+          const unset = o.vocabulary.unset?.(value as string) === true || rule.unless?.(value as string, get) === true;
+          return !unset && rule.carries?.(value as string, get) === true ? 'carried' : 'unset';
         },
       },
       sample: sample as Sample<unknown, object>,
       run: (value) => o.read(value === undefined ? pairs : { ...pairs, [key]: value.set as string }),
+      unset: rule === 'read' ? readWithout(pairs, key, o.read) : undefined,
     });
   });
   const base = new Map(Object.entries(o.base ?? {}));

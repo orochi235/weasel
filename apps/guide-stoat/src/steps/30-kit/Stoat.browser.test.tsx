@@ -216,9 +216,14 @@ it('walks the stencils by the arrow keys and typed letters, and lands the one th
   fireEvent.keyDown(note, { key: 'ArrowRight' });
   expect(document.activeElement).toBe(step);
   await expect.poll(stops).toEqual([-1, 0, -1]);
-  // The strip runs across, so Down is not its key, and Home is. A key the palette leaves alone is the page's: the
-  // canvas has nothing selected to nudge and says so in a toast, which is dismissed before the next test.
+  // The strip runs across, so Down moves nothing, but a grid's plain arrows are its own and the canvas hears none.
   fireEvent.keyDown(step, { key: 'ArrowDown' });
+  expect(document.activeElement).toBe(step);
+  await pause(100);
+  expect(view.queryByRole('alertdialog')).toBeNull();
+  // With Shift the arrow is the page's: the canvas has nothing selected to nudge and says so in a toast, which is
+  // dismissed before the next test.
+  fireEvent.keyDown(step, { key: 'ArrowDown', shiftKey: true });
   expect(document.activeElement).toBe(step);
   fireEvent.click(await view.findByRole('button', { name: 'Dismiss notification' }));
   await expect.poll(() => view.queryByRole('alertdialog')).toBeNull();

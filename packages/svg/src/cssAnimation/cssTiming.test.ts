@@ -89,6 +89,23 @@ describe('animationsOf', () => {
     }
   });
 
+  it('reads every spelling of a CSS number, in the shorthand and the longhands alike', () => {
+    for (const [time, ms] of [['1e0s', 1000], ['+.5s', 500], ['25e1ms', 250]] as const) {
+      expect([time, animationsFor(`animation: a ${time}`)[0].duration]).toEqual([time, ms]);
+      expect([time, animationsFor(`animation: a; animation-duration: ${time}; animation-delay: ${time}`)[0]]).toMatchObject([time, { duration: ms, delay: ms }]);
+    }
+    for (const [count, n] of [['+2', 2], ['2e0', 2], ['-0', 0], ['.5', 0.5]] as const) {
+      expect([count, animationsFor(`animation: a 1s ${count}`)[0].iterations + 0]).toEqual([count, n]);
+      expect([count, animationsFor(`animation: a 1s; animation-iteration-count: ${count}`)[0].iterations + 0]).toEqual([count, n]);
+    }
+    for (const bad of ['1.s', '1e0', '-1s']) expect([bad, animationsFor(`animation: a 3s; animation-duration: ${bad}`)[0].duration]).toEqual([bad, 3000]);
+    for (const bad of ['-2', '2.', '2%']) {
+      expect([bad, animationsFor(`animation: b 1s 3; animation: a 1s ${bad}`)[0].name]).toEqual([bad, 'b']);
+      expect([bad, animationsFor(`animation: a 1s 3; animation-iteration-count: ${bad}`)[0].iterations]).toEqual([bad, 3]);
+    }
+    expect(cssEasing('linear(0, 25e-2 7.5e1%, 1e0)')).toEqual({ linear: [0, [0.25, 0.75], 1] });
+  });
+
   it('names an animation by a keyword whose longhand an earlier one took', () => {
     expect(animationsFor('animation: 1s linear ease')[0]).toMatchObject({ name: 'ease', easing: undefined });
     expect(animationsFor('animation: paused 1s paused')[0].name).toBe('paused');

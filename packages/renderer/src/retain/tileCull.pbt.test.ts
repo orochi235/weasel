@@ -3,6 +3,7 @@ import * as fc from 'fast-check';
 import { checkCull, near, tree } from '../cullTree.fixture';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { tilesOf } from './contentBounds';
+import type { DrawCommand } from '../DrawCommand';
 import { boxTree, cullToTile } from './tileCull';
 
 const tile = fc.record({
@@ -14,10 +15,8 @@ describe('cullToTile, property', () => {
   it('drops commands without reordering or changing the rest, and keeps every one that paints in the tile', async () => {
     const t = tally();
     await fc.assert(fc.property(tree, near, tile, fc.constantFrom(1, 2, 0.5), (cmds, m, tl, scale) => {
-      const tr = boxTree(cmds, m, scale);
-      const out = cullToTile(tr, tl);
       const css = { x: tl.x / scale, y: tl.y / scale, width: tl.width / scale, height: tl.height / scale };
-      checkCull(cmds, out, m, css, scale, t);
+      const out = checkCull(cmds, () => cullToTile(boxTree(cmds, m, scale), tl), m, css, scale, t) as DrawCommand[];
       expect(cullToTile(boxTree(out, m, scale), tl)).toBe(out);
     }), runs(1000));
     t.atLeast('leaf must stay', 25);

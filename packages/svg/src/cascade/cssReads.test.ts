@@ -11,6 +11,7 @@ const only = <N extends SvgNode>(body: string): N => {
   expect(nodes).toHaveLength(1);
   return nodes[0] as N;
 };
+const boxOfFirst = (body: string) => boundsOfPath((only<SvgGroupNode>(body).children[0] as SvgPathNode).path);
 const boxOf = (body: string) => boundsOfPath(only<SvgPathNode>(body).path);
 
 describe('a shape sized and placed in CSS', () => {
@@ -20,8 +21,30 @@ describe('a shape sized and placed in CSS', () => {
     expect(boxOf('<path d="M0 0H1V1Z" style="d:path(\'M0 0H6V7Z\')"/>')).toMatchObject({ width: 6, height: 7 });
   });
 
-  it('keeps the attribute under a CSS-wide keyword', () => {
-    expect(boxOf('<rect width="5" height="10" style="width:revert"/>')).toMatchObject({ width: 5 });
+  it.each([
+    ['width: 40px; width: 5', { width: 40 }], ['width: 40px; width: bogus', { width: 40 }], ['width: 40px; width: -5px', { width: 40 }],
+    ['x: 7px; x: 1e1', { x: 7 }], ['x: 7px; x: auto', { x: 7 }], ['x: 7px; x: -2px', { x: -2 }],
+    ['transform: translate(3px); transform: left', { x: 3 }],
+  ])('keeps the last declaration CSS takes of %s', (style, box) => {
+    const { nodes } = read(`<rect width="10" height="10" style="${style}"/>`);
+    expect(boundsOfPath((nodes[0] as SvgPathNode).path)).toMatchObject(box);
+  });
+
+  it('rolls the attribute back under revert, and keeps it under revert-layer', () => {
+    const rect = (css: string, style = '') => boxOf(`<style>${css}</style><rect x="5" transform="translate(20)" width="5" height="10" style="${style}"/>`);
+    expect(rect('', 'x:revert')).toMatchObject({ x: 20 });
+    expect(rect('', 'transform:revert')).toMatchObject({ x: 5 });
+    expect(rect('', 'x:9px;x:revert-layer;transform:revert-layer')).toMatchObject({ x: 25 });
+    expect(rect('@layer a { rect { x: revert; transform: revert } } @layer b { rect { x: 9px; x: revert-layer; transform: revert-layer } }')).toMatchObject({ x: 0 });
+  });
+
+  it('takes its parent\'s value under inherit', () => {
+    const shape = (g: string, own: string) => boxOfFirst(`<g ${g}><rect x="3" width="5" height="10" ${own}/></g>`);
+    expect(shape('style="x: 40px"', 'style="x: inherit"')).toMatchObject({ x: 40 });
+    expect(shape('style="x: 2em" font-size="20"', 'font-size="5" style="x: inherit"')).toMatchObject({ x: 40 });
+    expect(shape('style="x: 10%"', 'style="x: inherit"')).toMatchObject({ x: 10 });
+    expect(shape('', 'style="x: inherit"')).toMatchObject({ x: 0 });
+    expect(shape('style="transform: translate(4px)"', 'style="transform: inherit"')).toMatchObject({ x: 11 });
   });
 
   it('reads a transform, about its origin, in place of the attribute', () => {
@@ -66,6 +89,7 @@ describe('shorthands and longhands', () => {
   it.each([
     'italic oblique 24px monospace', 'bold 700 24px monospace', 'condensed expanded 24px monospace',
     'small-caps small-caps 24px monospace', 'normal normal normal normal normal 24px monospace', '24px/ monospace',
+    '24px/bad monospace', '24px/-1 monospace', '24 monospace', '1.5e3 24px monospace',
   ])('drops the font shorthand %s', (font) => {
     const { nodes, warnings } = read(`<text y="10" style="font:italic 18px serif;font:${font}">Hi</text>`);
     expect(warnings).toEqual([expect.stringContaining('not a valid font')]);
@@ -80,6 +104,18 @@ describe('shorthands and longhands', () => {
     expect(font('oblique 12deg bold 24px monospace')).toMatchObject({ fontSize: 24, fontWeight: 'bold' });
   });
 
+  it('takes any number the longhands take in a font shorthand', () => {
+    expect(text('font:1.6e1px sans-serif')).toMatchObject({ fontSize: 16, fontFamily: 'sans-serif' });
+    expect(text('font:.5e3 16px/1.2e0 Arial')).toMatchObject({ fontSize: 16, fontWeight: 500, fontFamily: 'Arial' });
+    expect(text('font:calc(100 * 5) calc(1em + 2px)/calc(1 + 1) Arial')).toMatchObject({ fontFamily: 'Arial' });
+  });
+
+  it('passes over a line-height CSS rejects', () => {
+    const warned = (v: string) => read(`<text y="10" style="line-height:${v}">Hi</text>`).warnings;
+    for (const v of ['bad', '-1', '20xp']) expect(warned(v), v).toEqual([expect.stringContaining('not a valid line-height')]);
+    for (const v of ['normal', '1.25', '125%', '1.2em', 'calc(1em + 2px)', 'inherit']) expect(warned(v), v).toEqual([]);
+  });
+
   it('reads the marker shorthand', () => {
     const { nodes } = read('<line x2="10" stroke="red" style="marker:url(#arrow)"/>');
     expect((nodes[0] as SvgPathNode).stroke).toMatchObject({ markerStart: 'arrow', markerMid: 'arrow', markerEnd: 'arrow' });
@@ -88,6 +124,19 @@ describe('shorthands and longhands', () => {
   it('reads font-variant-caps and text-decoration-line', () => {
     expect(text('font-variant-caps:small-caps')).toMatchObject({ fontVariantCaps: 'small-caps' });
     expect(text('text-decoration-line:underline')).toMatchObject({ underline: true });
+  });
+
+  it('reports the look of a decoration line once, wherever it is set, and not one a later shorthand resets', () => {
+    const LOST = [expect.stringMatching(/style, color and thickness are not read/)];
+    const said = (body: string) => read(body).warnings;
+    const styled = (css: string, inner = 'Hi') => `<text y="10" style="${css}">${inner}</text>`;
+    expect(said(styled('text-decoration-style:wavy;text-decoration:underline'))).toEqual([]);
+    expect(said(styled('text-decoration:underline wavy red'))).toEqual(LOST);
+    expect(said('<text y="10" text-decoration="underline wavy">Hi</text>')).toEqual(LOST);
+    expect(said(`<g style="text-decoration:underline wavy">${styled('', 'a<tspan>b</tspan>')}</g>`)).toEqual(LOST);
+    expect(said(`<g style="text-decoration:underline wavy">${styled('text-decoration:overline')}</g>`)).toEqual([]);
+    expect(said(`<g style="text-decoration-style:wavy">${styled('text-decoration:underline')}</g>`)).toEqual([]);
+    expect(said('<g style="text-decoration:underline wavy"><rect width="5" height="5"/></g>')).toEqual([]);
   });
 
   it('keeps the spaces white-space keeps, and the tab stops tab-size sets', () => {

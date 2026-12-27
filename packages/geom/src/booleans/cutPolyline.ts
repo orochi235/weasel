@@ -6,7 +6,7 @@ import { nearlyParallel, lerp } from '../scalar';
 import type { Point } from '../paths/cubicMath';
 import { type Contour, evalSeg, nearestOnSeg, reverseContour, sampleContour, signedArea } from './contourSegments';
 import { type Crossing, findCrossings } from './cutCrossings';
-import { windingAt, negligibleArea } from './contours';
+import { windingAt, isRounding } from './contours';
 
 export function distinctPoints(cut: readonly Point[]): Point[] {
   const out: Point[] = [];
@@ -186,16 +186,15 @@ function loopInside(loop: Point[], boundaries: Contour[]): boolean {
 /**
  * Cut each loop out of the region holding it: the loop, with whatever of that
  * region it encloses, becomes a region of its own, and the loop becomes a hole
- * in what is left. Edits `regions` in place; returns whether any loop cut.
+ * in what is left. A loop too small for coordinates stored from `frame` to draw
+ * cuts nothing. Edits `regions` in place; returns whether any loop cut.
  */
-export function cutOutLoops(regions: Contour[][], loops: Point[][]): boolean {
+export function cutOutLoops(regions: Contour[][], loops: Point[][], frame: Point): boolean {
   let cut = false;
-  const minArea = negligibleArea(regions.flat());
   for (const loop of loops) {
     let ring: Contour = loop.map((p, i) => [p, loop[(i + 1) % loop.length]]);
-    const a = signedArea(ring);
-    if (Math.abs(a) <= minArea) continue;
-    if (a < 0) ring = reverseContour(ring);
+    if (isRounding([ring], frame)) continue;
+    if (signedArea(ring) < 0) ring = reverseContour(ring);
     const probe = polygonRegion(loop).interiorPoint();
     if (!probe) continue;
     const owners = regions.flatMap((r, i) => loopInside(loop, r) ? [i] : []);

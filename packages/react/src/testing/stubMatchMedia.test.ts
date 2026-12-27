@@ -67,6 +67,26 @@ describe('stubMatchMedia', () => {
     expect(seen).toHaveBeenCalledTimes(2);
   });
 
+  it('tells lists of a change in the order they were made, not subscribed to', () => {
+    const set = stubReducedMotion(false);
+    const heard: string[] = [];
+    const [first, second] = ['first', 'second'].map((name) => {
+      const list = matchMedia('(prefers-reduced-motion: reduce)');
+      return { list, listener: () => heard.push(name) };
+    });
+    second.list.addEventListener('change', second.listener);
+    first.list.addEventListener('change', first.listener);
+    set(true);
+    expect(heard).toEqual(['first', 'second']);
+  });
+
+  it.each(['(prefers-color-scheme:dark)', '( Prefers-Color-Scheme : DARK )'])('answers %s', (query) => {
+    const set = stubColorScheme('dark');
+    expect(matchMedia(query).matches).toBe(true);
+    set('light');
+    expect(matchMedia(query).matches).toBe(false);
+  });
+
   it('supports the legacy listener methods and `onchange`', () => {
     const set = stubReducedMotion(false);
     const list = matchMedia('(prefers-reduced-motion: reduce)');

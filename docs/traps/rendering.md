@@ -73,7 +73,7 @@ breaks.
 does not carry comes back as `0`, so an assertion naming a missing flag compares 0 against
 whatever else answers 0 and passes on a renderer that never touched it. A lowercase one
 comes back as a recording *function*, so a y-flip computed from a mistyped
-`drawingbufferheight` is silently `NaN`. Add the constant to `GL_CONSTANTS` first, and
+`drawingbufferheight` is silently `NaN`. Add the constant to `GL_CONSTANTS` (`testing/glConstants.ts`) first, and
 watch the assertion fail before trusting it.
 
 **A bare `getContext('webgl2')` on a shared buffer can cripple every tenant of it.**
@@ -101,7 +101,7 @@ larger than it overwrote a band of the neighboring tile with whatever the scratc
 buffer held there. It goes unseen while the destination is no larger than the rect,
 because the destination's own edge clips the excess, so an untiled retained surface
 never showed it. A tile resolves first into a single-sampled copy of the whole scratch
-buffer (`resolve`, `packages/renderer/src/gpu/webgl/glTargets.ts`), and only that
-copy's blit names a sub-rect. `retained.tiles.browser.test.ts` fails without it on ANGLE Metal, every
+buffer (`resolvesDirectly`, `packages/renderer/src/gpu/webgl/glTargets.ts`), one filling that
+buffer included wherever the surface is larger, and only that copy's blit lands in the surface. `retained.tiles.browser.test.ts` fails without it on ANGLE Metal, every
 case by thousands of pixels (Apple M3 Max, 2026-11-07); SwiftShader, which Linux CI draws with, never
 showed the overreach.

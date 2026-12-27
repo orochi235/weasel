@@ -29,7 +29,8 @@ export interface Rewinds<V extends Rewindable> {
   has(v: V): boolean;
   /** Says `v` was cued again, from a start of its own. */
   recued(v: V): void;
-  /** The voices back at their start and no longer playing backward: each waits to be cued again. */
+  /** The voices back at their start and no longer playing backward, in the order they were cued: each waits to be cued
+   *  again, and rotations compose in cue order. */
   waiting(): V[];
   remove(v: V): void;
 }
@@ -101,7 +102,7 @@ export function createRewinds<V extends Rewindable>(peers?: RewindPeers<V>): Rew
     },
     has: (v) => back.has(v),
     recued: (v) => { back.delete(v); },
-    waiting: () => [...back].filter((v) => !backward.has(v)),
+    waiting: () => [...back].filter((v) => !backward.has(v)).sort((a, b) => cueOf(a) - cueOf(b)),
     remove(v) {
       backward.delete(v);
       turned.delete(v);

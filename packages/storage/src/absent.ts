@@ -9,7 +9,8 @@ export class StorageAbsentError extends Error {
 }
 
 /** Whether `error` says the storage does not exist here: a {@link StorageAbsentError}, from this copy of the package
- *  or another, told by its name. */
+ *  or another, or from another realm, such as an iframe's, told by its name. */
 export function isStorageAbsent(error: unknown): boolean {
-  return error instanceof StorageAbsentError || (error instanceof Error && error.name === 'StorageAbsentError');
+  if (error instanceof StorageAbsentError) return true;
+  return typeof error === 'object' && error !== null && 'name' in error && error.name === 'StorageAbsentError';
 }

@@ -175,7 +175,7 @@
 }
 
 .stoat-dispatches code {
-  font-family: var(--wzl-font-mono);
+  font-family: var(--wzl-font-code);
 }
 
 /* A grid's cells keep to one line each, and the log scrolls sideways under a wide one. */

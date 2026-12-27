@@ -1,0 +1,299 @@
+{
+ "run": 2033,
+ "areas": [
+  {
+   "area": "renderer.testing.parity",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8a2c7be615d9a5e587a2325187599ce0130ef0e9",
+     "defects": [
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts",
+        "packages/renderer/src/testing/pendingUploads.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/pendingUploads.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts",
+        "packages/renderer/src/testing/recordedProgramState.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/pendingUploads.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/pendingUploads.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "- [D76] indexed draw consumes uploads for vertices its indices skip (scour): fixed 5ed59e9167",
+       "sha": "5ed59e9167"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "- [D75] draw consumes uploads in stride padding (scour): fixed 5ed59e9167",
+       "sha": "5ed59e9167"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "- [D78] deleting the current program changes what its draws read (scour): fixed d62c442ca7",
+       "sha": "d62c442ca7"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "- [D93] empty upload attributed to a draw (scour): fixed c22e539add",
+       "sha": "c22e539add"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "- [D84] overwritten uploads with no stride pile up in the pending list (scour): fixed c22e539add. A throwaway timing test took 52 ms for 1,000 frames and 152 ms for 4,000, so cost now grows no faster than the frame count.",
+       "sha": "c22e539add"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "- [D80] sub-float overwrite erases untouched bytes from the trace (scour): fixed aead12422e",
+       "sha": "aead12422e"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "- [D92] a drained lost device stays held (scour): fixed dc117c446f",
+       "sha": "dc117c446f"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "- [D82] a frame on a caller-supplied device misses an uncaptured error (scour): fixed dc117c446f",
+       "sha": "dc117c446f"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "- [D89] `releaseDevice` leaves an opening pair on a destroyed device (scour): fixed 6a59d1e41c",
+       "sha": "6a59d1e41c"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "- [D87] a closed frame's late error fails the next case (scour): fixed 5cedba9a03. `closeBackends` now returns a promise, and the two browser files that called it without returning it now await it.",
+       "sha": "5cedba9a03"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "- [D81] `report` on a clean replacement frame fails on the old device's loss (scour): fixed 5de231c33d",
+       "sha": "5de231c33d"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "- [D85] a write to another device's buffer succeeds silently (scour): fixed a41c1a9b17",
+       "sha": "a41c1a9b17"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "- [D77] one-shot extent iterable gives a texture no width (scour): fixed 2d0da42f4e. I checked it with a test I then removed, because the DOM types already reject an iterator there.",
+       "sha": "2d0da42f4e"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "- [D90] `onuncapturederror` is never called (scour): fixed 96636d1023",
+       "sha": "96636d1023"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "- [D91] an invalid map leaves validation scopes empty (scour): fixed c3ecf7ab5e",
+       "sha": "c3ecf7ab5e"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "- [D83] a late pipeline rejection is charged to the next frame (scour): fixed f3f485b5ad. The new test fails without the wait.",
+       "sha": "f3f485b5ad"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour2033-renderer.testing.parity-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4072,
+       "total": 4072
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.120495200000001,
+     "minutes": 30.175333333333334
+    },
+    {
+     "n": 2,
+     "on": "ec90d78f4e173312f126e386bdcec35b0b88b276",
+     "defects": [
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/glRecorder.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/glRecorder.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "- [D79] `STREAM_DRAW` uploads recorded with usage zero (scour): fixed ec652f4f93. `GL_CONSTANTS` carries `STREAM_DRAW` (0x88E0). The \"knows every constant\" scan now also reads the renderer's non-browser test files that use the recorder. It failed on `STREAM_DRAW` before the fix, found no other missing name, and needed no exemption for a deliberate unknown.",
+       "sha": "ec652f4f93"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "- [D86] The GL recorder creates usable objects while its context is lost (scour): fixed c18ad8b1d8.",
+       "sha": "c18ad8b1d8"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour2033-renderer.testing.parity-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4072,
+       "total": 4072
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.7809062000000002,
+     "minutes": 11.939166666666667
+    }
+   ]
+  }
+ ],
+ "commit": "8a2c7be615d9a5e587a2325187599ce0130ef0e9",
+ "on": "main",
+ "started": "2026-12-26T18:57:24.706Z"
+}

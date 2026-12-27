@@ -44,8 +44,12 @@ export function createValuesSource(
 ): PrefsSource {
   const { auto, onAutoChange, canAuto, mixed, onReset, stateAt = () => FREE_LEAF_STATUS, over, isAtReset } = options;
   const leafAt = (path: string) => prefLeafAt(sourceRootAt(schema, over, path), path);
-  const autoAt = (path: string): boolean | undefined => {
-    const leaf = leafAt(path);
+  /** The leaf a reading of `path` is for: `asked`, where a schema holds a leaf there. */
+  const leafRead = (path: string, asked: PrefLeaf | undefined): PrefLeaf | undefined => {
+    const own = leafAt(path);
+    return own && (asked ?? own);
+  };
+  const autoAt = (path: string, leaf = leafAt(path)): boolean | undefined => {
     if (!leaf || onAutoChange === undefined || !prefCanAuto(leaf) || !(canAuto?.(path) ?? true)) return undefined;
     return auto?.has(path) ?? false;
   };
@@ -57,10 +61,10 @@ export function createValuesSource(
     schema,
     ...(over ? { over } : {}),
     ...(isAtReset ? { isAtReset } : {}),
-    valueAt: (path): LeafReading => {
-      const leaf = leafAt(path);
+    valueAt: (path, asked): LeafReading => {
+      const leaf = leafRead(path, asked);
       const stored = prefValueAt(get(), path);
-      const unpinned = autoAt(path);
+      const unpinned = autoAt(path, leaf);
       const at = unpinned === undefined ? {} : { auto: unpinned };
       if (mixed?.has(path)) return { value: undefined, mixed: true, each: [], ...at };
       const value = leaf ? prefValueOrDefault(leaf, stored) : stored;
@@ -74,19 +78,19 @@ export function createValuesSource(
       const stored = prefValueAt(values, path);
       write(path, fn(leaf ? prefValueOrDefault(leaf, stored) : stored, parentOf(values, path)));
     },
-    autoAt,
+    autoAt: (path) => autoAt(path),
     setAuto: (path, next) => {
       if (autoAt(path) !== undefined) onAutoChange?.(path, next);
     },
     stateAt,
-    reset: (paths) => {
-      const plan = sourceResetPlan(source, paths);
-      if (onReset) for (const { path } of plan) onReset(path);
-      else {
-        writeResetPlan(plan, (path, value) => {
-          if (value !== AUTO && autoAt(path) === true) onAutoChange?.(path, false);
-          write(path, value);
-        });
+    reset: (targets) => {
+      for (const { path, leaf, value } of sourceResetPlan(source, targets)) {
+        if (onReset) onReset(path);
+        else if (value === AUTO) onAutoChange?.(path, true);
+        else {
+          if (autoAt(path, leaf) === true) onAutoChange?.(path, false);
+          set(path, value);
+        }
       }
     },
   };

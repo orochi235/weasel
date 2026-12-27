@@ -6,16 +6,19 @@ import { parseSvg } from '../read/parse';
 import { scalePathEffect, scaleRuns, scaleStroke, scaleTextStyle } from '../geometry/metricScale';
 import { svgNodesToKitDrafts } from './unpack';
 import {
-  arrivalBounds, dwarn, insertLayerOf, registeredPathEffects, type IngestCtx, type MinSize, type Op, type PoseComposition, type Stroke,
+  arrivalBounds, dwarn, insertLayerOf, registeredPathEffects, type IngestCtx, type MinSize, type Op, type PoseComposition, type RectPose, type Stroke,
 } from '@weasel-js/core';
 import { type StyledRun, type TextStyle } from '@weasel-js/text';
-import { drawnDraftBounds, rootPoseBounds } from './draftBounds';
+import type { Scale2 } from '@weasel-js/geom';
+import { draftBounds } from './draftBounds';
+import { fitScale } from './draftFit';
+import { settleDrafts } from './draftSettle';
 import type { SvgDraftPose } from './draftPose';
-import { lockedSpecIds, svgDraftSpecs, type SvgDraftSpecsOptions } from './draftSpecs';
+import { lockedSpecIds, specsOfSettled, type SvgDraftSpecsOptions } from './draftSpecs';
 import * as coreOps from '@weasel-js/core/ops';
 import { readFileText } from './fileText';
 import type { SceneFrameFields } from '../meta/sceneMetaNode';
-import type { SvgDraftEffect } from './unpack';
+import type { SvgDraftEffect, SvgSceneDraft } from './unpack';
 
 const VIEWPORT_FIT = 0.9;
 
@@ -52,16 +55,33 @@ function scaledFrame({ edge, shadow }: SceneFrameFields, scale: number): SceneFr
   };
 }
 
+/** How many CSS px a world unit spans along each axis, whichever way the axis runs. */
+function viewScaleOf(ctx: IngestCtx): Scale2 {
+  const { x, y } = ctx.worldPerPx?.() ?? { x: 1, y: 1 };
+  return { x: Math.abs(1 / x), y: Math.abs(1 / y) };
+}
+
+/** `drafts` under one group at `pose`, where they have more than one root. */
+function wrapRoots(drafts: readonly SvgSceneDraft[], pose: RectPose, mintId: () => string): readonly SvgSceneDraft[] {
+  if (drafts.filter((d) => d.parentId === null).length < 2) return drafts;
+  const id = mintId();
+  return [
+    { kind: 'group', id, parentId: null, pose, data: {} },
+    ...drafts.map((d) => (d.parentId === null ? { ...d, parentId: id } : d)),
+  ];
+}
+
 /**
  * Parse each file and insert its node tree, one undo step per file. Pass it
  * as `<SceneCanvas ingestion={{ svg: { unpack: unpackSvgFiles } }}>`.
  *
  * Each file is fit-clamped to 90% of the visible viewport and centered on the
  * drop point (or the viewport center), with later files cascading by a fixed
- * offset. What it draws is what is fitted: strokes count, and what it hides or clips away
- * does not, unless it hides everything. A multi-root file is wrapped in one container so it arrives as a
+ * offset. What it draws is what is fitted: strokes count, a live path effect counts as the scene derives it, and what it hides, clips away,
+ * or paints in nothing that shows does not, unless that is everything. A length in screen pixels
+ * is counted at the size it has once placed. A multi-root file is wrapped in one container so it arrives as a
  * single selectable unit. Content the file hides arrives hidden
- * (`SceneNode.hidden`) rather than being left out, and a node it wrote locked
+ * (`SceneNode.hidden`) rather than being left out, a page of a weasel document arrives as a group clipped to it, and a node it wrote locked
  * arrives locked. A file that fails to parse, parses to nothing, or cannot be
  * inserted is skipped with a `console.warn` saying which.
  */
@@ -77,29 +97,22 @@ export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<voi
         continue;
       }
       for (const w of parsed.warnings) dwarn('ingest', `svg "${file.name}":`, w);
-      let drafts = svgNodesToKitDrafts(parsed, () => ctx.scene.mintId());
-      if (drafts.length === 0) {
+      const pathEffects = registeredPathEffects(ctx.scene.registry);
+      const { drafts: kept, live } = settleDrafts(svgNodesToKitDrafts(parsed, () => ctx.scene.mintId(), { pageGroups: true }), pathEffects);
+      if (kept.length === 0) {
         console.warn(`weasel ingest: svg "${file.name}" parsed to no drawable nodes`);
         continue;
       }
 
       // Fit-clamp and center on all a file draws. Pose-only: the painter rebases stored geometry into the pose box.
-      const poses = rootPoseBounds(drafts)!;
-      const union = drawnDraftBounds(drafts, ctx.scene) ?? poses;
-      if (drafts.filter((d) => d.parentId === null).length > 1) {
-        const wrapperId = ctx.scene.mintId();
-        drafts = [
-          { kind: 'group' as const, id: wrapperId, parentId: null, pose: poses, data: {} },
-          ...drafts.map((d) => (d.parentId === null ? { ...d, parentId: wrapperId } : d)),
-        ];
-      }
+      const bounds = draftBounds({ drafts: kept, live }, ctx.scene, pathEffects);
+      const drafts = wrapRoots(kept, bounds.poses, () => ctx.scene.mintId());
 
       const view = ctx.viewportWorldRect();
-      const scale = Math.min(
-        1,
-        union.width > 0 ? (view.width * VIEWPORT_FIT) / union.width : 1,
-        union.height > 0 ? (view.height * VIEWPORT_FIT) / union.height : 1,
-      );
+      const zoom = viewScaleOf(ctx);
+      const drawnAt = (s: number): RectPose => bounds.drawnAt({ x: zoom.x * s, y: zoom.y * s });
+      const scale = fitScale(drawnAt, { width: view.width * VIEWPORT_FIT, height: view.height * VIEWPORT_FIT });
+      const union = drawnAt(scale);
       const box = arrivalBounds(ctx, { width: union.width * scale, height: union.height * scale }, index);
       const place = (p: SvgDraftPose): SvgDraftPose => ({
         ...p,
@@ -120,14 +133,9 @@ export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<voi
           pose: place(d.pose), data: scaleDraftData(d.data as Record<string, unknown>, scale),
         } as typeof d;
       });
-      const specs = svgDraftSpecs(placed, {
-        layer, composition: ctx.scene.composition as PoseComposition<SvgDraftPose>, pathEffects: registeredPathEffects(ctx.scene.registry), registry: ctx.scene.registry as SvgDraftSpecsOptions<string>['registry'], onWarn,
+      const specs = specsOfSettled({ drafts: placed, live }, {
+        layer, composition: ctx.scene.composition as PoseComposition<SvgDraftPose>, pathEffects, registry: ctx.scene.registry as SvgDraftSpecsOptions<string>['registry'], onWarn,
       });
-      // A draft can still draw nothing: a path effect with no derivation and no paths it was written as.
-      if (specs.length === 0) {
-        console.warn(`weasel ingest: svg "${file.name}" parsed to no drawable nodes`);
-        continue;
-      }
       const ops: Op[] = specs.map((node) => coreOps.insert({ node: node as unknown as { id: string }, label: 'Insert SVG' }));
       for (const id of lockedSpecIds(placed, specs)) ops.push(coreOps.setLocked({ id, from: false, to: true, label: 'Insert SVG' }));
       ctx.applyOps(ops, 'Insert SVG');

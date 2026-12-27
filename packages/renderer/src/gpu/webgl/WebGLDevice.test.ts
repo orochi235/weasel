@@ -475,15 +475,16 @@ describe('WebGLDevice calls that rebind the framebuffer inside a pass', () => {
     const target = gpu.createTarget({ width: 4, height: 4, stencil: true, ids: true });
     const rect = { x: 0, y: 0, width: 1, height: 1 };
     gpu.beginPass({ target, viewport: { x: 0, y: 0, width: 4, height: 4 } });
-    const bound = () => argsOf(rec, 'bindFramebuffer').at(-1);
+    const bound = () => rec.gl.getParameter(rec.gl.DRAW_FRAMEBUFFER_BINDING);
     const passFbo = bound();
+    expect(passFbo).not.toBeNull();
     for (const rebind of [() => gpu.readCanvasSync(rect), () => gpu.createTarget({ width: 2, height: 2 })]) {
       rebind();
       gpu.clearStencilBits(0x01);
-      expect(bound()).toEqual(passFbo);
+      expect(bound()).toBe(passFbo);
       rebind();
       gpu.draw(state({ ids: true }), geometry, 3);
-      expect(bound()).toEqual(passFbo);
+      expect(bound()).toBe(passFbo);
     }
   });
 });
@@ -593,6 +594,34 @@ describe('WebGLDevice resolve', () => {
       [0, 0, 4, 4, 2, 3, 6, 7, rec.gl.COLOR_BUFFER_BIT, rec.gl.NEAREST],
     ]);
     expect(scratch.bytes).toBe(before + 8 * 8 * 4);
+  });
+
+  it.each([
+    ['larger than it', { width: 16, height: 16 }],
+    ['wider than it', { width: 9, height: 8 }],
+    ['of its size but opaque', { width: 8, height: 8, opaque: true }],
+  ])('resolves a whole multisampled buffer through the copy into a destination %s', (_, desc) => {
+    const { rec, gpu } = setup();
+    const scratch = gpu.createTarget({ width: 8, height: 8, samples: 4 });
+    const surface = gpu.createTarget(desc);
+    rec.reset();
+    gpu.resolve(scratch, surface, 8, 8, 0, 0);
+    expect(argsOf(rec, 'blitFramebuffer')).toHaveLength(2);
+  });
+
+  it('copies the whole rect past a scissor another user of the context turned on since the last pass', () => {
+    const { rec, gpu } = setup();
+    const { gl } = rec;
+    const scratch = gpu.createTarget({ width: 8, height: 8 });
+    const tile = gpu.createTarget({ width: 8, height: 8 });
+    gpu.beginPass({ target: scratch, viewport: { x: 0, y: 0, width: 8, height: 8 } });
+    gpu.endPass();
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, 0, 2, 2);
+    rec.reset();
+    gpu.resolve(scratch, tile, 8, 8, 0, 0);
+    expect(argsOf(rec, 'disable')).toEqual([[gl.SCISSOR_TEST]]);
+    expect(names(rec).indexOf('disable')).toBeLessThan(names(rec).indexOf('blitFramebuffer'));
   });
 
   it('rebinds the pass target and its scissor after a resolve', () => {

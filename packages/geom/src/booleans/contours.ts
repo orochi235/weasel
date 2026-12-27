@@ -4,11 +4,12 @@ import { segmentsCross } from '../polyline';
 import type { Path, PathFillRule, RectPath } from '../path';
 import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import type { Point } from '../paths/cubicMath';
-import { EPS } from '../scalar';
 import { fillsOpenSubpaths } from '../openFill';
 import { resolveCorners } from '../paths/corners';
 import { originOf, worldCoords } from '../paths/pathOrigin';
-import { type Contour, type Seg, type SegSource, evalSeg, derivSeg, reverseContour, sideCoeffs, signChanges } from './contourSegments';
+import { type Contour, type Seg, type SegSource, evalSeg, reverseContour, sideCoeffs, signChanges, signedArea } from './contourSegments';
+import { castHits, fills, outlineSet, standOn } from './outlineCasts';
+import { roundingOf, sweptArea } from './rounding';
 
 /** The contours a fill of `path` covers: an open subpath closes implicitly
  *  where a fill closes it, and is left out where one does not. */
@@ -159,7 +160,7 @@ export function windingAt(q: Point, contours: Contour[]): number {
 }
 
 /** The diagonal of the box around every control point of `contours`. */
-export function extentOf(contours: Contour[]): number {
+export function extentOf(contours: readonly Contour[]): number {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const c of contours) for (const s of c) for (const p of s) {
     minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
@@ -169,19 +170,32 @@ export function extentOf(contours: Contour[]): number {
 }
 
 /**
- * How far off a contour of `contours` a side probe goes: `relative` of their
- * extent, but never less than the coordinates' rounding can resolve.
+ * Whether `region`, loops cut from a path whose coordinates are measured from
+ * `frame`, is no larger than rounding could leave between a cut and an outline
+ * drawn along each other, and so is no piece.
  */
-export function probeDistance(contours: Contour[], relative: number): number {
-  let magnitude = 0;
-  for (const c of contours) for (const s of c) for (const p of s) magnitude = Math.max(magnitude, Math.abs(p.x), Math.abs(p.y));
-  return Math.max(extentOf(contours) * relative, 16 * Number.EPSILON * magnitude, 1e-9);
+export function isRounding(region: readonly Contour[], frame: Point | undefined): boolean {
+  let area = 0, swept = 0;
+  for (const c of region) {
+    area += signedArea(c);
+    for (const s of c) {
+      const { stored } = roundingOf(s, frame);
+      for (let i = 0; i + 1 < s.length; i++) swept += sweptArea(s[i + 1].x - s[i].x, s[i + 1].y - s[i].y, stored);
+    }
+  }
+  return Math.abs(area) <= swept;
 }
 
-/** The area below which a region cut from `contours` is rounding, not a piece. */
-export function negligibleArea(contours: Contour[]): number {
-  const extent = extentOf(contours);
-  return extent * extent * EPS * EPS;
+/**
+ * How finely to flatten `contour` among operands flattened within `tolerance`:
+ * that, or for a contour it would lose, a hundredth of its width (its area over
+ * its extent), but no finer than `alone` of its extent, which is what it would
+ * get by itself.
+ */
+export function flatteningFor(contour: Contour, tolerance: number, alone: number): number {
+  const extent = extentOf([contour]);
+  if (!(extent * alone < tolerance)) return tolerance;
+  return Math.min(tolerance, Math.max(extent * alone, (Math.abs(signedArea(contour)) / extent) * 1e-2)) || tolerance;
 }
 
 /**
@@ -190,36 +204,24 @@ export function negligibleArea(contours: Contour[]): number {
  * under nonzero) bounds nothing and is dropped.
  */
 export function orientBoundaries(contours: Contour[], fillRule: PathFillRule): Contour[] {
-  const filled = (q: Point) => {
-    const w = windingAt(q, contours);
-    return fillRule === 'evenodd' ? (w & 1) !== 0 : w !== 0;
-  };
-  const eps = probeDistance(contours, 1e-6);
-
+  const set = outlineSet(contours, fillRule);
   const out: Contour[] = [];
   for (const contour of contours) {
-    let probe = contour[0];
+    let longest = contour[0];
     let best = -1;
     for (const s of contour) {
       const len = Math.hypot(s[s.length - 1].x - s[0].x, s[s.length - 1].y - s[0].y);
-      if (len > best) { best = len; probe = s; }
+      if (len > best) { best = len; longest = s; }
     }
-    // A cubic's one cusp can sit at t = 0.5, where the tangent vanishes.
-    const t = [0.5, 0.25, 0.75].find((u) => speedAt(probe, u) > best * 1e-6);
-    if (t === undefined) continue;
-    const p = evalSeg(probe, t);
-    let tan = derivSeg(probe, t);
-    const tl = speedAt(probe, t);
-    tan = { x: tan.x / tl, y: tan.y / tl };
-    const left = filled({ x: p.x - tan.y * eps, y: p.y + tan.x * eps });
-    const right = filled({ x: p.x + tan.y * eps, y: p.y - tan.x * eps });
+    const from = standOn(longest, 0, 1);
+    if (!from) continue;
+    let onLeft = 0, along = 0;
+    for (const h of castHits(from, set, 0)) {
+      if (h.pos > h.noise) onLeft += h.step; else along += h.step;
+    }
+    const left = fills(onLeft, fillRule), right = fills(onLeft + along, fillRule);
     if (left && !right) out.push(contour);
     else if (right && !left) out.push(reverseContour(contour));
   }
   return out;
 }
-
-const speedAt = (s: Contour[number], t: number): number => {
-  const d = derivSeg(s, t);
-  return Math.hypot(d.x, d.y);
-};

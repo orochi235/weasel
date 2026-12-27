@@ -1,0 +1,248 @@
+{
+ "run": 2044,
+ "areas": [
+  {
+   "area": "cursor_1",
+   "ledgerCommit": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0d7aa8192034e624afc95fca52866c70ad8f3e61",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/cursor/src/cursorSink.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cssTokens.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cssTokens.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/bake.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "question",
+       "line": "- [D44] clearing a sink override erases a later writer's override (scour): question. Should a sink that owns the painted base withdraw only its own entry when its override clears? `docs/unruled.md` (cursor scour fix 1845) records both answers: `clearOverrides()` withdraws every entry for the base owner, and clearing a sink's override never hides one written later. D47's direction says to leave that call alone because D44 asks about it, so I did.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] a base change moves the sink's override ahead of newer ones (scour): fixed 19213a3f18",
+       "sha": "19213a3f18"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] reasserting from a style observer overflows the stack (scour): fixed 26b73f0dd6",
+       "sha": "26b73f0dd6"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] release overwrites a cursor the style observer set (scour): fixed 26b73f0dd6. One limit remains, recorded in `docs/unruled.md`: if a `{ style }`-only adapter's observer replaces the value while the sink is testing it, that looks the same as the adapter serializing it that way.",
+       "sha": "26b73f0dd6"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] a target resolver's nested write moves painted state back (scour): fixed 35f69de7f9",
+       "sha": "35f69de7f9"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] repeated escapes stall fallback validation (scour): fixed b5eaa45d2e. An unterminated string with nine escapes took 5.4 s before; one with 5,000 now takes about 1 ms.",
+       "sha": "b5eaa45d2e"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] a Kelvin sign is accepted as `k` (scour): fixed 599a0f4cf2",
+       "sha": "599a0f4cf2"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] a hotspot rounding onto the far edge loses a pixel (scour): fixed b324984e38. Built-in glyphs are not byte-identical at every size, as the direction expected. Below 2.4 px, the pencil, pen, and eyedropper hotspots also round off the image and now get a pixel of padding. I raised the smallest size in the existing \"without padding\" test from 1 px to 3 px and recorded this in `docs/unruled.md`. The other sizes I compared (7.5 to 124 px) were identical.",
+       "sha": "b324984e38"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour2044-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 117,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/annotations/AnnotationOverlay.clip.browser.test.tsx",
+       "apps/guide-stoat/src/steps/50-replay/Replay.browser.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.1226110499999997,
+     "minutes": 17.767361111111107
+    }
+   ]
+  },
+  {
+   "area": "cursor_2",
+   "ledgerCommit": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0d7aa8192034e624afc95fca52866c70ad8f3e61",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/index.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/mark.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/paintedCursorState.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "scripts/vitest-pbt-seed.setup.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/registry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] `CURSOR_BAKE_CACHE_LIMIT` cannot be imported (scour): fixed 85a1b16c19",
+       "sha": "85a1b16c19"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] mark placement erases a nearly full arc (scour): fixed 844c20051f. Built-in marked cursors keep their image sizes and hotspots.",
+       "sha": "844c20051f"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] a painted cursor edited in place keeps its old size (scour): fixed dc14b3c513",
+       "sha": "dc14b3c513"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] a run count below the baseline drops the fixed seed (scour): fixed d1bf602264. It covers every copy of `runs`, the inline readers, and the call sites that rebuilt the options and would have dropped the seed.",
+       "sha": "d1bf602264"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] the default options types reject marks (scour): fixed d42770050e. This is a breaking type change, so its changeset is `major` for cursor and core.",
+       "sha": "d42770050e"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour2044-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 117,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/annotations/AnnotationOverlay.clip.browser.test.tsx",
+       "apps/guide-stoat/src/steps/50-replay/Replay.browser.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.5161507499999998,
+     "minutes": 12.690972222222221
+    }
+   ]
+  }
+ ],
+ "commit": "0d7aa8192034e624afc95fca52866c70ad8f3e61",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-26T19:41:14.876Z"
+}

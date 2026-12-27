@@ -113,3 +113,26 @@ it('runs nothing after an unmount while hidden', () => {
   expect(h.pending()).toBe(0);
   expect(h.calls).toEqual([]);
 });
+
+it('resumes on reveal a one-shot loop that ran a frame before the hide and asked for none since', () => {
+  const h = mount();
+  h.loop.request();
+  h.flush();
+  h.hide();
+  h.show();
+  expect(h.calls).toEqual(['frame', 'resume']);
+  h.loop.request();
+  h.flush();
+  expect(h.calls).toEqual(['frame', 'resume', 'frame']);
+});
+
+it('is not visible while hidden, nor after an unmount', () => {
+  const h = mount();
+  expect(h.loop.isVisible()).toBe(true);
+  h.hide();
+  expect(h.loop.isVisible()).toBe(false);
+  h.show();
+  expect(h.loop.isVisible()).toBe(true);
+  h.unmount();
+  expect(h.loop.isVisible()).toBe(false);
+});

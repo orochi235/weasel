@@ -83,7 +83,11 @@ export const VERTEX_KEYS = cellVocabulary({
   fontSize: 'read', fontFamily: 'read', fontStyle: 'read', verticalAlign: 'read',
   horizontal: lost('Text turned on its side was drawn level.', '1'), startSize: { inert: 'a shape that is no swimlane has no header' },
   perimeter: { inert: 'where connectors meet a shape, which its outline says' }, perimeterSpacing: PERIMETER,
-  symbol: lost('Symbols inside BPMN figures were left out.', 'general', 'none', 'multiple'),
+  symbol: {
+    lost: 'Symbols inside BPMN figures were left out.',
+    // An event-based gateway is drawn with it; an event is not.
+    unless: (v: string, get: (key: string) => string | undefined) => v === 'general' || v === 'none' || (v === 'multiple' && get('shape') === 'mxgraph.bpmn.gateway2' && get('outline') === 'catching'),
+  },
   image: lost('Images on cells were left out.'),
   ...inert('places an image, which is reported', 'imageWidth', 'imageHeight', 'imageAlign', 'imageVerticalAlign', 'imageAspect', 'imageBackground', 'imageBorder', 'imageFlipH', 'imageFlipV'),
   ...inert('a detail of the figure its shape names, which a diagram draws its own way',

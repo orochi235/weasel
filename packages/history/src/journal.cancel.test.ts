@@ -337,4 +337,20 @@ describe('Journal.cancel as its observers hear it', () => {
     expect([cell.x, copy.x]).toEqual([0, 0]);
     expect(heard).toEqual(['child', 'outer', 'child']);
   });
+
+  it('names a committed child\'s writes by the entry its commit pushed', () => {
+    const cell: Cell = { x: 0 };
+    const outer = createHistory(cell).beginJournal({ label: 'outer' });
+    const heard: number[][] = [];
+    outer.observe((step) => heard.push([...step.entries.map((e) => e.id)]));
+    outer.applyOps([set(0, 1)], 'x1');
+    const child = outer.beginJournal({ label: 'child' });
+    const inner = child.beginJournal({ label: 'inner' });
+    inner.applyOps([set(1, 2)], 'x2');
+    inner.commit();
+    child.commit();
+    outer.cancel();
+    expect(cell.x).toBe(0);
+    expect(heard).toEqual([[1], [2], [2, 1]]);
+  });
 });

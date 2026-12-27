@@ -9,8 +9,7 @@ describe('cullDrawCommands, property', () => {
   it('drops commands without reordering or changing the rest, and keeps every one that paints in view', async () => {
     const t = tally();
     await fc.assert(fc.property(tree, near, view, dpr, (cmds, m, rect, d) => {
-      const out = cullDrawCommands(cmds, m, rect, d);
-      checkCull(cmds, out, m, rect, d, t);
+      checkCull(cmds, () => cullDrawCommands(cmds, m, rect, d), m, rect, d, t);
     }), runs(1000));
     t.atLeast('leaf must stay', 25);
     t.atLeast('moved leaf must stay', 25);

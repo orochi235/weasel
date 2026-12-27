@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { mat3, type GlMat3, type Path } from '@weasel-js/geom';
+import { mat3, pathFromD, rectPath, type GlMat3, type Path } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
 import { scaleVertexWidth } from '@weasel-js/paint';
-import { ribbonAligns } from '@weasel-js/stroke';
+import { markerHeads, registerMarker, ribbonAligns } from '@weasel-js/stroke';
 import { getMesh } from './cache/cache';
 import { strokeMesh } from './cache/strokeMeshCache';
 import { SPRITE_STRIDE } from './DrawCommand';
 import { pathBox, paintedBox, type ScreenBox } from './paintedBounds';
 import { resolveStrokeLengths, type StrokedPathCommand } from './strokeLengths';
-import { affine, anyPath, eighth, meshPoints, runs, stroke, tally, timeoutFor, type Pt } from './pbt.fixture';
+import { affine, anyPath, eighth, meshPoints, runs, spread, stroke, tally, timeoutFor, type Pt } from './pbt.fixture';
 
 const PAINT = { kind: 'solid' as const, color: '#000' };
 
@@ -54,6 +54,32 @@ describe('pathBox, property', () => {
     }), runs(200));
     for (const k of ['rect:center', 'rect:outer', 'rect:inner', 'polygon:center', 'polygon:outer', 'polygon:inner']) t.atLeast(k, 8);
   }, timeoutFor(200, 50));
+
+  it('holds a pixel-sized miter and head as the renderer snaps them, however far either multiplies the drift', async () => {
+    const dispose = registerMarker({ id: 'pbt-long-head', reads: [], path: ({ size }) => rectPath(0, -size, 30 * size, 2 * size) });
+    const t = tally();
+    const px = spread(0.25, 8);
+    const spike = pathFromD('M0 0L100 1L0 2');
+    const size = fc.oneof(px.map((v) => ({ px: v })), fc.constant(undefined), fc.constant(3));
+    try {
+      await fc.assert(fc.property(px, size, fc.constantFrom('center' as const, 'outer' as const), affine, fc.boolean(), (w, head, align, m, uniform) => {
+        if (uniform) m = mat3.fromAffine([m[0], m[1], -m[1], m[0], m[6], m[7]]);
+        const s: Stroke = { paint: PAINT, width: { px: w }, miterLimit: 100, align, markerEnd: { key: 'pbt-long-head', size: head } };
+        const raw = { kind: 'path', path: spike, stroke: s } as StrokedPathCommand;
+        const { cmd, spaces } = resolveStrokeLengths(m, raw);
+        const heads = markerHeads(spike, cmd.stroke, cmd.stroke.width as number, undefined, spaces);
+        const box = pathBox(spike, s, m)!;
+        const slack = slackOf(box, m);
+        t.count(heads.length > 0 ? uniform ? 'uniform' : 'stretched' : 'no head');
+        const out = [...ribbonPoints(spike, s, m), ...heads.flatMap((h) => meshPoints(getMesh(h.path)))]
+          .map((p) => mat3.transformPoint(m, p.x, p.y)).find(([x, y]) => !within(box, x, y, slack));
+        expect(out, `${out} outside ${JSON.stringify(box)}`).toBeUndefined();
+      }), runs(300));
+    } finally {
+      dispose();
+    }
+    for (const k of ['uniform', 'stretched']) t.atLeast(k, 50);
+  }, timeoutFor(300, 50));
 
   it('moves with a translation applied after the transform', async () => {
     await fc.assert(fc.property(anyPath, fc.option(stroke, { nil: undefined }), affine, eighth(1000), eighth(1000), (path, s, m, tx, ty) => {

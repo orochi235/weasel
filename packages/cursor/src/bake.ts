@@ -156,9 +156,13 @@ export function bakeFrame(glyph: CursorGlyph, size: number, step: number): BakeF
   const overflow = cursorOverflow(glyph, lineWidthScale ?? 1, angle);
   let px = overflow > FIT_EPSILON ? Math.ceil(overflow * zoom - PAD_EPSILON) : 0;
   // The hotspot's pixel, numbered 0 to the width less one: a pad of at least -h, and more than h less the size. The
-  // slack never passes the fit guards' once scaled, or a tiny image pads a hotspot well inside it.
+  // slack never passes the fit guards' once scaled, or a tiny image pads a hotspot well inside it. One more than half
+  // a pixel past the last pixel rounds beyond it, and is padded too.
   const slack = Math.min(PAD_EPSILON, FIT_EPSILON * zoom);
-  for (const h of hotspot) px = Math.max(px, Math.ceil(-h - slack), Math.floor(h - size + slack) + 1);
+  const last = Math.ceil(size) - 1;
+  for (const h of hotspot) {
+    px = Math.max(px, Math.ceil(-h - slack), Math.floor(h - size + slack) + 1, Math.ceil(h - last - 0.5 - slack));
+  }
   // At a size near the smallest double, a pixel is past the double range in glyph units.
   const pad = px > 0 && Number.isFinite(px / zoom) ? px : 0;
   return {

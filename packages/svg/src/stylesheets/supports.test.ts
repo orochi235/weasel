@@ -17,7 +17,7 @@ describe('isDeclarationHonored', () => {
     ['font-size', '12'], ['font-size', '12px'], ['font-family', 'serif'],
     ['font-weight', 'bold'], ['font-weight', '600'], ['font-style', 'italic'],
     ['text-anchor', 'middle'], ['letter-spacing', '1px'], ['letter-spacing', 'normal'],
-    ['text-decoration', 'underline line-through'], ['direction', 'rtl'], ['text-transform', 'uppercase'],
+    ['text-decoration-line', 'underline line-through'], ['direction', 'rtl'], ['text-transform', 'uppercase'],
     ['baseline-shift', 'super'], ['baseline-shift', '20%'], ['baseline-shift', '0.3em'], ['baseline-shift', '1ex'],
     ['stroke-width', '2em'], ['stroke-dasharray', '1em 2ex'], ['letter-spacing', '0.1em'], ['font-size', '1em'], ['font-size', '2ex'],
     ['vector-effect', 'non-scaling-stroke'],
@@ -83,7 +83,10 @@ describe('evaluateSupports', () => {
     expect(evaluateSupports('(marker: url(#dot))')).toBe(true);
     expect(evaluateSupports('(marker: url(other.svg#dot))')).toBe(false);
     expect(evaluateSupports('(font: italic bold 12px serif)')).toBe(true);
+    expect(evaluateSupports('(font: inherit)')).toBe(true);
     expect(evaluateSupports('(font: condensed 12px serif)')).toBe(false);
+    expect(evaluateSupports('(line-height: normal)')).toBe(false);
+    expect(evaluateSupports('(font-stretch: inherit)')).toBe(false);
     expect(evaluateSupports('(font: 12px)')).toBe(false);
     expect(evaluateSupports('(animation: fade 1s linear)')).toBe(true);
     expect(evaluateSupports('(animation: fade 1s, 2s red blue)')).toBe(false);
@@ -91,6 +94,9 @@ describe('evaluateSupports', () => {
     expect(evaluateSupports('(container: outer / size / garbage)')).toBe(false);
     expect(evaluateSupports('(font-variant-caps: small-caps)')).toBe(true);
     expect(evaluateSupports('(text-decoration-line: underline)')).toBe(true);
+    expect(evaluateSupports('(text-decoration-line: red)')).toBe(false);
+    expect(evaluateSupports('(text-decoration: underline)')).toBe(true);
+    expect(evaluateSupports('(text-decoration: underline wavy)')).toBe(false);
     expect(evaluateSupports('(fill: revert)')).toBe(true);
     expect(evaluateSupports('(fill: revert-layer)')).toBe(true);
   });
@@ -117,6 +123,20 @@ describe('evaluateSupports', () => {
     expect(evaluateSupports('selector(a > b)', { selector })).toBe(true);
     expect(evaluateSupports('selector(a >>> b)', { selector })).toBe(false);
     expect(evaluateSupports('selector(a > b)')).toBe(false);
+  });
+  it('hands selector() its argument as a style rule reads it, a comment no whitespace', () => {
+    const selector = (s: string): boolean => s === 'rect.active';
+    expect(evaluateSupports('selector(rect./**/active)', { selector })).toBe(true);
+    expect(evaluateSupports('not/**/selector( rect/**/.active )', { selector })).toBe(false);
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg">'
+      + '<style>@supports selector(rect./**/active) { rect { fill: red } }</style><rect width="1" height="1"/></svg>');
+    expect(nodes[0]).toMatchObject({ fill: { kind: 'solid', color: '#ff0000' } });
+  });
+  it('refuses a selector list in selector(), but not one inside a pseudo-class or a string', () => {
+    const selector = (): boolean => true;
+    expect(evaluateSupports('selector(rect, circle)', { selector })).toBe(false);
+    expect(evaluateSupports('selector(:is(rect, circle))', { selector })).toBe(true);
+    expect(evaluateSupports('selector([id="a,b"])', { selector })).toBe(true);
   });
 });
 
@@ -172,7 +192,7 @@ describe('READ_PROPERTIES is the parser\'s one pathway', () => {
     'text-anchor': text('middle', 'left'),
     'dominant-baseline': text('hanging', 'top'),
     'letter-spacing': text('2px', '0.1vw'),
-    'text-decoration': text('underline', 'underline wavy'),
+    'text-decoration-line': text('underline', 'underline wavy'),
     'direction': text('rtl', 'sideways'),
     'text-transform': text('uppercase', 'full-width'),
     'font-variant': text('small-caps', 'all-small-caps'),

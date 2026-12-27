@@ -86,7 +86,7 @@ export interface ScheduledFrameArgs {
   pendingRef: { current: boolean };
   /** Whether the element the loop names now lets a frame run. */
   isVisible: () => boolean;
-  /** Suspends the loop, keeping its request: found hidden with no event to say so. */
+  /** Re-reads the loop's gate, keeping its request: found hidden, or on another clock, with no event to say so. */
   suspendRef: { readonly current: () => void };
   /** The document whose window's clock runs the loop when it injects none. */
   documentOf: () => Document | null;
@@ -128,6 +128,13 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
     scheduleRef.current = null;
   }, [leaveDue]);
 
+  const hasStaleSchedule = useCallback(() => {
+    const scheduled = scheduleRef.current;
+    if (rafRef.current === null || !scheduled) return false;
+    const opts = optsRef.current;
+    return scheduled.update !== (opts.phase === 'update') || scheduled.clock !== clockFor(opts, documentOf()).request;
+  }, [documentOf, optsRef]);
+
   const scheduleRaf = useCallback(() => {
     if (rafRef.current !== null || !aliveRef.current) return;
     const { request: clock, cancel } = clockFor(optsRef.current, documentOf());
@@ -139,10 +146,11 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
     /** Whether this schedule is still its loop's: a cancel, or a newer schedule, takes that away. A clock that has not
      *  returned the handle yet has nothing to compare. */
     const owned = (): boolean => handle === null || (scheduleRef.current === scheduled && rafRef.current !== null);
-    /** Whether the frame may run now; where it may not, it lets the schedule go. */
+    /** Whether the frame may run now; where it may not, it lets the schedule go, for the loop to hold or move. */
     const ready = (): boolean => {
       const asked = aliveRef.current && pendingRef.current;
-      if (asked && isVisible()) return true;
+      // A target repointed at another window's element since the request runs on that window's clock instead.
+      if (asked && isVisible() && !hasStaleSchedule()) return true;
       rafRef.current = null;
       if (asked) suspendRef.current();
       return false;
@@ -202,14 +210,7 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
       set.add(entry);
       dueRef.current = { set, entry };
     }
-  }, [frameRef, optsRef, handleRef, aliveRef, pendingRef, isVisible, suspendRef, documentOf, leaveDue]);
-
-  const hasStaleSchedule = useCallback(() => {
-    const scheduled = scheduleRef.current;
-    if (rafRef.current === null || !scheduled) return false;
-    const opts = optsRef.current;
-    return scheduled.update !== (opts.phase === 'update') || scheduled.clock !== clockFor(opts, documentOf()).request;
-  }, [documentOf, optsRef]);
+  }, [frameRef, optsRef, handleRef, aliveRef, pendingRef, isVisible, suspendRef, documentOf, leaveDue, hasStaleSchedule]);
 
   return { scheduleRaf, cancelRaf, hasStaleSchedule };
 }

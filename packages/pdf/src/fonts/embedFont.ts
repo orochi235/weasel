@@ -1,4 +1,5 @@
 import type { FaceEmbedding, FontStyle } from '@weasel-js/font';
+import { glyphPathData, type GlyphReader, readGlyphs } from '@weasel-js/font/sfnt';
 import { name, type PdfName, type PdfObjects, type PdfRef, text } from '../objects';
 import type { PdfFontSource } from './fontSource';
 import { checkTrueType, glyphCount, subsetTrueType } from './subset';
@@ -27,6 +28,9 @@ export interface EmbeddedFont {
   widthOf(code: number): number;
   /** A glyph's advance in 1000/em units. */
   glyphWidth(gid: number): number;
+  /** The contours code `code` draws in the embedded program, as em-space path data from the pen, y down: `''` for a
+   *  blank glyph. Null for one built of more parts than a glyph can be. */
+  outlineOf(code: number): string | null;
   /** Where its glyphs, codes and font object stand, for `rollback`. */
   mark(): FaceMark;
   /** Takes back every glyph, code and font object since `mark` answered `m`. */
@@ -85,6 +89,9 @@ class Face implements EmbeddedFont {
   private readonly glyphs: number;
   private fontRef: PdfRef | undefined;
   private written = false;
+  private reader: GlyphReader | null | undefined;
+  /** Each glyph's path data, once read. */
+  private readonly outlines = new Map<number, string | null>();
 
   constructor(
     private readonly objects: PdfObjects,
@@ -172,6 +179,17 @@ class Face implements EmbeddedFont {
 
   glyphWidth(gid: number): number {
     return Math.round((this.emb.advanceOfGlyph(gid) * 1000) / this.emb.unitsPerEm);
+  }
+
+  outlineOf(code: number): string | null {
+    const gid = this.codes.get(code)?.gid ?? code;
+    let d = this.outlines.get(gid);
+    if (d === undefined) {
+      this.reader ??= readGlyphs(this.emb.sfnt);
+      d = this.reader && glyphPathData(this.reader, gid, this.emb.unitsPerEm);
+      this.outlines.set(gid, d);
+    }
+    return d;
   }
 
   /** A tag no other subset in the document has: PDF requires distinct subsets to differ. */

@@ -12,9 +12,9 @@ const RUNS = 150;
 const ELEMENTS = 2;
 
 interface Model {
-  /** Per element: its live readers' count, and pointer id to whether its press reported buttons. */
+  /** Per element: its live readers' count, and pointer id to the buttons its press reported. */
   readers: number[];
-  held: Map<number, boolean>[];
+  held: Map<number, number>[];
 }
 
 interface Real {
@@ -40,7 +40,7 @@ class Down implements fc.Command<Model, Real> {
   check = (): boolean => true;
   run(m: Model, r: Real): void {
     const w = this.where;
-    if (w !== 'body' && m.readers[w.element]! > 0) m.held[w.element]!.set(this.id, this.buttons !== 0);
+    if (w !== 'body' && m.readers[w.element]! > 0) m.held[w.element]!.set(this.id, this.buttons);
     const target = w === 'body' ? document.body : (w.child ? r.children : r.elements)[w.element]!;
     send(target, 'pointerdown', { pointerId: this.id, buttons: this.buttons });
     check(m, r);
@@ -63,7 +63,10 @@ class Move implements fc.Command<Model, Real> {
   constructor(readonly id: number, readonly buttons: number) {}
   check = (): boolean => true;
   run(m: Model, r: Real): void {
-    for (const held of m.held) if (held.get(this.id) && this.buttons === 0) held.delete(this.id);
+    for (const held of m.held) {
+      const pressed = held.get(this.id);
+      if (pressed && (pressed & this.buttons) === 0) held.delete(this.id);
+    }
     send(document.body, 'pointermove', { pointerId: this.id, buttons: this.buttons });
     check(m, r);
   }

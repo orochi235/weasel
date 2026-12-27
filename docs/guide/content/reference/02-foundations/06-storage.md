@@ -44,7 +44,9 @@ writes beside a batch still on its way, so a server-backed adapter serializes it
 
 - **`createIndexedDbAdapter`** takes `database` (default `'weasel'`) and `store` (default `'records'`). The
   database opens on first use. A database that exists without the store gets it by an upgrade, which waits
-  on other connections to it closing.
+  on other connections to it closing. What it returns, an `IndexedDbAdapter`, adds `close()`, which closes the
+  adapter's connection to the database. Whoever created the adapter calls it, once every cache over it has closed; the
+  adapter opens a new connection if it is used again.
 - **`urlHashAdapter`** keeps the last records held by the fragment while it shows an anchor or
   another feature's JSON. An empty fragment clears the records. `encodeUrlHash(value)` and `decodeUrlHash(hash)` are its encoding;
   `decodeUrlHash` answers `null` for a malformed fragment.

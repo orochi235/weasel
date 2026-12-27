@@ -1,6 +1,6 @@
 import '@weasel-js/theme/tokens.css';
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
-import { afterEach, beforeAll, expect, it } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { WeaselProvider, useMenuHost, useSceneAdapter, viewWorldToScreen, worldPoseOf, type View } from '@weasel-js/core';
 import { buildWeaselClipboardText } from '@weasel-js/editing';
@@ -25,6 +25,8 @@ function MenuProbe({ onHost }: { onHost: (host: MenuHost | null) => void }) {
 /** How many moves a drag makes between its press and its release, and how far apart they are recorded, in ms. */
 const MOVES = 10;
 const FRAME_MS = 16;
+/** The pause the Stop replay test's tape opens with, in ms: far longer than the test runs. */
+const PAUSE_MS = 60_000;
 
 beforeAll(async () => {
   await page.viewport(1200, 900);
@@ -363,9 +365,16 @@ it('stops a replay from its Stop replay button, by click and by key', async () =
   await expect.poll(() => app.enabled('Record')).toBe(true);
   app.press('Record');
   await expect.poll(() => app.enabled('Stop')).toBe(true);
-  await new Promise((resolve) => setTimeout(resolve, 1500));
-  app.drag(app.client(from), app.client(to));
-  app.press('Stop');
+  // The recorder stamps events on `performance.now`: a minute added while the drag is recorded opens the tape with a
+  // minute's pause, which no stop under load misses, where a real wait would have to be sat through and could be.
+  const real = performance.now.bind(performance);
+  const skew = vi.spyOn(performance, 'now').mockImplementation(() => real() + PAUSE_MS);
+  try {
+    app.drag(app.client(from), app.client(to));
+    app.press('Stop');
+  } finally {
+    skew.mockRestore();
+  }
   await expect.poll(() => app.enabled('Replay')).toBe(true);
   const opened = createFirstScene();
   const startAt = () => worldPoseOf(app.scene, ID.start);
@@ -382,7 +391,7 @@ it('stops a replay from its Stop replay button, by click and by key', async () =
       stop.focus();
       await userEvent.keyboard('{Enter}');
     }
-    // A stop that missed would let the drag play out before Replay comes back, so the pose below still tells.
+    // A stop that missed leaves the replay waiting out its pause, and Replay does not come back.
     await expect.poll(() => app.enabled('Replay'), { timeout: 5000 }).toBe(true);
     expect(startAt()).toEqual(worldPoseOf(opened, ID.start));
   }

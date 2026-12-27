@@ -9,11 +9,14 @@ import type { Path, PathFillRule, PolygonPath } from '../path';
 import { PATH_C, PATH_Q } from '../commands';
 import { resolveCorners } from '../paths/corners';
 import { type Contour, type Seg, clockwiseFirst, reverseContour } from './contourSegments';
-import { parseContours, extentOf, probeDistance } from './contours';
+import { parseContours } from './contours';
 import { writePath } from './cutRegions';
 import { type Edge, cutEdges } from './curveEdges';
-import { type CoveredEdge, coverEdges, reversed, windingSet } from './curveClassify';
+import { type CoveredEdge, coverEdges, reversed } from './curveClassify';
 import { traceLoops } from './curveTrace';
+import { outlineSet } from './outlineCasts';
+import { frameOf } from './rounding';
+import type { Point } from '../paths/cubicMath';
 
 /** Inputs with more segments than this go to the polygon clipper: classifying every edge by winding grows with edges times segments. */
 const MAX_SEGMENTS = 4096;
@@ -42,28 +45,34 @@ export interface CurveCut {
  * `paths` cut against each other, curves kept. Null where the polygon
  * clipper should answer instead: when no input has a curve, when the inputs
  * are very large, and where the cut's edges and the curves' winding
- * disagree, as where two curves run nearly along each other without being
- * pieces of one curve. Outlines that share a stretch of one line or
- * curve are cut where it starts and ends, and the pieces along it become one
- * edge that both own.
+ * disagree, as where a third outline runs between two that rounding makes one.
+ * Outlines that share a stretch of one line or curve, as near as their
+ * coordinates' rounding, are cut where it starts and ends, and the pieces along
+ * it become one edge that both own; any wider gap between two outlines is kept.
  */
 export function cutPaths(paths: readonly Path[]): CurveCut | null {
   if (!paths.some(hasCurve)) return null;
   return cutContours(
     paths.map((p) => parseContours(p)),
     paths.map((p): PathFillRule => (p.kind === 'polygon' ? p.fillRule : 'nonzero')),
+    paths.map(frameOf),
   );
 }
 
-/** {@link cutPaths} on operands already read into contours, each filled by its own rule, straight lines or not. */
-export function cutContours(operands: readonly Contour[][], rules: readonly PathFillRule[]): CurveCut | null {
+/**
+ * {@link cutPaths} on operands already read into contours, each filled by its
+ * own rule, straight lines or not. `frames` says where each operand's
+ * coordinates were measured from when they were stored; without it they are
+ * taken as exact, and only outlines that coincide are one.
+ */
+export function cutContours(
+  operands: readonly Contour[][], rules: readonly PathFillRule[], frames: readonly Point[] = [],
+): CurveCut | null {
   const count = operands.reduce((n, cs) => n + cs.reduce((m, c) => m + c.length, 0), 0);
   if (count === 0 || count > MAX_SEGMENTS) return null;
 
-  const extent = extentOf(operands.flat()) || 1;
-  const arrangement = cutEdges(operands, extent * 1e-6);
-  const sets = operands.map((cs, i) => windingSet(cs, rules[i]));
-  const edges = coverEdges(arrangement.edges, sets, probeDistance(operands.flat(), 1e-7));
+  const arrangement = cutEdges(operands, frames);
+  const edges = coverEdges(arrangement.edges, arrangement.contours.map((cs, i) => outlineSet(cs, rules[i])));
   if (!edges) return null;
   return { edges, vertexCount: arrangement.points.length, clockwise: operands.map(clockwiseFirst) };
 }
