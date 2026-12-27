@@ -1,3 +1,4 @@
+import type { Stroke } from '@weasel-js/paint';
 import { describe, it, expect } from 'vitest';
 import { isBoldWeight, numericWeight, resolveRunFace, resolveRuns, type ResolvedRun } from './resolveRuns';
 import { SMALL_CAPS_SCALE, smallCapsScale } from './smallCaps';
@@ -347,6 +348,13 @@ describe('resolveRuns — a stroke trim', () => {
     const [own, node] = resolveRuns([{ text: 'a', stroke: { ...INK, width: 3, trim: { start: 0.5 } } }, { text: 'b' }], style);
     expect(own.stroke).toEqual({ ...INK, width: 3 });
     expect(node.stroke).toEqual(INK);
+  });
+
+  it('drops markers, which a closed glyph contour has no end to put on, and a stroke left with no paint', () => {
+    const heads = { markerStart: 'arrow', markerMid: 'dot', markerEnd: 'arrow' };
+    const resolved = (stroke: Stroke) => resolveRuns([{ text: 'a', stroke }], resolveTextStyle({}));
+    expect(resolved({ ...INK, ...heads })).toEqual(resolved(INK));
+    expect(resolved({ width: 2, ...heads })[0].stroke).toBeUndefined();
   });
 
   it('keeps an untrimmed stroke as it is', () => {

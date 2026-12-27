@@ -1,6 +1,7 @@
 /** Where a glyph puts ink, as a box in the text's own space, for painting to compare with another's. */
 import { glyphQuadMargin } from '@weasel-js/font';
-import { DEFAULT_MITER_LIMIT, type Stroke } from '@weasel-js/paint';
+import { DEFAULT_MITER_LIMIT } from '@weasel-js/paint';
+import type { ResolvedRun } from '../runs/resolveRuns';
 import { glyphTurn } from '../glyphTurn';
 import { syntheticBoldOffset } from '../syntheticBold';
 import { SYNTHETIC_ITALIC_RADIANS } from '../syntheticItalic';
@@ -22,7 +23,7 @@ const quad: number[] = new Array<number>(QUAD_STRIDE).fill(0);
  * glyph's in most ordinary text.
  */
 export function inkBox(
-  g: PlacedGlyph, source: LaidOutGroup['source'], d: string | null, stroke: Stroke | undefined, out: InkBox,
+  g: PlacedGlyph, source: LaidOutGroup['source'], d: string | null, stroke: ResolvedRun['stroke'], out: InkBox,
 ): boolean {
   let left: number, top: number, right: number, bottom: number;
   if (source === 'outline') {
@@ -60,11 +61,10 @@ export function inkBox(
   return true;
 }
 
-/** How far `stroke` reaches past a glyph's outline: `Infinity` where that depends on what painting is not told, the
- *  view's scale or a marker's drawing. */
-function strokeReach(stroke: Stroke): number {
-  if (typeof stroke.width === 'object' || stroke.vertexWidths?.length
-    || stroke.markerStart || stroke.markerMid || stroke.markerEnd) return Infinity;
+/** How far `stroke` reaches past a glyph's outline: `Infinity` where that depends on the view's scale, which painting
+ *  is not told. */
+function strokeReach(stroke: NonNullable<ResolvedRun['stroke']>): number {
+  if (typeof stroke.width === 'object' || stroke.vertexWidths?.length) return Infinity;
   if (stroke.align === 'inner') return 0;
   const reach = Math.abs(stroke.width ?? 1) * (stroke.align === 'outer' ? 1 : 0.5);
   const spike = (stroke.join ?? 'miter') === 'miter' ? stroke.miterLimit ?? DEFAULT_MITER_LIMIT : 1;

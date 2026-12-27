@@ -14,7 +14,7 @@
  */
 
 import type { Stroke, Fill } from '@weasel-js/paint';
-import { resolveScreenLength } from '@weasel-js/paint';
+import { hasMarker, resolveScreenLength } from '@weasel-js/paint';
 import { faceMetricsOf, cachedFontVariant, type FaceMetrics, type FontStyle } from '@weasel-js/font';
 import type { StyledRun } from '../runs';
 import type { ResolvedTextStyle } from '../textStyle';
@@ -48,8 +48,9 @@ export interface ResolvedRun {
    *  neither. */
   fill: Fill | null;
   /** Outline over this run's glyphs, or absent for none. Painted only on the
-   *  outline tier — a distance field has no geometry to stroke. Never trimmed. */
-  stroke?: Omit<Stroke, 'trim'>;
+   *  outline tier — a distance field has no geometry to stroke. Never trimmed,
+   *  and never with marker heads. */
+  stroke?: Omit<Stroke, 'trim' | 'markerStart' | 'markerMid' | 'markerEnd'>;
   /** Extra advance added after each grapheme cluster of this run, in world units. */
   letterSpacing: number;
   /** Draw a rule below this run's baseline. Additive over the node style. */
@@ -273,7 +274,7 @@ export function resolveRunsInto(
     const overline = run.overline || style.overline;
     // Unlike the decorations, a run's stroke *replaces* the node's rather
     // than adding to it — there is only one outline to paint.
-    const stroke = untrimmed(run.stroke ?? style.stroke);
+    const stroke = glyphStroke(run.stroke ?? style.stroke);
     const rotate = run.rotate && Number.isFinite(run.rotate) ? run.rotate : undefined;
     const prev = out[i];
     // Rewritten only at the same shape: deleting a field would leave it a dictionary.
@@ -312,10 +313,12 @@ export function resolveRunsInto(
   return out;
 }
 
-/** `stroke` less its trim, which text ignores: glyph outlines have no single pen order to draw it in.
- *  Every text reader takes its strokes from here, so none of them trims a glyph. */
-function untrimmed(stroke: Stroke | undefined): Omit<Stroke, 'trim'> | undefined {
-  if (stroke?.trim === undefined) return stroke;
-  const { trim: _trim, ...rest } = stroke;
+/** `stroke` as glyphs draw it: less its trim, since glyph outlines have no single pen order to draw it in, and its
+ *  markers, since their closed contours have no line ends; `undefined` for one with no paint. Every text reader takes
+ *  its strokes from here. */
+function glyphStroke(stroke: Stroke | undefined): ResolvedRun['stroke'] {
+  if (stroke?.paint == null) return undefined;
+  if (stroke.trim === undefined && !hasMarker(stroke)) return stroke;
+  const { trim: _trim, markerStart: _start, markerMid: _mid, markerEnd: _end, ...rest } = stroke;
   return rest;
 }
