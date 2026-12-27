@@ -7,7 +7,9 @@ import { resolve } from 'node:path';
 import * as opentype from 'opentype.js';
 import { describe, expect, it } from 'vitest';
 import { tablesOf, withTable } from '../pbt.fixture';
+import { checkCff } from './cffCheck';
 import { createOpenTypeParser, openTypeModuleOf } from './opentypeParser';
+import { cff2Outlines } from './variation/cff2Outline';
 
 const fixture = (): ArrayBuffer => {
   const buf = readFileSync(resolve(import.meta.dirname, '__fixtures__', 'variable-cff2.otf'));
@@ -169,5 +171,34 @@ describe('a CFF2 face', () => {
     const face = await createOpenTypeParser(undefined, parsed)(bytes.slice(0));
     expect(face.glyphD(A)).toBe(fresh.glyphD(A));
     expect(face.advanceOf(A)).toBe(fresh.advanceOf(A));
+  });
+});
+
+describe('CFF2 Font DICTs sharing local subroutines', () => {
+  const FONTS = 6;
+  /** A one-glyph CFF2 table of six Font DICTs, each naming one of `privates` Private DICTs, all with one Local Subr
+   *  INDEX of 200 empty subroutines. */
+  function sharing(privates: number): DataView {
+    const PRIVATE_BYTES = 6;
+    const charStrings = index([[]]);
+    const topSize = 13;
+    const charsAt = 5 + topSize + 4;
+    const fdArrayAt = charsAt + charStrings.length;
+    const fdArrayOf = (at: number) => index(Array.from({ length: FONTS }, (_, i) =>
+      [...int32(PRIVATE_BYTES), ...int32(at + (i % privates) * PRIVATE_BYTES), 18]));
+    const privatesAt = fdArrayAt + fdArrayOf(0).length;
+    const subrsAt = privatesAt + privates * PRIVATE_BYTES;
+    return new DataView(new Uint8Array([
+      2, 0, 5, ...u16(topSize), ...int32(charsAt), 17, ...int32(fdArrayAt), 12, 36, ...u32(0), ...charStrings,
+      ...fdArrayOf(privatesAt),
+      ...Array.from({ length: privates }, (_, i) => [...int32(subrsAt - privatesAt - i * PRIVATE_BYTES), 19]).flat(),
+      ...u32(200), 1, ...Array<number>(201).fill(1),
+    ]).buffer);
+  }
+
+  it.each([['one Private DICT', 1], ['Private DICTs of their own', FONTS]])('open through %s, reading the subroutines once', (_what, privates) => {
+    const table = sharing(privates);
+    expect(() => checkCff(table)).not.toThrow();
+    expect(() => cff2Outlines(table, undefined)).not.toThrow();
   });
 });

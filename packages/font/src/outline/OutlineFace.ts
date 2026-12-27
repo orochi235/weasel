@@ -98,10 +98,7 @@ export type OutlineParser = (bytes: ArrayBuffer) => OutlineFace | Promise<Outlin
 /**
  * Decimal places kept when serializing em-space coordinates.
  *
- * Below: 1e-5 em is 0.01px on a 1000px-tall glyph. Above: `pathFromD`'s
- * tokenizer splits argument runs on *letters*, so a coordinate that JavaScript
- * prints in exponential form (`1e-7`) would tokenize as the command `e`.
- * Numbers stay in positional notation down to 1e-6, so five decimals cannot
- * produce one.
+ * 1e-5 em is 0.01px on a 1000px-tall glyph, so more would only lengthen the
+ * string.
  */
 export const OUTLINE_PRECISION = 5;

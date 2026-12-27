@@ -1,0 +1,215 @@
+{
+ "run": 2200,
+ "areas": [
+  {
+   "area": "font.outline.tables",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b4fb0c58ffd2768b0bb16ab692879748caac4096",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/gposKerning.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/gposKerning.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/gposKerning.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/cffCheck.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/cffCheck.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/cmapCheck.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/cmapCheck.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/cff2Outline.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/dataFork.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/font/src/outline/outlineRegistry.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/font/src/outline/fontFiles.fixture.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/gposPairValue.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/OutlineFace.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] A feature variation that switches kerning off brings the legacy kerning back (scour): fixed 0de0551d6e",
+       "sha": "0de0551d6e"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] An empty default `kern` feature activates lookups no feature references (scour): fixed 0de0551d6e",
+       "sha": "0de0551d6e"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] A truncated GPOS extension target suppresses usable legacy kerning (scour): fixed 7466f0cf1e",
+       "sha": "7466f0cf1e"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] The CFF check accepts a truncated custom charset (scour): fixed fbfb45d689",
+       "sha": "fbfb45d689"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] The CFF2 check accepts a truncated FDSelect (scour): fixed fbfb45d689",
+       "sha": "fbfb45d689"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] A truncated cmap glyph array maps letters to unrelated glyphs (scour): fixed d15ee0849d",
+       "sha": "d15ee0849d"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] The cmap check accepts arrays that run past their own subtable (scour): fixed d15ee0849d",
+       "sha": "d15ee0849d"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] Shared CFF2 subroutines exhaust the INDEX budget as the font opens (scour): fixed 881cf817d5",
+       "sha": "881cf817d5"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] A truncated `.dfont` resource map is reported as an empty fork (scour): fixed 231cd1fdda",
+       "sha": "231cd1fdda"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] `fontEmbedding` returns null while a replacement registration loads (scour): fixed 27187b97e5",
+       "sha": "27187b97e5"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] The collection fixture places members at unaligned offsets (scour): fixed 9cd5382817. No test of its own; the collection tests pass on it.",
+       "sha": "9cd5382817"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] A truncated class pair record masks a later valid kerning subtable (scour): fixed 04d788283b",
+       "sha": "04d788283b"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] The `OUTLINE_PRECISION` comment says the path reader rejects exponents (scour): fixed 2d9c592fa0, with the same claim removed from a comment in `opentypeParser.test.ts`",
+       "sha": "2d9c592fa0"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour2200-font.outline.tables-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6,
+       "total": 6
+      },
+      "gui": true,
+      "flaky": [
+       "apps/guide-stoat/src/steps/28-menus/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/36-large/SelectionList.anchor.browser.test.tsx",
+       "apps/guide-stoat/src/steps/36-large/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/46-chart/Stoat.browser.test.tsx",
+       "packages/labkit/src/loupe/lens/LensOverlay.stories.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.8649618,
+     "minutes": 30.8368
+    }
+   ]
+  }
+ ],
+ "commit": "b4fb0c58ffd2768b0bb16ab692879748caac4096",
+ "on": "main",
+ "started": "2026-12-27T12:44:00.101Z"
+}
