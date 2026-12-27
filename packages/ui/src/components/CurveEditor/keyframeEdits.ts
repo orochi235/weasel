@@ -205,8 +205,8 @@ export function nudgedBezier(
  * The handle drag in `state` with handle `handle` of `segment` moved from where it sat in `from`, the bezier at the
  * press, by the pointer's `travel` since the press, in model units: each fraction moves by the travel over the
  * segment's span on that axis, so the grab's offset holds and no travel gives `from` exactly. A handle's x stays within
- * its segment once it moves; an axis that draws nowhere ({@link handleAxes}) keeps its fraction. The segment is
- * selected with it. A state holding no handle drag, one an owner's refresh replaced, is left as it was unless
+ * its segment once it moves; an axis that draws nowhere ({@link handleAxes}) keeps the fraction the drag last gave it.
+ * The segment is selected with it. A state holding no handle drag, one an owner's refresh replaced, is left as it was unless
  * `rebuild` says the gesture carries on, when the drag is made again, following `target`.
  */
 export function withHandleAt(
@@ -221,8 +221,11 @@ export function withHandleAt(
   const bezier = [...from] as [number, number, number, number];
   const xi = handle * 2;
   const axes = handleAxes(a, b, range);
-  if (travel.x !== 0 && axes.x) bezier[xi] = clamp(from[xi] + travel.x / (b.t - a.t), 0, 1);
-  if (travel.y !== 0 && axes.y) bezier[xi + 1] = from[xi + 1] + travel.y / (b.value - a.value);
+  const last = held?.bezier ?? from;
+  if (!axes.x) bezier[xi] = last[xi];
+  else if (travel.x !== 0) bezier[xi] = clamp(from[xi] + travel.x / (b.t - a.t), 0, 1);
+  if (!axes.y) bezier[xi + 1] = last[xi + 1];
+  else if (travel.y !== 0) bezier[xi + 1] = from[xi + 1] + travel.y / (b.value - a.value);
   const followed = target.pressed === undefined ? {} : { pressed: target.pressed, count: state.keys.length };
   return { ...state, selectedSegment: segment, drag: { kind: 'handle', segment, bezier, ...followed } };
 }
