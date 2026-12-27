@@ -9,7 +9,7 @@ import {
 import { resolveScreenLength, type Stroke, type StrokeTrim } from '@weasel-js/paint';
 import { markerPlacements, paintedMarkerParts, trimSpan } from '@weasel-js/stroke';
 import { hasSlop, slopForStrokeHit, widenSlop, type PickSlop } from 'core/viewport/screenSlop';
-import { strokeRegionOfLocal } from 'domains/paths/strokeRegion';
+import { strokePartsOfLocal, strokeRegionOfLocal } from 'domains/paths/strokeRegion';
 import type { NodeInk } from '../nodeShapeTypes';
 
 /** A trimmed stroke's outline in world, and the stretch of it that is drawn; `span` null draws nothing. */
@@ -46,7 +46,7 @@ export function trimmedOutline(local: Path, world: Path, pose: unknown, trim: St
 export function inkCovers(
   fill: Path, ink: NodeInk, trimmed: TrimmedOutline | undefined, x: number, y: number, opts: PickReach,
 ): boolean {
-  if (!ink.filled && !reaches(ink)) return false;
+  if (!ink.filled && !inkReaches(ink)) return false;
   const inside = pathContainsPoint(fill, x, y);
   if (ink.filled && inside) return true;
   // A stroke with no paint draws only its heads, so only they are grabbable.
@@ -62,11 +62,6 @@ export function inkCovers(
   return ink.filled && outlineWithin(fill, x, y, 0, opts.tolerance);
 }
 
-/** Whether `ink` puts anything down along the outline. */
-function reaches(ink: NodeInk): boolean {
-  return ink.outset > 0 || ink.inset > 0 || (ink.outsetPx ?? 0) > 0 || (ink.insetPx ?? 0) > 0;
-}
-
 /** The painted dash region, with pick slop around its boundary and any fill. */
 export function dashedInkCovers(
   region: () => Path, fill: Path, ink: NodeInk, x: number, y: number, opts: PickReach,
@@ -76,13 +71,13 @@ export function dashedInkCovers(
   return pathContainsPoint(drawn, x, y) || outlineWithin(drawn, x, y, 0, opts.tolerance);
 }
 
-/** The view scale a dashed region is built at: a screen tolerance's own, else `opts.scale`. */
+/** The view scale a stroke's region is built at: a screen tolerance's own, else `opts.scale`. */
 export function dashScaleOf(opts: PickReach): DashScale {
   return typeof opts.tolerance === 'object' ? opts.tolerance.scale : opts.scale;
 }
 export type DashScale = number | Scale2 | undefined;
 
-/** Whether two dash scales build the same region. */
+/** Whether two such scales build the same region. */
 export function sameDashScale(a: DashScale, b: DashScale): boolean {
   if (typeof a === 'object' && typeof b === 'object') return a.x === b.x && a.y === b.y;
   return a === b;
@@ -91,6 +86,16 @@ export function sameDashScale(a: DashScale, b: DashScale): boolean {
 /** The world region `stroke` paints along `local` under `pose`'s frame, at the view scale `scale`. */
 export function dashedRegion(local: Path, pose: unknown, stroke: Stroke, scale: DashScale): Path {
   return strokeRegionOfLocal(local, stroke, poseFrameOf(pose), { scale });
+}
+
+/** The world regions of the heads that paint themselves, all a `stroke` with no paint of its own draws. */
+export function headRegions(local: Path, pose: unknown, stroke: Stroke, scale: DashScale): Path[] {
+  return strokePartsOfLocal(local, stroke, poseFrameOf(pose), { scale }).flatMap((p) => (p.paint === 'line' ? [] : [p.path]));
+}
+
+/** Whether `ink` puts anything down along the outline. */
+export function inkReaches(ink: NodeInk): boolean {
+  return ink.outset > 0 || ink.inset > 0 || (ink.outsetPx ?? 0) > 0 || (ink.insetPx ?? 0) > 0;
 }
 
 function outlineWithin(

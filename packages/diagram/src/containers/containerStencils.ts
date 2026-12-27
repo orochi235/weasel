@@ -4,7 +4,7 @@
  * members.
  */
 import {
-  RIGID_POSE_COMPOSITION, composesFrames, localizeInScene, reachesLocked, scenePoseFrame, type NodeId, type Op, type RectPose,
+  RIGID_POSE_COMPOSITION, composesFrames, frameInverts, localizeInScene, poseFrame, reachesLocked, scenePoseAdapter, scenePoseFrame, type NodeId, type Op, type RectPose,
   type AnyScene, type CanDropIntoDep,
 } from '@weasel-js/core';
 import { diagramEdgeOf } from '../edgeTrait';
@@ -23,26 +23,41 @@ import { buildTurned, clickedPose } from '../uprightBuild';
 
 export type { ContainerBuildOptions };
 
-/** One container a palette offers. A pool stacks its lanes along `axis`. */
-export interface ContainerStencil {
+/** What every container stencil carries, whichever its role. */
+export interface ContainerStencilFields {
   id: string;
   label: string;
   /** Its tool's presentation `description`: what a palette's tooltip reads. */
   description?: string;
-  role: 'container' | 'pool';
-  axis?: 'x' | 'y';
   size: { width: number; height: number };
   /** The glyph a palette draws on its button. */
   icon?: IconSpec;
   /** The title a new one is drawn with. Default `label`, and `'Pool'` for a pool. */
   title?: string;
-  /** A new pool's lanes, by title, in the order they stack. Default two, `Lane 1` and `Lane 2`. */
+}
+
+/** A titled box a palette offers. Only a pool has lanes. */
+export interface PlainContainerStencil extends ContainerStencilFields {
+  role: 'container';
+  axis?: never;
+  lanes?: never;
+}
+
+/** A pool a palette offers. */
+export interface PoolStencil extends ContainerStencilFields {
+  role: 'pool';
+  /** The axis its lanes stack along. Default `'y'`, rows. */
+  axis?: 'x' | 'y';
+  /** A new one's lanes, by title, in the order they stack. Default two, `Lane 1` and `Lane 2`. */
   lanes?: readonly string[];
 }
 
+/** One container a palette offers. */
+export type ContainerStencil = PlainContainerStencil | PoolStencil;
+
 export { CONTAINER_STENCILS } from '../stencils/containers';
 
-/** A lane added to a pool, along its stack. */
+/** A lane added to a pool that has some, along its stack. */
 const NEW_LANE_SIZE = 120;
 
 /** A zero-size box — a click rather than a drag — becomes the stencil's own size centered on it. */
@@ -106,9 +121,10 @@ export function lanesOf(scene: AnyScene, poolId: string): NodeId[] {
 }
 
 /** Pool `pool`'s own box, where its layout lays its lanes out: the box in world, the box at the origin, and where a
- *  node draws in it. Upright where poses do not compose. */
+ *  node sits in it. As the document holds them, unscrolled, which is what the layout reads and an add writes. Upright
+ *  where poses do not compose. */
 function poolBox(scene: AnyScene, pool: { id: NodeId; pose: unknown }) {
-  const frame = scenePoseFrame(scene);
+  const frame = poseFrame(scenePoseAdapter(scene), scene.composition);
   const world = frame.world(pool.id) as RectPose;
   const box = composesFrames(scene.composition) ? world : { x: world.x, y: world.y, width: world.width, height: world.height };
   const { width, height } = pool.pose as RectPose;
@@ -141,43 +157,56 @@ export function restackLocked(scene: AnyScene, poolId: NodeId, kept: readonly No
   return reachesLocked(scene as never, [...shifted, ...moved]);
 }
 
-/** Whether {@link addLane} at `index` would write a locked node, and so writes nothing. */
-export function addLaneLocked(scene: AnyScene, poolId: string, index?: number): boolean {
+/** Whether {@link addLane} at `index` would add one: `poolId` is a pool, its frame is not singular, so a lane can be
+ *  placed in it, and the add would write no locked node. */
+export function canAddLane(scene: AnyScene, poolId: string, index?: number): boolean {
+  const pool = scene.get(poolId as NodeId);
+  if (pool === undefined || diagramContainerOf(pool)?.role !== 'pool') return false;
+  if (!frameInverts(scenePoseAdapter(scene), poolId, scene.composition)) return false;
   const lanes = lanesOf(scene, poolId);
   const at = index === undefined ? lanes.length : Math.min(index, lanes.length);
-  return restackLocked(scene, poolId as NodeId, lanes.slice(0, at), lanes.slice(at));
+  return !restackLocked(scene, pool.id, lanes.slice(0, at), lanes.slice(at));
+}
+
+/** The size along its stack that the first lane of `pool` takes: the room past any header there, at least
+ *  {@link MIN_LANE_SIZE}. */
+export function firstLaneSize(pool: { pose: unknown; data: unknown; layout?: unknown }): number {
+  const axis = poolAxisOf(pool);
+  const { width, height } = pool.pose as RectPose;
+  const body = bodyBox({ x: 0, y: 0, width, height }, regionHeaderOf(pool) ?? poolHeader(axis));
+  return Math.max(MIN_LANE_SIZE, axis === 'y' ? body.height : body.width);
 }
 
 /**
  * Add a lane to `poolId` before the lane at `index`, or at the end of the
  * stack when `index` is absent or past the last lane, as one history entry.
- * The pool grows to hold it; one with no lanes keeps its size, the lane filling it. Returns the new lane's id, or null, changing
- * nothing, when `poolId` is not a pool or the add would move or restyle a
- * locked node. Throws a `RangeError` for a negative or fractional `index`.
+ * The pool grows to hold it; one with no lanes keeps its size, the lane filling it, unless it is shorter than the least
+ * a lane can be. Returns the new lane's id, or null, changing
+ * nothing, when `poolId` is not a pool, its frame is singular, so no lane could be placed in it, or the add would
+ * move or restyle a locked node. Throws a `RangeError` for a negative or fractional `index`.
  */
 export function addLane(scene: AnyScene, poolId: string, index?: number, style?: NodeStyle): string | null {
   const pool = scene.get(poolId as NodeId);
-  const trait = pool === undefined ? null : diagramContainerOf(pool);
-  if (pool === undefined || trait?.role !== 'pool') return null;
+  if (pool === undefined || diagramContainerOf(pool)?.role !== 'pool') return null;
   if (index !== undefined && !(Number.isInteger(index) && index >= 0)) {
     throw new RangeError(`addLane: index ${index} is not a lane's place; pass a whole number from 0, or none for the end`);
   }
-  if (addLaneLocked(scene, poolId, index)) return null;
+  if (!canAddLane(scene, poolId, index)) return null;
   const axis = poolAxisOf(pool);
   const lanes = lanesOf(scene, poolId);
   // Laid out in the pool's own box, where a layout sees it.
   const { box, local: b, inBox } = poolBox(scene, pool);
-  const before = index === undefined || index >= lanes.length ? null : lanes[index]!;
-  const at = before === null ? null : inBox(before);
-  // A lane whose place in a singular pool cannot be read back gives no boundary to add at.
-  if (before !== null && at === null) return null;
+  const at = index === undefined || index >= lanes.length ? null : inBox(lanes[index]!);
   const boundary = at !== null ? (axis === 'y' ? at.y : at.x) : axis === 'y' ? b.y + b.height : b.x + b.width;
-  // Centered on the boundary it goes in at: the stack orders lanes by where they sit.
-  const start = boundary - NEW_LANE_SIZE / 2;
   const body = bodyBox(b, regionHeaderOf(pool) ?? poolHeader(axis));
+  const first = lanes.length === 0;
+  const size = first ? firstLaneSize(pool) : NEW_LANE_SIZE;
+  // A first lane fills the body; another is centered on the boundary it goes in at, as the stack orders lanes by
+  // where they sit.
+  const start = first ? body[axis] : boundary - size / 2;
   const pose: RectPose = axis === 'y'
-    ? { x: body.x, y: start, width: body.width, height: NEW_LANE_SIZE }
-    : { x: start, y: body.y, width: NEW_LANE_SIZE, height: body.height };
+    ? { x: body.x, y: start, width: body.width, height: size }
+    : { x: start, y: body.y, width: size, height: body.height };
   const id = scene.mintId() as string;
   const specs = localizeInScene(scene, regionSpecs('lane', axis, pose, newLaneTitle(scene, lanes), {
     id, layer: pool.layer, parent: poolId, ...(style ? { style } : {}),
@@ -211,15 +240,17 @@ function releasedFrom(scene: AnyScene, id: NodeId): NodeId {
   return lane && around !== undefined && diagramContainerOf(around)?.role === 'pool' ? around.id : id;
 }
 
-/** Whether `canDropInto` lets `members` land in `parent`. Edges and labels are drawn from what they are attached to
+/** Whether `canDropInto` lets `members` land in `parent` while `leaving`, when given, leave it. Edges and labels are drawn from what they are attached to
  *  and never asked about; the top level takes anything. */
-function landsIn(scene: AnyScene, parent: NodeId | null, members: readonly NodeId[], canDropInto: CanDropIntoDep | undefined): boolean {
+function landsIn(
+  scene: AnyScene, parent: NodeId | null, members: readonly NodeId[], canDropInto: CanDropIntoDep | undefined, leaving?: readonly string[],
+): boolean {
   if (canDropInto === undefined || parent === null) return true;
   const moving = members.filter((m) => {
     const node = scene.get(m)!;
     return diagramEdgeOf(node) === null && diagramLabelOf(node) === null;
   });
-  return moving.length === 0 || canDropInto(parent as string, moving) === true;
+  return moving.length === 0 || canDropInto(parent as string, moving, leaving) === true;
 }
 
 /** What releasing container `id` writes: each member, moved to `parent` at `index` on, stored at its `locals`.
@@ -241,7 +272,8 @@ function releasePlan(scene: AnyScene, id: string, canDropInto?: CanDropIntoDep) 
     if (restackLocked(scene, beside, lanes.slice(0, at), lanes.slice(at + 1))) return null;
   }
   const parent = scene.get(beside)!.parent;
-  if (!landsIn(scene, parent, members, canDropInto)) return null;
+  // A lane's pool stays, so only a region released beside itself leaves its parent.
+  if (!landsIn(scene, parent, members, canDropInto, beside === node.id ? [node.id] : undefined)) return null;
   // A lane's members go just past the pool, which stays and would draw over them; a container's take its place.
   const index = (parent === null ? scene.roots : scene.childrenOf(parent)).indexOf(beside) + (beside === node.id ? 0 : 1);
   // Read where each draws before the first move: it is stored in a frame that is about to go.

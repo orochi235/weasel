@@ -5,7 +5,6 @@
  * `targetId`, composed into a layer whose id is the kind a press reports.
  */
 import { handleLookIn } from '../chromeColors';
-import { worldWith } from '../worldWith';
 import {
   composeAffordanceLayer,
   ellipsePath,
@@ -13,7 +12,10 @@ import {
   PathBuilder,
   polylineFromPoints,
   rotatedRectCorners,
+  targetTransformOf,
   viewToTransform,
+  worldPoses,
+  worldToLocal,
   type Affordance,
   type AffordanceRegion,
   type CustomRegionPaint,
@@ -25,7 +27,8 @@ import {
   type RenderLayer,
   type AnyScene,
 } from '@weasel-js/core';
-import { addLaneLocked, lanesOf, poolAxisOf, restackLocked } from './containerStencils';
+import { resizeCursorAlong } from '@weasel-js/editing';
+import { canAddLane, lanesOf, poolAxisOf, restackLocked } from './containerStencils';
 import { diagramContainerOf, titleIdOf } from './trait';
 import { payloadOf } from '../payload';
 
@@ -49,7 +52,7 @@ export function laneScratchOf(hit: unknown): LaneScratch | null {
 }
 
 /** A pool as the affordances see it: its box, the axis it stacks along, and its lanes in order.
- *  `pose` is as stored, `at` where it draws. */
+ *  `pose` is as stored, `at` where it draws, scrolled and mid-gesture included. */
 export interface PoolLanes {
   id: string;
   axis: 'x' | 'y';
@@ -59,7 +62,7 @@ export interface PoolLanes {
 }
 
 /** Pool `id` as the affordances see it, whether or not it is drawn or locked; null for no pool. */
-export function poolLanesOf(scene: AnyScene, id: string, world = worldWith(scene)): PoolLanes | null {
+export function poolLanesOf(scene: AnyScene, id: string, world = worldPoses(scene)): PoolLanes | null {
   const node = scene.get(id as NodeId);
   const trait = node === undefined ? null : diagramContainerOf(node);
   if (node === undefined || trait?.role !== 'pool') return null;
@@ -72,17 +75,20 @@ export function poolLanesOf(scene: AnyScene, id: string, world = worldWith(scene
   };
 }
 
-/** Every pool in `scene` that is drawn and not locked. */
-export function poolsOf(scene: AnyScene): PoolLanes[] {
+/** Every pool in `scene` that is not locked, drawn or not: a lane draws on its own layer, whatever its pool's. */
+function unlockedPools(scene: AnyScene): PoolLanes[] {
   const out: PoolLanes[] = [];
-  const world = worldWith(scene);
+  const world = worldPoses(scene);
   for (const node of scene.renderOrderNodes()) {
-    if (scene.isHidden(node.id) || scene.isLocked(node.id)) continue;
+    if (scene.isLocked(node.id)) continue;
     const pool = poolLanesOf(scene, node.id, world);
     if (pool !== null) out.push(pool);
   }
   return out;
 }
+
+/** Every pool in `scene` that is drawn and not locked. */
+export const poolsOf = (scene: AnyScene): PoolLanes[] => unlockedPools(scene).filter((pool) => !scene.isHidden(pool.id as NodeId));
 
 /** Whether resizing the lane at `index` of `pool` would write a locked node: the lane or its title, or anything the
  *  pool's restack after it writes (see `restackLocked`): the pool, its title, a lane before it not already where the
@@ -95,10 +101,31 @@ export function laneResizeLocked(scene: AnyScene, pool: PoolLanes, index: number
   return restackLocked(scene, pool.id as NodeId, ids.slice(0, index), ids.slice(index + 1));
 }
 
-/** Whether the boundary after the lane at `index` of `pool` is offered, and its resize runs: the lane is drawn, and
- *  the resize would write no locked node. */
+/** Whether the boundary after the lane at `index` of `pool` is offered, and its resize runs: the lane is drawn, in a
+ *  frame a drag can be measured in, and the resize would write no locked node. */
 export function laneResizable(scene: AnyScene, pool: PoolLanes, index: number): boolean {
-  return !scene.isHidden(pool.lanes[index]!.id as NodeId) && !laneResizeLocked(scene, pool, index);
+  const lane = pool.lanes[index]!;
+  return !scene.isHidden(lane.id as NodeId) && worldToLocal(targetTransformOf(lane.at), 0, 0) !== null && !laneResizeLocked(scene, pool, index);
+}
+
+/** Lane `laneId` of pool `poolId` as the scene stands, where its boundary can be dragged: the pool is not locked,
+ *  and {@link laneResizable}. Null otherwise, as when either has left the scene. */
+export function resizableLane(scene: AnyScene, poolId: string, laneId: string): { pool: PoolLanes; index: number } | null {
+  const pool = poolLanesOf(scene, poolId);
+  if (pool === null || scene.isLocked(pool.id as NodeId)) return null;
+  const index = pool.lanes.findIndex((l) => l.id === laneId);
+  return index >= 0 && laneResizable(scene, pool, index) ? { pool, index } : null;
+}
+
+/** How far the pointer going from `from` to `to`, in world, grows `lane` along `axis`, in its stored units: measured in
+ *  the lane's own axes, so going along a skewed boundary grows nothing. 0 where its frame is singular. */
+export function laneGrowth(axis: 'x' | 'y', lane: { pose: RectPose; at: RectPose }, from: Point, to: Point): number {
+  const frame = targetTransformOf(lane.at);
+  const a = worldToLocal(frame, from.x, from.y), b = worldToLocal(frame, to.x, to.y);
+  if (a === null || b === null) return 0;
+  const along = (r: RectPose) => (axis === 'y' ? r.height : r.width);
+  const drawn = along(lane.at);
+  return (b[axis] - a[axis]) * (drawn > 0 ? along(lane.pose) / drawn : 1);
 }
 
 /** Options for {@link createLaneLayer}. */
@@ -125,12 +152,12 @@ export function stackEdges(axis: 'x' | 'y', at: RectPose): { start: [Point, Poin
 
 const midOf = ([a, b]: [Point, Point]): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
-/** The way a region at `at` stacks along `axis` where it is drawn: the unit direction, and how far it runs. */
-export function stackDirection(axis: 'x' | 'y', at: RectPose): { dir: Point; length: number } {
+/** The unit direction a region at `at` stacks in along `axis` where it is drawn. */
+function stackDirection(axis: 'x' | 'y', at: RectPose): Point {
   const { start, end } = stackEdges(axis, at);
   const a = midOf(start), b = midOf(end);
   const length = Math.hypot(b.x - a.x, b.y - a.y);
-  return { dir: length === 0 ? { x: axis === 'x' ? 1 : 0, y: axis === 'y' ? 1 : 0 } : { x: (b.x - a.x) / length, y: (b.y - a.y) / length }, length };
+  return length === 0 ? { x: axis === 'x' ? 1 : 0, y: axis === 'y' ? 1 : 0 } : { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
 }
 
 /** The far edge of a lane: the boundary between it and the next. */
@@ -166,24 +193,22 @@ export function createLaneAffordance(scene: AnyScene, opts: LaneLayerOptions = {
     regions(state: ChromeState): readonly AffordanceRegion[] {
       const { fill, stroke } = handleLookIn(state, opts);
       const out: AffordanceRegion[] = [];
-      for (const pool of poolsOf(scene)) {
-        if (!paintsLayer(state, scene.get(pool.id as NodeId)!.layer)) continue;
-        const cursor = pool.axis === 'y' ? 'row-resize' : 'col-resize';
+      const painted = (id: string) => paintsLayer(state, scene.get(id as NodeId)!.layer);
+      for (const pool of unlockedPools(scene)) {
         for (const [index, lane] of pool.lanes.entries()) {
-          if (!laneResizable(scene, pool, index)) continue;
+          if (!painted(lane.id) || !laneResizable(scene, pool, index)) continue;
           out.push({
             id: `${lane.id}:boundary`,
             targetId: null,
             shape: { kind: 'outline', path: boundaryOf(pool.axis, lane.at), hitRadiusPx },
-            cursor,
+            cursor: resizeCursorAlong(stackDirection(pool.axis, lane.at)),
             strength: 'exclusive',
             claimedKinds: ['pointer'],
             bind: () => ({ initialScratch: { targetId: pool.id, poolId: pool.id, laneId: lane.id } satisfies LaneScratch }),
           });
         }
-        if (addSizePx <= 0 || addLaneLocked(scene, pool.id)) continue;
-        const { dir } = stackDirection(pool.axis, pool.at);
-        const end = { ...midOf(stackEdges(pool.axis, pool.at).end), normal: dir };
+        if (addSizePx <= 0 || !painted(pool.id) || scene.isHidden(pool.id as NodeId) || !canAddLane(scene, pool.id)) continue;
+        const end = { ...midOf(stackEdges(pool.axis, pool.at).end), normal: stackDirection(pool.axis, pool.at) };
         out.push({
           id: `${pool.id}:add-lane`,
           targetId: null,

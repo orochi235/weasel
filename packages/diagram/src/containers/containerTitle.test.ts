@@ -34,6 +34,19 @@ describe('regionHeaderAt', () => {
     expect(regionHeaderAt(deps, { x: 10, y: 120 })).toBeNull();
   });
 
+  it('finds a lane\'s header where its scrolled pool draws it', () => {
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });
+    let n = 0;
+    const built = containerBuild(CONTAINER_STENCILS[1]!, { x: 0, y: 0, width: 480, height: 240 }, { layer: 'main', newId: () => `n${n++}` });
+    commitOps({ scene } as unknown as ActionDeps, built.ops, 'Insert');
+    const second = lanesOf(scene as never, built.id)[1]!;
+    scene.scroll.set(built.id as NodeId, { x: 0, y: 50 });
+    const deps = { scene, nodeAtPoint: () => second } as unknown as ActionDeps;
+    // The second lane, y 120..240, is drawn 50 up.
+    expect(regionHeaderAt(deps, { x: 45, y: 80 })).toBe(second);
+    expect(regionHeaderAt(deps, { x: 45, y: 220 })).toBeNull();
+  });
+
   it('finds no header to edit on a locked region, or one whose title is locked', () => {
     for (const lock of ['pool', 'title'] as const) {
       const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry() });

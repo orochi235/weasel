@@ -83,3 +83,44 @@ it('leaves a node its exit\'s start listener inserts in its place alone', () => 
   }
   expect(removed).toEqual([at(0)]);
 });
+
+describe('a removal that keeps a node', () => {
+  const store = () => {
+    const poses = new Map([['a', at(0)], ['b', at(0)]]);
+    const calls: unknown[] = [];
+    return {
+      poses, calls,
+      adapter: {
+        getPose: (id: string) => poses.get(id)!,
+        setPose: (id: string, pose: Pose) => { poses.set(id, pose); },
+        insertNode: (n: { id: string; pose: Pose }) => { poses.set(n.id, n.pose); },
+        removeNode: (id: string) => { calls.push(['removeNode', id]); },
+        removeNodes: (ids: readonly string[], keep: readonly string[] = []) => { calls.push(['removeNodes', ids, keep]); },
+      },
+    };
+  };
+
+  it('keeps it when the exit ends', () => {
+    const { frame, animator } = setup({});
+    const { adapter, calls } = store();
+    const wrapped = animateLifecycle(adapter, animator, { ms: 100, easing: linear, ...EXIT });
+    wrapped.removeNodes(['a'], ['b']);
+    frame(0);
+    frame(50);
+    expect(calls).toEqual([]);
+    frame(50);
+    expect(calls).toEqual([['removeNodes', ['a'], ['b']]]);
+  });
+
+  it('goes at once where there is no exit, at the pose the node was inserted at', () => {
+    const { frame, animator } = setup({});
+    const { adapter, calls, poses } = store();
+    const wrapped = animateLifecycle(adapter, animator, { ms: 100, easing: linear, ...FROM });
+    wrapped.insertNode({ id: 'a', pose: at(100) });
+    frame(0);
+    frame(50);
+    wrapped.removeNodes(['a'], ['b']);
+    expect(calls).toEqual([['removeNodes', ['a'], ['b']]]);
+    expect(poses.get('a')).toEqual(at(100));
+  });
+});

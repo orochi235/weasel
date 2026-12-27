@@ -61,10 +61,10 @@ export function reaches<TPose>(
     for (let i = 0; i < all.length; i++) {
       const clip = clipIn(look, all[i]!, node);
       if (clip === null) continue;
-      if (!q.clipAdmits(clip, node, pose, derived, shapes)) return null;
+      if (!q.clipAdmits(clip, node, pose, derived, shapes, inherited)) return null;
       if (q.intersectClips === true) (clips ??= []).push(clip);
     }
-    return clips === null || clips.length < 2 || q.clipAdmits(look.common(clips), node, pose, derived, shapes) ? AS_AUTHORED : null;
+    return clips === null || clips.length < 2 || q.clipAdmits(look.common(clips), node, pose, derived, shapes, inherited) ? AS_AUTHORED : null;
   }
 
   // `clips` are the clips a query with an extent has met so far, in the frame `query` asks in.
@@ -74,14 +74,14 @@ export function reaches<TPose>(
   const from = (i: number, query: PickQuery<TPose>, clips: readonly Path[]): boolean => {
     if (i === outermostFirst.length) {
       return query.hits(node, pose, derived, inherited, shapes)
-        && clips.every((clip) => query.clipAdmits(clip, node, pose, derived, shapes))
-        && (clips.length < 2 || query.clipAdmits(look.common(clips), node, pose, derived, shapes));
+        && clips.every((clip) => query.clipAdmits(clip, node, pose, derived, shapes, inherited))
+        && (clips.length < 2 || query.clipAdmits(look.common(clips), node, pose, derived, shapes, inherited));
     }
     const ancestor = outermostFirst[i]!;
     // A node's own clip is its children's, not its paint's.
     const clip = ancestor === node ? null : clipIn(look, ancestor, node);
     const keep = query.intersectClips === true;
-    const admits = (asked: PickQuery<TPose>): boolean => clip === null || keep || asked.clipAdmits(clip, node, pose, derived, shapes);
+    const admits = (asked: PickQuery<TPose>): boolean => clip === null || keep || asked.clipAdmits(clip, node, pose, derived, shapes, inherited);
     const met = keep && clip !== null ? [...clips, clip] : clips;
     const copies = look.copiesOf(ancestor);
     for (let k = copies.length - 1; k >= 0; k--) {

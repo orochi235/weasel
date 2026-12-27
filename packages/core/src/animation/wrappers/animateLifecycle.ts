@@ -1,3 +1,4 @@
+import type { NodeFnKeys } from 'core/scene/nodeFnFields';
 import type { PoseAnimationAdapter } from '../poseHelpers';
 import { createEntrances } from './entrances';
 import { createExits } from './exits';
@@ -24,8 +25,10 @@ export interface LifecycleAnimation<TPose> {
 /** The part of an adapter `animateLifecycle` reads and wraps. The adapter `sceneToAdapter` and
  *  `useSceneAdapter` build is one. */
 export interface LifecycleAdapter<TNode extends { id: string }, TPose> extends PoseAnimationAdapter<TPose> {
-  insertNode(node: TNode, index?: number): void;
+  insertNode(node: TNode, index?: number, fnKeys?: NodeFnKeys): void;
   removeNode(id: string): void;
+  /** Remove `ids` and what they take, leaving each node of `keep` untouched. Wrapped where the adapter has it. */
+  removeNodes?(ids: readonly string[], keep?: readonly string[]): void;
   /**
    * Optional. A token for the node `id` names now: the same for as long as the node stays, whatever edits it takes,
    * different each time the id enters the document again, and `undefined` while nothing has it. `Scene.incarnation`
@@ -37,7 +40,7 @@ export interface LifecycleAdapter<TNode extends { id: string }, TPose> extends P
 
 /** Wrap an adapter so inserts and removals animate — the scene-graph
  *  equivalent of CSS enter/leave transitions. The result is the adapter it
- *  was given, with `insertNode`, `removeNode`, and `setPose` replaced, and
+ *  was given, with `insertNode`, `removeNode`, `removeNodes`, and `setPose` replaced, and
  *  `getNode`, where it has one, answering nothing for a node that is leaving
  *  or that its removal will take.
  *
@@ -64,24 +67,44 @@ export function animateLifecycle<
     ? { getNode: (id: string) => (exits.holder(id) === undefined ? getNode.call(adapter, id) : undefined) }
     : {};
 
+  /** End `id`'s entrance, with its own pose in the document. */
+  const settle = (id: string): void => {
+    const entrance = entrances.written(id);
+    entrances.end(id);
+    if (entrance) setPoseInstant(adapter, id, entrance.final);
+  };
+
+  const { exitTo } = opts;
+  const removals = typeof adapter.removeNodes !== 'function' ? {} : {
+    removeNodes(ids: readonly string[], keep?: readonly string[]): void {
+      if (!exitTo) {
+        ids.forEach(settle);
+        adapter.removeNodes!(ids, keep);
+        return;
+      }
+      // One leaving already, or that another's exit takes, goes with it.
+      for (const id of ids) if (exits.holder(id) === undefined) exits.start(id, exitTo, entrances.written(id), keep);
+    },
+  };
+
   return overlayAdapter(adapter, {
     ...reads,
-    insertNode(object: TNode, index?: number): void {
+    ...removals,
+    insertNode(object: TNode, index?: number, fnKeys?: NodeFnKeys): void {
       // A node back before its exit ended replaces the one leaving, which the adapter still holds; so does one its
       // removal takes, which can be put back ahead of the leaving node itself.
       exits.hasten(exits.holder(object.id) ?? object.id);
-      adapter.insertNode(object, index);
+      if (fnKeys) adapter.insertNode(object, index, fnKeys);
+      else adapter.insertNode(object, index);
       entrances.end(object.id);
       if (opts.enterFrom) entrances.start(object.id, opts.enterFrom);
     },
     removeNode(id: string): void {
-      const entrance = entrances.written(id);
-      if (opts.exitTo) {
-        exits.start(id, opts.exitTo, entrance);
+      if (exitTo) {
+        exits.start(id, exitTo, entrances.written(id));
         return;
       }
-      entrances.end(id);
-      if (entrance) setPoseInstant(adapter, id, entrance.final);
+      settle(id);
       adapter.removeNode(id);
     },
     setPose(id: string, pose: TPose): void {

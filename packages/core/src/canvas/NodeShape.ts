@@ -22,9 +22,9 @@ import { positiveBox } from 'core/geometry/unionBounds';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PickSlop } from 'core/viewport/screenSlop';
 import { derivedPartsOf } from 'core/scene/derivedParts';
-import { partsCover } from './nodeShapes/derivedPainter';
+import { partsCover, partsStrokeRegions } from './nodeShapes/derivedPainter';
 import {
-  dashedInkCovers, dashedRegion, dashScaleOf, inkCovers, sameDashScale, trimmedOutline, type DashScale, type TrimmedOutline,
+  dashedInkCovers, dashedRegion, dashScaleOf, headRegions, inkCovers, inkReaches, sameDashScale, trimmedOutline, type DashScale, type TrimmedOutline,
 } from './nodeShapes/pickOutline';
 import { derivesPath } from './nodeShapes/memo';
 import { NO_OVERFLOW, paintsPose } from './nodeShapes/poseBox';
@@ -82,8 +82,8 @@ const VARYING_SILHOUETTE_SLOT = 'shape:silhouette:varying';
 interface VaryingSilhouette { generation: number; key: number; path: Path | null }
 const TRIM_PICK_SLOT = 'shape:trim-pick';
 interface TrimmedPick { sil: Path; outline: TrimmedOutline }
-const DASH_PICK_SLOT = 'shape:dash-pick';
-interface DashedPick { sil: Path; scale: DashScale; region: Path }
+const STROKE_PICK_SLOT = 'shape:stroke-pick';
+interface StrokePick { sil: Path; scale: DashScale; region: Path }
 
 /** Memo slot names for `shapes`'s lookups; the default registry keeps the bare names. */
 const slotFor = (slot: string, shapes: NodeShapes): string => {
@@ -286,7 +286,7 @@ export function shapeCoversPoint<TData, TPose>(
   if (stroke?.paint != null && stroke.dash?.length) {
     const local = localSilhouette(node, pose, { derivedPath: opts.derivedPath, scale: opts.scale, shapes });
     if (local !== null) {
-      const region = () => dashedRegionOf(node, pose, sil, local, stroke, dashScaleOf(opts), opts, shapes ?? defaultNodeShapes);
+      const region = () => strokeRegionIn(node, pose, sil, local, stroke, dashScaleOf(opts), opts, shapes ?? defaultNodeShapes);
       return dashedInkCovers(region, sil, ink, x, y, opts);
     }
   }
@@ -316,20 +316,44 @@ function trimmedOutlineOf<TData, TPose>(
 }
 
 /**
- * The world region `node`'s dashed stroke paints, memoized as its silhouette is: building it walks every dash, and
+ * The world region `node`'s stroke paints, memoized as its silhouette is: building it walks every dash, and
  * a hover picks once per pointer move. The stroke and outline follow from `data`, the pose and the inherited paint,
  * which key the memo; the scale and the silhouette (which a varying painter rebuilds) are checked beside it.
  */
-function dashedRegionOf<TData, TPose>(
+function strokeRegionIn<TData, TPose>(
   node: Node<TData, string, TPose>, pose: TPose, sil: Path, local: Path, stroke: Stroke, scale: DashScale,
   opts: ShapeCoversPointOptions, shapes: NodeShapes,
 ): Path {
   const build = () => dashedRegion(local, pose, stroke, scale);
   if (opts.derivedPath != null) return build();
-  const held = nodeMemo(node as { data?: unknown }, slotFor(DASH_PICK_SLOT, shapes), pose,
-    (): DashedPick => ({ sil, scale, region: build() }), opts.inherited);
+  const held = nodeMemo(node as { data?: unknown }, slotFor(STROKE_PICK_SLOT, shapes), pose,
+    (): StrokePick => ({ sil, scale, region: build() }), opts.inherited);
   if (held.sil !== sil || !sameDashScale(held.scale, scale)) Object.assign(held, { sil, scale, region: build() });
   return held.region;
+}
+
+/** How far in world `ink` can reach past the box of what it is drawn along, at the view scale `scale`: no less. */
+export function inkReachInWorld(ink: NodeInk, pose: unknown, scale = 1): number {
+  const px = ink.outsetPx ?? 0;
+  return outsetInWorld(pose, Math.max(0, ink.outset)) + (px > 0 ? px / Math.abs(scale) : 0);
+}
+
+/** The world regions `node`'s stroke paints, as the canvas draws it: for an area pick, whose region can meet the ink
+ *  and miss the outline it is drawn along. Empty for a node with no painted stroke, or whose painter names none. */
+export function shapeStrokeRegions<TData, TPose>(
+  node: Node<TData, string, TPose>, pose: TPose, ink: NodeInk, opts: Omit<ShapeCoversPointOptions, 'tolerance'>,
+): readonly Path[] {
+  if (node.kind === 'group' || !inkReaches(ink)) return [];
+  const { shapes, scale, derivedPath } = opts;
+  const parts = derivedPartsOf(derivedPath);
+  if (parts !== undefined) return partsStrokeRegions(node, parts, pose, scale, opts.inherited);
+  const { stroke } = ink;
+  if (stroke === undefined) return [];
+  const local = localSilhouette(node, pose, { derivedPath, scale, shapes });
+  const sil = findShapeSilhouette(node, pose, { derivedPath, scale, shapes });
+  if (local === null || sil === null) return [];
+  if (stroke.paint == null) return headRegions(local, pose, stroke, scale);
+  return [strokeRegionIn(node, pose, sil, local, stroke, scale, opts, shapes ?? defaultNodeShapes)];
 }
 
 /** The painters `shapes` resolves, in evaluation order: `'high'` painters (nearest registry

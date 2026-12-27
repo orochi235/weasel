@@ -11,6 +11,7 @@
   "packages/core/src/core/geometry/rectPose.ts",
   "packages/core/src/core/geometry/regionHit.ts",
   "packages/core/src/core/geometry/rotatedRect.ts",
+  "packages/core/src/core/geometry/shapeCounts.ts",
   "packages/core/src/core/geometry/targetFrame.ts",
   "packages/core/src/core/geometry/unionBounds.ts",
   "packages/core/src/core/geometry/vec2.ts"
@@ -104,6 +105,66 @@
    "at": "2026-12-05T01:46:43.971Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.1739652,
+   "minutes": 0.24235,
+   "at": "2026-12-27T13:14:37.886Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4857346,
+   "minutes": 2.3114333333333335,
+   "at": "2026-12-27T13:17:02.151Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4107807,
+   "minutes": 2.22155,
+   "at": "2026-12-27T13:19:27.428Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.45129620000000004,
+   "minutes": 2.3276833333333333,
+   "at": "2026-12-27T13:21:49.833Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5433138,
+   "minutes": 2.8203500000000004,
+   "at": "2026-12-27T13:24:48.776Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -134,16 +195,29 @@
    "id": "D2",
    "claim": "Coarse box >= check rejects exact boundary contact before outline intersection is tested in intersect mode",
    "where": "packages/core/src/core/geometry/regionHit.ts:121",
-   "severity": "low",
+   "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    10,
+    12,
+    13
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     10,
+     12,
+     13
     ]
-   }
+   },
+   "scenario": "Against a filled rectangle spanning x 0–10 and y 0–10, draw a lasso whose rightmost vertex is (0, 5), with its other vertices at (-10, 0) and (-10, 10). The outline test includes the shared point under intersect mode. The AABB rejection discards it at equality, so a snapped or grid-aligned touch can disappear.",
+   "cause": "strict bounds overlap used ahead of inclusive lasso intersection",
+   "fix": [
+    "packages/core/src/core/geometry/regionHit.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
   },
   {
    "id": "D3",
@@ -280,6 +354,348 @@
      8
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "targetTransformOf returns the shared mutable IDENTITY_TARGET for every untransformed target, so a caller changing one returned frame corrupts coordinate conversion and hit testing for unrelated targets",
+   "where": "packages/core/src/core/geometry/targetFrame.ts:22 (targetTransformOf)",
+   "severity": "medium",
+   "scenario": "A caller sets `identity` to false and `toLocal` to null on the returned value; later calls for unrelated untransformed targets get the same object and worldToLocal returns null for them",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "remapRotatedLeaf returns the new box with the old transform when a dimension scale is zero, so a skewed leaf loses its shear's extent along the surviving axis",
+   "where": "packages/core/src/core/geometry/poseDescriptor.ts:241 (remapRotatedLeaf)",
+   "severity": "medium",
+   "scenario": "A 10×10 leaf with rotation 0 and transform [1, 1, 0, 1] collapsed horizontally should keep its 20-unit vertical span, but the returned zero-width box spans only 10 units",
+   "recurs": "D7",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "cause": "collapsed axes are identified before composing the leaf's existing transform",
+   "fix": [
+    "packages/core/src/core/geometry/poseDescriptor.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D11",
+   "claim": "Enclosed marquee selection skips a shape whose outline lies exactly on the marquee's right or bottom edge, while the same placement on the left or top edge can be selected",
+   "where": "packages/core/src/core/geometry/regionHit.ts:171 (enclosed branch, polygonContainsPath)",
+   "severity": "low",
+   "scenario": "A rectangle spanning (2, 2) to (10, 8) in a marquee spanning (0, 0) to (10, 10) passes the bounds rejection, then polygonContainsPoint's strict ray-cast comparisons exclude its vertices at x = 10",
+   "cause": "strict ray-cast comparisons treat boundary vertices asymmetrically",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   },
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D12",
+   "claim": "Nonuniform Path-pose resize redraws rounded corners instead of stretching them",
+   "where": "packages/core/src/core/geometry/pathPoseDescriptor.ts:49 (pathPoseDescriptor.remapBounds)",
+   "severity": "medium",
+   "scenario": "Resize a Path-posed rounded polygon twice as wide while holding its height. A rounded right-angle corner should double its horizontal reach and keep its vertical reach under the documented source-to-destination affine. The descriptor instead reapplies a circular corner with its radius multiplied by the mean scale. The same resize through geom's fitPathToRect expands the corners and stretches their curves.",
+   "fix": [
+    "packages/core/src/core/geometry/pathPoseDescriptor.ts"
+   ],
+   "size": "line",
+   "cause": "transformPath's default leaves corner specs editable",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Animating a Path with an implicit start leaves that start behind",
+   "where": "packages/core/src/core/geometry/pathPoseDescriptor.ts:26 (withWorldCoords)",
+   "severity": "medium",
+   "scenario": "Build a path with new PathBuilder().lineTo(20, 0).build() and translate it vertically by 10 with the descriptor. Interpolating between those two paths at 0.25 keeps the starting origin at (0, 0) while moving the endpoint to (20, 2.5), so the line tilts. The midpoint calculation must also move the implicit start to (0, 2.5). The axes likewise omit this point, so equally translated destinations cannot be represented correctly in pose animations.",
+   "fix": [
+    "packages/core/src/core/geometry/pathPoseDescriptor.ts"
+   ],
+   "size": "design",
+   "cause": "animation encodes only explicit coordinates and treats a geometric origin as storage metadata",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A custom polygon-tagged rect pose is passed to the polygon hit kernel",
+   "where": "packages/core/src/core/geometry/regionHit.ts:83 (isSilhouettePose)",
+   "severity": "medium",
+   "scenario": "Give a node the custom pose used in autoPoseDescriptor.test.ts, with kind 'polygon', x/y/width/height and vertices but no packed commands or coords. AUTO_POSE_DESCRIPTOR correctly reads its rect bounds. A lasso crossing the box then bypasses the supplied outline and passes the custom pose to polygonIntersectsPath as a PolygonPath, where the missing path buffers can throw.",
+   "fix": [
+    "packages/core/src/core/geometry/regionHit.ts",
+    "packages/core/src/core/geometry/autoPoseDescriptor.ts"
+   ],
+   "size": "line",
+   "cause": "silhouette guard trusts a discriminator that custom poses can also use",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Polygon area bounds stay cached when a query changes descriptors",
+   "where": "packages/core/src/core/geometry/regionHit.ts:96 (regionBoundsOf)",
+   "severity": "medium",
+   "scenario": "Call hitTestLassoPolygon in centers mode with a descriptor that reads a polygon pose's geometric bounds, then query the same node with a descriptor returning its stroke-inclusive bounds for an asymmetric stroke. The second query still tests the first descriptor's center, even when the lasso only contains the new center.",
+   "fix": [
+    "packages/core/src/core/geometry/regionHit.ts"
+   ],
+   "size": "line",
+   "cause": "the memo key omits the descriptor that computes the bounds",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Polygon-pose area picking ignores a custom painter's silhouette",
+   "where": "packages/core/src/core/geometry/regionHit.ts:175 (regionTakes)",
+   "severity": "medium",
+   "scenario": "Register a custom painter for Path-posed nodes that draws and returns only the left half of the pose rectangle as its silhouette, as permitted by the path-pose painter's override contract. For a polygon pose spanning both halves, a lasso wholly in the undrawn right half still selects the node because regionTakes uses the raw pose in place of the painter's outline. An equivalent rect-posed node uses the painter's outline.",
+   "fix": [
+    "packages/core/src/canvas/deps/hitTestArea.ts"
+   ],
+   "size": "function",
+   "cause": "pose-kind shortcut outranks the actual painter",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A marquee around the origin selects an empty derived path",
+   "where": "packages/core/src/core/geometry/regionHit.ts:134 (regionTakesByBounds)",
+   "severity": "medium",
+   "scenario": "A derived node whose path is the intersection of disjoint rectangles draws nothing. boundsOfPath returns a zero-size box at (0, 0) for the empty result. A marquee spanning (-5, -5) to (5, 5) accepts that box as fully contained, without checking whether the path has any geometry. The corresponding outline intersection returns false.",
+   "fix": [
+    "packages/core/src/canvas/deps/hitTestArea.ts"
+   ],
+   "size": "function",
+   "cause": "box containment is treated as proof of nonempty ink",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Ink extents report spurious overhang on flipped boxes",
+   "where": "packages/core/src/core/geometry/inkExtents.ts:23 (inkExtentsBetween)",
+   "severity": "low",
+   "scenario": "After a resize flips a box horizontally, pass the pose box { x: 100, y: 0, width: -50, height: 20 } and its measured ink box { x: 45, y: 0, width: 60, height: 20 } to the exported helper. Each side overhangs by 5. The helper returns 55 for both horizontal extents, and feeding those back to outsetBox grows the footprint from [50, 100] to [-5, 155].",
+   "fix": [
+    "packages/core/src/core/geometry/inkExtents.ts"
+   ],
+   "size": "function",
+   "cause": "signed extents are read as ordered corners",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Intersect-mode area picking misses a marquee that overlaps only the width of a shape's stroke",
+   "where": "packages/core/src/core/geometry/regionHit.ts:176 (regionTakes)",
+   "severity": "medium",
+   "scenario": "Draw an unfilled square from (0, 0) to (100, 100) with a centered 20-unit stroke. Drag a marquee over x=92 to 96 and y=40 to 60. It lies entirely in visible stroke ink, but misses the outline's centerline at x=100. The area query uses overflow only for its bounds and then passes the zero-width outline to the intersection kernel.",
+   "fix": [
+    "packages/core/src/canvas/deps/hitTestArea.ts"
+   ],
+   "size": "design",
+   "cause": "narrow phase discards stroke geometry",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Auto bounds discard the rotation of tagged rectangles that drawing and picking honor",
+   "where": "packages/core/src/core/geometry/autoPoseDescriptor.ts:53 (AUTO_POSE_DESCRIPTOR.getRotation)",
+   "severity": "medium",
+   "scenario": "Use the `{ kind: 'rect', x: 20, y: 45, width: 60, height: 10, rotation: Math.PI / 2 }` pose exercised by SceneCanvas/poseGeometry.test.ts. Point picking hits at (50,75), inside the rotated strip. A marquee around (50,75) is rejected before testing that same outline, because auto reports zero rotation and regionBoundsOf gets the original y range 45–55.",
+   "size": "function",
+   "cause": "the Path discriminator overrides the rectangle's actual drawing frame",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Insetting through a flip cannot round-trip asymmetric ink extents",
+   "where": "packages/core/src/core/geometry/inkExtents.ts:57 (insetBox)",
+   "severity": "low",
+   "scenario": "An eight-unit ink box at x=0 with left=3 and right=7 insets to x=3 and width=-2, as can happen when the ink is resized narrower than the sum of its extents. Outsetting that result gives x=10 and width=-12, covering [-2,10] instead of the original [0,8]. The documented inverse breaks once the inset crosses zero.",
+   "size": "design",
+   "cause": "sign change loses which edge received each inset",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Boolean helper promises curve preservation on operations that flatten curves",
+   "where": "packages/core/src/core/geometry/booleanOfPaths.ts:11 (booleanOfPaths)",
+   "severity": "low",
+   "scenario": "Union imported artwork whose curved paths together exceed 4,096 contour segments. The curve kernel declines the inputs and the polygon clipper works on flattened contours, so the surviving curves become line segments despite the helper's unconditional curve-preservation claim.",
+   "size": "line",
+   "cause": "API documentation omits the polygon fallback",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "lines": 1068,
@@ -294,5 +710,23 @@
    "changed": true
   }
  ],
- "reviewAt": "8ae91537ceade8d22f17bf42201d4db12559feae"
+ "reviewAt": "da21447deb46d77aafe1fce612014c150bf895a2",
+ "fixMoves": [
+  {
+   "run": 486,
+   "after": 8,
+   "from": "8ae91537ceade8d22f17bf42201d4db12559feae",
+   "to": "791b84386010a5931f510e727d7f54746e5385ca",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "791b84386010a5931f510e727d7f54746e5385ca",
+   "to": "da21447deb46d77aafe1fce612014c150bf895a2",
+   "kept": 0.942,
+   "gained": 1
+  }
+ ]
 }
