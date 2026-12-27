@@ -69,6 +69,18 @@ describe('styleStateFromElement, through a paste', () => {
     }
   });
 
+  it('stops an ancestor\'s lines at a box they are not carried into', () => {
+    const inU = (tag: string, css = ''): object[] => htmlToRuns(`<u>A<${tag} style="${css}">B</${tag}>C</u>`);
+    const stopped = [{ text: 'A', underline: true }, { text: 'B' }, { text: 'C', underline: true }];
+    for (const css of ['display:inline-block', 'display:inline-flex', 'float:left', 'position:absolute']) {
+      expect(inU('span', css), css).toEqual(stopped);
+    }
+    expect(inU('button')).toEqual(stopped);
+    for (const css of ['', 'display:inline', 'float:none; position:relative', 'display:inline-block; text-decoration:inherit']) {
+      expect(inU('span', css), css).toEqual([{ text: 'ABC', underline: true }]);
+    }
+  });
+
   it('takes a tag\'s script off for any other alignment', () => {
     for (const align of ['0px', '-3px', '50%', 'middle']) {
       expect(htmlToRuns(`x<sup style="vertical-align:${align}">2</sup>`)).toEqual([{ text: 'x2' }]);

@@ -41,11 +41,14 @@ function boxes(box: Box, names: string): Record<string, Box> {
   return Object.fromEntries(names.split(' ').map((name) => [name, box]));
 }
 
+const displayWords = (el: HTMLElement): string[] =>
+  el.style.getPropertyValue('display').trim().toLowerCase().split(/\s+/);
+
 /** The box `el` gets: by its own `display`, or else none where it is hidden, or else as its tag does. The markup is
  *  parsed apart from any page, so there is no computed style to ask. */
 export function boxOf(el: HTMLElement): Box {
   if (UNSEEN.has(el.tagName)) return 'none';
-  const words = el.style.getPropertyValue('display').trim().toLowerCase().split(/\s+/);
+  const words = displayWords(el);
   if (words[0] === 'inherit') return el.parentElement ? boxOf(el.parentElement) : 'inline';
   const own = getOwn(DISPLAY_BOXES, words.find((w) => w === 'inline' || w === 'block') ?? words[0]!);
   // `until-found` hides a box's contents rather than the box, so giving it a display does not show them.
@@ -53,6 +56,26 @@ export function boxOf(el: HTMLElement): Box {
   if (own !== undefined && !hides) return own;
   if (el.hasAttribute('hidden') || (el.tagName === 'DIALOG' && !el.hasAttribute('open'))) return 'none';
   return getOwn(TAG_BOXES, el.tagName) ?? 'inline';
+}
+
+/** Inner displays that make an inline-level box atomic. */
+const ATOMIC_INNER: ReadonlySet<string> = new Set(['flow-root', 'flex', 'grid', 'table']);
+
+/** Whether the lines an ancestor of `el` draws stop at it: CSS Text Decoration carries them into no floating or
+ *  absolutely positioned box, nor into an atomic inline one. */
+export function stopsDecoration(el: HTMLElement): boolean {
+  const own = (property: string): string => el.style.getPropertyValue(property).trim().toLowerCase();
+  if (own('position') === 'absolute' || own('position') === 'fixed') return true;
+  if (['left', 'right', 'inline-start', 'inline-end'].includes(own('float'))) return true;
+  return stopsAsDisplayed(el);
+}
+
+function stopsAsDisplayed(el: HTMLElement): boolean {
+  const words = displayWords(el);
+  if (words[0] === 'inherit') return el.parentElement !== null && stopsAsDisplayed(el.parentElement);
+  // A browser makes a button's inline box an inline block.
+  if (el.tagName === 'BUTTON') return boxOf(el) === 'inline';
+  return words.some((w) => /^(-webkit-)?inline-/.test(w)) || (words.includes('inline') && words.some((w) => ATOMIC_INNER.has(w)));
 }
 
 /** How a text node's white space reaches the runs: collapsed, collapsed but for its line breaks, kept but for its

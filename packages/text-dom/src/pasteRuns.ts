@@ -12,7 +12,7 @@
 
 import { isHardLineBreak, type StyledRun } from '@weasel-js/text';
 import { createPasteCells, type PasteCells } from './pasteCells';
-import { boxOf, isVisible, shownChildren, spaceMode, type Box, type SpaceMode } from './pasteElements';
+import { boxOf, isVisible, shownChildren, spaceMode, stopsDecoration, type Box, type SpaceMode } from './pasteElements';
 import { BREAK_ATTR, restoreBreak } from './overlayBreaks';
 import { SHOWS_ATTR } from './overlayLines';
 import { createPasteWriter, type PasteWriter } from './pasteWriter';
@@ -42,8 +42,9 @@ interface Inherited { style: StyleState; mode: SpaceMode; visible: boolean }
 
 /** What the children of `el` take from it, given what it takes from `outer`. */
 function inheritedFrom(el: HTMLElement, outer: Inherited): Inherited {
+  const around = stopsDecoration(el) ? { ...outer.style, underline: false, strikethrough: false, overline: false } : outer.style;
   return {
-    style: styleStateFromElement(el, outer.style),
+    style: styleStateFromElement(el, around),
     mode: spaceMode(el, outer.mode),
     visible: isVisible(el, outer.visible),
   };
