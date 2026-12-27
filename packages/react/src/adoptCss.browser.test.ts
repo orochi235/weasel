@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest';
-import { adoptCssOnce, __resetAdoptedCss } from './adoptCss';
+import { adoptCss, adoptCssOnce, __resetAdoptedCss } from './adoptCss';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -21,4 +21,27 @@ test('a shadow root moved in from an iframe is given its rules again, once', () 
   adoptCssOnce(el, css);
   expect(getComputedStyle(el).letterSpacing).toBe('3px');
   expect(shadow.adoptedStyleSheets).toHaveLength(1);
+});
+
+test('css with an import loads it, on first placement and when a write adds or drops one', async () => {
+  const shadow = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+  const el = shadow.appendChild(document.createElement('div'));
+  const imported = (px: number) => `@import url("data:text/css,div{letter-spacing:${px}px}");`;
+  const spacing = () => getComputedStyle(el).letterSpacing;
+  const held = () => [shadow.adoptedStyleSheets.length, shadow.querySelectorAll('style#kit').length];
+
+  const sheet = adoptCss(shadow, imported(3), 'kit');
+  await expect.poll(spacing).toBe('3px');
+  expect(held()).toEqual([0, 1]);
+  sheet.write('div { letter-spacing: 4px; }');
+  expect(spacing()).toBe('4px');
+  expect(held()).toEqual([1, 0]);
+  sheet.write(imported(5));
+  await expect.poll(spacing).toBe('5px');
+  expect(held()).toEqual([0, 1]);
+
+  sheet.release();
+  expect(held()).toEqual([0, 0]);
+  sheet.write('div { letter-spacing: 6px; }');
+  expect(held()).toEqual([0, 0]);
 });

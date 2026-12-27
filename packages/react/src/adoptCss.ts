@@ -26,22 +26,32 @@ interface PlacedCss extends AdoptedCss {
 
 const XHTML = 'http://www.w3.org/1999/xhtml';
 
-function placeCss(root: StyleRoot, css: string, styleId?: string): PlacedCss {
-  const doc = 'host' in root ? root.ownerDocument : root;
-  const Sheet = doc.defaultView?.CSSStyleSheet;
-  if (Sheet && 'replaceSync' in Sheet.prototype && Array.isArray(root.adoptedStyleSheets)) {
-    // From the root's own window: a constructed sheet cannot be adopted across documents.
-    const sheet = new Sheet();
-    sheet.replaceSync(css);
-    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
-    return {
-      write: (next) => sheet.replaceSync(next),
-      release: () => {
-        root.adoptedStyleSheets = root.adoptedStyleSheets.filter((s) => s !== sheet);
-      },
-      inPlace: () => root.adoptedStyleSheets.includes(sheet),
-    };
-  }
+const documentOf = (root: StyleRoot): Document => ('host' in root ? root.ownerDocument : root);
+
+/** Whether `root` can hold `css` as a constructed sheet. One drops `@import`, which a `<style>` loads; the word in a
+ *  comment or a string only picks the `<style>`, which holds any css. */
+function takesConstructed(root: StyleRoot, css: string): boolean {
+  const Sheet = documentOf(root).defaultView?.CSSStyleSheet;
+  return Sheet !== undefined && 'replaceSync' in Sheet.prototype && Array.isArray(root.adoptedStyleSheets)
+    && !/@import/i.test(css);
+}
+
+function placeConstructed(root: StyleRoot, css: string): PlacedCss {
+  // From the root's own window: a constructed sheet cannot be adopted across documents.
+  const sheet = new (documentOf(root).defaultView as Window & typeof globalThis).CSSStyleSheet();
+  sheet.replaceSync(css);
+  root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+  return {
+    write: (next) => sheet.replaceSync(next),
+    release: () => {
+      root.adoptedStyleSheets = root.adoptedStyleSheets.filter((s) => s !== sheet);
+    },
+    inPlace: () => root.adoptedStyleSheets.includes(sheet),
+  };
+}
+
+function placeStyle(root: StyleRoot, css: string, styleId?: string): PlacedCss {
+  const doc = documentOf(root);
   // An HTML `<style>` whatever the document: `createElement` in a parsed SVG or XML document makes no such element.
   const style = doc.createElementNS(XHTML, 'style');
   if (styleId !== undefined) style.id = styleId;
@@ -57,10 +67,38 @@ function placeCss(root: StyleRoot, css: string, styleId?: string): PlacedCss {
   };
 }
 
+function placeCss(root: StyleRoot, css: string, styleId?: string): PlacedCss {
+  const place = (text: string, asSheet: boolean): PlacedCss =>
+    asSheet ? placeConstructed(root, text) : placeStyle(root, text, styleId);
+  let constructed = takesConstructed(root, css);
+  let placed = place(css, constructed);
+  let released = false;
+  return {
+    write: (next) => {
+      if (released) return;
+      const nextConstructed = takesConstructed(root, next);
+      if (nextConstructed === constructed) {
+        placed.write(next);
+        return;
+      }
+      const old = placed;
+      placed = place(next, nextConstructed);
+      constructed = nextConstructed;
+      old.release();
+    },
+    release: () => {
+      released = true;
+      placed.release();
+    },
+    inPlace: () => placed.inPlace(),
+  };
+}
+
 /**
  * A sheet of its own in `root`, holding `css`: an adopted constructed sheet
- * where the root takes one, else a `<style>`, with `styleId` as its id when
- * one is passed.
+ * where the root takes one and `css` has no `@import`, else a `<style>`, with
+ * `styleId` as its id when one is passed. A `write` that adds or drops an
+ * `@import` changes which of the two holds it.
  */
 export function adoptCss(root: StyleRoot, css: string, styleId?: string): AdoptedCss {
   return placeCss(root, css, styleId);

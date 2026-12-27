@@ -814,6 +814,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   its clock has begun runs in the next frame, not early from a paint later in this one. Only the first paint on a clock
   at a frame's time runs the updates due, and an update asked for from inside any frame callback on its clock is left
   out of that frame's drains, whether a paint follows or not.
+- 2026-12-27 (the ruling's direction, scour fix 2142): the first `useVisibleRaf` frame on a clock in an animation frame,
+  an update's or a paint's, runs every update due on that clock, and only then the paints those updates asked for. An
+  update's own frame therefore runs the other updates due early, and a paint an update asks for waits for all of them
+  (`react.testing` D39).
 ## Audit scour fix 1784 (2026-12-25): guides
 
 - 2026-12-25 (the ruling's direction, scour fix 1784): `RulersState` gains an optional `moving: string | null`, the id
@@ -10590,6 +10594,21 @@ Calls the lanes made without a ruling:
   units, or in none, as it is, where it mapped a box's fractions or the viewport's pixels as coordinates. Its caller for
   a `'bounds'` mesh gradient in the svg package relabels the paint for the call. Leaving callers to check the units was
   the alternative (`renderer.patterns` D42).
+
+## Audit scour fix 2142 (2026-12-27): inert pages
+
+- 2026-12-27 (the ruling's direction, scour fix 2142): `inertOutside` marks nothing outside its `root`. With a kept
+  element elsewhere in the page, all of `root`'s children go inert but an overlay that follows that element in document
+  order; with one that contains `root`, none do. Leaving `root` live for a kept element outside it was the alternative
+  (`react.testing` D48).
+- 2026-12-27 (the fixer's call, scour fix 2142): while a kept element is out of the page, `inertOutside` holds nothing
+  on its account, and holds again when it is put back. Keeping the page inert with nothing live in it was the
+  alternative (`react.testing` D37).
+- 2026-12-27 (the ruling's direction, scour fix 2142): `adoptCss` puts css holding `@import` in a `<style>` even where the
+  root takes constructed sheets, which drop imports, and a `write` that adds or drops one moves the css between the two.
+  In a document that moves it in the cascade, since adopted sheets come after every `<style>` (`react.testing` D60).
+- 2026-12-27 (the ruling's direction, scour fix 2142): `KitSettingsOverrides` types a key holding a dot as unsettable, and
+  a store skips one, since it has no path to be read by (`react.testing` D38).
 ## Audit scour fix 2116 (2026-12-27): geom's cuts and snaps
 
 - 2026-12-27 (the fixer's call): `snipPathsAtCrossings` cuts two paths that share a stretch at one point, where the first

@@ -16,18 +16,23 @@ describe('isContainingBlock', () => {
   it.each([
     'transform: translateX(0)', 'translate: 10px', 'rotate: 5deg', 'scale: 2', 'perspective: 100px', 'filter: blur(1px)',
     'backdrop-filter: blur(1px)', 'offset-path: path("M 0 0 L 10 10")', 'transform-style: preserve-3d', 'contain: paint',
-    'container-type: inline-size', 'content-visibility: auto', 'will-change: opacity, filter', 'will-change: contain',
+    'content-visibility: auto', 'will-change: opacity, filter', 'will-change: contain',
   ])('holds fixed and absolute boxes under %s', (css) => {
     expect(isContainingBlock(styled(css), 'fixed')).toBe(true);
     expect(isContainingBlock(styled(css), 'absolute')).toBe(true);
   });
 
   it.each([
-    'color: red', 'transform: none', 'container-type: normal', 'content-visibility: visible', 'transform-style: flat',
+    'color: red', 'transform: none', 'container-type: inline-size', 'content-visibility: visible', 'transform-style: flat',
     'will-change: transform-origin', 'will-change: auto', 'transform: scale(2); display: contents',
   ])('holds neither under %s', (css) => {
     expect(isContainingBlock(styled(css), 'fixed')).toBe(false);
     expect(isContainingBlock(styled(`${css}; position: static`), 'absolute')).toBe(false);
+  });
+
+  it('holds neither in an inline box under a transform, and both under a filter', () => {
+    expect(isContainingBlock(styled('display: inline; transform: scale(2)'), 'fixed')).toBe(false);
+    expect(isContainingBlock(styled('display: inline; filter: blur(1px)'), 'fixed')).toBe(true);
   });
 
   it('holds an absolute box and no fixed one where it is only positioned', () => {

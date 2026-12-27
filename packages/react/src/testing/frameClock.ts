@@ -14,6 +14,8 @@ interface Frame {
 interface Clock {
   readonly request: Request;
   readonly pending: Map<number, Frame>;
+  /** Every handle it has returned, those of frames run or canceled included. */
+  readonly issued: Set<number>;
   /** This clock's wrapped cancellers, by the function each wraps. */
   readonly cancels: WeakMap<Cancel, Cancel>;
 }
@@ -55,25 +57,29 @@ function clockOf(base: Request): Clock {
         else run(clock, frame, time);
       });
       frame.id = id;
+      clock.issued.add(id);
       if (frame.callback) pending.set(id, frame);
       return id;
     },
   });
-  const clock: Clock = { request, pending, cancels: new WeakMap() };
+  const clock: Clock = { request, pending, issued: new Set(), cancels: new WeakMap() };
   clocks.set(base, clock);
   clocks.set(request, clock);
   return clock;
 }
 
+/** `base` wrapped to drop `clock`'s frames. Where `base` cancels for another clock, as over a stub of the request alone,
+ *  it hears only of handles `clock` never returned: the two number their frames apart, so a shared number is not its. */
 function cancelOf(clock: Clock, base: Cancel): Cancel {
   const known = clock.cancels.get(base);
   if (known) return known;
+  const foreign = (cancellers.get(base)?.clock ?? clock) !== clock;
   const cancel = new Proxy(base, {
     apply(_base, _this, [id]: [number]) {
       const frame = clock.pending.get(id);
       if (frame) frame.callback = null;
       clock.pending.delete(id);
-      base.call(globalThis as never, id);
+      if (!foreign || !clock.issued.has(id)) base.call(globalThis as never, id);
     },
   });
   clock.cancels.set(base, cancel);
@@ -104,14 +110,17 @@ if (wrapGlobals()) standingCancel = globalThis.cancelAnimationFrame;
 
 /**
  * Starts a settle, wrapping any stub now on the global: frames run as usual until `hold`, then wait for `release`,
- * which runs them. Both do nothing inside another settle.
+ * which runs them. Both do nothing inside another settle, or once this one is released.
  */
 export function settleFrames(): { hold(): void; release(): void } {
   if (settling || !wrapGlobals()) return { hold() {}, release() {} };
   settling = true;
+  let live = true;
   return {
-    hold: () => { holding = true; },
+    hold: () => { if (live) holding = true; },
     release: () => {
+      if (!live) return;
+      live = false;
       holding = false;
       settling = false;
       runHeld(due.splice(0));

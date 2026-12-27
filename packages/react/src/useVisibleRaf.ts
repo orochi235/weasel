@@ -54,7 +54,7 @@ export interface VisibleRafOptions {
    * `'update'` for a loop that produces what others paint — poses, a camera, a
    * simulation step. Its frame runs ahead of every `'paint'` loop's on the same
    * clock in that animation frame, so what it writes is painted the frame it is
-   * written rather than the next. Default `'paint'`.
+   * written rather than the next. A paint it asks for waits for every other update due. Default `'paint'`.
    */
   phase?: 'update' | 'paint';
 }

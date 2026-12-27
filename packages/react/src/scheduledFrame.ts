@@ -1,9 +1,9 @@
 /**
  * How `useVisibleRaf` schedules one loop's frame, and where that frame falls
- * among the other loops' in one animation frame. An update-phase loop's frame
- * runs ahead of every paint loop's on the same clock, and a paint loop asked
- * for from inside an update's frame runs right after it, so what an update
- * writes is painted the frame it is written.
+ * among the other loops' in one animation frame. The first frame on a clock to
+ * need it, an update's or a paint's, runs every update due there, and only then
+ * the paints those updates asked for: what an update writes is painted the
+ * frame it is written, and no paint sees some of the updates without the rest.
  */
 import { useCallback, useRef } from 'react';
 import { createPart } from '@weasel-js/registry';
@@ -36,17 +36,21 @@ interface DueFrame {
   since?: number;
 }
 
-/** What one clock's frames keep between loops: when a paint last ran the updates due, and which frame is running. */
-const clockFrameOf = createPart((_clock: FrameClock): { drainedAt: number | null; runningAt: number | null } => ({
-  drainedAt: null,
-  runningAt: null,
-}));
-/** Update loops with a frame scheduled: a paint loop runs them before its own frame. */
+/** What one clock's frames keep between loops. */
+interface ClockFrame {
+  /** The time of the frame that last ran the updates due. */
+  drainedAt: number | null;
+  /** The time of the frame running now. */
+  runningAt: number | null;
+  /** Whether its updates are running, ahead of the paints they ask for. */
+  updating: boolean;
+}
+
+const clockFrameOf = createPart((_clock: FrameClock): ClockFrame => ({ drainedAt: null, runningAt: null, updating: false }));
+/** Update loops with a frame scheduled. */
 const dueUpdates = new Set<DueFrame>();
-/** Paint loops an update loop's frame asked for: run after it, not an animation frame later. */
+/** Paint loops an update loop's frame asked for: run once the updates are done, not an animation frame later. */
 const duePaints = new Set<DueFrame>();
-/** The clock of the update loop whose frame is running, if any. */
-let updating: FrameClock | null = null;
 
 /** Run every loop in `due` scheduled on `clock`, at `time`. One that throws is
  *  reported as its own animation frame's throw would be, and the rest still run. */
@@ -62,17 +66,25 @@ function runDue(due: Set<DueFrame>, clock: FrameClock, time: number): void {
   }
 }
 
-/** Run an update loop's frame, then the paint loops it asked for: still this frame when the update throws after
- *  asking, since what it wrote before the throw is written. */
-function runUpdate(clock: FrameClock, time: number, frame: () => void): void {
-  const outer = updating;
-  updating = clock;
+/** Run every update due on `clock`, led by `first` where an update's own frame starts this, then the paints they asked
+ *  for: still this frame when an update throws after asking, since what it wrote before the throw is written. Among
+ *  updates already running, only `first`. */
+function runUpdates(clock: FrameClock, time: number, first?: () => void): void {
+  const frame = clockFrameOf(clock);
+  if (frame.updating) {
+    first?.();
+    return;
+  }
+  const drain = frame.drainedAt !== time;
+  frame.drainedAt = time;
+  frame.updating = true;
   try {
-    frame();
+    first?.();
   } finally {
-    updating = outer;
-    // `runDue` reports its own loops' throws, so this one stands.
-    if (outer === null) runDue(duePaints, clock, time);
+    // `runDue` reports its own loops' throws, so the one from `first` stands.
+    if (drain) runDue(dueUpdates, clock, time);
+    frame.updating = false;
+    runDue(duePaints, clock, time);
   }
 }
 
@@ -168,13 +180,11 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
       if (early && rafRef.current !== null) cancel?.(rafRef.current);
       if (!ready()) return;
       if (!update) {
-        // Only the first paint on this clock in this frame runs the updates due: one asked for after it belongs to the
-        // next frame, or two paints of one frame would paint different states.
-        const frame = clockFrameOf(clock);
-        if (frame.drainedAt !== time) {
-          frame.drainedAt = time;
+        // The updates due run once a frame: one asked for after that belongs to the next, or two paints of one frame
+        // would paint different states.
+        if (clockFrameOf(clock).drainedAt !== time) {
           // Still held while updates run, so one asking this loop for a frame joins this one. One may also suspend it.
-          runDue(dueUpdates, clock, time);
+          runUpdates(clock, time);
           if (!owned() || !ready()) return;
         }
       }
@@ -184,7 +194,7 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
       pendingRef.current = false;
       ranAtRef.current = time;
       const run = (): void => { frameRef.current(time, handleRef.current!, clock); };
-      if (update) runUpdate(clock, time, run);
+      if (update) runUpdates(clock, time, run);
       else run();
     };
     /** `fire`, marking its clock's frame as running, so an update asked for meanwhile waits for the next one. */
@@ -203,7 +213,7 @@ export function useScheduledFrame(args: ScheduledFrameArgs): ScheduledFrame {
     rafRef.current = handle;
     scheduleRef.current = scheduled;
     cancelRef.current = cancel;
-    const set = update ? dueUpdates : updating === clock ? duePaints : null;
+    const set = update ? dueUpdates : clockFrameOf(clock).updating ? duePaints : null;
     if (set) {
       const since = update ? clockFrameOf(clock).runningAt ?? undefined : undefined;
       const entry: DueFrame = { clock, run: (time: number) => fireMarked(time, true), since };

@@ -1,13 +1,17 @@
 import { useEffect, type ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubReducedMotion } from './stubMatchMedia';
 import { grownSince, installLeakProbe, type LeakKind, type LeakProbe } from './leakProbe';
 
 let probe: LeakProbe;
 beforeEach(() => {
   probe = installLeakProbe();
 });
-afterEach(() => probe.restore());
+afterEach(() => {
+  probe.restore();
+  vi.restoreAllMocks();
+});
 
 const noop = () => {};
 
@@ -16,6 +20,20 @@ function mountAndUnmount(ui: ReactElement): void {
   const host = document.body.appendChild(document.createElement('div'));
   render(ui, { container: host }).unmount();
   host.remove();
+}
+
+/** How many `abort` handlers stand on the signals made from here on to depend on another, as the probe's are. */
+function dependentHandlers(): () => number {
+  let standing = 0;
+  const { any } = AbortSignal;
+  vi.spyOn(AbortSignal, 'any').mockImplementation((signals) => {
+    const own = any.call(AbortSignal, signals);
+    const { addEventListener, removeEventListener } = own;
+    own.addEventListener = (...args: unknown[]) => { standing++; Reflect.apply(addEventListener, own, args); };
+    own.removeEventListener = (...args: unknown[]) => { standing--; Reflect.apply(removeEventListener, own, args); };
+    return own;
+  });
+  return () => standing;
 }
 
 /** Mounts an effect, unmounts it, flushes, and names the kinds left grown. */
@@ -90,6 +108,99 @@ describe('installLeakProbe', () => {
     expect(probe.live().slice(before).map((r) => r.kind)).toEqual(['media']);
   });
 
+  it('answers as the window did before it, and hears the change', () => {
+    const set = stubReducedMotion(false);
+    const over = installLeakProbe();
+    try {
+      const list = matchMedia('(prefers-reduced-motion: reduce)');
+      const seen = vi.fn();
+      const before = over.live().length;
+      list.addEventListener('change', seen);
+      list.addListener(seen);
+      list.onchange = seen;
+      expect(over.live().slice(before).map((r) => r.what)).toEqual(Array(2).fill('matchMedia((prefers-reduced-motion: reduce))'));
+      set(true);
+      expect(list.matches).toBe(true);
+      expect(seen).toHaveBeenCalledTimes(2);
+      list.removeListener(seen);
+      list.onchange = null;
+      expect(over.live().length).toBe(before);
+    } finally {
+      over.restore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('counts each subscription once on a plain object a test stubs a list with', () => {
+    const add = vi.fn();
+    const stub: Partial<MediaQueryList> = {
+      matches: true,
+      onchange: null,
+      addEventListener: add,
+      removeEventListener: vi.fn(),
+      addListener(cb) { this.addEventListener!('change', cb as EventListener); },
+      removeListener(cb) { this.removeEventListener!('change', cb as EventListener); },
+    };
+    vi.stubGlobal('matchMedia', () => stub);
+    const over = installLeakProbe();
+    try {
+      matchMedia('(x)');
+      const list = matchMedia('(x)');
+      expect(list).toBe(stub);
+      const before = over.live().length;
+      const count = () => over.live().length - before;
+      list.addListener(noop);
+      list.addEventListener('change', noop);
+      expect(count()).toBe(1);
+      list.addEventListener('change', noop, true);
+      list.onchange = noop;
+      expect(count()).toBe(3);
+      list.removeEventListener('change', noop);
+      list.removeEventListener('change', noop, true);
+      list.onchange = null;
+      expect(count()).toBe(0);
+    } finally {
+      over.restore();
+      vi.unstubAllGlobals();
+    }
+    expect(stub.addEventListener).toBe(add);
+  });
+
+  it('tolerates a list stubbed with nothing but its answer', () => {
+    vi.stubGlobal('matchMedia', () => Object.freeze({ matches: true }));
+    const over = installLeakProbe();
+    try {
+      expect(matchMedia('(x)').matches).toBe(true);
+    } finally {
+      over.restore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('counts through an observer the window already has, which still calls back', () => {
+    const observed = vi.fn();
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private readonly heard: () => void) {}
+      observe(target: Element): void { observed(target); this.heard(); }
+      disconnect(): void {}
+    });
+    const over = installLeakProbe();
+    try {
+      const heard = vi.fn();
+      const before = over.live().length;
+      const observer = new ResizeObserver(heard);
+      observer.observe(document.body);
+      expect(observed).toHaveBeenCalledWith(document.body);
+      expect(heard).toHaveBeenCalledOnce();
+      expect(over.live().length).toBe(before + 1);
+      observer.disconnect();
+      expect(over.live().length).toBe(before);
+    } finally {
+      over.restore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('counts a listener added on window, which a jsdom environment also binds onto the global scope', () => {
     const before = probe.live().length;
     window.addEventListener('resize', noop);
@@ -152,6 +263,20 @@ describe('installLeakProbe', () => {
     expect(late).not.toHaveBeenCalled();
   });
 
+  it('gives every frame of one flush round the same timestamp, as one browser frame does', () => {
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => ++now);
+    const times: number[] = [];
+    requestAnimationFrame((time) => {
+      times.push(time);
+      requestAnimationFrame((later) => times.push(later));
+    });
+    requestAnimationFrame((time) => times.push(time));
+    probe.flush();
+    expect(times[1]).toBe(times[0]);
+    expect(times[2]).toBeGreaterThan(times[0]);
+  });
+
   it('takes its own once helper off a target when a once listener is removed before it fires', () => {
     const inner = installLeakProbe();
     const before = probe.live().length;
@@ -162,11 +287,12 @@ describe('installLeakProbe', () => {
   });
 
   it('takes its abort handler off the signal when the listener is removed by hand', () => {
-    const ac = new AbortController();
-    const off = vi.spyOn(ac.signal, 'removeEventListener');
-    document.body.addEventListener('click', noop, { signal: ac.signal });
+    const handlers = dependentHandlers();
+    const { signal } = new AbortController();
+    document.body.addEventListener('click', noop, { signal });
+    expect(handlers()).toBe(1);
     document.body.removeEventListener('click', noop);
-    expect(off).toHaveBeenCalledWith('abort', expect.any(Function));
+    expect(handlers()).toBe(0);
   });
 
   it('takes its own once helper off when restored before the event fires', () => {
@@ -180,11 +306,12 @@ describe('installLeakProbe', () => {
 
   it('takes its abort handler off the signal when restored', () => {
     const inner = installLeakProbe();
-    const ac = new AbortController();
-    const off = vi.spyOn(ac.signal, 'removeEventListener');
-    document.body.addEventListener('click', noop, { signal: ac.signal });
+    const handlers = dependentHandlers();
+    const { signal } = new AbortController();
+    document.body.addEventListener('click', noop, { signal });
+    expect(handlers()).toBe(2);
     inner.restore();
-    expect(off).toHaveBeenCalledWith('abort', expect.any(Function));
+    expect(handlers()).toBe(1);
     document.body.removeEventListener('click', noop);
   });
 
@@ -216,6 +343,43 @@ describe('installLeakProbe', () => {
       document.body.addEventListener('click', noop, { signal: ac.signal });
       return () => ac.abort();
     })).toEqual([]);
+  });
+
+  it.each<[string, () => EventTarget, string]>([
+    ['a listener', () => window, 'resize'],
+    ['a media listener', () => matchMedia('(x)'), 'change'],
+  ])('drops %s whose abort event another listener stops, and counts it added again', (_, targetOf, type) => {
+    const before = probe.live().length;
+    const target = targetOf();
+    const ac = new AbortController();
+    const again = new AbortController();
+    ac.signal.addEventListener('abort', (event) => {
+      event.stopImmediatePropagation();
+      target.addEventListener(type, noop, { signal: again.signal });
+    });
+    target.addEventListener(type, noop, { signal: ac.signal });
+    ac.abort();
+    expect(probe.live().length).toBe(before + 1);
+    again.abort();
+    expect(probe.live().length).toBe(before);
+  });
+
+  it('runs a callback its clock calls before handing out the handle, and counts only the interval', () => {
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { cb(5); return 1; });
+    vi.stubGlobal('setTimeout', (cb: () => void) => { cb(); return 2; });
+    vi.stubGlobal('setInterval', (cb: () => void) => { cb(); return 3; });
+    const inner = installLeakProbe();
+    try {
+      const ran = vi.fn();
+      requestAnimationFrame(ran);
+      setTimeout(ran, 0, 'timeout');
+      setInterval(ran, 10, 'interval');
+      expect(ran.mock.calls).toEqual([[5], ['timeout'], ['interval']]);
+      expect(inner.live().map((r) => r.kind)).toEqual(['interval']);
+    } finally {
+      inner.restore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('names a listener that replaced one from the mount before and was left behind in its turn', () => {
@@ -275,6 +439,66 @@ describe('installLeakProbe in a frame', () => {
     inner.restore();
     expect(inner.live()).toEqual([]);
     win().removeEventListener('resize', noop);
+  });
+
+  const closings: [string, (w: Window & typeof globalThis) => void][] = [
+    ['a removed frame', () => frame.remove()],
+    ['a removed frame since put back', () => { frame.remove(); document.body.append(frame); }],
+    ['a closed popout', (w) => Object.defineProperty(w, 'closed', { value: true })],
+  ];
+
+  it.each(closings)('lets go of all it counted in %s, and flushes none of it', (_, close) => {
+    const w = win();
+    probe.watch(w);
+    const before = probe.live();
+    const ran = vi.fn();
+    w.setTimeout(ran, 60_000);
+    w.setInterval(ran, 60_000);
+    w.requestAnimationFrame(ran);
+    w.addEventListener('resize', noop);
+    w.document.addEventListener('keydown', noop);
+    w.document.body.addEventListener('click', noop);
+    w.matchMedia('(x)').addEventListener('change', noop);
+    new w.MutationObserver(noop).observe(w.document.body, { childList: true });
+    expect(probe.live().length).toBe(before.length + 8);
+    close(w);
+    expect(grownSince(before, probe.live())).toEqual([]);
+    probe.flush();
+    expect(ran).not.toHaveBeenCalled();
+  });
+
+  it.each([['its own', () => {}], ['a stand-in', (w: object) => Object.assign(w, { matchMedia: undefined })]])(
+    'hands out a media list of the frame when matchMedia is %s', (_, prepare) => {
+      const w = win();
+      prepare(w);
+      probe.watch(w);
+      const before = probe.live().length;
+      const list = w.matchMedia('(x)');
+      expect(list).toBeInstanceOf(w.EventTarget);
+      list.addEventListener('change', noop);
+      expect(probe.live().slice(before).map((r) => r.kind)).toEqual(['media']);
+    });
+
+  it('calls a timer callback with its window as `this`, whether it comes due or is flushed', async () => {
+    const w = win();
+    probe.watch(w);
+    const seen: unknown[] = [];
+    await new Promise<void>((done) => {
+      w.setTimeout(function (this: unknown) { seen.push(this); done(); }, 0);
+    });
+    w.setTimeout(function (this: unknown) { seen.push(this); }, 60_000);
+    probe.flush();
+    expect(seen.map((receiver) => receiver === w)).toEqual([true, true]);
+  });
+
+  it('drops the rest of a flush when one of its callbacks closes the window', () => {
+    const w = win();
+    probe.watch(w);
+    const ran = vi.fn();
+    w.setTimeout(() => frame.remove(), 60_000);
+    w.setTimeout(ran, 60_000);
+    probe.flush();
+    expect(ran).not.toHaveBeenCalled();
   });
 
   it('runs a frame window\'s timers on flush, and stops counting a node taken out of its document', () => {
