@@ -64,6 +64,9 @@ function readsAllOneWay(run: StyledRun, style: TextStyle, rtl: boolean): boolean
   return !!laid && allRead(laid.cells, rtl);
 }
 
+/** The paragraph's way, for messages. */
+const wayOf = (rtl: boolean): string => (rtl ? 'right to left' : 'left to right');
+
 /** Whether every cell reads the paragraph's way: a shift that moves the
  *  glyphs after one moves only those on one side of it. */
 const allRead = (cells: Cells, rtl: boolean): boolean => cells.every((c) => c.level % 2 === (rtl ? 1 : 0));
@@ -157,7 +160,7 @@ function placeRun(
   // not keep. Text holding nothing that reads right to left reads left to right with or without a face to lay it.
   if ((rtl || holdsRtl(run.text)) && !readsAllOneWay(run, style, rtl)) {
     if (dx.slice(opens ? 1 : 0).some((v) => v !== 0)) {
-      const way = rtl ? 'right to left' : 'left to right';
+      const way = wayOf(rtl);
       onWarn(opens && dx[0] !== 0
         ? `${named} is read only to its first value, which moves the line: past it a list is read only where a bidi engine says every glyph reads ${way}`
         : `${named} is not read: it is read only where a bidi engine says every glyph reads ${way}`);
@@ -241,7 +244,7 @@ function measureLine(runs: readonly StyledRun[], glyphs: number, style: TextStyl
   const line = lines.length === 1 ? lines[0]! : null;
   if (!line || line.cells.length !== glyphs || !(line.x1 > line.x0)) return 'no loaded face measures its glyphs';
   if (!allRead(line.cells, rtl)) {
-    return 'in right-to-left text it is read only where a bidi engine says every glyph reads right to left';
+    return `in ${rtl ? 'right-to-left' : 'left-to-right'} text it is read only where a bidi engine says every glyph reads ${wayOf(rtl)}`;
   }
   return line;
 }

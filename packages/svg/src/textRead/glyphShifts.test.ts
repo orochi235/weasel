@@ -437,6 +437,12 @@ describe('glyph lists in right-to-left text', () => {
     expect(node.runs).toBeUndefined();
   });
 
+  it('says a left-to-right text\'s x list needs its glyphs to read left to right', () => {
+    unregister = registerBidi(bidi);
+    const { warnings } = text('<text direction="ltr" font-family="inter" font-size="32" x="10 30 50 70" y="40">AB<tspan>אב</tspan></text>');
+    expect(warnings).toEqual([expect.stringMatching(/in left-to-right text .* every glyph reads left to right/)]);
+  });
+
   it('is left unread, and says so, with no bidi engine to say which way the glyphs read', () => {
     const { node, warnings } = rtl('dx="0 2"');
     expect(warnings).toEqual([expect.stringMatching(/<tspan dx="0 2"> is not read: .* every glyph reads right to left/)]);
