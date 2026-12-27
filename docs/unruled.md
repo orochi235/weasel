@@ -9,6 +9,36 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2331 (2026-12-27): effect pipelines
+
+- 2026-12-27 (the ruling's direction, scour fix 2331): `checkPipeline` reports `bad-split` for a `split` on a stage that
+  is not a decision, and for one comparing a `many` input, whose decision then draws as a diamond. Combining the many
+  values into one was the alternative, by a rule nobody stated (`diagram.effect.chart~b1` D23, D33).
+- 2026-12-27 (the fixer's call, scour fix 2331): the effect editor's rack options type refuses a `chain`, so a variable
+  typed `RackOptions` no longer passes. Dropping the chain at run time was the alternative (`diagram.effect.chart~b1` D25).
+- 2026-12-27 (the ruling's direction, scour fix 2331): `checkPipeline` reports `reserved-id` for a stage, cluster, or wire
+  id that is another's followed by `/`, whether or not a look draws a part with that id, and a wire is drawn without such
+  an id. Predicting which look draws which part was the alternative (`diagram.effect.chart~b1` D30, D34).
+- 2026-12-27 (the fixer's call, scour fix 2331): a stage added in the effect editor from a type named `fx/blur` gets the
+  id `fx-blur` where something is called `fx`. Adding it under the reported id was the alternative
+  (`diagram.effect.chart~b1` D34).
+- 2026-12-27 (the ruling's direction, scour fix 2331): `DiagramView`'s `pickEdges` also takes a function of the edge id,
+  and the effect editor's `rack` look picks no edge that stands in for several wires, so a collapsed skip's edges take
+  no edits; `collapseSkips: false` draws their wires. Inventing what an edit of one means was the alternative
+  (`diagram.effect.chart~b1` D42).
+- 2026-12-27 (the ruling's direction, scour fix 2331): `EffectChart` and `EffectEditor` keep one view through a new
+  pipeline or look, so a pick and a title being typed outlast it, and each still opens fitted. By the fixer's call, a
+  stage the host's `selected` still names when the pipeline drops it is reported to `EffectChart`'s `onSelect` as `null`,
+  and is picked again if it returns (`diagram.effect.chart~b1` D22, D27, D31).
+- 2026-12-27 (the ruling's direction, scour fix 2331): `checkPipeline` reports a `wire-loop` problem once per loop of
+  wires, control wires included, and `moveInChain` returns `null` where the rewired pipeline would put a stage on a loop
+  that was on none. Leaving loops to `runOrder`'s `cyclic` was the alternative (`diagram.effect.chart~b2` D29, D39).
+- 2026-12-27 (the ruling's direction, scour fix 2331): dragging a cluster under `nodeGraph` stores a box for it and each
+  cluster inside it that holds no stage at any depth and had none, so an empty cluster once dragged no longer fits a
+  stage put in it later. A cluster that holds stages gets none (`diagram.effect.chart~b2` D38).
+- 2026-12-27 (the fixer's call, scour fix 2331): a stage added in the effect editor from a type named `~vendor/blur` gets
+  the id `vendor/blur` and keeps its type. Refusing the type was the alternative (`diagram.effect.chart~b2` D28).
+
 ## Audit scour fix 2309 (2026-12-27): an imported SVG's CSS animation
 
 - 2026-12-27 (the fixer's call, scour fix 2309): a query's calculation and a property's share one reader, which knows every CSS

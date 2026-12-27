@@ -1,10 +1,11 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import { freshId, getOwn, setOwn } from '@weasel-js/registry';
 import type { DiagramLabel } from '../labelTrait';
-import { sceneIdsOf } from './check';
-import { pruneClusters } from './clusterEdit';
+import { RESERVED_ID_PREFIX } from './check';
+import { pruneClusters, settledClusters } from './clusterEdit';
 import { pruneLookRoutes } from './lookRoutes';
 import { paramKey } from './runner/params';
+import { declaredIds, declaredOver, sceneIdsOf } from './sceneIds';
 import { formatParam } from './stageTypes';
 import type { EffectDoc, EffectParam, EffectParamControl, EffectPipeline, EffectStage, EffectWire } from './types';
 
@@ -13,9 +14,15 @@ const withPipeline = (doc: EffectDoc, pipeline: Partial<EffectPipeline>): Effect
   pipeline: { ...doc.pipeline, ...pipeline },
 });
 
-/** `base` if no stage, group, or wire has it, else `base-2`, `base-3`, … */
+/** `base` if no stage, group, or wire has it, else `base-2`, `base-3`, … Where one of theirs is what `base` is under,
+ *  as `fx` is for `fx/blur`, `-` stands for each `/`. A `~` at its start, kept for the ids looks make, is left off;
+ *  `stage` stands for a `base` of nothing else. */
 export function nextStageId(p: EffectPipeline, base: string): string {
-  return freshId(base, sceneIdsOf(p), { bare: true, from: 2 });
+  let named = base;
+  while (named.startsWith(RESERVED_ID_PREFIX)) named = named.slice(RESERVED_ID_PREFIX.length);
+  if (named === '') named = 'stage';
+  const free = declaredOver(named, declaredIds(p)) === undefined ? named : named.replaceAll('/', '-');
+  return freshId(free, sceneIdsOf(p), { bare: true, from: 2 });
 }
 
 /** The first of `w1`, `w2`, … no stage, group, or wire has. */
@@ -32,10 +39,10 @@ export function addStage(doc: EffectDoc, stage: EffectStage, at?: Vec2): EffectD
 /** Drops the stages with their wires, places, routes and cluster memberships,
  *  and any cluster that leaves empty, with its box. */
 export function removeStages(doc: EffectDoc, ids: readonly string[]): EffectDoc {
+  if (ids.length === 0) return doc;
   const gone = new Set(ids);
-  const { clusters } = doc.pipeline;
   const wires = doc.pipeline.wires.filter((w) => !gone.has(w.from.stage) && !gone.has(w.to.stage));
-  const kept = clusters ? pruneClusters(clusters, gone) : undefined;
+  const kept = doc.pipeline.clusters ? pruneClusters(settledClusters(doc.pipeline).clusters, gone) : undefined;
   const left = new Set(kept?.map((g) => g.id));
   const boxes = doc.clusterBoxes === undefined ? undefined : Object.entries(doc.clusterBoxes).filter(([id]) => left.has(id));
   const { clusterBoxes: _was, ...rest } = doc;

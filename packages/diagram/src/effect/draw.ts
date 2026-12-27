@@ -8,9 +8,13 @@ import { DIAGRAM_THEMES } from '../theme/themes';
 import { defaultRoleStyle, type DiagramTheme } from '../theme/types';
 import type { PortSpec } from '../types';
 import { checkPipeline, RESERVED_ID_PREFIX } from './check';
+import { declaredIds, declaredOver } from './sceneIds';
 import { formatParam } from './stageTypes';
-import type { EffectCluster, EffectPipeline, EffectPort, EffectStage, EffectWire } from './types';
+import { uniqueStages } from './unique';
+import type { EffectPipeline, EffectPort, EffectStage, EffectWire } from './types';
 import type { Rect } from '@weasel-js/geom';
+
+export { uniqueClusters, uniqueStages } from './unique';
 
 /** The color of a value type, for a port or a wire. Answers `undefined`, a
  *  port with no type, with a neutral color. */
@@ -99,20 +103,6 @@ export function wireStyle(color: string, control: boolean, problem: boolean): Ed
   };
 }
 
-/** Stages with the repeats dropped, first one kept. `diagramScene` throws on
- *  a repeated id, so a look builds its nodes from these. */
-export function uniqueStages(pipeline: EffectPipeline): EffectStage[] {
-  const seen = new Set<string>();
-  return pipeline.stages.filter((s) => (seen.has(s.id) ? false : (seen.add(s.id), true)));
-}
-
-/** Clusters with the repeats dropped, first one kept, and none that has the id
- *  of a stage: `diagramScene` throws on an id that names two things. */
-export function uniqueClusters(pipeline: EffectPipeline): EffectCluster[] {
-  const seen = new Set(pipeline.stages.map((s) => s.id));
-  return (pipeline.clusters ?? []).filter((g) => (seen.has(g.id) ? false : (seen.add(g.id), true)));
-}
-
 /** The port called `id` among a stage's inputs and outputs, inputs first. */
 export function portOn(stage: EffectStage | undefined, id: string): EffectPort | undefined {
   return [...(stage?.inputs ?? []), ...(stage?.outputs ?? [])].find((p) => p.id === id);
@@ -139,13 +129,15 @@ export interface DrawableWire {
 /** The wires a look can draw: each one whose two stages and two ports exist,
  *  in the pipeline's order. A wire `checkPipeline` reported and that still has
  *  both ends is kept, with `problem` set; one whose id a stage, a group, or an earlier wire has is
- *  kept without it, as are ids starting with `~` or `edge:`, since `diagramScene` throws on a scene id naming two things. */
+ *  kept without it, as are an id under one of theirs or another wire's and ids starting with `~` or `edge:`, since `diagramScene` throws on a scene id naming two things. */
 export function drawableWires(pipeline: EffectPipeline): DrawableWire[] {
   const stages = new Map(uniqueStages(pipeline).map((s) => [s.id, s]));
   const flagged = new Set(checkPipeline(pipeline).flatMap((p) => (p.wire === undefined ? [] : [p.wire])));
   const ids = new Set([...stages.keys(), ...(pipeline.clusters ?? []).map((g) => g.id)]);
+  const declared = declaredIds(pipeline);
   return pipeline.wires.flatMap((given, index) => {
     const unusable = given.id !== undefined && (ids.has(given.id)
+      || declaredOver(given.id, declared) !== undefined
       || given.id.startsWith(RESERVED_ID_PREFIX) || given.id.startsWith(GENERATED_EDGE_ID_PREFIX));
     if (given.id !== undefined) ids.add(given.id);
     const wire = unusable ? (({ id: _id, ...rest }) => rest)(given) : given;

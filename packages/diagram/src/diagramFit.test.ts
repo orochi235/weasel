@@ -51,6 +51,15 @@ describe('fitDiagram', () => {
     expect(view.x + 200 / view.scale.x).toBeCloseTo(20);
     expect(view.y + 100 / view.scale.y).toBeCloseTo(20);
   });
+
+  it('opens at a minScale above 1 unless maxScale says less', () => {
+    const specs = diagramScene({ nodes: [{ id: 'a', lines: [], width: 100, height: 20, at: { x: 0, y: 0 } }], edges: [] }, { layout: 'none' });
+    const scale = (fit: DiagramFit, width = 160) => fitDiagram(specs, { width, height: 200 }, { padding: 0, ...fit })!.scale.x;
+    expect(scale({ minScale: 1.5 })).toBe(1.5);
+    expect(scale({ minScale: 1.5 }, 120)).toBe(1.5);
+    expect(scale({ minScale: 0.5 })).toBe(1);
+    expect(scale({ minScale: 1.5, maxScale: 1.2 })).toBe(1.2);
+  });
 });
 
 describe('useDiagramFit', () => {

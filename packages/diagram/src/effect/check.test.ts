@@ -68,6 +68,9 @@ describe('checkPipeline', () => {
     expect(kinds({ stages: [split({ split: { input: 'x', at: [0.8, 0.2] } })], wires: [] })).toEqual(['bad-split']);
     expect(kinds({ stages: [split({ split: { input: 'x', at: [0.2, 0.8] } })], wires: [] })).toEqual(['bad-split']);
     expect(kinds({ stages: [split({ split: { input: 'x', at: [] } })], wires: [] })).toEqual(['bad-split']);
+    expect(kinds({ stages: [split({ inputs: [{ id: 'x', type: 'number', many: true }] })], wires: [] })).toEqual(['bad-split']);
+    expect(kinds({ stages: [split({ kind: 'source' })], wires: [] })).toEqual(['bad-split']);
+    expect(kinds({ stages: [split({ kind: undefined })], wires: [] })).toEqual(['bad-split']);
   });
 
   it('names a cluster whose id repeats an earlier cluster\'s, or is a stage\'s', () => {
@@ -163,16 +166,40 @@ describe('checkPipeline', () => {
     expect(where({ stages: [gate], wires: [] })).toEqual([{ kind: 'bad-split', stage: 'gate' }]);
   });
 
+  it('names stages that feed each other in a loop, once per loop, over control wires too', () => {
+    const io = (id: string) => ({ id, title: id, inputs: [{ id: 'in', type: 'image' }, { id: 'n', type: 'number' }], outputs: [{ id: 'out', type: 'image' }, { id: 'level', type: 'number' }] });
+    const p: EffectPipeline = {
+      stages: ['a', 'x', 'b', 'c', 'y', 'after'].map(io),
+      wires: [
+        wire(['a', 'out'], ['b', 'in']), wire(['b', 'out'], ['c', 'in']), wire(['c', 'level'], ['a', 'n']),
+        wire(['y', 'out'], ['x', 'in']), wire(['x', 'out'], ['y', 'in']), wire(['c', 'out'], ['after', 'in']),
+      ],
+      types: { number: { control: true } },
+    };
+    expect(checkPipeline(p)).toEqual([
+      { kind: 'wire-loop', stage: 'a', stages: ['a', 'b', 'c'], message: 'Stages "a", "b", and "c" feed each other in a loop, so they never run.' },
+      { kind: 'wire-loop', stage: 'x', stages: ['x', 'y'], message: 'Stages "x" and "y" feed each other in a loop, so they never run.' },
+    ]);
+    expect(kinds({ stages: [io('a')], wires: [wire(['a', 'out'], ['a', 'in'])] })).toEqual(['self-wire']);
+  });
+
   it('names clusters that hold each other in a loop, once per loop', () => {
     const two = checkPipeline({ ...OK, clusters: [{ id: 'A', members: ['B'] }, { id: 'B', members: ['A', 'blur'] }] });
     expect(two).toEqual([{ kind: 'cluster-loop', cluster: 'A', clusters: ['A', 'B'], message: 'Groups "A" and "B" hold each other in a loop.' }]);
     const three = [{ id: 'A', members: ['B'] }, { id: 'B', members: ['C'] }, { id: 'C', members: ['A'] }, { id: 'D', members: ['A'] }];
     expect(checkPipeline({ ...OK, clusters: three }).map((x) => [x.kind, x.clusters, x.message]))
       .toEqual([
-        ['duplicate-member', undefined, 'Group "D" names "A", which group "C" already holds.'],
         ['cluster-loop', ['A', 'B', 'C'], 'Groups "A", "B", and "C" hold each other in a loop.'],
       ]);
     expect(checkPipeline({ ...OK, clusters: [{ id: 'A', members: ['A'] }] }).map((x) => x.message)).toEqual(['Group "A" holds itself.']);
+  });
+
+  it('names the cluster a member is drawn in as its holder, not one whose claim closed a loop', () => {
+    const clusters = [{ id: 'A', members: ['B'] }, { id: 'B', members: ['A', 'blur'] }, { id: 'C', members: ['A'] }, { id: 'D', members: ['A'] }];
+    expect(checkPipeline({ ...OK, clusters }).map((x) => [x.kind, x.cluster, x.message])).toEqual([
+      ['duplicate-member', 'D', 'Group "D" names "A", which group "C" already holds.'],
+      ['cluster-loop', 'A', 'Groups "A" and "B" hold each other in a loop.'],
+    ]);
   });
 
   it('finds no loop in nested clusters', () => {
@@ -192,6 +219,13 @@ describe('checkPipeline', () => {
     const p = { ...OK, clusters: [{ id: '~lane:image', members: ['blur'] }] };
     expect(checkPipeline(p).filter((q) => q.kind === 'reserved-id').map((q) => q.cluster)).toEqual(['~lane:image']);
     expect(() => assertNoReservedIds(p, 'lanes')).toThrow(/group "~lane:image"/);
+  });
+
+  it('refuses no pipeline for an id on a repeated stage, which no look draws', () => {
+    const repeat = { ...OK.stages[1]!, inputs: [{ id: '~tap', type: 'image' }] };
+    const p = { ...OK, stages: [...OK.stages, repeat], clusters: [{ id: 'g', members: ['blur'] }] };
+    expect(checkPipeline(p).map((q) => q.kind)).toEqual(['duplicate-stage']);
+    expect(() => assertNoReservedIds(p, 'lanes')).not.toThrow();
   });
 });
 

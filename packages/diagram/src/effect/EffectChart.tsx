@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLatest, type Paint } from '@weasel-js/core';
-import { createPart } from '@weasel-js/registry';
-import { DiagramView } from '../DiagramView';
+import { DiagramView, type DiagramViewApi } from '../DiagramView';
 import { diagramPages } from '../dataPages';
 import { diagramScene } from '../fromData';
 import { checkPipeline, type EffectProblem } from './check';
@@ -47,22 +46,18 @@ export interface EffectChartProps<TOptions = never> {
   /** Hears each pick: a stage's id, or `null` for anything else. Only a
    *  stage can be picked: a click on a cluster box or a lane lands on the
    *  canvas behind it. The canvas keeps its own highlight on the stage picked;
-   *  only a change to `selected` moves it. */
+   *  only a change to `selected`, or the stage leaving the pipeline, which is
+   *  heard as `null`, moves it. */
   onSelect?: (stage: string | null) => void;
   /** What `checkPipeline` found. Called once on mount, and again each time
    *  the pipeline's content changes. */
   onProblems?: (problems: readonly EffectProblem[]) => void;
-  /** A class for the canvas element. */
+  /** A class for the box around the canvas. */
   className?: string;
 }
 
 /** `EffectChart`'s default `minScale`: the shipped looks' 12px titles at 6px, the smallest still legible. */
 export const EFFECT_MIN_SCALE = 0.5;
-
-let nextKey = 0;
-/** A React key that changes when the built scene does, so a new pipeline or
- *  look opens fitted and laid out afresh. */
-const keyOf = createPart((_built: object): number => nextKey++);
 
 const noTypeColor = () => '';
 
@@ -83,6 +78,22 @@ function useSameContent<T>(value: T): T {
   if (content !== null && content === kept.content) return kept.value;
   setKept({ value, content });
   return value;
+}
+
+/** `selected` while `stages` holds it, or null. A stage that goes while the host still names it is reported to
+ *  `onSelect`, and is picked again if it comes back. */
+function useStagePick(
+  selected: string | null | undefined, stages: ReadonlySet<string>, onSelect: ((stage: string | null) => void) | undefined,
+): string | null | undefined {
+  const shown = selected == null || stages.has(selected) ? selected : null;
+  const report = useLatest(onSelect);
+  const was = useRef(shown);
+  useEffect(() => {
+    const gone = was.current != null && was.current === selected && shown === null;
+    was.current = shown;
+    if (gone) report.current?.(null);
+  }, [selected, shown, report]);
+  return shown;
 }
 
 /** A chart of an effects pipeline: pan, zoom, and pick a stage. Text paints
@@ -125,6 +136,16 @@ export function EffectChart<TOptions = never>({
 
   const portOptions = useRunPortOptions(built?.color ?? noTypeColor, pipeline, run);
 
+  const view = useRef<DiagramViewApi>(null);
+  const fitted = useRef(built);
+  // One view stays mounted, so what it holds outlives a layout. After its own effects, which put the new layout in the scene.
+  useLayoutEffect(() => {
+    if (fitted.current === built) return;
+    fitted.current = built;
+    view.current?.fit();
+  }, [built]);
+  const shown = useStagePick(selected, stageIds, onSelect);
+
   // Keyed by the layout alone: a run edits the scene in place.
   const painted = useMemo(() => built === undefined ? [] : paintRun(pipeline, built.specs, run, built.exits), [pipeline, built, run]);
   useReleaseReplaced(run, painted);
@@ -133,7 +154,7 @@ export function EffectChart<TOptions = never>({
 
   return (
     <DiagramView
-      key={keyOf(built)}
+      ref={view}
       specs={painted}
       width={width}
       height={height}
@@ -143,7 +164,7 @@ export function EffectChart<TOptions = never>({
       anchor="start"
       {...(built.pageLayer !== undefined ? { pages: built.pageLayer } : {})}
       {...(background !== undefined ? { background } : {})}
-      {...(selected !== undefined ? { selection: selected } : {})}
+      {...(shown !== undefined ? { selection: shown } : {})}
       {...(onSelect ? { onSelectionChange: (id: string | null) => onSelect(id !== null && stageIds.has(id) ? id : null) } : {})}
       {...(className !== undefined ? { className } : {})}
     />

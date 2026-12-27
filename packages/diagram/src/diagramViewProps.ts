@@ -103,8 +103,12 @@ export interface DiagramViewProps {
   onHover?: (id: string | null) => void;
   /** Whether a click or a hover can land on an edge, which is then picked
    *  like a node. Default: on when `onReconnect`, `onEditRoute`, `onDelete`,
-   *  `onEditLabel` or `onMoveLabel` is set. */
-  pickEdges?: boolean;
+   *  `onEditLabel` or `onMoveLabel` is set.
+   *
+   *  A function answers for one edge by its id (`edgeIdOf`), and an edge it
+   *  refuses is never picked, so no handle or Delete reaches it. Keep it steady
+   *  between renders: a new one goes over the specs again. */
+  pickEdges?: boolean | ((edge: string) => boolean);
   /** DOM held against nodes, clusters and edges, kept in place through pans,
    *  zooms, resizes and layout runs. The view's box is their containing
    *  block; their content takes the pointer, and the canvas beneath does not
@@ -235,10 +239,12 @@ export interface DiagramViewProps {
    *  hears a `LayoutPlanner` that failed to answer. */
   live?: Omit<UseLiveLayoutOptions<RectPose>, 'scene' | 'source' | 'algorithm'>;
   /** The smallest scale the fit may use. Unset, the whole diagram fits
-   *  however small that makes it; set, it stops here and the rest is a pan away. */
+   *  however small that makes it; set, it stops here and the rest is a pan away. Above 1, it raises
+   *  `maxScale`'s default with it. */
   minScale?: number;
-  /** The largest scale the fit may use. Default 1, so a small
-   *  diagram opens at its own size rather than blown up. */
+  /** The largest scale the fit may use, over `minScale` where they disagree.
+   *  Default the larger of 1 and `minScale`, so a small diagram opens at its
+   *  own size rather than blown up. */
   maxScale?: number;
   /** Which part of a diagram too big for the box it opens on: its middle
    *  (default) or its top-left, where a layered flow begins. */
@@ -267,6 +273,7 @@ export interface DiagramViewProps {
   view?: View;
   /** Every view change, from a pan, a zoom or a refit. */
   onViewChange?: (view: View) => void;
+  /** A class for the box around the canvas. */
   className?: string;
 }
 

@@ -24,9 +24,11 @@ export type FitNode = { id?: string; kind: string; pose: unknown; data: unknown;
 
 /** How `fitDiagram` frames a diagram in its box. */
 export interface DiagramFit {
-  /** The smallest scale a fit takes, below which the diagram overflows its box. */
+  /** The smallest scale a fit takes, below which the diagram overflows its box. Above 1, it raises `maxScale`'s default
+   *  with it. */
   minScale?: number;
-  /** The largest scale a fit takes; 1 by default, so a small diagram is not enlarged. */
+  /** The largest scale a fit takes, over `minScale` where they disagree; by default the larger of 1 and `minScale`, so
+   *  a small diagram is not enlarged past what `minScale` asks. */
   maxScale?: number;
   /** Which part of a diagram that overflows its box shows: its middle (`'center'`, the default) or its left or top edge. */
   anchor?: 'center' | 'start';
@@ -80,7 +82,7 @@ function edgeLabelBoxes(specs: readonly FitNode[], world: ReadonlyMap<string, Re
 }
 
 /** The view `DiagramView` opens on: every node box, cluster box, route and label in view, never above
- *  `maxScale` (default 1) and never below `minScale`. `extra` is further bounds to take in, such as the
+ *  `maxScale` (default 1, or `minScale` where that is larger) and never below `minScale`. `extra` is further bounds to take in, such as the
  *  pages'. Takes specs, or a scene's nodes at the poses they are drawn at. */
 export function fitDiagram(
   specs: readonly FitNode[],
@@ -91,7 +93,7 @@ export function fitDiagram(
   const bounds = diagramBounds(specs, extra);
   if (bounds === null) return undefined;
   const view = fitViewToBounds(bounds, size, { x: 0, y: 0, scale: { x: 1, y: 1 } }, {
-    maxScale: fit.maxScale ?? 1,
+    maxScale: fit.maxScale ?? Math.max(1, fit.minScale ?? 1),
     ...(fit.minScale !== undefined ? { minScale: fit.minScale } : {}),
     ...(fit.anchor !== undefined ? { anchor: fit.anchor } : {}),
     padding: fit.padding ?? DEFAULT_FIT_PADDING,

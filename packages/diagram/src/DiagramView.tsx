@@ -85,7 +85,7 @@ function Inner({
     return placer === null ? out : placer(out);
   }, [avoid, placer, given]);
   const hopped = useMemo(() => (hops === undefined ? routed : createSpecHops(hops)(routed)), [hops, routed]);
-  const picked = useMemo(() => (edgesPick ? withPickableEdges(hopped) : hopped), [edgesPick, hopped]);
+  const picked = useMemo(() => (edgesPick === false ? hopped : withPickableEdges(hopped, edgesPick === true ? undefined : edgesPick)), [edgesPick, hopped]);
   const specs = useHeldImages(picked);
   useEffect(() => {
     const disposers = [registerDiagramShape<RectPose>(), registerMarkShape<RectPose>()];
@@ -98,7 +98,10 @@ function Inner({
     registry,
   });
   const selection = useSelection({ scene, mode: selectionMode });
+  const canvasRef = useRef<SceneCanvasApi | null>(null);
   useSceneSync(scene, specs, { onMove, onEditContainer });
+  // After the sync, so an overlay on a node these specs add is not hidden first, which would take the focus from it.
+  const overlayRef = useOverlayPlacement(canvasRef, scene, overlays);
   // After the sync, so a `selection` naming a node these specs add finds it in the scene.
   const mirror = useMirroredSelection(selection, heldSelection, onSelectionChange, scene.subscribe);
   useReleasedImages(specs);
@@ -112,7 +115,6 @@ function Inner({
   const [measured, setMeasured] = useState<CanvasSize | null>(null);
   const { layers: pageLayers, box: pagesBox } = usePagesView(pages);
   const layers = useMemo(() => ({ ...pageLayers, selectionOverlay: SHAPE_OUTLINE }), [pageLayers]);
-  const canvasRef = useRef<SceneCanvasApi | null>(null);
   const headerHit = useHeaderClick(scene, onHeaderClick);
   const onClick = useCallback((hit: SceneCanvasHit | null) => {
     mirror();
@@ -182,7 +184,7 @@ function Inner({
         <DropRules scene={scene} canReparent={canReparent} />
         <RowsFollow scene={scene} />
       </SceneCanvas>
-      <Overlays canvasRef={canvasRef} scene={scene} overlays={overlays} />
+      <Overlays overlayRef={overlayRef} overlays={overlays} />
     </div>
   );
 }
@@ -193,12 +195,10 @@ function useSelectTool(scene: Scene<DiagramSceneData, 'main', RectPose>, shapes:
 }
 
 /** Each overlay's content, kept over the node it targets. */
-function Overlays({ canvasRef, scene, overlays }: {
-  canvasRef: RefObject<SceneCanvasApi | null>;
-  scene: Scene<DiagramSceneData, 'main', RectPose>;
+function Overlays({ overlayRef, overlays }: {
+  overlayRef: ReturnType<typeof useOverlayPlacement>;
   overlays: Parameters<typeof useOverlayPlacement>[2];
 }): ReactElement {
-  const overlayRef = useOverlayPlacement(canvasRef, scene, overlays);
   return (
     <>
       {overlays.map((o) => {

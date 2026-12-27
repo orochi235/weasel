@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { removeStages } from './edit';
-import { clusterContents, clusterParents, clusterStages, moveCluster, moveToCluster, nextClusterId, renameCluster, setClusterBox, dissolveCluster } from './clusterEdit';
+import { clusterContents, clusterParents, clusterStages, moveCluster, moveToCluster, nextClusterId, removeClusters, renameCluster, setClusterBox, dissolveCluster } from './clusterEdit';
 import type { EffectDoc, EffectStage } from './types';
 
 const stage = (id: string): EffectStage => ({ id, title: id, inputs: [{ id: 'in', type: 'image' }], outputs: [{ id: 'out', type: 'image' }] });
@@ -141,6 +141,12 @@ describe('moveCluster', () => {
       w2: { at: { near: { x: 160, y: 60 } }, offset: 4 }, w3: { at: { near: { x: 250, y: 40 } } }, w1: { at: 'mid' },
     });
   });
+
+  it('moves the point a dragged label on a wire inside resets to', () => {
+    const label = { at: 0.25, offset: 4, dodge: false as const, draggedFrom: { at: { near: { x: 150, y: 40 } } } };
+    const next = moveCluster({ ...DOC, labels: { w2: label, w3: label } }, 'outer', { x: 10, y: 20 });
+    expect(next.labels).toEqual({ w2: { ...label, draggedFrom: { at: { near: { x: 160, y: 60 } } } }, w3: label });
+  });
 });
 
 describe('removeStages', () => {
@@ -194,4 +200,25 @@ it('keeps sibling order when a member is moved to its current parent', () => {
 it('counts only drawn stages as descendants', () => {
   const doc = { ...DOC, pipeline: { ...DOC.pipeline, clusters: [{ id: 'G', members: ['a', 'missing'] }] } };
   expect([...clusterContents(doc, 'G').stages]).toEqual(['a']);
+});
+
+describe('deleting where two clusters name one member', () => {
+  const claimed = (...given: { id: string; members: string[] }[]): EffectDoc => ({ ...DOC, pipeline: { ...DOC.pipeline, clusters: given } });
+
+  it('leaves a removed cluster\'s stage where it was drawn, not in the cluster whose claim was ignored', () => {
+    const doc = claimed({ id: 'A', members: ['a'] }, { id: 'B', members: ['a', 'b'] });
+    expect(clusters(removeClusters(doc, ['A']))).toEqual([{ id: 'B', members: ['b'] }]);
+  });
+
+  it('keeps a cluster that was drawn empty, whichever helper runs', () => {
+    const doc = {
+      ...claimed({ id: 'first', members: ['inner', 'a'] }, { id: 'second', members: ['inner'] }, { id: 'inner', members: ['b'] }),
+      clusterBoxes: { second: { x: 0, y: 0, width: 50, height: 50 } },
+    };
+    const left = [{ id: 'first', members: ['a'] }, { id: 'second', members: [] }];
+    for (const next of [removeClusters(doc, ['inner']), removeStages(doc, ['b'])]) {
+      expect(clusters(next)).toEqual(left);
+      expect(next.clusterBoxes).toEqual(doc.clusterBoxes);
+    }
+  });
 });

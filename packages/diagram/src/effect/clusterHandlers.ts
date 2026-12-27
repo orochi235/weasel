@@ -4,7 +4,7 @@ import type { NodeMove } from '../DiagramView';
 import type { ContainerEdit } from '../regionSync';
 import { moveStages } from './edit';
 import type { EditorScene } from './editorMapping';
-import { clusterContents, clusterDepth, clusterParents, moveCluster, moveToCluster, setClusterBox } from './clusterEdit';
+import { clusterContents, clusterDepth, clusterParents, moveCluster, moveToCluster, pinEmptyClusters, setClusterBox } from './clusterEdit';
 import type { EffectDoc } from './types';
 import type { Rect } from '@weasel-js/geom';
 
@@ -43,7 +43,7 @@ export function dragEdit(
     touched = true;
     reparent(cluster, edit.parent);
     if (edit.box.width === was.width && edit.box.height === was.height) {
-      next = moveCluster(next, cluster, { x: edit.box.x - was.x, y: edit.box.y - was.y });
+      next = moveCluster(pinEmptyClusters(next, cluster, boxOf), cluster, { x: edit.box.x - was.x, y: edit.box.y - was.y });
       const inside = clusterContents(doc, cluster);
       for (const id of [...inside.stages, ...inside.clusters]) carried.add(id);
     } else {
