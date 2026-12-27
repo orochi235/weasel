@@ -1,6 +1,6 @@
 import { messageOf } from '../../messageOf';
 import { luminanceContrast, relativeLuminance, tryParseColor, useLatest, wcagLevels } from '@weasel-js/core';
-import { after } from '@weasel-js/registry';
+import { after, createEmitter } from '@weasel-js/registry';
 import {
   type LensCapture,
   type LensReadoutProps,
@@ -11,6 +11,7 @@ import {
   readBitmap,
   requestsOf,
   useCaptureDelay,
+  useFrameSchedule,
   useShownSource,
 } from '@weasel-js/labkit/loupe';
 import { Fragment, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
@@ -18,6 +19,7 @@ import { revealVar } from '../cssVars/reveal';
 import type { ForgeComparison } from './conditions';
 import { colorAt, paintedText, paintsAt } from './paintedColor';
 import { tokenChain } from './tokenChain';
+import { createStoryWatcher } from './storyWatcher';
 import { trialAt } from './trialAt';
 
 export const NO_TEXT = 'No text under the aim';
@@ -258,11 +260,50 @@ export function tokenAt(
 
 const isToken = (step: string) => step.startsWith('--wzl-');
 
+/**
+ * Subscribes to `source`, and to every change in the look of the main story under `reticle`, told at most once a frame;
+ * to the source alone where `reticle` is null. A Pixels source says only what makes a capture stale, which a hover or
+ * a class change in the story does not.
+ */
+function useStoryChanges(source: Source | null, reticle: LoupePoint | null, doc: Document | undefined): (fn: () => void) => () => void {
+  const schedule = useFrameSchedule();
+  const [{ changed, watch }] = useState(() => {
+    const changed = createEmitter();
+    const tell = () => changed.emit();
+    return { changed, watch: createStoryWatcher(() => schedule(tell)) };
+  });
+  const latest = useLatest({ reticle, doc });
+  const point = useCallback(() => {
+    const { reticle: at, doc: within } = latest.current;
+    watch(at ? (trialAt(at, within)?.host ?? null) : null);
+  }, [latest, watch]);
+  // After each render, and as the source speaks: another trial can come under a reticle that has not moved.
+  useEffect(point);
+  useEffect(() => () => watch(null), [watch]);
+  return useCallback(
+    (fn) => {
+      const offs = [
+        source?.subscribe(() => {
+          point();
+          fn();
+        }),
+        changed.subscribe(fn),
+      ];
+      return () => {
+        for (const off of offs) off?.();
+      };
+    },
+    [source, changed, point],
+  );
+}
+
 /** The Token readout: the chain of tokens the color under the aim comes from, each token opening the CSS vars panel at it. */
 export function TokenReadout({ lens, settings, sources, reticle, interior }: LensReadoutProps<ForgeComparison>) {
   const { source } = useShownSource(settings, sources, { lensId: lens.lensId, reticle });
   const kind = source?.kind;
-  const subscribe = useCallback((fn: () => void) => source?.subscribe(fn) ?? (() => {}), [source]);
+  // Uncompared, a Pixels lens is read from the main story, as `tokenAt` has it.
+  const readsStory = kind === 'pixels' && settings.compare === null;
+  const subscribe = useStoryChanges(source, readsStory ? reticle : null, interior?.ownerDocument);
   const json = useSyncExternalStore(subscribe, () =>
     kind === 'live' || kind === 'pixels' ? JSON.stringify(tokenAt(kind, interior, settings, reticle)) : null,
   );

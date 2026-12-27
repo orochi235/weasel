@@ -620,6 +620,74 @@ describe('ContrastReadout over Pixels, while a new capture is on its way', () =>
 });
 
 describe('TokenReadout', () => {
+  it('follows a class change and an event in the main story under a still, uncompared Pixels lens, and captures nothing', async () => {
+    vi.useFakeTimers();
+    const capture = vi.fn();
+    const source = { ...liveSource(), kind: 'pixels', produces: 'pixels', capture } as LensSource<ForgeComparison>;
+    const host = document.createElement('div');
+    host.dataset.fgHost = 't1';
+    host.innerHTML = '<p style="color: rgb(1, 2, 3)">Hi</p>';
+    const other = document.createElement('div');
+    other.dataset.fgHost = 't2';
+    other.innerHTML = '<p style="color: rgb(7, 8, 9)">Hi</p>';
+    const sheet = document.createElement('style');
+    sheet.textContent = '.on { color: rgb(4, 5, 6) !important; }';
+    document.body.append(sheet, host, other);
+    let under = host.querySelector('p')!;
+    let hitTests = 0;
+    document.elementsFromPoint = () => {
+      hitTests += 1;
+      return hits(under);
+    };
+    const frames = () => act(async () => vi.advanceTimersByTimeAsync(100));
+    const shown = () => document.querySelector('.fg-lens-token')?.textContent;
+    const readout = (x: number) => (
+      <TokenReadout
+        lens={IDS}
+        settings={{ ...(LENS_DEFAULTS as LensSettings<ForgeComparison>), source: 'pixels' }}
+        sources={{ pixels: source }}
+        reticle={{ x, y: 10 }}
+        size={SIZE}
+        slotScale={{ x: 1, y: 1 }}
+        describe={String}
+        interior={null}
+      />
+    );
+    try {
+      const { rerender, unmount } = render(readout(10));
+      await frames();
+      expect(shown()).toBe('color ← rgb(1, 2, 3)');
+      under.className = 'on';
+      await frames();
+      expect(shown()).toBe('color ← rgb(4, 5, 6)');
+      // Nothing in the DOM says so, as with a hover: only the event does.
+      (sheet.sheet!.cssRules[0] as CSSStyleRule).selectorText = '.off';
+      under.dispatchEvent(new Event('pointerover', { bubbles: true }));
+      await frames();
+      expect(shown()).toBe('color ← rgb(1, 2, 3)');
+
+      // A reading marks what it hit-tests, which is no change of the story's.
+      const read = hitTests;
+      await frames();
+      expect(hitTests).toBe(read);
+
+      under = other.querySelector('p')!;
+      rerender(readout(11));
+      under.style.color = 'rgb(9, 9, 9)';
+      await frames();
+      expect(shown()).toBe('color ← rgb(9, 9, 9)');
+      expect(capture).not.toHaveBeenCalled();
+
+      unmount();
+      const after = hitTests;
+      under.style.color = 'rgb(8, 8, 8)';
+      await vi.advanceTimersByTimeAsync(100);
+      expect(hitTests).toBe(after);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('follows the chain once, not again on a re-render that changes nothing, and again once a sheet changes', async () => {
     const sheet = document.createElement('style');
     sheet.textContent = '.other { color: red; }';
