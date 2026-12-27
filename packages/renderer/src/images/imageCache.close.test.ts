@@ -234,6 +234,31 @@ describe('the image cache closes the bitmaps it drops', () => {
     expect(b.closes).toBe(0);
   });
 
+  it('never answers a read with a bitmap the loader that read started made it close', async () => {
+    // A foreign bitmap name whose loader treats it as SVG, so one source can be re-rastered, released, and adopted.
+    const src = 'weasel-bitmap:elsewhere/logo.svg';
+    const first = counted(100), adopted = counted(100), early = counted(100);
+    let reraster = () => releaseImage(src);
+    __setImageLoaderForTests((_src, size) => {
+      if (!size) return Promise.resolve(first);
+      reraster();
+      return Promise.reject(new Error('gone'));
+    });
+    const load = async () => { getImageBitmap(src); await flush(); };
+    await load();
+    expect(getImageBitmap(src, { width: 400, height: 400 })).toBeUndefined();
+    expect(first.closes).toBe(1);
+
+    Object.assign(first, { width: 100, height: 100 });
+    await load();
+    reraster = () => adoptBitmapSrc(src, adopted);
+    expect(getImageBitmap(src, { width: 400, height: 400 })).toBe(adopted);
+
+    releaseImage(src);
+    __setImageLoaderForTests(() => { adoptBitmapSrc(src, early); return new Promise(() => {}); });
+    expect(getImageBitmap(src)).toBe(early);
+  });
+
   it('closes what it holds on a reset, held or not, and settles the waits on its loads', async () => {
     const b = counted(), dropped = counted();
     await load('a', b);

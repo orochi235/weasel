@@ -219,13 +219,13 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
   noteImageRead(src);
   if (mintedHere(src)) return namedBitmap(src);
   const entry = cache.get(src);
-  if (!entry) {
-    startLoad(src);
-    return undefined;
+  if (!entry) startLoad(src);
+  else {
+    entry.readAt = ++reads;
+    if (drawnAt && entry.vector) maybeReraster(src, entry, entry.vector, drawnAt);
   }
-  entry.readAt = ++reads;
-  if (drawnAt && entry.vector) maybeReraster(src, entry, entry.vector, drawnAt);
-  return entry.bitmap;
+  // Looked up again: a loader may release `src`, or adopt a bitmap for it, before it returns.
+  return cache.get(src)?.bitmap;
 }
 
 /**
