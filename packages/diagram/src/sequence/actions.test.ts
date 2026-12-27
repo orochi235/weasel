@@ -13,6 +13,9 @@ import type { SeqMessage, SequenceData } from './types';
 const AT = { x: 40, y: 30 };
 const KEYS = { alt: false, shift: false, meta: false, ctrl: false };
 
+const message = (id: string, from: string, to: string, more: Partial<SeqMessage> = {}): SeqMessage =>
+  ({ kind: 'message', id, from, to, line: 'solid', head: 'arrow', ...more });
+
 const sceneOf = (seq: SequenceData = data) => createScene<unknown, 'main', RectPose>({
   systemLayers: [{ id: 'main' }], initial: sequenceSpecs(seq, { id: 'seq', at: AT }) as never, registry: withDiagramRegistry(),
 });
@@ -187,8 +190,6 @@ describe('createSequenceDragAction', () => {
   });
 
   describe('what a row carries', () => {
-    const message = (id: string, from: string, to: string, more: Partial<SeqMessage> = {}): SeqMessage =>
-      ({ kind: 'message', id, from, to, line: 'solid', head: 'arrow', ...more });
     const carry = (seq: SequenceData, id: string, dy: number) => {
       const scene = sceneOf(seq);
       const press = { x: AT.x + 60, y: AT.y + 60 };
@@ -229,6 +230,49 @@ describe('createSequenceDragAction', () => {
     it('leaves a participant and a box that share the row\'s id', () => {
       const { ids } = carry({ ...data, steps: [message('a', 'a', 'b', { text: 'hi', activate: 'from' })], boxes: [{ id: 'a', label: 'Box', members: ['a'] }] }, 'a', 20);
       expect([...ids].sort()).toEqual(['seq/act:0', 'seq/msg:a', 'seq/msg:a/text']);
+    });
+  });
+
+  describe('where a drop lands', () => {
+    const stepIds = (scene: Scene) => dataOf(scene).steps.map((s) => ('id' in s ? s.id : s.kind));
+
+    it('keeps an end on its lifeline through a vertical drag, however far out its bars draw it', () => {
+      const nested = Array.from({ length: 30 }, () => ({ kind: 'activate' as const, participant: 'a' }));
+      const scene = sceneOf({ participants: [{ id: 'a' }, { id: 'b' }], steps: [...nested, message('m1', 'a', 'b')] });
+      const { columns, messages } = geometry(scene);
+      const m = messages[0]!;
+      expect(m.x1 - columns[0]!.x).toBeGreaterThan(columns[1]!.x - m.x1);
+      const press = { x: AT.x + m.x1, y: AT.y + m.y };
+      drag(scene, press, { part: 'end', id: 'm1', end: 'from' }).to({ x: press.x, y: press.y + 6 });
+      expect(dataOf(scene).steps.at(-1)).toMatchObject({ from: 'a', to: 'b' });
+    });
+
+    it('leaves a row dragged out and back where it was, trailing marks included', () => {
+      const scene = sceneOf({ ...data, steps: [message('m1', 'a', 'b'), { kind: 'activate', participant: 'a' }, { kind: 'activate', participant: 'b' }] });
+      const m = geometry(scene).messages[0]!;
+      const press = { x: AT.x + (m.x1 + m.x2) / 2, y: AT.y + m.y };
+      const { handle, ctxAt, to } = drag(scene, press, { part: 'step', id: 'm1' });
+      handle.onMove!(ctxAt({ x: press.x, y: press.y + 90 }));
+      to(press);
+      expect(stepIds(scene)).toEqual(['m1', 'activate', 'activate']);
+      drag(scene, press, { part: 'step', id: 'm1' }).to({ x: press.x, y: press.y + 90 });
+      expect(stepIds(scene)).toEqual(['activate', 'activate', 'm1']);
+    });
+
+    it('never aims a fragment at a slot inside itself or one nested in it', () => {
+      const rows = (n: string) => [1, 2, 3].map((k) => message(`${n}${k}`, 'a', 'b', { text: 'row' }));
+      const scene = sceneOf({ ...data, steps: [
+        message('m0', 'a', 'b'),
+        { kind: 'fragment', id: 'f1', type: 'loop', sections: [{ steps: [...rows('p'), { kind: 'fragment', id: 'f2', type: 'opt', sections: [{ steps: rows('q') }] }] }] },
+        { kind: 'activate', participant: 'a' }, { kind: 'activate', participant: 'b' }, message('m9', 'a', 'b'),
+      ] });
+      const g = geometry(scene);
+      const grip = g.fragments!.find((f) => f.id === 'f1')!.grip;
+      const press = { x: AT.x + grip.x + 2, y: AT.y + grip.y + 2 };
+      // Its own last slot stands closer to this point than any slot it can go to.
+      const inner = g.slots.findLast((s) => s.place.parent?.fragment === 'f1')!;
+      drag(scene, press, { part: 'step', id: 'f1' }).to({ x: press.x, y: AT.y + inner.y });
+      expect(stepIds(scene)).toEqual(['m0', 'activate', 'activate', 'f1', 'm9']);
     });
   });
 });

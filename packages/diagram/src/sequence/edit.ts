@@ -10,6 +10,9 @@ import type { SeqFragment, SeqStep, SeqTextTarget, SequenceData, StepPlace } fro
 export const sameList = (a: StepPlace['parent'], b: StepPlace['parent']): boolean =>
   a === b || (a !== null && b !== null && a.fragment === b.fragment && a.section === b.section);
 
+/** Whether two places are one: the same list and index. */
+export const samePlace = (a: StepPlace, b: StepPlace): boolean => a.index === b.index && sameList(a.parent, b.parent);
+
 /** Whether `s` carries an id: a message, a note, or a fragment. */
 export const hasId = (s: SeqStep): s is Extract<SeqStep, { id: string }> => 'id' in s;
 
@@ -127,6 +130,10 @@ export function keepingCreates(before: SequenceData, after: SequenceData): Seque
 const contains = (step: SeqStep, id: string): boolean =>
   step.kind === 'fragment' && step.sections.some((sec) => sec.steps.some((s) => (hasId(s) && s.id === id) || contains(s, id)));
 
+/** Whether the list `parent` names is inside `step`, where `step` itself cannot go. */
+export const isInside = (step: SeqStep, parent: StepPlace['parent']): boolean =>
+  parent !== null && step.kind === 'fragment' && (step.id === parent.fragment || contains(step, parent.fragment));
+
 /**
  * The step `id` moved to `to`, whose `index` counts the list as it stands
  * before the move. A fragment cannot move into itself, and nothing changes where
@@ -136,7 +143,7 @@ export function moveStep(data: SequenceData, id: string, to: StepPlace): Sequenc
   const from = placeOf(data.steps, id);
   const step = findStep(data.steps, id);
   if (from === null || step === null) return data;
-  if (to.parent !== null && (to.parent.fragment === id || contains(step, to.parent.fragment))) return data;
+  if (isInside(step, to.parent)) return data;
   if (stepListOf(data.steps, to.parent) === null) return data;
   const within = sameList(from.parent, to.parent);
   if (within && (to.index === from.index || to.index === from.index + 1)) return data;

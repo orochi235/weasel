@@ -5,8 +5,8 @@
  * `commit`, which by default replaces it in the scene as one undo entry.
  */
 import type { Action, InvocationCtx, OngoingHandle, RectPose, SurfaceContribution, Vec2, AnyScene } from '@weasel-js/core';
-import { findStep, hasId, moveParticipant, moveStep, reconnectMessage } from './edit';
-import { sequenceHitOf, slotNear } from './authorPlace';
+import { findStep, hasId, isInside, moveParticipant, moveStep, placeOf, reconnectMessage } from './edit';
+import { intoSlot, nearestIndex, sequenceHitOf, slotNear } from './authorPlace';
 import { flatSteps } from './columns';
 import { sequenceCommitOf, type SequenceEditOptions } from './commit';
 import { SELECT_SEQUENCE_PART_ACTION_ID, selectSequencePartAction } from './select';
@@ -16,7 +16,7 @@ import { partNodesOf } from './parts';
 import { sequencePartOf, sequenceRootOf, type SeqPartKind, type SeqPartTrait } from './trait';
 import type { DiagramSceneData } from '../dataTypes';
 import { messagePaths } from './specs';
-import type { SeqMarkRef, SequenceData } from './types';
+import type { SeqMarkRef, SequenceData, StepPlace } from './types';
 
 /** The action that drags a sequence part. */
 export const DRAG_SEQUENCE_ACTION_ID = 'diagram.sequence.drag';
@@ -95,9 +95,21 @@ function pressOf(scene: AnyScene | undefined, scratch: SequenceScratch, start: V
   return { scratch, scene, root, data: held.sequence, start, carried };
 }
 
-/** The nearest of `xs` to `x`, by index. */
-const nearest = (xs: readonly number[], x: number): number =>
-  xs.reduce((best, v, i) => (Math.abs(v - x) < Math.abs(xs[best]! - x) ? i : best), 0);
+/**
+ * Where a drag by `dy` puts the pressed step. The drag starts from the step's own place, its slot above or below,
+ * whichever the press was nearer, so one that comes back leaves the step where it was, marks beside it included.
+ */
+function dropOf(p: Press, dy: number): StepPlace | null {
+  const step = findStep(p.data.steps, p.scratch.id);
+  const own = placeOf(p.data.steps, p.scratch.id);
+  if (step === null || own === null) return null;
+  const outside = (place: StepPlace) => !isInside(step, place.parent);
+  const above = intoSlot(p.root, own, p.start.y, outside);
+  const below = intoSlot(p.root, { ...own, index: own.index + 1 }, p.start.y, outside);
+  if (above === null || below === null) return null;
+  const from = Math.abs(above - p.start.y) <= Math.abs(below - p.start.y) ? above : below;
+  return slotNear(p.root, from + dy, outside)?.place ?? null;
+}
 
 /** The data the drag leaves with the pointer at `at`, and what undo calls it. */
 function proposed(p: Press, at: Vec2): { data: SequenceData; label: string } {
@@ -115,13 +127,14 @@ function proposed(p: Press, at: Vec2): { data: SequenceData; label: string } {
     return { data: moveParticipant(p.data, scratch.id, index), label: 'Move participant' };
   }
   if (scratch.part === 'end') {
-    const column = geometry.columns[nearest(geometry.columns.map((c) => c.x), local.x)];
-    if (column === undefined) return { data: p.data, label: '' };
+    const message = findStep(p.data.steps, scratch.id);
+    const own = message?.kind === 'message' ? geometry.columns.find((c) => c.id === message[scratch.end!]) : undefined;
+    if (own === undefined) return { data: p.data, label: '' };
+    const column = geometry.columns[nearestIndex(geometry.columns.map((c) => c.x), own.x + (local.x - start.x))]!;
     return { data: reconnectMessage(p.data, scratch.id, scratch.end!, column.id), label: 'Reconnect message' };
   }
-  const slot = slotNear(p.root, local.y);
-  if (slot === null) return { data: p.data, label: '' };
-  return { data: moveStep(p.data, scratch.id, slot.place), label: 'Move step' };
+  const place = dropOf(p, local.y - start.y);
+  return place === null ? { data: p.data, label: '' } : { data: moveStep(p.data, scratch.id, place), label: 'Move step' };
 }
 
 /** A carried part's pose with the pointer at `at`: along the drag's axis, by the edges that move. */
