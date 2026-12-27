@@ -177,6 +177,26 @@ describe('a trial clock reopened while it waits for a stored position', () => {
   });
 });
 
+describe('a trial clock reopened on another span than it was recorded on', () => {
+  it('opens in the pass and at the time shown in it that the record stood at', async () => {
+    await mount(() => ({ duration: 600, loop: 3 }));
+    await reopenAt({ elapsed: 1500, rate: 0, measured: 1000, pass: 1, shownOrigin: 0 });
+    expect([clockOf().elapsed, clockOf().pass]).toEqual([1100, 1]);
+    expect(stored()).toMatchObject({ elapsed: 1100, measured: 600 });
+  });
+
+  it('goes to the shown time it waits for when it is replaced on a span that reaches it', async () => {
+    await mount((n) =>
+      n > 0 ? { duration: 3000, origin: 1000, step: 50 } : { duration: 1000, step: 100 },
+    );
+    await reopenAt({ elapsed: 2500, rate: 0, measured: 3000, pass: 0, shownOrigin: 0 });
+    expect(clockOf().elapsed).toBe(1000);
+    await config(1);
+    expect(clockOf().elapsed).toBe(1500);
+    expect(stored()).toMatchObject({ elapsed: 1500 });
+  });
+});
+
 describe('a trial clock reopened with a new span', () => {
   it('stays in its pass, as a redeclared span keeps it', async () => {
     await mount((n) => ({
@@ -191,6 +211,20 @@ describe('a trial clock reopened with a new span', () => {
     expect(handle).not.toBe(was);
     expect(clockOf().elapsed).toBe(2500);
     expect(clockOf().pass).toBe(1);
+  });
+
+  it('keeps its elapsed on a clock that cannot seek, as a redeclared span keeps it', async () => {
+    await mount((n) => ({
+      duration: n > 0 ? 2000 : 1000,
+      loop: true,
+      seekable: false,
+      step: n > 0 ? 50 : 100,
+    }));
+    const was = handle;
+    act(() => was?.runTo(1500));
+    await config(1);
+    expect(handle).not.toBe(was);
+    expect([clockOf().elapsed, clockOf().pass]).toEqual([1500, 0]);
   });
 
   it('keeps a loop the transport set when the declaration keeps its own', async () => {

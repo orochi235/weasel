@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clockPosition, createClock } from './clock';
-import { holdAt, holdPosition, seekInPass, shownInPass } from './hold';
+import { holdAt, holdPosition, positionOn, seekInPass, shownInPass } from './hold';
 import type { ClockPosition } from './types';
 
 describe('seekInPass', () => {
@@ -453,3 +453,24 @@ describe('holdPosition of a record made endless', () => {
   });
 });
 
+
+describe('positionOn', () => {
+  const at: ClockPosition = { elapsed: 1500, rate: 1, measured: 1000, pass: 1, shownOrigin: 0 };
+
+  it('gives a record back where the run counts as it did', () => {
+    expect(positionOn({ duration: 1000, loop: 3 }, at)).toEqual({ at, reached: true, moved: false });
+  });
+
+  it('keeps the pass and the shown time on another span, and says where the run falls short', () => {
+    const shifted = positionOn({ duration: 2000, origin: 100, loop: 3 }, at);
+    expect(shifted).toMatchObject({ at: { elapsed: 2400, pass: 1, rate: 1 }, reached: true, moved: true });
+    const short = positionOn({ duration: 400, loop: 3 }, at);
+    expect(short).toMatchObject({ at: { elapsed: 800, pass: 1, passEnd: true }, reached: false });
+  });
+
+  it('keeps the elapsed on a clock that is not seekable', () => {
+    const spec = { duration: 2000, seekable: false };
+    expect(positionOn(spec, at)).toMatchObject({ at: { elapsed: 1500 }, reached: true });
+    expect(positionOn({ ...spec, duration: 700 }, at)).toMatchObject({ at: { elapsed: 1500 }, reached: false });
+  });
+});

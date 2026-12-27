@@ -15,13 +15,13 @@ import type { Instrument } from '../instrument/types';
 import type { LabStore } from '../state/store';
 import { type TrialRestarts, trialRestarts } from '../state/trialRestarts';
 import type { TrialRecord } from '../state/types';
+import { carriedPosition } from './carriedPosition';
 import { ClockRegistryContext, NO_CLOCK, PENDING_CLOCK } from './contexts';
 import { carryTransportHold } from './transportHold';
 import {
   type ClockCapability,
   type ClockPosition,
   clockPosition,
-  createTrialClock,
   declaredClock,
   declaredShape,
   openingShape,
@@ -44,46 +44,22 @@ interface Held {
 /** A clock opened from `spec` at `at`; `stored` says the trial's record holds a position, which a clock opened
  *  fresh replaces. */
 function open(spec: ClockCapability, at: ClockPosition | undefined, stored = false): Held {
-  const { handle, reopenAt, fresh } = reopenTrialClock(spec, at);
-  return { handle, reopenAt, declared: spec, unrecorded: fresh && stored };
+  const { handle, reopenAt, fresh, moved } = reopenTrialClock(spec, at);
+  return { handle, reopenAt, declared: spec, unrecorded: moved || (fresh && stored) };
 }
 
 /** The hold a clock waits for its `reopenAt` with, while the effect that keeps the trial's record has one. */
 const restores = new WeakMap<TrialClockHandle, PlayheadHold>();
 
-/** `at` as a clock declared `spec` can take it up: one that cannot run backward drops a backward rate, and a ramp to
- *  one, and keeps its place. */
-function playable(spec: ClockCapability, at: ClockPosition): ClockPosition {
-  if (spec.seekable !== false) return at;
-  const { ramp, ...rest } = at;
-  return { ...rest, rate: Math.max(at.rate, 0), ...(ramp && ramp.to >= 0 ? { ramp } : {}) };
-}
-
 /** `held`'s clock, last declared `from`, opened again from `spec` where it stands, or at the stored position it
  *  still waits for. */
 function reopen(held: Held, from: ClockCapability, spec: ClockCapability): Held {
-  const waiting = restores.get(held.handle)?.pending() != null ? held.reopenAt : null;
-  const at = waiting ?? standing(held, from, spec);
+  const { handle } = held;
+  const waiting = restores.get(handle)?.pending() != null ? held.reopenAt : null;
   // Recorded against `from`, which a reload would read against `spec`.
-  return { ...open(spec, playable(spec, at)), unrecorded: true };
-}
-
-/** Where `held`'s clock, last declared `from`, stands, for a clock opened from `spec`: carried as `declare` carries
- *  a clock it keeps, in the same pass at the same time shown in it, with a loop set since unless `spec` declares
- *  another. */
-function standing(held: Held, from: ClockCapability, spec: ClockCapability): ClockPosition {
-  const recorded = clockPosition(held.handle.clock, from.duration, from.origin, from.loop);
-  if (declaredShape(from) === declaredShape(spec)) return recorded;
-  try {
-    const scratch = createTrialClock(
-      { ...from, mix: undefined, start: 0, seekable: true },
-      recorded,
-    );
-    scratch.declare(spec);
-    return clockPosition(scratch.clock, spec.duration, spec.origin, spec.loop);
-  } catch {
-    return recorded;
-  }
+  const next = open(spec, carriedPosition(handle.clock, from, spec, waiting));
+  // A clock that waited for nothing plays on as near as the new run comes, as it does through a `declare`.
+  return { ...next, reopenAt: waiting && next.reopenAt, unrecorded: true };
 }
 
 /** Where {@link useSeededClock} keeps its clock, outside React state. Shaped

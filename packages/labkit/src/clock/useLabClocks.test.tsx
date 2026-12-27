@@ -42,6 +42,22 @@ describe('useLabClocks', () => {
     expect(clock.elapsed).toBe(6000);
   });
 
+  it('opens at the shown time its record stood at on another origin, and records that', () => {
+    const records = memoryRecords();
+    const key = valueRecord(null, 'lk-lab-clock');
+    records.values.set(key, {
+      elapsed: 2500,
+      rate: 0,
+      measured: 3000,
+      pass: 0,
+      shownOrigin: 0,
+    });
+    const spec = { duration: 2000, origin: 1000 };
+    const { result } = renderHook(() => useLabClocks(spec, records));
+    expect(result.current.shared?.clock.elapsed).toBe(1500);
+    expect(records.values.get(key)).toMatchObject({ elapsed: 1500, shownOrigin: 1000 });
+  });
+
   it('lets the span move the clock once it has come back to its record', () => {
     const records = memoryRecords();
     records.values.set(valueRecord(null, 'lk-lab-clock'), { elapsed: 3000, rate: 0 });

@@ -17,7 +17,7 @@ interface LabClock {
   clocks: ClockRegistry;
   opened: ClockCapability | undefined;
   reopenAt: ClockPosition | null;
-  /** The record does not say where the clock opened: a stored position it refused. */
+  /** The record does not say where the clock opened: a stored position it refused, or one counted in another span. */
   unrecorded: boolean;
 }
 
@@ -28,7 +28,7 @@ function openLabClock(spec: ClockCapability | undefined, records: RecordCache): 
     clocks: createClockRegistry(lab?.handle ?? null),
     opened: spec,
     reopenAt: lab?.reopenAt ?? null,
-    unrecorded: lab?.fresh === true && at !== undefined,
+    unrecorded: lab !== null && at !== undefined && (lab.fresh || lab.moved),
   };
 }
 
