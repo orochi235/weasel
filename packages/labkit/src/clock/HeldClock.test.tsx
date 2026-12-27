@@ -266,6 +266,36 @@ describe('HeldClock moving a clock it keeps', () => {
   });
 });
 
+describe('HeldClock’s frame listeners', () => {
+  const heard = vi.fn<(elapsed: number) => void>();
+  function Hears() {
+    useClockFrame(heard);
+    return null;
+  }
+  const held = (spec: ClockCapability, at: number, children: ReactElement | null) => (
+    <HeldClock spec={spec} at={at}>
+      {children}
+    </HeldClock>
+  );
+  const times = () => heard.mock.calls.map(([elapsed]) => elapsed);
+
+  it.each<[string, ClockCapability]>([
+    ['seekable', { duration: 1000 }],
+    ['not seekable', { duration: 1000, seekable: false, step: 100 }],
+  ])('hear each held moment once, on a clock that is %s, whenever they mount', (_name, spec) => {
+    heard.mockClear();
+    const { rerender } = render(held(spec, 300, <Hears key="a" />));
+    expect(times()).toEqual([300]);
+    rerender(held(spec, 700, <Hears key="a" />));
+    expect(times()).toEqual([300, 700]);
+    rerender(held(spec, 700, <Hears key="late" />));
+    expect(times()).toEqual([300, 700, 700]);
+    // Mounted in the commit that moves the clock.
+    rerender(held(spec, 900, <Hears key="moved" />));
+    expect(times()).toEqual([300, 700, 700, 900]);
+  });
+});
+
 describe('HeldClock at a pass boundary', () => {
   it('shows the end of the pass it closes, not the start of the next', () => {
     let seen: { pass: number; phase: number } | null = null;

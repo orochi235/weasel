@@ -46,7 +46,7 @@ it('opens each frame where it stands, playing none of the run before it', () => 
   expect(played.frames).toBe(0);
 });
 
-it('plays the frames between when the clock it holds moves on, for what hears them', () => {
+it('plays the frames between when the clock it holds moves on, for what its run builds up', () => {
   const held = (at: number) => (
     <HeldClock spec={SPEC} at={at}>
       <Place />

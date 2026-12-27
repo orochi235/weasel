@@ -23,6 +23,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   was keeps its pass and the time in it. Going by the new clock's `seekable` was the alternative
   (`labkit.clock.transport` D49). One waiting for a stored position goes on waiting only for an `elapsed` past the new
   run, since that is all a clock that is not seekable can wait for (the fixer's call).
+- 2026-12-27 (the ruling's direction, scour fix 2295): `useClockFrame` inside a `<HeldClock>` hears each held moment
+  once: none of the frames a clock that is not seekable runs through to get there, and the moment it stands at for a
+  listener that mounts later. Hearing every simulated frame, and nothing until the next `at`, was what it did
+  (`labkit.clock.transport` D39, D53).
 
 ## Audit scour fix 2264 (2026-12-27): quantity's calendars and ranges
 

@@ -18,6 +18,7 @@ import {
   useState,
 } from 'react';
 import { HeldClockContext, TrialClockContext } from './contexts';
+import { type HeldFrames, heldFrames } from './heldFrames';
 import { type HeldMixRun, heldMixRun } from './heldMix';
 import { runs, runTo } from './runTo';
 import { resumeRateOf } from './transportHold';
@@ -134,19 +135,22 @@ interface HeldSource {
 
 /** One `<HeldClock>`'s clock across renders: kept while its source stays and it can reach each new `at`. */
 function createHeldKeeper() {
-  let held: { source: HeldSource; handle: TrialClockHandle } | null = null;
+  let held: { source: HeldSource; clock: HeldFrames } | null = null;
   return {
-    /** The handle to hold `at` with, for a render: the kept one where it can reach `at`, left where it stands for
+    /** The clock to hold `at` with, for a render: the kept one where it can reach `at`, left where it stands for
      *  `keep` to move, else one opened and placed there, which nothing listens to yet. */
-    take(source: HeldSource, at: number, line: Line): TrialClockHandle {
-      if (held && held.source === source && reaches(held.handle, at)) return held.handle;
-      return openPlaced(source.spec, source.run, at, line);
+    take(source: HeldSource, at: number, line: Line): HeldFrames {
+      if (held && held.source === source && reaches(held.clock.handle, at)) return held.clock;
+      return heldFrames(openPlaced(source.spec, source.run, at, line));
     },
-    /** Commits `handle` at `at`: moves it there if it is the one kept, and has its next sync report a frame. */
-    keep(source: HeldSource, handle: TrialClockHandle, at: number, line: Line): void {
-      if (held?.handle === handle) place(source.spec, handle, at, line);
-      held = { source, handle };
-      markMoved(handle);
+    /** Commits `clock` at `at`: moves it there if it is the one kept, unheard, and has its next sync report a frame. */
+    keep(source: HeldSource, clock: HeldFrames, at: number, line: Line): void {
+      const kept = held?.clock === clock;
+      clock.unshown(() => {
+        if (kept) place(source.spec, clock.handle, at, line);
+      });
+      held = { source, clock };
+      markMoved(clock.handle);
     },
   };
 }
@@ -181,7 +185,7 @@ function useSource(spec: ClockCapability): HeldSource {
  * `at`: `useTrialClock` and `useClockFrame` there read it in place of the
  * trial's. A new `at` moves the same clock. A clock that is not seekable is run
  * there, `step` ms a frame, from where it stands or, for an earlier `at`, from
- * its start again. It joins no registry, so the lab's transport and a still leave it be.
+ * its start again; `useClockFrame` hears none of those frames, only the held moment, once, whenever it mounts. It joins no registry, so the lab's transport and a still leave it be.
  *
  * Where a clock that is not seekable declares a blits mix, `useTrialMix` inside gives that mix as it stands at the
  * held time, for reading only: `now`, `probe`, `assess`, and `project`. A mix the declaration's own factory keeps
@@ -202,17 +206,17 @@ function HeldAt({ source, at, line, children }: HeldAtProps): ReactElement {
   const [keeper] = useState(createHeldKeeper);
   // A new object for each `at`, though the handle is kept, so each held time syncs once.
   const held = useMemo(
-    () => ({ handle: keeper.take(source, at, line), at, line }),
+    () => ({ clock: keeper.take(source, at, line), at, line }),
     [keeper, source, at, line],
   );
-  const { handle } = held;
+  const { handle } = held.clock;
   // The committed tree listens to a kept clock and a render can be dropped, so it moves only once `at` commits.
   useLayoutEffect(
-    () => keeper.keep(source, held.handle, held.at, held.line),
+    () => keeper.keep(source, held.clock, held.at, held.line),
     [keeper, source, held],
   );
   // Children's effects run first, so their frame listeners hear this one sync.
-  useEffect(() => held.handle.clock.sync(performance.now()), [held]);
+  useEffect(() => held.clock.handle.clock.sync(performance.now()), [held]);
   return (
     <HeldClockContext.Provider value={handle}>
       <TrialClockContext.Provider value={handle}>{children}</TrialClockContext.Provider>
