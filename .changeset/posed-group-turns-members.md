@@ -3,6 +3,6 @@
 '@weasel-js/editing': patch
 ---
 
-A group a move behavior turns, as `snapToContainer` does into a turned container, shows its members turned with it during the drag.
+A group any move behavior turns shows its members turned with it during the drag.
 
 <!-- entry: fix -->
