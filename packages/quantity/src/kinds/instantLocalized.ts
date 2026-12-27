@@ -1,5 +1,6 @@
 import { remembered } from '../memo';
-import { nearestCentury, type GregorianDate } from './instantCalendar';
+import type { GregorianDate } from './calendarDays';
+import { nearestCentury, type DisplayCalendar } from './instantCalendar';
 import { shapeOf, type Captured, type Shape } from './instantShape';
 import { instantsFrom, instantsInZone, utcMs, wallOf, type WallTime } from './instantZone';
 
@@ -38,31 +39,50 @@ export function localizedMs(text: string, reading: InstantReading, locale: strin
   const allows = monthNamed(shown.words.get('timeZoneName'), shape);
   const runs = shape.calendar === undefined
     ? shownDates(shown, shape, origin).map((date) => datesFrom(date, origin, allows))
-    : [allowed(shape.calendar.daysFor(shown, origin, shape.twoDigitYear, yearsTried(origin.year)), allows)];
+    : calendarRuns(shown, shape, shape.calendar, origin).map((days) => allowed(days, allows));
   const found = new Set(runs.flatMap((days) => instantsOn(days, shown, shape, timeZone)));
   return found.size === 1 ? [...found][0]! : Number.NaN;
 }
 
+/** The values the word `shown` holds for a field can stand for; undefined where it holds none. */
+function sensesOf(field: string, shown: Captured, shape: Shape): readonly number[] | undefined {
+  const word = shown.words.get(field);
+  return word === undefined ? undefined : shape.senses.get(field)?.get(word) ?? [];
+}
+
+/** The weekdays each reading of `shown` takes: beside a day of the month a weekday only checks the date, so all its
+ *  senses go in one; without one it picks the date, so each is a reading of its own. */
+function weekdayReadings(shown: Captured, shape: Shape): (readonly number[] | undefined)[] {
+  const named = sensesOf('weekday', shown, shape);
+  return named === undefined || shown.numbers.has('day') ? [named] : named.map((w) => [w]);
+}
+
 /** The dates `shown` can mean, one for each sense of a word that decides the date. */
 function shownDates(shown: Captured, shape: Shape, origin: WallTime): ShownDate[] {
-  const senses = (field: string): readonly number[] | undefined => {
-    const word = shown.words.get(field);
-    return word === undefined ? undefined : shape.senses.get(field)?.get(word) ?? [];
-  };
-  const day = shown.numbers.get('day');
   const number = shown.numbers.get('month');
-  const months = number === undefined ? senses('month') ?? [undefined] : [number];
-  const named = senses('weekday');
-  // Beside a day of the month a weekday only checks the date; without one it picks it.
-  const weekdays = named === undefined || day !== undefined ? [named] : named.map((w) => [w]);
-  const year = yearOf(shown.numbers.get('year'), senses('era')?.[0], shape, origin);
-  return months.flatMap((month) => weekdays.map((w) => ({ year, month, day, weekdays: w })));
+  const months = number === undefined ? sensesOf('month', shown, shape) ?? [undefined] : [number];
+  const year = yearOf(shown.numbers.get('year'), sensesOf('era', shown, shape)?.[0], shape, origin);
+  const day = shown.numbers.get('day');
+  return months.flatMap((month) => weekdayReadings(shown, shape).map((weekdays) => ({ year, month, day, weekdays })));
+}
+
+/** {@link shownDates} in a calendar other than the Gregorian, as the runs of days each can fall on. */
+function calendarRuns(shown: Captured, shape: Shape, calendar: DisplayCalendar, origin: WallTime): Iterable<GregorianDate>[] {
+  return weekdayReadings(shown, shape).flatMap((weekdays) =>
+    calendar.daysFor(shown, origin, shape.twoDigitYear, yearsTried(origin.year)).map((days) => onWeekdays(days, weekdays)));
+}
+
+/** The dates of `days` on one of `weekdays`, or all of them where the text names none. */
+function* onWeekdays(days: Iterable<GregorianDate>, weekdays: readonly number[] | undefined): Generator<GregorianDate> {
+  for (const day of days) if (weekdays === undefined || weekdays.includes(weekdayOf(day))) yield day;
 }
 
 function yearOf(shown: number | undefined, era: number | undefined, shape: Shape, origin: WallTime): number | undefined {
   if (shown === undefined) return era === undefined || (era === 0) === (origin.year <= 0) ? undefined : era;
   const year = shape.twoDigitYear ? nearestCentury(shown, new Date().getUTCFullYear()) : shown;
-  return era === 0 ? 1 - year : year;
+  // A two-digit year is one near now, which leaves no era to take from the origin.
+  const bc = era === undefined ? origin.year <= 0 && !shape.twoDigitYear : era === 0;
+  return bc ? 1 - year : year;
 }
 
 /** The dates of `days` in months `allows` lets through. */
@@ -111,6 +131,8 @@ type YearMonth = Pick<WallTime, 'year' | 'month'>;
 const dayMs = (year: number, month: number, day: number): number =>
   utcMs({ year, month, day, hour: 0, minute: 0, second: 0, ms: 0 });
 
+const weekdayOf = ({ year, month, day }: GregorianDate): number => new Date(dayMs(year, month, day)).getUTCDay();
+
 /** Whether the zone goes by `name` at some time in a month. Any month does where no name shows. */
 function monthNamed(name: string | undefined, shape: Shape): (at: YearMonth) => boolean {
   if (name === undefined) return () => true;
@@ -127,6 +149,9 @@ const FIRST_YEAR = 1900;
 const yearsTried = (originYear: number): [number, number] =>
   [Math.min(originYear, FIRST_YEAR), Math.max(originYear, new Date().getUTCFullYear()) + YEARS_AHEAD];
 
+/** Past any year a Date reaches. A text's year can be so long that adding one to it leaves it as it was. */
+const PAST_YEARS = 300_000;
+
 /** Every date fitting `shown` in the months `allows` lets through: from the origin's date, moved to the fields shown,
  *  forward and then back. */
 function* datesFrom(shown: ShownDate, origin: WallTime, allows: (at: YearMonth) => boolean): Generator<YearMonth & { day: number }> {
@@ -134,7 +159,7 @@ function* datesFrom(shown: ShownDate, origin: WallTime, allows: (at: YearMonth) 
   const [first, last] = shown.year === undefined ? yearsTried(origin.year) : [shown.year, shown.year];
   for (const step of [1, -1]) {
     let { year, month } = start;
-    while (year >= first && year <= last) {
+    while (year >= first && year <= last && Math.abs(year) < PAST_YEARS) {
       if ((shown.month === undefined || shown.month === month) && allows({ year, month })) {
         yield* daysOf({ year, month }, shown, year === start.year && month === start.month ? origin.day : undefined, step);
       }
@@ -154,6 +179,6 @@ function* daysOf({ year, month }: YearMonth, shown: ShownDate, from: number | un
   let day = step > 0 ? start ?? 1 : start === undefined ? length : start - 1;
   for (; day >= 1 && day <= length; day += step) {
     if (shown.day !== undefined && shown.day !== day) continue;
-    if (shown.weekdays === undefined || shown.weekdays.includes(new Date(dayMs(year, month, day)).getUTCDay())) yield { year, month, day };
+    if (shown.weekdays === undefined || shown.weekdays.includes(weekdayOf({ year, month, day }))) yield { year, month, day };
   }
 }

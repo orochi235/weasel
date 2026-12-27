@@ -3,6 +3,7 @@ import { parseAs, present } from '../present';
 import { tag } from '../quantity';
 import { registerUnit } from '../catalog';
 import { duration } from './duration';
+import { bytes } from './measure';
 
 const shown = (value: number, places: number, unit?: string) => {
   const p = present(unit === undefined ? value : tag(value, duration({ places }), unit), duration({ places }));
@@ -57,6 +58,30 @@ describe('duration reads one grammar of time units', () => {
     }
   });
 
+  it('takes the unit spelled in its exact case over another that differs only in case', () => {
+    const releases = [
+      registerUnit({ name: 'second', symbol: { text: 's', aliases: ['H', 'MN'] }, intl: 'second' }),
+      registerUnit({ name: 'minute', symbol: { text: 'min', aliases: ['mn'] }, intl: 'minute' }),
+    ];
+    try {
+      expect(read('2h')).toBe(7200);
+      expect(read('2H')).toBe(2);
+      expect(read('2mn')).toBe(120);
+      expect(read('2MN')).toBe(2);
+      expect(read('1M')).toBe(60);
+    } finally {
+      for (const release of releases) release();
+    }
+    expect(read('2H')).toBe(7200);
+  });
+
+  it.each([
+    ['1.001s', 'ms', 1001], ['1.001', 'ms', 1001], ['0:01.001', 'ms', 1001], ['-0:01.001', 'ms', -1001],
+    ['0.1min', 'min', 0.1], ['6s', 'min', 0.1], ['1h 6m', 'h', 1.1],
+  ])('reads %s in %s to the nearest number', (text, unit, value) => {
+    expect(parseAs(text, duration(), { unit })).toBe(value);
+  });
+
   it('never reads a length as a time', () => {
     expect(read('5 meter')).toBeNaN();
     expect(read('5 metre')).toBeNaN();
@@ -67,5 +92,28 @@ describe('duration reads one grammar of time units', () => {
     expect(read('1m -30s')).toBeNaN();
     expect(read('1m 30')).toBeNaN();
     expect(read('90')).toBe(90);
+  });
+});
+
+describe('a duration or byte count speaks its own units', () => {
+  it('whatever unit is registered over their symbols', () => {
+    const releases = ['s', 'min', 'h', 'MB', 'MiB'].map((symbol) =>
+      registerUnit({ name: `step-${symbol}`, symbol, spoken: ['step', 'steps'] }));
+    try {
+      expect(shown(3750, 0)[1]).toBe('1 hour, 2 minutes, 30 seconds');
+      expect(present(2e6, bytes()).spoken).toBe('2 megabytes');
+      expect(present(2 * 1024 ** 2, bytes({ base: 1024 })).spoken).toBe('2 mebibytes');
+    } finally {
+      for (const release of releases) release();
+    }
+  });
+
+  it('in the names a unit registered in place of one gives', () => {
+    const release = registerUnit({ name: 'second', symbol: 's', spoken: ['sec', 'secs'] });
+    try {
+      expect(shown(30, 0)[1]).toBe('30 secs');
+    } finally {
+      release();
+    }
   });
 });

@@ -1,6 +1,8 @@
 import { getOwn } from '@weasel-js/registry';
+import { catalogUnit } from '../catalog';
 import { signed, textOf, type DisplayKind, type Part } from '../kind';
 import { parseSignedNumber } from '../number';
+import { timesWhole } from '../places';
 import type { Unit } from '../units';
 import { searchedChange } from '../searchedChange';
 import { instantChangeMs, wallStepOf } from './instantChange';
@@ -22,9 +24,14 @@ export const timeUnitNames = (): readonly string[] => Object.keys(MILLISECONDS);
 /** Whole milliseconds in one `unit` when it is a time unit, else undefined. */
 export const timeUnitMs = (unit: string): number | undefined => getOwn(MILLISECONDS, unit);
 
-/** Whole milliseconds in one `unit`, so an instant tagged `ms` reaches epoch milliseconds without a trip through a fraction. */
+/** Whole milliseconds in one `unit`, a time unit in any text the catalog finds it by; 1000 for any other or none. The
+ *  table answers first, so a unit registered over `s` leaves what `s` tags alone. */
 export function msPer(unit: Unit | undefined): number {
-  return (unit === undefined ? undefined : getOwn(MILLISECONDS, unit)) ?? 1000;
+  if (unit === undefined) return 1000;
+  const named = timeUnitMs(unit);
+  if (named !== undefined) return named;
+  const u = catalogUnit(unit);
+  return (u && timeUnitMs(u.name)) ?? 1000;
 }
 
 /** Seconds in one `unit`: a value tagged `ms` counts thousandths. Untagged, or in a unit that is not a time, 1. */
@@ -93,7 +100,7 @@ export function instant(options: Omit<InstantDisplay, 'kind'> = {}): InstantDisp
 
 const DEFAULT_FIELDS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
 function epochMs(value: number, d: InstantDisplay, unit: Unit | undefined): number {
-  return (d.origin ?? 0) + value * msPer(unit);
+  return (d.origin ?? 0) + timesWhole(value, msPer(unit));
 }
 
 /** A proleptic Gregorian year as ISO 8601 writes it: 1 BC is `0000`, and past 0–9999 a sign and six digits, as `Date` does. */

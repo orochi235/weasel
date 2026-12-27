@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { instant, nextChangeFor, parseAs, present, relative, tag, type RelativeDisplay } from '../index';
+import { bytes, duration, instant, nextChangeFor, parseAs, present, registerUnit, relative, tag, type RelativeDisplay } from '../index';
 
 const en = { locale: 'en-US' };
 
@@ -12,6 +12,11 @@ describe('instant', () => {
     // @ts-expect-error The same for a time style beside a zone name.
     instant({ fields: { timeStyle: 'short', timeZoneName: 'short' } });
     expect(() => new Intl.DateTimeFormat('en-US', { dateStyle: 'short', hour: '2-digit' })).toThrow(TypeError);
+  });
+
+  it('shows the millisecond a value in seconds names, near the epoch too', () => {
+    const elapsed = instant({ fields: { second: 'numeric', fractionalSecondDigits: 3 }, timeZone: 'UTC' });
+    expect(present(tag(1.001, elapsed), undefined, en).text).toBe('1.001');
   });
 
   it('shows the millisecond a ms-tagged value names', () => {
@@ -82,3 +87,40 @@ describe('relative wakes', () => {
   });
 });
 
+
+describe('a value tagged with a unit in any text the catalog finds it by', () => {
+  it('counts in that time unit, whichever kind shows it', () => {
+    const release = registerUnit({ name: 'minute', symbol: { text: 'min', aliases: ['mins'] }, intl: 'minute' });
+    try {
+      const two = present(tag(2, duration(), 'mins'), undefined, en);
+      expect([two.text, two.spoken]).toEqual(['2:00', '2 minutes']);
+      expect(parseAs('2:00', duration(), { ...en, unit: 'mins' })).toBe(2);
+      const clock = instant({ iso: 'minute', timeZone: 'UTC' });
+      expect(present(tag(2, clock, 'mins'), undefined, en).text).toBe('1970-01-01 00:02');
+      expect(parseAs('1970-01-01 00:02', clock, { ...en, unit: 'mins' })).toBe(2);
+      expect(present(tag(-2, relative(), 'mins'), undefined, en).text).toBe('2 min. ago');
+    } finally {
+      release();
+    }
+  });
+
+  it('keeps a time symbol\'s own meaning under a unit registered over it', () => {
+    const release = registerUnit({ name: 'siemens', symbol: 's' });
+    try {
+      expect(present(tag(90, duration(), 's'), undefined, en).text).toBe('1:30');
+    } finally {
+      release();
+    }
+  });
+
+  it('counts in that byte unit', () => {
+    expect(present(tag(2, bytes(), 'megabyte'), undefined, en).text).toBe('2 MB');
+    expect(parseAs('2 MiB', bytes(), { ...en, unit: 'kibibyte' })).toBe(2048);
+    const release = registerUnit({ name: 'megabyte', symbol: { text: 'MB', aliases: ['Mo'] }, intl: 'megabyte' });
+    try {
+      expect(present(tag(2, bytes(), 'Mo'), undefined, en).text).toBe('2 MB');
+    } finally {
+      release();
+    }
+  });
+});

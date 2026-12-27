@@ -27,17 +27,22 @@ export function instantMsOf(text: string, reading: InstantReading, locale: strin
 }
 
 function isoMs(m: RegExpExecArray, reading: InstantReading): number {
-  const wall: WallTime = {
+  const written: WallTime = {
     year: Number(m[1]), month: Number(m[2]), day: Number(m[3]),
     hour: Number(m[4] ?? 0), minute: Number(m[5] ?? 0), second: Number(m[6] ?? 0),
     ms: Number(`0.${m[7] ?? '0'}`) * 1000,
   };
-  if (!isValid(wall)) return Number.NaN;
+  const wall = isDayEnd(written) ? wallOf(utcMs(written), 'UTC') : written;
+  if (wall === undefined || !isValid(wall)) return Number.NaN;
   const zone = m[8];
   if (zone === undefined) return isoMsInZone(wall, m[4] !== undefined, m[6] !== undefined, reading.timeZone);
   if (zone.toUpperCase() === 'Z') return utcMs(wall);
   return utcMs(wall) - offsetMs(zone);
 }
+
+/** Whether `wall` is a real date at `24:00`, the midnight that ends it. */
+const isDayEnd = (wall: WallTime): boolean =>
+  wall.hour === 24 && wall.minute === 0 && wall.second === 0 && wall.ms === 0 && isValid({ ...wall, hour: 0 });
 
 /** The instant ISO text with no offset names in `timeZone`: a date alone names its first instant there. */
 function isoMsInZone(wall: WallTime, timed: boolean, toSecond: boolean, timeZone: string): number {

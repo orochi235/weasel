@@ -95,4 +95,13 @@ describe('instant text read back', () => {
     expect(parseAs('2026-11-31 10:00', instant({ iso: 'minute', timeZone: 'UTC' }))).toBeNaN();
     expect(parseAs('2026-11-26 25:00', instant({ iso: 'minute', timeZone: 'UTC' }))).toBeNaN();
   });
+
+  it('reads 24:00 as the midnight that ends its date', () => {
+    const d = instant({ iso: 'second', timeZone: 'America/New_York' });
+    const next = Date.UTC(2027, 0, 1) / 1000;
+    expect(parseAs('2026-12-31T24:00:00Z', d)).toBe(next);
+    expect(parseAs('2026-12-31T24:00+01:00', d)).toBe(next - 3600);
+    for (const text of ['2026-12-31 24:00', '2026-12-31 24:00:00.000']) expect(parseAs(text, d), text).toBe(next + 5 * 3600);
+    for (const text of ['2026-12-31T24:01Z', '2026-12-31T24:00:00.5Z', '2026-11-31T24:00Z']) expect(parseAs(text, d), text).toBeNaN();
+  });
 });

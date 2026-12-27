@@ -142,9 +142,10 @@ export function registerUnit(def: UnitDefinition): () => void {
     if (released) return;
     released = true;
     units.batch(() => {
+      // Before the batch tells anyone, so a listener registering the name again holds it anew, at the end.
+      releaseName();
       for (const release of releases) release();
     });
-    releaseName();
   };
 }
 
@@ -153,23 +154,31 @@ export function catalogUnit(text: string): CatalogUnit | undefined {
   return units.get(text);
 }
 
-let listed: { from: readonly ReflectedEntry<CatalogUnit>[]; units: readonly CatalogUnit[] } | null = null;
+/** The unit called `name`, whatever a symbol or alias of another unit makes that text find. */
+export function unitNamed(name: string): CatalogUnit | undefined {
+  return catalogUnits().find((u) => u.name === name);
+}
+
+/** Each listing by the registry snapshot it was made from, weakly: the registry drops a snapshot on the next change,
+ *  and the units released since must not stay reachable through this. */
+const listings = new WeakMap<readonly ReflectedEntry<CatalogUnit>[], readonly CatalogUnit[]>();
 
 /** Every unit in the catalog, the newest registered under a name in place of a built-in or an older one of the
  *  same name: the built-ins in their order, then the rest in the order their names were first registered. A name
  *  whose every registration was released lists at the end when it is registered again. */
 export function catalogUnits(): readonly CatalogUnit[] {
   const from = units.entries();
-  if (listed?.from === from) return listed.units;
+  const known = listings.get(from);
+  if (known !== undefined) return known;
   const byName = new Map<string, CatalogUnit>();
   for (const { key, live, shadowed } of from) {
     const named = [live, ...[...shadowed].reverse()].find((r) => r.value.name === key);
     if (named) byName.set(key, named.value);
   }
   const names = new Set([...BUILTIN.map((u) => u.name), ...registeredNames.keys()]);
-  const out = [...names].flatMap((name) => byName.get(name) ?? []);
-  listed = { from, units: Object.freeze(out) };
-  return listed.units;
+  const listing = Object.freeze([...names].flatMap((name) => byName.get(name) ?? []));
+  listings.set(from, listing);
+  return listing;
 }
 
 /** How {@link unitSymbol} picks a form. */
@@ -200,12 +209,14 @@ export function unitSymbol(text: string, options: UnitSymbolOptions = {}): UnitF
   return formOf(finds(u.name, u) ? u.name : text);
 }
 
-/** Every text that is written for the unit `text` names, its name aside: each form and its aliases, less any that now
- *  finds another unit. Just what {@link unitSymbol} writes for a unit with none left, or one the catalog does not know. */
+/** Every text that is written for the unit `text` names: each form and its aliases, less any that now finds another
+ *  unit, led by what {@link unitSymbol} writes instead where no form is left to write, such as the unit's name. Just
+ *  `text` for a unit the catalog does not know. */
 export function unitSpellings(text: string): readonly string[] {
   const u = catalogUnit(text);
   const own = u === undefined ? [] : spellingsOf(u).filter((spelling) => finds(spelling, u));
-  return own.length > 0 ? own : [unitSymbol(text).text];
+  const written = unitSymbol(text).text;
+  return own.includes(written) ? own : [written, ...own];
 }
 
 /** Every text that finds the unit `text` names, its name included (`foot`, `ft`, `′`, …). Just `text` for a unit

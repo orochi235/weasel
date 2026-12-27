@@ -54,6 +54,27 @@ describe('an instant readout wakes when its text first changes', () => {
     }
   }
 
+  it.each([
+    [{ year: 'numeric', timeZoneName: 'short' }, NY, '2026-03-15', '2026-03-08T07:00Z', '2026-11-01T06:00Z'],
+    [{ year: 'numeric', timeZoneName: 'short' }, NY, '2026-11-02', '2026-11-01T06:00Z', '2027-01-01T05:00Z'],
+    [{ month: 'long', timeZoneName: 'short' }, NY, '2026-03-15', '2026-03-08T07:00Z', '2026-04-01T04:00Z'],
+    [{ year: 'numeric', timeZoneName: 'short' }, 'UTC', '2026-03-15', '2026-01-01T00:00Z', '2027-01-01T00:00Z'],
+  ] satisfies [InstantFields, string, string, string, string][])('wakes at the change of %j in %s nearest %s', (fields, zone, from, before, after) => {
+    const start = Date.parse(from);
+    expect(own(start, fields, zone, 1)).toBeCloseTo(Date.parse(after) - start, 0);
+    expect(own(start, fields, zone, -1)).toBeCloseTo(start - Date.parse(before), 0);
+  });
+
+  it('wakes at a clock change that turns the text back and out again inside one step', () => {
+    // At 12:01 AM on 7 November 2010 St. John's went back to 11:01 PM on the 6th.
+    const start = Date.UTC(2010, 10, 7, 2, 30, 30);
+    for (const fields of [{ day: 'numeric' }, { day: 'numeric', hour: 'numeric' }] satisfies InstantFields[]) {
+      expect(own(start, fields, 'America/St_Johns', 1)).toBeCloseTo(30_000, 0);
+    }
+    const after = Date.UTC(2010, 10, 7, 2, 40);
+    expect(own(after, { day: 'numeric' }, 'America/St_Johns', -1)).toBeCloseTo(9 * 60_000, 0);
+  });
+
   it('reads an ms-tagged value and an ISO display', () => {
     const atMidnight = nextChangeFor(tag(0, instant({ fields: { dayPeriod: 'long' }, timeZone: 'UTC' }), 'ms'), 1, undefined, en);
     expect(atMidnight).toBeCloseTo(walked(0, { dayPeriod: 'long' }, 'UTC', 1, 1000), 6);

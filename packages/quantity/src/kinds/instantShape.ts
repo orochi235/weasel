@@ -1,7 +1,9 @@
 import { latinDigits } from '../number';
+import { MONTH_DAYS, noon } from './calendarDays';
 import { calendarOf, type DisplayCalendar } from './instantCalendar';
+import { inReach } from './instantZone';
 
-/** The fields a text holds, by name: the numbers, and the words lowercased with each run of space as one. */
+/** The fields a text holds, by name: the numbers, and the words in one case with each run of space as one. */
 export interface Captured {
   numbers: ReadonlyMap<string, number>;
   words: ReadonlyMap<string, string>;
@@ -13,7 +15,7 @@ export interface Shape {
   read(text: string): Captured | undefined;
   /** Whether this display writes every field of `shown` for the instant `ms`. */
   writes(ms: number, shown: Captured): boolean;
-  /** The zone's name at `ms`, as {@link Captured} holds it. */
+  /** The zone's name at `ms`, as {@link Captured} holds it; undefined past a Date's reach. */
   zoneNameAt(ms: number): string | undefined;
   /** For a month, weekday or era written as a word, each word to the values it can stand for. */
   senses: ReadonlyMap<string, ReadonlyMap<string, readonly number[]>>;
@@ -35,6 +37,7 @@ export function shapeOf(locale: string, fields: Intl.DateTimeFormatOptions, time
   const written = new Intl.Locale(locale, { numberingSystem }).toString();
   // The display's own digits, which its fields may name, and the locale's, which its keyboard types.
   const latin = (s: string) => latinDigits(latinDigits(s, written), locale);
+  const fold = (s: string) => oneCase(latin(s), locale);
   // A field read as a number, a word, or either: a number where it is one or spells one, a word otherwise.
   const groups: { field: string; as: 'number' | 'word' | 'either' }[] = [];
   const senses = new Map<string, ReadonlyMap<string, readonly number[]>>();
@@ -43,12 +46,12 @@ export function shapeOf(locale: string, fields: Intl.DateTimeFormatOptions, time
   let twoDigitYear = false;
   for (const p of f.formatToParts(SAMPLE)) {
     if (p.type === 'literal') {
-      source += spaced(latin(p.value));
+      source += spaced(fold(p.value));
       continue;
     }
     const numeric = NUMERIC.has(p.type) && /^\d+$/.test(latin(p.value));
-    const spelled = gregorian ? undefined : spelledOf(utc, p.type, calendar, latin);
-    const words = numeric ? undefined : wordsOf(utc, p.type, latin, gregorian ? WORD_SAMPLES : CALENDAR_WORD_SAMPLES);
+    const spelled = gregorian ? undefined : spelledOf(utc, p.type, calendar, fold);
+    const words = numeric ? undefined : wordsOf(utc, p.type, fold, gregorian ? WORD_SAMPLES : CALENDAR_WORD_SAMPLES);
     const alternatives = (keys: Iterable<string>): string => [...keys].sort((x, y) => y.length - x.length).map(spaced).join('|');
     for (const [word, n] of spelled ?? []) spellings.set(word, n);
     let as: 'number' | 'word' | 'either' = numeric ? 'number' : 'word';
@@ -67,9 +70,9 @@ export function shapeOf(locale: string, fields: Intl.DateTimeFormatOptions, time
     }
     groups.push({ field: p.type, as });
   }
-  const pattern = new RegExp(`^${source}$`, 'iu');
+  const pattern = new RegExp(`^${source}$`, 'u');
   const read = (text: string): Captured | undefined => {
-    const m = pattern.exec(latin(text));
+    const m = pattern.exec(fold(text));
     if (!m) return undefined;
     const numbers = new Map<string, number>();
     const words = new Map<string, string>();
@@ -88,15 +91,22 @@ export function shapeOf(locale: string, fields: Intl.DateTimeFormatOptions, time
       && [...shown.words].every(([field, word]) => own.words.get(field) === word);
   };
   const zoneNameAt = (ms: number): string | undefined => {
+    if (!inReach(ms)) return undefined;
     const name = f.formatToParts(ms).find((p) => p.type === 'timeZoneName')?.value;
-    return name === undefined ? undefined : wordKey(latin(name));
+    return name === undefined ? undefined : wordKey(fold(name));
   };
   const dated = groups.some(({ field }) => DATE_FIELDS.has(field));
-  const own = gregorian || !dated ? undefined : calendarOf(calendar, (ms) => read(utc.format(ms)));
+  const own = gregorian || !dated ? undefined : calendarOf(calendar, (ms) => (inReach(ms) ? read(utc.format(ms)) : undefined));
   return { read, writes, zoneNameAt, senses, twoDigitYear, calendar: own };
 }
 
-const wordKey = (run: string): string => run.toLowerCase().replace(/\s+/g, ' ');
+const wordKey = (run: string): string => run.replace(/\s+/g, ' ');
+
+/**
+ * `text` in the capitals `locale` writes, which match however it was typed: Greek capitals drop their accents, and
+ * final sigma has none of its own. A Turkish İ and I are one, since a keyboard for another language types only I.
+ */
+const oneCase = (text: string, locale: string): string => text.toLocaleUpperCase(locale).normalize('NFC').replace(/\u0130/g, 'I');
 
 /** `value` as a pattern matching it literally, any run of space in it matching any run of space or none. */
 function spaced(value: string): string {
@@ -115,12 +125,12 @@ const WORD_SAMPLES: ReadonlyMap<string, readonly (readonly [ms: number, value: n
 ]);
 
 /**
- * The instants that between them write every month word of a calendar other than the Gregorian, its leap months
- * included: one every 25 days for sixty years, since no month is shorter. Its values are not the month's. An era is
- * read as any text, since a calendar can have hundreds; whether the date has it is checked when the text is read.
+ * The instants that between them write every month word of a calendar other than the Gregorian. Its values are not the
+ * month's. An era is read as any text, since a calendar can have hundreds; whether the date has it is checked when the
+ * text is read.
  */
 const CALENDAR_WORD_SAMPLES: typeof WORD_SAMPLES = new Map([
-  ['month', range(877).map((i) => [Date.UTC(2000, 0, 1 + i * 25, 12), 0] as const)],
+  ['month', MONTH_DAYS.map((day) => [noon(day), 0] as const)],
   ['weekday', WORD_SAMPLES.get('weekday')!],
   ['dayPeriod', WORD_SAMPLES.get('dayPeriod')!],
 ]);
@@ -131,7 +141,7 @@ const CALENDAR_WORD_SAMPLES: typeof WORD_SAMPLES = new Map([
  * Chinese a leap month as 闰8. Read off 1 July and 31 December of each year near now, since an era's first year holds
  * the 31 December of the year it starts in, and off every month of sixty years. Undefined for another field.
  */
-function spelledOf(utc: Intl.DateTimeFormat, type: string, calendar: string, latin: (s: string) => string): Map<string, number | undefined> | undefined {
+function spelledOf(utc: Intl.DateTimeFormat, type: string, calendar: string, fold: (s: string) => string): Map<string, number | undefined> | undefined {
   if (type !== 'year' && type !== 'month' && type !== 'day') return undefined;
   const numbered = new Intl.DateTimeFormat('en-US-u-nu-latn', { calendar, year: 'numeric', timeZone: 'UTC' });
   const samples = type === 'year'
@@ -140,16 +150,16 @@ function spelledOf(utc: Intl.DateTimeFormat, type: string, calendar: string, lat
   const spelled = new Map<string, number | undefined>();
   for (const ms of samples) {
     const written = utc.formatToParts(ms).find((p) => p.type === type)?.value;
-    if (written === undefined || /^\d+$/.test(latin(written))) continue;
+    if (written === undefined || /^\d+$/.test(fold(written))) continue;
     const n = type === 'year' ? Number(numbered.formatToParts(ms).find((p) => ['year', 'relatedYear'].includes(p.type))?.value) : NaN;
-    spelled.set(wordKey(latin(written)), Number.isFinite(n) ? n : undefined);
+    spelled.set(wordKey(fold(written)), Number.isFinite(n) ? n : undefined);
   }
   return spelled;
 }
 
 /** The words `utc` writes for a field it spells out, to the values each stands for. */
 function wordsOf(
-  utc: Intl.DateTimeFormat, type: string, latin: (s: string) => string, table: typeof WORD_SAMPLES,
+  utc: Intl.DateTimeFormat, type: string, fold: (s: string) => string, table: typeof WORD_SAMPLES,
 ): Map<string, number[]> | undefined {
   const samples = table.get(type);
   if (samples === undefined) return undefined;
@@ -157,7 +167,7 @@ function wordsOf(
   for (const [ms, value] of samples) {
     const word = utc.formatToParts(ms).find((p) => p.type === type)?.value;
     if (word === undefined) continue;
-    const key = wordKey(latin(word));
+    const key = wordKey(fold(word));
     words.set(key, [...words.get(key) ?? [], value]);
   }
   return words;

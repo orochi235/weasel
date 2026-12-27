@@ -344,14 +344,33 @@ function unitNames(units: Readonly<UnitTable>): [string, UnitEntry][] {
   return Object.entries(units).filter(([n]) => n !== '').sort(([a], [b]) => b.length - a.length);
 }
 
-/** The longest unit name `text` ends with at `end`, in any case; of names that long, one in its exact case first. */
-function unitEndingAt(text: string, end: number, named: readonly [string, UnitEntry][]): [string, UnitEntry] | undefined {
-  let folded: [string, UnitEntry] | undefined;
+/** The longest unit name `text` ends with at `end`, as {@link longestNamed} picks it. */
+const unitEndingAt = (text: string, end: number, named: readonly [string, UnitEntry][]): [string, UnitEntry] | undefined =>
+  longestNamed(named, (length) => (length <= end ? text.slice(end - length, end) : undefined));
+
+/**
+ * The first of `named`, sorted longest name first, whose name is the run `runOf` gives for its length: the longest in
+ * any case, and among names that long, one in its exact case first. `runOf` answers undefined where no name that long fits.
+ */
+export function longestNamed<T extends readonly [name: string, ...rest: unknown[]]>(
+  named: readonly T[],
+  runOf: (length: number) => string | undefined,
+): T | undefined {
+  let folded: T | undefined;
+  let length = -1;
+  let run: string | undefined;
+  let lower: string | undefined;
   for (const entry of named) {
-    const [n] = entry;
-    if (folded !== undefined && n.length < folded[0].length) break;
-    if (text.endsWith(n, end)) return entry;
-    if (folded === undefined && n.length <= end && text.slice(end - n.length, end).toLowerCase() === n.toLowerCase()) folded = entry;
+    const [name] = entry;
+    if (name.length !== length) {
+      if (folded !== undefined) break;
+      length = name.length;
+      run = runOf(length);
+      lower = run?.toLowerCase();
+    }
+    if (run === undefined) continue;
+    if (run === name) return entry;
+    if (folded === undefined && lower === name.toLowerCase()) folded = entry;
   }
   return folded;
 }

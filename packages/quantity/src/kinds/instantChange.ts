@@ -1,24 +1,25 @@
-import { MAX_DATE_MS, utcMs, wallOf } from './instantZone';
+import { MAX_DATE_MS, offsetAt, turnBetween } from './instantZone';
 
 const SECOND = 1000;
 const MINUTE = 60_000;
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
 
-/** The most wall-clock runs the scan walks before it hands the rest to a search: past a year of days. */
+/** The most wall-clock runs the scan walks before it hands the rest to a search: past a year of days, in any calendar. */
 const MAX_STEPS = 400;
 
 /**
  * The longest step a scan of an instant's text can take without stepping over a whole run of text, from the fields
- * its formatter writes (`hour`, `dayPeriod`, `fractionalSecond`, …): a run of the finest field shown. A day period,
- * an hour or a zone name holds for at least an hour of wall clock, measured from a wall-clock hour; `noon` turns
- * within a minute, but only once in the hour, so the hour's own step still finds both its ends.
+ * its formatter writes (`hour`, `dayPeriod`, `fractionalSecond`, …): a run of the finest field shown. A day period
+ * or an hour holds for at least an hour of wall clock, measured from a wall-clock hour; `noon` turns within a minute,
+ * but only once in the hour, so the hour's own step still finds both its ends. A zone name holds
+ * for days, and Intl writes one only beside a date or a time.
  */
 export function wallStepOf(types: ReadonlySet<string>, fractionDigits: number): number {
   if (types.has('fractionalSecond')) return 10 ** (3 - Math.min(3, Math.max(1, fractionDigits)));
   if (types.has('second')) return SECOND;
   if (types.has('minute')) return MINUTE;
-  if (types.has('hour') || types.has('dayPeriod') || types.has('timeZoneName')) return HOUR;
+  if (types.has('hour') || types.has('dayPeriod')) return HOUR;
   return DAY;
 }
 
@@ -33,8 +34,8 @@ export interface InstantScan {
  * hair past the change; or, unchanged, where the scan stopped after {@link MAX_STEPS} wall-clock runs of `step`.
  *
  * It steps from one wall-clock boundary of `step` in `timeZone` to the next, so a step never holds the start and the
- * end of the same run of text, then halves the step whose text differs down to adjacent doubles. A clock change
- * inside a step moves the boundary, which the next step, taken from the far side of the change, corrects.
+ * end of the same run of text, then halves the step whose text differs down to adjacent doubles. A step ends early at
+ * a clock change inside it, which can turn the text back to an earlier run and out of it again.
  */
 export function instantChangeMs(
   ms: number,
@@ -45,23 +46,31 @@ export function instantChangeMs(
 ): InstantScan {
   const from = textAt(ms);
   let near = ms;
+  let offset = offsetAt(near, timeZone);
   for (let i = 0; i < MAX_STEPS; i++) {
-    const into = wallInto(near, timeZone, step);
+    const into = (((near + offset) % step) + step) % step;
     // Forward the next boundary itself; back, a whole millisecond before the boundary at or below, which a time
     // value truncated toward zero still shows as the run before it.
-    const far = dir > 0 ? near + (step - into) : near - into - 1;
-    if (!(Math.abs(far) <= MAX_DATE_MS) || textAt(far) !== from) return { at: pastChange(near, far, from, textAt, dir), changed: true };
+    let far = dir > 0 ? near + (step - into) : near - into - 1;
+    if (!(Math.abs(far) <= MAX_DATE_MS)) return { at: pastChange(near, far, from, textAt, dir), changed: true };
+    let farOffset = offsetAt(far, timeZone);
+    if (farOffset !== offset) {
+      far = toTurn(near, far, timeZone);
+      farOffset = offsetAt(far, timeZone);
+    }
+    if (textAt(far) !== from) return { at: pastChange(near, far, from, textAt, dir), changed: true };
     near = far;
+    offset = farOffset;
   }
   return { at: near, changed: false };
 }
 
-/** How far `ms` is into its wall-clock run of `step` in `timeZone`, in milliseconds. */
-function wallInto(ms: number, timeZone: string, step: number): number {
-  const second = Math.floor(ms / SECOND) * SECOND;
-  // Offsets are whole seconds, so the wall clock's milliseconds are the instant's.
-  const local = utcMs(wallOf(second, timeZone)!) + (ms - second);
-  return ((local % step) + step) % step;
+/** `far`, or the near side of it where the clock change between it and `near` first shows. */
+function toTurn(near: number, far: number, timeZone: string): number {
+  const whole = (ms: number): number => Math.floor(ms / SECOND) * SECOND;
+  const turn = turnBetween(whole(Math.min(near, far)), whole(Math.max(near, far)), timeZone);
+  if (turn === undefined) return far;
+  return far > near ? Math.min(far, turn) : Math.max(far, turn - 1);
 }
 
 /** The first place between `near` (showing `from`) and `far` (not) whose text is not `from`, a hair past it. */

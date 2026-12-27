@@ -1,8 +1,9 @@
 import { catalogUnit, type CatalogUnit } from './catalog';
 import { textOf, type Part } from './kind';
-import { partsHtml, partsOf, partsToHtml, present, type PresentOptions, type Presentation } from './present';
+import { displayKindOf, partsHtml, partsOf, partsToHtml, present, type PresentOptions, type Presentation } from './present';
 import { toneOf } from './tones';
-import { amount, displayOf, unitOf, type Display, type Quantity } from './quantity';
+import { amount, displayOf, tag, unitOf, type Display, type Quantity } from './quantity';
+import { LEADING_MINUS, withoutBidiMarks } from './number';
 import type { Unit } from './units';
 
 /** Options for presenting a range. */
@@ -26,28 +27,37 @@ const SEPARATOR = 'separator';
 /** Part types that say what a value is measured in, rather than how much. */
 const MEASURE = new Set(['unit', 'percentSign']);
 
-const isSpace = (p: Part): boolean => p.type === 'literal' && p.value.trim() === '';
+/** Whether a part shows nothing: space, or the bidi marks `Intl` writes beside a sign (`25٪` in `ar-EG` ends in one). */
+const isBlank = (p: Part): boolean => p.type === 'literal' && withoutBidiMarks(p.value).trim() === '';
 
-/** The trailing parts of a value that name its measure: `ft` in `2ft`, with any space before it.
+/** The trailing parts of a value that name its measure: `ft` in `2ft`, with any space around it.
  *  None for a value written in several units (`2m 5s`), whose last unit measures only its last term. */
 function measureTail(parts: readonly Part[]): Part[] {
   let at = parts.length;
-  while (at > 0 && (MEASURE.has(parts[at - 1]!.type) || isSpace(parts[at - 1]!))) at--;
+  while (at > 0 && (MEASURE.has(parts[at - 1]!.type) || isBlank(parts[at - 1]!))) at--;
   const tail = parts.slice(at);
   if (parts.slice(0, at).some((p) => MEASURE.has(p.type))) return [];
   return tail.some((p) => MEASURE.has(p.type)) ? tail : [];
 }
 
-/** The unit a value shows: its display's own, else its tag's, as the catalog's entry where the catalog knows it. */
-function shownUnit(q: Quantity, fallback?: Display): CatalogUnit | Unit | undefined {
-  const own = displayOf(q, fallback)?.unit;
-  const name = typeof own === 'string' ? own : unitOf(q);
+/**
+ * The unit a value's text takes from its display, or from its tag where the text writes it, as the catalog's entry
+ * where the catalog knows it. A kind that scales by its tag writes units of its own, and one like `percent` ignores it.
+ */
+function shownUnit(q: Quantity, tail: string, fallback?: Display, options?: PresentOptions): CatalogUnit | Unit | undefined {
+  const display = displayOf(q, fallback);
+  const own = display?.unit;
+  const tagged = unitOf(q);
+  const writesTag = (): boolean => tagged !== undefined && displayKindOf(display).untaggedUnit === undefined
+    && textOf(measureTail(partsOf(tag(amount(q), display), undefined, options))) !== tail;
+  const name = typeof own === 'string' ? own : writesTag() ? tagged : undefined;
   return name === undefined ? undefined : catalogUnit(name) ?? name;
 }
 
-/** Whether two values measure the same thing, so a unit written alike on both means the same on both. */
-function sameMeasure(from: Quantity, to: Quantity, fallback?: Display): boolean {
-  return displayOf(from, fallback)?.kind === displayOf(to, fallback)?.kind && shownUnit(from, fallback) === shownUnit(to, fallback);
+/** Whether two values, both closing on `tail`, measure the same thing, so writing it once loses nothing. */
+function sameMeasure(from: Quantity, to: Quantity, tail: string, fallback?: Display, options?: PresentOptions): boolean {
+  return displayOf(from, fallback)?.kind === displayOf(to, fallback)?.kind
+    && shownUnit(from, tail, fallback, options) === shownUnit(to, tail, fallback, options);
 }
 
 /** Each end's own parts, with a measure both ends close on left off the first. */
@@ -55,12 +65,18 @@ function rangeEnds(from: Quantity, to: Quantity, fallback?: Display, options?: P
   const a = partsOf(from, fallback, options);
   const b = partsOf(to, fallback, options);
   const tail = measureTail(a);
-  const shared = tail.length > 0 && textOf(tail) === textOf(measureTail(b)) && sameMeasure(from, to, fallback);
+  const text = textOf(tail);
+  const shared = tail.length > 0 && text === textOf(measureTail(b)) && sameMeasure(from, to, text, fallback, options);
   return [shared ? a.slice(0, a.length - tail.length) : a, b];
 }
 
+/** Part types that open on a value's minus sign, when it shows one. */
+const SIGNED = new Set(['sign', 'number', 'infinity']);
+
 /** Whether an end shows a minus sign: a negative that rounds to 0 shows none. */
-const showsNegative = (parts: readonly Part[]) => /^\P{Nd}*[-\u2212]/u.test(textOf(parts));
+function showsNegative(parts: readonly Part[]): boolean {
+  return LEADING_MINUS.test(parts.find((p) => SIGNED.has(p.type))?.value ?? textOf(parts));
+}
 
 function rangeSeparator(a: readonly Part[], b: readonly Part[], options?: RangeOptions): string {
   return options?.separator ?? (showsNegative(a) || showsNegative(b) ? ' – ' : '–');

@@ -1,5 +1,6 @@
+import { getOwn } from '@weasel-js/registry';
 import { intlParts, numberPart, plural, spokenSign, textOf, type DisplayKind, type Part } from '../kind';
-import { catalogUnit, unitSymbol } from '../catalog';
+import { catalogUnit, unitNamed, unitSymbol, type CatalogUnit } from '../catalog';
 import { roundToPlaces } from '../places';
 import { remembered } from '../memo';
 import { latinDigits, parseNumberIn, type UnitTable } from '../number';
@@ -13,10 +14,26 @@ export function speakUnit(
   value: number,
   name: string | undefined,
   locale: string,
-  options: { places?: number; grouping?: boolean; spoken?: readonly [string, string] } = {},
+  options: SpeakOptions = {},
+): string {
+  return speakAs(value, name === undefined ? undefined : catalogUnit(name), name, locale, options);
+}
+
+interface SpeakOptions {
+  places?: number;
+  grouping?: boolean;
+  spoken?: readonly [string, string];
+}
+
+/** {@link speakUnit} for a unit already found, `text` its word where it has no spoken name. */
+export function speakAs(
+  value: number,
+  u: CatalogUnit | undefined,
+  text: string | undefined,
+  locale: string,
+  options: SpeakOptions = {},
 ): string {
   const { places = 2, grouping = false, spoken } = options;
-  const u = name === undefined ? undefined : catalogUnit(name);
   if (u?.intl !== undefined && spoken === undefined) {
     return spokenSign(
       textOf(intlParts(value, locale, { style: 'unit', unit: u.intl, unitDisplay: 'long', maximumFractionDigits: places, useGrouping: grouping })),
@@ -25,7 +42,7 @@ export function speakUnit(
   }
   const number = numberPart(value, locale, { maximumFractionDigits: places, useGrouping: grouping }).value;
   const names = spoken ?? u?.spoken;
-  const word = names ? plural(Math.abs(parseNumberIn(number, undefined, locale)), locale, names[0], names[1]) : name;
+  const word = names ? plural(Math.abs(parseNumberIn(number, undefined, locale)), locale, names[0], names[1]) : text;
   return spokenSign(word ? `${number} ${word}` : number, locale);
 }
 
@@ -155,6 +172,9 @@ export const currencyKind: DisplayKind<CurrencyDisplay> = {
 
 const DECIMAL_BYTES = ['B', 'kB', 'MB', 'GB', 'TB', 'PB'] as const;
 const BINARY_BYTES = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'] as const;
+/** The catalog's names for the units above, each at the place of its symbol. */
+const DECIMAL_BYTE_NAMES = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte', 'petabyte'] as const;
+const BINARY_BYTE_NAMES = ['byte', 'kibibyte', 'mebibyte', 'gibibyte', 'tebibyte', 'pebibyte'] as const;
 
 /** A byte count in the largest unit that keeps it at or above 1: `1.2 MB`,
  *  spoken `1.2 megabytes`. `base: 1024` uses `KiB`, `MiB`, … The value counts bytes, or the byte unit it is
@@ -190,15 +210,27 @@ function byteScale(d: BytesDisplay, value: number): { scaled: number; step: numb
   return { scaled, step, places: placesAt(step) };
 }
 
-const BYTE_UNITS: UnitTable = Object.fromEntries([
+const BYTE_UNITS: Readonly<Record<string, number>> = Object.fromEntries([
   ...DECIMAL_BYTES.map((u, i) => [u, 1000 ** i] as const),
   ['KB', 1000],
   ...BINARY_BYTES.slice(1).map((u, i) => [u, 1024 ** (i + 1)] as const),
 ]);
 
-/** Bytes in one `unit`: a value tagged `MB` counts millions. Untagged, or in a unit that is not a byte unit, 1. */
-const bytesPer = (unit: string | undefined): number =>
-  unit !== undefined && Object.hasOwn(BYTE_UNITS, unit) ? (BYTE_UNITS[unit] as number) : 1;
+/** Bytes in one of each byte unit, by the name the catalog has it under. */
+const BYTES_BY_NAME: Readonly<Record<string, number>> = Object.fromEntries([
+  ...DECIMAL_BYTE_NAMES.map((name, i) => [name, 1000 ** i] as const),
+  ...BINARY_BYTE_NAMES.slice(1).map((name, i) => [name, 1024 ** (i + 1)] as const),
+]);
+
+/** Bytes in one `unit`, a byte unit in any text the catalog finds it by: a value tagged `MB` or `megabyte` counts
+ *  millions. Untagged, or in a unit that is not a byte unit, 1. */
+function bytesPer(unit: string | undefined): number {
+  if (unit === undefined) return 1;
+  const symbol = getOwn(BYTE_UNITS, unit);
+  if (symbol !== undefined) return symbol;
+  const u = catalogUnit(unit);
+  return (u && getOwn(BYTES_BY_NAME, u.name)) ?? 1;
+}
 
 /** The built-in `bytes` kind, to spread into a `registerDisplayKind` replacement. */
 export const bytesKind: DisplayKind<BytesDisplay> = {
@@ -215,8 +247,8 @@ export const bytesKind: DisplayKind<BytesDisplay> = {
   },
   speak: (tagged, d, ctx) => {
     const { scaled, step, places } = byteScale(d, tagged * bytesPer(ctx.unit));
-    const symbol = (d.base === 1024 ? BINARY_BYTES : DECIMAL_BYTES)[step]!;
-    return speakUnit(scaled, symbol, ctx.locale, { places, grouping: true });
+    const name = (d.base === 1024 ? BINARY_BYTE_NAMES : DECIMAL_BYTE_NAMES)[step]!;
+    return speakAs(scaled, unitNamed(name), name, ctx.locale, { places, grouping: true });
   },
   parse: (text, _d, ctx) => parseNumberIn(text, BYTE_UNITS, ctx.locale) / bytesPer(ctx.unit),
 };
