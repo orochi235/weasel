@@ -4,7 +4,9 @@
  *
  * @packageDocumentation
  */
-export { usePref, usePrefGroup, usePrefsState, type PrefGroupPatch, type PrefsFormBinding } from './hooks';
+export { usePref, usePrefGroup, usePrefsState, type PrefGroupPatch, type PrefsFormBinding, type PrefsStateOptions } from './hooks';
+export type { PrefScopeHeld, PrefScopeRow, PrefsFormScope, PrefsScopeOptions } from './formScope';
+export type { PrefLayerRow, PrefsFormLayer } from './formLayer';
 export {
   usePrefChoice,
   usePrefToggle,

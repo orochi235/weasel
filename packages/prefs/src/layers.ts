@@ -180,7 +180,7 @@ export const isLockedBy = (locks: readonly string[], path: string): boolean =>
 
 /** The farthest of `layers` to lock the leaf at `path`, by its index; -1 for none. A layer locks no leaf it may not hold.
  *  `locksOf` answers what the layer at an index locks. */
-export function lockerOf(layers: readonly StoreLayer[], path: string, leaf: PrefLeaf | undefined, locksOf: (index: number) => readonly string[]): number {
+export function lockerOf(layers: readonly { name: string }[], path: string, leaf: PrefLeaf | undefined, locksOf: (index: number) => readonly string[]): number {
   for (let i = layers.length - 1; i >= 0; i--) if (mayHold(leaf, layers[i]!.name) && isLockedBy(locksOf(i), path)) return i;
   return -1;
 }

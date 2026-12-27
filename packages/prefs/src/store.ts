@@ -9,6 +9,7 @@ import { createSnapshots, resolveSelection, type SnapshotSource } from './snapsh
 import { lineageSource } from './lineageSource';
 import { readValue, valuesAt } from './readAt';
 import { createLayerSnapshots, openLayers } from './layeredSource';
+import { answerHeldIn } from './layerHeld';
 import { layerQueries } from './layerQueries';
 import type { LayerCache, PrefBlock, PrefCacheLayers, PrefLayerInfo, PrefLayerSource, StoreCache } from './layers';
 import { layerWrites } from './layerWrites';
@@ -334,7 +335,7 @@ export function createPrefsStore<S extends PrefGroup>(
   const locks = storeLocks({ leaves, layersNow, version, warnIfClosed });
   const sources = layerReplacing({ opened, open: 'layers' in given ? given.open : undefined, snapshots, tell: telling.tellReplaced, isClosed: () => closed });
   let closing: Promise<boolean> | undefined;
-  return {
+  const store: PrefsStore<S> = {
     schema,
     set: written.set,
     batch: telling.batch,
@@ -389,4 +390,6 @@ export function createPrefsStore<S extends PrefGroup>(
       return closing;
     },
   };
+  answerHeldIn(store, { source, caches, layersNow, from: layered.from });
+  return store;
 }

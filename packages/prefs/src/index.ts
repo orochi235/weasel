@@ -237,6 +237,8 @@ export {
   type ParamValues,
 } from '@weasel-js/prefs-schema';
 export type { PrefsMigration } from './migrate';
+export { prefLayerRows, type PrefLayerRow } from './formLayer';
+export { prefScopeRows, type PrefScopeHeld, type PrefScopeRow, type PrefsScopeOptions } from './formScope';
 export { openPrefs, openPrefsSync } from './open';
 export type { PrefsLayersOptions, PrefsOptions } from './openLayers';
 export type { PrefOrigin } from './scopeQueries';
