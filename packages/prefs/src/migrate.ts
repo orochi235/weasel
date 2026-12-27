@@ -87,7 +87,7 @@ export function watchPrefsVersion(
     void cache.flush();
   };
   // A late first read that finds nothing reports no change to migrate on.
-  void cache.whenRead().then(() => {
+  void cache.whenRead({ isIdle: true }).then(() => {
     if (stopped || !cache.writable) return;
     migrate();
     // Sent at once: a list without the stored ones may be on its way.

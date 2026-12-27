@@ -25,6 +25,8 @@ export interface RemoteOptions {
    *  catches up at its next write to the record or the next change heard. */
   retryMs: number | false;
   retryMaxMs: number;
+  /** Whether a change heard once a write of ours has landed was made after it: `StorageAdapter.tellsInOrder`. */
+  inOrder?: boolean;
   applied(changes: RecordChange[]): void;
   overruled(changes: [string, unknown][]): void;
 }
@@ -90,7 +92,7 @@ export function createRemote(o: RemoteOptions): Remote {
         if (!o.queued(name)) contested.add(name);
         continue;
       }
-      if (written.has(name)) void reconcile(name);
+      if (!o.inOrder && written.has(name)) void reconcile(name);
       else take(name, value, applied);
     }
     if (overruled.length > 0) o.overruled(overruled);
@@ -143,7 +145,7 @@ export function createRemote(o: RemoteOptions): Remote {
 
   const settled = (name: string): void => {
     if (!o.live()) return;
-    written.add(name);
+    if (!o.inOrder) written.add(name);
     if (!contested.has(name) || o.owns(name)) return;
     contested.delete(name);
     void reconcile(name);
@@ -190,7 +192,8 @@ function createRetries(firstMs: number | false, maxMs: number) {
         after(wait, () => {
           cancels.delete(name);
           run();
-        }),
+          // Nobody waits on it: a process that has nothing else to do ends.
+        }, false),
       );
       return true;
     },

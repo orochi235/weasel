@@ -12,6 +12,8 @@ export interface LocalWritesOptions {
   /** True once the cache has closed or stopped writing for good: a write then changes memory only. */
   done(): boolean;
   emit(changes: RecordChange[]): void;
+  /** Called when a write is queued before the first read lands, which it waits for. */
+  held(): void;
 }
 
 /** A cache's own sets and deletes: each lands in memory at once and is queued for storage. */
@@ -30,8 +32,12 @@ export function createLocalWrites(o: LocalWritesOptions): LocalWrites {
   let lost = false;
   const enqueue = (name: string, value: unknown): void => {
     remote.supersede(name);
-    if (o.done()) lost = true;
-    else queue.add(name, value);
+    if (o.done()) {
+      lost = true;
+      return;
+    }
+    queue.add(name, value);
+    if (o.unread()) o.held();
   };
 
   const remove = (name: string): void => {

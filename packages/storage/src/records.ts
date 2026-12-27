@@ -1,6 +1,7 @@
 import { createEmitter } from '@weasel-js/registry';
 import { cloneEqual, cloneEqualNow } from './cloneEqual';
 import { createFirstRead, type FirstRead } from './firstRead';
+import { heldValues, HeldRecords } from './heldRecords';
 import { createLocalWrites } from './localWrites';
 import { onLeave } from './onLeave';
 import { createRemote } from './remote';
@@ -60,8 +61,9 @@ export interface RecordCache {
   read(): Promise<boolean>;
   /** Resolves once the records have been read: at once for a cache that
    *  opened with them, and when a later read lands for one whose first read
-   *  failed. Never resolves for a cache closed or stopped before that. */
-  whenRead(): Promise<void>;
+   *  failed. Never resolves for a cache closed or stopped before that. Until then a Node process is kept running to try
+   *  the read again, but not for a caller that `isIdle`: with nobody waiting and nothing written, a process may end. */
+  whenRead(options?: { isIdle?: boolean }): Promise<void>;
   /** Send the writes queued when it is called, then stop hearing other writers and stop retrying. Resolves as `flush`
    *  does. A write made once it is called changes memory only and is never sent, and `writable` reads false. */
   close(): Promise<boolean>;
@@ -72,8 +74,9 @@ export interface OwnedRecordCache extends RecordCache {
   /** Changes whenever a record held here does, by any writer or `seed`, and before any listener hears of it. No two
    *  caches holding records share one, so what was read from a cache is current while this is the same. */
   readonly revision: number;
-  /** Hold these records without writing them back. */
-  seed(entries: Iterable<[string, unknown]>): void;
+  /** Hold these records without writing them back. Listeners are told only where an `origin` is given, and then even of
+   *  none. */
+  seed(entries: Iterable<[string, unknown]>, origin?: RecordChange['origin']): void;
   /** Hear another writer's changes this cache did not take, because its own
    *  write to the record was queued or on its way: each a name and the value
    *  the other writer set, `undefined` for a delete. */
@@ -125,13 +128,8 @@ function buildCache(
   onWritesDrained?: () => void,
 ): { cache: OwnedRecordCache; readNow: FirstRead['readNow'] } {
   const { storage, prefix } = options;
-  const retryMs = options.retryMs ?? 1000;
-  const retryMaxMs = options.retryMaxMs ?? 30_000;
-  const values = new HeldRecords();
-  const held = heldValues(values);
-  if (options.initial) held.seed(options.initial);
-  const changed = createEmitter<[RecordChange[]]>();
-  const { emit: emitChanges, notices } = inOrder(changed.emit);
+  const from = { storage, prefix, retryMs: options.retryMs ?? 1000, retryMaxMs: options.retryMaxMs ?? 30_000 };
+  const { values, held, subscribe, emit: emitChanges, notices } = createHeld(options.initial);
   const overruledEmitter = createEmitter<[[string, unknown][]]>();
   // Two reasons writing is off. A read landing clears `unread`; nothing
   // clears `stopped`, which is the opener's choice.
@@ -147,11 +145,9 @@ function buildCache(
     }
   });
   const firstRead = createFirstRead({
-    storage,
-    prefix,
+    ...from,
     startUnread,
-    retryMs,
-    retryMaxMs,
+    hasWaiting: () => queue.size > 0,
     live: () => !closing.began() && !stopped,
     listen: () => subscription.start(),
     unlisten: () => subscription.stop(),
@@ -165,12 +161,9 @@ function buildCache(
   const writable = (): boolean => !firstRead.unread() && !stopped;
 
   const queue = createWriteQueue({
-    storage,
-    prefix,
+    ...from,
     debounceMs: options.debounceMs ?? 300,
     maxWaitMs: options.maxWaitMs ?? 1000,
-    retryMs,
-    retryMaxMs,
     writable,
     closed: closing.began,
     stopped: () => stopped,
@@ -180,7 +173,7 @@ function buildCache(
 
   const sameNow = storage.sameStored?.bind(storage) ?? cloneEqualNow;
   const remote = createRemote({
-    prefix,
+    ...from,
     values,
     owns: (name) => queue.owns(name),
     queued: (name) => queue.has(name),
@@ -188,8 +181,7 @@ function buildCache(
     read: (key) => storage.get(key),
     same: storage.sameStored?.bind(storage) ?? cloneEqual,
     sameNow,
-    retryMs,
-    retryMaxMs,
+    inOrder: storage.tellsInOrder,
     applied: emitChanges,
     overruled: overruledEmitter.emit,
   });
@@ -208,6 +200,7 @@ function buildCache(
     unread: firstRead.unread,
     done: () => stopped || closing.began(),
     emit: emitChanges,
+    held: firstRead.awaited,
   });
 
   const detach = (): void => {
@@ -229,7 +222,7 @@ function buildCache(
     set: local.set,
     delete: local.remove,
     sameStored: sameNow,
-    subscribe: changed.subscribe,
+    subscribe,
     flush: local.flush,
     pending: (name) => queue.owns(name),
     read: firstRead.read,
@@ -245,6 +238,16 @@ function buildCache(
     detached: () => detachedCopy(options, held.entries(), firstRead.unread()),
   };
   return { cache, readNow: firstRead.readNow };
+}
+
+/** The records a cache holds, starting with `initial`, and those who hear of changes to them. */
+function createHeld(initial: CreateRecordCacheOptions['initial']) {
+  const values = new HeldRecords();
+  const changed = createEmitter<[RecordChange[]]>();
+  const { emit, notices } = inOrder(changed.emit);
+  const held = heldValues(values, emit);
+  if (initial) held.seed(initial);
+  return { values, held, subscribe: changed.subscribe, emit, notices };
 }
 
 /** `emit`, a batch raised while a pass is running delivered once that pass ends, so every listener hears changes in
@@ -296,40 +299,6 @@ function createClosing(shut: () => Promise<boolean>): { began(): boolean; close(
         finish(shut());
       }
       return closed;
-    },
-  };
-}
-
-let revisions = 0;
-
-/** A cache's records, whose `revision` moves with every write to them, whoever makes it. */
-class HeldRecords extends Map<string, unknown> {
-  revision = 0;
-
-  override set(name: string, value: unknown): this {
-    this.revision = ++revisions;
-    return super.set(name, value);
-  }
-
-  override delete(name: string): boolean {
-    this.revision = ++revisions;
-    return super.delete(name);
-  }
-}
-
-/** The members of a cache that read and seed the values it holds in memory. */
-function heldValues(
-  values: Map<string, unknown>,
-): Pick<OwnedRecordCache, 'has' | 'get' | 'entries' | 'seed'> {
-  return {
-    has: (name) => values.has(name),
-    get: (name) => values.get(name),
-    entries: (namePrefix = '') => [...values].filter(([name]) => name.startsWith(namePrefix)),
-    seed: (entries) => {
-      for (const [name, value] of entries) {
-        if (value === undefined) values.delete(name);
-        else values.set(name, value);
-      }
     },
   };
 }

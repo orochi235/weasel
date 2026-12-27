@@ -17,7 +17,7 @@ export function createRecent(ms: number): Recent {
     has: (name) => forgetting.has(name),
     add: (name) => {
       forgetting.get(name)?.();
-      forgetting.set(name, after(ms, () => forgetting.delete(name)));
+      forgetting.set(name, after(ms, () => forgetting.delete(name), false));
     },
     clear: () => {
       for (const cancel of forgetting.values()) cancel();
