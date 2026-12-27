@@ -3,9 +3,9 @@
 import type { PrefValueBase } from '@weasel-js/prefs-kernel';
 import {
   amount, convertUnitValue, entryScale, resolveUnit, systemNameOf, unitOf, unitScale,
-  type Display, type Quantity, type UnitScale, type UnitSystem, type UnitTable,
+  type Display, type Quantity, type UnitEntry, type UnitScale, type UnitSystem, type UnitTable,
 } from '@weasel-js/quantity';
-import { isPlainObject } from '@weasel-js/registry';
+import { getOwn, isPlainObject } from '@weasel-js/registry';
 import { prefUnit } from './unit';
 
 /**
@@ -25,6 +25,26 @@ export interface PrefQuantity extends PrefValueBase<'quantity', Quantity> {
   display?: Display;
   /** What an empty field shows. */
   placeholder?: string;
+}
+
+/**
+ * Whether `held` is a table every conversion can read both ways, which one declared as data need not be: each unit worth
+ * a finite amount that is not nothing, and the base among them, worth exactly 1.
+ */
+export function isUnitSystem(held: unknown): held is UnitSystem {
+  if (!isPlainObject(held) || typeof held.base !== 'string' || !isPlainObject(held.units)) return false;
+  const { base, units } = held;
+  if (!Object.values(units).every(isUnitEntry)) return false;
+  const own = getOwn(units as UnitTable, base);
+  if (own === undefined) return false;
+  const { factor, offset } = entryScale(own);
+  return factor === 1 && offset === 0;
+}
+
+function isUnitEntry(entry: unknown): entry is UnitEntry {
+  if (typeof entry === 'number') return Number.isFinite(entry) && entry !== 0;
+  if (!isPlainObject(entry)) return false;
+  return Number.isFinite(entry.factor) && entry.factor !== 0 && (entry.offset === undefined || Number.isFinite(entry.offset));
 }
 
 /** What `held`, a value of `leaf`, is in the base unit; `undefined` for one that is no quantity of its units. */

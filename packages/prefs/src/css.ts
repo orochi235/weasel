@@ -3,7 +3,7 @@
 
 import { catalogUnit } from '@weasel-js/quantity';
 import { trimNumber } from '@weasel-js/geom';
-import { type PrefGroup, prefHoldsValue, prefLeaves, prefValueAt, isPrefScope, type PrefScope, type PrefOverridesLookup, type PrefSelection, type PrefEnum, type PrefLeaf, type PrefNumber, prefQuantityShown, type PrefQuantity, resolvePrefUnit } from '@weasel-js/prefs-schema';
+import { type PrefGroup, prefHoldsValue, prefLeafLacks, prefLeaves, prefValueAt, isPrefScope, type PrefScope, type PrefOverridesLookup, type PrefSelection, type PrefEnum, type PrefLeaf, type PrefNumber, prefQuantityShown, type PrefQuantity, resolvePrefUnit } from '@weasel-js/prefs-schema';
 import { PREF_NO_MEMBER, prefScopeMember } from '@weasel-js/prefs-schema/internal';
 import { repairedOverridesOf } from './repairedOverrides';
 import { admittedSelectors, prefSelectors } from './splitCheck';
@@ -63,6 +63,7 @@ function cssValue(leaf: PrefLeaf, value: unknown): string | null {
       return `${trimNumber(shown)}${suffix}`;
     }
     case 'quantity': {
+      if (prefLeafLacks(leaf) !== undefined) return null;
       const { value: shown, unit } = prefQuantityShown(leaf as PrefQuantity, value);
       const css = catalogUnit(unit)?.css;
       // Left out rather than written bare: without its unit the number would mean something else.

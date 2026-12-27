@@ -90,6 +90,20 @@ describe('a quantity leaf', () => {
   });
 
   it('says what it lacks without its units', () => {
-    expect(prefLeafLacks({ kind: 'quantity', name: 'Q', description: '', default: 1 } as PrefLeaf)).toBe('units');
+    const lacks = (units?: unknown) => prefLeafLacks({ kind: 'quantity', name: 'Q', description: '', default: 1, units } as PrefLeaf);
+    expect(lacks()).toBe('units');
+    const unusable = [
+      { base: 'mm' }, { base: 'mm', units: {} }, { base: 'mm', units: { cm: 10 } }, { units: { mm: 1 } },
+      { base: 'mm', units: { mm: 1, cm: 0 } }, { base: 'mm', units: { mm: 1, cm: Infinity } }, { base: 'mm', units: { mm: 1, cm: '10' } },
+      { base: 'mm', units: { mm: 1, cm: { factor: 0 } } }, { base: 'mm', units: { mm: 1, cm: { factor: 10, offset: NaN } } },
+      { base: 'mm', units: { mm: 2, cm: 20 } }, { base: 'mm', units: { mm: { factor: 1, offset: 3 } } },
+    ];
+    for (const units of unusable) expect(lacks(units)).toBe('units');
+    for (const units of [METRIC_MM, { base: 'up', units: { up: { factor: 1 }, down: -1 } }]) expect(lacks(units)).toBeUndefined();
+  });
+
+  it('keeps what is stored while its units cannot be read', () => {
+    const units = { base: 'mm', units: { mm: 1, cm: 0 } };
+    expect(repairPrefValue({ ...margin, units }, { value: 3, unit: 'cm' })).toEqual({ value: 3, unit: 'cm' });
   });
 });

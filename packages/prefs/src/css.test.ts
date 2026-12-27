@@ -39,6 +39,12 @@ describe('prefsCss', () => {
     expect(blocksOf(prefsCss(store))[':where(:root)']).toContain(String.raw`--face: 'Two\a lines\a here';`);
   });
 
+  it('leaves out a quantity whose units cannot be read', () => {
+    const schema = pref.group('Prefs', { gap: pref.number('Gap', 4), margin: pref.quantity('Margin', { value: 1, unit: 'cm' }, { base: 'mm', units: { mm: 1, cm: 0 } }) });
+    const css = prefsCss(createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.' })));
+    expect(blocksOf(css)[':where(:root)']).toEqual(['--gap: 4;']);
+  });
+
   it('writes a held color whose text would end its declaration or its block as its default', () => {
     const css = prefsCss(make([['surface', 'red; } :root { --hijack: 1']]));
     expect(css).not.toContain('hijack');
