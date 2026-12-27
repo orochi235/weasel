@@ -14,7 +14,7 @@ import {
   styleStateFromElement, toRun, type StyleState,
 } from './runStyle';
 import { BOLD_ATTR } from './runEmphasis';
-import { nodeEms, writeRise } from './runSizeCss';
+import { cssLength, nodeEms, writeRise } from './runSizeCss';
 
 import { appendOverlayText } from './overlayBreaks';
 import { walkOverlayNodes } from './overlayLines';
@@ -71,7 +71,8 @@ export function domToRuns(parent: HTMLElement): StyledRun[] {
 
 /**
  * Replace `parent`'s children with one `<span data-run>` per run. `base` is
- * the node's style, which a run inheriting small caps is split by.
+ * the node's style, which a run inheriting small caps is split by, and whose
+ * size a run's `baselineShift` is a share of.
  */
 export function runsToDom(
   authored: readonly StyledRun[],
@@ -147,7 +148,7 @@ export function writeRuns(
     if (run.strikethrough) decorations.push('line-through');
     if (run.overline) decorations.push('overline');
     if (decorations.length > 0) span.style.textDecoration = decorations.join(' ');
-    writeRise(span, run, face, base.script);
+    writeRise(span, run, face, base);
     if (run.baselineShift != null) {
       span.setAttribute('data-baseline-shift', String(run.baselineShift));
     }
@@ -179,19 +180,11 @@ function writeFace(span: HTMLElement, run: StyledRun, face: ReturnType<typeof re
   span.setAttribute(FACE_ATTR, '');
 }
 
-/** The overlay's screen pixels per world unit, which `placeOverlay` sets. */
-export const ZOOM_PROPERTY = '--weasel-zoom';
-
-/** A world length as CSS pixels, or a `{ px }` one divided by the zoom the
- *  overlay is drawn at, and kept whole in the attribute for its kind for `domToRuns`. */
+/** A length as `cssLength` spells it, kept whole in the attribute for its kind for `domToRuns`. */
 function setLength(
   span: HTMLElement, prop: 'fontSize' | 'letterSpacing', [worldAttr, pxAttr]: [string, string], v: ScreenLength,
 ): void {
-  if (typeof v === 'number') {
-    span.style[prop] = `${v}px`;
-    span.setAttribute(worldAttr, String(v));
-    return;
-  }
-  span.style[prop] = `calc(${v.px}px / var(${ZOOM_PROPERTY}, 1))`;
-  span.setAttribute(pxAttr, String(v.px));
+  span.style[prop] = cssLength(v);
+  if (typeof v === 'number') span.setAttribute(worldAttr, String(v));
+  else span.setAttribute(pxAttr, String(v.px));
 }
