@@ -85,15 +85,23 @@ export const rectPath: fc.Arbitrary<Path> = fc.record({
   x: eighth(), y: eighth(), width: eighth(100), height: eighth(100),
 }).map((r) => ({ kind: 'rect' as const, ...r }));
 
-/** A polyline of 2..6 points no two neighbors of which coincide, open or closed, maybe measured from an origin, with
- *  a cubic or two among its segments. */
+const samePoint = (a: Pt, b: Pt): boolean => a.x === b.x && a.y === b.y;
+
+/** A polyline of 2..6 points, open or closed, maybe measured from an origin or starting at an implicit (0, 0), and
+ *  maybe ending in a cubic. No segment has zero length, the first from an implicit start and the closing one included. */
 export const polygonPath: fc.Arbitrary<Path> = fc.record({
   pts: fc.array(point(), { minLength: 2, maxLength: 6 }),
   closed: fc.boolean(),
   implicitStart: fc.boolean(),
   origin: fc.option(point(1000), { nil: undefined }),
   curve: fc.option(fc.tuple(point(), point(), point()), { nil: undefined }),
-}).filter(({ pts }) => pts.every((p, i) => i === 0 || p.x !== pts[i - 1]!.x || p.y !== pts[i - 1]!.y))
+}).filter(({ pts, closed, implicitStart, curve }) => {
+  const line = implicitStart ? [{ x: 0, y: 0 }, ...pts] : pts;
+  const last = line.at(-1)!;
+  if (line.some((p, i) => i > 0 && samePoint(p, line[i - 1]!))) return false;
+  if (curve?.every((p) => samePoint(p, last))) return false;
+  return !closed || !samePoint(curve?.[2] ?? last, line[0]!);
+})
   .map(({ pts, closed, origin, curve, implicitStart }) => {
     const b = new PathBuilder();
     if (origin) b.setOrigin(origin.x, origin.y);
