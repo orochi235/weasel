@@ -58,10 +58,11 @@ export function createArrangeOp(
       let changed = false;
       const placed = writeWithRollback((onRollback) => planned.map((p) => {
         const live = a.getNode?.(p.id);
+        const replaced = live?.pose;
         const { held, prior } = priorFor(adapter, p.id, p.from, p.to, (node) => node.pose, sameValue);
         if (!held) changed = true;
         setPose.call(a, p.id, p.to);
-        const restore = live ? live.pose : prior;
+        const restore = live ? replaced : prior;
         onRollback(() => setPose.call(a, p.id, restore));
         return prior === p.from ? p : { ...p, from: prior };
       }));

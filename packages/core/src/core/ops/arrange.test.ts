@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createArrangeOp } from './arrange';
 import { defaultOpRegistry } from './registry';
+import { createScene } from 'core/scene/scene';
+import { sceneMutators } from 'core/scene/sceneMutators';
+import { asNodeId } from 'core/scene/types';
 
 describe('createArrangeOp', () => {
   it('keys arrangements of different node sets apart, whatever their ids hold', () => {
@@ -53,6 +56,17 @@ describe('createArrangeOp', () => {
     const rebuilt = defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!;
     rebuilt.invert().apply(store);
     expect(store.poses.a).toBe(20);
+  });
+
+  it('puts back what it had placed when a later node refuses its write', () => {
+    const scene = createScene<unknown, 'main', number>({
+      systemLayers: [{ id: 'main', name: 'Main', visible: true, locked: false }],
+    });
+    for (const [id, pose] of [['a', 10], ['b', 20]] as const) scene.add({ id: asNodeId(id), kind: 'mark', layer: 'main', pose, data: null });
+    scene.setLocked(asNodeId('b'), true);
+    const op = createArrangeOp({ placed: [{ id: 'a', from: 10, to: 30 }, { id: 'b', from: 20, to: 40 }] });
+    expect(() => op.apply(sceneMutators(scene))).toThrow();
+    expect(scene.get(asNodeId('a'))!.pose).toBe(10);
   });
 
   it('reports a no-op when every node already holds its destination', () => {
