@@ -42,13 +42,15 @@ function withWorldCoords(base: PolygonPath, world: ArrayLike<number>): PolygonPa
  * `remapBounds` mirrors `fitPathToRect` but takes `src` explicitly: the
  * resize hook knows the group's origin AABB and uses it for every leaf,
  * instead of each leaf scaling against its own AABB (which would ignore
- * group context).
+ * group context). It expands corners as `fitPathToRect` does, since a resize
+ * that scales the axes apart stretches a corner rather than redrawing it.
  */
 export const pathPoseDescriptor: PoseDescriptor<Path> = {
   getBounds: (path) => boundsOfPath(path),
   remapBounds: (path, src, dst) => transformPath(
     path,
     rectToRect(src.x, src.y, src.width, src.height, dst.x, dst.y, dst.width, dst.height),
+    { expandCorners: true },
   ),
   fromBounds: (b) => ({ kind: 'rect', x: b.x, y: b.y, width: b.width, height: b.height }),
   translate: (path, dx, dy) => translatePath(path, dx, dy),

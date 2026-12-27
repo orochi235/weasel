@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pathPoseDescriptor } from './pathPoseDescriptor';
-import { polygonFromPoints, withCorner, worldCoords, type PolygonPath } from '@weasel-js/geom';
+import { boundsOfPath, fitPathToRect, polygonFromPoints, withCorner, worldCoords, type PolygonPath } from '@weasel-js/geom';
 
 describe('pathPoseDescriptor.lerp', () => {
   it('interpolates rect paths linearly', () => {
@@ -53,6 +53,25 @@ describe('pathPoseDescriptor.remapBounds on a degenerate source axis', () => {
     );
     expect(out.kind).toBe('polygon');
     expect(Array.from((out as { coords: Float32Array }).coords)).toEqual([100, 0, 105, 10]);
+  });
+});
+
+describe('pathPoseDescriptor.remapBounds on rounded corners', () => {
+  const src = { x: 0, y: 0, width: 100, height: 100 };
+  const rounded = withCorner(
+    polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]), 0, { shape: 'round', radius: 20 });
+
+  it('stretches them under a scale that differs by axis, as fitPathToRect does', () => {
+    const dst = { x: 0, y: 0, width: 200, height: 100 };
+    const out = pathPoseDescriptor.remapBounds(rounded, src, dst) as PolygonPath;
+    expect(boundsOfPath(rounded)).toMatchObject(src);
+    expect(out).toEqual(fitPathToRect(rounded, { kind: 'rect', ...dst }));
+    expect(out.corners).toBeUndefined();
+  });
+
+  it('keeps them editable under one that does not', () => {
+    const out = pathPoseDescriptor.remapBounds(rounded, src, { x: 5, y: 0, width: 200, height: 200 }) as PolygonPath;
+    expect(out.corners?.[0]).toEqual({ shape: 'round', radius: 40 });
   });
 });
 
