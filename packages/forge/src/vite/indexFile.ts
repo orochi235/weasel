@@ -8,6 +8,7 @@ import {
   calleeOf,
   defaultExportOf,
   dottedName,
+  erasedNames,
   runtimeDefault,
   docOf,
   exportedName,
@@ -137,7 +138,8 @@ export function indexProgram(
 ): IndexEntry[] {
   const { bindings, wrappers, imports } = scan(program, extra);
 
-  const exportedDefault = runtimeDefault(program);
+  const erased = erasedNames(program);
+  const exportedDefault = runtimeDefault(program, erased);
   if (!exportedDefault) return [];
   const metaNode = defaultExportOf(program, bindings, exportedDefault);
   let metaDoc: string | undefined;
@@ -148,7 +150,7 @@ export function indexProgram(
     if (stmt.type !== 'ExportNamedDeclaration' || stmt.exportKind === 'type') continue;
     const doc = docOf(stmt);
     const decl = stmt.declaration;
-    if (decl?.type === 'VariableDeclaration') {
+    if (decl?.type === 'VariableDeclaration' && !decl.declare) {
       for (const d of decl.declarations) {
         for (const name of patternNames(d.id)) exported.push({ name, local: name, node: declaredValue(d, name, bindings, wrappers), doc: docOf(d) ?? doc });
       }
@@ -159,6 +161,7 @@ export function indexProgram(
       if (spec.type !== 'ExportSpecifier' || spec.exportKind === 'type') continue;
       const name = exportedName(spec.exported);
       const local = exportedName(spec.local);
+      if (!stmt.source && erased.has(local)) continue;
       const node = stmt.source ? undefined : bindings.get(local);
       if (name === 'default') metaDoc ??= doc;
       else if (stmt.source) exported.push({ name, local, node, doc, from: true });

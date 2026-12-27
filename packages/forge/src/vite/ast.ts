@@ -208,8 +208,14 @@ function defaultSpecifierOf(stmt: t.Statement): t.ExportSpecifier | undefined {
   );
 }
 
-/** The runtime default export, including one supplied by another module. */
-export function runtimeDefault(program: t.Program): t.Statement | undefined {
+/** Whether `decl` declares a type or an ambient value, leaving the module no binding at runtime. */
+export const isErased = (decl: t.Node): boolean =>
+  TYPE_DECLARATIONS.has(decl.type)
+  || ('declare' in decl && decl.declare === true)
+  || (decl.type === 'TSImportEqualsDeclaration' && decl.importKind === 'type');
+
+/** The top-level names of `program` that are types or ambient alone, so an export of one is not there at runtime. */
+export function erasedNames(program: t.Program): Set<string> {
   const erased = new Set<string>();
   const values = new Set<string>();
   for (const stmt of program.body) {
@@ -222,24 +228,26 @@ export function runtimeDefault(program: t.Program): t.Statement | undefined {
     }
     const decl = stmt.type === 'ExportNamedDeclaration' || stmt.type === 'ExportDefaultDeclaration' ? stmt.declaration : stmt;
     if (!decl) continue;
-    const typeOnly = TYPE_DECLARATIONS.has(decl.type) || ('declare' in decl && decl.declare)
-      || (decl.type === 'TSImportEqualsDeclaration' && decl.importKind === 'type');
-    const names = typeOnly ? erased : values;
+    const names = isErased(decl) ? erased : values;
     if ('id' in decl && decl.id?.type === 'Identifier') names.add(decl.id.name);
     if (decl.type === 'VariableDeclaration') {
       for (const item of decl.declarations) for (const name of patternNames(item.id)) names.add(name);
     }
   }
-  const localValue = (name: string) => values.has(name) || !erased.has(name);
+  return new Set([...erased].filter((name) => !values.has(name)));
+}
+
+/** The runtime default export, including one supplied by another module. */
+export function runtimeDefault(program: t.Program, erased = erasedNames(program)): t.Statement | undefined {
   return program.body.find((stmt) => {
     if (stmt.type === 'ExportDefaultDeclaration') {
       return !TYPE_DECLARATIONS.has(stmt.declaration.type)
-        && (stmt.declaration.type !== 'Identifier' || localValue(stmt.declaration.name));
+        && (stmt.declaration.type !== 'Identifier' || !erased.has(stmt.declaration.name));
     }
     if (stmt.type !== 'ExportNamedDeclaration' || stmt.exportKind === 'type') return false;
     if (stmt.source && stmt.specifiers.some((spec) => spec.type === 'ExportNamespaceSpecifier' && exportedName(spec.exported) === 'default')) return true;
     const spec = defaultSpecifierOf(stmt);
-    return !!spec && (!!stmt.source || localValue(exportedName(spec.local)));
+    return !!spec && (!!stmt.source || !erased.has(exportedName(spec.local)));
   });
 }
 

@@ -104,4 +104,16 @@ export const __esModule = {};
 `;
     expect(index(code).map((e) => e.exportName)).toEqual(['Primary']);
   });
+
+  it('leaves out an export with nothing at runtime: an ambient variable, a type, a type-only import', () => {
+    const code = `import type { Args } from './args';
+export default { title: 'ui/A' };
+declare const Version: string;
+interface Shape {}
+export declare const FixtureVersion: string;
+export const Primary = {};
+export { Args, Shape, Version };
+`;
+    expect(index(code).map((e) => e.exportName)).toEqual(['Primary']);
+  });
 });
