@@ -106,4 +106,13 @@ describe('usedCssVars', () => {
     const root = mount('<span class="t-chip"></span>');
     expect(tVars(usedCssVars(document, root))).toEqual(['--t-nested', '--t-relative']);
   });
+
+  it('takes an ampersand in a string or an escape as text, not as the parent', () => {
+    addStyle(
+      '.t-page { [title="a & b"] { color: var(--t-quoted); } .t-c\\&d { margin: var(--t-escaped); } ' +
+        '& [title="a & b"] { padding: var(--t-both); } } .t-absent { [title="a & b"] { color: var(--t-miss); } }',
+    );
+    const root = mount('<span class="t-c&amp;d" title="a &amp; b"></span>');
+    expect(tVars(usedCssVars(document, root))).toEqual(['--t-both', '--t-escaped', '--t-quoted']);
+  });
 });

@@ -1,5 +1,6 @@
 import { compareSpecificity, type Specificity, specificity, splitTopLevel } from '@weasel-js/svg';
 import { cssRulesOf, sheetsOf } from '../../frame/cssVarUse';
+import { nestedSelector } from '../../frame/nestedSelector';
 
 const STYLE_RULE = 1;
 /** The type of every rule newer than the numbered ones; a keyframe and a font face, which hold a `style` too, have their own. */
@@ -108,7 +109,6 @@ export function styleRulesOf(scope: StyleScope): StyleRule[] {
 
 /** What `&` stands for in a scope's own rules, and what they are relative to; it adds no specificity. */
 const SCOPING_ROOT = ':where(:scope)';
-const RELATIVE = /^\s*[>+~]/;
 
 /** What `block`'s own declarations apply to. */
 const selectorOf = (block: Block): string => (block.kind === 'scope' ? SCOPING_ROOT : nest(block.rule.selectorText, block.within));
@@ -116,20 +116,9 @@ const selectorOf = (block: Block): string => (block.kind === 'scope' ? SCOPING_R
 /** What `&` stands for directly inside `block`. */
 const parentOf = (block: Block): string => (block.kind === 'scope' ? SCOPING_ROOT : `:is(${selectorOf(block)})`);
 
-/** `selector` with `&` replaced by `parent`, and each branch opening on a combinator made relative to it. */
-const absolute = (selector: string, parent: string) =>
-  splitTopLevel(selector, ',')
-    .map((s) => (RELATIVE.test(s) ? `${parent} ` : '') + s.trim().replaceAll('&', parent));
-
-/** A selector made whole inside `block`: nested in a style rule, a branch without `&` is a descendant of its parent's. */
-function nest(selector: string, block: Block | null): string {
-  if (!block) return selector;
-  const parent = parentOf(block);
-  if (block.kind === 'scope') return absolute(selector, parent).join(', ');
-  return splitTopLevel(selector, ',')
-    .map((s) => (s.includes('&') ? s.replaceAll('&', parent) : `${parent} ${s.trim()}`))
-    .join(', ');
-}
+/** A selector made whole inside `block`. */
+const nest = (selector: string, block: Block | null): string =>
+  block ? nestedSelector(selector, parentOf(block), block.kind === 'style') : selector;
 
 function scopesOf(block: Block | null): Scope[] {
   if (!block) return [];
@@ -139,8 +128,8 @@ function scopesOf(block: Block | null): Scope[] {
   return [
     ...outer,
     {
-      start: start && (block.within ? absolute(start, parentOf(block.within)).join(', ') : start),
-      end: end && absolute(end, SCOPING_ROOT).join(', '),
+      start: start && (block.within ? nestedSelector(start, parentOf(block.within), false) : start),
+      end: end && nestedSelector(end, SCOPING_ROOT, false),
       host: block.host,
     },
   ];

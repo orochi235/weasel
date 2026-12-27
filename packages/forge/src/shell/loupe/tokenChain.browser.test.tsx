@@ -156,6 +156,15 @@ describe('tokenChain', () => {
     expect(tokensUnder(`${PLAIN} ${css}`, '<div class="page"><div class="card"><p class="fg-tc-aim">Hi</p></div></div>')).toEqual([token]);
   });
 
+  it.each([
+    ['in a quoted value, under a parent it does not name', '.card { [title="a & b"] { color: var(--wzl-two) } }'],
+    ['escaped in a class name, under a parent it does not name', '.card { .c\\&d { color: var(--wzl-two) } }'],
+    ['quoted beside one that names the parent', '.card { & > [title="a & b"] { color: var(--wzl-two) } }'],
+    ['quoted in an @scope', '@scope (.card) { > [title="a & b"] { color: var(--wzl-two) } }'],
+  ])('takes an ampersand %s as text', (_name, css) => {
+    expect(tokensUnder(`${PLAIN} ${css}`, '<div class="card"><p class="fg-tc-aim c&amp;d" title="a &amp; b">Hi</p></div>')).toEqual(['--wzl-two']);
+  });
+
   it('walks again when a rule inside an active @media block is replaced by one computing to the same color', () => {
     const root = story();
     const style = document.createElement('style');
