@@ -83,6 +83,7 @@ describe('createLoupeModel', () => {
         let redraws = 0;
         const surface: LoupeSurface = {
           lens: () => world.lens,
+          inLens: (p) => world.lens !== null && inBox(world.lens, p),
           covers: (p) => coversAt(world, p),
           sample: (p) => { if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) bad.push(p); return colorAt(world, p); },
           hidden: () => world.hidden,

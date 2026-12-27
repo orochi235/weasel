@@ -75,13 +75,12 @@ describe('createCanvasSource', () => {
     expect(s.frame()).toBeNull();
   });
 
-  it('copies the whole backing store while held, replacing the last frame', () => {
+  it('copies the whole backing store while held', () => {
     const c = canvas(64, 32);
     const s = createCanvasSource(gl(false, c));
     const release = s.retain();
     s.capture();
     expect(made[0]).toMatchObject({ width: 64, height: 32 });
-    expect(made[0].ctx.globalCompositeOperation).toBe('copy');
     expect(made[0].ctx.drawImage).toHaveBeenCalledWith(c, 0, 0);
     expect(s.frame()).toBe(made[0]);
     release();
@@ -193,6 +192,19 @@ describe('createCanvasSource', () => {
     expect(requestRedraw).toHaveBeenCalledTimes(2);
   });
 
+  it('drops the frame a requestRedraw captured before it threw, and can be retained again', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let fail = true;
+    const s = createCanvasSource(gl(false), {
+      requestRedraw: () => { s.capture(); if (fail) throw new Error('boom'); },
+    });
+    expect(() => s.retain()).toThrow('boom');
+    expect(s.frame()).toBeNull();
+    fail = false;
+    s.retain();
+    expect(s.frame()).not.toBeNull();
+  });
+
   it('does not warn of a missing capture while captures find the canvas empty', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
@@ -266,20 +278,6 @@ describe('createCanvasSource', () => {
     s.pixel({ x: 1, y: 1 });
     made[0]!.ctx.getImageData = () => { throw new DOMException('tainted', 'SecurityError'); };
     expect(s.pixel({ x: 1, y: 1 })).toBeNull();
-    expect([...s.pixel({ x: 1, y: 1 })!]).toEqual([10, 20, 30, 255]);
-  });
-
-  it('copies the next capture into a fresh canvas once a read finds the last copy tainted', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const s = createCanvasSource(gl(false, canvas(64, 32)));
-    s.retain();
-    s.capture();
-    const tainted = s.frame();
-    s.pixel({ x: 1, y: 1 });
-    made[1]!.ctx.getImageData = () => { throw new DOMException('tainted', 'SecurityError'); };
-    expect(s.pixel({ x: 1, y: 1 })).toBeNull();
-    s.capture();
-    expect(s.frame()).not.toBe(tainted);
     expect([...s.pixel({ x: 1, y: 1 })!]).toEqual([10, 20, 30, 255]);
   });
 

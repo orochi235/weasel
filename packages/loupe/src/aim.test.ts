@@ -6,8 +6,10 @@ describe('createLoupeAim', () => {
     const scratch = { x: 0, y: 0 };
     const aim = createLoupeAim(
       {
-        worldAt: (p) => ({ x: p.x, y: p.y }),
-        pointFor: (w) => Object.assign(scratch, w),
+        content: {
+          worldAt: (p) => ({ x: p.x, y: p.y }),
+          pointFor: (w) => Object.assign(scratch, w),
+        },
       } as Parameters<typeof createLoupeAim>[0],
       'follow',
     );

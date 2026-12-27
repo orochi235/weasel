@@ -158,25 +158,31 @@ function useCurrentColor(
   }, [visible, sample, subscribeResample, model]);
 }
 
+/** Whether a host point falls inside the lens as last drawn. Stable. */
+function useInLens(
+  lensRef: { readonly current: LoupeLens },
+  hostRefRef: { readonly current: RefObject<HTMLElement | null> },
+): (p: LoupePoint) => boolean {
+  return useCallback(
+    (p) => insideLens(lensRef.current, p, squareRadiusOf(hostRefRef.current.current)),
+    [lensRef, hostRefRef],
+  );
+}
+
 /** The one pick through the lens, a gesture's or a caller's: `holds` says whether the lens as drawn covers a host point,
- *  and `pick` takes nothing at a point it does not. `throughRef` holds the lens while the model samples through it. */
+ *  and `pick` is the model's, which takes nothing at a point it does not. `throughRef` holds the lens while the model
+ *  samples through it. */
 function useLensPick(
   model: LoupeModel,
   shown: () => boolean,
+  inLens: (p: LoupePoint) => boolean,
   lensRef: { readonly current: LoupeLens },
   throughRef: { current: LoupeLens | null },
-  host: () => HTMLElement | null,
 ) {
-  const hostLatest = useLatest(host);
-  const holds = useCallback(
-    (p: LoupePoint): boolean =>
-      shown() && insideLens(lensRef.current, p, squareRadiusOf(hostLatest.current())),
-    [shown, lensRef, hostLatest],
-  );
+  const holds = useCallback((p: LoupePoint): boolean => shown() && inLens(p), [shown, inLens]);
   const pick = useCallback(
     (p?: LoupePoint): string | null => {
       if (!p) return model.pick();
-      if (!holds(p)) return null;
       throughRef.current = lensRef.current;
       try {
         return model.pick(p);
@@ -184,7 +190,7 @@ function useLensPick(
         throughRef.current = null;
       }
     },
-    [holds, model, lensRef, throughRef],
+    [model, lensRef, throughRef],
   );
   return { holds, pick };
 }
@@ -273,6 +279,7 @@ export function useLoupe({
   const modelRef = useRef<LoupeModel | null>(null);
   modelRef.current ??= createHostLoupeModel(() => optionsRef.current, {
     lens: () => lensRef.current,
+    inLens: (p) => inLens(p),
     sample: (p) => sampleRef.current?.(p, throughRef.current ?? undefined) ?? null,
     shown,
     gone: () => goneRef.current,
@@ -299,11 +306,12 @@ export function useLoupe({
 
   const lens = lensOf(options, model, visible);
   const lensRef = useLatest(lens);
+  const inLens = useInLens(lensRef, hostRefRef);
 
   useLensReport(options.onLens, visible ? lens : null);
   useCurrentColor(model, visible, { sample, subscribeResample });
 
-  const { holds, pick } = useLensPick(model, shown, lensRef, throughRef, () => hostRef.current);
+  const { holds, pick } = useLensPick(model, shown, inLens, lensRef, throughRef);
 
   const wheelRateRef = useLatest(useKitSetting('loupe.wheelRate') ?? LOUPE_WHEEL_RATE);
   const inputRef = useRef<LoupeInputApi | null>(null);

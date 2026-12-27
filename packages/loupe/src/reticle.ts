@@ -34,32 +34,56 @@ export function rimReach(o: LoupeOutline, ux: number, uy: number): number {
   return 1 / (o.shape === 'square' ? Math.max(a, b) : Math.hypot(a, b));
 }
 
-function inEllipse(box: LoupeRect, p: LoupePoint): boolean {
-  const c = centerOf(box);
-  return ((p.x - c.x) / (box.width / 2)) ** 2 + ((p.y - c.y) / (box.height / 2)) ** 2 <= 1;
+/** `n / d`, with a side of no length reaching nothing but its own line. */
+const ratio = (n: number, d: number): number => (n === 0 ? 0 : n / d);
+
+/** Whether a box reaches an ellipse: with the axes scaled so the ellipse is the unit circle, whether the box's nearest
+ *  point to its center is within 1. */
+function boxMeetsEllipse(box: LoupeRect, ellipse: LoupeRect): boolean {
+  const b = centerOf(box);
+  const e = centerOf(ellipse);
+  const dx = Math.max(0, Math.abs(b.x - e.x) - box.width / 2);
+  const dy = Math.max(0, Math.abs(b.y - e.y) - box.height / 2);
+  return Math.hypot(ratio(dx, ellipse.width / 2), ratio(dy, ellipse.height / 2)) <= 1;
 }
 
-/** Points around an ellipse: enough that two ellipses crossing by more than a sliver meet at one of them. */
-const RIM_SAMPLES = 64;
+/** Steps of the ellipse test's search, each keeping two thirds of its range: enough that `f` is flat across the rest. */
+const SEARCH_STEPS = 60;
 
-/** Whether some point of `a`'s ellipse lies in `b`'s: its center or a sample of its rim. */
-function ellipseReaches(a: LoupeRect, b: LoupeRect): boolean {
-  const c = centerOf(a);
-  if (inEllipse(b, c)) return true;
-  for (let i = 0; i < RIM_SAMPLES; i++) {
-    const t = (2 * Math.PI * i) / RIM_SAMPLES;
-    if (inEllipse(b, { x: c.x + (Math.cos(t) * a.width) / 2, y: c.y + (Math.sin(t) * a.height) / 2 })) return true;
+/**
+ * Whether two ellipses meet. Of one aspect, they do when their centers are no farther apart than their radii reach
+ * together. Otherwise by the Perram–Wertheim contact function: `f` is concave over 0..1, and its greatest value is
+ * past 1 exactly when the ellipses are apart.
+ */
+function ellipsesMeet(p: LoupeRect, q: LoupeRect): boolean {
+  const a = centerOf(p);
+  const b = centerOf(q);
+  const [dx, dy] = [Math.abs(b.x - a.x), Math.abs(b.y - a.y)];
+  const [pw, ph, qw, qh] = [p.width / 2, p.height / 2, q.width / 2, q.height / 2];
+  if (pw * qh === qw * ph) {
+    const [w, h] = [pw + qw, ph + qh];
+    return w === h ? Math.hypot(dx, dy) <= w : Math.hypot(ratio(dx, w), ratio(dy, h)) <= 1;
   }
-  return false;
+  const f = (t: number): number =>
+    t * (1 - t) * (ratio(dx * dx, (1 - t) * pw * pw + t * qw * qw) + ratio(dy * dy, (1 - t) * ph * ph + t * qh * qh));
+  let [lo, hi] = [0, 1];
+  for (let i = 0; i < SEARCH_STEPS; i++) {
+    const third = (hi - lo) / 3;
+    const [l, r] = [f(lo + third), f(hi - third)];
+    if (l > 1 || r > 1) return false;
+    if (l < r) lo += third;
+    else hi -= third;
+  }
+  return true;
 }
 
-/** Whether two outlines overlap, edges touching included. Two boxes are compared as boxes, anything else as
- *  ellipses. */
+/** Whether two outlines overlap as drawn, edges touching included. */
 export function outlinesOverlap(a: LoupeOutline, b: LoupeOutline): boolean {
   const [p, q] = [a.box, b.box];
-  if (a.shape === 'square' && b.shape === 'square')
-    return p.x <= q.x + q.width && q.x <= p.x + p.width && p.y <= q.y + q.height && q.y <= p.y + p.height;
-  return ellipseReaches(p, q) || ellipseReaches(q, p);
+  if (a.shape === 'circle' && b.shape === 'circle') return ellipsesMeet(p, q);
+  if (a.shape === 'circle') return boxMeetsEllipse(q, p);
+  if (b.shape === 'circle') return boxMeetsEllipse(p, q);
+  return p.x <= q.x + q.width && q.x <= p.x + p.width && p.y <= q.y + q.height && q.y <= p.y + p.height;
 }
 
 /**

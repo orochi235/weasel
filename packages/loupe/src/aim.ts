@@ -29,20 +29,14 @@ export interface LoupeAim {
   setMode(mode: LoupeAimMode): boolean;
 }
 
-/** An aim over `surface`, starting at its origin. A pin is held as the content point `surface.worldAt` gives, so it
+/** An aim over `surface`, starting at its origin. A pin is held as the content point `surface.content` gives, so it
  *  stays on what it was put on as the surface's camera moves; a surface that cannot say holds its surface point. A
  *  Glass aim on a surface with no lens up stands where it last stood. */
 export function createLoupeAim(surface: LoupeSurface, mode: LoupeAimMode): LoupeAim {
-  if ((surface.worldAt === undefined) !== (surface.pointFor === undefined)) {
-    throw new TypeError(
-      '[weasel loupe] A loupe surface implements worldAt and pointFor together or neither: a pin held through one ' +
-        'and read back without the other mixes content points with surface points.',
-    );
-  }
   let current: LoupeAimMode = mode;
   let followed: LoupePoint = { x: 0, y: 0 };
   const copy = (p: LoupePoint): LoupePoint => ({ x: p.x, y: p.y });
-  const held = (p: LoupePoint) => copy(surface.worldAt?.(p) ?? p);
+  const held = (p: LoupePoint) => copy(surface.content?.worldAt(p) ?? p);
   let pinned: LoupePoint | null = mode === 'pinned' ? held(followed) : null;
   const glass = (): LoupePoint => {
     const lens = surface.lens();
@@ -51,7 +45,7 @@ export function createLoupeAim(surface: LoupeSurface, mode: LoupeAimMode): Loupe
   };
   const now = () => {
     if (current === 'glass') return copy(glass());
-    return copy(pinned ? (surface.pointFor?.(pinned) ?? pinned) : followed);
+    return copy(pinned ? (surface.content?.pointFor(pinned) ?? pinned) : followed);
   };
   return {
     get mode() { return current; },

@@ -68,23 +68,22 @@ export function createEyedropperModel(opts: EyedropperModelOptions): EyedropperM
 
     hover(p) {
       if (disposed) return;
-      opts.loupe?.aimAt(p);
+      // Taken before the loupe is aimed or the point sampled: either can call back into `hover`, `leave` or `dispose`.
       const mine = hovers.take();
-      const from = sourceFor(p);
-      if (!from) { settle(null); return; }
+      const land = (hex: string | null) => { if (mine()) settle(hex); };
       let got: MaybePromise<string | null>;
       try {
-        got = opts.sample(from);
+        opts.loupe?.aimAt(p);
+        if (!mine()) return;
+        const from = sourceFor(p);
+        got = from && opts.sample(from);
       } catch (err) {
-        settle(null);
+        land(null);
         throw err;
       }
-      if (!isPromise(got)) { settle(got); return; }
-      void got.then(
-        (hex) => { if (!disposed && mine()) settle(hex); },
-        // A read that failed cannot say what is there, and the last point's color is not this one's.
-        () => { if (!disposed && mine()) settle(null); },
-      );
+      if (!isPromise(got)) { land(got); return; }
+      // A read that failed cannot say what is there, and the last point's color is not this one's.
+      void got.then(land, () => land(null));
     },
 
     leave() {
