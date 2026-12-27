@@ -1,0 +1,453 @@
+{
+ "run": 2221,
+ "areas": [
+  {
+   "area": "core.core.scene.poses",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7e94784b545d9b89d8bb03ed45c7a1060012279b",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseRemovals.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseRemovals.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseRemovals.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneRecording.ts",
+        "packages/core/src/core/scene/opTable.ts",
+        "packages/core/src/core/scene/historyFacade.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseRemovals.ts",
+        "packages/core/src/core/scene/sceneRecording.ts",
+        "packages/core/src/core/scene/poseWrites.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/recorder.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseRemovals.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/recorder.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/poseWrites.ts",
+        "packages/core/src/core/scene/notifier.ts",
+        "packages/core/src/core/scene/recorder.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/recorder.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/scene.ts",
+        "packages/core/src/canvas/SceneCanvas/useDepartureGhostLayer.ts",
+        "packages/core/src/animation/departures.ts",
+        "packages/core/src/canvas/ghostTree.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/proposedNodes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      }
+     ],
+     "commits": 4,
+     "branch": "scour2221-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 569,
+       "total": 569
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "core.core.ops_1",
+   "ledgerCommit": "a4e95c0c3b0f355e31ed2487eaa31832f5c977a3",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7e94784b545d9b89d8bb03ed45c7a1060012279b",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/create.ts",
+        "packages/core/src/core/scene/sceneMutators.ts",
+        "packages/core/src/core/scene/treeEdits.ts",
+        "packages/core/src/core/ops/cascade.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneMutators.ts",
+        "packages/core/src/core/ops/create.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/cascade.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/delete.ts",
+        "packages/core/src/core/ops/cascade.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/delete.ts",
+        "packages/core/src/core/ops/cascade.ts",
+        "packages/core/src/core/ops/create.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/create.ts",
+        "packages/core/src/core/ops/cascade.ts",
+        "packages/core/src/core/scene/sceneMutators.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/ops/create.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/ops/reorder/index.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/ops/reorder/index.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/ops/arrange.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 37ce5baee0 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "37ce5baee0"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 35a65a24a9 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "35a65a24a9"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed ee8aa24777 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ee8aa24777"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour2221-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 569,
+       "total": 569
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.5471701999999999,
+     "minutes": 64.29468333333334
+    }
+   ]
+  }
+ ],
+ "commit": "7e94784b545d9b89d8bb03ed45c7a1060012279b",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-27T14:08:19.755Z"
+}
