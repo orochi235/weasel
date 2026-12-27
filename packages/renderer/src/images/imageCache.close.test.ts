@@ -190,6 +190,25 @@ describe('the image cache closes the bitmaps it drops', () => {
     expect(freed()).toBe(2);
   });
 
+  it('frees those textures when the hold ends though a load begun before the drop is stalled, and closes after it', async () => {
+    const stalled = deferred<ImageBitmap>();
+    __setImageLoaderForTests((src) => (src === 'stalled' ? stalled.promise : new Promise(() => {})));
+    getImageBitmap('stalled');
+    const b = counted();
+    const release = holdImageBitmaps();
+    adoptBitmapSrc('weasel-bitmap:elsewhere.6', b);
+    releaseImage('weasel-bitmap:elsewhere.6');
+    getImageBitmap('begun after the drop');
+    const freed = () => vi.mocked(releaseImageSource).mock.calls.filter(([key]) => key === b).length;
+    expect(freed()).toBe(1);
+    release();
+    expect(freed()).toBe(2);
+    expect(b.closes).toBe(0);
+    stalled.resolve(counted());
+    await flush();
+    expect(b.closes).toBe(1);
+  });
+
   it('holds what it drops under a hold only weakly, so one nothing else references can be collected', () => {
     // A WeakRef whose target was collected: the deferred close has nothing left to reach.
     vi.stubGlobal('WeakRef', class { deref(): undefined { return undefined; } });

@@ -13,6 +13,8 @@ export class DeferredCloses {
   /** How many are listed, those collected since the last sweep included. */
   get size(): number { return this.tickets.size; }
 
+  has(bitmap: ImageBitmap): boolean { return this.ticketOf.has(bitmap); }
+
   /** List `bitmap`. Calls take `since` in rising order. */
   add(bitmap: ImageBitmap, since = 0): void {
     const before = this.ticketOf.get(bitmap);

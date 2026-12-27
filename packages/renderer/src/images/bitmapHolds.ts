@@ -37,26 +37,26 @@ export function beginBitmapLoad(): BitmapLoad {
 
 function closeAfterSettled(): void {
   const [oldest] = pendingLoads;
-  for (const bitmap of afterLoads.take(oldest)) {
+  freeAndClose(afterLoads.take(oldest));
+}
+
+/** A draw may have uploaded a bitmap again since it was dropped, so its textures go once more whatever still keeps
+ *  it open. One an entry took back is no longer ours to free. */
+function freeAndClose(dropped: readonly ImageBitmap[]): void {
+  for (const bitmap of dropped) {
     if (owners.has(bitmap)) continue;
     releaseImageSource(bitmap);
-    closeWhenUnowned(bitmap);
+    closeOnceUnheld(bitmap);
   }
 }
 
-function closeWhenUnowned(bitmap: ImageBitmap): void {
-  if (owners.has(bitmap)) return;
-  if (holds > 0) {
-    afterHolds.add(bitmap);
-    return;
+/** Close `bitmap`, unless a hold or a load it was dropped under is to do so when it ends. */
+function closeOnceUnheld(bitmap: ImageBitmap): void {
+  if (holds > 0) afterHolds.add(bitmap);
+  else if (!afterLoads.has(bitmap)) {
+    retireNameOf(bitmap);
+    bitmap.close();
   }
-  retireNameOf(bitmap);
-  bitmap.close();
-}
-
-function closeAfterLoads(bitmap: ImageBitmap): void {
-  if (pendingLoads.size === 0) closeWhenUnowned(bitmap);
-  else afterLoads.add(bitmap, loadsBegun);
 }
 
 /** Open {@link holdImageBitmaps} holds, and the bitmaps dropped while one is open. */
@@ -81,7 +81,8 @@ export function closeDropped(bitmap: ImageBitmap): void {
   }
   owners.delete(bitmap);
   releaseImageSource(bitmap);
-  closeAfterLoads(bitmap);
+  if (pendingLoads.size > 0) afterLoads.add(bitmap, loadsBegun);
+  closeOnceUnheld(bitmap);
 }
 
 /** Close `bitmap`, a load no entry took, unless an entry holds it already. */
@@ -104,13 +105,7 @@ export function holdImageBitmaps(): () => void {
     if (!open) return;
     open = false;
     if (--holds > 0) return;
-    for (const bitmap of afterHolds.take()) {
-      // Taken back by an entry since it was dropped: no longer this hold's to close.
-      if (owners.has(bitmap)) continue;
-      // A draw during the hold may have uploaded the bitmap again since it was dropped.
-      releaseImageSource(bitmap);
-      closeAfterLoads(bitmap);
-    }
+    freeAndClose(afterHolds.take());
   };
 }
 
