@@ -148,7 +148,7 @@ export class TilePyramid<K, V, P> {
     const max = this.cache.maxBytes;
     // A screen tile that is a floor tile is one payload, as `levelUnderBytes` counts it.
     const shared = per === undefined ? 0 : sharedWithFloor(scheme, wanted, new Set(floor.map((k) => scheme.idOf(k))));
-    const reserved = per === undefined ? Infinity : Math.max(0, Math.floor(max / per) - (2 * n + floor.length - shared));
+    const reserved = per === undefined || per === 0 ? Infinity : Math.max(0, Math.floor(max / per) - (2 * n + floor.length - shared));
     const reclaimAt = (f: number) => (!Number.isFinite(max) ? 0 : reclaimableBytes({
       scheme: scheme as TileScheme<K, unknown>, tiles: this.cache.tiles(), isFloor: (id) => this.cache.isFloor(id),
       onScreen, ring, frame: f, upTo, downTo,
@@ -160,7 +160,7 @@ export class TilePyramid<K, V, P> {
       const c = this.cache.count;
       return Number.isFinite(max) && c > 0 && this.cache.bytes - reclaim + (per ?? this.cache.bytes / c) > max;
     };
-    const { baked, unanswered } = this.bakeWithin(budget, order, must, full, refused, bake, frame, now);
+    const { baked, unanswered, prefetched } = this.bakeWithin(budget, order, must, full, refused, bake, frame, now);
     // Read from the cache after the bakes, so a tile a bake's own code edited or removed counts, and before the trim,
     // so a prefetch it evicts for the bound does not.
     let later: ReadonlySet<string> = new Set(refused.map((k) => scheme.idOf(k)));
@@ -187,6 +187,9 @@ export class TilePyramid<K, V, P> {
       picture = pictureOf(input);
       later = this.missingPrefetches(planned, floor.length + n, unanswered);
       stillWanted = this.stillWanted(planned, later, unanswered);
+    } else if (prefetched.some((id) => this.cache.get(id) === undefined)) {
+      // The bound has no room for a prefetch just baked, so it has none for more, whatever their mean size says.
+      later = new Set();
     }
     const { draws, fading, stale } = picture;
     // A prefetch left out for room still counts where the next frame will have room for it: tiles drawn last frame
@@ -207,12 +210,14 @@ export class TilePyramid<K, V, P> {
   }
 
   /** Bake `order` as far as `budget` goes, those from `must` on only while the cache is not `full`: a missing one it
-   *  leaves out for that joins `refused`. Answers how many it asked for, and the ids of those that answered null. */
+   *  leaves out for that joins `refused`. Answers how many it asked for, the ids of those that answered null, and
+   *  those of the missing ones past `must` it baked. */
   private bakeWithin(
     budget: TileBudget, order: readonly K[], must: number, full: () => boolean, refused: K[], bake: (key: K) => P | null,
     frame: number, now: number,
-  ): { baked: number; unanswered: Set<string> } {
+  ): { baked: number; unanswered: Set<string>; prefetched: string[] } {
     const unanswered = new Set<string>();
+    const prefetched: string[] = [];
     let baked = 0;
     const start = budget.clock();
     for (let i = 0; i < order.length; i++) {
@@ -236,10 +241,14 @@ export class TilePyramid<K, V, P> {
         throw error;
       }
       baked++;
-      if (payload === null) unanswered.add(id);
-      else this.arrive(key, payload, frame, now);
+      if (payload === null) {
+        unanswered.add(id);
+        continue;
+      }
+      if (i >= must && need === 'missing') prefetched.push(id);
+      this.arrive(key, payload, frame, now);
     }
-    return { baked, unanswered };
+    return { baked, unanswered, prefetched };
   }
 
   /** Hold a baked payload, stale if an edit met the tile while its bake was out. The tile is installed stale, so
@@ -261,7 +270,8 @@ export class TilePyramid<K, V, P> {
   private room(reserved: number, reclaim: number, missing: number): number {
     const max = this.cache.maxBytes, per = this.opts.bytesPerTile;
     const size = per ?? (this.cache.count > 0 ? this.cache.bytes / this.cache.count : undefined);
-    if (size === undefined || !Number.isFinite(max)) return reserved;
+    // Tiles of no size take no room.
+    if (size === undefined || size === 0 || !Number.isFinite(max)) return reserved;
     return Math.min(reserved, Math.max(0, Math.floor((max - this.cache.bytes + reclaim) / size) - missing));
   }
 
