@@ -23,7 +23,7 @@ export interface TilePatternOptions {
  * Render a single tile and register it as a GL texture, returning a
  * `TextureHandle` you can wrap in a `Paint` of
  * `{ kind: 'texture', texture }`. Returns `null` when the rounded size is less than one pixel
- * or an `OffscreenCanvas` or 2D context cannot be acquired.
+ * or an `OffscreenCanvas`, its 2D context, or its pixels cannot be had.
  */
 export function createTilePattern(opts: TilePatternOptions): TextureHandle | null {
   const bitmap = rasterizeTile(opts);

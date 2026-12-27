@@ -378,6 +378,17 @@ describe('a refused tile with no frame drawn since', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('is one whose bitmap could not be exported too', () => {
+    const refused = vi.spyOn(OffscreenCanvas.prototype, 'transferToImageBitmap').mockImplementation(() => {
+      throw new DOMException('out of memory', 'UnknownError');
+    });
+    const handle = resolvePatternSpec(HATCH)!;
+    expect(handle).not.toBeNull();
+    refused.mockRestore();
+    vi.advanceTimersByTime(2_000);
+    expect(textureRegistry.has(handle.id)).toBe(true);
+  });
+
   it('holds one timer for any number of them, and none for a tile that can never rasterize', () => {
     resolvePatternSpec({ ...HATCH, size: 0 });
     expect(vi.getTimerCount()).toBe(0);

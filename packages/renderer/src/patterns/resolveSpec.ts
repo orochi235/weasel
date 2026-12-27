@@ -98,7 +98,7 @@ export function _resetPatternSpecCacheForTests(): void {
  * Build (or fetch) the texture for a spec. Returns `null` when the tile can
  * never be rasterized: an unknown kind, a size holding no whole pixel, or no
  * `OffscreenCanvas`, same as `createTilePattern`. A tile refused for now (no
- * 2D context to be had yet) still gives its handle: it is tried again after a
+ * 2D context to be had yet, or its pixels not exported) still gives its handle: it is tried again after a
  * backoff, and until then a draw of it paints nothing, as a picture still
  * loading does, so a command built meanwhile draws the tile once it can.
  * {@link subscribeTileReady} says when.
