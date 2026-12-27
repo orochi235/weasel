@@ -91,7 +91,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/labkit/src/config/compound.ts', 'set when a leaf is built from its node, and read without being made'],
   ['packages/labkit/src/loupe/sources/frameCell.ts', 'set to the detach of the cell a slot holds, deleted when that cell detaches, and read without being made'],
   ['packages/labkit/src/state/ownUndo.ts', 'read without being made'],
-  ['packages/labkit/src/clock/useTrialClockSetup.ts', 'set by the effect that holds a reopened clock, deleted in its cleanup, and read by a reopen without being made'],
+  ['packages/labkit/src/clock/recordPlayhead.ts', 'set by a recording to the hold on the position it was given, deleted when the recording stops, and read by awaitsPosition and forgetPosition without being made'],
   ['packages/labkit/src/state/trialRestarts.ts', 'the emit reads it without making it'],
   ['packages/labkit/src/trial/watch3d.ts', ['set from what a wrapped WebGPU call returns, and read in another wrapper without being made', 2]],
   ['packages/prefs/src/usePrefsStore.ts', 'read without being made'],
