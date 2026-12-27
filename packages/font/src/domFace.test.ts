@@ -279,3 +279,85 @@ describe('cssFontFamilyLoading', () => {
     expect(cssFontFamilyLoading('Georgia')).toBeNull();
   });
 });
+
+describe('text in another document', () => {
+  /** A document as an iframe has one: a font set and a `FontFace` of its own. */
+  function frameDocument() {
+    const made: StubFace[] = [];
+    class FrameFace extends StubFace {
+      constructor(family: string, source: string | ArrayBuffer, descriptors: FontFaceDescriptors) {
+        super(family, source, descriptors);
+        made.push(this);
+      }
+    }
+    const set = { add: vi.fn(), delete: vi.fn() };
+    const doc = { fonts: set, defaultView: { FontFace: FrameFace } } as unknown as Document;
+    return { doc, set, made };
+  }
+
+  it('adds the face to that document, under the name the script\'s own uses', async () => {
+    await registerTestFont('sans-serif');
+    registerFontOutlines('sans-serif', {}, '/fonts/inter.ttf');
+    const frame = frameDocument();
+    expect(cssFontFamily('sans-serif', 400, 'normal', frame.doc)).toBe('"weasel-face-0", sans-serif');
+    expect(frame.set.add).toHaveBeenCalledExactlyOnceWith(frame.made[0]);
+    expect(fonts.add).not.toHaveBeenCalled();
+    expect(cssFontFamily('sans-serif')).toBe('"weasel-face-0", sans-serif');
+    expect(fonts.add).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads a relative URL against the script\'s document, as the canvas does', async () => {
+    await registerTestFont('A');
+    await registerTestFont('B');
+    registerFontOutlines('A', {}, 'fonts/a.ttf');
+    registerFontOutlines('B', {}, () => new ArrayBuffer(4), { cssSrc: 'local("B"), url(b.woff2) format("woff2"), url(data:font/ttf,x)' });
+    const { doc, made } = frameDocument();
+    cssFontFamily('A', 400, 'normal', doc);
+    cssFontFamily('B', 400, 'normal', doc);
+    const at = (path: string) => new URL(path, document.baseURI).href;
+    expect(made.map((f) => f.source)).toEqual([
+      `url("${at('fonts/a.ttf')}")`,
+      `local("B"), url("${at('b.woff2')}") format("woff2"), url("data:font/ttf,x")`,
+    ]);
+  });
+
+  it('waits on the load in that document', async () => {
+    await registerTestFont('sans-serif');
+    registerFontOutlines('sans-serif', {}, '/fonts/inter.ttf');
+    await cssFontFamilyLoading('sans-serif');
+    const { doc } = frameDocument();
+    const loading = cssFontFamilyLoading('sans-serif', 400, 'normal', doc);
+    expect(loading).toBeInstanceOf(Promise);
+    await loading;
+    expect(cssFontFamilyLoading('sans-serif', 400, 'normal', doc)).toBeNull();
+  });
+
+  it('takes a dropped registration\'s face out of every document', async () => {
+    await registerTestFont('sans-serif');
+    registerFontOutlines('sans-serif', {}, '/fonts/inter.ttf');
+    const frame = frameDocument();
+    cssFontFamily('sans-serif');
+    cssFontFamily('sans-serif', 400, 'normal', frame.doc);
+    unregisterFontOutlines('sans-serif');
+    expect(fonts.delete).toHaveBeenCalledTimes(1);
+    expect(frame.set.delete).toHaveBeenCalledExactlyOnceWith(frame.made[0]);
+  });
+
+  it('puts a replacement whose bytes are in hand in every document that text was set in', async () => {
+    registerFontOutlines('Custom', {}, new ArrayBuffer(8), { parser: () => PARSED });
+    const frame = frameDocument();
+    cssFontFamily('Custom', 400, 'normal', frame.doc);
+    await vi.waitFor(() => expect(frame.made).toHaveLength(1));
+    const bytes = new ArrayBuffer(8);
+    registerFontOutlines('Custom', {}, bytes, { parser: () => PARSED });
+    expect(frame.made.map((f) => f.family)).toEqual(['weasel-face-0', 'weasel-face-0']);
+    expect(frame.made[1].source).toBe(bytes);
+  });
+
+  it('answers the family itself in a document no window shows', async () => {
+    await registerTestFont('sans-serif');
+    registerFontOutlines('sans-serif', {}, '/fonts/inter.ttf');
+    const doc = { fonts: { add: vi.fn(), delete: vi.fn() }, defaultView: null } as unknown as Document;
+    expect(cssFontFamily('sans-serif', 400, 'normal', doc)).toBe('sans-serif');
+  });
+});

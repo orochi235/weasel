@@ -67,9 +67,11 @@ export function openEditOverlay(
     draft.holder.adopt(overlay);
   }
   applyOverlayStyle(overlay, style);
-  const hold = holdFor > 0
+  // Carried content names faces only the document it came from may hold, so asking loads them in this one, held for or not.
+  const loading = holdFor > 0 || node.carried
     ? holdForFaces(style, node.carried ? domToRuns(overlay) : node.runs ?? [], container.ownerDocument, node.text)
     : null;
+  const hold = holdFor > 0 ? loading : null;
   if (!hold) overlay.setAttribute(OVERLAY_FACE_STATUS, holdFor > 0 ? 'loaded' : 'unverified');
   if (hold) overlay.style.opacity = '0';
   const styleEl = installSelectionStyle(container, overlayClass, style);

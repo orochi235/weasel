@@ -1115,12 +1115,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   drops it.** Key foundHidden by source node id (reading the old index form on load) and drop the positional
   remapping. Closes when retargeting onto a visible path then releasing shows it, and undoing a retarget between two
   already-hidden guides leaves the original guide hidden on release.
-- **(P2) [agent] `cssFontFamily` and `cssFontFamilyLoading` (`packages/font/src/domFace.ts`) install private outline
-  faces only in the script's own `document.fonts`, so a text-dom overlay mounted in a same-origin iframe draws
-  `registerFontOutlines` runs in the fallback face, with wrapping and caret geometry that differ from the canvas.**
-  Key the face cache by FontFaceSet and take the target document (`cssFontFamily(family, weight, style, doc)`), with
-  text-dom passing the container's ownerDocument from `writeFace`, `applyOverlayStyle` and `holdForFaces`. Closes when
-  a browser test beside `ownDocument.test.ts` shows an iframe overlay drawing a registered outline face.
 - **(P3) [agent] Shifted-punctuation shortcuts match a US layout only: text-dom's `toggleForKey`
   (`packages/text-dom/src/styleShortcuts.ts`) maps `+`/`_` back through a fixed US table, so on French AZERTY
   Ctrl+Shift on the `-` key reports `6` and subscript never fires, against the documented matching on the unshifted
