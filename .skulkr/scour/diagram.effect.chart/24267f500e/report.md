@@ -4,8 +4,8 @@ Repeated blind reviews of the area `diagram.effect.chart` (5 files, 875 lines) a
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.08. `skulkr scour report diagram.effect.chart` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: D29 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.24. `skulkr ledger report diagram.effect.chart` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.14 |    $0.14 |     0.1 |
 |   2 | codex  |        6 |   6 |        7 |   7 |   0 |       17.5 |   10.5 |    75.0% | $0.40 |    $0.08 |     1.3 |
 |   3 | codex  |       11 |   8 |       15 |  12 |   3 |       31.0 |   16.0 |    53.3% | $0.48 |    $0.07 |     1.8 |
+|   4 | codex  |        6 |   6 |       21 |  18 |   3 |       61.5 |   40.5 |    67.5% | $0.44 |    $0.07 |     2.2 |
+|   5 | codex  |        5 |   4 |       25 |  21 |   4 |       69.1 |   44.1 |    66.1% | $0.41 |    $0.07 |     2.0 |
+|   6 | codex  |        7 |   5 |       30 |  24 |   6 |       70.0 |   40.0 |    60.6% | $0.54 |    $0.08 |     2.9 |
+|   7 | codex  |        5 |   2 |       32 |  25 |   5 |       85.6 |   53.6 |    57.2% | $0.49 |    $0.09 |     2.6 |
+|   8 | codex  |        6 |   2 |       34 |  26 |   4 |      107.9 |   73.9 |    53.0% | $0.50 |    $0.10 |     2.3 |
+|   9 | codex  |        7 |   2 |       36 |  26 |   6 |       86.1 |   50.1 |    45.5% | $0.44 |    $0.11 |     2.0 |
 
 ## Estimates
 
@@ -26,8 +32,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         2 |       14 |       24.1 |   10.1 |    41.9% |       – |
-| all sources | Chao2     |        22 |       21 |        3.0 |   30.5 |    55.8% |       – |
+| codex       | Chao2     |         6 |       21 |       48.2 |   27.2 |    35.8% |       – |
+| all sources | Chao2     |        28 |       42 |        9.0 |   62.0 |    46.1% |       – |
 
 ## Defects
 
@@ -56,3 +62,24 @@ Each source's column counts the occasions that found the defect.
 | D19 | The chart drops the page layer supplied by a custom look                                                                  | packages/diagram/src/effect/EffectChart.tsx:105 (EffectChart)                                        |     3 |     1 | low      |
 | D20 | Grouping can mint a cluster whose title ID collides with a stage                                                          | packages/diagram/src/effect/clusterEdit.ts:69 (nextClusterId)                                        |     3 |     1 | medium   |
 | D21 | A wire can claim the ID of a generated lane without being reported as reserved                                            | packages/diagram/src/effect/check.ts:44 (assertNoReservedIds)                                        |     3 |     1 | medium   |
+| D22 | Rebuilding the chart resets a surviving stage's local selection                                                           | packages/diagram/src/effect/EffectChart.tsx:136 (EffectChart)                                        |     4 |     4 | medium   |
+| D23 | A split on an ordinary stage passes validation but is ignored by the looks                                                | packages/diagram/src/effect/check.ts:19 (splitProblem)                                               |     4 |     1 | low      |
+| D24 | Deleting a group can reassign surviving stages through ignored claims                                                     | packages/diagram/src/effect/clusterEdit.ts:121 (removeClusters)                                      |     4 |     1 | low      |
+| D25 | A rack chart's options can override the editor's reorder sequence                                                         | packages/diagram/src/effect/EffectEditor.tsx:117 (EffectEditor)                                      |     4 |     3 | medium   |
+| D26 | A discarded duplicate can cause a reserved-ID error absent from diagnostics                                               | packages/diagram/src/effect/check.ts:36 (firstReserved)                                              |     4 |     1 | low      |
+| D27 | Switching editor looks drops an uncontrolled stage selection                                                              | packages/diagram/src/effect/EffectEditor.tsx:195 (EffectEditor)                                      |     4 |     2 | medium   |
+| D28 | A palette entry can create a stage id that its editor look refuses                                                        | packages/diagram/src/effect/EffectEditor.tsx:150 (EffectEditor.addStage)                             |     5 |     1 | medium   |
+| D29 | Moving a stage to the head can introduce a cycle and stop the pipeline from running                                       | packages/diagram/src/effect/chainEdit.ts:126 (rewireChain)                                           |     5 |     5 | high     |
+| D30 | Pipeline diagnostics miss a wire id that collides with generated drawing parts                                            | packages/diagram/src/effect/check.ts:104 (checkPipeline)                                             |     5 |     2 | medium   |
+| D31 | Changing the editor look discards a cluster rename in progress                                                            | packages/diagram/src/effect/EffectEditor.tsx:195 (EffectEditor)                                      |     5 |     1 | low      |
+| D32 | EffectChart applies its canvas class to the wrapper instead of the canvas                                                 | packages/diagram/src/effect/EffectChart.tsx:148 (EffectChart)                                        |     6 |     1 | low      |
+| D33 | A split accepts a multi-wire input even though it compares a scalar                                                       | packages/diagram/src/effect/check.ts:22 (splitProblem)                                               |     6 |     1 | medium   |
+| D34 | Pipeline diagnostics miss ids that collide with generated cluster title ids                                               | packages/diagram/src/effect/check.ts:69 (checkPipeline)                                              |     6 |     4 | medium   |
+| D35 | Deleting a cluster can also delete a separate visible box                                                                 | packages/diagram/src/effect/clusterEdit.ts:121 (removeClusters)                                      |     6 |     1 | low      |
+| D36 | Cluster diagnostics blame the membership the drawing actually uses rather than the ignored one                            | packages/diagram/src/effect/check.ts:180 (checkPipeline)                                             |     6 |     1 | low      |
+| D37 | EffectChart cannot open at a requested minimum zoom above 100%                                                            | packages/diagram/src/effect/EffectChart.tsx:140 (EffectChart)                                        |     7 |     1 | medium   |
+| D38 | An empty cluster without a stored box snaps back after a drag                                                             | packages/diagram/src/effect/clusterEdit.ts:186 (moveCluster)                                         |     7 |     1 | medium   |
+| D39 | A pipeline dependency cycle passes diagnostics even though its stages cannot run                                          | packages/diagram/src/effect/check.ts:187 (checkPipeline)                                             |     8 |     2 | medium   |
+| D40 | Moving a cluster leaves its dragged labels' reset points behind                                                           | packages/diagram/src/effect/clusterEdit.ts:195 (moveCluster)                                         |     8 |     1 | medium   |
+| D41 | A chart keeps stale layout and diagnostics after an in-place pipeline edit                                                | packages/diagram/src/effect/EffectChart.tsx:81 (useSameContent)                                      |     9 |     1 | medium   |
+| D42 | The rack editor offers wire edits on collapsed skip arcs that it cannot save                                              | packages/diagram/src/effect/EffectEditor.tsx:209 (EffectEditor)                                      |     9 |     1 | medium   |

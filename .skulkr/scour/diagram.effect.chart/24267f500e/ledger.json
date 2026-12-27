@@ -42,6 +42,78 @@
    "at": "2026-12-20T04:12:16.123Z",
    "matcher": "claude-opus-5-5",
    "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4385972,
+   "minutes": 2.1919500000000003,
+   "at": "2026-12-27T12:19:40.146Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.40570130000000004,
+   "minutes": 2.0303333333333335,
+   "at": "2026-12-27T12:21:49.475Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5381287,
+   "minutes": 2.876783333333333,
+   "at": "2026-12-27T12:24:44.658Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.48667309999999997,
+   "minutes": 2.6211166666666665,
+   "at": "2026-12-27T12:27:26.284Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5025264,
+   "minutes": 2.3182166666666664,
+   "at": "2026-12-27T12:29:50.982Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.43885799999999997,
+   "minutes": 1.9768999999999999,
+   "at": "2026-12-27T12:31:54.994Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -514,6 +586,484 @@
      3
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "Rebuilding the chart resets a surviving stage's local selection",
+   "where": "packages/diagram/src/effect/EffectChart.tsx:136 (EffectChart)",
+   "severity": "medium",
+   "scenario": "Mount a chart with selected omitted, click stage \"blur\", then change its title while keeping its ID. The new build changes the DiagramView key and mounts a fresh selection, so \"blur\" loses its highlight even though selected never changed and the stage still exists. The chart promises to retain the pick until selected changes.",
+   "fix": [
+    "packages/diagram/src/effect/EffectChart.tsx",
+    "packages/diagram/src/DiagramView.tsx"
+   ],
+   "size": "function",
+   "cause": "selection lifetime tied to layout lifetime",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A split on an ordinary stage passes validation but is ignored by the looks",
+   "where": "packages/diagram/src/effect/check.ts:19 (splitProblem)",
+   "severity": "low",
+   "scenario": "Give a stage the default kind, input \"score\", two outputs and split { input: \"score\", at: [0.5] }. The declaration passes splitProblem and checkPipeline, but the shipped looks select the branch glyph only for kind \"decision\". A caller gets an ordinary stage box and no diagnostic for the ignored split.",
+   "fix": [
+    "packages/diagram/src/effect/types.ts"
+   ],
+   "size": "design",
+   "cause": "decision-only field allowed on every stage kind",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Deleting a group can reassign surviving stages through ignored claims",
+   "where": "packages/diagram/src/effect/clusterEdit.ts:121 (removeClusters)",
+   "severity": "low",
+   "scenario": "Start with group A holding stage x and group B also naming x. The looks draw x in A by first claim. Call removeClusters(doc, [\"A\"]) to remove A while keeping x. The edit retains B's formerly ignored x entry, so x now appears inside B. The helper promises to leave members where they are drawn, and dissolveCluster settles claims before removing a group.",
+   "fix": [
+    "packages/diagram/src/effect/clusterEdit.ts"
+   ],
+   "size": "function",
+   "cause": "pruning raw membership before settling claims",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A rack chart's options can override the editor's reorder sequence",
+   "where": "packages/diagram/src/effect/EffectEditor.tsx:117 (EffectEditor)",
+   "severity": "medium",
+   "scenario": "Reuse a typed RackOptions object such as { direction: \"down\", chain: [\"a\", \"c\", \"b\"] } in a rack editor whose wired chain is a → b → c. The variable is assignable to Omit<RackOptions, \"chain\"> through direction. The editor forwards chain to rack, which draws a, c, b, while stageMove interprets drop targets against a, b, c. Dragging c before a can commit c, a, b while the rack still displays a, c, b. The editor documents that its visible order follows the wiring.",
+   "fix": [
+    "packages/diagram/src/effect/editorMapping.ts"
+   ],
+   "size": "function",
+   "cause": "omitted option still forwarded at runtime",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A discarded duplicate can cause a reserved-ID error absent from diagnostics",
+   "where": "packages/diagram/src/effect/check.ts:36 (firstReserved)",
+   "severity": "low",
+   "scenario": "Define stage \"blur\" twice, with a port \"~tap\" only on the second declaration. checkPipeline reports duplicate-stage and skips checking that copy's ports. Rack and lanes throw on \"~tap\" before uniqueStages removes the duplicate. The looks and diagnostics should agree on whether IDs on discarded declarations can stop the drawing.",
+   "fix": [
+    "packages/diagram/src/effect/check.ts"
+   ],
+   "size": "function",
+   "cause": "reserved-ID checks traverse different declarations",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Switching editor looks drops an uncontrolled stage selection",
+   "where": "packages/diagram/src/effect/EffectEditor.tsx:195 (EffectEditor)",
+   "severity": "medium",
+   "scenario": "Use the editor with onSelect and without either selection prop, pick an ordinary stage in nodeGraph, then switch to rack. The stage still exists in the new look. The look key remounts DiagramView with a fresh selection and useEditorPicks supplies no selection when both props are omitted. The highlight disappears while the host still has the last reported stage. The surviving pick should carry over or the host should hear it clear.",
+   "fix": [
+    "packages/diagram/src/effect/editorPicks.ts"
+   ],
+   "size": "function",
+   "cause": "remount discards the canvas-owned selection",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A palette entry can create a stage id that its editor look refuses",
+   "where": "packages/diagram/src/effect/EffectEditor.tsx:150 (EffectEditor.addStage)",
+   "severity": "medium",
+   "scenario": "In a rack or lanes editor, add the palette entry `{ type: '~vendor/blur', title: 'Blur' }`. The editor uses the type string as the stage id, passes the edit to the caller, and then throws when the caller displays the returned doc. The palette entry's type is a tag and can be retained while minting a scene-safe stage id.",
+   "size": "line",
+   "cause": "palette type used directly as a scene id",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Moving a stage to the head can introduce a cycle and stop the pipeline from running",
+   "where": "packages/diagram/src/effect/chainEdit.ts:126 (rewireChain)",
+   "severity": "high",
+   "scenario": "Start with A → B → C and a side wire A → C into a separate input. Give A a spare compatible input and C a compatible output. Move C to gap 0. The edit removes B → C, keeps A → C, and adds C → A. The longest simple path reads C, A, B as requested, so the edit succeeds even though A and C now form a cycle and the runner omits them.",
+   "size": "function",
+   "cause": "main-path validation misses cycles involving retained wires",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/runner/order.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Pipeline diagnostics miss a wire id that collides with generated drawing parts",
+   "where": "packages/diagram/src/effect/check.ts:104 (checkPipeline)",
+   "severity": "medium",
+   "scenario": "Give a wire id `feed` and the label `Image`, and give another stage the id `feed/label`. The declared ids are distinct and the checker reports no problems, but the wire label and the stage share a scene id and building the chart throws. The checker should identify the conflict so the caller can repair the pipeline.",
+   "fix": [
+    "packages/diagram/src/effect/draw.ts"
+   ],
+   "size": "design",
+   "cause": "duplicate checks consider only declared ids",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Changing the editor look discards a cluster rename in progress",
+   "where": "packages/diagram/src/effect/EffectEditor.tsx:195 (EffectEditor)",
+   "severity": "low",
+   "scenario": "While a group title field is open, type a new name and switch the look using a keyboard shortcut or a parent state update that leaves the field focused. Changing the DiagramView key removes the input without its blur handler committing. The editor still has the group marked as renaming, so the new input opens with the old title and the draft disappears.",
+   "fix": [
+    "packages/diagram/src/effect/clusterTitle.tsx"
+   ],
+   "size": "function",
+   "cause": "rename draft lives inside the keyed view",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "EffectChart applies its canvas class to the wrapper instead of the canvas",
+   "where": "packages/diagram/src/effect/EffectChart.tsx:148 (EffectChart)",
+   "severity": "low",
+   "scenario": "A host passes `className=\"effect-canvas\"` and queries `canvas.effect-canvas` to focus or style the chart canvas. The query finds nothing because `DiagramView` applies that class to its wrapping div, while the chart promises a class for the canvas element.",
+   "fix": [
+    "packages/diagram/src/DiagramView.tsx"
+   ],
+   "size": "design",
+   "cause": "wrapper class used as canvas class",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A split accepts a multi-wire input even though it compares a scalar",
+   "where": "packages/diagram/src/effect/check.ts:22 (splitProblem)",
+   "severity": "medium",
+   "scenario": "A numeric decision has a cut at 0.5 and uses a `many: true` numeric port as its split input. Connect two oscillators to that port. Validation accepts it, and the runner hands the decision an array of both reached values. The shipped decision evaluator compares the array to the cut, so two numeric values coerce to NaN and select the lowest band. Validation should flag the non-scalar split input.",
+   "size": "line",
+   "cause": "split validation checks existence without cardinality",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Pipeline diagnostics miss ids that collide with generated cluster title ids",
+   "where": "packages/diagram/src/effect/check.ts:69 (checkPipeline)",
+   "severity": "medium",
+   "scenario": "A labeled cluster `g` holds a stage whose id is `g/label`. The declared ids are distinct and validation returns no problems, but the chart's node graph generates a title with id `g/label` and `diagramScene` throws. The diagnostics should identify the collision so a host can repair it.",
+   "size": "design",
+   "cause": "uniqueness checks only cover declared ids",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/EffectChart.tsx",
+    "packages/diagram/src/fromData.ts",
+    "packages/diagram/src/effect/draw.ts",
+    "packages/diagram/src/dataClusters.ts",
+    "packages/diagram/src/effect/editorMapping.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "Deleting a cluster can also delete a separate visible box",
+   "where": "packages/diagram/src/effect/clusterEdit.ts:121 (removeClusters)",
+   "severity": "low",
+   "scenario": "An imported document lists cluster `inner` under both `first` and `second`, and `second` has its own box and no other declared member. The node graph shows `inner` in `first` under the first-claim rule and `second` as a separate empty box. Select `inner` and press Delete. Pruning the raw member list also deletes `second` and its box, even though it held nothing in the drawing before the delete.",
+   "size": "line",
+   "cause": "removal prunes raw declarations instead of settled memberships",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Cluster diagnostics blame the membership the drawing actually uses rather than the ignored one",
+   "where": "packages/diagram/src/effect/check.ts:180 (checkPipeline)",
+   "severity": "low",
+   "scenario": "In declaration order, `A` names `B`, `B` names `A`, and `C` also names `A`. Put a stage in `B` so all three clusters are visible. The drawing rejects `B`'s claim to `A` because it closes a cycle, then accepts `C`'s claim. The checker reports the loop and also tells the host that `C`'s valid membership of `A` is a duplicate of `B`'s rejected one. Removing the reported duplicate changes the displayed tree.",
+   "size": "function",
+   "cause": "diagnostic ownership ignores rejected cyclic memberships",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "EffectChart cannot open at a requested minimum zoom above 100%",
+   "where": "packages/diagram/src/effect/EffectChart.tsx:140 (EffectChart)",
+   "severity": "medium",
+   "scenario": "Set `minScale={1.5}` to keep stage text readable in a presentation. The chart passes the minimum through but leaves DiagramView's fit maximum at its default of 1. The shared zoom clamp applies that maximum last, so the chart opens at 100% instead of at least 150%.",
+   "size": "line",
+   "cause": "implicit fit maximum overrides the requested minimum",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "An empty cluster without a stored box snaps back after a drag",
+   "where": "packages/diagram/src/effect/clusterEdit.ts:186 (moveCluster)",
+   "severity": "medium",
+   "scenario": "Open a node-graph editor with an empty group `{ id: 'g', members: [] }` and no `clusterBoxes.g`. The diagram draws a default box for the empty container. Drag the box without resizing it. The editor dispatches the move, but `moveCluster` has neither a stage place nor a box entry to translate, so the next controlled render has no saved position for the moved box. The group should stay at the dropped position.",
+   "fix": [
+    "packages/diagram/src/effect/clusterHandlers.ts"
+   ],
+   "size": "function",
+   "cause": "drag only translates existing persisted geometry",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A pipeline dependency cycle passes diagnostics even though its stages cannot run",
+   "where": "packages/diagram/src/effect/check.ts:187 (checkPipeline)",
+   "severity": "medium",
+   "scenario": "Connect two processing stages to each other with compatible ports and distinct wire ids. checkPipeline reports no problems because each wire is valid in isolation and only cluster membership cycles are checked. runOrder reports both stages as cyclic and the runner skips them. The pipeline diagnostic should identify the unusable cycle, including one closed by a control wire.",
+   "fix": [
+    "packages/diagram/src/effect/runner/order.ts"
+   ],
+   "size": "design",
+   "cause": "pipeline-wide cycle validation covers membership only",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Moving a cluster leaves its dragged labels' reset points behind",
+   "where": "packages/diagram/src/effect/clusterEdit.ts:195 (moveCluster)",
+   "severity": "medium",
+   "scenario": "Store an authored world-coordinate near point for a wire whose endpoints are inside one cluster. Drag the label to a new position, move the cluster to the right by more than the wire's length, then use Reset label. Dragging stored the original point in draggedFrom, which moveCluster leaves at its old world coordinate. Reset now projects that point onto the start of the moved wire instead of restoring the original position relative to the wire.",
+   "size": "function",
+   "cause": "only the active label placement is translated",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A chart keeps stale layout and diagnostics after an in-place pipeline edit",
+   "where": "packages/diagram/src/effect/EffectChart.tsx:81 (useSameContent)",
+   "severity": "medium",
+   "scenario": "A host changes a stage title or appends a wire to a mutable pipeline, then rerenders the chart with the same pipeline object. The identity shortcut skips JSON comparison, and the layout and diagnostic memos retain their old results. The documented content comparison should see the edit.",
+   "size": "function",
+   "cause": "identity shortcut bypasses the content snapshot",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The rack editor offers wire edits on collapsed skip arcs that it cannot save",
+   "where": "packages/diagram/src/effect/EffectEditor.tsx:209 (EffectEditor)",
+   "severity": "medium",
+   "scenario": "Open the rack editor with its default skip collapsing and click a skip arc. The editor enables edge picking and route and label editing for the arc. Drag a waypoint or its label: the edit handlers resolve the synthetic edge to no wire and discard the change, so the edit does not persist. The arc should be excluded from wire editing unless there is a defined document edit for it.",
+   "fix": [
+    "packages/diagram/src/DiagramView.tsx",
+    "packages/diagram/src/diagramEditing.ts"
+   ],
+   "size": "design",
+   "cause": "view-wide edge editing includes synthetic edges",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -718,13 +1268,20 @@
  },
  "lines": 875,
  "firstArea": "diagram.effect.part1_1",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
  "fixMoves": [
   {
    "run": 492,
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "bed90f33a7e03ab9b566a998b1722f29a57b6a59",
+   "changed": true
+  },
+  {
+   "run": 857,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
    "changed": true
   }
  ],
@@ -734,6 +1291,12 @@
    "from": "bed90f33a7e03ab9b566a998b1722f29a57b6a59",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.999
+  },
+  {
+   "after": 3,
+   "from": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+   "to": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+   "kept": 0.996
   }
  ]
 }

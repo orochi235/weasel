@@ -1,0 +1,329 @@
+{
+ "run": 2331,
+ "areas": [
+  {
+   "area": "diagram.effect.chart",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0612902756e6c6858928e7c10742cb9a50f2cef8",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/EffectChart.tsx",
+        "packages/diagram/src/fromData.ts",
+        "packages/diagram/src/effect/draw.ts",
+        "packages/diagram/src/dataClusters.ts",
+        "packages/diagram/src/effect/editorMapping.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/draw.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/EffectChart.tsx",
+        "packages/diagram/src/DiagramView.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/editorPicks.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/clusterTitle.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/EffectChart.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/DiagramView.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/editorMapping.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/DiagramView.tsx",
+        "packages/diagram/src/diagramEditing.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/types.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/check.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/check.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/check.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/clusterEdit.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/clusterEdit.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/clusterEdit.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] Diagnostics miss ids that collide with cluster title ids (scour): fixed 0259dda0ab",
+       "sha": "0259dda0ab"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] Diagnostics miss a wire id that collides with generated parts (scour): fixed 0259dda0ab. As ruled, a stage or cluster whose id is taken by a drawn part is only reported, so that chart still throws. A wire with such an id is drawn without it.",
+       "sha": "0259dda0ab"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] Rebuilding the chart resets a surviving stage's selection (scour): fixed f35cda5bf9",
+       "sha": "f35cda5bf9"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] Switching editor looks drops an uncontrolled selection (scour): fixed f35cda5bf9",
+       "sha": "f35cda5bf9"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] Changing the look discards a cluster rename in progress (scour): fixed f35cda5bf9. It also needed 4e818ecfd7, listed under extras.",
+       "sha": "f35cda5bf9"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] EffectChart cannot open at a `minScale` above 100% (scour): fixed a960444c66",
+       "sha": "a960444c66"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] `className` documented as going on the canvas (scour): fixed 928924ae24. Documentation only, as ruled.",
+       "sha": "928924ae24"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] Rack options can override the editor's reorder sequence (scour): fixed 79f38ffa5b. The option type now refuses `chain`, so a variable typed `RackOptions` no longer passes. This is a breaking type change with a `major` changeset; it is my call and is recorded in `docs/unruled.md`.",
+       "sha": "79f38ffa5b"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] Rack offers wire edits on collapsed skip arcs (scour): fixed d5d7ca51c4. `pickEdges` now also takes a function of the edge id.",
+       "sha": "d5d7ca51c4"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] A split on an ordinary stage passes validation (scour): fixed 8fdde0e72e",
+       "sha": "8fdde0e72e"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] A split accepts a multi-wire input (scour): fixed 8fdde0e72e",
+       "sha": "8fdde0e72e"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] A discarded duplicate causes a reserved-id error missing from diagnostics (scour): fixed 58e72d6377",
+       "sha": "58e72d6377"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] Cluster diagnostics blame the membership the drawing uses (scour): fixed 6d298888d8",
+       "sha": "6d298888d8"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] Deleting a group reassigns stages through ignored claims (scour): fixed a2225be918",
+       "sha": "a2225be918"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] Deleting a cluster also deletes a separate visible box (scour): fixed a2225be918",
+       "sha": "a2225be918"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] Moving a cluster leaves its dragged labels' reset points behind (scour): fixed 3165693736",
+       "sha": "3165693736"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour2331-diagram.effect.chart-b1",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 58,
+       "total": 58
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.449775799999999,
+     "minutes": 33.7634
+    },
+    {
+     "n": 2,
+     "on": "c9f94f30d03e99a1834e5c522199e010b7ea6b68",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/effect/runner/order.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/order.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/clusterHandlers.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/EffectEditor.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- `[D29]` moving a stage to the head can close a loop (scour): fixed 533f6d6866",
+       "sha": "533f6d6866"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- `[D39]` a wire loop passes `checkPipeline` (scour): fixed 533f6d6866",
+       "sha": "533f6d6866"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- `[D38]` an empty cluster with no box snaps back after a drag (scour): fixed 399cc553ef",
+       "sha": "399cc553ef"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- `[D28]` a palette type starting with `~` makes a stage id that `rack` and `lanes` refuse (scour): fixed 6265f123f7",
+       "sha": "6265f123f7"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour2331-diagram.effect.chart-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 58,
+       "total": 58
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.2065866,
+     "minutes": 12.3982
+    }
+   ]
+  }
+ ],
+ "commit": "0612902756e6c6858928e7c10742cb9a50f2cef8",
+ "on": "main",
+ "started": "2026-12-27T22:19:59.250Z"
+}
