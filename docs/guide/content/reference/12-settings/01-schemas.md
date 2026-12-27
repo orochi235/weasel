@@ -311,7 +311,7 @@ Types read from a schema's literal type, so `pref.group`'s `const` children give
 | `PrefFieldsOf<C>` | The fields an object's `children` describe, sections folded in, each optional, dotted keys nested. |
 
 `PrefHeldValueOf` maps a `boolean` or an `enum` with an `encoding` to what its `write` stores; a `number` to
-`number`; `string`, `color`, and `field` to `string`; `quantity` to `Quantity`; `paint` to `unknown`; a kind declared
+`number`; `string`, `color`, and `field` to `string`; `quantity` to `Quantity`; `paint` to `Paint` or `null`; a kind declared
 in `PrefHostKinds` to the type of its interface's `default`; an `enum` to the union of its option
 values; a `list` to an array of its item's value and a `map` to a record of it; a `union` to one variant's fields
 under its tag, where `tag` is a literal (otherwise the type of its default); an `object` to its fields or the scalar

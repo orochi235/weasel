@@ -104,7 +104,7 @@ describe('an option JSON storage could lose', () => {
   });
 
   it('stores no paint as the value it is', () => {
-    const { store, reopened } = make({ kind: 'paint', default: '#ff0000', clearable: true, auto: { on: true, value: byMode({ light: null, dark: '#00ff00' }) } });
+    const { store, reopened } = make({ kind: 'paint', default: { color: '#ff0000' }, clearable: true, auto: { on: true, value: byMode({ light: null, dark: { color: '#00ff00' } }) } });
     store.setAuto('gap', false);
     for (const s of [store, reopened()]) expect(s.get('gap', at('light'))).toBeNull();
   });

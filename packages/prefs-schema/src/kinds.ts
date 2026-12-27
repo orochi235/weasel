@@ -1,7 +1,7 @@
 // The kinds weasel adds to the plain ones, and the types it gives the fields a schema carries.
 
 import type { IconSpec } from '@weasel-js/icons';
-import { isPaint, tryParseColor, type ColorRamp } from '@weasel-js/paint';
+import { isPaint, tryParseColor, type ColorRamp, type Paint } from '@weasel-js/paint';
 import { PREF_CORE_KINDS, registerPrefKind, type PrefCoreKind, type PrefCoreLeaf, type PrefLeaf, type PrefValueBase } from '@weasel-js/prefs-kernel';
 import type { Display, InfinityText } from '@weasel-js/quantity';
 import { isUnitSystem, quantityHeld, quantityHeldInBase, type PrefQuantity } from './quantity';
@@ -30,7 +30,7 @@ export interface PrefColor extends PrefValueBase<'color', string> {
 }
 
 /**
- * A whole `Paint`, not a color inside one. Use it wherever the value is
+ * A whole `Paint`, not a color inside one, or `null` for no paint. Use it wherever the value is
  * the tagged paint union — a solid color, a pattern, a gradient — rather
  * than one CSS color string.
  *
@@ -40,7 +40,7 @@ export interface PrefColor extends PrefValueBase<'color', string> {
  * `'color' in paint` checks then paint flat solid. The union has to be
  * edited as a union.
  */
-export interface PrefPaint extends PrefValueBase<'paint', unknown> {
+export interface PrefPaint extends PrefValueBase<'paint', Paint | null> {
   /** Offer an opacity control alongside the color. */
   alpha?: boolean;
 }

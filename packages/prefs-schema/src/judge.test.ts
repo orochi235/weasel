@@ -17,7 +17,7 @@ describe('prefReader', () => {
   });
 
   it('reads a paint holding null as no paint', () => {
-    const fill = { kind: 'paint', name: 'Fill', description: '', default: '#fff' } as unknown as PrefLeaf;
+    const fill = { kind: 'paint', name: 'Fill', description: '', default: { color: '#fff' } } as PrefLeaf;
     expect(prefReader({ name: '', children: { fill } }, { fill: null })('fill')).toBeNull();
   });
 
