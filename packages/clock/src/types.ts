@@ -85,6 +85,10 @@ export interface Clock {
   readonly speeds: readonly number[];
   /** Whether `seek` and a negative `rate` are allowed. */
   readonly seekable: boolean;
+  /** The `elapsed` a clock that is not seekable was reopened at, past its run as it now is: it stands paused at the end
+   *  until a longer `duration`, `loop`, declaration, or override reaches that time, and goes there. Null once there, once
+   *  the clock is played, run on, or reset, and always for a seekable clock, which `holdPosition` holds instead. */
+  readonly owed: number | null;
   /** A finite run has played to its end. */
   readonly ended: boolean;
   /** Signed: 0 pauses and a negative rate plays backward. A write changes speed

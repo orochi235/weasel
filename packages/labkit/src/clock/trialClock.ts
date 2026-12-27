@@ -60,7 +60,11 @@ export function restorePosition(
   at: ClockPosition,
   ended: () => void,
 ): PlayheadHold {
-  const hold = holdPosition(handle, at);
+  // A clock that is not seekable is never held; it keeps the time it was opened at itself.
+  const { clock } = handle;
+  const hold = clock.seekable
+    ? holdPosition(handle, at)
+    : { pending: () => clock.owed, release: () => {} };
   let done = false;
   let stop = (): void => {};
   const release = (): void => {

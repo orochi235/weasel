@@ -30,6 +30,8 @@ export interface Run {
   wakeFired: boolean;
   /** `ClockSpec.seekable`: when false, nothing but running moves `elapsed`, so a new span keeps it. */
   seekable: boolean;
+  /** The time a clock that is not seekable was opened at past its span, until a span reaches it; else null. */
+  owed: number | null;
   /** Called by a span change once it has set `span` and read where it stands, before it places `elapsed`: where the
    *  transport's history keeps nothing inside the new run, the mix is made again on a fresh transport, the rate and
    *  any ramp carried over, so the place inside the run is reached rather than stopped at the earliest time kept. */
@@ -45,6 +47,13 @@ export interface Hub {
 }
 
 export const clamp = (run: Run, ms: number): number => Math.min(Math.max(0, ms), run.span);
+/** Where the run stands once its span changed with nothing to map: where it did, or the time it is owed, as far as the
+ *  span goes. A time reached is owed no longer. */
+export function placeKept(run: Run): number {
+  const to = clamp(run, run.owed ?? run.elapsed);
+  if (run.owed !== null && run.owed <= run.span) run.owed = null;
+  return to;
+}
 export const isInert = (run: Run): boolean => run.rate === 0 && run.t.ramping === null && !run.changed;
 export const passAt = (run: Run): number =>
   placeOf(run.elapsed, run.duration, passesOf(run.loop), run.edge).pass;
@@ -94,7 +103,7 @@ export function setDuration(run: Run, hub: Hub, next: number): void {
   } else {
     run.duration = next;
     run.span = run.duration * passesOf(run.loop);
-    const to = clamp(run, run.elapsed);
+    const to = placeKept(run);
     run.refit();
     run.elapsed = to;
     run.edge = false;
@@ -148,7 +157,7 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
     run.refit();
     placeIn(run, pass, within);
   } else {
-    const to = clamp(run, run.seekable ? within : run.elapsed);
+    const to = run.seekable ? clamp(run, within) : placeKept(run);
     run.refit();
     run.elapsed = to;
     // The same time on the same pass line stands on the same side of it.

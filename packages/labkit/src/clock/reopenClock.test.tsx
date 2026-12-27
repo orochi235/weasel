@@ -146,6 +146,20 @@ describe('a trial clock waiting for a stored position', () => {
   });
 });
 
+describe('a trial clock that cannot seek, waiting for a stored position', () => {
+  it('keeps the position in its record until its duration grows to it', async () => {
+    await mount((n) => ({ duration: n > 0 ? n * 1000 : 1000, seekable: false }));
+    await reopenAt({ elapsed: 2500, rate: 0 });
+    expect(clockOf().elapsed).toBe(1000);
+    await config(2);
+    expect(clockOf().elapsed).toBe(2000);
+    expect(stored()).toMatchObject({ elapsed: 2500 });
+    await config(3);
+    expect(clockOf().elapsed).toBe(2500);
+    expect(stored()).toMatchObject({ elapsed: 2500, measured: 3000 });
+  });
+});
+
 describe('a trial clock reopened while it waits for a stored position', () => {
   it('waits for the position on the clock that replaces it', async () => {
     await mount((n) => ({

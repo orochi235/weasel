@@ -73,6 +73,25 @@ describe('useLabClocks', () => {
     expect(records.values.get(key)).toMatchObject({ elapsed: 500 });
   });
 
+  it('keeps its record of a position a clock that cannot seek waits for', () => {
+    const records = memoryRecords();
+    const key = valueRecord(null, 'lk-lab-clock');
+    records.values.set(key, { elapsed: 2500, rate: 0 });
+    const { result } = renderHook(() => useLabClocks({ duration: 1000, seekable: false }, records));
+    const clock = result.current.shared?.clock;
+    if (!clock) throw new Error('the lab made no clock');
+    act(() => {
+      clock.duration = 2000;
+    });
+    expect(clock.elapsed).toBe(2000);
+    expect(records.values.get(key)).toEqual({ elapsed: 2500, rate: 0 });
+    act(() => {
+      clock.duration = 3000;
+    });
+    expect(clock.elapsed).toBe(2500);
+    expect(records.values.get(key)).toMatchObject({ elapsed: 2500, measured: 3000 });
+  });
+
   it('opens fresh from a stored position its declaration refuses', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const records = memoryRecords();
