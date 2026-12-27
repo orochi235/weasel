@@ -365,3 +365,51 @@ it('shows each value that reaches a many-input sink', async () => {
   expect(preview).toHaveBeenCalledTimes(2);
   expect(run.stages.sink?.values).toEqual({ in: '2, 2' });
 });
+
+describe('a value whose preview is the value itself', () => {
+  const bitmap = () => ({ close: vi.fn() }) as unknown as ImageBitmap;
+  const kindOf = () => ({ preview: (v: unknown) => v as ImageBitmap, dispose: vi.fn((v: unknown) => { (v as ImageBitmap).close(); }) });
+  const made = (value: ImageBitmap) => ({ two: () => ({ outputs: { out: value } }) });
+  const one: EffectPipeline = { stages: [stage('source', 'two')], wires: [] };
+
+  it('is left open for the caller of runPipeline, who holds it as a preview', async () => {
+    const [value, kind] = [bitmap(), kindOf()];
+    const run = await runPipeline(one, { evaluators: made(value), kinds: { number: kind } });
+    expect(run.stages.source!.previews!.out).toBe(value);
+    expect(kind.dispose).not.toHaveBeenCalled();
+    expect(value.close).not.toHaveBeenCalled();
+  });
+
+  it('is left open for the caller of createPass, while a value with no preview is disposed', async () => {
+    const [value, other, kind] = [bitmap(), bitmap(), kindOf()];
+    const pass = createPass({ stages: [stage('source', 'two', [], ['out', 'hidden'])], wires: [] }, {
+      evaluators: { two: () => ({ outputs: { out: value, hidden: other } }) },
+      kinds: { number: { ...kind, preview: (v) => (v === value ? value : undefined) } },
+    });
+    await pass.step();
+    pass.dispose();
+    expect(kind.dispose).toHaveBeenCalledExactlyOnceWith(other);
+    expect(value.close).not.toHaveBeenCalled();
+  });
+
+  it('is disposed once by a run that is aborted', async () => {
+    const [value, kind, abort] = [bitmap(), kindOf(), new AbortController()];
+    const two: EffectPipeline = { stages: [stage('source', 'two'), stage('end', 'stop', ['in'])], wires: [wire('source', 'end')] };
+    const evaluators = { ...made(value), stop: () => { abort.abort(); return { outputs: {} }; } };
+    await expect(runPipeline(two, { evaluators, kinds: { number: kind }, signal: abort.signal })).rejects.toMatchObject({ name: 'AbortError' });
+    expect(value.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays open for the stages after it when a later port\'s preview fails', async () => {
+    const value = bitmap();
+    const next = vi.fn(() => { expect(value.close).not.toHaveBeenCalled(); return { outputs: {} }; });
+    const run = await runPipeline({ stages: [stage('source', 'pair', [], ['a', 'b']), stage('end', 'next', ['in'], [])], wires: [wire('source', 'end', 'a')] }, {
+      evaluators: { pair: () => ({ outputs: { a: value, b: 'bad' } }), next },
+      kinds: { number: { show: () => '', preview: (v) => { if (v === 'bad') throw new Error('no picture'); return v as ImageBitmap; } } },
+      previews: true,
+    });
+    expect(run.stages.source!.error).toBe('no picture');
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(run.stages.end!.error).toBeUndefined();
+  });
+});

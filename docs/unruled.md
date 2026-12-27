@@ -10744,3 +10744,9 @@ Calls the lanes made without a ruling:
   `label`, are a `duplicate-param` problem in `checkPipeline`, whose `EffectProblem` gains a `param` field, and a run
   reads the first, where it read the last. `setParam` still reaches every param with the key
   (`diagram.effect.runner~b2` D32).
+- 2026-12-27 (the ruling's direction, scour fix 2216): a bitmap that is both a value an effect run made and its preview
+  is freed once, by its kind's `dispose` in place of `close`, when an effect runner's last hold on it goes. The caller of
+  `runPipeline` or `createPass` closes it, and `dispose` is not called (`diagram.effect.runner~b2` D22).
+- 2026-12-27 (the fixer's call, scour fix 2216): a value handed to an effect runner as a source while it still holds it
+  as an earlier run's output or preview becomes the caller's to free. Closing it with the last run that shows it was
+  the alternative (`diagram.effect.runner~b2` D22).

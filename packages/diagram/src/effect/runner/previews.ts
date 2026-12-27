@@ -13,28 +13,52 @@ export function closeBitmaps(bitmaps: readonly ImageBitmap[]): void {
   for (const b of new Set(bitmaps)) b.close();
 }
 
+/** How strongly a holder says who frees a value; the strongest claim made while it is held decides. */
+const CLAIM = { none: 0, close: 1, dispose: 2, borrowed: 3 };
+
+/** Who holds each value and preview, by identity: each is freed once, when its last hold goes. */
 export function createPreviewLedger() {
-  const counts = new Map<ImageBitmap, number>();
+  const entries = new Map<unknown, { holds: number; claim: number; free: () => void }>();
+  const letGo = (value: unknown): void => {
+    const entry = entries.get(value)!;
+    if (--entry.holds > 0) return;
+    entries.delete(value);
+    try {
+      entry.free();
+    } catch (err) {
+      // Reported as an uncaught error would be, so one bad disposer neither strands the rest nor the run.
+      queueMicrotask(() => { throw err; });
+    }
+  };
   return {
-    hold(initial: readonly ImageBitmap[] = []) {
-      const held = new Set<ImageBitmap>();
-      const add = (bitmap: ImageBitmap): boolean => {
-        if (held.has(bitmap)) return false;
-        held.add(bitmap);
-        counts.set(bitmap, (counts.get(bitmap) ?? 0) + 1);
+    hold(previews: readonly ImageBitmap[] = []) {
+      const held = new Set<unknown>();
+      const take = (value: unknown, claim: number, free: () => void): boolean => {
+        const entry = entries.get(value) ?? { holds: 0, claim: CLAIM.none, free: () => {} };
+        entries.set(value, entry);
+        if (claim > entry.claim) Object.assign(entry, { claim, free });
+        if (held.has(value)) return false;
+        held.add(value);
+        entry.holds++;
         return true;
       };
-      const remove = (bitmap: ImageBitmap): void => {
-        if (!held.delete(bitmap)) return;
-        const count = counts.get(bitmap)!;
-        if (count > 1) counts.set(bitmap, count - 1);
-        else {
-          counts.delete(bitmap);
-          bitmap.close();
-        }
+      const add = (bitmap: ImageBitmap): boolean => take(bitmap, CLAIM.close, () => bitmap.close());
+      const remove = (value: unknown): void => {
+        if (held.delete(value)) letGo(value);
       };
-      for (const bitmap of initial) add(bitmap);
-      return { add, remove, release: () => { for (const bitmap of held) remove(bitmap); } };
+      for (const bitmap of previews) add(bitmap);
+      return {
+        /** Holds a preview, and answers whether this hold had it not. */
+        add,
+        /** Holds a value a run made, freed by `dispose` when its kind has one. */
+        own: (value: unknown, dispose: (() => void) | undefined) => {
+          take(value, dispose === undefined ? CLAIM.none : CLAIM.dispose, dispose ?? (() => {}));
+        },
+        /** Holds a value that is someone else's to free. */
+        borrow: (value: unknown) => { take(value, CLAIM.borrowed, () => {}); },
+        remove,
+        release: () => { for (const value of held) remove(value); },
+      };
     },
   };
 }

@@ -32,10 +32,10 @@ export interface EffectPass {
   step(): Promise<string | undefined>;
   /** The run so far: a new object after each step. */
   readonly run: EffectRun;
-  /** Disposes every value the pass made. Its previews are the caller's. A disposer that throws is
-   *  reported as an uncaught error, and the rest still run. A pass with stages left is abandoned: the signal its
-   *  evaluators were handed aborts, and a step under way, queued, or asked for later rejects; what the one under way
-   *  made is disposed once it settles. */
+  /** Disposes every value the pass made, except one that is itself a preview in the run. Its previews are the
+   *  caller's. A disposer that throws is reported as an uncaught error, and the rest still run. A pass with stages
+   *  left is abandoned: the signal its evaluators were handed aborts, and a step under way, queued, or asked for later
+   *  rejects; what the one under way made is disposed once it settles. */
   dispose(): void;
 }
 
@@ -48,19 +48,27 @@ export function createOwnedPass(
   pipeline: EffectPipeline, opts: RunPipelineOptions, ledger: ReturnType<typeof createPreviewLedger>, releasePreviews = true,
 ): EffectPass {
   const held = ledger.hold();
+  // The sources, and every stage's outputs, shown or not. Apart from `held`, so a preview let go is still an output.
+  const values = ledger.hold();
   const stages = new Map(uniqueStages(pipeline).map((s) => [s.id, s]));
   const queue = runOrder(pipeline).order;
   const wires = carryingWires(pipeline).map((w) => w.wire);
   // The outputs of each stage that ran, which feed the stages after it.
   const made = new Map<string, Readonly<Record<string, unknown>>>();
-  // Every stage's outputs, shown or not, for `dispose`.
-  const owned: Array<[EffectStage, Readonly<Record<string, unknown>>]> = [];
   const sources = opts.sources ?? {};
+  for (const source of Object.values(sources)) values.borrow(source);
   const size = previewBoxFor(opts.previewSize);
   const { signal, end, abandon } = abandonment(opts.signal);
   let run: EffectRun = { stages: {} };
 
   const kindOf = (type: string) => (opts.kinds ? getOwn(opts.kinds, type) : undefined);
+  const own = (stage: EffectStage, outputs: Readonly<Record<string, unknown>>) => {
+    for (const port of stage.outputs ?? []) {
+      const value = getOwn(outputs, port.id);
+      const kind = kindOf(port.type);
+      if (value !== undefined) values.own(value, kind?.dispose && (() => kind.dispose!(value)));
+    }
+  };
 
   // A stage's outputs are owned (and disposed), and feed the stages after it, from the moment it hands them back; a
   // show or preview that fails marks the stage's entry but takes nothing from what it made.
@@ -77,7 +85,7 @@ export function createOwnedPass(
         outputs = result.outputs;
         entry = { cost: performance.now() - start, ...(result.taken !== undefined ? { taken: result.taken } : {}) };
       }
-      owned.push([stage, outputs]);
+      own(stage, outputs);
       signal.throwIfAborted();
       made.set(stage.id, outputs);
       let full: EffectStageRun;
@@ -122,9 +130,8 @@ export function createOwnedPass(
 
   const release = () => {
     if (releasePreviews) held.release();
-    disposeOutputs(owned, sources, kindOf);
+    values.release();
     made.clear();
-    owned.length = 0;
   };
 
   return {
@@ -228,29 +235,6 @@ function inputsOf(
     }
   }
   return Object.fromEntries(inputs);
-}
-
-function disposeOutputs(
-  owned: ReadonlyArray<[EffectStage, Readonly<Record<string, unknown>>]>,
-  sources: Readonly<Record<string, unknown>>,
-  kindOf: (type: string) => EffectValueKind | undefined,
-): void {
-  const given = new Set(Object.values(sources));
-  const done = new Set<unknown>();
-  for (const [stage, outputs] of owned) {
-    for (const port of stage.outputs ?? []) {
-      const value = getOwn(outputs, port.id);
-      const kind = kindOf(port.type);
-      if (value === undefined || given.has(value) || done.has(value) || kind?.dispose === undefined) continue;
-      done.add(value);
-      try {
-        kind.dispose(value);
-      } catch (err) {
-        // Reported as an uncaught error would be, so one bad disposer neither strands the rest nor the run.
-        queueMicrotask(() => { throw err; });
-      }
-    }
-  }
 }
 
 /** Each output's value for a bypassed stage: its first input of the same type

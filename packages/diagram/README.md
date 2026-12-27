@@ -1538,7 +1538,8 @@ skipped, so a decision's untaken branch stays faded. A bypassed stage passes its
 first input of each output's type through. An evaluator that throws sets the
 stage's `error`, and what it feeds is left unreached. Each stage's `cost` is the
 time its evaluator took. Every value the run made is disposed before it
-resolves, but never a source; the previews in the run are yours to close.
+resolves, but never a source, nor a value that is itself one of the run's
+previews; the previews in the run are yours to close.
 `createPass` takes the same run a stage at a time. A stage with no outputs, such
 as a sink, shows and previews what reached its inputs instead, so the end of a
 pipeline shows the finished result; `shownPorts(stage)` says which ports a look

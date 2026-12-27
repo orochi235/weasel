@@ -415,3 +415,69 @@ describe('abandoning a step under way', () => {
     expect(signals.some((signal) => signal.aborted)).toBe(false);
   });
 });
+
+describe('a value whose preview is the value itself', () => {
+  const ONE: EffectPipeline = { stages: [stage('t', 'clock')], wires: [] };
+  const setup = (make: EffectEvaluator, pipeline = ONE, more: EffectEvaluators = {}) => {
+    const dispose = vi.fn((v: unknown) => { (v as ImageBitmap).close(); });
+    const kinds: EffectValueKinds = { number: { preview: (v) => v as ImageBitmap, dispose } };
+    return { dispose, runner: createEffectRunner({ pipeline, evaluators: { clock: make, ...more }, kinds }) };
+  };
+
+  it('is disposed by its kind, once, when the last run showing it is let go', async () => {
+    const [shared, third] = [bitmap(), bitmap()];
+    const { runner, dispose } = setup(({ time }) => ({ outputs: { out: time < 2 ? shared : third } }));
+    await runner.run();
+    runner.seek(1);
+    await runner.idle();
+    runner.drawn(runner.state);
+    expect(dispose).not.toHaveBeenCalled();
+    runner.seek(2);
+    await runner.idle();
+    expect(dispose).not.toHaveBeenCalled();
+    runner.drawn(runner.state);
+    expect(dispose).toHaveBeenCalledExactlyOnceWith(shared);
+    expect(shared.close).toHaveBeenCalledTimes(1);
+    runner.dispose();
+    expect(third.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays open between steps', async () => {
+    const value = bitmap();
+    const { runner } = setup(() => ({ outputs: { out: value } }));
+    await runner.step();
+    runner.setPipeline({ ...ONE });
+    expect(value.closed).toBe(false);
+    runner.dispose();
+    expect(value.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('is disposed once when the run is reset partway', async () => {
+    const value = bitmap();
+    let finish!: () => void;
+    const pipeline = { stages: [stage('t', 'clock'), stage('a', 'inc', ['in'])], wires: PIPELINE.wires.slice(0, 1) };
+    const { runner } = setup(() => ({ outputs: { out: value } }), pipeline, {
+      inc: async () => { await new Promise<void>((r) => { finish = r; }); return { outputs: {} }; },
+    });
+    void runner.run();
+    await settled();
+    runner.reset();
+    expect(value.closed).toBe(false);
+    finish();
+    await settled();
+    expect(value.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('is never closed when it is one of the sources', async () => {
+    const source = bitmap();
+    const { runner, dispose } = setup(({ sources }) => ({ outputs: { out: sources.image ?? bitmap() } }));
+    runner.setSources({ image: source });
+    await runner.run();
+    runner.setSources(undefined);
+    await runner.run();
+    runner.drawn(runner.state);
+    runner.dispose();
+    expect(source.closed).toBe(false);
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+});
