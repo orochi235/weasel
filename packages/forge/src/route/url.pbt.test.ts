@@ -3,7 +3,7 @@
  * the same values, through the hash; reserved and knob params partition every param; pins round-trip; and no hash,
  * however malformed, makes a reader throw.
  */
-import { type ConfigEntry, type ConfigSchema, f, isConfigBranch } from '@weasel-js/labkit/config';
+import { type ConfigEntry, type ConfigNode, type ConfigSchema, f, isConfigBranch } from '@weasel-js/labkit/config';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { anyFinite, json, jsonObject, key, runs, tally, text, timeoutFor } from '../pbt.fixture';
@@ -53,6 +53,45 @@ const spec: fc.Arbitrary<Spec> = fc.oneof(
   jsonObject.map((d) => ({ node: f.value(d), value: jsonObject })),
   fc.array(json, { maxLength: 3 }).map((d) => ({ node: f.value(d), value: fc.array(json, { maxLength: 3 }) })),
 );
+
+/** {@link Spec}, nested, saying which kind of leaf it is outermost. A number is never -0, which a param reads as 0. */
+interface NestedSpec extends Spec {
+  what: 'leaf' | 'encoded' | 'list' | 'object' | 'union';
+}
+
+const whole = fc.integer({ min: -50, max: 50 });
+const encoded: ConfigEntry = f.boolean(false);
+(encoded.annotations as { encoding?: unknown }).encoding = null;
+
+const { nested } = fc.letrec<{ nested: NestedSpec }>((tie) => ({
+  nested: fc.oneof(
+    { depthSize: 'small', withCrossShrink: true },
+    fc.constantFrom<NestedSpec>(
+      { what: 'leaf', node: f.number(0), value: whole },
+      { what: 'leaf', node: f.number(1).clearable(), value: fc.option(whole, { nil: undefined }) },
+      { what: 'leaf', node: f.string('a'), value: text },
+      { what: 'encoded', node: encoded, value: fc.oneof(text, whole, fc.boolean()) },
+    ),
+    fc.tuple(tie('nested'), fc.nat(2), fc.nat(2)).map(([item, min, more]): NestedSpec => ({
+      what: 'list',
+      node: f.list([], item.node as ConfigNode).count(min, min + more),
+      value: fc.array(item.value, { minLength: min, maxLength: min + more }),
+    })),
+    fc.tuple(tie('nested'), tie('nested')).map(([a, b]): NestedSpec => ({
+      what: 'object',
+      node: f.object({ a: a.node as ConfigNode, b: b.node as ConfigNode }),
+      value: fc.record({ a: a.value, b: b.value }, { noNullPrototype: true }),
+    })),
+    fc.tuple(tie('nested'), tie('nested')).map(([a, b]): NestedSpec => ({
+      what: 'union',
+      node: f.union('look.kind', { one: f.object({ a: a.node as ConfigNode }), two: f.object({ look: f.object({ b: b.node as ConfigNode }) }) }),
+      value: fc.oneof(
+        a.value.map((held) => ({ look: { kind: 'one' }, a: held })),
+        b.value.map((held) => ({ look: { kind: 'two', b: held } })),
+      ),
+    })),
+  ),
+}));
 
 const schemaKey = fc.oneof({ weight: 6, arbitrary: key }, { weight: 1, arbitrary: fc.constantFrom('t', '$x', '$globals', 'a.b', '') });
 
@@ -208,6 +247,21 @@ describe('knob values', () => {
     );
     for (const kind of ['string', 'number', 'boolean', 'enum', 'color', 'list', 'null']) seen.atLeast(kind, 5);
   }, timeoutFor(RUNS, 1));
+
+  it('round-trip through a link for a leaf of any nesting: dotted tags, clearable items, counted lists, encodings', async () => {
+    const seen = tally();
+    await fc.assert(
+      fc.property(nested.chain((s) => fc.tuple(fc.constant(s), s.value)), ([{ node, what }, value]) => {
+        const schema = { nodes: { knob: node } } as unknown as ConfigSchema<unknown>;
+        const params = knobsToParams(schema, { knob: value });
+        const back = paramsToKnobs(schema, parseRoute(formatRoute({ story: 'x', params })).params);
+        if (Object.hasOwn(params, 'knob')) seen.count(what);
+        expect(Object.hasOwn(back, 'knob') ? back.knob : (node as KnobLeaf).default).toStrictEqual(value);
+      }),
+      runs(RUNS),
+    );
+    for (const what of ['leaf', 'encoded', 'list', 'object', 'union']) seen.atLeast(what, 5);
+  }, timeoutFor(RUNS, 2));
 
   it('decode any text as their leaf or refuse it, never throwing', async () => {
     await fc.assert(

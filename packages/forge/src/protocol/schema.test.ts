@@ -1,6 +1,7 @@
 import { f, resolveAutoConfig, resolveConfigSchema } from '@weasel-js/labkit/config';
 import { createAnswerBook } from '../shell/answers';
-import { paramsToKnobs } from '../route/url';
+import { pref } from '@weasel-js/prefs-schema';
+import { knobsToParams, paramsToKnobs } from '../route/url';
 import { stableStringify } from './messages';
 import { describe, expect, it, vi } from 'vitest';
 import { answerSchema, describeSchema, schemaActionAt, schemaFromDescription } from './schema';
@@ -123,6 +124,20 @@ describe('schema descriptions', () => {
     expect(structuredClone(description)).toEqual(description);
     const rebuilt = schemaFromDescription(description, { hidden: () => false, errors: () => [] });
     expect(paramsToKnobs(rebuilt, { styles: '["normal","italic"]' })).toEqual({ styles: ['normal', 'italic'] });
+  });
+
+  it('keeps a top-level leaf’s encoding as a marker, so its link carries what it stores and its default is nothing', () => {
+    const italic = { read: (stored: unknown) => stored === 'italic', write: (on: boolean) => (on ? 'italic' : 'normal') };
+    const schema = f.prefs(pref.section('Text', { slant: pref.boolean('Italic', false, { encoding: italic }) }));
+    const description = describeSchema(schema);
+    expect(structuredClone(description)).toEqual(description);
+    const rebuilt = schemaFromDescription(description, noAnswers);
+    expect(rebuilt.defaults()).toEqual({});
+    for (const at of [schema, rebuilt]) {
+      const params = knobsToParams(at, { slant: 'italic' });
+      expect(paramsToKnobs(at, params)).toEqual({ slant: 'italic' });
+      expect(knobsToParams(at, at.defaults())).toEqual({});
+    }
   });
 
   it('preserves cyclic defaults in nested list items across the port', () => {

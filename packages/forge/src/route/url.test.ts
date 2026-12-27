@@ -139,6 +139,32 @@ describe('decodeKnob', () => {
     expect(decodeKnob('{"b":"2"}', sizes)).toBeUndefined();
   });
 
+  it('reads a union by a dotted tag, holding the fields beside the tag to their leaves and their ranges', () => {
+    const paint = f.union('paint.type', {
+      linear: f.object({ angle: f.number(0).range(0, 90) }),
+      radial: f.object({ paint: f.object({ radius: f.number(1) }) }),
+    });
+    expect(decodeKnob('{"paint":{"type":"radial","radius":3}}', paint)).toEqual({ value: { paint: { type: 'radial', radius: 3 } } });
+    expect(decodeKnob('{"paint":{"type":"radial","radius":"x"}}', paint)).toBeUndefined();
+    expect(decodeKnob('{"paint":{"type":"linear"},"angle":200}', paint)).toEqual({ value: { paint: { type: 'linear' }, angle: 90 } });
+    expect(decodeKnob('{"paint.type":"radial"}', paint)).toBeUndefined();
+  });
+
+  it('refuses a list shorter or longer than its leaf allows, nested ones included', () => {
+    const point = f.list([0, 0], f.number(0)).count(2, 2);
+    expect(decodeKnob('[5]', point)).toBeUndefined();
+    expect(decodeKnob('[5,6,7]', point)).toBeUndefined();
+    expect(decodeKnob('[5,6]', point)).toEqual({ value: [5, 6] });
+    expect(decodeKnob('{"at":[5]}', f.object({ at: point }))).toBeUndefined();
+  });
+
+  it('reads an unset entry of a list or map only where its leaf is clearable', () => {
+    const raw = '~[{"$type":"undefined","value":null},24]';
+    expect(decodeKnob(raw, f.list([12, 24], f.number(12).clearable()))).toEqual({ value: [undefined, 24] });
+    expect(decodeKnob(raw, f.list([12, 24], f.number(12)))).toBeUndefined();
+    expect(decodeKnob('~{"a":{"$type":"undefined","value":null}}', f.map({ a: 1 }, f.number(12).clearable()))).toEqual({ value: { a: undefined } });
+  });
+
   it('falls back to the type of the default for a leaf with no declared kind, or a custom one', () => {
     expect(decodeKnob('7', leaf(null, 3))).toEqual({ value: 7 });
     expect(decodeKnob('false', leaf('my-toggle', true))).toEqual({ value: false });
