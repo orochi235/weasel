@@ -257,6 +257,7 @@ function AsTriggerReads({ triggerRef, children }: {
   children: (dir: 'ltr' | 'rtl' | undefined) => ReactNode;
 }) {
   const [dir, setDir] = useState<'ltr' | 'rtl'>();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- read on every commit, as an ancestor's `dir` can change with any; the same string again renders nothing
   useLayoutEffect(() => {
     if (triggerRef.current) setDir(getComputedStyle(triggerRef.current).direction === 'rtl' ? 'rtl' : 'ltr');
   });

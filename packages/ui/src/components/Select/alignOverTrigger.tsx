@@ -176,6 +176,7 @@ function useGeometryTicks(triggerRef: RefObject<HTMLElement | null>, markerRef: 
     const { observer, watched } = sizes.current;
     const now = new Set(measuredElements(triggerRef.current, markerRef.current?.closest('[data-weasel-overlay]')));
     for (const el of watched) if (!now.has(el)) observer.unobserve(el);
+    // eslint-disable-next-line weasel/effect-cleanup -- kept across renders; the effect above disconnects it
     for (const el of now) if (!watched.has(el)) observer.observe(el);
     sizes.current.watched = now;
   });

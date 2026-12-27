@@ -33,14 +33,16 @@ export function NativeCheck({ triggerRef, required, behavior, shut, drawnKey }: 
   const formBehavior = useSlottedContext(FormContext)?.validationBehavior;
   const native = (behavior ?? formBehavior) !== 'aria';
   const answered = drawnKey === '' && state?.collection.getItem('')?.type === 'item';
+  // React Aria draws the select once with no state, to read its rows.
+  const live = state !== null;
   // Every commit: React Aria's state is new on each, and React rewrites `required` only as its own prop changes.
   useLayoutEffect(() => {
-    const control = state && nativeControlOf(triggerRef.current);
+    const control = live ? nativeControlOf(triggerRef.current) : null;
     if (control) control.required = required === true && native && !shut && !answered;
   });
   // After React Aria's layout effect, which sets the message an `invalid` or a `validate` blocks the form with.
   useEffect(() => {
-    if (state && shut) nativeControlOf(triggerRef.current)?.setCustomValidity('');
+    if (live && shut) nativeControlOf(triggerRef.current)?.setCustomValidity('');
   });
   return null;
 }
