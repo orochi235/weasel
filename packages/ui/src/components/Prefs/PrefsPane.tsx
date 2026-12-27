@@ -6,7 +6,8 @@ import { offAttrs } from './offTitle';
 import { groupHeading, groupOff } from './groupHeading';
 import { GroupTabs } from './GroupTabs';
 import { Bar, type BarOrientation } from '../Bar/Bar';
-import { barNodeChildren, groupBarNodes, shownBarNodes, type BarCell, type BarLeafNode } from '../PrefsBar/barNodes';
+import type { BarAttrs } from '../Bar/barParts';
+import { barLeafAt, barNodeChildren, groupBarNodes, shownBarNodes, type BarCell, type BarLeafNode } from '../PrefsBar/barNodes';
 import { PrefRow, prefRenderContext, renderPrefControl, shownLeaf, type WalkCtx } from './PrefsRow';
 import { HiddenBadge, hiddenAttrs, marksHidden } from './hidden';
 import { aliasOfNothing } from './PrefWords';
@@ -16,6 +17,8 @@ import { markScrollbar } from './scrollbar';
 import { useAttachRef } from '../../useAttachRef';
 import { splitMarks } from './SplitRow';
 import { trackStuckHeading } from './stuckHeading';
+import { Described, noteText } from './RowNote';
+import { followsAttrs } from './useFormNotes';
 import { groupChildren, tabRunKey } from './tabRun';
 import s from './Prefs.module.css';
 import f from './fragment.module.css';
@@ -236,9 +239,18 @@ export function PaneBar({ ctx, group, path, depth, orientation }: {
           const { renderCtx } = prefRenderContext(ctx, own, drawn.pref, drawn.at);
           const content = renderPrefControl(renderCtx, ctx.renderers, undefined, 'bar');
           if (content == null) return [];
-          const marks = splitMarks(ctx.split, ctx.values, renderCtx, drawn.at !== undefined);
-          return [{ path: own, content: marks || marksHidden(ctx.hidden, own) ? <>{content}{marks}{marksHidden(ctx.hidden, own) && <HiddenBadge />}</> : content }];
+          const marks = splitMarks(ctx.split, renderCtx, drawn.at !== undefined);
+          const note = ctx.notes?.at(renderCtx.path, drawn.pref);
+          const control = note ? <Described text={note.text} within="[data-pref-leaf]">{content}</Described> : content;
+          return [{ path: own, content: marks || marksHidden(ctx.hidden, own) ? <>{control}{marks}{marksHidden(ctx.hidden, own) && <HiddenBadge />}</> : control }];
         });
+  // A cell has no room for its note, so it takes the mark, and the note as its tooltip.
+  const noteAttrs = (at: string): BarAttrs => {
+    const leaf = ctx.notes && barLeafAt(nodes, at);
+    if (!leaf) return {};
+    const note = ctx.notes!.at(leaf.at ?? at, leaf.leaf);
+    return { ...followsAttrs(note), title: noteText(note) || undefined };
+  };
   return (
     <Bar
       framed
@@ -250,7 +262,7 @@ export function PaneBar({ ctx, group, path, depth, orientation }: {
       rootAttrs={{ ...selectionAttrs(path, ctx), 'data-pref-bar': '' }}
       label={group.name === '' ? undefined : group.name}
     >
-      {barNodeChildren(nodes, { cells, attrs: (at, leaf) => selectionAttrs(at, ctx, leaf), disabledAt: (at) => ctx.heldOff?.has(at) === true })}
+      {barNodeChildren(nodes, { cells, attrs: (at, leaf) => ({ ...selectionAttrs(at, ctx, leaf), ...(leaf ? noteAttrs(at) : {}) }), disabledAt: (at) => ctx.heldOff?.has(at) === true })}
     </Bar>
   );
 }

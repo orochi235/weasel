@@ -46,8 +46,10 @@ export function PropertyHelp(props: PropertyHelpProps) {
 
 /** {@link PropertyHelp} whose hidden text takes the id its row chose, for other controls to be described by. The
  *  package does not export it. */
-export function RowPropertyHelp({ textId, label, description, autoValue, disabledReason, within, children }: PropertyHelpProps & {
+export function RowPropertyHelp({ textId, label, description, autoValue, disabledReason, within, children, note }: PropertyHelpProps & {
   textId: string;
+  /** Said in the hidden text alone: the row's owner shows it itself. */
+  note?: string;
 }) {
   const name = typeof label === 'string' ? label : 'this setting';
   const cue = useRef<HTMLElement | null>(null);
@@ -61,7 +63,9 @@ export function RowPropertyHelp({ textId, label, description, autoValue, disable
   const inRow = within !== undefined;
   const icon = useKitSetting('help.icon') ?? HELP_ICON;
   const { hoverProps } = useHover({ onHoverChange: help.hover });
-  const bare = inRow && drawn(children) && !icon;
+  // With only a note there is nothing the reader cannot see already, so no tooltip opens and no ⓘ is drawn.
+  const tells = !!description || !!disabledReason || drawn(autoValue) || note === undefined;
+  const bare = inRow && drawn(children) && (!icon || !tells);
   const { open, setOpen } = help;
   const host = inRow && cueEl ? textHostOf(cueEl) : null;
   useEffect(() => {
@@ -96,6 +100,7 @@ export function RowPropertyHelp({ textId, label, description, autoValue, disable
         {description && inlineMarkdownText(description)}
         {disabledReason && <> {disabledReason}</>}
         {drawn(autoValue) && ` auto ${nodeText(autoValue)}`.trimEnd()}
+        {note && ` ${note}`}
       </span>,
       host,
     );
@@ -103,7 +108,7 @@ export function RowPropertyHelp({ textId, label, description, autoValue, disable
     // The label stays in the accessible tree, so the control it names keeps its name; the keyboard reaches the
     // help through the row's control, which the text describes.
     return (
-      <TooltipTrigger delay={0} open={help.open} onOpenChange={help.setOpen} keepEscape>
+      <TooltipTrigger delay={0} open={help.open && tells} onOpenChange={help.setOpen} keepEscape>
         <span ref={attach} className={s.label} {...hoverProps}>
           {children}
         </span>

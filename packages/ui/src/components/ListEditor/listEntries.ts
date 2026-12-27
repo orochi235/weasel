@@ -3,6 +3,7 @@ import { imeKey, moveItems, movedIndex, nudgeGap, nudgeOf } from '@weasel-js/ui-
 import { activeNear, focusIsNowhere } from '../../focusNear';
 import { useReorderDragList, type ReorderDragHandlers, type ReorderItem } from '../../useReorderDragList';
 import type { EntryId, WriteEntries } from '../../entryIds';
+import { useEditTarget } from '../../editTarget';
 
 /** Where focus goes once the list has committed an edit: an `added` entry, one `moved` from inside its field, one's
  *  `handle`, or beside a `removed` one. */
@@ -76,6 +77,7 @@ export function useEntryMoves<T>(
   const items = useMemo((): ReorderItem[] => value.map((_, i) => ({ id: String(i), label: '' })), [value]);
   // These ids are positions, so a drop onto a list that changed since the press would move another entry.
   const pressed = useRef<readonly T[] | null>(null);
+  useEditTarget(() => { pressed.current = null; });
   const drag = useReorderDragList({
     items,
     selectedIds: [],

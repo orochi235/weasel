@@ -23,6 +23,11 @@ import { RailLayout } from './RailLayout';
 import { selectionAttrs, shownPath, useSelectedRow, type PrefSelectHow, type SelectionRoot } from './selection';
 import { useSplitRows, type PrefSplitProps } from './splitRows';
 import { useParamsPolicy } from './useParamsPolicy';
+import type { PrefPlaceProps } from './useFormNotes';
+import { useNotedRoot } from './useNotedRoot';
+import { useFormPlace } from './useFormPlace';
+import { FormFocus } from './FormFocus';
+import { EditTargetScope } from '../../editTarget';
 import { warnUnmatchedRenderers } from './unmatchedRenderers';
 import s from './Prefs.module.css';
 import { holdScope, useDisabled, type HoldProps } from '../Disabled';
@@ -33,7 +38,7 @@ export type { LeafRenderer, LeafContext } from './PrefsRow';
 export type PrefsLayout = 'columns' | 'rail' | 'list';
 
 /** Props for {@link PrefsForm}. */
-export interface PrefsFormProps extends MarkHiddenProps, PrefSplitProps, HoldProps {
+export interface PrefsFormProps extends MarkHiddenProps, PrefSplitProps, PrefPlaceProps, HoldProps {
   /** Root of the schema tree. A root drawn `as: 'bar'` is the form: one bar,
    *  whatever `layout` says. */
   schema: PrefGroup;
@@ -196,32 +201,37 @@ function PrefsFormBody(props: PrefsFormProps) {
     filterable = false,
     auto,
     onAutoChange,
-    canInherit,
     inheritHint,
     markHidden = false,
     className,
   } = props;
   const { disabled: held } = useDisabled();
-  const renderers = useMemo(() => (held ? heldRenderers(props.renderers) : props.renderers), [held, props.renderers]);
+  const isScoped = props.scope !== undefined;
+  const renderers = useMemo(() => heldRenderers(props.renderers, held, isScoped), [held, isScoped, props.renderers]);
   const [query, setQuery] = useState('');
   // With no field to clear it in, a query left behind would hold the form filtered.
   if (!filterable && query !== '') setQuery('');
   // The whole schema, as for `fields`: an alias may show a leaf the filter or `showHidden` left out.
-  const over = props.over ?? schema;
+  const place = useFormPlace(props);
+  const { over, judged, canInherit } = place;
   useEffect(() => warnUnmatchedRenderers(props.renderers, schema, props.over), [props.renderers, schema, props.over]);
+  // Conditions read the whole of what was given: a leaf the scope leaves out still answers.
+  const lookedIn = props.over ?? schema;
   const targets = useMemo(
-    () => createAliasTargets(over, (entry) => prefJudge(over, prefReader(over, values), entry), { showHidden, markHidden }),
-    [over, values, showHidden, markHidden],
+    () => createAliasTargets(over, (entry) => prefJudge(lookedIn, prefReader(lookedIn, judged), entry), { showHidden, markHidden }),
+    [over, lookedIn, judged, showHidden, markHidden],
   );
   const keepEmpty = props.showEmpty === true;
   // Apart from the conditions, which a new `values` object asks again: what they hand back is this tree itself
   // while they drop nothing, and a drop in flight restarts whenever the tree it is drawn in is a new one.
-  const visible = useMemo(() => visiblePrefSubtree(schema, showHidden, keepEmpty), [schema, showHidden, keepEmpty]);
+  const visible = useMemo(() => visiblePrefSubtree(place.schema, showHidden, keepEmpty), [place.schema, showHidden, keepEmpty]);
+  // The same whatever the scope leaves out, so a row keeps its place from one to the next.
+  const whole = useMemo(() => (place.schema === schema ? visible : visiblePrefSubtree(schema, showHidden, keepEmpty)), [place.schema, schema, visible, showHidden, keepEmpty]);
   // The form's own conditions, each asked for one entry of a list or a map where it is given one.
   const judge = useMemo(() => {
-    const read = prefReader(schema, values, props.over);
+    const read = prefReader(schema, judged, props.over);
     return (entry?: PrefEntry) => prefJudge(schema, read, entry, props.over);
-  }, [schema, values, props.over]);
+  }, [schema, judged, props.over]);
   const applied = useMemo(
     () => (visible === null ? null : applyPrefConditions(visible, judge(), { keepEmpty, keepHidden: markHidden, aliasOver: over, aliasHolds: targets.holds })),
     [visible, judge, keepEmpty, markHidden, over, targets],
@@ -257,29 +267,21 @@ function PrefsFormBody(props: PrefsFormProps) {
   );
   const lead = shown.at(-1) ?? null;
   const selection = useSelectedRow(shown, lead, props.onSelect);
-  const split = useSplitRows(props, schema, props.over);
+  const split = useSplitRows(props, schema, props.over, judged, place.on);
+  const { notes, root: rootProps, focus, leftFrom } = useNotedRoot(props, selection);
   const { settles, textWaitMs } = useParamsPolicy('form');
   const stateAt = useMemo(
     () => (path: string) => ({ enabled: disabled?.has(path) !== true, shown: applied?.hidden.has(path) !== true, active: applied?.active.has(path) ?? false }),
     [disabled, applied],
   );
-  const source = useValuesSource(schema, values, onChange, { auto, onAutoChange, canAuto: canInherit, mixed: props.mixed, onReset: props.onReset, over, stateAt, isAtReset: props.isAtReset });
-  const ctx: WalkCtx = { source, values, onChange, renderers, auto, mixed: props.mixed, onAutoChange, onReset: props.onReset, canInherit, inheritHint, fields, targets, unconditioned: visible ?? undefined, changed: props.changed, errors: props.errors, selected: shown, lead, disabled, heldOff: applied?.disabled, active: applied?.active, hidden: markHidden ? applied?.hidden : undefined, showHidden, keepEmpty, entryAt, droppable: props.drop !== undefined, split, settles, textWaitMs };
-  const field = filterable ? (
-    <div className={s.filter}>
-      <Input
-        value={query}
-        onChange={setQuery}
-        aria-label={`Filter ${schema.name}`}
-        placeholder="Filter settings"
-      />
-    </div>
-  ) : null;
+  const source = useValuesSource(place.schema, values, onChange, { auto, onAutoChange, canAuto: canInherit, mixed: props.mixed, onReset: props.onReset, over, stateAt, isAtReset: props.isAtReset });
+  const ctx: WalkCtx = { source, values, onChange, renderers, auto, mixed: props.mixed, onAutoChange, onReset: props.onReset, canInherit, inheritHint, fields, targets, unconditioned: whole ?? undefined, changed: props.changed, errors: props.errors, selected: shown, lead, disabled, heldOff: applied?.disabled, active: applied?.active, hidden: markHidden ? applied?.hidden : undefined, showHidden, keepEmpty, entryAt, droppable: props.drop !== undefined, split, notes, settles, textWaitMs };
+  const field = filterable ? <FilterField name={schema.name} query={query} onChange={setQuery} /> : null;
 
   const noMatches = <NoMatches query={query} onClear={() => setQuery('')} />;
   // By the schema, not the filtered root, so a filter matching nothing keeps the layout and its field.
   const body = schema.as === 'bar' ? (
-    <BarRootLayout root={root} ctx={ctx} drop={props.drop} selection={selection} orientation={props.orientation}
+    <BarRootLayout root={root} ctx={ctx} drop={props.drop} selection={rootProps} orientation={props.orientation}
       filterField={field} noMatches={noMatches} className={className} />
   ) : layout === 'rail' ? (
     <RailLayout
@@ -287,16 +289,30 @@ function PrefsFormBody(props: PrefsFormProps) {
       root={root}
       ctx={ctx}
       query={query}
-      selection={selection}
+      selection={rootProps}
       filterField={field}
       onClearFilter={() => setQuery('')}
     />
   ) : (
     <FlatLayout root={root} ctx={ctx} drop={props.drop} list={layout === 'list'} across={layout === 'list' && props.rowsAcross === 2}
-      selection={selection} className={className}
+      selection={rootProps} className={className}
       filterField={field} noMatches={noMatches} />
   );
-  return <PrefsSource source={source}>{body}</PrefsSource>;
+  return (
+    <PrefsSource source={source}>
+      <EditTargetScope target={place.target}>
+        <FormFocus ref={focus} root={selection.ref} keeps={notes !== undefined} target={place.target} leftFrom={leftFrom}>{body}</FormFocus>
+      </EditTargetScope>
+    </PrefsSource>
+  );
+}
+
+function FilterField({ name, query, onChange }: { name: string; query: string; onChange: (query: string) => void }) {
+  return (
+    <div className={s.filter}>
+      <Input value={query} onChange={onChange} aria-label={`Filter ${name}`} placeholder="Filter settings" />
+    </div>
+  );
 }
 
 /** The columns and list layouts: every group drawn at once, a column each or one under another. */

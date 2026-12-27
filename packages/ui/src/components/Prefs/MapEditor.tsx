@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { prefValueOrDefault, type PrefMap } from '@weasel-js/prefs';
 import { Input } from '../Input';
 import { ListEditor } from '../ListEditor';
+import { EditHolder } from '../../editTarget';
 import { editMapRows, mapRecordOf, retypedRow, startMapRows, syncMapRows, type MapRow } from './mapRows';
 import s from './MapEditor.module.css';
 
@@ -39,40 +40,43 @@ export function MapEditor({ pref, value, onChange, onDraft, renderValue, entryDi
   const record = value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : NONE;
-  const [state, setState] = useState(() => startMapRows(record));
-  const now = syncMapRows(state, record);
+  const [state, setState] = useState<ReturnType<typeof startMapRows> | null>(() => startMapRows(record));
+  const now = state === null ? startMapRows(record) : syncMapRows(state, record);
   if (now !== state) setState(now);
   const { item } = pref;
   const label = item.name || pref.name;
   return (
-    <ListEditor<MapRow>
-      aria-label={label}
-      disabled={disabled}
-      readOnly={readOnly}
-      value={now.rows}
-      onChange={(next) => {
-        const edited = editMapRows(now, next);
-        setState(edited);
-        onChange(mapRecordOf(edited.rows));
-      }}
-      newEntry={() => ({ key: '', value: item.default, held: true })}
-      renderEntry={(row, set, name, i) => {
-        const shown = prefValueOrDefault(item, row.value);
-        // A draft is the record a commit of the value would write, from the same rows.
-        const draft = onDraft && !row.held
-          ? (next: unknown) => onDraft(mapRecordOf(now.rows.map((r, at) => (at === i ? { ...r, value: next } : r))))
-          : undefined;
-        return (
-          <div className={s.entry}>
-            <Input aria-label={`${name} key`} className={s.key} placeholder="Key" value={row.key}
-              disabled={disabled === true || entryDisabled?.(row.key, shown) === true} readOnly={readOnly}
-              onChange={(next) => set(retypedRow(now.rows, i, next))} />
-            <div className={s.value}>
-              {renderValue(shown, (next) => set({ ...row, value: next }), row.key === '' ? name : `${label} ${row.key}`, row.key, draft)}
+    // The rows of another record altogether: one half typed is not its own.
+    <EditHolder settle={() => setState(null)}>
+      <ListEditor<MapRow>
+        aria-label={label}
+        disabled={disabled}
+        readOnly={readOnly}
+        value={now.rows}
+        onChange={(next) => {
+          const edited = editMapRows(now, next);
+          setState(edited);
+          onChange(mapRecordOf(edited.rows));
+        }}
+        newEntry={() => ({ key: '', value: item.default, held: true })}
+        renderEntry={(row, set, name, i) => {
+          const shown = prefValueOrDefault(item, row.value);
+          // A draft is the record a commit of the value would write, from the same rows.
+          const draft = onDraft && !row.held
+            ? (next: unknown) => onDraft(mapRecordOf(now.rows.map((r, at) => (at === i ? { ...r, value: next } : r))))
+            : undefined;
+          return (
+            <div className={s.entry}>
+              <Input aria-label={`${name} key`} className={s.key} placeholder="Key" value={row.key}
+                disabled={disabled === true || entryDisabled?.(row.key, shown) === true} readOnly={readOnly}
+                onChange={(next) => set(retypedRow(now.rows, i, next))} />
+              <div className={s.value}>
+                {renderValue(shown, (next) => set({ ...row, value: next }), row.key === '' ? name : `${label} ${row.key}`, row.key, draft)}
+              </div>
             </div>
-          </div>
-        );
-      }}
-    />
+          );
+        }}
+      />
+    </EditHolder>
   );
 }

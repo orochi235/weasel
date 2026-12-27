@@ -10,6 +10,8 @@ import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 export interface ResetControlProps {
   /** What it resets, as its name reads: `Reset Size`. */
   name: string;
+  /** What a press does, whole, where `Reset` does not say it: `Follow Shipped again`. Its accessible name adds `name` after a comma. */
+  label?: string;
   /** Put it back as its schema says. */
   onReset: () => void;
   /** Nothing to reset: drawn, and takes no press. */
@@ -27,11 +29,11 @@ export function buttonKeys(press: (e: KeyboardEvent) => void) {
 }
 
 /**
- * The one control that resets a setting, a row's or a group's: a small reset glyph, named `Reset <name>`.
+ * The one control that resets a setting, a row's or a group's: a small reset glyph, named `Reset <name>`, or for what `label` says it does.
  * A span with a button's role and keys, not a `<button>`: inside a row's `<label>` a button would take the
  * row's name off its control, and a press on it would reach that control.
  */
-export function ResetControl({ name, onReset: reset, disabled: nothing = false, className }: ResetControlProps) {
+export function ResetControl({ name, label, onReset: reset, disabled: nothing = false, className }: ResetControlProps) {
   // A reset changes the value, so a disabled or read-only scope stops it too.
   const access = useControlAccess();
   const { onReset } = useHeldCallbacks(access)({ onReset: reset });
@@ -47,7 +49,7 @@ export function ResetControl({ name, onReset: reset, disabled: nothing = false, 
         <span
           role="button"
           tabIndex={disabled ? undefined : 0}
-          aria-label={`Reset ${name}`}
+          aria-label={label === undefined ? `Reset ${name}` : `${label}, ${name}`}
           aria-disabled={disabled || undefined}
           className={[s.reset, className].filter(Boolean).join(' ')}
           onClick={press}
@@ -57,7 +59,7 @@ export function ResetControl({ name, onReset: reset, disabled: nothing = false, 
           <Icon name={icon('reset')} size={12} />
         </span>
       </Focusable>
-      <Tooltip>{`Reset ${name}`}</Tooltip>
+      <Tooltip>{label ?? `Reset ${name}`}</Tooltip>
     </TooltipTrigger>
   );
 }

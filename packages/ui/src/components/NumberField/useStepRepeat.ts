@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import { createStepRepeat, REPEAT_DELAY_MS, REPEAT_EVERY_MS } from '@weasel-js/ui-input';
 import { onPointerEnd } from '@weasel-js/gestures';
 import { useKitSetting, useLatest } from '@weasel-js/react';
+import { useEditTarget } from '../../editTarget';
 import type {} from '../../kitSettings';
 
 export type StepKey = 'ArrowUp' | 'ArrowDown';
@@ -62,5 +63,6 @@ export function useStepRepeat(
   const { ArrowUp, ArrowDown } = disabled;
   useLayoutEffect(() => hold.endIf({ ArrowUp, ArrowDown }), [hold, ArrowUp, ArrowDown]);
   useEffect(() => hold.end, [hold]);
+  useEditTarget(hold.end);
   return hold;
 }

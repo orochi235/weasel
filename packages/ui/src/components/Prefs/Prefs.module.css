@@ -68,6 +68,43 @@
   border-radius: var(--wzl-radius-sm);
 }
 
+/* A row in a form that edits a scope or a layer: the labeled row, and what it says of its value after it. The row's
+   basis is the least a label and its control read well in, so a note with too little room beside them wraps under. */
+.rowSlot[data-noted] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--wzl-space-3);
+}
+
+.rowSlot[data-noted] > .row {
+  flex: 1 1 240px;
+  min-inline-size: 0;
+}
+
+/* A stacked control and an object's fields have the row's whole width, with the note under them, and what a split row
+   opens to, after the note, has lines of its own. */
+.rowSlot[data-noted][data-wide] > .row,
+.rowSlot[data-noted] > :nth-child(3) {
+  flex-basis: 100%;
+}
+
+/* The columns scroll, which would cut off the mark before a loose row: room for it inside, taken back outside. */
+.columns:has([data-pref-follows]) {
+  margin-inline-start: calc(-1 * var(--wzl-space-4));
+  padding-inline-start: var(--wzl-space-4);
+}
+
+/* The room a note would take, so each row's control lines up with its neighbors'. */
+.noNote {
+  flex: 1 1 10ch;
+  font-size: var(--wzl-font-size-xs);
+}
+
+.rowSlot[data-wide] > .noNote {
+  display: none;
+}
+
 /* A drag over the form: what it holds, drawn where it would land, and the rail entry it would go into. */
 [data-drop-placeholder] {
   outline: 1px dashed var(--wzl-accent);

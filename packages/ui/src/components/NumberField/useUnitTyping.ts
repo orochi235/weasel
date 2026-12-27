@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type RefObject, useEffect, useInsertionEffect, useLayoutEffect, useRef, useState, version } from 'react';
 import { imeKey } from '@weasel-js/ui-input';
 import { useIdleSettle } from '../../useIdleSettle';
+import { useEditTarget } from '../../editTarget';
 import { idleValue, offsetIn, settled, stepFor, type Bounds, type FieldStep } from './typedNumber';
 import { useTypedDraft } from './useTypedDraft';
 
@@ -39,6 +40,7 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   const settleNow = useRef<() => void>(() => {});
   const [settleLatest] = useState(() => () => settleNow.current());
   useSettleOnRemoval(settleLatest);
+  useEditTarget(settleLatest);
   const { draft, typing, take, commit, type, pause, owner } = useTypedDraft({
     value, disabled, mixed, reads: (typed) => settled(read(typed), bounds), callbacks: { onInput, onChange, onCancel },
   });

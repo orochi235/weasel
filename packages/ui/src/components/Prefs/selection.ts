@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
 import { isContextPress, modHeld, onPointerEnd, ownClosest, ownMatches } from '@weasel-js/gestures';
 import { prefersReducedMotion } from '@weasel-js/react';
@@ -160,6 +160,10 @@ export interface SelectionRoot {
   onPointerDown?: (e: PointerEvent) => void;
   onFocus?: (e: FocusEvent) => void;
   onClick?: (e: MouseEvent) => void;
+  /** Set where the form takes the focus of a row that leaves it. */
+  tabIndex?: number;
+  onKeyDown?: (e: KeyboardEvent) => void;
+  onBlur?: (e: FocusEvent) => void;
 }
 
 /**

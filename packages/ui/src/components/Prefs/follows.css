@@ -1,0 +1,24 @@
+/* A row whose value is set somewhere else, in every form a form draws one: a labeled row, a bar's cell, a heading's
+   control. Drawn over the space before the row, so it moves nothing in it; a border, which forced colors keep. */
+[data-pref-follows] {
+  position: relative;
+}
+
+[data-pref-follows]::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -6px;
+  border-inline-start: 2px dashed var(--wzl-border-strong);
+  pointer-events: none;
+}
+
+/* A bar's cells stand closer together, and the mark is to be read with the one after it. */
+[data-bar-item][data-pref-follows]::before {
+  inset-inline-start: -3px;
+}
+
+/* The root holds the focus a row that left had, for Tab to go on from; it is no control, and shows no ring. */
+[data-pref-form][tabindex='-1']:focus {
+  outline: none;
+}

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useIdleSettle } from '../../useIdleSettle';
+import { useEditTarget } from '../../editTarget';
 
 /** The text typed into a slider's readout, from the first keystroke to the one callback that ends it. */
 export interface ReadoutText {
@@ -95,6 +96,7 @@ export function useReadoutText({ value, shown, read, offset, idle, settleWhenIdl
   }, [editing, refuses]);
   // React sends no blur for an input it removes.
   useLayoutEffect(() => () => ending.current(), []);
+  useEditTarget(() => ending.current());
 
   return {
     draft, leave, cancel, step,

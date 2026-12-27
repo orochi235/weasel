@@ -1,0 +1,32 @@
+/* What a row says of where its value comes from, at the row's inline end. */
+.note {
+  /* Beside the control while about ten characters of it show, and on a line of its own under it otherwise: the row
+     keeps its basis either way, so the note is cut short before the control gives up any width. */
+  flex: 1 1 10ch;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: end;
+  font-size: var(--wzl-font-size-xs);
+  line-height: var(--wzl-leading);
+  color: var(--wzl-fg-muted);
+}
+
+.name {
+  color: var(--wzl-fg);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.name:focus-visible {
+  outline: 2px solid var(--wzl-focus-ring);
+  /* Inside the text's own box: the note clips what runs past it. */
+  outline-offset: -2px;
+}
+
+.lock {
+  vertical-align: -2px;
+  margin-inline-end: var(--wzl-space-1);
+}

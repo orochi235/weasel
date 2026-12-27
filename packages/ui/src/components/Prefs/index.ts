@@ -6,9 +6,13 @@ export {
   type LeafContext,
 } from './PrefsForm';
 export { pathWithin, useSelectedRow, type PrefMarks, type PrefSelectHow, type SelectionRoot } from './selection';
-export type { PrefSplitProps, SplitCtx } from './splitRows';
+export type { PrefSplitProps, SplitCtx, SplitOn } from './splitRows';
+export type { FormNotes, PrefPlaceProps } from './useFormNotes';
+export type { NotePart, NoteTarget, RowNoteModel } from './rowNotes';
+export type { NoteGo } from './RowNote';
 export type { MarkHiddenProps } from './hidden';
 export { prefFieldProps, type PrefFieldState } from './prefField';
+export { numberText, summarizeAuto, summarizeLeaf, summarizeValue } from './valueText';
 export { prefNumberScale } from './prefNumberScale';
 export { PARAMS_SETTLES, PARAMS_TEXT_WAIT_MS, liveControl, withCommitPolicy, withDrafts, type ParamsSurface, type LiveControl } from './commitPolicy';
 export { useParamsPolicy, type ParamsPolicy } from './useParamsPolicy';

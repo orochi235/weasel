@@ -77,6 +77,8 @@ export interface ControlEdits<V> {
   /** After each change to what the host answers: cancels if the control now refuses, drops the edit if its part is
    *  gone, and takes up what the owner wrote over a draft. */
   sync(): void;
+  /** Commits what is open where it has reached, as the end of its gesture would. */
+  commit(): void;
   /** Cancels what is open. For an unmount or a change of owner. */
   end(): void;
 }
@@ -100,6 +102,7 @@ export interface EditHost<V> {
 
 /** What the control keeps of its open edit, apart from the handle it gave out. */
 interface Running<V> {
+  commit(): void;
   cancel(): void;
   settle(): void;
   shown(whole: V): V;
@@ -236,6 +239,7 @@ function openEdit<V, P>(
     },
   };
   const running: Running<V> = {
+    commit: () => edit.commit(),
     cancel: () => edit.cancel(),
     settle,
     shown: (whole) => (drafting && holds(part, whole) && same(part.read(whole) as P, seen) ? part.write(whole, last) : whole),
@@ -299,6 +303,7 @@ export function createControlEdits<V>(host: EditHost<V>): ControlEdits<V> {
       return running ? running.shown(whole) : whole;
     },
     sync: () => running?.settle(),
+    commit: () => running?.commit(),
     end: () => running?.cancel(),
   };
 }
