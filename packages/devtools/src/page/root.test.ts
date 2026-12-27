@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import { createDispatchTrace, createTraceRing } from '@weasel-js/routing';
 import { createScene, type NodeId } from '@weasel-js/core';
 import type { DevtoolsArea } from './protocol';
@@ -34,6 +34,56 @@ describe('a devtools root following its scene', () => {
     scene.remove(a as NodeId);
     expect(heard.filter((x) => x === 'scene')).toHaveLength(2);
     expect(scene.getSelection()).toEqual([]);
+  });
+});
+
+describe('a devtools root whose source throws as it is let go', () => {
+  const reported = vi.spyOn(console, 'error').mockImplementation(() => {});
+  beforeEach(() => { reported.mockClear(); });
+  afterAll(() => { reported.mockRestore(); });
+  const refuse = () => { throw new Error('gone'); };
+
+  function fakeScene() {
+    const listeners = new Set<() => void>();
+    return {
+      listeners, getContentVersion: () => 0,
+      subscribe: (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); refuse(); }; },
+    };
+  }
+
+  it('lets go of the scene and everything else', () => {
+    const scene = fakeScene();
+    const coords = createTraceRing(10, false);
+    const off = vi.fn();
+    const root = createDevtoolsRoot({
+      scene: () => scene, trace: { subscribe: () => refuse }, coords: { ...coords, subscribe: () => off }, subscribe: () => refuse,
+    } as unknown as DevtoolsRootSource);
+    const release = root.subscribe(() => {});
+    expect(scene.listeners.size).toBe(1);
+    expect(release).not.toThrow();
+    expect(scene.listeners.size).toBe(0);
+    expect(off).toHaveBeenCalledTimes(1);
+    expect(reported).toHaveBeenCalledTimes(3);
+    root.subscribe(() => {});
+    expect(scene.listeners.size).toBe(1);
+  });
+
+  it('follows the next scene when the last one will not let go', () => {
+    const [first, second] = [fakeScene(), fakeScene()];
+    let scene = first;
+    const ring = { subscribe: () => () => {} };
+    const root = createDevtoolsRoot({ scene: () => scene, trace: ring, coords: ring } as unknown as DevtoolsRootSource);
+    root.subscribe(() => {});
+    scene = second;
+    root.notify('scene');
+    expect([first.listeners.size, second.listeners.size]).toEqual([0, 1]);
+  });
+
+  it('throws what stopped it attaching, not what letting go threw', () => {
+    const root = createDevtoolsRoot({
+      scene: () => null, trace: { subscribe: () => refuse }, coords: { subscribe: () => { throw new Error('not ready'); } },
+    } as unknown as DevtoolsRootSource);
+    expect(() => root.subscribe(() => {})).toThrow('not ready');
   });
 });
 

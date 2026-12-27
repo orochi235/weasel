@@ -8,6 +8,7 @@ import type { CoordTraceEntry, DebugFlags, Scene } from '@weasel-js/core';
 import type {
   DevtoolsArea, DevtoolsHistoryRecord, DevtoolsOverlays, DevtoolsRegistry, DevtoolsRootInfo,
 } from './protocol';
+import { runAll } from './teardown';
 
 /** What a canvas hands {@link createDevtoolsRoot}. Every getter reads the latest committed value. */
 export interface DevtoolsRootSource {
@@ -83,14 +84,14 @@ export function createDevtoolsRoot(source: DevtoolsRootSource): DevtoolsRoot {
   let watchedScene: Scene<unknown, string, unknown> | null = null;
   let offScene: (() => void) | null = null;
   const followScene = (): void => {
+    if ((detach ? source.scene() : null) === watchedScene) return;
+    const off = offScene;
+    offScene = null;
+    watchedScene = null;
+    if (off) runAll([off]);
     const s = detach ? source.scene() : null;
-    if (s === watchedScene) return;
-    offScene?.();
-    watchedScene = s;
-    if (!s) {
-      offScene = null;
-      return;
-    }
+    // Letting go runs the app's code, which can have had the new scene followed already.
+    if (!s || watchedScene) return;
     // A selection change notifies the scene's subscribers too; the canvas reports it as `selection`.
     let content = s.getContentVersion();
     offScene = s.subscribe(() => {
@@ -99,20 +100,21 @@ export function createDevtoolsRoot(source: DevtoolsRootSource): DevtoolsRoot {
       content = next;
       bump('scene');
     });
+    watchedScene = s;
   };
   const attach = (): void => {
-    const offs: ((() => void) | undefined)[] = [];
+    const offs: (() => void)[] = [];
+    const hold = (off: (() => void) | undefined): void => { if (off) offs.push(off); };
     // Set before any source code runs: a source that publishes as it is subscribed to can bring in another listener.
     const release = detach = () => {
       detach = null;
-      for (const off of offs) off?.();
-      followScene();
+      runAll([...offs, followScene]);
     };
     try {
-      offs.push(source.trace.subscribe(() => notify('trace')));
-      offs.push(source.coords.subscribe(() => notify('trace')));
-      offs.push(source.history?.subscribe(() => notify('history')));
-      offs.push(source.subscribe?.(notify));
+      hold(source.trace.subscribe(() => notify('trace')));
+      hold(source.coords.subscribe(() => notify('trace')));
+      hold(source.history?.subscribe(() => notify('history')));
+      hold(source.subscribe?.(notify));
       followScene();
     } catch (error) {
       release();
