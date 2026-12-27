@@ -115,13 +115,14 @@ function shownSource(el: HTMLImageElement): { name: 'src' | 'srcset'; value: str
 
 /**
  * Swaps an `<img>`'s source for a data URL of its decoded pixels, since an SVG drawn as an image loads no URL it names.
- * An image not yet decoded, or one that taints a canvas, is left as it was.
+ * An image not yet decoded, or one that taints a canvas, names the one source it would show, for its file to be embedded.
  */
 export function keepImage(el: HTMLImageElement, out: HTMLImageElement): void {
-  if (!el.complete || el.naturalWidth === 0) return;
-  const source = shownSource(el);
-  if (source === undefined) return;
-  for (const name of ['src', 'srcset', 'sizes']) out.removeAttribute(name);
+  // One that has not begun to load has chosen nothing from its set, which `embedResources` has it do.
+  const chosen = el.currentSrc || (el.srcset || el.parentElement?.localName === 'picture' ? '' : el.src);
+  const source = (el.complete && el.naturalWidth > 0 && shownSource(el)) || (chosen && { name: 'src', value: chosen });
+  if (!source) return;
+  for (const name of ['src', 'srcset', 'sizes', 'loading']) out.removeAttribute(name);
   out.setAttribute(source.name, source.value);
   // A `<picture>`'s sources would choose again over the new source.
   if (out.parentElement?.localName === 'picture') {

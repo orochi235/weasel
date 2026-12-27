@@ -22,8 +22,8 @@ function places(root: ParentNode, from: Element, zoom = 1): Record<string, strin
 }
 
 /** Where the boxes of `host`'s picture are, laid out in this document. */
-function pictured(host: HTMLElement): Record<string, string> {
-  const svg = document.importNode(new DOMParser().parseFromString(captureHost(host).markup, 'image/svg+xml').documentElement, true);
+async function pictured(host: HTMLElement): Promise<Record<string, string>> {
+  const svg = document.importNode(new DOMParser().parseFromString((await captureHost(host)).markup, 'image/svg+xml').documentElement, true);
   svg.setAttribute('style', 'position:absolute;left:0;top:1000px');
   document.body.append(svg);
   added.push(svg);
@@ -49,25 +49,25 @@ test.each([
   ['a contents wrapper holding runs, boxes, and a header', scroller(
     `<div style="display:contents"><span data-m="run">one</span> two <u style="display:contents"><i data-m="deep">three</i></u>${STICKY}${ROWS}</div>`,
   )],
-] as const)('%s in a scrolled box is pictured where it stands', (_, html) => {
+] as const)('%s in a scrolled box is pictured where it stands', async (_, html) => {
   const host = storyHost(html);
   added.push(host);
   host.querySelector('.scroller')!.scrollTop = 70;
   const markup = host.outerHTML;
-  expect(pictured(host)).toEqual(places(host, host));
+  expect(await pictured(host)).toEqual(places(host, host));
   expect(host.outerHTML).toBe(markup);
 });
 
-test('a right-to-left box scrolled both ways is pictured where it stands', () => {
+test('a right-to-left box scrolled both ways is pictured where it stands', async () => {
   const host = storyHost(
     scroller(`<div style="width:900px"><div data-m="corner" style="position:sticky;right:0;top:0;width:50px;height:20px"></div>${ROWS}</div><span data-m="run">one</span>`, 'direction:rtl'),
   );
   added.push(host);
   Object.assign(host.querySelector('.scroller')!, { scrollTop: 70, scrollLeft: -120 });
-  expect(pictured(host)).toEqual(places(host, host));
+  expect(await pictured(host)).toEqual(places(host, host));
 });
 
-test('a box scrolled inside another, on a zoomed stage, is pictured where it stands', () => {
+test('a box scrolled inside another, on a zoomed stage, is pictured where it stands', async () => {
   const stage = document.createElement('div');
   stage.style.cssText = 'transform:scale(2);transform-origin:0 0';
   document.body.append(stage);
@@ -78,7 +78,7 @@ test('a box scrolled inside another, on a zoomed stage, is pictured where it sta
   stage.append(host);
   host.querySelector('.scroller')!.scrollTop = 40;
   host.querySelector('.inner')!.scrollTop = 35;
-  expect(pictured(host)).toEqual(places(host, host, 2));
+  expect(await pictured(host)).toEqual(places(host, host, 2));
 });
 
 test('what a scrolled box generates before and after its content moves with it', async () => {

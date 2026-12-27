@@ -18,7 +18,7 @@ export interface Picture {
 /** `host`'s capture drawn as an export draws it: an SVG image, in which no script runs. */
 export async function pictureOf(host: HTMLElement): Promise<Picture> {
   const image = new Image();
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(captureHost(host).markup)}`;
+  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent((await captureHost(host)).markup)}`;
   await image.decode();
   const canvas = document.createElement('canvas');
   canvas.width = image.naturalWidth;

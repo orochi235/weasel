@@ -1,6 +1,7 @@
 import { closeOf, closerOf, cssTokens, isDelim, splitTopLevel } from '@weasel-js/svg';
 import { cssRulesOf, sheetsOf, varRefs } from '../frame/cssVarUse';
 import { nestedSelector } from '../frame/nestedSelector';
+import { loadable, replaceUrls } from './captureEmbed';
 import { FLAT_PSEUDOS } from './captureFlat';
 
 /** Pseudo-elements a rule is never kept for: restated already, or never shown in a still picture. */
@@ -25,6 +26,8 @@ export interface KeptRules {
 
 interface Walk {
   doc: Document;
+  /** What the URLs of the sheet being read are relative to. */
+  base: string;
   /** Marks the copies of what `selector` matches live, and answers what selects them with its specificity; undefined for none. */
   select(selector: string): string | undefined;
   vars: Set<string>;
@@ -69,7 +72,21 @@ function partCss(selector: string, body: string, walk: Walk): string {
   });
   if (branches.length === 0) return '';
   varRefs(body, walk.vars);
-  return `${branches.join(',')}{${body}}`;
+  return `${branches.join(',')}{${inFull(body, walk)}}`;
+}
+
+const inFull = (css: string, { base }: Walk): string => replaceUrls(css, (url) => loadable(url, base));
+
+/** Whether the page has loaded the font `rule` defines, or cannot say. One it has not is not in what the story shows. */
+function isLoadedFace(rule: Rule, { doc }: Walk): boolean {
+  const { fonts } = doc as Partial<Document>;
+  const descriptor = (name: string, initial: string) => rule.style?.getPropertyValue(name).trim() || initial;
+  const [family, weight, slant, range] = [descriptor('font-family', ''), descriptor('font-weight', 'normal'), descriptor('font-style', 'normal'), descriptor('unicode-range', 'U+0-10FFFF')];
+  const unquoted = (name: string) => name.replace(/^["']|["']$/g, '');
+  const faces = Array.from(fonts ?? []).filter(
+    (face) => unquoted(face.family) === unquoted(family) && face.weight === weight && face.style === slant && face.unicodeRange.toLowerCase() === range.toLowerCase(),
+  );
+  return faces.length === 0 || faces.some((face) => face.status === 'loaded');
 }
 
 /** An `@import`'s rules where it stood, wrapped in its layer; nothing when its media or its `supports()` do not hold. */
@@ -105,7 +122,8 @@ function ruleCss(rule: Rule, walk: Walk, scope: string | undefined): string {
     return partCss(selector, rule.style.cssText, walk) + (rule.cssRules ? rulesCss(rule.cssRules, walk, selector) : '');
   }
   const text = rule.cssText;
-  if (NAMED.test(text) || LAYER_ORDER.test(text)) return text;
+  if (/^@font-face\b/i.test(text) && !isLoadedFace(rule, walk)) return '';
+  if (NAMED.test(text) || LAYER_ORDER.test(text)) return inFull(text, walk);
   // Declarations after a nested rule apply to the rule holding them.
   if (scope !== undefined && rule.style && !rule.cssRules) return partCss(scope, rule.style.cssText, walk);
   return groupCss(rule, walk, scope);
@@ -118,7 +136,7 @@ const rulesCss = (rules: CSSRuleList, walk: Walk, scope?: string): string =>
 function sheetCss(sheet: CSSStyleSheet, walk: Walk): string {
   if (sheet.disabled || !mediaHolds(walk.doc, sheet.media?.mediaText)) return '';
   const rules = cssRulesOf(sheet);
-  return rules ? rulesCss(rules, walk) : '';
+  return rules ? rulesCss(rules, { ...walk, base: sheet.href ?? walk.base }) : '';
 }
 
 const PART = 'data-fg-part';
@@ -149,6 +167,7 @@ export function keptRules(host: HTMLElement, copies: ReadonlyMap<Element, Elemen
   };
   const walk: Walk = {
     doc,
+    base: doc.baseURI,
     vars: new Set(),
     select(selector) {
       if (!marks.has(selector)) marks.set(selector, mark(selector));

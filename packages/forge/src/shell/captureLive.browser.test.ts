@@ -84,5 +84,5 @@ test.each(lightAndShadow)('text controls scrolled in %s are pictured where they 
   const moved = await pictureOf(host);
   expect([filled(moved, lines, 5, 10), filled(moved, lines, 5, 30)]).toEqual([false, true]);
   expect(filled(moved, field, 5, 10)).toBe(false);
-  expect(captureHost(host).markup).not.toContain('hidden-secret');
+  expect((await captureHost(host)).markup).not.toContain('hidden-secret');
 });

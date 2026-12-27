@@ -3,6 +3,7 @@ import { REPLACED_CSS } from './captureReplaced';
 import { writeAll } from './captureMeasure';
 import { keptRules } from './captureSheets';
 import { type Baselines, createBaselines, MOTION } from './captureBaseline';
+import { embedResources } from './captureEmbed';
 import { FLAT_CSS, FLAT_LAYER } from './captureFlat';
 import { copyCapture } from './captureShadow';
 import type { StoryHosts } from './storyHosts';
@@ -168,8 +169,9 @@ function layOut(copy: HTMLElement, scroller: Element | undefined, { box: { shown
  * A story host's whole content as an SVG picture, however far it scrolls: its DOM inside a `<foreignObject>`, each
  * element with what it computes live written on it, the host's copy at the host's size and its content spilling out
  * unscrolled. The copy sits in a stand-in for the host's parent, which hands down what the parent does.
+ * The story is read whole before this first waits, for what it names by URL to be embedded.
  */
-export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: 'svg' }> {
+export async function captureHost(host: HTMLElement): Promise<Extract<CaptureSource, { kind: 'svg' }>> {
   const doc = host.ownerDocument;
   const geometry = measureStory(host);
   const { content } = geometry.box;
@@ -197,6 +199,7 @@ export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: '
   const backdrop = doc.createElement('div');
   backdrop.setAttribute('data-fg-backdrop', '');
   stand.append(isolation, style, backdrop, copy);
+  await embedResources(stand, doc);
   // XML, not HTML: an `<svg>` base is parsed again as XML, where `<br>` and friends have to be closed.
   const markup = new XMLSerializer().serializeToString(stand);
   return {
@@ -233,7 +236,7 @@ export function storyMarks(hosts: StoryHosts): Omit<AnnotationsCapability, 'targ
               if (!host) throw new Error('[forge] the story has no host to capture');
               // The marks are this story's: a trial that swapped stories while it rendered has none of the new one's.
               if (ref.current !== host) throw new Error('[forge] the story changed while its capture waited');
-              return captureHost(host);
+              return await captureHost(host);
             } finally {
               release();
             }

@@ -24,6 +24,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   stylesheets, and 876 elements took 1.6 s to capture. Patching the copied rules (the root, sibling stubs) was the
   alternative. By the fixer's call `@keyframes` are left out, since an animation would start over in the picture, so an
   animated part of a control is pictured without its animation (`forge.shell.tree~b1` D94, D77).
+- 2026-12-27 (the ruling's direction, scour fix 2323): a story capture fetches again the images, fonts, and sprites the
+  story names by URL and writes them into the picture, so exporting marks makes requests, and waits up to 15 s for one
+  that does not answer. One that cannot be read keeps its URL and does not show. Only fonts the page has loaded are
+  written in, and one a script added with no `@font-face` rule is not, since nothing says where it came from
+  (`forge.shell.tree~b1` D97, D93, D100).
 
 ## Audit scour fix 2303 (2026-12-27): forge's vite plugin
 
