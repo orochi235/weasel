@@ -8,7 +8,8 @@ import s from './LayerList.module.css';
 import { icon } from '../../icons.gen';
 import { Icon } from '../Icon/Icon';
 
-// Keeps a press or a double-click in the rename field the field's own.
+// Keeps a press, a double-click, or a context menu in the rename field the field's own: a right-click there wants the
+// browser's text menu, not the row's.
 const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
 
 /** Whether `item`'s label can be edited in place under `props`; `locked` is whether it or a layer around it is. */
@@ -82,6 +83,7 @@ function RenameField({ item, props, close }: { item: LayerListItem; props: Layer
       onKeyDown={onKeyDown}
       onPointerDown={stop}
       onDoubleClick={stop}
+      onContextMenu={stop}
       onBlur={() => finish(true, null)}
     />
   );
