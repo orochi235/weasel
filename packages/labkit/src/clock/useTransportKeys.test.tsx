@@ -50,7 +50,7 @@ afterEach(() => {
 describe('useTransportKeyActions', () => {
   it('gives a key from inside a trial to that trial’s transport ahead of one outside every trial', () => {
     const toggled: string[] = [];
-    const { result } = renderHook(() => useTransportKeyActions(registry, 'a'));
+    const { result } = renderHook(() => useTransportKeyActions(registry, 'a', null));
     const lab = trial(null);
     const a = trial('a');
     act(() => {
@@ -70,7 +70,7 @@ describe('useTransportKeyActions', () => {
 
   it('answers from outside every trial only with a transport outside every trial when no trial is focused', () => {
     const toggled: string[] = [];
-    const { result } = renderHook(() => useTransportKeyActions(registry, null));
+    const { result } = renderHook(() => useTransportKeyActions(registry, null, null));
     const a = trial('a');
     const b = trial('b');
     act(() => {
@@ -96,7 +96,7 @@ describe('useTransportKeyActions', () => {
   });
 
   it('leaves `<` and `>` to other bindings where no slower or faster speed is offered', () => {
-    const { result } = renderHook(() => useTransportKeyActions(registry, null));
+    const { result } = renderHook(() => useTransportKeyActions(registry, null, null));
     const lab = trial(null);
     act(() => {
       result.current.claim({
@@ -110,7 +110,7 @@ describe('useTransportKeyActions', () => {
 
   it('toggles once for a held Space, ignoring its autorepeat', () => {
     const toggled: string[] = [];
-    const { result } = renderHook(() => useTransportKeyActions(registry, null));
+    const { result } = renderHook(() => useTransportKeyActions(registry, null, null));
     const lab = trial(null);
     act(() => {
       result.current.claim({
@@ -124,27 +124,41 @@ describe('useTransportKeyActions', () => {
     expect(toggled).toEqual(['lab']);
   });
 
-  it('reads focus from the document its transports sit in when that one has it', () => {
-    const { result } = renderHook(() => useTransportKeyActions(registry, null));
+  /** A second document with a transport's anchor and a focused slider in it. */
+  function popout() {
     const other = document.implementation.createHTMLDocument('popout');
     other.hasFocus = () => true;
     const anchor = other.createElement('div');
     const slider = other.createElement('div');
     slider.setAttribute('role', 'slider');
-    slider.tabIndex = 0;
     other.body.append(anchor, slider);
+    // A document with no window of its own takes no focus in jsdom.
+    Object.defineProperty(other, 'activeElement', { get: () => slider });
+    return { other, anchor };
+  }
+
+  it("reads focus from the document of the lab's root", () => {
+    const { other, anchor } = popout();
+    const { result } = renderHook(() => useTransportKeyActions(registry, null, other.body));
+    act(() => {
+      result.current.claim({ anchor: () => anchor, control: () => control([], 'popout') });
+    });
+    expect(enabledOf('lab.transport.toggle')).toBe(true);
+    expect(enabledOf('lab.transport.forward')).not.toBe(true);
+  });
+
+  it("ignores focus kept in another window a transport sits in, as an undocked panel's", () => {
+    const { anchor } = popout();
+    const { result } = renderHook(() => useTransportKeyActions(registry, null, document.body));
     act(() => {
       result.current.claim({ anchor: () => anchor, control: () => control([], 'popout') });
     });
     expect(enabledOf('lab.transport.forward')).toBe(true);
-    // A document with no window of its own takes no focus in jsdom.
-    Object.defineProperty(other, 'activeElement', { get: () => slider });
-    expect(enabledOf('lab.transport.forward')).not.toBe(true);
   });
 
   it('gives a key from inside a shadow root to the trial around its host', () => {
     const toggled: string[] = [];
-    const { result } = renderHook(() => useTransportKeyActions(registry, 'a'));
+    const { result } = renderHook(() => useTransportKeyActions(registry, 'a', null));
     const [a, b] = [trial('a'), trial('b')];
     act(() => {
       for (const [name, box] of [['a', a] as const, ['b', b] as const])
@@ -162,7 +176,7 @@ describe('useTransportKeyActions', () => {
   });
 
   it('leaves an arrow to a slider whose shadow root holds focus', () => {
-    const { result } = renderHook(() => useTransportKeyActions(registry, null));
+    const { result } = renderHook(() => useTransportKeyActions(registry, null, null));
     const lab = trial(null);
     act(() => {
       result.current.claim({
@@ -180,7 +194,7 @@ describe('useTransportKeyActions', () => {
   });
 
   it('leaves an arrow to a slider focused inside a shadow root', () => {
-    const { result } = renderHook(() => useTransportKeyActions(registry, null));
+    const { result } = renderHook(() => useTransportKeyActions(registry, null, null));
     const lab = trial(null);
     act(() => {
       result.current.claim({

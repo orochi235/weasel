@@ -42,20 +42,6 @@ function focusOwnsKey(at: Element | null, key: string): boolean {
   return false;
 }
 
-/** The element focus is on in the document a key comes from: of the documents `transports` sit in, the one that
- *  has focus, else the first. Followed into open shadow roots, where `activeElement` names the host. */
-function focusAmong(transports: Iterable<KeyedTransport>): Element | null {
-  const docs = new Set<Document>();
-  for (const t of transports) {
-    const doc = t.anchor()?.ownerDocument;
-    if (doc) docs.add(doc);
-  }
-  if (docs.size === 0 && typeof document !== 'undefined') docs.add(document);
-  const all = [...docs];
-  const doc = all.find((d) => d.hasFocus()) ?? all[0];
-  return doc ? focusedElementOf(doc.activeElement) : null;
-}
-
 /** The share of a pass an arrow key moves the playhead. */
 const ARROW_STEP = 0.05;
 
@@ -89,10 +75,12 @@ export const TransportKeysProvider = TransportKeysContext.Provider;
  * Registers the transport's key actions on the lab's `registry` and returns what keyed transports claim them
  * through. A key goes to the first transport of the trial it comes from that answers it, else, from outside every
  * trial, of the lab's focused one (`focusedTrialId`, read as the key lands), and then to one outside every trial.
+ * `root` is the lab's root element, whose window the lab hears keys on, so focus is read in its document.
  */
 export function useTransportKeyActions(
   registry: ActionsRegistry,
   focusedTrialId: string | null,
+  root: Element | null,
 ): TransportKeys {
   const focused = useLatest(focusedTrialId);
   const owns = useLatest(useOwnsTrial());
@@ -102,7 +90,7 @@ export function useTransportKeyActions(
     if (!keyed) return;
     const act = (key: string): (() => void) | null => {
       const all = [...keys.all.keys()];
-      const at = focusAmong(all);
+      const at = focusedElementOf((root?.ownerDocument ?? document).activeElement);
       if (focusOwnsKey(at, key)) return null;
       const owner = owningTrial(at, owns.current) ?? focused.current;
       for (const t of ranked(all, owner, owns.current)) {
@@ -129,7 +117,7 @@ export function useTransportKeyActions(
     return () => {
       for (const off of offs) off();
     };
-  }, [registry, keys, focused, owns, keyed]);
+  }, [registry, keys, focused, owns, keyed, root]);
   return keys;
 }
 
@@ -154,9 +142,12 @@ export function useTransportKeys(
   }, [anchor, enabled, keys, latest]);
 }
 
-/** The transport keys' actions for the lab around the caller, and what claims them. */
-export function useLabTransportKeys(registry: ActionsRegistry): TransportKeys {
-  return useTransportKeyActions(registry, useLabCommandsOptional()?.focusedTrialId ?? null);
+/** The transport keys' actions for the lab around the caller, whose root element is `root`, and what claims them. */
+export function useLabTransportKeys(
+  registry: ActionsRegistry,
+  root: Element | null,
+): TransportKeys {
+  return useTransportKeyActions(registry, useLabCommandsOptional()?.focusedTrialId ?? null, root);
 }
 
 /** The transports that may answer a key belonging to trial `owner`: that trial's, then those outside every trial. */
