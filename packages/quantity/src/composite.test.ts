@@ -4,17 +4,32 @@ import { presentRange, presentVector, rangeParts, vectorParts } from './composit
 import { textOf } from './kind';
 import { decimal } from './kinds/plain';
 import { fraction, percent } from './kinds/proportion';
-import { unit } from './kinds/measure';
+import { bytes, currency, unit } from './kinds/measure';
 import { duration } from './kinds/duration';
 import { scientific } from './kinds/scientific';
 import { registerDisplayKind } from './present';
-import { tag } from './quantity';
+import { tag, withInfinity } from './quantity';
 
 describe('presentRange', () => {
   it('joins two values with an en dash, each under its own display', () => {
     const range = presentRange(tag(1 / 64, fraction()), tag(1 / 2, fraction()));
     expect(range.text).toBe('1/64–1/2');
     expect(range.spoken).toBe('1 over 64 to 1 over 2');
+  });
+
+  it('writes a percent sign both ends share once where the locale closes it with a direction mark', () => {
+    const range = presentRange(0.25, 0.5, percent(), { locale: 'ar-EG' });
+    expect(range.text.match(/٪/g)).toHaveLength(1);
+    expect(range.text.replace(/\u061c/g, '')).toBe('٢٥–٥٠٪');
+  });
+
+  it('shares a percent sign whatever unit an end is tagged with, since its text ignores the tag', () => {
+    expect(presentRange(tag(0.2, percent(), '%'), tag(0.5, percent())).text).toBe('20–50%');
+  });
+
+  it('shares a unit the kind picks itself, however each end is tagged', () => {
+    expect(presentRange(tag(2, bytes(), 'kB'), tag(5000, bytes())).text).toBe('2–5 kB');
+    expect(presentRange(tag(2, duration({ style: 'units' }), 'min'), tag(180, duration({ style: 'units' }))).text).toBe('2–3m');
   });
 
   it('uses the fallback display for bare numbers', () => {
@@ -47,6 +62,22 @@ describe('presentRange', () => {
     expect(presentRange(-0.0001, 5, decimal()).text).toBe('0–5');
     expect(presentRange(2, -Infinity, decimal()).text).toBe('2 – −∞');
     expect(presentRange(-0.5, 5, decimal()).text).toBe('−0.5 – 5');
+  });
+
+  it('reads no minus sign from a hyphen inside a word, a unit, or a symbol', () => {
+    expect(presentRange(1, Infinity, withInfinity(decimal(), 'no-limit')).text).toBe('1–no-limit');
+    const release = registerDisplayKind({
+      kind: 'prefixed',
+      format: (v) => [{ type: 'currency', value: 'A-$' }, { type: 'number', value: String(v) }],
+    });
+    try {
+      expect(presentRange(1, 2, { kind: 'prefixed' }).text).toBe('A-$1–A-$2');
+    } finally {
+      release();
+    }
+    expect(presentRange(-1, 5, currency('USD'), { locale: 'en-US' }).text).toBe('−$1.00 – $5.00');
+    expect(presentRange(-0.5, 5, fraction()).text).toBe('−1/2 – 5');
+    expect(presentRange(-90, 5, duration()).text).toBe('−1:30 – 0:05');
   });
 
   it('marks the range and its separator for styling, with a value on each end', () => {

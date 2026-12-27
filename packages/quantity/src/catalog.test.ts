@@ -161,6 +161,7 @@ describe('registerUnit', () => {
       expect(present(5, unit('ft')).text).toBe('5ft');
       releases.push(registerUnit({ name: 'arcminute', symbol: '′' }));
       expect(written()).toBe('5foot');
+      expect(unitSpellings('foot')).toEqual(['foot', "'", '’']);
       expect(unitSymbol('foot')).toEqual({ text: 'foot', attaches: false, raised: false, aliases: [] });
       releases.push(registerUnit({ name: 'pace', symbol: { text: 'pace', aliases: ['foot'] } }));
       expect(unitSymbol("'").text).toBe("'");
@@ -188,6 +189,21 @@ describe('registerUnit', () => {
     } finally {
       again();
       beta();
+    }
+  });
+
+  it('lists a name last when a listener registers it again as its last registration is released', () => {
+    const alpha = registerUnit({ name: 'alpha', symbol: 'al' });
+    const releases = [registerUnit({ name: 'beta', symbol: 'be' })];
+    const unsubscribe = unitRegistry.subscribe(() => {
+      if (catalogUnit('alpha') === undefined) releases.push(registerUnit({ name: 'alpha', symbol: 'al' }));
+    });
+    try {
+      alpha();
+      expect(catalogUnits().slice(-2).map((u) => u.name)).toEqual(['beta', 'alpha']);
+    } finally {
+      unsubscribe();
+      for (const release of releases) release();
     }
   });
 

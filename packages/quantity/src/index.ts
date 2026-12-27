@@ -100,6 +100,7 @@ export {
   unitKind,
   type BytesDisplay,
   type CurrencyDisplay,
+  type SpeakOptions,
   type UnitDisplay,
 } from './kinds/measure';
 export { duration, durationKind, type DurationDisplay } from './kinds/duration';

@@ -69,9 +69,33 @@ describe('an instant read in its locale\'s own form', () => {
     expect(read('Nov 4, 2018', { dateStyle: 'medium' }, 'America/Sao_Paulo')).toBe('2018-11-04T03:00Z');
   });
 
+  it('takes the era it does not show from the origin', () => {
+    const bc100 = new Date('-000099-01-01T00:00Z').getTime();
+    const date: Fields = { year: 'numeric', month: 'long', day: 'numeric' };
+    expect(read('January 1, 100', date, 'UTC', bc100)).toBe('-000099-01-01T00:00Z');
+    expect(read('March 5, 44', date, 'UTC', bc100)).toBe('-000043-03-05T00:00Z');
+    expect(read('January 1, 100 AD', { ...date, era: 'short' }, 'UTC', bc100)).toBe('0100-01-01T00:00Z');
+    expect(read('January 1, 100', date)).toBe('0100-01-01T00:00Z');
+  });
+
   it('finds a zone name the zone had taken up only long after the origin', () => {
     expect(read('10:07:13 AM GMT+5:45', { timeStyle: 'long' }, 'Asia/Kathmandu')).toMatch(/T04:22:13/);
   });
+});
+
+describe('an instant\'s words typed in capitals', () => {
+  const long = instant({ fields: { dateStyle: 'full' }, timeZone: 'UTC' });
+
+  it.each(['tr-TR', 'az-AZ', 'lt-LT', 'el-GR', 'de-DE', 'en-US', 'ru-RU', 'hy-AM', 'tr-TR-u-ca-islamic-umalqura'])(
+    'read as the same date in %s, by its own capitals, plain ones, or lowercase', (locale) => {
+      for (let month = 0; month < 12; month++) {
+        const at = Date.UTC(2026, month, 5 + month);
+        const text = present(tag(at, long, 'ms'), undefined, { locale }).text;
+        for (const typed of [text.toLocaleUpperCase(locale), text.toUpperCase(), text.toLocaleLowerCase(locale)]) {
+          expect(parseAs(typed, long, { locale, unit: 'ms' }), typed).toBe(at);
+        }
+      }
+    });
 });
 
 describe('an instant\'s own text', () => {
@@ -130,12 +154,60 @@ describe('an instant written in a calendar other than the Gregorian', () => {
     expect(readIn(ja, 'R8/11/26', { dateStyle: 'short' })).toBe('2026-11-26T00:00Z');
   });
 
+  it.each([
+    ['th-TH', '26/11/6925692569', { year: 'numeric', month: 'numeric', day: 'numeric' }],
+    ['en-US-u-ca-hebrew', '5 Nisan 57845784', { dateStyle: 'medium' }],
+    ['ja-JP-u-ca-japanese', '令和88888888年11月26日', { dateStyle: 'long' }],
+    ['en-US', '11/26/2026000, 2:32 PM UTC', { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }],
+    ['en-US', '11/26/20262026202620262026', { year: 'numeric', month: 'numeric', day: 'numeric' }],
+  ] satisfies [string, string, Fields][])('is NaN for a year past any date, in %s: %s', (locale, text, fields) => {
+    expect(readIn(locale, text, fields)).toBeNaN();
+  });
+
+  it('reads a year close to the last a date reaches', () => {
+    const numeric: Fields = { year: 'numeric', month: 'numeric', day: 'numeric' };
+    const written = (ms: number): string => present(tag(ms, instant({ fields: numeric, timeZone: 'UTC' }), 'ms'), undefined, { locale: 'th-TH' }).text;
+    for (const day of [Date.UTC(275_760, 0, 5), Date.UTC(275_700, 5, 1)]) {
+      expect(new Date(readIn('th-TH', written(day), numeric)).getTime(), written(day)).toBe(day);
+    }
+  });
+
+  it('refuses a narrow month or weekday that several share, unless the rest of the date settles it', () => {
+    const be = 'en-US-u-ca-buddhist';
+    const narrow: Fields = { year: 'numeric', month: 'narrow', day: 'numeric' };
+    const written = (fields: Fields, day: string): string =>
+      present(tag(Date.parse(day), instant({ fields, timeZone: 'UTC' }), 'ms'), undefined, { locale: be }).text;
+    const back = (fields: Fields, day: string, origin = 0): string | number => readIn(be, written(fields, day), fields, origin);
+    expect(back(narrow, '2026-03-15')).toBeNaN();
+    expect(back(narrow, '2026-12-15')).toBe('2026-12-15T00:00Z');
+    expect(back({ ...narrow, weekday: 'long' }, '2026-05-15')).toBe('2026-05-15T00:00Z');
+    expect(back({ month: 'narrow', day: 'numeric' }, '2026-03-15')).toBeNaN();
+    expect(back({ month: 'narrow', day: 'numeric' }, '2026-12-15', Date.parse('2026-02-01'))).toBe('2026-12-15T00:00Z');
+    expect(back({ month: 'long', year: 'numeric', weekday: 'narrow' }, '2026-05-05')).toBeNaN();
+    expect(back({ month: 'long', year: 'numeric', weekday: 'narrow' }, '2026-05-06')).toBe('2026-05-06T00:00Z');
+  });
+
   it('reads a leap month only in a year that has it', () => {
     const he = 'en-US-u-ca-hebrew';
     expect(readIn(he, '5 Adar II 5784', { dateStyle: 'medium' })).toBe('2024-03-15T00:00Z');
     expect(readIn(he, '5 Adar II 5785', { dateStyle: 'medium' })).toBeNaN();
     expect(readIn('zh-CN-u-ca-chinese', '2025乙巳年闰六月初八', { dateStyle: 'long' })).toBe('2025-08-01T00:00Z');
     expect(readIn('zh-CN-u-ca-chinese', '2024甲辰年闰六月初八', { dateStyle: 'long' })).toBeNaN();
+  });
+
+  it.each([
+    ['hebrew', '2024-04-23', '2025-04-13', '15 Nisan'],
+    ['hebrew', '2025-04-13', '2024-04-23', '15 Nisan'],
+    ['hebrew', '2024-02-14', '2025-03-05', '5 Adar I, which 5785 has only as Adar'],
+    ['hebrew', '2025-03-05', '2024-03-15', '5 Adar, which 5784 has as Adar II'],
+    ['chinese', '2025-08-01', '2026-07-21', '8 of the leap sixth month, which 2026 has only as the sixth'],
+    ['chinese', '2025-10-13', '2026-10-02', '22 of the eighth month'],
+    ['japanese', '2018-03-10', '2019-05-10', '10 March, which Reiwa 1 begins after'],
+  ])('moves a year-only %s text to the origin\'s own month: %s to %s, %s', (calendar, from, to) => {
+    const locale = `en-US-u-ca-${calendar}`;
+    const display = instant({ fields: { year: 'numeric' }, timeZone: 'UTC' });
+    const text = present(tag(Date.parse(to), display, 'ms'), undefined, { locale }).text;
+    expect(readIn(locale, text, { year: 'numeric' }, Date.parse(from))).toBe(`${to}T00:00Z`);
   });
 
   it('reads a year written in letters, and a year named only by its place in a cycle', () => {

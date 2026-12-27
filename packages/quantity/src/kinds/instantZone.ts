@@ -3,6 +3,9 @@ import { remembered } from '../memo';
 /** The furthest a `Date` reaches either side of the epoch, in milliseconds. */
 export const MAX_DATE_MS = 8.64e15;
 
+/** Whether a `Date` holds `ms`, and so whether Intl formats it rather than throwing: NaN is not held. */
+export const inReach = (ms: number): boolean => Math.abs(ms) <= MAX_DATE_MS;
+
 /** A wall-clock reading in the proleptic Gregorian calendar, its month counted from 1 and 1 BC its year 0. */
 export interface WallTime {
   year: number;
@@ -43,7 +46,7 @@ function zoneFormat(timeZone: string): Intl.DateTimeFormat {
 
 /** The wall time `ms` reads as in `timeZone`, to the second; undefined past a Date. */
 export function wallOf(ms: number, timeZone: string): WallTime | undefined {
-  if (!(Math.abs(ms) <= MAX_DATE_MS)) return undefined;
+  if (!inReach(ms)) return undefined;
   const parts = zoneFormat(timeZone).formatToParts(ms);
   const field = (type: string) => Number(parts.find((p) => p.type === type)?.value);
   const yearOfEra = field('year');
@@ -67,7 +70,7 @@ export function instantsInZone(wall: WallTime, timeZone: string): number[] {
     offsetAt(asUtc - near, timeZone), near, offsetAt(asUtc - DAY_MS, timeZone), offsetAt(asUtc + DAY_MS, timeZone),
   ]);
   return [...offsets].map((offset) => asUtc - offset)
-    .filter((ms) => Math.abs(ms) <= MAX_DATE_MS && asUtc - ms === offsetAt(ms, timeZone))
+    .filter((ms) => inReach(ms) && asUtc - ms === offsetAt(ms, timeZone))
     .sort((a, b) => a - b);
 }
 
@@ -85,7 +88,7 @@ export function instantsFrom(wall: WallTime, timeZone: string): number[] {
 }
 
 /** The instant between two whole seconds at which `timeZone`'s offset changes, undefined where both share one. */
-function turnBetween(from: number, to: number, timeZone: string): number | undefined {
+export function turnBetween(from: number, to: number, timeZone: string): number | undefined {
   const before = offsetAt(from, timeZone);
   if (offsetAt(to, timeZone) === before) return undefined;
   let lo = from;
@@ -99,7 +102,7 @@ function turnBetween(from: number, to: number, timeZone: string): number | undef
 }
 
 /** How far `timeZone`'s clock is ahead of UTC at `ms`, in milliseconds. */
-function offsetAt(ms: number, timeZone: string): number {
+export function offsetAt(ms: number, timeZone: string): number {
   const whole = Math.floor(ms / 1000) * 1000;
   const seen = wallOf(whole, timeZone);
   return seen === undefined ? 0 : utcMs(seen) - whole;

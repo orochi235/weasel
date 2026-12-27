@@ -9,6 +9,17 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2264 (2026-12-27): quantity's calendars and ranges
+
+- 2026-12-27 (the fixer's call, scour fix 2264): localized `instant` text that shows no month keeps the origin's month by
+  its name in the calendar, not its place in the year. A leap month the year lacks is the ordinary month it doubles
+  (Adar I and Adar II are Adar), and Adar in a leap year is Adar II, the month its feasts fall in; Adar I was the
+  alternative. A month an era's year does not reach is the first it has after it, else its last: March in Reiwa 1 is May
+  (`quantity.catalog` D56).
+- 2026-12-27 (the fixer's call, scour fix 2264): Gregorian `instant` text that shows a year and no era takes the origin's
+  era, so from an origin in 100 BC `January 1, 2026` is 2026 BC; type the ISO form for the other era. A two-digit year
+  stays the one nearest now, which is AD. AD for every such year was what it did (`quantity.catalog` D65).
+
 ## Audit scour fix 2236 (2026-12-27): the HUD's focus and inset shadows
 
 - 2026-12-27 (the ruling's direction, scour fix 2236): a press that is not the primary one leaves HUD focus as it is,

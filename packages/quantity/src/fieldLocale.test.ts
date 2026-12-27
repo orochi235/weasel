@@ -53,6 +53,53 @@ describe('fieldLocale asked again from inside its own probes', () => {
   });
 });
 
+describe('fieldLocale asked for two locales from inside each other\'s probes', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A decimal kind that settles its own locale and formats a viewer's number, counting its calls. */
+  const nesting = (format: typeof decimalKind.format) => {
+    const count = { calls: 0 };
+    const release = registerDisplayKind({
+      ...decimalKind,
+      format: (value, d, ctx) => {
+        count.calls++;
+        fieldLocale(ctx.locale);
+        formatNumber(value);
+        return format(value, d, ctx);
+      },
+    });
+    return { count, release };
+  };
+
+  it('settles both without recursing', () => {
+    vi.stubGlobal('navigator', { language: 'de-DE' });
+    const { count, release } = nesting(decimalKind.format);
+    try {
+      expect(fieldLocale('de-DE')).toBe('de-DE');
+      expect(fieldLocale('en-US')).toBe('en-US');
+      expect(count.calls).toBeLessThan(2000);
+    } finally {
+      release();
+    }
+  });
+
+  it('keeps nothing it settled under a tag that was then refused', () => {
+    vi.stubGlobal('navigator', { language: 'de-DE' });
+    // Unreadable in fr-FR for as long as de-DE is taken to be itself, which its own probes then refuse.
+    const { release } = nesting((value, d, ctx) => {
+      fieldLocale('fr-FR');
+      const unreadable = ctx.locale.startsWith('de') || (ctx.locale === 'fr-FR' && fieldLocale('de-DE') === 'de-DE');
+      return unreadable ? [{ type: 'number', value: 'x' }] : decimalKind.format(value, d, ctx);
+    });
+    try {
+      expect(fieldLocale('de-DE')).toBe('en-US');
+      expect(fieldLocale('fr-FR')).toBe('fr-FR');
+    } finally {
+      release();
+    }
+  });
+});
+
 describe('defaultLocale', () => {
   afterEach(() => vi.unstubAllGlobals());
 

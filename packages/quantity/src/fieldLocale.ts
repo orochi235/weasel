@@ -28,19 +28,29 @@ export function fieldLocale(requested?: string): string {
     settled.clear();
     settledAt = kinds;
   }
-  // A display kind the probes read through may ask for the locale itself; it is told the tag under trial.
-  if (trial !== undefined && trial.requested === requested) return trial.tag;
-  return remembered(settled, requested, () =>
+  // A display kind the probes read through may ask for a locale itself; for one under trial, it is told the tag.
+  for (let t = trial; t !== undefined; t = t.outer) if (t.requested === requested) return t.tag;
+  return remembered(trial?.settled ?? settled, requested, () =>
     [requested, latinOf(requested)].find((tag) => tag !== undefined && tried(requested, tag)) ?? 'en-US');
 }
 
 /** The tag being probed for a request, while its probes run. */
-let trial: { requested: string; tag: string } | undefined;
+interface Trial {
+  requested: string;
+  tag: string;
+  /** The trial whose probes asked for this one. */
+  outer: Trial | undefined;
+  /** What its probes settled for other requests: kept no longer than the trial, since its tag may yet be refused. */
+  settled: Map<string, string>;
+}
+
+/** The innermost trial running. */
+let trial: Trial | undefined;
 
 /** {@link roundTrips} of `tag` for `requested`, with `tag` the answer to a request for it from inside the probes. */
 function tried(requested: string, tag: string): boolean {
   const outer = trial;
-  trial = { requested, tag };
+  trial = { requested, tag, outer, settled: new Map() };
   try {
     return roundTrips(tag);
   } finally {

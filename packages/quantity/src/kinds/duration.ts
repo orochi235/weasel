@@ -1,9 +1,10 @@
 import { spokenSign, type DisplayKind, type Part } from '../kind';
 import type { Unit } from '../units';
-import { speakUnit } from './measure';
-import { msPer, secondsPer, timeUnitMs, timeUnitNames } from './time';
-import { catalogUnit, unitTexts } from '../catalog';
-import { decimalOf, escapeClass, finiteOrNaN, latinDigits, MINUS_SIGN, parseNumberIn } from '../number';
+import { speakAs } from './measure';
+import { decimalDigits } from '../places';
+import { msPer, timeUnitMs, timeUnitNames } from './time';
+import { catalogUnit, unitNamed, unitTexts } from '../catalog';
+import { decimalOf, escapeClass, finiteOrNaN, latinDigits, longestNamed, MINUS_SIGN, parseNumberIn } from '../number';
 
 /**
  * A span of time, the value in seconds, or in the time unit it is tagged with (`ms`, `min`, `h`). `clock` shows `1:02:03` or `4:05.5`;
@@ -32,13 +33,6 @@ interface Clock {
   fraction: string;
 }
 
-/** `n`'s shortest decimal form as digits and a power of ten, unsigned: 1.025 is `[1025n, -3]`. */
-function decimalDigits(n: number): [bigint, number] {
-  const [mantissa, exponent = '0'] = String(Math.abs(n)).split('e');
-  const [whole, fraction = ''] = mantissa!.split('.');
-  return [BigInt(whole! + fraction), Number(exponent) - fraction.length];
-}
-
 /**
  * A duration tagged in `unit` as hours, minutes, whole seconds, and `places` digits of fraction, rounded a half away
  * from zero at `places`. Scaled and split in decimal: 1.025 min is 61.5 s, and 60.1 s leaves 0.1 s, at any `places`.
@@ -62,11 +56,6 @@ function clockOf(tagged: number, unit: Unit | undefined, places: number): Clock 
 
 const secondsText = (c: Clock): string => (c.fraction === '' ? String(c.s) : `${c.s}.${c.fraction}`);
 const hasSeconds = (c: Clock): boolean => c.s > 0n || /[1-9]/.test(c.fraction);
-
-function signedSeconds(sign: string, h: string | undefined, m: string | undefined, s: string): number {
-  const total = Number(h ?? 0) * 3600 + Number(m ?? 0) * 60 + Number(s);
-  return finiteOrNaN(sign === '-' || sign === '−' ? -total : total);
-}
 
 /** The built-in `duration` kind, to spread into a `registerDisplayKind` replacement. */
 export const durationKind: DisplayKind<DurationDisplay> = {
@@ -103,24 +92,36 @@ export const durationKind: DisplayKind<DurationDisplay> = {
     if (!Number.isFinite(tagged)) return String(tagged);
     const c = clockOf(tagged, ctx.unit, d.places ?? 0);
     const terms: string[] = [];
-    const term = (n: string, name: string) => speakUnit(Number(n), name, ctx.locale, { places: 20 });
-    if (c.h > 0n) terms.push(term(String(c.h), 'h'));
-    if (c.m > 0n) terms.push(term(String(c.m), 'min'));
-    if (hasSeconds(c) || terms.length === 0) terms.push(term(secondsText(c), 's'));
+    const term = (n: string, name: string) => speakAs(Number(n), unitNamed(name), name, ctx.locale, { places: 20 });
+    if (c.h > 0n) terms.push(term(String(c.h), 'hour'));
+    if (c.m > 0n) terms.push(term(String(c.m), 'minute'));
+    if (hasSeconds(c) || terms.length === 0) terms.push(term(secondsText(c), 'second'));
     return spokenSign(`${c.negative ? MINUS_SIGN : ''}${terms.join(', ')}`, ctx.locale);
   },
-  parse: (text, _d, ctx) => secondsTyped(text, ctx.locale) / secondsPer(ctx.unit),
+  parse: (text, _d, ctx) => {
+    const typed = typedDuration(text, ctx.locale);
+    return typed === undefined ? Number.NaN : (typed.negative ? -1 : 1) * decimalSum(typed.terms, msPer(ctx.unit));
+  },
 };
 
-/** Typed text as seconds, in either of a duration's forms or as a number with a time unit. */
-function secondsTyped(text: string, locale: string): number {
+/** A duration as typed: unsigned numbers, each beside the milliseconds in its unit, and one sign over them all. */
+interface TypedDuration {
+  negative: boolean;
+  terms: readonly (readonly [n: number, ms: number])[];
+}
+
+const isMinus = (sign: string): boolean => sign === '-' || sign === MINUS_SIGN;
+
+/** Typed text in either of a duration's forms or as a number with a time unit; undefined where it is none of them. */
+function typedDuration(text: string, locale: string): TypedDuration | undefined {
   const d = escapeClass(decimalOf(locale));
   // Matched on trimmed text: a `\s*` either side of an optional sign backtracks in time quadratic in a run of spaces.
   const clock = new RegExp(String.raw`^([-−+]?)\s*(?:(\d+):)?(\d+):(\d+)(?:[.${d}](\d+))?$`);
   const latin = latinDigits(text, locale).trim();
   const m = clock.exec(latin);
-  if (m) return signedSeconds(m[1]!, m[2], m[3], `${m[4]}.${m[5] ?? 0}`);
-  return unitsSeconds(latin, locale);
+  if (!m) return typedInUnits(latin, locale);
+  const seconds = Number(`${m[4]}.${m[5] ?? 0}`);
+  return { negative: isMinus(m[1]!), terms: [[Number(m[2] ?? 0), 3_600_000], [Number(m[3]), 60_000], [seconds, 1000]] };
 }
 
 /** A unit a duration may be typed in, and its milliseconds. */
@@ -145,21 +146,19 @@ function durationTerms(): DurationTerm[] {
 
 const isLetter = (c: string | undefined): boolean => c !== undefined && /\p{L}/u.test(c);
 
-/** The longest term `text` names at `at`, in any case, with no letter after it. */
-function termAt(text: string, at: number, terms: readonly DurationTerm[]): DurationTerm | undefined {
-  for (const term of terms) {
-    const end = at + term[0].length;
-    if (end <= text.length && !isLetter(text[end]) && text.slice(at, end).toLowerCase() === term[0].toLowerCase()) return term;
-  }
-  return undefined;
-}
+/** The longest term `text` names at `at` with no letter after it, as {@link longestNamed} picks it. */
+const termAt = (text: string, at: number, terms: readonly DurationTerm[]): DurationTerm | undefined =>
+  longestNamed(terms, (length) => {
+    const end = at + length;
+    return end <= text.length && !isLetter(text[end]) ? text.slice(at, end) : undefined;
+  });
 
 /**
- * `2h 5m 3s` as seconds: one leading sign over every term, each an unsigned number and a time unit, summed in decimal.
+ * `2h 5m 3s`: one leading sign over every term, each an unsigned number and a time unit.
  * A term's number takes a decimal in `.` or the locale's mark, so `0.005s` is never five seconds. Text with no unit
  * is a number of seconds.
  */
-function unitsSeconds(text: string, locale: string): number {
+function typedInUnits(text: string, locale: string): TypedDuration | undefined {
   const sign = /^[-−+]/.exec(text)?.[0] ?? '';
   const body = text.slice(sign.length);
   const terms = durationTerms();
@@ -173,10 +172,11 @@ function unitsSeconds(text: string, locale: string): number {
     at += term[0].length - 1;
     start = at + 1;
   }
-  if (read.length === 0) return parseNumberIn(text, undefined, locale);
-  if (body.slice(start).trim() !== '') return Number.NaN;
-  const seconds = decimalSum(read);
-  return sign === '-' || sign === MINUS_SIGN ? -seconds : seconds;
+  if (read.length === 0) {
+    const seconds = parseNumberIn(text, undefined, locale);
+    return { negative: seconds < 0 || Object.is(seconds, -0), terms: [[Math.abs(seconds), 1000]] };
+  }
+  return body.slice(start).trim() === '' ? { negative: isMinus(sign), terms: read } : undefined;
 }
 
 const isDigitLike = (c: string): boolean => (c >= '0' && c <= '9') || c === '.' || c === ',';
@@ -189,8 +189,12 @@ function termNumber(text: string, locale: string): number {
   return decimal ? Number(`${decimal[1] || 0}.${decimal[2]}`) : parseNumberIn(t, undefined, locale);
 }
 
-/** The sum of each number times its milliseconds, in seconds, added in decimal and rounded once. */
-function decimalSum(terms: readonly [number, number][]): number {
+/** Digits a quotient keeps past its dividend's: with `per` under nine digits, more than the 17 a double holds. */
+const QUOTIENT_DIGITS = 30;
+
+/** The sum of each number times its milliseconds, counted in units of `per` milliseconds: added and divided in
+ *  decimal, so it is rounded once. NaN where a number is not finite, or the sum is past a double. */
+function decimalSum(terms: TypedDuration['terms'], per: number): number {
   let total = 0n;
   let power = 0;
   for (const [n, ms] of terms) {
@@ -202,5 +206,6 @@ function decimalSum(terms: readonly [number, number][]): number {
     }
     total += digits * BigInt(ms) * 10n ** BigInt(p - power);
   }
-  return finiteOrNaN(Number(`${total}e${power - 3}`));
+  const quotient = (total * 10n ** BigInt(QUOTIENT_DIGITS)) / BigInt(per);
+  return finiteOrNaN(Number(`${quotient}e${power - QUOTIENT_DIGITS}`));
 }

@@ -42,3 +42,17 @@ export function roundToPlaces(n: number, places: number): number {
   const shifted = shiftedDecimal(n, places);
   return Math.abs(shifted) < Number.MAX_SAFE_INTEGER ? shiftedDecimal(roundWhole(shifted), -places) : n;
 }
+
+/** `n`'s shortest decimal form as digits and a power of ten, unsigned: 1.025 is `[1025n, -3]`. */
+export function decimalDigits(n: number): [digits: bigint, power: number] {
+  const [mantissa, exponent = '0'] = String(Math.abs(n)).split('e');
+  const [whole, fraction = ''] = mantissa!.split('.');
+  return [BigInt(whole! + fraction), Number(exponent) - fraction.length];
+}
+
+/** `n` times the whole number `factor`, through its shortest decimal form: 1.001 by 1000 is 1001, not 1000.9999999999999. */
+export function timesWhole(n: number, factor: number): number {
+  if (!Number.isFinite(n) || Number.isInteger(n)) return n * factor;
+  const [digits, power] = decimalDigits(n);
+  return Math.sign(n) * Number(`${digits * BigInt(factor)}e${power}`);
+}
