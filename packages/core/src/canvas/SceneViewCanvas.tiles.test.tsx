@@ -126,9 +126,9 @@ describe('<SceneViewCanvas tiles>', () => {
       return Promise.resolve({ width: 4, height: 4, close: () => {} } as ImageBitmap);
     });
     const src = 'tiled-view-released.png';
-    const scene = createScene<unknown, 'main', RectPose>({
+    const scene = createScene<{ image: { src: string } }, 'main', RectPose>({
       systemLayers: [{ id: 'main' }],
-      initial: [{ id: id('a'), kind: 'kit:image', layer: 'main', pose: { x: 10, y: 10, width: 30, height: 30 }, data: { image: { src } } }],
+      initial: [{ id: id('a'), kind: 'mark', layer: 'main', pose: { x: 10, y: 10, width: 30, height: 30 }, data: { image: { src } } }],
     });
     const view = (x: number) =>
       <SceneViewCanvas scene={scene} view={{ ...VIEW, x }} width={100} height={80} dpr={1} tiles={TILES} />;
