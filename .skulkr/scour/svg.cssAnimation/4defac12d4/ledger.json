@@ -1,0 +1,2674 @@
+{
+ "area": "svg.cssAnimation",
+ "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+ "files": [
+  "packages/svg/src/cssAnimation/cssAnimation.ts",
+  "packages/svg/src/cssAnimation/cssAnimationList.ts",
+  "packages/svg/src/cssAnimation/cssDisplayed.ts",
+  "packages/svg/src/cssAnimation/cssGeometry.ts",
+  "packages/svg/src/cssAnimation/cssKeyframes.ts",
+  "packages/svg/src/cssAnimation/cssKeys.ts",
+  "packages/svg/src/cssAnimation/cssPass.ts",
+  "packages/svg/src/cssAnimation/cssPathValue.ts",
+  "packages/svg/src/cssAnimation/cssPlacementSyntax.ts",
+  "packages/svg/src/cssAnimation/cssStack.ts",
+  "packages/svg/src/cssAnimation/cssTiming.ts",
+  "packages/svg/src/cssAnimation/cssTransformBox.ts",
+  "packages/svg/src/cssAnimation/cssTransformList.ts",
+  "packages/svg/src/cssAnimation/cssTransformTrack.ts",
+  "packages/svg/src/cssAnimation/cssUserBox.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5556851,
+   "minutes": 3.6096666666666666,
+   "at": "2026-12-26T19:17:48.436Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.7812751,
+   "minutes": 5.195966666666667,
+   "at": "2026-12-26T19:23:11.319Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 26
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5051027,
+   "minutes": 2.656633333333333,
+   "at": "2026-12-26T19:25:53.768Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6013448,
+   "minutes": 3.4933500000000004,
+   "at": "2026-12-26T19:29:33.514Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 20
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5302568,
+   "minutes": 3.2110833333333333,
+   "at": "2026-12-26T19:32:58.276Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 19
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6167179,
+   "minutes": 3.3779500000000002,
+   "at": "2026-12-27T12:52:32.772Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6608997,
+   "minutes": 3.649,
+   "at": "2026-12-27T12:56:17.882Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6650127,
+   "minutes": 3.613766666666667,
+   "at": "2026-12-27T12:59:58.303Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6627298,
+   "minutes": 3.9351833333333333,
+   "at": "2026-12-27T13:04:03.085Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5910517,
+   "minutes": 2.924733333333333,
+   "at": "2026-12-27T13:07:08.396Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A keyframe's own animation-timing-function: linear is replaced by the animation's easing",
+   "where": "packages/svg/src/cssAnimation.ts:93 (passKeys)",
+   "severity": "medium",
+   "scenario": "`@keyframes k { 0% { opacity: 0; animation-timing-function: linear } 100% { opacity: 1 } }` run by `animation: k 1s` (default `ease`). `stopsOf` stores the keyframe's easing as `cssEasing('linear')`, which is `undefined`, meaning linear. `passKeys` then takes `stops[i - 1].easing ?? a.easing`, and `??` treats that `undefined` like `null` (\"no timing function given\"). The segment is imported eased by `ease` when it should be linear. This happens for every keyframe that asks for linear inside a non-linear animation.",
+   "fix": [
+    "packages/svg/src/cssAnimation.ts"
+   ],
+   "size": "line",
+   "cause": "`??` conflates undefined (linear) with null (not given)",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D4",
+     "sightings": [
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "An infinite CSS animation that moves more than one property never imports as a looping clip",
+   "where": "packages/svg/src/cssAnimation.ts:205 (readCssAnimations), packages/svg/src/animations.ts:20 (readAnimations)",
+   "severity": "high",
+   "scenario": "`@keyframes pulse { 0% { opacity: 1; fill: red } 50% { opacity: .5; fill: blue } 100% { opacity: 1; fill: red } }` with `animation: pulse 1s infinite`. `readCssAnimations` pushes one `CssLoop` per animation but one track per property, so it returns 2 tracks and 1 loop. `readAnimations` makes the clip loop only when `css.loops.length === css.tracks.length`, which fails here. The clip is imported as one period, with the warning \"repeat forever on periods one clip loop cannot hold\", even though every track loops forever from 0 on the same period. Separately, a loop is still pushed for an animation whose tracks a later animation on the same targets all replaced.",
+   "fix": [
+    "packages/svg/src/cssAnimation.ts",
+    "packages/svg/src/animations.ts"
+   ],
+   "size": "function",
+   "cause": "loops counted per animation, compared against a count of tracks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D5",
+     "sightings": [
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "In the animation shorthand, fill-mode none overwrites the animation name, so `animation: spin 1s none` loses the animation",
+   "where": "packages/svg/src/cssTiming.ts:85 (readShorthand)",
+   "severity": "low",
+   "scenario": "the shorthand item `spin 1s none`. `spin` becomes the name. Then `none` skips the fill branch (`word !== 'none'`), `cssEasing('none')` returns null, and `out.name = 'none'` replaces `spin`. `animationsOf` then drops the animation as `none`. CSS reads that `none` as `animation-fill-mode` once a name has been found.",
+   "size": "line",
+   "cause": "a later name-like token overwrites an earlier name",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D7",
+     "sightings": [
+      2,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A transform-origin with one unreadable component rotates about the wrong point, contradicting its warning",
+   "where": "packages/svg/src/cssAnimation.ts:128 (tracksOf)",
+   "severity": "low",
+   "scenario": "`transform-origin: 10px center`. `origin` is `[10, null]`, so the warning says the import \"turns about 0 0\", but `at = [10, origin[1] ?? origin[0] ?? 0]` is `[10, 10]`, because `null ?? 10` is 10. The rotation is imported about (10, 10), which is neither the authored point nor the point the warning names.",
+   "size": "line",
+   "cause": "`??` fallback applied to a component that is null for being unreadable",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D8",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A @keyframes rule missing its 0% or 100% stop never animates from or to the element's value when the property is not declared on the element",
+   "where": "packages/svg/src/cssAnimation.ts:136 (tracksOf)",
+   "severity": "high",
+   "scenario": "`@keyframes fade { to { opacity: 0 } }` on a `<rect style=\"animation: fade 1s\">` with no `opacity` of its own. `base` = `declaredOf(el, 'opacity') ?? el.getAttribute('opacity')` is null, so no 0% stop is added. The track is one key at t=1000 holding 0, so the rect shows opacity 0 throughout instead of fading from 1 to 0. `from { opacity: 0 }` (a fade-in) never gets back to 1 either, and for the same reason `fill: none` leaves the last value standing after the end, where it should revert (`baseValue` returns null). CSS fills a missing stop with the computed value: the inherited value, or the property's initial value.",
+   "fix": [
+    "packages/svg/src/cssAnimation.ts"
+   ],
+   "size": "function",
+   "cause": "missing stop filled only from a declared value, not the computed or initial one",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D10",
+     "sightings": [
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A finite CSS animation with iteration-count 0 and a delay throws",
+   "where": "packages/svg/src/cssAnimation.ts:162 (tracksOf)",
+   "severity": "low",
+   "scenario": "`animation: k 1s 0.5s 0`. `laidOut` loops `Math.ceil(0)` times, so `keys` is empty and `first` is undefined. With `a.delay > 0`, `first.value` (when it fills backwards) or `first.easing = STEP` (otherwise) throws a TypeError, and the whole import fails.",
+   "fix": [
+    "packages/svg/src/cssAnimation.ts"
+   ],
+   "size": "line",
+   "cause": "unguarded empty key list",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D12",
+     "sightings": [
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A negative animation-delay lays out keys before 0 and loses the loop",
+   "where": "packages/svg/src/cssAnimation.ts:103 (laidOut), packages/svg/src/cssAnimation.ts:172 (tracksOf)",
+   "severity": "medium",
+   "scenario": "the common staggered-spinner pattern `animation: spin 1s -0.25s infinite`. `cssTime` accepts the sign, so `start = a.delay + k * a.duration` puts the pass at -250..750 ms. The keys before 0 stay in the track, the clip runs to 750 ms, and `loop.begin` is -250. That fails `l.begin === 0` in `readAnimations`, so the clip does not loop and the user gets the misleading \"periods one clip loop cannot hold\" warning. CSS starts the animation 250 ms into its first pass and loops it on a 1 s period from 0. The keys should be shifted into one period starting at 0, or the begin should be wrapped modulo the period.",
+   "size": "function",
+   "cause": "negative delay not normalized",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D15",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An invalid animation-iteration-count longhand is imported as an infinite loop instead of being rejected or defaulting to 1",
+   "where": "packages/svg/src/cssTiming.ts:131 (animationsOf)",
+   "severity": "low",
+   "scenario": "`animation: spin 1s; animation-iteration-count: auto` (or any typo). `Number('auto')` is NaN. In `cssAnimation.ts`, `Number.isFinite(NaN)` is false, so `laidOut` and `tracksOf` treat it as `infinite` and record a loop. CSS ignores the invalid declaration, so the count stays the shorthand's (1). The invalid `animation-timing-function` longhand has the same problem: it falls to `ease` (`NAMED_EASE`) rather than the shorthand item's easing.",
+   "size": "line",
+   "cause": "invalid longhand values not rejected back to the shorthand value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D16",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "steps(n, jump-none|jump-both) and linear(...) easings are flattened on import although clip easings can carry them",
+   "where": "packages/svg/src/cssTiming.ts:63 (cssEasing)",
+   "severity": "low",
+   "scenario": "`animation-timing-function: steps(4, jump-none)` is read as `steps(4, end)`, and `linear(0, 0.25 75%, 1)` as plain linear, each with a warning that says \"not carried yet\". The clip key easing has `jump: 'none' | 'both'` and `{ linear: points }`, and `animate/easing.ts` writes both back out. Reading them back gives a different animation for no reason. `reversedEasing` would also need to keep `none`/`both` unchanged; today it maps them to `start`.",
+   "size": "function",
+   "cause": "import table predates the clip easing forms",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D18",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Important declarations inside keyframes override valid stops on import",
+   "where": "packages/svg/src/cssAnimation.ts:46 (stopsOf)",
+   "severity": "medium",
+   "scenario": "Import `@keyframes fade { from { opacity: 0; opacity: 1 !important } to { opacity: .5 } }` → the importer starts at 1 because the later declaration replaces the earlier stop. CSS ignores important declarations inside keyframes, so the start should be 0.",
+   "size": "line",
+   "cause": "keyframe declarations ignore the importance flag",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/cssAnimation.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D24",
+     "sightings": [
+      7,
+      8,
+      9,
+      10,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Zero-duration CSS animations lose their fill values",
+   "where": "packages/svg/src/cssAnimation.ts:196 (tracksOf)",
+   "severity": "medium",
+   "scenario": "Import `animation: state 0s forwards` with a final opacity of .5 → the animation is dropped and the node stays at its underlying opacity. A zero-duration animation with forwards fill should apply its final value.",
+   "size": "function",
+   "cause": "zero duration treated as no effect",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/cssAnimation.ts",
+    "packages/svg/src/cssKeys.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D25",
+     "sightings": [
+      7,
+      8,
+      9,
+      10,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A later delayed CSS animation erases an earlier animation during the delay",
+   "where": "packages/svg/src/cssAnimation.ts:235 (readCssAnimations)",
+   "severity": "medium",
+   "scenario": "Set `animation: fade-in 1s, fade-out 1s 1s forwards`, both moving opacity → the importer drops fade-in entirely. During the first second fade-out has no backwards fill, so fade-in should run.",
+   "size": "design",
+   "cause": "replacement applied to the entire timeline",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D26",
+     "sightings": [
+      7,
+      10,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Paused CSS animations start playing after import",
+   "where": "packages/svg/src/cssAnimationList.ts:23 (animationsOf)",
+   "severity": "medium",
+   "scenario": "Import a loading icon with a two-second infinite rotation and `animation-play-state: paused` → the cascade recognizes the paused declaration, but the clip loops the rotation. The icon should hold its initial animated frame.",
+   "fix": [
+    "packages/svg/src/cssTiming.ts",
+    "packages/svg/src/cssAnimation.ts"
+   ],
+   "size": "design",
+   "cause": "play state omitted when constructing animations",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D27",
+     "sightings": [
+      7,
+      9,
+      10,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Invalid cubic-bezier declarations displace valid fallbacks",
+   "where": "packages/svg/src/cssTiming.ts:57 (cssEasing)",
+   "severity": "medium",
+   "scenario": "Declare `animation-timing-function: linear; animation-timing-function: cubic-bezier(1.2, 0, 0.5, 1)` → the importer accepts the second value and discards linear. CSS requires both x coordinates in [0, 1] and keeps the earlier value.",
+   "size": "line",
+   "cause": "bezier parser validates finiteness only",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/cssTiming.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D28",
+     "sightings": [
+      7,
+      8,
+      9,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Invalid animation shorthand can partially replace a valid animation",
+   "where": "packages/svg/src/cssTiming.ts:100 (shorthandParts)",
+   "severity": "medium",
+   "scenario": "Declare `animation: fade 1s; animation: 2s red blue` → the parser overwrites the first name token with blue and applies the second declaration as a two-second animation. CSS rejects the shorthand with two names and keeps fade.",
+   "fix": [
+    "packages/svg/src/shorthands.ts",
+    "packages/svg/src/cssTiming.ts"
+   ],
+   "size": "function",
+   "cause": "duplicate shorthand components overwrite one another",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D29",
+     "sightings": [
+      7,
+      8,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "CSS transforms on images use raw attributes for their reference boxes",
+   "where": "packages/svg/src/cssTransformBox.ts:60 (userBoxOf)",
+   "severity": "medium",
+   "scenario": "Import an image with `width=\"100px\" height=\"100px\"` and `transform-box: fill-box; transform: translateX(50%)` → `Number(\"100px\")` gives NaN and the translate matrix carries NaN. The image should translate 50 user units using its resolved width.",
+   "size": "function",
+   "cause": "raw numeric conversion bypasses image length resolution",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/cssTransformBox.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D30",
+     "sightings": [
+      7,
+      8,
+      9,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Transform reference boxes include unselected switch children",
+   "where": "packages/svg/src/cssTransformBox.ts:65 (userBoxOf)",
+   "severity": "medium",
+   "scenario": "Rotate a switch about the center of its fill box, with a 20px first matching child and a 200px fallback → the fallback increases the computed box and moves the pivot even though it draws nothing. The box should come from the selected child.",
+   "size": "line",
+   "cause": "raw child traversal bypasses conditional selection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D31",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Same-offset keyframe blocks lose their shared easing",
+   "where": "packages/svg/src/cssAnimation.ts:41 (stopsOf)",
+   "severity": "medium",
+   "scenario": "Import `from { opacity: 0 } from { animation-timing-function: linear } to { opacity: 1 }` under the default ease → the opacity stop retains default ease because the later timing-only block never updates it. Properties at the shared offset should use the declared linear timing.",
+   "size": "function",
+   "cause": "easing attached before cascading blocks at a shared offset",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D33",
+     "sightings": [
+      7,
+      10
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D19",
+   "claim": "View-box transform origins ignore the viewBox minimum coordinates",
+   "where": "packages/svg/src/cssTransformBox.ts:77 (viewBoxOf)",
+   "severity": "medium",
+   "scenario": "A shape in viewBox=\"100 200 80 60\" using transform-origin: 50% 50% turns around (40,30) instead of the viewBox center (140,230).",
+   "fix": [
+    "packages/svg/src/cssTransformBox.ts",
+    "packages/svg/src/properties/lengths.ts"
+   ],
+   "size": "function",
+   "cause": "reference box origin forced to zero",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D37",
+     "sightings": [
+      8,
+      10,
+      11
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D20",
+   "claim": "A keyframe with repeated animation-timing-function declarations takes the first one instead of the last",
+   "where": "packages/svg/src/cssAnimation.ts:41 (stopsOf)",
+   "severity": "low",
+   "scenario": "A from block with animation-timing-function: ease-in followed by animation-timing-function: linear eases its outgoing segment with ease-in instead of the final linear declaration.",
+   "fix": [
+    "packages/svg/src/cssAnimation.ts"
+   ],
+   "size": "function",
+   "cause": "first matching declaration wins",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D39",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A timing keyword used as the animation name in the shorthand overwrites the easing",
+   "where": "packages/svg/src/cssTiming.ts:109 (shorthandParts)",
+   "severity": "low",
+   "scenario": "A rule uses animation: 1s linear ease and defines @keyframes ease. The second timing keyword is the name since linear already fills the timing slot. Import overwrites linear and leaves the name at none.",
+   "size": "line",
+   "cause": "shorthand timing slot can be assigned twice",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D43",
+     "sightings": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "CSS keyframes with quoted braces are split at the brace",
+   "where": "packages/svg/src/cssAnimation.ts:39 (stopsOf)",
+   "severity": "low",
+   "scenario": "Put a quoted font-family containing a brace in a keyframe alongside an opacity declaration. The brace-matching regex loses the block or takes part of its value as a selector, dropping the valid opacity stop.",
+   "fix": [
+    "packages/svg/src/cssTokens.ts"
+   ],
+   "size": "function",
+   "cause": "keyframe block parsing ignores string tokens",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D44",
+     "sightings": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Transform origins using stroke-box ignore stroke widths given in em",
+   "where": "packages/svg/src/cssTransformBox.ts:39 (strokeOutset)",
+   "severity": "medium",
+   "scenario": "A rectangle with a visible stroke, font-size 20px, stroke-width 1em, and a transform around the left edge of its stroke-box pivots at the geometry edge. The stroke extends 10 user units farther left, where the pivot belongs.",
+   "size": "function",
+   "cause": "stroke width parsed without the length reader",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D48",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An animation overrides an important author declaration",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:123 (movedBy)",
+   "severity": "medium",
+   "scenario": "Apply `opacity: .5 !important; animation: fade 1s linear both` with opacity keyframes at 0 and 1 → the clip varies opacity even though the important declaration wins throughout. The importer uses the cascaded value only as the animation's rest value.",
+   "fix": [
+    "packages/svg/src/cascade/cascade.ts"
+   ],
+   "size": "design",
+   "cause": "animation eligibility ignores the winning declaration's importance",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A fractional last pass straightens the retained part of a linear() curve",
+   "where": "packages/svg/src/cssAnimation/cssKeys.ts:79 (laidOut)",
+   "severity": "medium",
+   "scenario": "Run opacity from 0 to 1 with `animation: fade 1s linear(0, 0 25%, 1) .5 forwards` → at 250 ms the import has already interpolated toward the 500 ms sample, while CSS still shows 0. The cut correctly samples the endpoint but loses the internal timing breakpoint.",
+   "fix": [
+    "packages/svg/src/smil/smilLayout.ts"
+   ],
+   "size": "design",
+   "cause": "cut easing supports Béziers and single-step holds only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A negative delay moves the remaining jumps of a steps() animation",
+   "where": "packages/svg/src/cssAnimation/cssKeys.ts:53 (windowed)",
+   "severity": "medium",
+   "scenario": "Animate opacity from 0 to 1 with `fade 1s steps(4) -300ms forwards` → the import starts at .25 but distributes four fresh steps over the remaining 700 ms, putting the first jump at 175 ms. CSS jumps to .5 at 200 ms into playback.",
+   "fix": [
+    "packages/svg/src/smil/smilLayout.ts"
+   ],
+   "size": "design",
+   "cause": "the retained segment keeps the original untrimmed step easing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Explicit initial animation-name is looked up as a keyframe name",
+   "where": "packages/svg/src/cssAnimation/cssAnimationList.ts:15 (animationsOf)",
+   "severity": "low",
+   "scenario": "Set `animation: initial` or `animation-name: unset` → the import warns that no keyframes named initial or unset exist and can assign an ID to the element. Both keywords resolve to the initial name none.",
+   "size": "line",
+   "cause": "CSS-wide keywords are passed directly to the name parser",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Display animations hide content halfway through its exit",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:71 (valuesMoved)",
+   "severity": "medium",
+   "scenario": "Animate `display: inline` to `display: none` over one second with linear easing → the binder hides the shape once the interpolated value drops below .5. CSS keeps it visible until the end of the segment.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssKeys.ts"
+   ],
+   "size": "function",
+   "cause": "display is interpolated as a generic numeric value",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A compatible path morph freezes at the wrong shape after a fractional iteration",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:71 (valuesMoved)",
+   "severity": "medium",
+   "scenario": "Animate `d: path(\"M0 0 L10 0\")` to `d: path(\"M0 0 L30 0\")` with a linear half iteration and forwards fill → the cut key holds the original length-10 line instead of the length-20 line. The binder can interpolate matched commands, but the layout cut only sees a held string.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssStack.ts",
+    "packages/svg/src/cssAnimation/cssKeys.ts",
+    "packages/svg/src/smil/smilPathData.ts",
+    "packages/svg/src/cssAnimation/cssAnimation.ts"
+   ],
+   "size": "design",
+   "cause": "path interpolation is unavailable when the layout samples a cut",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Invalid unitless CSS geometry erases valid lower-priority CSS",
+   "where": "packages/svg/src/cssAnimation/cssGeometry.ts:34 (geometryAttribute)",
+   "severity": "medium",
+   "scenario": "A rect has attribute `x=\"5\"` and inline CSS `x: 20px; x: 30` → it is drawn at 5 instead of 20. The cascade keeps the invalid CSS length and this reader falls directly back to the attribute.",
+   "fix": [
+    "packages/svg/src/cascade/shorthands.ts",
+    "packages/svg/src/properties/properties.ts"
+   ],
+   "size": "function",
+   "cause": "invalid geometry is detected after cascade candidates are discarded",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A butt-capped line gets an oversized stroke-box along its length",
+   "where": "packages/svg/src/cssAnimation/cssTransformBox.ts:61 (userBoxOf)",
+   "severity": "medium",
+   "scenario": "Use a horizontal line from x=0 to x=100 with stroke-width 20 and the default butt caps, then apply `transform-box: stroke-box; transform: translateX(100%)` → the importer shifts it 120 units. The painted stroke is 100 units wide.",
+   "size": "design",
+   "cause": "stroke bounds are estimated with an isotropic outset",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A rotated circle makes its group's fill-box too large",
+   "where": "packages/svg/src/cssAnimation/cssTransformBox.ts:73 (userBoxOf)",
+   "severity": "medium",
+   "scenario": "Put a radius-10 circle in a group, rotate the circle 45 degrees around its center, and apply `transform-box: fill-box; transform: translateX(100%)` to the group → it shifts by roughly 28.3 units instead of 20. Rotating the circle does not change its bounds.",
+   "size": "design",
+   "cause": "child bounding rectangles are transformed instead of bounding transformed geometry",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Valid percentage scale functions cancel the entire transform animation",
+   "where": "packages/svg/src/cssAnimation/cssTransformList.ts:52 (functionOf)",
+   "severity": "medium",
+   "scenario": "Animate from `scale(100%)` to `scale(150%)` → the importer drops the transform track, although CSS accepts percentage scales and interpolates from 1 to 1.5.",
+   "size": "function",
+   "cause": "scale arguments use a number-only reader",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Signed iteration counts invalidate otherwise valid animations",
+   "where": "packages/svg/src/cssAnimation/cssTiming.ts:190 (iterationCount)",
+   "severity": "medium",
+   "scenario": "Write `animation: fade 1s +2` → the shorthand is rejected even though +2 is a CSS number and requests two iterations. The same token in the longhand is also rejected.",
+   "size": "function",
+   "cause": "iteration count uses an unsigned decimal grammar",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Incompatible path keyframes interpolate coordinates before switching commands",
+   "where": "packages/svg/src/cssAnimation/cssStack.ts:57 (sampledOf)",
+   "severity": "medium",
+   "scenario": "Animate `d` linearly from `path(\"M0 0 L10 0\")` to `path(\"M0 0 Q20 20 30 0\")` → the binder's fallback axes change the line's coordinates before the midpoint. CSS holds the whole line until halfway, then switches to the whole quadratic because the command lists differ.",
+   "fix": [
+    "packages/svg/src/smil/smilPathData.ts",
+    "packages/svg/src/cssAnimation/cssKeys.ts",
+    "packages/svg/src/binder/smilGeometry.ts"
+   ],
+   "size": "function",
+   "cause": "the CSS clip omits the path interpolator and blends the binder's numeric axes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A percentage origin on the root SVG falls back to zero",
+   "where": "packages/svg/src/cssAnimation/cssTransformBox.ts:83 (viewBoxOf)",
+   "severity": "medium",
+   "scenario": "Animate rotation on the root SVG with `viewBox=\"0 0 200 100\"` and `transform-origin: center` → the reference-box lookup starts at the root's parent and finds no viewport. The importer pivots about (0, 0) instead of (100, 50).",
+   "fix": [
+    "packages/svg/src/properties/lengths.ts"
+   ],
+   "size": "function",
+   "cause": "transform reference boxes reuse the ancestor-only geometry-percentage lookup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Unitless CSS translations are treated as valid transform values",
+   "where": "packages/svg/src/cssAnimation/cssTransformList.ts:31 (lengthOf)",
+   "severity": "medium",
+   "scenario": "Animate `from { transform: translateX(10px); transform: translateX(20) }` → the import starts from 20 units. CSS rejects the nonzero unitless length and retains the first declaration.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssKeyframes.ts",
+    "packages/svg/src/cascade/shorthands.ts",
+    "packages/svg/src/cascade/cascade.ts",
+    "packages/svg/src/cssAnimation/cssGeometry.ts",
+    "packages/svg/src/properties/properties.ts"
+   ],
+   "size": "design",
+   "cause": "transform lengths accept SVG attribute syntax on the CSS path and are not validated before declaration selection",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Generated animation IDs can activate author selectors",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:145 (readCssAnimations)",
+   "severity": "medium",
+   "scenario": "Animate an anonymous rect followed by another rect and style `[id] + rect { opacity: .2 }` → the importer adds an ID to the first rect, allowing that selector to match the second rect during its cascade. The source selector does not match.",
+   "fix": [
+    "packages/svg/src/read/parse.ts",
+    "packages/svg/src/cascade/cascade.ts"
+   ],
+   "size": "design",
+   "cause": "an internal target identifier is stored in the authored DOM before style resolution completes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The CSS time parser rejects valid CSS number spellings",
+   "where": "packages/svg/src/cssAnimation/cssTiming.ts:43 (cssTime)",
+   "severity": "medium",
+   "scenario": "`animation: pulse 1e0s linear` is discarded, and `animation-iteration-count: +2` or `2e0` is rejected and leaves the default single pass. These CSS numeric tokens specify one second and two iterations.",
+   "size": "function",
+   "cause": "duration and iteration count use incomplete numeric grammars",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Missing base path values leave sparse path animations without endpoints",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:48 (valuesMoved)",
+   "severity": "medium",
+   "scenario": "A path with no base `d` and only a `50%` keyframe for `d` gets a single emitted key. It should start and end at the underlying empty path, including when the animation fills on either side of its active interval.",
+   "fix": [
+    "packages/svg/src/cascade/underlyingValue.ts"
+   ],
+   "size": "function",
+   "cause": "the initial path value is absent from underlying value resolution",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A delayed infinite transform animation loses the element's static CSS transform during the delay",
+   "where": "packages/svg/src/cssAnimation/cssGeometry.ts:44 (transformOf)",
+   "severity": "medium",
+   "scenario": "Give a rect `transform: translateX(40px); animation: spin 1s 500ms infinite`. Its imported base pose is drawn without the 40 px shift, and the endless track is windowed out before 500 ms. CSS shows the static shift throughout the delay.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssStack.ts",
+    "packages/svg/src/smil/animations.ts"
+   ],
+   "size": "function",
+   "cause": "the animated element keeps only its attribute transform and the delayed loop emits no base pose",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "An invalid transform declaration erases a valid keyframe",
+   "where": "packages/svg/src/cssAnimation/cssKeyframes.ts:41 (stopsOf)",
+   "severity": "medium",
+   "scenario": "In `to { transform: rotate(90deg); transform: rotate(bogus) }`, the invalid transform survives the declaration filter and displaces the valid rotation. `transformMoved` then rejects the whole track. CSS ignores the malformed declaration and animates to 90 degrees.",
+   "fix": [
+    "packages/svg/src/cascade/shorthands.ts",
+    "packages/svg/src/cssAnimation/cssTransformList.ts",
+    "packages/svg/src/properties/properties.ts"
+   ],
+   "size": "function",
+   "cause": "the cascade check does not validate transform syntax before the keyframe chooses its winner",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A transform-origin of the initial keyword turns about the wrong point",
+   "where": "packages/svg/src/cssAnimation/cssTransformBox.ts:112 (transformOriginOf)",
+   "severity": "medium",
+   "scenario": "On a rect whose fill box starts at (40,30), set `transform-box: fill-box; transform-origin: initial; transform: scale(2)`. The importer warns and falls back to world (0,0). The initial SVG graphics origin is 0 0 in the selected reference box, so the rect should scale about (40,30).",
+   "size": "function",
+   "cause": "origin resolution parses the CSS-wide keyword as an origin component",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Escapes in CSS path strings are copied undecoded into SVG path data",
+   "where": "packages/svg/src/cssAnimation/cssGeometry.ts:23 (pathDataOfCss)",
+   "severity": "low",
+   "scenario": "Use `d: path(\"M0 0\\20 L10 0 L0 10 Z\")` on a path or in its keyframes. CSS decodes the hexadecimal escape and its terminating space into a path-data separator. The importer sends a literal backslash sequence to the SVG path reader and loses or corrupts the shape.",
+   "size": "function",
+   "cause": "regular-expression capture bypasses CSS string decoding",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Paused step animations freeze on the wrong side of their initial jump",
+   "where": "packages/svg/src/cssAnimation/cssKeys.ts:41 (valueAt)",
+   "severity": "medium",
+   "scenario": "Animate opacity from 0 to 1 with `animation: pulse 1s step-start paused forwards`. At time zero the animation is in its active interval, where step-start already gives opacity 1. The pause path asks for the value at the exact first key and freezes the raw opacity 0 for the entire clip.",
+   "size": "function",
+   "cause": "exact key lookup bypasses the outgoing easing's jump in the active interval",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A late, effectively finished repeated run can allocate keys for every elapsed pass",
+   "where": "packages/svg/src/cssAnimation/cssKeys.ts:113 (repeatsOf)",
+   "severity": "medium",
+   "scenario": "A generated animation with a 1 ms duration, 1,000,000 iterations and a -1,000 s delay with forwards fill is already over on import. Because the repeat optimization requires its loop to extend past time zero, the importer allocates about two million keys and then trims them to the final value. Only the terminal sample is needed. The same problem occurs when time zero leaves only the last pass to play.",
+   "size": "function",
+   "cause": "a loop wholly before time zero disables compression without skipping elapsed passes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/cssAnimation/cssStack.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "A non-filling stroke-color animation leaves a stroke on an unpainted shape",
+   "where": "packages/svg/src/cssAnimation/cssStack.ts:107 (aloneTracks)",
+   "severity": "medium",
+   "scenario": "Animate a rect with `stroke=\"none\"` from a red stroke to a blue one with `animation-fill-mode: none`. The base stroke cannot be represented by the color reader, so the sampled track ends on blue without a rest key and commits that value. CSS removes the stroke when the animation ends.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssAnimation.ts",
+    "packages/svg/src/binder/smilPaints.ts"
+   ],
+   "size": "design",
+   "cause": "an unrepresentable base paint is treated as permission to retain the final color",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Minified SVG transform attributes disappear from CSS transform animation endpoints",
+   "where": "packages/svg/src/cssAnimation/cssTransformList.ts:81 (transformListOf)",
+   "severity": "medium",
+   "scenario": "A path has the minified SVG transform attribute `translate(10-5)` and a CSS animation with only a `to` transform. The regular SVG reader accepts 10 and -5, but the SVG branch of the CSS reader treats the text as a single argument and substitutes identity for the base. The animation should start at translation (10,-5).",
+   "size": "function",
+   "cause": "the SVG transform branch splits on whitespace and commas instead of using the SVG number tokenizer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The keyframe selector parser drops negative zero",
+   "where": "packages/svg/src/cssAnimation/cssKeyframes.ts:26 (offsetsOf)",
+   "severity": "low",
+   "scenario": "A generated stylesheet emits `-0%, 50% { opacity: .2 }`. CSS accepts negative zero as offset zero. The importer rejects both selectors because the percentage grammar permits the plus sign only, and the two intended stops disappear.",
+   "size": "line",
+   "cause": "signed percentages are rejected lexically before checking their numeric range",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Mixed CSS and SMIL transform tracks lose the CSS transform",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:152 (readCssAnimations)",
+   "severity": "medium",
+   "scenario": "A rect runs a one-second CSS transform animation while its `animateTransform` is delayed two seconds. Both clips target the rect, but the binder finds the SMIL stack and computes its transform solely from the SMIL stack entries. It never reads the CSS transform target, so the rect fails to move during the first second.",
+   "fix": [
+    "packages/svg/src/smil/animations.ts",
+    "packages/svg/src/binder/smilTransforms.ts"
+   ],
+   "size": "design",
+   "cause": "the whole-transform CSS target is emitted independently of the order used to compose SMIL transforms",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Animations inside an undisplayed subtree can make the visible clip endless",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:140 (readCssAnimations)",
+   "severity": "medium",
+   "scenario": "Put a rect with an infinite opacity animation inside a group with `display: none`, next to a visible rect with a finite fade. CSS does not run the hidden descendant's animation. The importer still emits its infinite track even though the read walk drops the group, which makes the overall clip endless and leaves a target with no drawable node.",
+   "fix": [
+    "packages/svg/src/smil/animations.ts",
+    "packages/svg/src/read/parse.ts"
+   ],
+   "size": "design",
+   "cause": "animation collection visits every descendant independently of the drawing walk",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Transform reference boxes omit geometry drawn by use elements",
+   "where": "packages/svg/src/cssAnimation/cssTransformBox.ts:67 (userBoxOf)",
+   "severity": "medium",
+   "scenario": "A group contains only a `<use>` of a 20-unit-wide rect. The group has `transform-box: fill-box; transform: translateX(100%)`. The group renders the rect, but its box lookup ignores the use element and fails, so the translation is dropped. Its drawn geometry supplies a 20-unit reference width.",
+   "fix": [
+    "packages/svg/src/cascade/useInstances.ts"
+   ],
+   "size": "function",
+   "cause": "the box walk skips use instances while the drawing walk expands them",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Synthesized endpoints of a replacing animation ignore the active lower animation's value",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:48 (valuesMoved)",
+   "severity": "medium",
+   "scenario": "A rectangle has base opacity 1, a first animation holding opacity at .2, and a later replacing animation with only a 50% opacity keyframe at .8. The later animation interpolates from and back to 1. Its neutral endpoints should read the lower animation's .2 from the effect stack.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssStack.ts",
+    "packages/svg/src/cssAnimation/cssKeys.ts"
+   ],
+   "size": "design",
+   "cause": "underlying value captured from static style",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     3,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Detached SVG roots can receive duplicate generated animation target IDs",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:145 (readCssAnimations)",
+   "severity": "medium",
+   "scenario": "A detached SVG subtree contains a rectangle with id=\"css-1\" and an idless animated rectangle. The document query cannot see either element, so the importer assigns css-1 again and the clip target cannot distinguish them. Collision detection must include the imported subtree.",
+   "size": "function",
+   "cause": "collision search excludes detached subtree",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Explicitly inherited CSS geometry loses the parent's value",
+   "where": "packages/svg/src/cssAnimation/cssGeometry.ts:29 (geometryAttribute)",
+   "severity": "medium",
+   "scenario": "In a sized SVG, a group has style=\"width:80px\" and its rectangle has style=\"width:inherit\" and an explicit height. The CSS width of the rectangle should be 80px. geometryAttribute returns null for inherit and the shape reader receives no width.",
+   "fix": [
+    "packages/svg/src/cascade/underlyingValue.ts"
+   ],
+   "size": "function",
+   "cause": "all CSS-wide geometry values treated as absent",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Step-start animations show the uneased keyframe at exact active boundaries",
+   "where": "packages/svg/src/cssAnimation/cssKeys.ts:20 (passKeys)",
+   "severity": "medium",
+   "scenario": "With from { opacity: 0 } to { opacity: 1 } and animation: fade 1s step-start forwards, sampling at the instant the animation starts returns the raw key value 0 via sampleTrack's exact-hit branch. CSS jumps to 1 at that instant. A paused animation with the same settings stands at 0 indefinitely because valueAtZero picks the raw key too.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssStack.ts"
+   ],
+   "size": "design",
+   "cause": "key values serve both active and before-phase boundary samples",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "CSS transform-origin values cannot inherit from the parent",
+   "where": "packages/svg/src/cssAnimation/cssTransformBox.ts:112 (transformOriginOf)",
+   "severity": "medium",
+   "scenario": "A group sets transform-origin: 50% 50% and its rectangle sets transform-origin: inherit and transform: rotate(90deg). CSS uses the inherited origin. The importer sees the literal inherit as an invalid component and rotates about 0 0.",
+   "size": "function",
+   "cause": "raw cascaded keyword used as computed position",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Keyframes lose valid CSS-wide keyword values on animated properties",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:49 (valuesMoved)",
+   "severity": "medium",
+   "scenario": "A rectangle fades from opacity: 0 to opacity: initial. The latter computes to 1 in CSS. stopsOf accepts both declarations but valuesMoved tries to parse initial as a number, rejects it and drops the entire opacity track.",
+   "fix": [
+    "packages/svg/src/cascade/underlyingValue.ts"
+   ],
+   "size": "design",
+   "cause": "accepted keyframe declarations bypass computed-value resolution",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A keyframe's animation-timing-function given as a list falls back to the animation's default easing",
+   "where": "packages/svg/src/cssAnimation/cssKeyframes.ts:47 (stopsOf)",
+   "severity": "medium",
+   "scenario": "A fade uses animation-timing-function: ease and its from block declares animation-timing-function: linear, ease-in. CSS uses the first timing function on the keyframe interval, so the fade is linear. Longhand validation accepts the list, but stopsOf passes the whole list to the parser for a single easing and substitutes the animation's ease.",
+   "size": "line",
+   "cause": "a list-valued declaration is read as one easing",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "The outermost SVG defaults to a corner transform origin",
+   "where": "packages/svg/src/cssAnimation/cssTransformBox.ts:112 (transformOriginOf)",
+   "severity": "medium",
+   "scenario": "The root of a 100 by 100 SVG sets transform: rotate(90deg) with no transform-origin. The root SVG's initial origin is 50% 50%, and its contents should rotate about (50,50). The importer uses (0,0), shifting the result.",
+   "size": "function",
+   "cause": "descendant SVG default used on the outermost viewport",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A keyframe can animate a presentation attribute that CSS leaves alone",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:41 (valuesMoved)",
+   "severity": "medium",
+   "scenario": "A circle with `r=\"10\"` and `animation: grow 1s forwards` whose keyframes set `r: 20px` and `x: 50px` gets a track for `x` as well as `r`. More directly, a line's keyframes can set `x2: 40px` and the importer changes its endpoint through the SMIL attribute reader. SVG exposes `x2` as an attribute, so the browser leaves the endpoint at its original value.",
+   "size": "function",
+   "cause": "SMIL attribute support used as CSS property support",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Stroke-box ignores the extent of miter joins",
+   "where": "packages/svg/src/cssAnimation/cssTransformBox.ts:61 (userBoxOf)",
+   "severity": "medium",
+   "scenario": "A stroked triangle with points `0,20 10,0 20,20`, stroke width 4, and miter joins uses `transform-box: stroke-box; transform-origin: top center; transform: scale(2)`. Half-width padding puts its origin at y = -2. The miter at the top extends to about y = -4.47, so the transform pivots too low.",
+   "size": "design",
+   "cause": "stroke bounds approximated by uniform half-width padding",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A transform-origin error discards a box that percentage translation needs",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:81 (transformMoved)",
+   "severity": "medium",
+   "scenario": "A rectangle in a 200-unit viewBox uses `transform-origin: initial` and animates to `translateX(50%)`. The origin parser rejects the CSS-wide keyword, although its initial value is known. The error path then discards the measurable viewport box, so the translation parse fails and the animation is dropped. A 50% translation should still move 100 units regardless of pivot.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssGeometry.ts",
+    "packages/svg/src/cssAnimation/cssTransformBox.ts"
+   ],
+   "size": "function",
+   "cause": "reference-box availability coupled to origin parsing",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A singular transform pair discards the surrounding playable segments",
+   "where": "packages/svg/src/cssAnimation/cssTransformTrack.ts:66 (transformValuesOf)",
+   "severity": "medium",
+   "scenario": "A transform animation runs from `scale(1)` through `50% { transform: scale(0) }` to `rotate(90deg)`. The first half can interpolate by scale, but the second half needs a matrix decomposition and encounters the singular zero scale. The importer discards the first half too. The browser still plays the scale segment, with discrete fallback for the non-decomposable pair.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssAnimation.ts",
+    "packages/svg/src/cssAnimation/cssKeys.ts"
+   ],
+   "size": "design",
+   "cause": "matrix decomposition failure aborts the whole track",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Keyframe shorthand declarations never reach the properties they animate",
+   "where": "packages/svg/src/cssAnimation/cssKeyframes.ts:38 (stopsOf)",
+   "severity": "medium",
+   "scenario": "Animate SVG text with `from { font: 16px sans-serif } to { font: 32px sans-serif }`. The validator expands both declarations successfully, but the stops are stored under `font`, which produces no font-size track. CSS animates the font-size longhand from 16 to 32.",
+   "size": "function",
+   "cause": "shorthand expansion discarded after validation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "CSS path functions with uppercase names lose their geometry",
+   "where": "packages/svg/src/cssAnimation/cssGeometry.ts:23 (pathDataOfCss)",
+   "severity": "low",
+   "scenario": "A path styled with `d: PATH(\"M0 0 L20 20\")` retains its attribute geometry, and a keyframe using the same spelling is rejected by the track reader. CSS function names are ASCII case-insensitive.",
+   "size": "line",
+   "cause": "case-sensitive function match",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "CSS transform lists accept commas between functions",
+   "where": "packages/svg/src/cssAnimation/cssTransformList.ts:77 (transformListOf)",
+   "severity": "low",
+   "scenario": "With a valid transform attribute and `style=\"transform: translateX(10px), scale(2)\"`, the CSS transform should be ignored. The SVG list separator is accepted in CSS mode, so the invalid style overrides the attribute.",
+   "size": "line",
+   "cause": "transform-list separator shared between grammars",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Accumulating transform matrices falls back to multiplication",
+   "where": "packages/svg/src/cssAnimation/cssTransformList.ts:200 (accumulated)",
+   "severity": "medium",
+   "scenario": "Accumulate a keyframe `matrix(3,0,0,3,0,0)` onto an underlying `matrix(2,0,0,2,0,0)`. The function refuses even this decomposable pair, so the fallback concatenates them for scale 6. Accumulation of their decomposed scale components yields scale 4.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssAnimation.ts"
+   ],
+   "size": "function",
+   "cause": "decomposed matrix accumulation is skipped",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A valid CSS transform origin in em falls back to zero",
+   "where": "packages/svg/src/cssAnimation/cssTransformBox.ts:99 (along)",
+   "severity": "medium",
+   "scenario": "On a rect with `font-size: 20px; transform-origin: 2em 1em; transform: rotate(90deg)`, CSS rotates around (40, 20). The import only accepts px and percentages, reports an unreadable origin and rotates around (0, 0), despite the shared length reader supporting em.",
+   "size": "function",
+   "cause": "origin uses a separate length parser",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "An invalid CSS transform clears a valid lower-priority transform",
+   "where": "packages/svg/src/cssAnimation/cssGeometry.ts:41 (transformOf)",
+   "severity": "medium",
+   "scenario": "A rect has `transform=\"translate(30 0)\"` and `style=\"transform: rotate()\"`. CSS rejects the invalid declaration and keeps the presentation transform. The cascade passes the invalid value to transformOf, which falls back to the identity matrix and drops the 30-unit translation.",
+   "fix": [
+    "packages/svg/src/properties/properties.ts"
+   ],
+   "size": "function",
+   "cause": "invalid transforms survive cascade validation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Keyframe composition (animation-composition) is treated as an animated property",
+   "where": "packages/svg/src/cssAnimation/cssKeyframes.ts:63 (stopsOf)",
+   "severity": "medium",
+   "scenario": "A rect has `x=\"20\"` and runs a linear animation with `from { x: 0px; animation-composition: add } to { x: 10px; animation-composition: add }`. The importer warns that the animation moves `animation-composition` and draws x from 0 to 10. The keyframes should add their values to underlying x, drawing it from 20 to 30.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssKeys.ts",
+    "packages/svg/src/cssAnimation/cssAnimation.ts",
+    "packages/svg/src/cssAnimation/cssStack.ts"
+   ],
+   "size": "design",
+   "cause": "Composition metadata is emitted as a property stop",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A delayed forwards-filled stroke animation shows its stroke before the delay has passed",
+   "where": "packages/svg/src/cssAnimation/cssStack.ts:132 (aloneTracks)",
+   "severity": "medium",
+   "scenario": "A rect with the default `stroke: none` runs `animation: ink 1s linear 1s forwards`, with explicit red and blue stroke keyframes at 0% and 100%. The importer cannot encode the underlying `none` as a color, so rest is null. Because the animation fills forwards, the importer creates an unwindowed sampled track that holds its first red key even before 1 s, when the rect should still have no stroke.",
+   "size": "function",
+   "cause": "A missing rest value only triggers windowing for finite visibility intervals",
+   "confidence": "sure",
+   "recurs": "D47",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Placement declarations with invalid function arguments are accepted and displace valid ones",
+   "where": "packages/svg/src/cssAnimation/cssPlacementSyntax.ts:33 (computed)",
+   "severity": "medium",
+   "scenario": "A rect has `style=\"transform: translateX(20px); transform: translateX(foo(10px))\"`. The second declaration passes validation because its argument contains a parenthesis, then the transform reader cannot interpret it and draws the rect unmoved. CSS rejects the invalid second declaration, leaving the rect translated by 20 px.",
+   "size": "function",
+   "cause": "A parenthesis stands in for validation of a numeric function",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Measuring nested fill boxes walks the same descendants repeatedly",
+   "where": "packages/svg/src/cssAnimation/cssUserBox.ts:67 (measureChild)",
+   "severity": "high",
+   "scenario": "A drawing has 25 nested groups, each with `transform-box: fill-box; transform-origin: center; transform: rotate(1deg)`, around one rect. Measuring a child computes its transform by measuring its subtree with a fresh budget, then measures the same subtree again with the original budget. The nested calls double the work per level, so the import can stall on a small drawing without any individual measurement exhausting its node budget.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssGeometry.ts",
+    "packages/svg/src/cssAnimation/cssTransformBox.ts"
+   ],
+   "size": "design",
+   "cause": "Recursive reference-box measurement uses independent budgets and repeats subtrees",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A referenced symbol cannot use its own fill box as a transform reference box",
+   "where": "packages/svg/src/cssAnimation/cssUserBox.ts:85 (measure)",
+   "severity": "medium",
+   "scenario": "A `<use>` references a symbol containing a 20 by 10 rect, and the symbol has `transform-box: fill-box; transform-origin: center; transform: rotate(90deg)`. The symbol's children draw, but its reference-box measurement returns null because symbols never enter the container branch. The import rotates the children around (0, 0) instead of (10, 5).",
+   "size": "line",
+   "cause": "Symbol children are traversed only when measuring the referencing use",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Inheriting a transform that has an em length loses the transform",
+   "where": "packages/svg/src/cssAnimation/cssGeometry.ts:45 (givenTransform)",
+   "severity": "medium",
+   "scenario": "A group has `font-size: 20px; transform: translateX(1em)` and its rect child has `transform: inherit`. The group translates 20 px. The child's inherited value reaches the CSS transform parser as `translateX(20)`, which it rejects, so the child misses its additional 20 px translation. The same path is used for an explicit `transform: inherit` keyframe.",
+   "fix": [
+    "packages/svg/src/cascade/specified.ts"
+   ],
+   "size": "function",
+   "cause": "The inheritance conversion emits bare user units into CSS transform syntax",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A hidden use element can bring an otherwise unreachable animation back into the clip",
+   "where": "packages/svg/src/cssAnimation/cssDisplayed.ts:15 (undisplayedAmong)",
+   "severity": "medium",
+   "scenario": "An indefinitely animated rect sits inside `<g display=\"none\">` and is referenced only by `<use href=\"#rect\" display=\"none\"/>`. A separate visible rect has a one-second animation. The reference set includes the hidden use's target, so the importer adds the hidden rect's endless track and the visible animation's clip becomes endless even though neither instance of the first rect can draw.",
+   "size": "design",
+   "cause": "Use references are counted without checking whether their instances can draw",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A container's fill box silently omits text that sits alongside paths",
+   "where": "packages/svg/src/cssAnimation/cssUserBox.ts:85 (measure)",
+   "severity": "medium",
+   "scenario": "A group with `transform-box: fill-box; transform-origin: center; transform: rotate(90deg)` contains a small rect at the origin and visible text at x=100. The text is drawn by the importer, but measurement only records the rect's geometry and returns its box as the group's complete box. The group rotates around the rect's center with no warning that its reference box omitted the text.",
+   "size": "design",
+   "cause": "The measurement result does not distinguish a partial box from a complete one",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "An invalid CSS path string replaces valid path geometry",
+   "where": "packages/svg/src/cssAnimation/cssPathValue.ts:15 (pathDataOfCss)",
+   "severity": "medium",
+   "scenario": "`d: path(\"M0 0H20V20Z\"); d: path(\"M0 0H\")` should retain the first declaration because the second path string has an incomplete command. The second declaration wins and its malformed data is passed to the static SVG path reader. The same declaration order in a keyframe loses the valid stop value.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssPlacementSyntax.ts"
+   ],
+   "size": "function",
+   "cause": "path function validation checks string token shape only",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A fill-box transform attribute has different origins in the static and animated readers",
+   "where": "packages/svg/src/cssAnimation/cssGeometry.ts:64 (transformOf)",
+   "severity": "medium",
+   "scenario": "A rect at x=20 with `transform=\"scale(2)\"` and `transform-box: fill-box` is drawn with its left edge at x=40 by the static fast path. Add a transform animation with only a `to` keyframe and the synthesized start uses the same scale about the fill-box origin, putting that edge at x=20. The static transform and synthesized underlying key should agree.",
+   "size": "line",
+   "cause": "transform attribute fast path ignores the selected reference box",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Reversing a linear() easing with a jump selects the wrong value at the jump",
+   "where": "packages/svg/src/cssAnimation/cssTiming.ts:216 (reversedEasing)",
+   "severity": "low",
+   "scenario": "Reverse an opacity animation from 0 to 1 with `linear(0, 0 50%, 1 50%, 1)`. At exactly the midpoint the original easing chooses the last output at 50%, which is 1. With the breakpoint list reversed, the last output in playback order corresponds to the original easing's first output at 50%. A clip seek to the midpoint shows 0.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssPass.ts"
+   ],
+   "size": "function",
+   "cause": "reversing a breakpoint list reverses the tie-breaking order at a jump",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Measuring a transform reference box bypasses the SVG nesting limit",
+   "where": "packages/svg/src/cssAnimation/cssUserBox.ts:72 (measureChildren)",
+   "severity": "medium",
+   "scenario": "Put a rect below more than 512 nested groups under a group with `transform-box: fill-box; transform: scale(2)`. The drawing walk cuts off the deeply nested rect, but box measurement walks through the same groups and includes it. With a sufficiently deep tree reference-box measurement can exhaust the call stack below its 100,000-element budget.",
+   "size": "function",
+   "cause": "reference-box traversal has a visit budget but skips the drawing depth limit",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A valid auto animation-duration is not read, leaving an earlier duration active",
+   "where": "packages/svg/src/cssAnimation/cssTiming.ts:155 (READERS)",
+   "severity": "medium",
+   "scenario": "In a document-timeline animation, `animation: fade 2s linear; animation-duration: auto` has zero effective duration. The duration longhand rejects `auto` and the importer plays the older two-second fade.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssAnimationList.ts"
+   ],
+   "size": "function",
+   "cause": "animation-duration reader accepts only explicit times",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Relative font sizes disappear from CSS animation tracks",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:59 (valuesMoved)",
+   "severity": "medium",
+   "scenario": "A text element with a 20px parent font and keyframes from `font-size: 100%` to `font-size: 150%` should produce a 20px-to-30px track. The importer passes both percentages to the SMIL number reader, which rejects them and causes the entire font-size track to be dropped. The static font-size reader already resolves the same percentages.",
+   "size": "function",
+   "cause": "font-size keyframes bypass CSS font-size computation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "packages/svg/src/smil/attributeValue.ts"
+   ]
+  },
+  {
+   "id": "D85",
+   "claim": "An animation in an unselected switch branch can make the imported clip infinite",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:178 (readCssAnimations)",
+   "severity": "medium",
+   "scenario": "Use a switch with a supported unconditional rect first and an unconditional rect with an infinite opacity animation second. The renderer selects the first rect, but the animation reader visits both and emits an infinite track for the second rect. An SVG with no visible animation consequently gets a looping clip.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssDisplayed.ts"
+   ],
+   "size": "design",
+   "cause": "animation traversal does not use conditional drawing selection",
+   "confidence": "sure",
+   "recurs": "D51",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Stroke-box measurement scales non-scaling strokes on transformed children",
+   "where": "packages/svg/src/cssAnimation/cssUserBox.ts:50 (measureShape)",
+   "severity": "medium",
+   "scenario": "A group with `transform-box: stroke-box` contains a rect with a 4px stroke, `vector-effect=\"non-scaling-stroke\"`, and `transform=\"scale(2)\"`. The measurement outlines the stroke before scaling the outline, so the group gets an 8px stroke contribution and percentage origins or translations use the wrong box.",
+   "size": "function",
+   "cause": "reference-box measurement always transforms a local-space stroke outline",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Decomposed matrix animations can take the long rotation between adjacent orientations",
+   "where": "packages/svg/src/cssAnimation/cssTransformTrack.ts:58 (transformValuesOf)",
+   "severity": "medium",
+   "scenario": "Animate between two explicit matrix values for rotations of +170° and −170°. The encoded angles lerp through 0°, so the midpoint is upright. CSS's decomposed matrix interpolation adjusts angles more than 180° apart, which makes the midpoint a half-turn.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssTransformList.ts"
+   ],
+   "size": "function",
+   "cause": "matrix endpoints are encoded independently without pairwise rotation alignment",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "A one-sided stroke animation loses its implicit none endpoint",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:65 (valuesMoved)",
+   "severity": "medium",
+   "scenario": "A rect with no stroke runs `@keyframes outline { to { stroke: red } }` for 1s linear. The base stroke is none, which the color reader returns as null, so the importer emits red as its sole key at 1s inside a window that closes at 1s. The stroke never appears during the run. CSS switches from none to red halfway through.",
+   "fix": [
+    "packages/svg/src/smil/attributeValue.ts",
+    "packages/svg/src/smil/dashSwitch.ts",
+    "packages/svg/src/binder/",
+    "packages/svg/src/cssAnimation/cssKeys.ts",
+    "packages/svg/src/cssAnimation/cssStack.ts"
+   ],
+   "size": "design",
+   "cause": "unrepresentable base paint removed from the stop list",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "A keyframe's animation-timing-function: initial uses the animation's easing instead of the initial value",
+   "where": "packages/svg/src/cssAnimation/cssKeyframes.ts:60 (stopsOf)",
+   "severity": "medium",
+   "scenario": "An opacity animation declares linear on the element and animation-timing-function: initial in its from block. Initial is accepted as a CSS-wide keyword but cssEasing returns null for it, and the segment runs linear. The initial timing function is ease.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssPass.ts",
+    "packages/svg/src/cssAnimation/cssAnimation.ts"
+   ],
+   "size": "function",
+   "cause": "CSS-wide easing values share the unspecified sentinel",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A quoted animation name changes when the shorthand's whitespace is normalized",
+   "where": "packages/svg/src/cssAnimation/cssTiming.ts:129 (shorthandParts)",
+   "severity": "low",
+   "scenario": "A stylesheet defines `@keyframes \"fade\\\\9 in\"` and uses the same name with an actual tab between fade and in in the animation shorthand. CSS decodes both to the same name, but the shorthand replaces the tab inside the string with a space, so its animation cannot find the rule.",
+   "size": "function",
+   "cause": "whitespace normalized inside string tokens",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Dash animations on the same element can emit incompatible key shapes for one target",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:89 (valuesMoved)",
+   "severity": "high",
+   "scenario": "A path with a solid stroke runs two dash animations in sequence, one with two-entry dash patterns and one with four-entry patterns. Each animation normalizes only its own stops. The binder sizes the shared dash target to four entries using the longest key, then the animator rejects the first animation's two-entry keys as the wrong target shape.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssStack.ts",
+    "packages/svg/src/binder/smilPaints.ts"
+   ],
+   "size": "design",
+   "cause": "dash normalization is local to each animation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Color keyframes fade straight RGB instead of premultiplied RGB",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:96 (valuesMoved)",
+   "severity": "medium",
+   "scenario": "A rect animates its fill from transparent to red over 1s linear. The imported numeric RGBA channels reach [.5, 0, 0, .5] halfway through, so the result is half-transparent dark red. CSS interpolates premultiplied channels and produces full red at half alpha.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssPass.ts",
+    "packages/svg/src/binder/smilPaints.ts"
+   ],
+   "size": "design",
+   "cause": "straight color channels use the generic array lerp",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Percentage transform stops are resolved at the source viewport for use instances",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:101 (transformMoved)",
+   "severity": "medium",
+   "scenario": "A rect in defs in a 400-unit root viewport ends its animation at translateX(100%). A use of it sits inside a nested SVG with a 100-unit viewport. The rect's track resolves the stop as 400 during the source-tree scan and reuses it for the instance. The instance's own view-box reference should yield a 100-unit translation.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssTransformBox.ts",
+    "packages/svg/src/binder/smilTransforms.ts"
+   ],
+   "size": "design",
+   "cause": "viewport-dependent values are baked before instances are expanded",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "Valid calculated durations are rejected, so an earlier duration wins",
+   "where": "packages/svg/src/cssAnimation/cssTiming.ts:44 (cssTime)",
+   "severity": "medium",
+   "scenario": "An element has `animation: fade 1s linear both; animation-duration: calc(1s + 1s)`. CSS runs the fade over 2s. The longhand validator rejects the function because cssTime accepts only a literal dimension, so the importer keeps the shorthand's 1s duration.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssAnimationList.ts"
+   ],
+   "size": "function",
+   "cause": "valid math functions are treated as invalid declarations",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "A percentage transform is resolved against the unanimated fill box, so it does not follow the box as its geometry animates",
+   "where": "packages/svg/src/cssAnimation/cssAnimation.ts:101 (transformMoved)",
+   "severity": "medium",
+   "scenario": "A 20-unit-wide rect has `transform-box:fill-box` and animates both width from 20 to 40 and transform from `translateX(50%)` to `translateX(100%)` in the same keyframes. At 100% with forwards fill, the rect should translate 40 units. The importer resolves both percentages against the original 20-unit box when it reads the keyframes, then plays the width track independently.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssTransformList.ts",
+    "packages/svg/src/cssAnimation/cssTransformTrack.ts",
+    "packages/svg/src/cssAnimation/cssTransformBox.ts"
+   ],
+   "size": "design",
+   "cause": "relative transforms resolved before animated geometry",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "A child animation keeps aging while its parent has display none",
+   "where": "packages/svg/src/cssAnimation/cssDisplayed.ts:15 (undisplayedAmong)",
+   "severity": "medium",
+   "scenario": "A group starts at `display:none` and has a display animation that begins showing it at one second. Its rect has a two-second opacity animation with no delay. CSS starts the rect's animation when the group is shown. The import keeps the group because it has a display track, then lays out the rect's opacity starting at clip time zero, so the rect appears partway through its fade.",
+   "fix": [
+    "packages/svg/src/cssAnimation/cssAnimation.ts",
+    "packages/svg/src/cssAnimation/cssStack.ts"
+   ],
+   "size": "design",
+   "cause": "animated ancestor display treated as static reachability",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "Seeking before a delayed finite repeat can leave its ending fill on the target",
+   "where": "packages/svg/src/cssAnimation/cssStack.ts:122 (waitsFirst)",
+   "severity": "medium",
+   "scenario": "A rect with opacity .7 runs a one-second fade from 0 to 1, five times, with a one-second delay and forwards fill. Another track extends the clip beyond six seconds. Play or seek past six seconds so Animator commits the final opacity, then seek into the initial delay. The loop is outside its window, the sampled tail has no keys there, and no key restores .7. The rect stays at opacity 1.",
+   "size": "function",
+   "cause": "looped run omits pre-delay base track",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "An invalid CSS d shape is accepted as a path value and can restore the presentation attribute over a valid CSS path",
+   "where": "packages/svg/src/cssAnimation/cssPlacementSyntax.ts:75 (isPathValue)",
+   "severity": "medium",
+   "scenario": "A path has an SVG `d` attribute and CSS declarations `d: path(\"M0 0 L20 0\"); d: circle(10px)`. CSS drops `circle()` because it is not a value of `d`. The importer accepts it as a computed value, then the geometry reader cannot read it and falls back to the SVG attribute, losing the valid CSS path.",
+   "size": "line",
+   "cause": "path grammar accepts arbitrary functions",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "A nested SVG transform measures percentages against the outer viewport",
+   "where": "packages/svg/src/cssAnimation/cssTransformBox.ts:18 (viewBoxOf)",
+   "severity": "medium",
+   "scenario": "In a 400 by 400 SVG, put a nested svg with width=\"100\" height=\"100\" and transform: translateX(50%). The nested element establishes a 100-wide SVG viewport, so the translation is 50 user units. viewportOf starts at its parent and the importer translates by 200.",
+   "fix": [
+    "packages/svg/src/properties/lengths.ts"
+   ],
+   "size": "function",
+   "cause": "a viewport element's own reference box is looked up through the descendant length API",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "carried": {
+  "area": "svg.part1",
+  "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+  "occasions": [],
+  "after": 0
+ },
+ "reviewAt": "c6bdc5dae0d2358ddcfbf332d422b478c14e21b8",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "to": "aa229ba5f0d8b107c01c32dfd4383ca62d011fe5",
+   "kept": 1
+  },
+  {
+   "after": 5,
+   "from": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "to": "c6bdc5dae0d2358ddcfbf332d422b478c14e21b8",
+   "kept": 0.995,
+   "gained": 5
+  }
+ ],
+ "lines": 1291,
+ "spotFixes": [
+  {
+   "id": "D25",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "aa229ba5f0d8b107c01c32dfd4383ca62d011fe5",
+   "to": "aa229ba5f0d8b107c01c32dfd4383ca62d011fe5",
+   "changed": false
+  },
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "aa229ba5f0d8b107c01c32dfd4383ca62d011fe5",
+   "to": "aa229ba5f0d8b107c01c32dfd4383ca62d011fe5",
+   "changed": false
+  },
+  {
+   "id": "D29",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "aa229ba5f0d8b107c01c32dfd4383ca62d011fe5",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": true
+  },
+  {
+   "id": "D32",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": false
+  },
+  {
+   "id": "D37",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": false
+  }
+ ]
+}
