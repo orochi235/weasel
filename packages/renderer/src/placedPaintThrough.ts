@@ -12,12 +12,14 @@ const through = (m: Affine, p: Point): Point => {
 
 /**
  * `fill`, a gradient or pattern whose geometry is in coordinates (`units: 'world'` or `'local'`), with that geometry
- * mapped through `m`; a paint of any other kind as it is. `scale` is what a radius takes, `m`'s uniform scale unless
+ * mapped through `m`; any other paint as it is, one in `'bounds'` or `'screen'` units, or in none (which is
+ * `'screen'`), included: `m` maps neither a box's fractions nor the viewport. `scale` is what a radius takes, `m`'s uniform scale unless
  * the caller has one more exact. `onWarn` hears what `m` does to one that the paint cannot hold.
  */
 export function placedPaintThrough(
   fill: Paint, m: Affine, { onWarn, scale = uniformScaleOf(m) }: { onWarn?: (message: string) => void; scale?: number } = {},
 ): Paint {
+  if (!('units' in fill) || (fill.units !== 'world' && fill.units !== 'local')) return fill;
   const at = (p: Point): Point => through(m, p);
   // A kind core registers rather than one of `Paint`'s own.
   if ((fill.kind as string | undefined) === 'mesh-gradient') return meshThrough(fill, at);

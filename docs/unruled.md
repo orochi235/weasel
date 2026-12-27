@@ -10535,3 +10535,7 @@ Calls the lanes made without a ruling:
 - 2026-12-26 (the ruling's direction, scour fix 2105): `createTilePattern` throws a `TypeError` for a `draw` that
   returns a promise, whose later drawing the tile would lack. Awaiting it, which would make `createTilePattern`
   asynchronous, was the alternative (`renderer.patterns` D48).
+- 2026-12-26 (the ruling's direction, scour fix 2105): `placedPaintThrough` returns a paint in `'bounds'` or `'screen'`
+  units, or in none, as it is, where it mapped a box's fractions or the viewport's pixels as coordinates. Its caller for
+  a `'bounds'` mesh gradient in the svg package relabels the paint for the call. Leaving callers to check the units was
+  the alternative (`renderer.patterns` D42).
