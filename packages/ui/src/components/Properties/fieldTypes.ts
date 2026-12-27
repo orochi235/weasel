@@ -249,6 +249,8 @@ export interface PropertyPaintFieldProps extends PropertyFieldBase {
   onCancel?: () => void;
   /** Offer "None". Default `true`. */
   allowNone?: boolean;
+  /** Offer an opacity control. Default `true`. Off, a paint keeps the opacity it has. */
+  alpha?: boolean;
   /** Present, "Inherit" is offered beside "None". */
   inherit?: PaintInherit;
   /** Restrict the kinds offered. Default: every registered kind. */

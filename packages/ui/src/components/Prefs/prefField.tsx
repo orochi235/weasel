@@ -252,6 +252,7 @@ function paintFieldProps(leaf: PrefPaint, state: PrefFieldState): PropertyContro
   return {
     kind: 'paint',
     value: paint as Paint | null | undefined,
+    alpha: leaf.alpha === true,
     mixed,
     unset,
     onChange: setValue,

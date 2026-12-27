@@ -41,7 +41,7 @@ export interface PrefColor extends PrefValueBase<'color', string> {
  * edited as a union.
  */
 export interface PrefPaint extends PrefValueBase<'paint', Paint | null> {
-  /** Offer an opacity control alongside the color. */
+  /** Offer an opacity control. Without it a paint keeps the opacity it has. */
   alpha?: boolean;
 }
 

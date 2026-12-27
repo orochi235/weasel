@@ -111,6 +111,9 @@ export interface PaintInputProps {
   /** Offer "None". Default `true`. Turn it off where the slot cannot express
    *  absence. */
   allowNone?: boolean;
+  /** Offer an opacity control, for a solid beside its color and for any other kind under its editor. Default `true`.
+   *  Off, a paint keeps the opacity it has when its color or its kind's settings change. */
+  alpha?: boolean;
   /** What the control is pointed at: a selection key, a node id. Switching
    *  kinds brings back the paint last seen for that kind, and that memory is
    *  dropped when this changes, so one subject is never offered another's
@@ -139,7 +142,7 @@ export interface PaintInputProps {
  */
 export function PaintInput(props: PaintInputProps): ReactElement {
   const {
-    value: given, mixed = false, unset = false, kinds, allowNone = true,
+    value: given, mixed = false, unset = false, kinds, allowNone = true, alpha = true,
     subject, onInput, onChange, onCancel, className,
   } = props;
   const inheriting = given === INHERIT;
@@ -226,6 +229,7 @@ export function PaintInput(props: PaintInputProps): ReactElement {
           valueKind={valueKind}
           solidAllowed={kinds === undefined || kinds.includes('solid')}
           kinds={kinds}
+          alpha={alpha}
           currentColor={currentColor}
           subject={subject}
           onInput={onInput}
@@ -247,6 +251,8 @@ interface PaintBodyProps {
   solidAllowed: boolean;
   /** {@link PaintInputProps.kinds}, which the pattern segment's picker offers too. */
   kinds: readonly PaintKind[] | undefined;
+  /** {@link PaintInputProps.alpha}. */
+  alpha: boolean;
   /** The color a pattern seeds from. */
   currentColor: () => string;
   /** {@link PaintInputProps.subject}: a read still in flight when it changes belongs to the subject it started on. */
@@ -264,12 +270,13 @@ function appliedColor(applied: Paint | null | void): string | undefined {
 
 /** The editor for whichever kind the bar has lit. */
 function PaintBody(props: PaintBodyProps): ReactElement | null {
-  const { value, mixed, valueKind, solidAllowed, kinds, currentColor, subject, onInput, onChange, onCancel, ariaLabel } = props;
+  const { value, mixed, valueKind, solidAllowed, kinds, alpha, currentColor, subject, onInput, onChange, onCancel, ariaLabel } = props;
   return renderBody();
 
   /** A solid's alpha rides its swatch; every other kind has no one color to
    *  carry it, so its `opacity` gets the same slider under the body. */
   function withOpacity(paint: Paint, body: ReactElement): ReactElement {
+    if (!alpha) return body;
     return (
       <>
         {body}
@@ -334,7 +341,7 @@ function PaintBody(props: PaintBodyProps): ReactElement | null {
     return (
       <ColorField
         value={solidField(value).color}
-        alpha
+        alpha={alpha}
         aria-label={ariaLabel}
         onInput={(color) => onInput?.(solidFromField(color, value))}
         onChange={(color) => appliedColor(onChange(solidFromField(color, value)))}
