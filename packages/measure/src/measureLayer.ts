@@ -1,12 +1,13 @@
 import {
-  type AnyScene, type LayerHit, nodeGates, type NodeId, type RenderLayer, shownLookup, viewToTransform,
-  worldToScreen,
+  type AnyScene, deriveParallaxView, type LayerHit, planeMap, type RenderLayer, sceneLayerPaintedFrom, shownLookup, toPlane, type View,
+  viewToTransform, worldToScreen,
 } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { rectPath } from '@weasel-js/geom';
 import { MEASURE_COLOR, measureDrawCommands } from './measurePainter';
 import { measureEndsOf, type MeasurePoint } from './measurement';
-import { isMeasureOf, type Measurements } from './measurements';
+import type { Measurements } from './measurements';
+import { measureEditable } from './measureEdits';
 import { measureHitAt, type MeasureHit } from './measureHit';
 import { MEASURE_HIT_PX } from './measureActions';
 
@@ -23,12 +24,14 @@ const HANDLE_PX = 3.5;
  * one, and claims a press on a measurement so a click picks it and a drag
  * edits it rather than reaching the tool. Under the measure tool it claims
  * only the picked measurement's ends, so a drag from anywhere else measures.
+ * A view that does not paint the measurements' layer shows and claims nothing.
  */
 export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLayer<unknown> {
-  // Handles only where a drag can take them: the gates `measureHitAt` passes over.
-  const editable = (id: NodeId): boolean => {
-    const gates = nodeGates(scene);
-    return isMeasureOf(scene, ms, id) && !gates.hidden(id) && !gates.locked(id);
+  const parallax = () => scene.layers.find((l) => l.id === ms.layer)?.parallax;
+  /** The view the measurements are painted through: their layer's plane under `view`. */
+  const planeView = (view: View): View => {
+    const p = parallax();
+    return p ? deriveParallaxView(view, p) : view;
   };
   return {
     id: MEASURE_LAYER_ID,
@@ -38,8 +41,9 @@ export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLay
       const offs = [ms.picked.subscribe(listener), ms.draft.subscribe(listener), ms.measuring.subscribe(listener)];
       return () => { for (const off of offs) off(); };
     },
-    draw: (_data, view) => {
-      const t = viewToTransform(view);
+    draw: (data, view) => {
+      if (!sceneLayerPaintedFrom(data, scene.layers)(ms.layer)) return [];
+      const t = viewToTransform(planeView(view));
       const toScreen = (p: MeasurePoint): MeasurePoint => {
         const [x, y] = worldToScreen(p.x, p.y, t);
         return { x, y };
@@ -48,7 +52,8 @@ export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLay
       const draft = ms.draft.get();
       if (draft) out.push(...measureDrawCommands(toScreen(draft.start), toScreen(draft.end), { x: 1, y: 1 }));
       const picked = ms.picked.get();
-      const ends = picked !== null && editable(picked) ? measureEndsOf(shownLookup(scene).get(picked)) : null;
+      // Handles only where a drag can take them.
+      const ends = picked !== null && measureEditable(scene, ms, picked) ? measureEndsOf(shownLookup(scene).get(picked)) : null;
       if (ends) {
         const stroke = { paint: { color: MEASURE_COLOR }, width: 1 };
         for (const p of [ends.start, ends.end].map(toScreen)) {
@@ -62,8 +67,11 @@ export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLay
       }
       return out;
     },
-    hitTest: (wx, wy, _data, view): LayerHit<MeasureHit> | null => {
-      const hit = measureHitAt(scene, ms, { x: wx, y: wy }, MEASURE_HIT_PX, view.scale, ms.picked.get());
+    hitTest: (wx, wy, data, view): LayerHit<MeasureHit> | null => {
+      if (!sceneLayerPaintedFrom(data, scene.layers)(ms.layer)) return null;
+      const p = parallax();
+      const at = p ? toPlane(planeMap(view, p), { x: wx, y: wy }) : { x: wx, y: wy };
+      const hit = measureHitAt(scene, ms, at, MEASURE_HIT_PX, planeView(view).scale, ms.picked.get());
       if (!hit) return null;
       const onPickedEnd = hit.part !== 'line' && hit.id === ms.picked.get();
       if (ms.measuring.get() && !onPickedEnd) return null;

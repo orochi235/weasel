@@ -63,10 +63,13 @@ export function measureMagnification(scene: ScopedScene, frames: MeasureFrames |
 
 /** What a measurement node keeps in `data`: its two ends, in world units, and
  *  the frames they landed in. A `label` beside it names the node in a layer
- *  list. */
+ *  list. `created` counts up over the measurements drawn on a layer, so the
+ *  newest is known whatever they are restacked into; one without it counts as
+ *  older than any with it. */
 export interface MeasureData {
   measure: { start: MeasurePoint; end: MeasurePoint; frames?: MeasureFrames };
   label?: string;
+  created?: number;
 }
 
 /** Where an end placed at a world point lands: what a `createUnitFrameLookup` lookup answers. */
@@ -108,6 +111,12 @@ export function measureEndsOf(node: Pick<SceneNode<unknown, string, unknown>, 'd
     if (!isFrame(f.start) || !isFrame(f.end)) return null;
   }
   return m as MeasureData['measure'];
+}
+
+/** `node`'s creation number (`MeasureData.created`): -Infinity for one with none, older than every one with it. */
+export function measureCreated(node: Pick<SceneNode<unknown, string, unknown>, 'data'> | undefined): number {
+  const n = (node?.data as { created?: unknown } | null | undefined)?.created;
+  return typeof n === 'number' && Number.isFinite(n) ? n : -Infinity;
 }
 
 /** The measurement `node` holds, or null when it is not one. */

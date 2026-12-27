@@ -138,4 +138,35 @@ describe('editing a measurement', () => {
     rig.run(MEASURE_ACTION_IDS.unpick);
     expect(rig.ms.picked.get()).toBeNull();
   });
+
+  it('keeps the pick when the canvas refuses a drawing, a deletion, or a clear', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 10, y: 0 });
+    rig.measure({ x: 0, y: 20 }, { x: 10, y: 20 });
+    const [older] = rig.ids();
+    rig.ms.picked.set(older!);
+    rig.deps['applyOps'] = () => false;
+    rig.measure({ x: 0, y: 40 }, { x: 10, y: 40 });
+    expect(rig.ms.picked.get()).toBe(older);
+    rig.run(MEASURE_ACTION_IDS.delete);
+    expect(rig.ms.picked.get()).toBe(older);
+    rig.run(MEASURE_ACTION_IDS.clear);
+    expect(rig.ms.picked.get()).toBe(older);
+    expect(rig.ids()).toHaveLength(2);
+  });
+
+  it('holds a dragged end about the other end as it is now, when that one moves mid-drag', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 100, y: 0 });
+    const [id] = rig.ids();
+    const params = () => ({ angleStep: Math.PI / 2 });
+    const g = rig.press(MEASURE_ACTION_IDS.drag, { x: 100, y: 0 }, { params, affordance: onHit({ id: id!, part: 'end' }) });
+    g.move({ x: 110, y: 0 }, true);
+    rig.scene.update(id as never, { data: { measure: { start: { x: 0, y: 10 }, end: { x: 100, y: 0 } } } });
+    g.move({ x: 120, y: 2 }, true);
+    expect((g.handle.previewData?.(id!) as { measure: { end: { y: number } } }).measure.end.y).toBeCloseTo(10, 9);
+    g.end({ x: 120, y: 2 }, 'commit', true);
+    expect(rig.ends(id!)!.start).toEqual({ x: 0, y: 10 });
+    expect(rig.ends(id!)!.end.y).toBeCloseTo(10, 9);
+  });
 });

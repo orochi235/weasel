@@ -1,7 +1,10 @@
 import type { Action, ActionDeps } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
-import { type AnyScene, commitOps, type NodeId, reachesLocked, requiresOperands } from '@weasel-js/core';
-import type { Measurement } from './measurement';
+import {
+  type AnyScene, commitOps, moveSources, type NodeId, planeScaleBetween, reachesLocked, requiresOperands, shapeSources,
+  withoutPageStructure,
+} from '@weasel-js/core';
+import { measureBetween, type Measurement } from './measurement';
 import { currentMeasureId, isMeasureOf, shownMeasureIds, shownMeasurement, type Measurements } from './measurements';
 import { deleteMeasureOps, MEASURE_LABELS } from './measureEdits';
 import { MEASURE_ACTION_IDS } from './actionIds';
@@ -18,23 +21,54 @@ function current(deps: ActionDeps | undefined, ms: Measurements): { id: NodeId; 
   return shown?.kind === 'node' ? { id: shown.id, m: shown.measurement } : null;
 }
 
+/** A transform of the selection a measurement can be read as. */
+interface MeasuredTransform {
+  label: string;
+  /** The transform `m` reads as; null when it changes nothing. */
+  of(m: Measurement): SelectionTransform | null;
+  /** The nodes the transform writes for a selection: the first one's plane is the one it is measured in. */
+  sources(scene: AnyScene, ids: readonly string[]): readonly string[];
+}
+
+const MOVE: MeasuredTransform = {
+  label: MOVE_LABEL,
+  of: (m) => (m.distance !== 0 ? { kind: 'translate', dx: m.dx, dy: m.dy } : null),
+  sources: moveSources,
+};
+/** A measurement along the x axis turns nothing. The measurement reads counterclockwise-positive; the canvas turns
+ *  clockwise-positive. */
+const ROTATE: MeasuredTransform = {
+  label: ROTATE_LABEL,
+  of: (m) => (m.distance !== 0 && m.angle !== 0 ? { kind: 'rotate', angle: -m.angle, pivot: 'union' } : null),
+  sources: shapeSources,
+};
+
+/** What `transform` makes of the measurement shown now, as its line spans the plane the selection is on: a parallax
+ *  layer's plane can scale apart from the measurements'. Null with neither a measurement nor a change. */
+function measuredTransform(deps: ActionDeps | undefined, ms: Measurements, transform: MeasuredTransform): SelectionTransform | null {
+  const c = current(deps, ms);
+  if (!c) return null;
+  const scene = deps!.scene as AnyScene;
+  const lead = transform.sources(scene, withoutPageStructure(scene, deps!.operands?.get() ?? []))[0];
+  const layer = lead === undefined ? undefined : scene.get(lead as NodeId)?.layer;
+  const k = planeScaleBetween(deps!.view, scene, ms.layer, layer);
+  return transform.of(k ? measureBetween({ x: 0, y: 0 }, { x: c.m.dx * k.x, y: c.m.dy * k.y }) : c.m);
+}
+
 /** Enabled with a measurement `transform` reads as a change and a selection it changes, none of it locked. */
-function transformable(ms: Measurements, transform: (m: Measurement) => SelectionTransform | null, label: string) {
+function transformable(ms: Measurements, transform: MeasuredTransform) {
   return (deps?: ActionDeps) => {
-    const c = current(deps, ms);
-    const t = c && transform(c.m);
+    const t = measuredTransform(deps, ms, transform);
     if (!t) return ActionDisabledReason.NotApplicable;
     const operands = requiresOperands(deps);
-    return operands === true ? selectionTransformAnswer(deps!, t, label) : operands;
+    return operands === true ? selectionTransformAnswer(deps!, t, transform.label) : operands;
   };
 }
 
-const translation = (m: Measurement): SelectionTransform | null =>
-  m.distance !== 0 ? { kind: 'translate', dx: m.dx, dy: m.dy } : null;
-/** A measurement along the x axis turns nothing. The measurement reads counterclockwise-positive; the canvas turns
- *  clockwise-positive. */
-const rotation = (m: Measurement): SelectionTransform | null =>
-  m.distance !== 0 && m.angle !== 0 ? { kind: 'rotate', angle: -m.angle, pivot: 'union' } : null;
+const runTransform = (ms: Measurements, transform: MeasuredTransform) => (deps: ActionDeps): void => {
+  const t = measuredTransform(deps, ms, transform);
+  if (t) transformSelection(deps, t, transform.label);
+};
 
 function moveBy(ms: Measurements): Action {
   return {
@@ -43,15 +77,8 @@ function moveBy(ms: Measurements): Action {
     group: 'measure',
     eligible: { capability: 'selection.transform' },
     requires: ['operands', 'scene', 'applyOps', 'geometryProjection', 'poseDescriptor', 'transformFollowers', 'view'],
-    enabled: transformable(ms, translation, MOVE_LABEL),
-    invoker: {
-      timing: 'immediate',
-      run: (deps) => {
-        const c = current(deps, ms);
-        const t = c && translation(c.m);
-        if (t) transformSelection(deps, t, MOVE_LABEL);
-      },
-    },
+    enabled: transformable(ms, MOVE),
+    invoker: { timing: 'immediate', run: runTransform(ms, MOVE) },
   };
 }
 
@@ -62,15 +89,8 @@ function rotateBy(ms: Measurements): Action {
     group: 'measure',
     eligible: { capability: 'selection.transform' },
     requires: ['operands', 'scene', 'applyOps', 'poseDescriptor', 'view', 'boundsIncludeStroke', 'drawnBoxes', 'transformFollowers'],
-    enabled: transformable(ms, rotation, ROTATE_LABEL),
-    invoker: {
-      timing: 'immediate',
-      run: (deps) => {
-        const c = current(deps, ms);
-        const t = c && rotation(c.m);
-        if (t) transformSelection(deps, t, ROTATE_LABEL);
-      },
-    },
+    enabled: transformable(ms, ROTATE),
+    invoker: { timing: 'immediate', run: runTransform(ms, ROTATE) },
   };
 }
 
@@ -104,8 +124,8 @@ function remove(ms: Measurements): Action {
       run: (deps, params) => {
         const id = deleted(deps, ms, params);
         if (id === null || removesLocked(deps, [id])) return;
-        commitOps(deps, deleteMeasureOps(deps.scene as AnyScene, [id], MEASURE_LABELS.delete), MEASURE_LABELS.delete);
-        if (ms.picked.get() === id) ms.picked.set(null);
+        const ops = deleteMeasureOps(deps.scene as AnyScene, [id], MEASURE_LABELS.delete);
+        if (commitOps(deps, ops, MEASURE_LABELS.delete) && ms.picked.get() === id) ms.picked.set(null);
       },
     },
   };
@@ -131,8 +151,8 @@ function clearAll(ms: Measurements): Action {
       run: (deps) => {
         const ids = all(deps);
         if (ids.length === 0 || removesLocked(deps, ids)) return;
-        commitOps(deps, deleteMeasureOps(deps.scene as AnyScene, ids, MEASURE_LABELS.clear), MEASURE_LABELS.clear);
-        ms.picked.set(null);
+        const ops = deleteMeasureOps(deps.scene as AnyScene, ids, MEASURE_LABELS.clear);
+        if (commitOps(deps, ops, MEASURE_LABELS.clear)) ms.picked.set(null);
       },
     },
   };

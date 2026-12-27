@@ -1,6 +1,6 @@
 import { createValueStore, type ValueStore } from '@weasel-js/registry';
 import { nodeGates, type NodeGates, type NodeId, type Scene, shownLookup } from '@weasel-js/core';
-import { measurementOf, type Measurement } from './measurement';
+import { measureCreated, measurementOf, type Measurement } from './measurement';
 
 /** One value, readable and watchable — what a readout re-renders from. */
 export type MeasureCell<T> = ValueStore<T>;
@@ -21,7 +21,7 @@ export interface Measurements {
   readonly layer: string;
   /** The picked measurement's id. */
   readonly picked: MeasureCell<NodeId | null>;
-  /** The measurement a measure drag is drawing, before it is added. */
+  /** The measurement a measure drag is drawing, before it is added: in its layer's own plane, as the added one is. */
   readonly draft: MeasureCell<Measurement | null>;
   /** Whether the measure tool is active, which changes what a press on a
    *  measurement does: under it, only the picked one's ends take a drag, so a
@@ -46,12 +46,12 @@ export function createMeasurements(options: { layer: string }): Measurements {
 }
 
 
-/** The measurement nodes on `ms.layer`, oldest first. */
+/** The measurement nodes on `ms.layer`, in render order, the topmost last. */
 export function measureIds(scene: Pick<Scene<unknown, string, unknown>, 'nodesOnLayer'>, ms: Pick<Measurements, 'layer'>): NodeId[] {
   return scene.nodesOnLayer(ms.layer).filter((n) => measurementOf(n) !== null).map((n) => n.id);
 }
 
-/** The measurements on `ms.layer` that are drawn, oldest first: a hidden one (`nodeGates`) is left out. */
+/** The measurements on `ms.layer` that are drawn, in render order: a hidden one (`nodeGates`) is left out. */
 export function shownMeasureIds(
   scene: Pick<Scene<unknown, string, unknown>, 'nodesOnLayer' | 'get'> & Partial<Pick<Scene<unknown, string, unknown>, 'layers'>>,
   ms: Pick<Measurements, 'layer'>,
@@ -71,7 +71,8 @@ export function isMeasureOf(
 }
 
 /** The measurement commands act on: the picked one while it is still one of
- *  `ms`'s, else the newest. A hidden one (`nodeGates`), which nothing draws, is
+ *  `ms`'s, else the newest by `MeasureData.created`, the topmost where that
+ *  does not tell two apart. A hidden one (`nodeGates`), which nothing draws, is
  *  passed over as the hit test passes over it. */
 export function currentMeasureId(
   scene: Pick<Scene<unknown, string, unknown>, 'nodesOnLayer' | 'get'> & Partial<Pick<Scene<unknown, string, unknown>, 'layers'>>,
@@ -80,7 +81,13 @@ export function currentMeasureId(
   const gates = nodeGates(scene);
   const picked = ms.picked.get();
   if (picked !== null && isMeasureOf(scene, ms, picked) && !gates.hidden(picked)) return picked;
-  return shownMeasureIds(scene, ms, gates).at(-1) ?? null;
+  let newest: NodeId | null = null;
+  let latest = -Infinity;
+  for (const id of shownMeasureIds(scene, ms, gates)) {
+    const created = measureCreated(scene.get(id));
+    if (created >= latest) [newest, latest] = [id, created];
+  }
+  return newest;
 }
 
 /** The measurement a readout shows and its commands act on: the one a measure drag is drawing, which is not a node

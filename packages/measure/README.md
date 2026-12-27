@@ -38,7 +38,11 @@ else the newest: its distance, offsets and angle, in the units of the frame
 its ends landed in. Its Move by, Rotate by, Delete and Clear all buttons run
 the contribution's commands from the actions registry, and one that cannot run
 says why in its tooltip. It reads the canvas's registries, so it and the
-canvas share one `<DepRegistryProvider>` and `<ActionsProvider>`. It draws with
+canvas share one `<DepRegistryProvider>` and `<ActionsProvider>`. Where several
+canvases share them, the commands reach the canvas last used, so a readout of
+another scene shows its commands disabled. To keep each readout live, give each
+canvas a yoke (`useYoke`, `<SceneCanvas yoke={yoke}>`) and put its readout
+inside `<Yoke value={yoke}>`, or give each canvas its own pair of providers. It draws with
 `@weasel-js/ui`'s components, so load both stylesheets.
 
 ```tsx
