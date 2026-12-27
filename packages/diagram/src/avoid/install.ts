@@ -27,7 +27,8 @@ import * as coreOps from '@weasel-js/core/ops';
 /** Options for {@link installAvoidRouting} and `useAvoidRouting`. */
 export interface AvoidRoutingOptions<TPose> extends AvoidSceneOptions<TPose>, AvoidOptions {
   /** World units one screen pixel covers now. A drag frame that moves
-   *  nothing further than this does no work. Default 1. */
+   *  nothing further than this does no work, unless the scene was edited
+   *  since the last. Default 1. */
   pixelSize?: () => number;
   /** Milliseconds one drag frame may spend rerouting. Default 4. */
   frameBudgetMs?: number;
@@ -90,9 +91,9 @@ function carried(data: ReadonlyMap<string, unknown>, input: AvoidInput): AvoidIn
 export function avoidFollower<TPose>(scene: Scene<unknown, string, TPose>, router: AvoidRouter, opts: AvoidRoutingOptions<TPose>): TransformFollower {
   const sc = scene as unknown as AnyScene;
   const poseDescriptor = (opts.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<unknown>;
-  let last: { frame: ReadonlyMap<string, unknown>; data: ReadonlyMap<string, unknown>; routes: AvoidRoutes } | null = null;
+  let last: { version: number; frame: ReadonlyMap<string, unknown>; data: ReadonlyMap<string, unknown>; routes: AvoidRoutes } | null = null;
   const still = (frame: ReadonlyMap<string, unknown>, data: ReadonlyMap<string, unknown>): boolean => {
-    if (last === null || last.frame.size !== frame.size) return false;
+    if (last === null || last.version !== scene.getContentVersion() || last.frame.size !== frame.size) return false;
     const px = opts.pixelSize?.() ?? 1;
     for (const [id, pose] of frame) {
       const was = last.frame.get(id);
@@ -116,7 +117,7 @@ export function avoidFollower<TPose>(scene: Scene<unknown, string, TPose>, route
       if (frame.size === 0) return [];
       if (!still(frame, data)) {
         const input = carried(data, avoidSceneInput(scene, opts, frame as ReadonlyMap<string, TPose>));
-        last = { frame, data, routes: router.update(input, { preview: true, budgetMs: opts.frameBudgetMs ?? 4 }) };
+        last = { version: scene.getContentVersion(), frame, data, routes: router.update(input, { preview: true, budgetMs: opts.frameBudgetMs ?? 4 }) };
       }
       const routes = last!.routes;
       const out: TransformPreviewNode[] = [];
