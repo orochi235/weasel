@@ -28,13 +28,14 @@ export interface RunPipelineOptions {
 /** A run taken a stage at a time. */
 export interface EffectPass {
   /** Evaluates the next stage the run reaches, passing over those it does
-   *  not, and returns its id; `undefined` once none is left. */
+   *  not, and returns its id; `undefined` once none is left. Rejects once the pass is abandoned. */
   step(): Promise<string | undefined>;
   /** The run so far: a new object after each step. */
   readonly run: EffectRun;
   /** Disposes every value the pass made. Its previews are the caller's. A disposer that throws is
    *  reported as an uncaught error, and the rest still run. A pass with stages left is abandoned: the signal its
-   *  evaluators were handed aborts, and a step under way rejects; what that step made is disposed once it settles. */
+   *  evaluators were handed aborts, and a step under way, queued, or asked for later rejects; what the one under way
+   *  made is disposed once it settles. */
   dispose(): void;
 }
 
@@ -143,7 +144,6 @@ export function createOwnedPass(
     get run() { return run; },
     step() {
       const stepped = tail.then(async () => {
-        if (disposed) return undefined;
         active = true;
         try {
           return await advance();

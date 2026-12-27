@@ -256,6 +256,22 @@ it('releases values made by an evaluator that settles after disposal, the abando
   pass.dispose();
   await expect(step).rejects.toThrow(expect.objectContaining({ name: 'AbortError' }));
   expect(dispose).toHaveBeenCalledExactlyOnceWith(2);
+  await expect(pass.step()).rejects.toThrow(expect.objectContaining({ name: 'AbortError' }));
+});
+
+it('rejects a step still queued when its pass is disposed, evaluating nothing', async () => {
+  const two = vi.fn(EVAL.two!);
+  const pass = createPass({ stages: [stage('source', 'two')], wires: [] }, { evaluators: { two } });
+  const step = pass.step();
+  pass.dispose();
+  await expect(step).rejects.toThrow(expect.objectContaining({ name: 'AbortError' }));
+  expect(two).not.toHaveBeenCalled();
+});
+
+it('answers no stage for a step after a finished pass is disposed', async () => {
+  const pass = createPass({ stages: [stage('source', 'two')], wires: [] }, { evaluators: EVAL });
+  expect(await pass.step()).toBe('source');
+  pass.dispose();
   expect(await pass.step()).toBeUndefined();
 });
 
