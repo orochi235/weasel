@@ -344,6 +344,26 @@ describe('pools in a scene', () => {
     expect(pose(scene, lane!).x).toBe(40);
   });
 
+  it('add a lane past a locked first lane when their content is scrolled', () => {
+    const scene = makeScene();
+    const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
+    const [first] = lanesOf(scene as never, pool);
+    scene.setLocked(first!, true);
+    scene.scroll.set(pool as NodeId, { x: 0, y: 20 });
+    const lane = addLane(scene as never, pool);
+    expect(lanesOf(scene as never, pool).at(-1)).toBe(lane);
+    expect(scene.get(first!)!.pose).toMatchObject({ y: 0, height: 120 });
+  });
+
+  it('add a lane before the one named when their content is scrolled', () => {
+    const scene = makeScene();
+    const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
+    const [first, second] = lanesOf(scene as never, pool);
+    scene.scroll.set(pool as NodeId, { x: 0, y: 80 });
+    const lane = addLane(scene as never, pool, 1);
+    expect(lanesOf(scene as never, pool)).toEqual([first, lane, second]);
+  });
+
   it('add no lane before one whose place in a flattened pool cannot be read', () => {
     const scene = makeScene();
     const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });

@@ -4,7 +4,7 @@
  * members.
  */
 import {
-  RIGID_POSE_COMPOSITION, composesFrames, localizeInScene, reachesLocked, scenePoseFrame, type NodeId, type Op, type RectPose,
+  RIGID_POSE_COMPOSITION, composesFrames, localizeInScene, poseFrame, reachesLocked, scenePoseAdapter, scenePoseFrame, type NodeId, type Op, type RectPose,
   type AnyScene, type CanDropIntoDep,
 } from '@weasel-js/core';
 import { diagramEdgeOf } from '../edgeTrait';
@@ -106,9 +106,10 @@ export function lanesOf(scene: AnyScene, poolId: string): NodeId[] {
 }
 
 /** Pool `pool`'s own box, where its layout lays its lanes out: the box in world, the box at the origin, and where a
- *  node draws in it. Upright where poses do not compose. */
+ *  node sits in it. As the document holds them, unscrolled, which is what the layout reads and an add writes. Upright
+ *  where poses do not compose. */
 function poolBox(scene: AnyScene, pool: { id: NodeId; pose: unknown }) {
-  const frame = scenePoseFrame(scene);
+  const frame = poseFrame(scenePoseAdapter(scene), scene.composition);
   const world = frame.world(pool.id) as RectPose;
   const box = composesFrames(scene.composition) ? world : { x: world.x, y: world.y, width: world.width, height: world.height };
   const { width, height } = pool.pose as RectPose;
