@@ -10,6 +10,7 @@ import { LINES_ATTR, statesLines } from '../text/tspanLines';
 import { tagOf } from '../read/svgTag';
 import { leftOutOfText } from '../read/hiddenElement';
 import { glyphCount, isCharacterData, type KeptText } from './textWhitespace';
+import { turnsOf } from './glyphTurns';
 import { emsPer } from '../properties/fontSize';
 import { nested } from '../read/nestingLimit';
 
@@ -54,11 +55,9 @@ function sized(token: string, el: Element, sizeOf: SizeOf | undefined): string {
   return m ? String(Number(m[1]) * emsPer(m[2]!.toLowerCase())! * sizeOf!(el)) : token;
 }
 
-const tokensOf = (el: Element, name: ListName, sizeOf?: SizeOf): string[] => {
+const tokensOf = (el: Element, name: Exclude<ListName, 'rotate'>, sizeOf?: SizeOf): string[] => {
   const raw = el.getAttribute(name)?.trim();
-  if (!raw) return [];
-  const tokens = raw.split(/[\s,]+/);
-  return name === 'rotate' ? tokens : tokens.map((t) => sized(t, el, sizeOf));
+  return raw ? raw.split(/[\s,]+/).map((t) => sized(t, el, sizeOf)) : [];
 };
 
 /** `rotate` spread over `n` glyphs: its last value turns every glyph past its end. */
@@ -67,15 +66,16 @@ const spread = (list: readonly string[], n: number): string[] =>
 
 /** The lists reaching `el`'s glyphs: its own values, then `outer`'s, glyph by glyph. A `rotate` of its own
  *  replaces the outer one for all its glyphs. */
-function listsOf(el: Element, outer: Lists | null, glyphs: number, sizeOf?: SizeOf): Lists {
+function listsOf(el: Element, outer: Lists | null, glyphs: number, onWarn: (m: string) => void, sizeOf?: SizeOf): Lists {
   const out = {} as Record<ListName, readonly string[]>;
   for (const name of LISTS) {
-    const own = tokensOf(el, name, sizeOf);
     const around = outer?.[name] ?? [];
     if (name === 'rotate') {
-      out.rotate = own.length > 0 ? spread(own, glyphs) : around;
+      const turns = turnsOf(el, onWarn).map(String);
+      out.rotate = turns.length > 0 ? spread(turns, glyphs) : around;
       continue;
     }
+    const own = tokensOf(el, name, sizeOf);
     const n = Math.max(own.length, around.length);
     out[name] = Array.from({ length: n }, (_, i) => own[i] ?? around[i]!);
   }
@@ -120,7 +120,7 @@ export function tspanStretches(sp: Element, kept: KeptText, onWarn: (m: string) 
   if (holdsOnlyText(sp)) {
     const text = textIn(sp, onWarn, kept);
     const relative = sizeOf && LISTS.some((name) => name !== 'rotate' && tokensOf(sp, name).some((t) => FONT_RELATIVE.test(t)));
-    return [{ at: relative ? viewOf(sp, listsOf(sp, null, 0, sizeOf), text, true) : sp, chain: [sp], text }];
+    return [{ at: relative ? viewOf(sp, listsOf(sp, null, 0, onWarn, sizeOf), text, true) : sp, chain: [sp], text }];
   }
   const out: TspanStretch[] = [];
   const walk = (el: Element, chain: readonly Element[], lists: Lists): void => void nested(onWarn, () => {
@@ -134,7 +134,7 @@ export function tspanStretches(sp: Element, kept: KeptText, onWarn: (m: string) 
       const isTspan = child.nodeType === 1 && tagOf((child as Element)) === 'tspan';
       if (isTspan) {
         const inner = child as Element;
-        walk(inner, [...chain, inner], listsOf(inner, sliced(lists, at, n), n, sizeOf));
+        walk(inner, [...chain, inner], listsOf(inner, sliced(lists, at, n), n, onWarn, sizeOf));
       } else if (child.nodeType === 1 || isCharacterData(child)) {
         if (child.nodeType === 1) {
           onWarn(`<${(child as Element).tagName}> inside a <tspan> is read as that tspan's text: its own styling and position are dropped`);
@@ -147,6 +147,6 @@ export function tspanStretches(sp: Element, kept: KeptText, onWarn: (m: string) 
     }
     if (first && statesLines(el)) out.push({ at: viewOf(el, lists, '', true), chain, text: '' });
   });
-  walk(sp, [sp], listsOf(sp, null, glyphCount(textIn(sp, undefined, kept)), sizeOf));
+  walk(sp, [sp], listsOf(sp, null, glyphCount(textIn(sp, undefined, kept)), onWarn, sizeOf));
   return out;
 }

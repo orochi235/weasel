@@ -74,6 +74,13 @@ describe('a <tspan> inside a <tspan>', () => {
     expect(runWith(runs, 'B')?.rotate).toBe(20);
   });
 
+  it('reads its parent\'s rotate as SVG numbers, as a tspan holding only text does', () => {
+    expect(runWith(runsOf('<text><tspan rotate="10-20">A<tspan>B</tspan></tspan></text>').runs, 'B')?.rotate).toBe(-20);
+    const { runs, warnings } = runsOf('<text rotate="5"><tspan rotate="10 x">A<tspan>B</tspan></tspan></text>');
+    expect(runs.every((r) => r.rotate === 5)).toBe(true);
+    expect(warnings).toEqual([expect.stringMatching(/<tspan rotate="10 x"> is not read/)]);
+  });
+
   it('gives white space SVG collapses no place in its parent\'s lists', () => {
     const { runs, text } = runsOf('<text><tspan rotate="10 20">  A<tspan fill="red">B</tspan></tspan></text>');
     expect(text).toBe('AB');
