@@ -107,7 +107,7 @@ Each action hands its behaviors a context of its own: what its gesture has, over
 
 | Field | Shape | Meaning |
 |---|---|---|
-| `draggedIds` | `string[]` | The ids the gesture edits. |
+| `draggedIds` | `readonly string[]` | The ids the gesture edits. |
 | `origin` | `Map<string, TPose>` | Each id's pose at the start. A move's is as the node stores it; a clone's and a rotate's are already in world, in the plane the gesture is measured in. |
 | `current` | `Map<string, TPose>` | Each id's pose at the translation or turn this behavior is handed as `proposed`, in the same frame as `origin` ("Move"). |
 | `frames` | `GestureFrames<TPose>` (optional) | Frame math over the scene: `world`, `toWorld`, `toLocal`, `toLocalUnder`, `planeOf`, `acrossLayers`, `drawnBounds`. Set by move, rotate, and clone. |

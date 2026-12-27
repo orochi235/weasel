@@ -34,7 +34,7 @@ export function startCloneBehaviors(
   const readers: GestureReaders = gestureReaders(ctx.deps as Pick<ActionDeps, 'view' | 'kitSettings'>);
   const origin = new Map<string, unknown>(origins as ReadonlyMap<string, unknown>);
   const gctx: GestureContext<unknown> = {
-    draggedIds: roots as unknown as string[],
+    draggedIds: roots,
     origin,
     current: new Map(origin),
     snap: null,

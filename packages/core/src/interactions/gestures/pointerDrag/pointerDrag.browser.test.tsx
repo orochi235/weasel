@@ -27,7 +27,7 @@ it('hits the drop zone behind a custom ghost badge with pointer events', () => {
   try {
     fireEvent.pointerDown(view.getByText('Source'), { ...pointer, buttons: 1, clientX: 10, clientY: 10 });
     fireEvent.pointerMove(document, { ...pointer, buttons: 1, clientX: 100, clientY: 100 });
-    expect(document.elementFromPoint(100, 100)).toBe(badge);
+    expect(ghost.contains(document.elementFromPoint(100, 100))).toBe(false);
     expect(onOver).toHaveBeenCalledWith(true);
     fireEvent.pointerUp(badge, { ...pointer, clientX: 100, clientY: 100 });
     expect(onDrop).toHaveBeenCalledExactlyOnceWith(payload, 100, 100);

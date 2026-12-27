@@ -68,6 +68,7 @@ export interface SwallowReleaseOptions {
  * Wait for the release of the press `down` on `origin`, a press whose gesture was canceled with the pointer still
  * down (by Escape, a lost window focus, or its owner), and swallow the click that release raises, for that pointer
  * only. The wait is uncaptured, and neither Escape nor a blur ends it, since the pointer is still down after either.
+ * A new primary press of the same pointer type does: that type has no other pointer down, so the release went unseen.
  * Returns a cancel, which stops waiting and swallows nothing: an owner keeps it with its gestures and calls it when it
  * unmounts. An owner canceling a gesture because it is unmounting opens none.
  */
@@ -78,13 +79,23 @@ export function swallowRelease(
 ): () => void {
   const view = viewOf(origin);
   const pointerId = down.pointerId;
+  const doc = origin.ownerDocument;
+  // A touch pressed again comes under a new id, which the session does not follow.
+  const onPress = (e: PointerEvent): void => {
+    if (e.isPrimary && e.pointerType === down.pointerType && e.pointerId !== pointerId) session.cancel();
+  };
+  const done = (): void => {
+    doc.removeEventListener('pointerdown', onPress, true);
+    opts.onDone?.();
+  };
   const session = openPointerSession(origin, down, {
     onEnd: () => {
       swallowNextClick(view, { pointerId });
-      opts.onDone?.();
+      done();
     },
-    onCancel: () => opts.onDone?.(),
+    onCancel: done,
   }, { capture: false, escape: false, blur: false });
+  doc.addEventListener('pointerdown', onPress, true);
   return () => session.cancel();
 }
 

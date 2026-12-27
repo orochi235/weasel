@@ -10740,6 +10740,14 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the fixer's call): a name, a viewport, or tags that differ between the stories a function may return read
   as not set, so the story takes its name from its export. Taking the first one's was the alternative
   (`forge.vite.entries` D71).
+## Audit scour fix 2210 (2026-12-27): drag handles
+
+- 2026-12-27 (the fixer's call): Escape pressed while one `useDragHandle` drag is on screen and another handle is held
+  short of its threshold cancels both. Leaving the second press able to start a drag was the alternative
+  (`core.interactions.gestures.drags~b1` D33).
+- 2026-12-27 (the fixer's call): a `useDragHandle` press stops every native drag begun inside it, an element with
+  `draggable="true"` included. Leaving those to the browser was the alternative
+  (`core.interactions.gestures.drags~b1` D32).
 
 ## Audit scour fix 2191 (2026-12-27): avoid routing and labels on line jumps
 

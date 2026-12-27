@@ -97,6 +97,50 @@ describe('useDragRect', () => {
     expect(result.current.overlay).toBeNull();
   });
 
+  it('a corner moves only through setStart and setCurrent, not by editing the point read or passed', () => {
+    const passed = { x: 30, y: 30 };
+    const onMove = vi.fn((c: DragRectCtx) => {
+      (c.current as { x: number }).x = 99;
+      expect(c.bounds).toEqual({ x: 0, y: 0, width: 10, height: 10 });
+      c.setCurrent(passed);
+      passed.x = 77;
+      expect(c.bounds).toEqual({ x: 0, y: 0, width: 30, height: 30 });
+    });
+    const { result } = renderHook(() => useDragRect({ onMove }));
+    act(() => result.current.start(0, 0, NO_MODS));
+    act(() => { result.current.move(10, 10, NO_MODS); });
+    expect(onMove).toHaveBeenCalledOnce();
+    expect(result.current.overlay).toEqual({
+      start: { x: 0, y: 0 },
+      current: { x: 30, y: 30 },
+      bounds: { x: 0, y: 0, width: 30, height: 30 },
+    });
+  });
+
+  it('a move made from onGestureStart shows in the first overlay', () => {
+    const ref: { move?: () => void } = {};
+    const { result } = renderHook(() => useDragRect({ onGestureStart: () => ref.move!() }));
+    ref.move = () => { result.current.move(30, 20, NO_MODS); };
+    act(() => result.current.start(10, 10, NO_MODS));
+    expect(result.current.overlay).toEqual({
+      start: { x: 10, y: 10 },
+      current: { x: 30, y: 20 },
+      bounds: { x: 10, y: 10, width: 20, height: 10 },
+    });
+  });
+
+  it('editing the first overlay in place leaves the drag where it was', () => {
+    const onEnd = vi.fn((c: DragRectEndCtx) => {
+      expect(c.bounds).toEqual({ x: 0.4, y: 0.4, width: 0, height: 0 });
+    });
+    const { result } = renderHook(() => useDragRect({ onEnd }));
+    act(() => result.current.start(0.4, 0.4, NO_MODS));
+    (result.current.overlay!.start as { x: number }).x = 5;
+    (result.current.overlay!.current as { x: number }).x = 9;
+    act(() => result.current.end());
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
   it('initScratch is invoked at start; mutations persist across callbacks', () => {
     interface S { hits: number }
     const init = vi.fn<() => S>(() => ({ hits: 0 }));

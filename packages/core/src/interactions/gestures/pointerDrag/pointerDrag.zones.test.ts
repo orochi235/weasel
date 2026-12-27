@@ -4,9 +4,6 @@ import { useHandleDrag } from '@weasel-js/routing/react';
 import { useDragHandle, useDropZone, type DragPayload, type DropZoneOptions } from './pointerDrag';
 
 beforeAll(() => {
-  if (!('elementsFromPoint' in document)) {
-    Object.defineProperty(document, 'elementsFromPoint', { configurable: true, writable: true, value: () => [] });
-  }
   if (!('elementFromPoint' in document)) {
     Object.defineProperty(document, 'elementFromPoint', { configurable: true, writable: true, value: () => null });
   }
@@ -66,6 +63,22 @@ describe('useDropZone resolution', () => {
     expect(outerDrop).toHaveBeenCalledTimes(1);
   });
 
+  it('falls back to the enclosing zone when an accepts unregisters the inner ones', () => {
+    document.body.innerHTML = '<div id="outer"><div id="inner"></div></div><div id="src"></div>';
+    const inner = document.getElementById('inner')!;
+    const outerDrop = vi.fn();
+    const innerDrop = vi.fn();
+    const detach: (() => void)[] = [];
+    const leave = () => { for (const d of detach) d(); return true; };
+    detach.push(zone(inner, { accepts: () => true, onDrop: innerDrop }));
+    const detachOuter = zone(document.getElementById('outer')!, { accepts: () => true, onDrop: outerDrop });
+    detach.push(zone(inner, { accepts: leave, onDrop: innerDrop }));
+    dragOnto(document.getElementById('src')!, inner);
+    expect(innerDrop).not.toHaveBeenCalled();
+    expect(outerDrop).toHaveBeenCalledOnce();
+    detachOuter();
+  });
+
   it('a zone whose accepts throws is passed over, and the next drag still starts', () => {
     document.body.innerHTML = '<div id="bad"></div><div id="good"></div><div id="src"></div>';
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -103,6 +116,17 @@ describe('useDragHandle press', () => {
     expect(getPayload).not.toHaveBeenCalled();
     firePointer('pointerup', 100, 0);
   });
+});
+
+it("stops the browser's own drag of an image in the source, only while the press is held", () => {
+  document.body.innerHTML = '<a id="src" href="#x"><img alt=""></a>';
+  const source = document.getElementById('src')!;
+  const { result } = renderHook(() => useDragHandle(() => ({ kind: 'item', ids: ['a'] })));
+  const allowed = () => source.firstChild!.dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }));
+  press(result.current, source);
+  expect(allowed()).toBe(false);
+  firePointer('pointerup', 0, 0);
+  expect(allowed()).toBe(true);
 });
 
 describe('the default drag ghost', () => {
@@ -229,28 +253,6 @@ it('exits a hovered zone once when the zone detaches before release', () => {
   expect(onOver.mock.calls).toEqual([[true], [false]]);
 });
 
-it('looks below hit-testable ghost descendants for hover and drop', () => {
-  const source = document.body.appendChild(document.createElement('div'));
-  const target = document.body.appendChild(document.createElement('div'));
-  const ghost = document.createElement('div');
-  const badge = ghost.appendChild(document.createElement('span'));
-  badge.style.pointerEvents = 'auto';
-  const onOver = vi.fn();
-  const onDrop = vi.fn();
-  const detach = zone(target, { accepts: () => true, onDrop, onOver });
-  vi.spyOn(document, 'elementFromPoint').mockReturnValue(badge);
-  vi.spyOn(document, 'elementsFromPoint').mockReturnValue([badge, ghost, target]);
-  const { result } = renderHook(() => useDragHandle(
-    () => ({ kind: 'item', ids: ['a'] }), { createGhost: () => ghost },
-  ));
-  press(result.current, source);
-  firePointer('pointermove', 30, 0);
-  expect(onOver).toHaveBeenCalledWith(true);
-  firePointer('pointerup', 30, 0);
-  expect(onDrop).toHaveBeenCalledOnce();
-  detach();
-});
-
 it.each([true, false])('routes a nested press when the inner handle accepts it: %s', (accepts) => {
   const outer = document.body.appendChild(document.createElement('div'));
   const inner = outer.appendChild(document.createElement('div'));
@@ -269,6 +271,29 @@ it.each([true, false])('routes a nested press when the inner handle accepts it: 
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   expect(ghost.isConnected).toBe(false);
   firePointer('pointercancel', 30, 0);
+});
+
+it.each([['dragged', 30], ['only pressed', 0]])('Escape cancels the drag on screen with a second handle %s', (_, x) => {
+  const [first, second] = [1, 2].map((pointerId) => {
+    const source = document.body.appendChild(document.createElement('div'));
+    const { result } = renderHook(() => useDragHandle(() => ({ kind: 'item', ids: ['a'] })));
+    const fire = (type: string, clientX: number) => document.dispatchEvent(Object.assign(new Event(type), {
+      clientX, clientY: 0, pointerId, pointerType: 'touch', button: 0, buttons: 1,
+    }));
+    const down = () => result.current.onPointerDown({
+      pointerType: 'touch', button: 0, buttons: 1, pointerId, clientX: 0, clientY: 0, currentTarget: source, target: source,
+    } as unknown as React.PointerEvent<HTMLElement>);
+    return { down, fire };
+  });
+  first.down();
+  first.fire('pointermove', 30);
+  const ghost = document.body.querySelector('[inert]')!;
+  second.down();
+  second.fire('pointermove', x);
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  expect(ghost.isConnected).toBe(false);
+  first.fire('pointerup', 30);
+  second.fire('pointerup', x);
 });
 
 it.each(['getPayload', 'createGhost'] as const)('abandons activation when %s removes the source', (callback) => {

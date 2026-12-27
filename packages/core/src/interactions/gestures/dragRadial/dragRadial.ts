@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { useDragGesture } from '../dragGesture';
+import { newDragScratch, type DragHookArgs, type DragScratchInit } from '../shared/dragScratch';
 import type { ModifierState } from '../types';
 import type { WorldPoint } from '@weasel-js/routing';
 import { dlog } from '../../../debug/flag';
@@ -11,35 +12,35 @@ export type DragRadialPoint = WorldPoint;
 /** A radial drag expressed as its center and the polar coordinates of the
  *  cursor relative to it. */
 export interface DragRadialState {
-  center: DragRadialPoint;
-  radius: number;
-  rotation: number;
+  readonly center: Readonly<DragRadialPoint>;
+  readonly radius: number;
+  readonly rotation: number;
 }
 
 /** Live state of a radial drag, handed to each lifecycle callback. */
 export interface DragRadialCtx<TScratch = unknown> extends DragRadialState {
-  modifiers: ModifierState;
-  scratch: TScratch;
+  readonly modifiers: Readonly<ModifierState>;
+  /** The consumer's own per-gesture value. The reference is fixed; its contents are the consumer's to change. */
+  readonly scratch: TScratch;
 }
 
 /** The context handed to `onEnd`, adding whether the final radius is too
  *  small to be meaningful. */
 export interface DragRadialEndCtx<TScratch = unknown> extends DragRadialCtx<TScratch> {
   /** True at end time if the radius is at or below `minRadius`. */
-  isSubThreshold: boolean;
+  readonly isSubThreshold: boolean;
 }
 
 /** Options for `useDragRadial`. */
-export interface UseDragRadialOptions<TScratch = unknown> {
+export type UseDragRadialOptions<TScratch = unknown> = DragScratchInit<TScratch> & {
   minRadius?: number;
-  initScratch?: () => TScratch;
   onStart?: (ctx: DragRadialCtx<TScratch>) => void;
   onMove?: (ctx: DragRadialCtx<TScratch>) => void;
   onEnd?: (ctx: DragRadialEndCtx<TScratch>) => boolean | void;
   onCancel?: (ctx: DragRadialCtx<TScratch>) => void;
   onGestureStart?: () => void;
   onGestureEnd?: (committed: boolean) => void;
-}
+};
 
 /** Drives a radial drag and publishes the live center/radius/rotation for
  *  overlay drawing. */
@@ -48,7 +49,7 @@ export interface DragRadialController {
   move(worldX: number, worldY: number, modifiers: ModifierState): boolean;
   end(): void;
   cancel(): void;
-  overlay: DragRadialState | null;
+  readonly overlay: DragRadialState | null;
   readonly isActive: boolean;
 }
 
@@ -74,8 +75,12 @@ function stateFrom(s: DragRadialScratch<unknown>): DragRadialState {
  * of delta) and rotation (Math.atan2 of delta), pointerup commits. Shared by polygon
  * and star tools. Modifier key state is read at end time from `ctx.modifiers`.
  */
+export function useDragRadial<TScratch = unknown>(options: UseDragRadialOptions<TScratch>): DragRadialController;
 export function useDragRadial<TScratch = unknown>(
-  options: UseDragRadialOptions<TScratch> = {},
+  ...args: DragHookArgs<TScratch, UseDragRadialOptions<TScratch>>
+): DragRadialController;
+export function useDragRadial<TScratch>(
+  options = {} as UseDragRadialOptions<TScratch>,
 ): DragRadialController {
   const optsRef = useLatest(options);
 
@@ -102,23 +107,19 @@ export function useDragRadial<TScratch = unknown>(
   const gesture = useDragGesture<DragRadialScratch<TScratch>>({
     initScratch: () => {
       const { point, modifiers } = pressRef.current!;
-      const init = optsRef.current.initScratch
-        ? optsRef.current.initScratch()
-        : ({} as TScratch);
       const scratch: DragRadialScratch<TScratch> = {
         center: point,
         current: point,
         modifiers,
-        consumer: init,
+        consumer: newDragScratch<TScratch>(optsRef.current),
       };
       scratchRef.current = scratch;
       return scratch;
     },
     onStart: (ctx) => {
       const opts = optsRef.current;
-      const p = ctx.scratch.center;
-      setOverlay({ center: p, radius: 0, rotation: 0 });
-      dlog('drag-radial', 'start', p);
+      writeOverlay();
+      dlog('drag-radial', 'start', ctx.scratch.center);
       opts.onStart?.(buildCtx(ctx.scratch));
     },
     onMove: (ctx) => {
