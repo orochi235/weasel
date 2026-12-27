@@ -47,6 +47,14 @@ describe('foreignStories', () => {
     expect(await exportsOf(files)).toEqual(['Aliased', 'Factory']);
   });
 
+  it('reads the brand a helper copies, inherits, or sets later, and a meta copied over a story as no story', async () => {
+    const files = {
+      [STORY]: `import { meta, story } from '@weasel-js/forge';\nimport { info, infoOf, Later, Made, factories } from './h';\nexport default meta({ title: 'ui/S' });\nexport const covered = { ...story({}), ...info };\nexport const called = { ...story({}), ...infoOf() };\nexport const Kept = Later;\nexport const Inherited = Made;\nexport const copied = { ...Made };\nexport const Built = factories.make();\n`,
+      [`${ROOT}/src/h.ts`]: `import { meta, story } from '@weasel-js/forge';\nexport const info = { ...meta({}) };\nexport const infoOf = () => info;\nexport const Later = { a: 1 };\nObject.assign(Later, story({}));\nexport const Made = Object.create(story({}));\nexport const factories = { make: () => null };\nfactories.make = () => story({});\n`,
+    };
+    expect(await exportsOf(files)).toEqual(['Kept', 'Inherited', 'Built']);
+  });
+
   it('follows a default-exported helper, named or not, to what it returns', async () => {
     const files = {
       [STORY]: `import { meta } from '@weasel-js/forge';\nimport variant from './v';\nimport arrow from './a';\nimport rowsOf from './r';\nexport default meta({ title: 'ui/S' });\nexport const Big = variant();\nexport const Small = arrow();\nexport const rows = rowsOf();\n`,

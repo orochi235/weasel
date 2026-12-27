@@ -3,7 +3,7 @@ import type * as t from '@babel/types';
 import { patternNames } from './topLevel.ts';
 
 /**
- * A program's top-level locals by name: a variable's initializer, a function, class, or enum declaration, the
+ * A program's top-level locals by name: a variable's initializer, a function, class, enum, or namespace declaration, the
  * expression a destructured name takes out of an object or array written out, and, for a variable with no initializer,
  * a `let` or `var` assigned anywhere, or a destructured name nothing here can read, its declarator.
  */
@@ -121,6 +121,7 @@ const LITERALS: ReadonlySet<string> = new Set([
   'ClassExpression',
   'ClassDeclaration',
   'TSEnumDeclaration',
+  'TSModuleDeclaration',
   'JSXElement',
   'JSXFragment',
   // An operator's result is a primitive, never an object a call returned.

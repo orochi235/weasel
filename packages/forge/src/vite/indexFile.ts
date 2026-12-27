@@ -16,7 +16,6 @@ import {
   objectOf,
   parseFile,
   prop,
-  stringLiteral,
   stringOf,
   stringsOf,
   valueOf,
@@ -26,7 +25,9 @@ import {
 } from './ast.ts';
 import { bindingsOf, patternNames } from './topLevel.ts';
 import { combineTags, isolationIn, storyFilter } from './storySpec.ts';
-import { type Foreign, mayBeStory, type Scope } from './nativeExports.ts';
+import type { Foreign, Scope } from './nativeExports.ts';
+import { noWrites, recordWrites, takenMembers } from './objectWrites.ts';
+import { isStoryBrand, mayBeStory } from './storyBrand.ts';
 import { fieldsOf } from './specReader.ts';
 
 /**
@@ -126,8 +127,9 @@ export function scan(program: t.Program, extra: Wrappers): Scope {
       }
     }
   }
-  const bindings = bindingsOf(program, wrappers);
-  return { bindings, wrappers, imports, assigned: assignedProps(program, bindings) };
+  const scope: Scope = { bindings: bindingsOf(program, wrappers), wrappers, imports, taken: takenMembers(program), writes: noWrites() };
+  recordWrites(program, scope);
+  return scope;
 }
 
 export function indexProgram(
@@ -195,7 +197,7 @@ export function indexProgram(
     .filter(({ name }) => (!include || include(name)) && (!exclude || !exclude(name)))
     // The loader takes only an object or a function from a CSF file.
     .filter((e) => native || (!RESERVED_CSF_EXPORTS.has(e.name) && !isPrimitiveValue(e.node, bindings)))
-    .filter((e) => !native || (e.from ? (foreign?.reexport(e.name)?.story ?? true) : mayBeStory(e.node, scope)))
+    .filter((e) => !native || (e.from ? isStoryBrand(foreign?.reexport(e.name)?.brand) : mayBeStory(e.node, scope)))
     .map(({ name, node, doc, from }) => {
       const fields = (from ? scope.foreign?.reexport(name)?.fields : fieldsOf(node, scope)) ?? {};
       const own = isolationIn(fields, name);
@@ -235,23 +237,4 @@ function inNamedExportsOrder<E extends { name: string; node: t.Node | undefined 
     .map((e, i) => ({ e, key: rank.get(e.name) ?? names.length + i }))
     .sort((a, b) => a.key - b.key)
     .map(({ e }) => e);
-}
-
-/** The properties assigned to top-level values after they are declared, as `Scope.assigned` holds them. */
-function assignedProps(program: t.Program, bindings: Bindings): Map<string | t.Node, t.ObjectProperty[]> {
-  const out = new Map<string | t.Node, t.ObjectProperty[]>();
-  for (const stmt of program.body) {
-    const e = stmt.type === 'ExpressionStatement' ? stmt.expression : undefined;
-    if (e?.type !== 'AssignmentExpression' || e.operator !== '=' || e.left.type !== 'MemberExpression') continue;
-    const { object, property, computed } = e.left;
-    const name = computed ? stringLiteral(property) : property.type === 'Identifier' ? property.name : undefined;
-    const target = targetOf(object, bindings);
-    const on = target.name ?? target.node;
-    if (on === undefined || name === undefined) continue;
-    const props = out.get(on) ?? [];
-    const key: t.Identifier = { type: 'Identifier', name };
-    props.push({ type: 'ObjectProperty', key, value: e.right, computed: false, shorthand: false } as t.ObjectProperty);
-    out.set(on, props);
-  }
-  return out;
 }

@@ -38,6 +38,9 @@ export function bindingsOf(program: t.Program, wrappers: Wrappers = new Map()): 
       bindings.set(decl.id.name, decl);
     } else if (decl?.type === 'TSEnumDeclaration') {
       bindings.set(decl.id.name, decl);
+    } else if (decl?.type === 'TSModuleDeclaration' && !decl.declare && decl.id.type === 'Identifier') {
+      // One merged with a function, a class, or an enum adds to that object.
+      if (!bindings.has(decl.id.name)) bindings.set(decl.id.name, decl);
     }
   }
   for (const d of destructured) {
@@ -126,10 +129,12 @@ function varNames(body: t.Node | readonly t.Node[]): string[] {
 function scopeNames(n: t.Node): string[] {
   if (n.type === 'CatchClause') return patternNames(n.param);
   if (n.type === 'ClassExpression' && n.id) return [n.id.name];
-  const vars = n.type === 'StaticBlock' ? varNames(n.body) : [];
+  const vars = n.type === 'StaticBlock' || n.type === 'TSModuleBlock' ? varNames(n.body) : [];
   const statements =
     n.type === 'BlockStatement' || n.type === 'StaticBlock'
       ? n.body
+      : n.type === 'TSModuleBlock'
+        ? n.body.map((stmt) => (stmt.type === 'ExportNamedDeclaration' ? stmt.declaration : stmt))
       : n.type === 'SwitchStatement'
         ? n.cases.flatMap((c) => c.consequent)
         : n.type === 'ForStatement'
@@ -139,8 +144,8 @@ function scopeNames(n: t.Node): string[] {
             : [];
   return [...vars, ...statements.flatMap((stmt) => {
     if (stmt?.type === 'VariableDeclaration' && stmt.kind !== 'var') return stmt.declarations.flatMap((d) => patternNames(d.id));
-    if ((stmt?.type === 'FunctionDeclaration' || stmt?.type === 'ClassDeclaration') && stmt.id) return [stmt.id.name];
-    return [];
+    if ((stmt?.type === 'FunctionDeclaration' || stmt?.type === 'ClassDeclaration' || stmt?.type === 'TSEnumDeclaration') && stmt.id) return [stmt.id.name];
+    return stmt?.type === 'TSModuleDeclaration' && stmt.id.type === 'Identifier' ? [stmt.id.name] : [];
   })];
 }
 
@@ -175,16 +180,9 @@ function assignedNames(program: t.Program): Set<string> {
     const decl = stmt.type === 'ExportNamedDeclaration' ? stmt.declaration : stmt;
     return decl?.type === 'VariableDeclaration' ? decl.declarations : [];
   }));
-  const visit = (value: unknown, hidden: ReadonlySet<string>): void => {
-    if (Array.isArray(value)) {
-      for (const item of value) visit(item, hidden);
-      return;
-    }
-    if (!isNode(value)) return;
-    const n = value;
-    const scope = widened(hidden, scopeNames(n));
+  walkScoped(program, (n, hidden) => {
     const add = (names: string[]) => {
-      for (const name of names) if (!scope.has(name)) out.add(name);
+      for (const name of names) if (!hidden.has(name)) out.add(name);
     };
     if (n.type === 'AssignmentExpression') add(patternNames(n.left as t.LVal));
     else if (n.type === 'UpdateExpression' && n.argument.type === 'Identifier') add([n.argument.name]);
@@ -193,10 +191,23 @@ function assignedNames(program: t.Program): Set<string> {
     } else if (n.type === 'VariableDeclaration' && n.kind === 'var') {
       add(n.declarations.filter((d) => d.init && !top.has(d)).flatMap((d) => patternNames(d.id)));
     }
-    for (const [child, within] of scopedChildren(n, hidden, scope)) visit(child, within);
-  };
-  visit(program, new Set());
+  });
   return out;
+}
+
+/** Calls `visit` with every node of `program`, each with the names inner scopes bind there, which hide the top level's. */
+export function walkScoped(program: t.Program, visit: (node: t.Node, hidden: ReadonlySet<string>) => void): void {
+  const walk = (value: unknown, hidden: ReadonlySet<string>): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item, hidden);
+      return;
+    }
+    if (!isNode(value)) return;
+    const scope = widened(hidden, scopeNames(value));
+    visit(value, scope);
+    for (const [child, within] of scopedChildren(value, hidden, scope)) walk(child, within);
+  };
+  walk(program, new Set());
 }
 
 export function patternNames(node: t.LVal | t.ObjectProperty['value'] | null | undefined): string[] {

@@ -138,7 +138,7 @@ export const memberOf = ({ property, computed }: t.MemberExpression | t.Optional
 const longer = (path: Path | null, member: string | null): Path | null => (path && member !== null ? [...path, member] : null);
 
 /** The member a destructured property names: a plain or quoted key, or a computed one that is a literal; else null. */
-export function keyName({ key, computed }: t.ObjectProperty | t.ObjectMethod): string | null {
+export function keyName({ key, computed }: { key: t.ObjectProperty['key']; computed: boolean }): string | null {
   if (key.type === 'NumericLiteral') return String(key.value);
   return key.type === 'Identifier' && !computed ? key.name : (stringLiteral(key) ?? null);
 }
