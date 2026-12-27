@@ -70,21 +70,10 @@ export function snapToContainer<TPose>(args: {
   const { dwellMs, findTarget, isInstant, moveLabel = 'Move', reparentLabel = 'Move and reparent' } = args;
   const key: StateKey = scratchKey<SnapState<unknown>>(`snapToContainer.${++built}`);
 
-  /** Each dragged node's slot in the snapped container: the snapped slot for
-   *  the first, and for each other node the one `findTarget` answers for it. */
-  const slotsFor = (ctx: GestureContext<TPose>, snap: SnapTarget<TPose>): Map<string, TPose> => {
-    const [primary, ...rest] = rootsOf(ctx);
-    const slots = new Map<string, TPose>([[primary, snap.slotPose]]);
-    for (const id of rest) {
-      const own = findTarget(id, ctx.pointer.worldX, ctx.pointer.worldY);
-      if (own?.parentId === snap.parentId) slots.set(id, own.slotPose);
-    }
-    return slots;
-  };
   // Where a move's release puts each: its slot, or where the frame shows it once a later behavior moved it off that.
   const landings = (ctx: GestureContext<TPose>, snap: SnapTarget<TPose>): Map<string, TPose> => {
     const { posed } = getState<TPose>(ctx, key);
-    return new Map([...slotsFor(ctx, snap)].map(([id, slot]) => {
+    return new Map([...slotsFor(ctx, snap, findTarget)].map(([id, slot]) => {
       const shown = ctx.current.get(id);
       const held = shown === undefined || !posed.has(id) || sameValue(shown, posed.get(id));
       return [id, held ? slot : ctx.frames?.toWorld(id, shown) ?? shown];
@@ -98,7 +87,7 @@ export function snapToContainer<TPose>(args: {
     const startWorld = start === undefined || originInWorld ? start : ctx.frames?.toWorld(id, start) ?? start;
     const toSlot = startWorld !== undefined ? ctx.offset?.(startWorld, snap.slotPose) : undefined;
     const poses = new Map<string, TPose>();
-    for (const [at, slot] of slotsFor(ctx, snap)) {
+    for (const [at, slot] of slotsFor(ctx, snap, findTarget)) {
       const shown = ctx.frames ? ctx.frames.toLocal(at, slot) : slot;
       if (shown !== null) poses.set(at, shown);
     }
@@ -163,7 +152,7 @@ export function snapToContainer<TPose>(args: {
       if (!snap) return undefined;
       // The clone lands each copy where its frame posed it, which a singular frame leaves its slot out of.
       const { posed } = getState<TPose>(ctx, key);
-      return end.copyOps({ parentId: snap.parentId, poses: new Map([...slotsFor(ctx, snap)].filter(([id]) => !posed.has(id))) });
+      return end.copyOps({ parentId: snap.parentId, poses: new Map([...slotsFor(ctx, snap, findTarget)].filter(([id]) => !posed.has(id))) });
     },
   };
 
@@ -176,6 +165,22 @@ export function snapToContainer<TPose>(args: {
       return snap ? plantOps(ctx, end, snap, landings(ctx, snap), moveLabel, reparentLabel) : undefined;
     },
   };
+}
+
+/** Each dragged node's slot in the snapped container: the snapped slot for
+ *  the first, and for each other node the one `findTarget` answers for it. */
+function slotsFor<TPose>(
+  ctx: GestureContext<TPose>,
+  snap: SnapTarget<TPose>,
+  findTarget: (draggedId: string, worldX: number, worldY: number) => SnapTarget<TPose> | null,
+): Map<string, TPose> {
+  const [primary, ...rest] = rootsOf(ctx);
+  const slots = new Map<string, TPose>([[primary, snap.slotPose]]);
+  for (const id of rest) {
+    const own = findTarget(id, ctx.pointer.worldX, ctx.pointer.worldY);
+    if (own?.parentId === snap.parentId) slots.set(id, own.slotPose);
+  }
+  return slots;
 }
 
 /** The container this behavior's own snap lets a drag go into, if any: another behavior's snap, a container
