@@ -253,6 +253,39 @@ describe('htmlToRuns, an element by its own styles', () => {
   });
 });
 
+describe('htmlToRuns, drawings and formulas', () => {
+  const text = (html: string): string => htmlToRuns(html).map((run) => run.text).join('');
+
+  it('reads each text of a drawing on lines of its own, and nothing between its shapes', () => {
+    expect(text('Before <svg><text x="0" y="15">Total</text></svg> after')).toBe('Before\nTotal\nafter');
+    expect(text('<svg> <g> stray <text>a<tspan>b</tspan> <a><textPath>c</textPath></a></text>\n<text>d</text> </g> </svg>'))
+      .toBe('ab c\nd');
+    expect(text('a<svg> <path d="M0 0"/> </svg>b')).toBe('ab');
+    expect(text('<svg><foreignObject><p>a</p><p>b</p></foreignObject></svg>')).toBe('a\nb');
+    expect(text('<svg><text xml:space="preserve">a  b</text></svg>')).toBe('a  b');
+  });
+
+  it('leaves out what a drawing does not draw', () => {
+    for (const tag of ['title', 'desc', 'defs', 'symbol', 'clipPath', 'linearGradient', 'g display="none"', 'g visibility="hidden"', 'g style="display:none"']) {
+      expect(text(`a<svg><${tag}><text>x</text></${tag.split(' ')[0]}></svg>b`), tag).toBe('ab');
+    }
+    expect(text('<svg><g visibility="hidden"><text visibility="visible">x</text></g></svg>')).toBe('x');
+  });
+
+  it('keeps the emphasis a drawing sets by attribute or style, and not the lines of the text around it', () => {
+    expect(htmlToRuns('<svg><text font-weight="bold">a<tspan style="font-style:italic" text-decoration="underline">b</tspan></text></svg>'))
+      .toEqual([{ text: 'a', bold: true }, { text: 'b', bold: true, italic: true, underline: true }]);
+    expect(htmlToRuns('<u>a<svg><text>b</text></svg></u>')).toEqual([{ text: 'a', underline: true }, { text: '\nb' }]);
+  });
+
+  it('reads a formula in its line, without its annotations', () => {
+    expect(text('so <math> <semantics> <mrow> <mi>x</mi> <mo>=</mo> <mn>1</mn> </mrow> <annotation>x=1</annotation></semantics> </math> holds'))
+      .toBe('so x=1 holds');
+    expect(text('a<math display="block"><mi>x</mi></math>b')).toBe('a\nx\nb');
+    expect(text('<math><mi>x</mi><mphantom><mi>y</mi></mphantom></math>')).toBe('x');
+  });
+});
+
 describe('htmlToRuns, the box an element gets', () => {
   const text = (html: string): string => htmlToRuns(html).map((run) => run.text).join('');
 

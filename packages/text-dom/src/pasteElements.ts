@@ -1,6 +1,9 @@
 /** What a pasted element's tag and own styles say about how its contents read as text. */
 
 import { getOwn } from '@weasel-js/registry';
+import { isForeignRoot, isSvgElement, ownCss } from './ownCss';
+import { isHtmlElement } from './ownDocument';
+import { foreignBox, showsFirstChild } from './pasteForeign';
 
 /** Elements whose contents are not text a reader sees, whatever their style. */
 const UNSEEN: ReadonlySet<string> = new Set([
@@ -41,19 +44,21 @@ function boxes(box: Box, names: string): Record<string, Box> {
   return Object.fromEntries(names.split(' ').map((name) => [name, box]));
 }
 
-const displayWords = (el: HTMLElement): string[] =>
-  el.style.getPropertyValue('display').trim().toLowerCase().split(/\s+/);
+const displayWords = (el: Element): string[] => ownCss(el, 'display').split(/\s+/);
 
 /** The box `el` gets: by its own `display`, or else none where it is hidden, or else as its tag does. The markup is
  *  parsed apart from any page, so there is no computed style to ask. */
-export function boxOf(el: HTMLElement): Box {
+export function boxOf(el: Element): Box {
   if (UNSEEN.has(el.tagName)) return 'none';
   const words = displayWords(el);
+  // Inside a drawing or a formula, `display` can only take a box away.
+  if (!isHtmlElement(el) && !isForeignRoot(el)) return words[0] === 'none' ? 'none' : foreignBox(el);
   if (words[0] === 'inherit') return el.parentElement ? boxOf(el.parentElement) : 'inline';
   const own = getOwn(DISPLAY_BOXES, words.find((w) => w === 'inline' || w === 'block') ?? words[0]!);
   // `until-found` hides a box's contents rather than the box, so giving it a display does not show them.
   const hides = own === 'block' && el.getAttribute('hidden')?.toLowerCase() === 'until-found';
   if (own !== undefined && !hides) return own;
+  if (!isHtmlElement(el)) return foreignBox(el);
   if (el.hasAttribute('hidden') || (el.tagName === 'DIALOG' && !el.hasAttribute('open'))) return 'none';
   return getOwn(TAG_BOXES, el.tagName) ?? 'inline';
 }
@@ -63,18 +68,18 @@ const ATOMIC_INNER: ReadonlySet<string> = new Set(['flow-root', 'flex', 'grid', 
 
 /** Whether the lines an ancestor of `el` draws stop at it: CSS Text Decoration carries them into no floating or
  *  absolutely positioned box, nor into an atomic inline one. */
-export function stopsDecoration(el: HTMLElement): boolean {
-  const own = (property: string): string => el.style.getPropertyValue(property).trim().toLowerCase();
-  if (own('position') === 'absolute' || own('position') === 'fixed') return true;
-  if (['left', 'right', 'inline-start', 'inline-end'].includes(own('float'))) return true;
+export function stopsDecoration(el: Element): boolean {
+  if (!isHtmlElement(el) && !isForeignRoot(el)) return false;
+  if (isSvgElement(el) || ['absolute', 'fixed'].includes(ownCss(el, 'position'))) return true;
+  if (['left', 'right', 'inline-start', 'inline-end'].includes(ownCss(el, 'float'))) return true;
   return stopsAsDisplayed(el);
 }
 
-function stopsAsDisplayed(el: HTMLElement): boolean {
+function stopsAsDisplayed(el: Element): boolean {
   const words = displayWords(el);
   if (words[0] === 'inherit') return el.parentElement !== null && stopsAsDisplayed(el.parentElement);
-  // A browser makes a button's inline box an inline block.
-  if (el.tagName === 'BUTTON') return boxOf(el) === 'inline';
+  // A browser makes a button's inline box an inline block, and a formula's is atomic too.
+  if (el.tagName === 'BUTTON' || !isHtmlElement(el)) return boxOf(el) === 'inline';
   return words.some((w) => /^(-webkit-)?inline-/.test(w)) || (words.includes('inline') && words.some((w) => ATOMIC_INNER.has(w)));
 }
 
@@ -90,12 +95,14 @@ const SPACE_MODES: Readonly<Record<string, SpaceMode>> = {
 };
 
 /** How `el` treats its white space, given how its parent does. */
-export function spaceMode(el: HTMLElement, inherited: SpaceMode): SpaceMode {
-  const collapse = el.style.getPropertyValue('white-space-collapse');
-  const ws = (collapse || el.style.getPropertyValue('white-space')).trim().toLowerCase();
+export function spaceMode(el: Element, inherited: SpaceMode): SpaceMode {
+  const ws = ownCss(el, 'white-space-collapse') || ownCss(el, 'white-space');
   // `initial` is `normal`; `revert` goes back to the tag's own default.
   if (ws === 'initial') return 'collapse';
-  if (ws === '' || ws === 'revert' || ws === 'revert-layer') return el.tagName === 'PRE' ? 'keep' : inherited;
+  if (ws === '' || ws === 'revert' || ws === 'revert-layer') {
+    if (isSvgElement(el) && el.getAttribute('xml:space') === 'preserve') return 'spaces';
+    return el.tagName === 'PRE' ? 'keep' : inherited;
+  }
   for (const token of ws.split(/\s+/)) {
     const mode = getOwn(SPACE_MODES, token);
     if (mode !== undefined) return mode;
@@ -104,14 +111,16 @@ export function spaceMode(el: HTMLElement, inherited: SpaceMode): SpaceMode {
 }
 
 /** Whether `el`'s text is drawn, given whether its parent's is. */
-export function isVisible(el: HTMLElement, inherited: boolean): boolean {
-  const visibility = el.style.getPropertyValue('visibility').trim().toLowerCase();
+export function isVisible(el: Element, inherited: boolean): boolean {
+  const visibility = ownCss(el, 'visibility') || (!isHtmlElement(el) && el.localName === 'mphantom' ? 'hidden' : '');
   if (visibility === 'hidden' || visibility === 'collapse') return false;
   return visibility === 'visible' || visibility === 'initial' || inherited;
 }
 
-/** The children of `el` a reader sees: a closed `<details>` shows its first `<summary>` alone. */
-export function shownChildren(el: HTMLElement): Iterable<ChildNode> {
+/** The children of `el` a reader sees: a closed `<details>` shows its first `<summary>` alone, and a formula's
+ *  alternatives the first of them. */
+export function shownChildren(el: Element): Iterable<ChildNode> {
+  if (showsFirstChild(el)) return el.firstElementChild ? [el.firstElementChild] : [];
   if (el.tagName !== 'DETAILS' || el.hasAttribute('open')) return el.childNodes;
   const summary = Array.from(el.children).find((child) => child.tagName === 'SUMMARY');
   return summary ? [summary] : [];

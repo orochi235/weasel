@@ -211,8 +211,8 @@ function readPaintAndSpacing(el: HTMLElement, next: StyleState): void {
 
 export function styleStateFromElement(el: Element, parent: StyleState): StyleState {
   if (isSmallCapsPiece(el) || isHangPiece(el)) return parent;
-  if (!isHtmlElement(el)) return parent;
   const next: StyleState = { ...parent, ...emphasisOf(el, parent) };
+  if (!isHtmlElement(el)) return next;
   readSizeAndShift(el, next);
   const tt = cssTextTransform(el);
   if (tt) next.textTransform = tt;

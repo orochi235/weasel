@@ -15,6 +15,8 @@ import { createPasteCells, type PasteCells } from './pasteCells';
 import { boxOf, isVisible, shownChildren, spaceMode, stopsDecoration, type Box, type SpaceMode } from './pasteElements';
 import { BREAK_ATTR, restoreBreak } from './overlayBreaks';
 import { SHOWS_ATTR } from './overlayLines';
+import { isElement } from './ownDocument';
+import { drawsText } from './pasteForeign';
 import { createPasteWriter, type PasteWriter } from './pasteWriter';
 import { inheritedScriptOf } from './runEmphasis';
 import { EMPTY_STYLE, styleStateFromElement, type StyleState } from './runStyle';
@@ -27,7 +29,7 @@ import { EMPTY_STYLE, styleStateFromElement, type StyleState } from './runStyle'
 export function htmlToRuns(html: string): StyledRun[] {
   const { body, documentElement: root } = new DOMParser().parseFromString(html, 'text/html');
   const out = createPasteWriter();
-  const outer = inheritedFrom(root, { style: EMPTY_STYLE, mode: 'collapse', visible: true });
+  const outer = inheritedFrom(root, { style: EMPTY_STYLE, mode: 'collapse', visible: true, drawn: true });
   // The body's edges are the fragment's, so they end no line.
   if (boxOf(root) !== 'none' && boxOf(body) !== 'none') {
     const inherited = inheritedFrom(body, outer);
@@ -39,10 +41,16 @@ export function htmlToRuns(html: string): StyledRun[] {
 }
 
 /** What a node takes from the element it is in. */
-interface Inherited { style: StyleState; mode: SpaceMode; visible: boolean }
+interface Inherited {
+  style: StyleState;
+  mode: SpaceMode;
+  visible: boolean;
+  /** Whether text directly in the element is drawn at all, as it is not between a drawing's shapes. */
+  drawn: boolean;
+}
 
 /** What the children of `el` take from it, given what it takes from `outer`. */
-function inheritedFrom(el: HTMLElement, outer: Inherited): Inherited {
+function inheritedFrom(el: Element, outer: Inherited): Inherited {
   const around = stopsDecoration(el) ? { ...outer.style, underline: false, strikethrough: false, overline: false } : outer.style;
   const style = styleStateFromElement(el, around);
   const script = inheritedScriptOf(el);
@@ -50,18 +58,20 @@ function inheritedFrom(el: HTMLElement, outer: Inherited): Inherited {
     style: script ? { ...style, script } : style,
     mode: spaceMode(el, outer.mode),
     visible: isVisible(el, outer.visible),
+    drawn: drawsText(el, outer.drawn),
   };
 }
 
 /** Write the children of `el`, which take `inherited` from it and fall in `cells`. */
-function visitChildren(out: PasteWriter, el: HTMLElement, inherited: Inherited, cells: PasteCells): void {
+function visitChildren(out: PasteWriter, el: Element, inherited: Inherited, cells: PasteCells): void {
   for (const child of shownChildren(el)) {
     if (child.nodeType === Node.TEXT_NODE) {
+      if (!inherited.drawn) continue;
       const { data } = child as Text;
       if (cells.between() && /^[ \t\r\n\f]*$/.test(data)) continue;
       cells.enter('inline');
       if (inherited.visible) out.text(toLineFeeds(data), inherited.style, inherited.mode);
-    } else if (child instanceof HTMLElement) {
+    } else if (isElement(child)) {
       const box = boxOf(child);
       if (box === 'none') continue;
       if (box === 'contents') { visitChildren(out, child, inheritedFrom(child, inherited), cells); continue; }
@@ -72,7 +82,7 @@ function visitChildren(out: PasteWriter, el: HTMLElement, inherited: Inherited, 
   }
 }
 
-function visitElement(out: PasteWriter, el: HTMLElement, box: Box, outer: Inherited): void {
+function visitElement(out: PasteWriter, el: Element, box: Box, outer: Inherited): void {
   const inherited = inheritedFrom(el, outer);
   const { visible } = inherited;
   const { style } = outer;

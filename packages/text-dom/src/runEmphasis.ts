@@ -4,6 +4,7 @@
  */
 
 import { getOwn } from '@weasel-js/registry';
+import { isSvgElement, ownCss } from './ownCss';
 import type { StyleState } from './runStyle';
 
 /** A run's `bold` beside its own `fontWeight`, which wins the CSS `font-weight` but must not lose the flag. */
@@ -31,8 +32,10 @@ const TAG_DEFAULTS: Readonly<Record<EmphasisProperty, Readonly<Record<string, st
 };
 
 /** The value `el` gives `property`: its own, or its tag's default where it has none or reverts to it, or `unset`. */
-function cascaded(el: HTMLElement, property: EmphasisProperty): string {
-  const own = el.style.getPropertyValue(property).trim().toLowerCase();
+function cascaded(el: Element, property: EmphasisProperty): string {
+  // SVG's presentation attribute for the lines is the shorthand.
+  const own = ownCss(el, property)
+    || (property === 'text-decoration-line' && isSvgElement(el) ? ownCss(el, 'text-decoration') : '');
   if (own !== '' && own !== 'revert' && own !== 'revert-layer') return own;
   return getOwn(TAG_DEFAULTS[property], el.tagName) ?? 'unset';
 }
@@ -43,7 +46,7 @@ function relativeWeight(keyword: 'bolder' | 'lighter', base: number): number {
   return base < 100 ? base : base < 550 ? 100 : base < 750 ? 400 : 700;
 }
 
-function readWeight(el: HTMLElement, parent: StyleState): Pick<StyleState, 'bold' | 'fontWeight'> {
+function readWeight(el: Element, parent: StyleState): Pick<StyleState, 'bold' | 'fontWeight'> {
   const held = Number(el.getAttribute(WEIGHT_ATTR) ?? NaN);
   if (Number.isFinite(held) && held > 0) return { bold: el.hasAttribute(BOLD_ATTR), fontWeight: held };
   const value = cascaded(el, 'font-weight');
@@ -57,7 +60,7 @@ function readWeight(el: HTMLElement, parent: StyleState): Pick<StyleState, 'bold
   return { bold: weight === 700, fontWeight: weight === 700 || weight === 400 ? undefined : weight };
 }
 
-function readItalic(el: HTMLElement, parent: StyleState): boolean | undefined {
+function readItalic(el: Element, parent: StyleState): boolean | undefined {
   const value = cascaded(el, 'font-style');
   // Oblique is a slant too, and italic is the run model's one spelling of it.
   if (value === 'italic' || value.startsWith('oblique')) return true;
@@ -65,13 +68,13 @@ function readItalic(el: HTMLElement, parent: StyleState): boolean | undefined {
 }
 
 /** The lines `el` itself draws, whatever an ancestor does. */
-function ownLines(el: HTMLElement): string {
+function ownLines(el: Element): string {
   const value = cascaded(el, 'text-decoration-line');
   if (value !== 'inherit') return value;
   return el.parentElement ? ownLines(el.parentElement) : 'none';
 }
 
-function readScript(el: HTMLElement, parent: StyleState): StyleState['script'] {
+function readScript(el: Element, parent: StyleState): StyleState['script'] {
   const held = el.getAttribute(SCRIPT_ATTR);
   if (held === 'super' || held === 'sub') return held;
   const value = cascaded(el, 'vertical-align');
@@ -81,14 +84,14 @@ function readScript(el: HTMLElement, parent: StyleState): StyleState['script'] {
 
 /** The script copied overlay markup says its run took from its node. `emphasisOf` leaves it out, since reading an open
  *  edit back must not turn it into the run's own. */
-export function inheritedScriptOf(el: HTMLElement): StyleState['script'] {
+export function inheritedScriptOf(el: Element): StyleState['script'] {
   const script = el.getAttribute(INHERITED_SCRIPT_ATTR);
   return script === 'super' || script === 'sub' ? script : undefined;
 }
 
 /** The emphasis `el` has inside an element with the style `parent`. */
 export function emphasisOf(
-  el: HTMLElement, parent: StyleState,
+  el: Element, parent: StyleState,
 ): Pick<StyleState, 'bold' | 'fontWeight' | 'italic' | 'underline' | 'strikethrough' | 'overline' | 'script'> {
   // Decoration does not inherit, it propagates: a descendant cannot cancel what an ancestor drew.
   const lines = ownLines(el);
