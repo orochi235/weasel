@@ -1,0 +1,236 @@
+{
+ "run": 2159,
+ "areas": [
+  {
+   "area": "forge.shell.loupe.pixels",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6bac71edfaa8c68bc093fb230c994ca4879b5eed",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/loupe/styleRules.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/loupe/styleRules.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/styleRules.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/styleRules.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsSource.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsSource.ts",
+        "packages/forge/src/shell/loupe/captureShots.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/forge/README.md"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/forge/README.md"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/useCopyScroll.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/useCopyScroll.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/loupe/pixelsLens.ts",
+        "packages/forge/src/shell/loupe/readouts.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/liveSource.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/tokenChain.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/loupe/trialAt.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/watchContent.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 9f0ee2dbb0 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "9f0ee2dbb0"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed cd6d7bfb70 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "cd6d7bfb70"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed cd6d7bfb70 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "cd6d7bfb70"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed cd6d7bfb70 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "cd6d7bfb70"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 4cf8b55f5b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "4cf8b55f5b"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed f05e0dff15 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "f05e0dff15"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed b8d5a4b3cf (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b8d5a4b3cf"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed b8d5a4b3cf (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b8d5a4b3cf"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed a919f0f4ab (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a919f0f4ab"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 13f9bf8876 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "13f9bf8876"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 07ab7c5009 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "07ab7c5009"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed fc4a5f415b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "fc4a5f415b"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 01c190c92c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "01c190c92c"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 25158bfc78 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "25158bfc78"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 5bdc7fa4d5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "5bdc7fa4d5"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour2159-forge.shell.loupe.pixels-b1",
+     "verify": {
+      "ok": true,
+      "files": 47,
+      "testFiles": {
+       "failed": 0,
+       "passed": 247,
+       "total": 247
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 5.849155400000002,
+     "minutes": 89.07053333333333
+    }
+   ]
+  }
+ ],
+ "commit": "6bac71edfaa8c68bc093fb230c994ca4879b5eed",
+ "on": "main",
+ "started": "2026-12-27T09:13:03.091Z"
+}
