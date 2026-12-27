@@ -1,4 +1,4 @@
-import { classOf, coverageIndex, pairValue } from './gposPairValue.ts';
+import { classOf, coverageIndex, isPairPos, pairValue } from './gposPairValue.ts';
 import { substitutionAt } from './variation/featureSubstitution.ts';
 
 /**
@@ -242,15 +242,16 @@ function workBudget(bytes: number): (steps: number) => void {
   };
 }
 
-/**
- * The PairPos subtables of lookup `index`, extensions unwrapped. Indexes sharing one lookup share its walk, kept in
- * `walked` by the lookup's offset, and each walk is charged to `spend`.
- */
+/** One lookup's pair subtables, and the glyphs its flags have it pass over. */
 interface PairLookup {
   offsets: number[];
   ignores?: (glyph: number) => boolean;
 }
 
+/**
+ * The readable PairPos subtables of lookup `index`, extensions unwrapped. Indexes sharing one lookup share its
+ * walk, kept in `walked` by the lookup's offset, and each walk is charged to `spend`.
+ */
 function pairSubtables(
   v: DataView, lookupList: number, index: number, walked: Map<number, PairLookup>, spend: (steps: number) => void,
   gdef: DataView | null,
@@ -281,7 +282,7 @@ function pairSubtables(
         subType = v.getUint16(sub + 2);
         sub += v.getUint32(sub + 4);
       }
-      if (subType === 2) subtables.offsets.push(sub);
+      if (subType === 2 && isPairPos(v, sub)) subtables.offsets.push(sub);
     }
   });
   return subtables;

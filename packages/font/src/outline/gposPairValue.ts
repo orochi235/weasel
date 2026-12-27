@@ -24,6 +24,20 @@ function deviceDelta(v: DataView, at: number, parent: number, deltaOf: ValueDelt
   }) ?? 0;
 }
 
+/** Whether a PairPos subtable starts at `sub`: format 1 or 2, with its header, the array that header sizes, and its
+ *  Coverage table's header inside the table. */
+export function isPairPos(v: DataView, sub: number): boolean {
+  return inRange(() => {
+    const format = v.getUint16(sub);
+    const coverage = sub + v.getUint16(sub + 2);
+    const recordSize = valueSize(v.getUint16(sub + 4)) + valueSize(v.getUint16(sub + 6));
+    const end = format === 1 ? sub + 10 + v.getUint16(sub + 8) * 2
+      : format === 2 ? sub + 16 + v.getUint16(sub + 12) * v.getUint16(sub + 14) * recordSize
+        : Infinity;
+    return end <= v.byteLength && coverage + 4 <= v.byteLength;
+  }) ?? false;
+}
+
 /** The subtable's adjustment for this pair, or `null` when it does not apply. */
 export function pairValue(
   v: DataView, sub: number, left: number, right: number, deltaOf: ValueDelta | null,

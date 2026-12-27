@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { interBytes, withTable } from '../pbt.fixture';
 import { kernTable } from './fontFiles.fixture';
-import { pairPos, u16, u32 } from './gposTable.fixture';
+import { gposPairKerning } from './gposKerning';
+import { kernExtension, pairPos, sfntWithGpos, u16, u32 } from './gposTable.fixture';
 import { createOpenTypeParser } from './opentypeParser';
 
 const KERN = [0x6b, 0x65, 0x72, 0x6e];
@@ -64,5 +65,44 @@ describe('a default LangSys whose kern feature lists no lookups', () => {
 
   it('kerns nothing, by an unused kern feature or by the legacy table', async () => {
     expect(await kernsAV(twoKernFeatures([], sub, false))).toBe(0);
+  });
+});
+
+/** A GPOS whose `kern` feature names one lookup of `type` holding `subtables`, each at the next offset. */
+function lookupOf(type: number, subtables: number[][]): number[] {
+  let at = 6 + subtables.length * 2;
+  const offsets = subtables.map((s) => { const here = at; at += s.length; return here; });
+  return [
+    ...u32(0x00010000), ...u16(0), ...u16(10), ...u16(24),
+    ...u16(1), ...KERN, ...u16(8), ...u16(0), ...u16(1), ...u16(0),
+    ...u16(1), ...u16(4),
+    ...u16(type), ...u16(0), ...u16(subtables.length), ...offsets.flatMap(u16), ...subtables.flat(),
+  ];
+}
+
+describe('a kern lookup with a subtable that cannot be read', () => {
+  const extension = (offset: number) => [...u16(1), ...u16(2), ...u32(offset)];
+
+  it('leaves kerning to the legacy table when it is the only one', async () => {
+    // 44 bytes, so its target is the table behind.
+    expect(await kernsAV(kernExtension(8))).toBe(-77);
+  });
+
+  it('kerns by a later subtable that can be read', async () => {
+    const build = (past: number) => [...lookupOf(9, [extension(past), extension(8)]), ...pairOf(gidA, gidV, -50), ...u16(0)];
+    const at = 38;
+    const { length } = build(0);
+    expect(length % 4).toBe(0);
+    expect(await kernsAV(build(length - at))).toBe(-50);
+  });
+
+  it.each([
+    ['its header', (s: number[]) => s.slice(0, 8)],
+    ['its PairSet offsets', (s: number[]) => [...s.slice(0, 8), ...u16(200), ...s.slice(10)]],
+    ['its coverage', (s: number[]) => [...s.slice(0, 2), ...u16(0x1000), ...s.slice(4)]],
+    ['a format it does not have', (s: number[]) => [...u16(3), ...s.slice(2)]],
+  ])('answers null for a font whose one pair subtable is cut short in %s', (_what, damage) => {
+    expect(gposPairKerning(sfntWithGpos(lookupOf(2, [pairPos(2, -50)])))?.(1, 2)).toBe(-50);
+    expect(gposPairKerning(sfntWithGpos(lookupOf(2, [damage(pairPos(2, -50))])))).toBeNull();
   });
 });
