@@ -1,0 +1,1186 @@
+{
+ "area": "hud.host",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/hud/src/accessibleMirror.ts",
+  "packages/hud/src/actionParamSchema.ts",
+  "packages/hud/src/attach.ts",
+  "packages/hud/src/boxShadow.ts",
+  "packages/hud/src/colors.ts",
+  "packages/hud/src/domFocus.ts",
+  "packages/hud/src/fonts/registerDefaultFont.ts",
+  "packages/hud/src/glyph.ts",
+  "packages/hud/src/host.ts",
+  "packages/hud/src/hover.ts",
+  "packages/hud/src/hud.ts",
+  "packages/hud/src/hudCanvas.fixture.tsx",
+  "packages/hud/src/hudEdits.fixture.tsx",
+  "packages/hud/src/index.ts",
+  "packages/hud/src/layerDeps.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1625452,
+   "minutes": 0.6887,
+   "at": "2026-12-27T01:50:13.269Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "41b79be53fe0747c2bb511a86edd4a503f632ad3",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.39485860000000006,
+   "minutes": 2.6955833333333334,
+   "at": "2026-12-27T01:53:43.982Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.48724,
+   "minutes": 3.822433333333333,
+   "at": "2026-12-27T01:58:44.991Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5211652,
+   "minutes": 4.079316666666667,
+   "at": "2026-12-27T02:04:13.428Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 18
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5024536,
+   "minutes": 3.1248666666666667,
+   "at": "2026-12-27T02:08:51.339Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The hit walk stops at the first widget it hits, even one that claims only some gestures, so a gesture that widget declines goes to the scene instead of the widgets beneath it",
+   "where": "packages/hud/src/attach.ts:79 (widgetAt)",
+   "severity": "medium",
+   "scenario": "a widget with `claims: ['wheel']` (or `['contextMenu']`) overlaps a button. A press there: `widgetAt` returns the wheel-only widget, since its claim list is not empty. `hitTest` then returns an exclusive hit whose `claimedKinds` leaves out `pointer`, and `wireFocus`'s pointerdown sees a hit that does not claim `pointer`. The press goes to the scene, and the button underneath never hears it or takes focus. Expected: the walk skips a widget that declines the gesture, just as it skips decoration (`claims: []`), and goes on to the button. As written, only a widget that claims nothing at all is transparent.",
+   "fix": [
+    "packages/hud/src/attach.ts",
+    "packages/hud/src/domFocus.ts"
+   ],
+   "size": "design",
+   "cause": "hit walk not keyed on the gesture",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D12",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Layer cache calls widget deps without focusVisible, unlike the draw cache, so a focus-ring-only change leaves stale commands on screen",
+   "where": "packages/hud/src/attach.ts:110",
+   "severity": "low",
+   "scenario": "A widget whose deps change only when the focus ring is visible asks for a redraw, but the outer layer reports unchanged",
+   "size": "function",
+   "cause": "inconsistent deps context between the two caches",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Accessibility mirror erases the host canvas's preexisting aria-owns and aria-activedescendant",
+   "where": "packages/hud/src/accessibleMirror.ts:70",
+   "severity": "medium",
+   "scenario": "The initial follow calls clear unconditionally; after mirroring and clearing, the host's original values are lost",
+   "size": "function",
+   "cause": "clear does not save or restore the host's own ARIA values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D4",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "glyphCommands hard-codes the icon frame and stroke width instead of using the values @weasel-js/icons exports",
+   "where": "packages/hud/src/glyph.ts:142 (glyphCommands), packages/hud/src/glyph.ts:11 (ROOT)",
+   "severity": "low",
+   "scenario": "`glyphCommands` scales by `at.size / 20`, and `ROOT` sets `'stroke-width': '1.5'`. In the same file, `iconCommands` places the mark slot with `at.size / ICON_FRAME`. The icons package defines `ICON_FRAME = 20` and `ICON_STROKE = 1.5`, so the same decision is answered in two places. If the frame changes, the mark slot and the subject glyph scale differently, and the mark moves off its subject.",
+   "size": "line",
+   "cause": "duplicated constant",
+   "confidence": "sure",
+   "fix": [
+    "packages/hud/src/glyph.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D8",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A closing tag whose opening tag the tag regex failed to match pops the parent frame",
+   "where": "packages/hud/src/glyph.ts:33 (tags), packages/hud/src/glyph.ts:154 (glyphCommands)",
+   "severity": "low",
+   "scenario": "a glyph body passed to the exported `glyphCommands` contains `<g transform='translate(2 2)'>…</g>` (single quotes), or an attribute written with spaces around `=`. The opening tag fails the regex and yields nothing, so no frame is pushed. The `</g>` does match, and it pops the enclosing `<g>`'s frame. Every later sibling then draws without that group's transform and inherited fill/stroke.",
+   "size": "function",
+   "cause": "open and close tags parsed asymmetrically",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D9",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Switching apps or windows blurs the document, which drops HUD keyboard focus and ends a running text edit",
+   "where": "packages/hud/src/domFocus.ts:70 (wireFocus onBlur); packages/hud/src/textInputHost.ts:94 (onBlur)",
+   "severity": "low",
+   "scenario": "a HUD widget is focused (or mid text edit through the hidden input); the user Cmd-Tabs to another app and back. The window losing focus fires `blur` on the active element with `relatedTarget === null`, so `hud.focus(null)` runs (and the input path composes '' then calls `on.blur` → `hud.focus(null)`). On return the browser restores DOM focus to the canvas/input, but the HUD's focused widget, its ring and the edit are gone, unlike DOM focus, which survives a window switch. Should skip the blur when `!doc.hasFocus()` / `doc.activeElement` is still the element or input.",
+   "fix": [
+    "packages/hud/src/domFocus.ts",
+    "packages/hud/src/textInputHost.ts"
+   ],
+   "size": "line",
+   "cause": "window blur treated as focus leaving",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D11",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Clearing the accessibility mirror restores the canvas's aria-owns / aria-activedescendant from a snapshot taken at attach, so it overwrites any change the host made to them later",
+   "where": "packages/hud/src/accessibleMirror.ts:66 (mirrorFocusedTree, restore in clear)",
+   "severity": "low",
+   "scenario": "the host sets its own `aria-owns` or `aria-activedescendant` on the canvas after `attachHud` (for example, owning a popup it opened). The next time the focused widget changes, loses its tree, or the HUD detaches, `clear()` writes back the values read at attach time, erasing the host's attribute. Also, while a mirror is up, `aria-owns` is set to `ownOwns + root.id` from the old snapshot, dropping whatever the host added since.",
+   "size": "function",
+   "cause": "host attributes snapshotted once instead of removing only the mirror's own token",
+   "confidence": "sure",
+   "fix": [
+    "packages/hud/src/accessibleMirror.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D17",
+    "sightings": [
+     8,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "glyphCommands drops a shape's or group's opacity attribute",
+   "where": "packages/hud/src/glyph.ts:128 (frameFor)",
+   "severity": "low",
+   "scenario": "a glyph body with `<g opacity=\"0.4\">…</g>` or `<path opacity=\"0.5\" …/>`: `frameFor` copies only `INHERITED` attributes and `shapeCommands` reads only `fill-opacity`/`stroke-opacity`, so the element draws at full alpha where `<Icon>` in the DOM draws it faded. No icon in `packages/icons` uses `opacity=` today, so only a consumer registry reaches it.",
+   "fix": [
+    "packages/hud/src/glyph.ts"
+   ],
+   "size": "function",
+   "cause": "non-inherited `opacity` never applied as group alpha",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D20",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The accessibility mirror never marks the root node as the active descendant",
+   "where": "packages/hud/src/accessibleMirror.ts:21 (activeIn)",
+   "severity": "low",
+   "scenario": "a widget whose `accessibleTree.read()` returns a root with `active: true` (e.g. a single-node tree, or a list where the container itself has the keyboard) gets no `aria-activedescendant` on the canvas. `activeIn` only tests children, so the active root is ignored and the canvas's own value is restored.",
+   "size": "line",
+   "cause": "recursion starts at children, skips root",
+   "confidence": "sure",
+   "fix": [
+    "packages/hud/src/accessibleMirror.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D21",
+    "sightings": [
+     10,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Pressing a modifier key alone after a pointer press turns on the focus ring",
+   "where": "packages/hud/src/domFocus.ts:46 (wireFocus → onKeyDown)",
+   "severity": "low",
+   "scenario": "the user clicks a focusable widget, which focuses it with `visible: false`, so no ring shows. They then press Shift or Cmd to start a Shift-click, or hit a Cmd-Z shortcut. `onKeyDown` runs `hud.focus(f, { visible: true })` for any key, so the ring appears. `HudDrawCtx.focusVisible` says it follows `:focus-visible`, and browsers do not switch to focus-visible on a modifier-only press or a Ctrl/Meta/Alt chord. This ordinary sequence leaves a keyboard ring on a widget the user is driving with the pointer.",
+   "size": "line",
+   "cause": "any keydown counts as keyboard modality",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D22",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "registerDefaultFont reports every synchronous registerFont error as \"already registered from other URLs\"",
+   "where": "packages/hud/src/fonts/registerDefaultFont.ts:37 (registerDefaultFont)",
+   "severity": "low",
+   "scenario": "`registerFont` throws synchronously for any other reason (bad argument, environment without the APIs it checks); the catch rewraps it with a message telling the user two HUDs disagree on `font`, which misdirects debugging (the real error is only in `cause`).",
+   "size": "line",
+   "cause": "catch-all assumes one failure mode",
+   "confidence": "likely",
+   "fix": [
+    "packages/hud/src/fonts/registerDefaultFont.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D23",
+    "sightings": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "hudColor returns '' instead of undefined for a source resolving to an empty literal",
+   "where": "packages/hud/src/colors.ts:12 (hudColor)",
+   "severity": "low",
+   "scenario": "`colorSourceLiteral` answers `''` (e.g. an empty custom-property value); `('' && …) ?? undefined` is `''`, so a widget doing `ctx.color(src) ?? fallback` gets `''` and paints with an invalid color instead of its fallback, contrary to the doc (\"`undefined` for a source nothing answers\").",
+   "size": "line",
+   "cause": "`??` does not catch empty string",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D24",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Focus-on-press and hud.toCanvas map points with the element rect and ignore the canvas's clientToWorld override, so they can disagree with the HUD hit-test",
+   "where": "packages/hud/src/domFocus.ts:27 (wireFocus onPointerDown), packages/hud/src/attach.ts:166 (canvasHost.toCanvas)",
+   "severity": "medium",
+   "scenario": "a `<SceneCanvas clientToWorld={…}>` whose element carries an extra CSS transform (the prop's documented use). The layer's `hitTest` gets the world point from the override and maps it to screen with the view, so `hud.press` reaches widget A. `wireFocus` hits `hitAt(...clientToCanvas(element, …))` off the raw element rect instead, so it picks a different widget (or none) and focuses that, or blurs: the pressed widget runs its press without focus, and another widget takes it. `hud.toCanvas` is off by the same amount for every widget that converts a client point (loupe aim, menus).",
+   "fix": [
+    "packages/hud/src/domFocus.ts",
+    "packages/hud/src/attach.ts"
+   ],
+   "size": "function",
+   "cause": "two client→HUD conversions; the HUD's own skips `api.clientToWorld`",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D27",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Detaching a HUD leaves its focused widget focused",
+   "where": "packages/hud/src/attach.ts:146 (bindHud detach), packages/hud/src/domFocus.ts:84 (wireFocus detach)",
+   "severity": "low",
+   "scenario": "a text field widget is focused with an edit running and the canvas unmounts. Detach removes the key listeners, the hidden input and the live region, but `hud.focused` stays set and the widget never gets `onFocusChange(false)`. It keeps showing a focused or editing state with no keyboard path to it. If it is re-attached to another canvas, the old focus (and its ring, when `focusVisible` was true) comes back without any press or Tab on the new canvas.",
+   "size": "line",
+   "cause": "teardown unwires focus without blurring the HUD",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "hud",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D28",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A highlight-only render re-points aria-activedescendant into the mirror without saving a value the host set while the mirror was active, so a later detach restores the stale original despite the conditional cleanup",
+   "where": "packages/hud/src/accessibleMirror.ts (pointActive, unpointActive)",
+   "severity": "low",
+   "scenario": "The host replaces aria-activedescendant while the mirror is active, a highlight-only render then points it back into the mirror without saving the new host value, and a later detach restores the original value",
+   "fix": [
+    "packages/hud/src/accessibleMirror.ts"
+   ],
+   "cause": "superseded ownership is not detected before the next highlight is written",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D16",
+   "claim": "A reentrant blur during setFocus can notify a widget that it gained focus after it already lost it",
+   "where": "packages/hud/src/hud.ts:124 (setFocus)",
+   "severity": "medium",
+   "scenario": "A is focused and its onFocusChange(false) callback calls hud.focus(C) as the caller moves focus to B. The nested call blurs B and focuses C, then the outer call still invokes B.onFocusChange(true) and hud.focus(B) returns true. Only C should get the gain notification for the final transition, and focus(B) should report whether B actually holds focus.",
+   "size": "function",
+   "cause": "focus callbacks can supersede the transition before it finishes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/hud/src/hud.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Detached HUDs accumulate pending default-font callbacks until some HUD draws text",
+   "where": "packages/hud/src/attach.ts:117 (loadDefaultFont)",
+   "severity": "medium",
+   "scenario": "Repeatedly mount and detach default-font HUDs that draw icon-only chrome. The font registry keeps the lazy declaration's promise pending until text uses the family. Each mount adds a reaction that retains its canvas API and attachment closure, and detach only flips a flag. The old canvas references should be released at detach even if the page never draws HUD text.",
+   "size": "design",
+   "cause": "a shared pending lazy promise holds an uncancellable callback per attachment",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/hud/src/attach.ts",
+    "packages/font/src/registerFont.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Hidden HUD layers still receive focus and can handle keys",
+   "where": "packages/hud/src/attach.ts:214 (bindHud)",
+   "severity": "medium",
+   "scenario": "Set SceneCanvas layerVisibility for weasel-hud to false with a focusable HUD button at the clicked coordinates. The canvas excludes the layer from painting and gesture hit-testing, but pressedAt directly walks the widgets and focuses the invisible button. Tab also visits the invisible button, and Space can activate it. The hidden layer should yield the pointer and keyboard path.",
+   "fix": [
+    "packages/hud/src/domFocus.ts",
+    "packages/core/src/canvas/canvasExtension.ts"
+   ],
+   "size": "design",
+   "cause": "DOM focus uses an ungated HUD lookup independent of the canvas layer stack",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Mirrored accessibility nodes are placed outside a shadow-root canvas's ARIA ID scope, so its references do not resolve",
+   "where": "packages/hud/src/accessibleMirror.ts:120 (mirrorFocusedTree)",
+   "severity": "medium",
+   "scenario": "Put a SceneCanvas in a component's shadow root and Tab into a HUD list. Its mirror is appended to the document body while aria-owns and aria-activedescendant are written to the shadow-root canvas. Those ID references cannot reach the mirror across that boundary, so assistive technology loses the list and active option. The mirror should be inserted in the canvas's own tree.",
+   "size": "function",
+   "cause": "mirror insertion uses ownerDocument instead of the canvas's root",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/hud/src/accessibleMirror.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Glyph drawing clips nested SVGs that explicitly request visible overflow",
+   "where": "packages/hud/src/glyph.ts:128 (frameFor)",
+   "severity": "low",
+   "scenario": "Draw a mark whose source includes a nested SVG with overflow=\"visible\" and a stroke crossing its viewport edge. icons/src/mark.ts explicitly preserves visible overflow on such viewports when generating a cutout. The HUD adds a clip regardless and leaves part of the subject under the mark where the DOM icon clears it.",
+   "size": "line",
+   "cause": "unconditional viewport clip",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Nested SVG viewBox scaling is lost when drawing a glyph",
+   "where": "packages/hud/src/glyph.ts:128 (frameFor)",
+   "severity": "low",
+   "scenario": "Pass glyphCommands a glyph with a nested SVG at x=10, width=10, height=10 and viewBox=\"0 0 20 20\", holding a rect covering that viewBox. The HUD only clips the untransformed child so it samples an off-center piece. The DOM icon scales the whole child into the nested viewport. packages/icons/src/mark.test.ts already uses this viewport shape as glyph markup.",
+   "size": "design",
+   "cause": "viewport clipping is implemented without viewport-to-viewBox mapping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/hud/src/glyph.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "An old detach callback can unbind a newer attachment of the same HUD",
+   "where": "packages/hud/src/attach.ts:223 (bindHud)",
+   "severity": "medium",
+   "scenario": "Attach a HUD, call its detach callback, then attach the same HUD again. If overlapping cleanup paths call the original callback a second time, it clears focus and calls hud.unbind() on the new host while that attachment's layer and DOM listeners remain installed. The original callback should only dispose its own attachment once.",
+   "size": "line",
+   "cause": "detach lacks an attachment-local once guard",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/hud/src/attach.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "A widget's hover-leave callback can recursively reenter HUD teardown",
+   "where": "packages/hud/src/hover.ts:19 (release)",
+   "severity": "medium",
+   "scenario": "A custom widget dismisses its HUD by calling the attachment's detach callback from hoverleave. On pointer exit, release calls the callback while hovered still points to that widget. Detach calls hover.clear(), which enters release again and redelivers hoverleave until the stack overflows. The hover should already be cleared when the widget receives leave.",
+   "size": "function",
+   "cause": "hover ownership cleared after calling user code",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/hud/src/hover.ts",
+    "packages/hud/src/attach.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Inset shadows with zero offset and spread disappear even when they specify blur",
+   "where": "packages/hud/src/boxShadow.ts:18 (inset)",
+   "severity": "medium",
+   "scenario": "Pass the parsed CSS shadow inset 0 0 6px #000 to boxShadowCommands for a rounded panel. The hole exactly matches the clip, so the visible shadow is empty. A 6 px blur should produce a soft shadow along the inside edges even with zero offset and spread.",
+   "size": "design",
+   "cause": "inset shadow rendering discards blur",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/hud/src/boxShadow.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "Hover can deliver an event to a widget that the preceding leave callback disposed",
+   "where": "packages/hud/src/hover.ts:36 (createHover)",
+   "severity": "low",
+   "scenario": "A custom popup's hoverleave removes its sibling widget B from the HUD. Move directly from the popup onto B. The hit was resolved before the leave callback, so the HUD still delivers hovermove to B after its disposal.",
+   "size": "function",
+   "cause": "next hit is not revalidated after the leave callback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Tab can restart the HUD traversal from the beginning when the focused widget is hidden",
+   "where": "packages/hud/src/domFocus.ts:43 (wireFocus)",
+   "severity": "medium",
+   "scenario": "Focus B in a row of buttons A, B, C, then hide B and press Tab before the next paint. liveFocused clears B before moveFocus can step from its position, so Tab goes to A rather than C. Shift+Tab can leave the canvas instead of reaching A.",
+   "size": "function",
+   "cause": "key handling discards the traversal origin before stepping",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A secondary-button press changes keyboard focus even when HUD press routing declines it",
+   "where": "packages/hud/src/domFocus.ts:27 (wireFocus)",
+   "severity": "medium",
+   "scenario": "With a HUD button focused, right-click a different button or empty canvas. The raw pointer listener moves or clears focus using the pointer claimant, even though the HUD's ordinary press binding is for the primary button. A widget can lose its editing or keyboard state just from opening a context menu elsewhere.",
+   "size": "design",
+   "cause": "focus routing ignores the press button",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/hud/src/domFocus.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "Replacing the HUD layer between paints can draw commands cached from the old HUD",
+   "where": "packages/hud/src/layerDeps.ts:18 (createLayerDeps)",
+   "severity": "medium",
+   "scenario": "Paint a HUD containing one cacheable rectangle, detach it, and attach a different HUD with a different rectangle before the next paint. Both attachments share the same layer ID and start their first dependency revision at 1. The layer cache sees an equal dependency array and can reuse the first HUD's commands while hit-testing the second HUD's geometry.",
+   "size": "line",
+   "cause": "dependency revision repeats across attachments using the same cache key",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A dashed SVG glyph loses its dash phase (stroke-dashoffset) when drawn on the HUD",
+   "where": "packages/hud/src/glyph.ts:109 (shapeCommands)",
+   "severity": "low",
+   "scenario": "Register a dashed glyph with stroke-dasharray=\"4 4\" and stroke-dashoffset=\"2\" and show it in the DOM and on a HUD. The HUD sends the dash pattern but leaves the renderer's offset at zero, so the dashes and gaps start at different points.",
+   "size": "function",
+   "cause": "stroke dash offset is omitted from inherited attributes and draw commands",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/hud/src/glyph.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Detaching the mirror can leave a dangling owned ID in aria-owns after the attribute's whitespace is rewritten",
+   "where": "packages/hud/src/accessibleMirror.ts:94 (unown)",
+   "severity": "low",
+   "scenario": "While the mirror is attached, the host rewrites its valid ownership list with a newline between a host ID and the mirror ID. Detach splits on spaces and fails to remove the mirror ID before removing its element. Only the host ID should remain.",
+   "fix": [
+    "packages/hud/src/accessibleMirror.ts"
+   ],
+   "size": "line",
+   "cause": "IDREF tokenization recognizes only literal spaces",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Detaching a HUD can leave a widget focused when a blur subscriber moves focus during the detach",
+   "where": "packages/hud/src/attach.ts:232 (bindHud)",
+   "severity": "medium",
+   "scenario": "A focus subscriber moves focus to button B when it hears null, as in the focus reentry pattern covered by the menu host tests. Detach while button A is focused. Teardown reports null while the HUD can still take focus, so B takes it and survives unbind. Reattaching then carries B over from the old canvas when focus should have been cleared.",
+   "fix": [
+    "packages/hud/src/attach.ts",
+    "packages/hud/src/hud.ts"
+   ],
+   "size": "design",
+   "cause": "attachment teardown allows reentrant focus acquisition during the final blur",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "focus and moveFocus return a target that callbacks have already blurred",
+   "where": "packages/hud/src/hud.ts:185 (focus, moveFocus)",
+   "severity": "medium",
+   "scenario": "A subscribeFocus listener immediately blurs B when B gets focus, as in hud.shrunk.test.ts. hud.focus(B) still returns true although its documented return answers whether B now holds focus. Likewise moveFocus returns B, so wireFocus consumes a forward Tab on a target that declined focus and leaves the user on the canvas.",
+   "fix": [
+    "packages/hud/src/hud.ts",
+    "packages/hud/src/domFocus.ts"
+   ],
+   "size": "function",
+   "cause": "focus methods return the proposed target without reading the settled state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "SVG group opacity is applied per shape, so it accumulates where glyph strokes overlap",
+   "where": "packages/hud/src/glyph.ts:136 (frameFor)",
+   "severity": "medium",
+   "scenario": "Render a glyph with two crossing strokes inside a g with opacity=\"0.5\". The commands fade each child to half opacity before blending and the crossing reaches 75 percent opacity. DOM SVG composites the group once and paints the crossing at 50 percent. A shape with both fill and stroke has the same problem in its shared opacity wrapper.",
+   "fix": [
+    "packages/hud/src/glyph.ts"
+   ],
+   "size": "function",
+   "cause": "the opacity group does not request isolated compositing",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "SVG skew transforms are dropped when drawing HUD glyphs",
+   "where": "packages/hud/src/glyph.ts:51 (transformOf)",
+   "severity": "low",
+   "scenario": "A custom icon uses transform=\"skewX(20)\" to slant a rectangular path. The canvas glyph draws it upright since the transform dispatch returns null, while the DOM Icon draws the slant.",
+   "fix": [
+    "packages/hud/src/glyph.ts"
+   ],
+   "size": "line",
+   "cause": "the transform parser omits both SVG skew functions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A HUD attached with an already focused button does not announce its name until a frame runs",
+   "where": "packages/hud/src/domFocus.ts:70 (wireFocus)",
+   "severity": "low",
+   "scenario": "Focus a button on a headless HUD, then attach it to a canvas whose paint is suspended, such as a hidden surface. The accessibility mirror initializes from the current widget but the live region starts empty and waits for a new focus event or a frame. The initial focused widget's label should populate the live region during attachment.",
+   "fix": [
+    "packages/hud/src/domFocus.ts"
+   ],
+   "size": "line",
+   "cause": "the live region has no initial synchronization",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Mirrored list separators omit their accessible names",
+   "where": "packages/hud/src/accessibleMirror.ts:60 (build)",
+   "severity": "medium",
+   "scenario": "Focus a resizable list cut whose accessibleTree reports a leaf separator with label 'Pinned' and its current range. The mirror places Pinned in textContent. The separator role takes its accessible name from an author-supplied naming attribute, so its range has no accessible label. The separator should receive the same explicit label as a named container.",
+   "fix": [
+    "packages/hud/src/accessibleMirror.ts"
+   ],
+   "size": "line",
+   "cause": "DOM text is used for every leaf regardless of its naming rules",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A retained HUD layer keeps drawing an obsolete focus ring after the widget turns it off",
+   "where": "packages/hud/src/layerDeps.ts:35 (createLayerDeps)",
+   "severity": "low",
+   "scenario": "A custom focused widget exposes focusRing through a getter so it can take over its own focus indication in an edit. It switches the getter to false and asks for a repaint while its own drawing commands, bounds, focus, and declared draw deps stay the same. The retained HUD layer returns the same key and continues to show the old host ring. The host draws that ring independently and should include its toggle in its own validity check.",
+   "fix": [
+    "packages/hud/src/layerDeps.ts"
+   ],
+   "size": "function",
+   "cause": "layer dependencies omit the focused widget's ring setting",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Two HUD attachments to one canvas share a render cache key",
+   "where": "packages/hud/src/attach.ts:172 (bindHud)",
+   "severity": "medium",
+   "scenario": "Attach two different HUDs, each containing a different rectangle, to one canvas. Both attaches succeed and register the same layer ID. Each layer's dependency counter starts at the same value, and the canvas command cache indexes by layer ID, so the second layer can reuse the first HUD's commands. Hit-testing still visits the second HUD's actual widgets.",
+   "size": "design",
+   "cause": "attachment-local state behind a shared layer ID",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Translucent ink leaves the subject visible through an icon mark's clearance",
+   "where": "packages/hud/src/glyph.ts:210 (iconCommands)",
+   "severity": "low",
+   "scenario": "Draw a marked icon with a translucent foreground such as #0008. The clearance's currentColor resolves to that same translucent ink, and destination-out only partially erases the underlying subject. The subject's stroke remains visible in the gap where the DOM mark's opaque mask clears it completely.",
+   "size": "line",
+   "cause": "mask opacity depends on foreground paint",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "hud",
+ "carried": {
+  "area": "hud",
+  "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1837284,
+    "minutes": 0.23316666666666666,
+    "at": "2026-11-26T05:06:22.466Z",
+    "findings": 5
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.3199242,
+    "minutes": 2.328266666666667,
+    "at": "2026-11-26T23:36:19.614Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.9654446,
+    "minutes": 2.6337333333333337,
+    "at": "2026-11-26T23:38:57.931Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.0223912000000002,
+    "minutes": 3.103883333333333,
+    "at": "2026-11-26T23:42:04.754Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7955858,
+    "minutes": 2.8054,
+    "at": "2026-11-26T23:44:53.743Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.5919554000000002,
+    "minutes": 3.0875,
+    "at": "2026-11-30T22:45:59.990Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.3018154,
+    "minutes": 3.9427166666666666,
+    "at": "2026-11-30T22:49:58.850Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.8258144000000001,
+    "minutes": 2.4173833333333334,
+    "at": "2026-11-30T22:52:25.908Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.7637426,
+    "minutes": 2.2408,
+    "at": "2026-11-30T22:54:40.682Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.7909884,
+    "minutes": 2.280683333333333,
+    "at": "2026-11-30T22:56:58.043Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.3496222,
+    "minutes": 4.361116666666666,
+    "at": "2026-11-30T23:01:20.023Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.3551094000000001,
+    "minutes": 2.05085,
+    "at": "2026-12-01T00:50:06.068Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.9421522000000001,
+    "minutes": 2.8349333333333333,
+    "at": "2026-12-01T00:52:56.498Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.9119362,
+    "minutes": 2.7730166666666665,
+    "at": "2026-12-01T00:55:43.139Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.3241008,
+    "minutes": 4.019183333333333,
+    "at": "2026-12-01T00:59:44.537Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   }
+  ],
+  "lines": 2269
+ },
+ "firstArea": "hud_1",
+ "reviewAt": "e4f4af9784cd60c861d1c9dacb41e49b7132a4fa",
+ "fixMoves": [
+  {
+   "run": 755,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "fa8b746943e40ae8e8ba66a035b57a8073bb163d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "fa8b746943e40ae8e8ba66a035b57a8073bb163d",
+   "to": "e4f4af9784cd60c861d1c9dacb41e49b7132a4fa",
+   "kept": 0.793,
+   "gained": 1
+  }
+ ],
+ "lines": 1219
+}
