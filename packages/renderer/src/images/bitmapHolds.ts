@@ -52,7 +52,7 @@ function freeAndClose(dropped: readonly ImageBitmap[]): void {
 
 /** Close `bitmap`, unless a hold or a load it was dropped under is to do so when it ends. */
 function closeOnceUnheld(bitmap: ImageBitmap): void {
-  if (holds > 0) afterHolds.add(bitmap);
+  if (holds.size > 0) afterHolds.add(bitmap);
   else if (!afterLoads.has(bitmap)) {
     retireNameOf(bitmap);
     bitmap.close();
@@ -60,8 +60,8 @@ function closeOnceUnheld(bitmap: ImageBitmap): void {
 }
 
 /** Open {@link holdImageBitmaps} holds, and the bitmaps dropped while one is open. */
-let holds = 0;
-let afterHolds = new DeferredCloses();
+const holds = new Set<object>();
+const afterHolds = new DeferredCloses();
 
 /** A cache entry takes `bitmap`, so a close a hold deferred no longer reaches it. */
 export function owned(bitmap: ImageBitmap): void {
@@ -99,21 +99,26 @@ export function closeUnlessOwned(bitmap: ImageBitmap): void {
  * place in the budget at once. Release is idempotent.
  */
 export function holdImageBitmaps(): () => void {
-  holds++;
-  let open = true;
+  const hold = {};
+  holds.add(hold);
   return () => {
-    if (!open) return;
-    open = false;
-    if (--holds > 0) return;
-    freeAndClose(afterHolds.take());
+    if (holds.delete(hold)) closeAfterHolds();
   };
 }
 
-/** @internal test seam. */
+function closeAfterHolds(): void {
+  if (holds.size === 0) freeAndClose(afterHolds.take());
+}
+
+/** @internal test seam: end every hold, so what the cache drops from here on closes. */
+export function _endBitmapHoldsForTests(): void {
+  holds.clear();
+  closeAfterHolds();
+}
+
+/** @internal test seam, for once every load is settled and every hold ended. */
 export function _resetBitmapHoldsForTests(): void {
   owners = new WeakMap();
   pendingLoads = new Set();
   afterLoads = new DeferredCloses();
-  holds = 0;
-  afterHolds = new DeferredCloses();
 }

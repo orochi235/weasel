@@ -13,7 +13,10 @@
 
 import { createEmitter } from '@weasel-js/registry';
 import { carryLatestDraw, releaseImageSource } from '../cache/GLImageCache';
-import { _resetBitmapHoldsForTests, beginBitmapLoad, closeDropped, closeUnlessOwned, holdImageBitmaps, owned, type BitmapLoad } from './bitmapHolds';
+import {
+  _endBitmapHoldsForTests, _resetBitmapHoldsForTests, beginBitmapLoad, closeDropped, closeUnlessOwned, holdImageBitmaps, owned,
+  type BitmapLoad,
+} from './bitmapHolds';
 import {
   _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, retireBitmapName,
 } from './bitmapNames';
@@ -371,9 +374,11 @@ export function __setImageLoaderForTests(fn: ImageLoader): void {
   loader = fn;
 }
 
-/** @internal test seam — clear cache + subscribers and restore the default
- *  loader. Not part of the public barrel. */
+/** @internal test seam — drop every source as {@link releaseImage} does, telling no subscriber, then clear the
+ *  subscribers and restore the default loader. Not part of the public barrel. */
 export function _resetImageCacheForTests(): void {
+  _endBitmapHoldsForTests();
+  for (const src of [...cache.keys()]) forget(src);
   cache.clear();
   failedImages.clear();
   _resetBitmapNamesForTests();

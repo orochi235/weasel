@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { releaseImageSource } from '../cache/GLImageCache';
 import {
   __setImageLoaderForTests, _resetImageCacheForTests, adoptBitmapSrc, bitmapSrc, getImageBitmap, holdImageBitmaps,
-  imageStatus, releaseImage, setImageCacheBudget,
+  imageLoadsSettled, imageStatus, releaseImage, setImageCacheBudget,
 } from './imageCache';
 import { bitmapNameGeneration } from './bitmapNames';
 
@@ -232,5 +232,24 @@ describe('the image cache closes the bitmaps it drops', () => {
     adoptBitmapSrc('weasel-bitmap:elsewhere.3', b);
     release();
     expect(b.closes).toBe(0);
+  });
+
+  it('closes what it holds on a reset, held or not, and settles the waits on its loads', async () => {
+    const b = counted(), dropped = counted();
+    await load('a', b);
+    const release = holdImageBitmaps();
+    adoptBitmapSrc('weasel-bitmap:elsewhere.7', dropped);
+    releaseImage('weasel-bitmap:elsewhere.7');
+    __setImageLoaderForTests(() => new Promise(() => {}));
+    getImageBitmap('stalled');
+    const settled = imageLoadsSettled();
+    _resetImageCacheForTests();
+    expect([b.closes, dropped.closes]).toEqual([1, 1]);
+    expect(await settled).toBe(1);
+    release();
+    const next = counted();
+    await load('a', next);
+    releaseImage('a');
+    expect(next.closes).toBe(1);
   });
 });
