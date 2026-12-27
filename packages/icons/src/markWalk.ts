@@ -31,7 +31,7 @@ export interface GlyphPaint {
 }
 
 /** What every resolved element has: its markup, its own transform and opacity, and what it holds. */
-interface NodeBase {
+export interface GlyphNodeBase {
   el: MarkupElement;
   transform: Affine;
   opacity: number;
@@ -42,15 +42,15 @@ interface NodeBase {
 
 /** A resolved element: a group, a nested viewport, or a part that paints. Elements that draw nothing are left out. */
 export type GlyphNode =
-  | NodeBase & { kind: 'group' }
-  | NodeBase & {
+  | GlyphNodeBase & { kind: 'group' }
+  | GlyphNodeBase & {
     kind: 'viewport';
     /** The viewport in the element's units, and the affine taking its content there. */
     box: { x: number; y: number; w: number; h: number }; content: Affine;
     /** Whether content past the box is hidden. */
     clips: boolean;
   }
-  | NodeBase & {
+  | GlyphNodeBase & {
     kind: 'part'; paint: GlyphPaint;
     /** Its outline; absent for text, `<use>`, or anything else that cannot be read as one. */
     path?: PolygonPath;

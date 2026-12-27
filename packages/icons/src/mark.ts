@@ -121,7 +121,7 @@ export function markLayers(markBody: string, box: IconBox = ICON_SLOTS.mark): Ma
   return layers;
 }
 
-export type { GlyphChild, GlyphNode, GlyphPaint } from './markWalk';
+export type { GlyphChild, GlyphNode, GlyphNodeBase, GlyphPaint } from './markWalk';
 export type { MarkupElement, MarkupNode } from './markup';
 
 /**
