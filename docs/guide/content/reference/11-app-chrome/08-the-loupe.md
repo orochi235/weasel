@@ -150,7 +150,7 @@ A **reticle** marks on the content what a lens shows; a **leader** is the line j
 | `boxAround(at, width, height)` | A `width` by `height` box centered on `at`. |
 | `patchAt(lens, factor, at)` | The patch a lens of box `lens` shows at `factor`, centered on `at`: the lens's size divided by `factor`, so a reticle covers exactly what the lens magnifies. |
 | `rimReach(o, ux, uy)` | How far from its center `o`'s rim lies along the unit direction `(ux, uy)`. |
-| `outlinesOverlap(a, b)` | Whether two outlines overlap, edges touching included. Two squares compare as boxes; anything else as ellipses, by the center and 64 points of each rim. |
+| `outlinesOverlap(a, b)` | Whether two outlines overlap as drawn, edges touching included: a circle is the ellipse its box holds. |
 | `leaderBetween(from, to)` | The segment between the two centers, trimmed to each rim, or `null` while they overlap or share a center. |
 
 ## Actions
