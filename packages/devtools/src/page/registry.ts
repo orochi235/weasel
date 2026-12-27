@@ -5,7 +5,7 @@ import {
   type Action, type ActionDeps, type ActionSource, type Contribution, type DepRegistry, type GestureBinding, type ResolvedBindingOverrides,
   type ToolShortcuts,
 } from '@weasel-js/routing';
-import { routedEntries } from '@weasel-js/routing/internal';
+import { keySpecKeycaps, routedEntries } from '@weasel-js/routing/internal';
 import { formatShortcut, keyLegendFromKey } from '@weasel-js/gestures';
 import { getOwn } from '@weasel-js/registry';
 import type {
@@ -122,7 +122,7 @@ function heldKeysOf(actions: readonly Action[], entries: readonly Entry[], overr
   const declared = entries.flatMap((e) => overriddenBindings(e.bindings ?? [], e.id, overrides))
     .filter((b) => b.actionId === TOOL_OFFHAND_ID);
   return new Map([...heldToolBindings(offhand, declared)].map(([toolId, bindings]) => {
-    const keys = bindings.flatMap(({ spec }) => [spec.key].flat().map((key) => keyLegendFromKey(key, { legend: 'text' }).label));
+    const keys = bindings.flatMap(({ spec }) => keySpecKeycaps(spec).map((key) => keyLegendFromKey(key, { legend: 'text' }).label));
     return [toolId, [...new Set(keys)].join(' / ')];
   }));
 }

@@ -194,6 +194,14 @@ describe('describeRegistry', () => {
       expect(hotkeys(pen)).toEqual({ rect: 'Space / X', pen: 'Q / J', 'wheel-zoom': 'Y' });
     });
 
+    it('lists the keycaps a binding holds by physical code, each once', () => {
+      const pen = holding([
+        { spec: { kind: 'keyHeld', key: 'F13', code: 'ShiftLeft' }, actionId: TOOL_OFFHAND_ID, opts: { params: { toolId: 'pen' } } },
+        { spec: { kind: 'keyHeld', key: ']', code: 'BracketRight' }, actionId: TOOL_OFFHAND_ID, opts: { params: { toolId: 'rect' } } },
+      ]);
+      expect(hotkeys(pen)).toMatchObject({ pen: 'F13 / Shift', rect: 'Space / ]' });
+    });
+
     it('lists a key as rebound, and none for one unbound', () => {
       const pen = holding([holds('X', { params: { toolId: 'rect' } }), holds('Q', { id: 'mine', params: { toolId: 'pen' } })]);
       expect(hotkeys(pen, offhand, { 'pen#0': held('Z'), mine: unbound() })).toMatchObject({ rect: 'Space / Z', pen: null });
