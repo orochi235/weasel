@@ -1,9 +1,9 @@
 import { createEmitter } from '@weasel-js/registry';
 import type { Op } from './op';
-import { changedIn, closeScope, openScope, steppedOps, type TakenBack, type WriteScope } from './writeLog';
-import { stepOf } from './entryOps';
+import { cancelSteps } from './cancelSteps';
+import { entryMethods } from './journalEntries';
+import { appliedIn, closeScope, openScope, type WriteScope } from './writeLog';
 import { holdingSkips } from './heldSkips';
-import type { Entry } from './serialized';
 import type { Halves } from './runs';
 import { _createHistoryInternal, _journalAccessInternal, type CreateHistoryOptions, type History, type HistoryEntry, type HistoryStep, type RecordEntryOptions } from './history';
 
@@ -51,6 +51,8 @@ interface Parts {
   label: string;
   /** The selection its commit's entry restores: the one it opened under. */
   selectionBefore: readonly string[] | undefined;
+  /** It has been suspended. */
+  sealsParent(): boolean;
   /** Close it as canceled, along with its entries, and answer what tells its listeners. */
   end(): (steps: readonly HistoryStep[]) => void;
 }
@@ -66,16 +68,18 @@ function openWithin(j: Journal): Parts[] {
 /**
  * Commit every journal still open inside `journal`, innermost first and each under the label it was opened with,
  * resuming a suspended one to commit it, so that `journal` itself can commit: their edits are kept, landing in
- * `journal`, which stays open. `journal` may be a handle that stands in for one, as a scene's does. A journal that
- * refuses to commit throws, and those not reached yet stay open.
+ * `journal`, which stays open. `journal` may be a handle that stands in for one, as a scene's does. Throws, having
+ * committed none, when `journal` is suspended with one open inside it: resume it first. A journal that refuses to
+ * commit throws, and those not reached yet stay open.
  */
 export function commitJournalsWithin(journal: Journal): void {
-  const parts = PARTS.get(_ownJournalInternal(journal));
+  const own = _ownJournalInternal(journal);
+  const parts = PARTS.get(own);
   if (!parts) return;
   // Newest first, but the active one before any: a suspended one resumes only once none beside it is active.
   const children = [...parts.children].reverse().sort((a, b) => Number(b.isActive()) - Number(a.isActive()));
   for (const child of children) {
-    if (!child.isActive()) parts.inner.resumeJournal(child);
+    if (!child.isActive()) own.resumeJournal(child);
     commitJournalsWithin(child);
     child.commit();
   }
@@ -106,8 +110,8 @@ export function _resumedByOwnerInternal(j: Journal, by: History): boolean {
   return true;
 }
 
-/** The entry `j`'s commit would record on the history it was opened on, were it and every journal open inside it
- *  committed now, innermost first; null when they have applied nothing. Not part of the public API. */
+/** What `j`'s commit hands the history it was opened on, were it and every journal open inside it committed now,
+ *  innermost first; null when they have applied nothing. Not part of the public API. */
 export function _pendingCommitInternal(j: Journal): PendingCommit | null {
   const parts = PARTS.get(j);
   if (!parts) return null;
@@ -116,15 +120,24 @@ export function _pendingCommitInternal(j: Journal): PendingCommit | null {
   if (halves.forwardOps.length === 0) return null;
   const scope = access.writes;
   return {
-    halves, label: parts.label, ...(parts.selectionBefore ? { selectionBefore: parts.selectionBefore } : {}),
+    halves, label: parts.label, sealsParent: parts.sealsParent(),
+    ...(parts.selectionBefore ? { selectionBefore: parts.selectionBefore } : {}),
     ...(coalesceKey !== undefined ? { coalesceKey } : {}), ...(scope ? { scope } : {}),
   };
 }
 
-/** What `_pendingCommitInternal` answers. Not part of the public API. */
+/** Where `j` logs what it writes. Not part of the public API. */
+export function _journalScopeInternal(j: Journal): WriteScope {
+  return _journalAccessInternal(PARTS.get(j)!.inner).writes!;
+}
+
+/** Everything a journal's commit tells the history around it, which a save with the journal open records the same way.
+ *  Not part of the public API. */
 export interface PendingCommit {
   halves: Halves;
   label: string;
+  /** Closing the journal ends the parent's coalescing run first, so the commit folds into nothing there. */
+  sealsParent: boolean;
   selectionBefore?: readonly string[];
   /** The key every entry it holds was recorded under, which its commit continues on the parent. */
   coalesceKey?: string;
@@ -132,29 +145,10 @@ export interface PendingCommit {
   scope?: WriteScope;
 }
 
-/** `taken`, newest first as a take-back moved it, as `'goto'` steps: one per stretch of writes whose scope `owner`
- *  answers the same, each listing the entries its writes were of, with what was applied for each. A write naming no
- *  entry counts toward the entry beside it. */
-function cancelSteps(
-  taken: TakenBack, owner: (scope: WriteScope) => WriteScope | undefined,
-): { scope: WriteScope; step: HistoryStep }[] {
-  const steps: { scope: WriteScope; groups: { entry: Entry | undefined; applied: Op[] }[] }[] = [];
-  for (const { runs, back, scope: made, entry } of taken) {
-    const scope = owner(made);
-    if (!scope) continue;
-    let stretch = steps[steps.length - 1];
-    if (stretch?.scope !== scope) steps.push(stretch = { scope, groups: [] });
-    const last = stretch.groups[stretch.groups.length - 1];
-    const ops = steppedOps(runs, back);
-    if (last && (entry === undefined || last.entry === undefined || last.entry === entry)) {
-      last.entry ??= entry;
-      last.applied.push(...ops);
-    } else stretch.groups.push({ entry, applied: ops });
-  }
-  return steps.map(({ scope, groups }) => {
-    const named = groups.filter((g): g is { entry: Entry; applied: Op[] } => g.entry !== undefined);
-    return { scope, step: stepOf('goto', named.map((g) => g.entry), named.map((g) => g.applied)) };
-  });
+/** Whether `j` stepping aside or closing ends its parent's coalescing run: once suspended, its edits may lie beneath
+ *  entries pushed since. Not part of the public API. */
+export function _sealsParentInternal(j: Journal): boolean {
+  return PARTS.get(j)?.sealsParent() ?? false;
 }
 
 /** Called by `history.resumeJournal`. Not part of the public API. */
@@ -231,10 +225,12 @@ export interface Journal {
   subscribe(listener: () => void): () => void;
 
   // Lifecycle
-  /** Flushes the journal to its parent as one entry labeled `label`, or the label it was opened with. A
+  /** Flushes the journal to its parent as one entry labeled `label`, or the label it was opened with, which holds
+   *  everything the journal left in the document, what a push or an undo that threw could not put back included. A
    *  session made only of entries recorded under one `coalesceKey` instead folds into the parent's top entry
    *  when that one carries the key and its run is still open, keeping that entry's label. Throws while a
-   *  journal opened inside this one is still active or suspended. */
+   *  journal opened inside this one is still active or suspended, and when the clock throws, leaving the journal
+   *  open as it was. */
   commit(label?: string): void;
   /** Takes back every edit made in this journal or in one opened inside it since it opened, newest first, and closes
    *  it along with the journals still open inside it, suspended ones included. When an op throws, the edits taken back
@@ -243,40 +239,6 @@ export interface Journal {
   /** Throws while a journal opened inside this one is active. */
   suspend(): void;
   isActive(): boolean;
-}
-
-/** A journal's methods over its own entries, which `inner` holds: those that change them ask `requireActive` first,
- *  and `dropRedo`, which applies nothing, asks only `requireOpen`. */
-function entryMethods(inner: History, requireActive: () => void, requireOpen: () => void): Pick<
-  Journal, 'applyOps' | 'recordEntry' | 'undo' | 'redo' | 'dropRedo' | 'canUndo' | 'canRedo' | 'entries' | 'seal' | 'observe'
-> {
-  return {
-    applyOps(ops, label) {
-      requireActive();
-      inner.applyOps(ops, label);
-    },
-    recordEntry(ops, label, options) {
-      requireActive();
-      inner.recordEntry(ops, label, options);
-    },
-    undo() {
-      requireActive();
-      inner.undo();
-    },
-    redo() {
-      requireActive();
-      inner.redo();
-    },
-    dropRedo() {
-      requireOpen();
-      inner.dropRedo();
-    },
-    canUndo: () => inner.canUndo(),
-    canRedo: () => inner.canRedo(),
-    entries: () => inner.entries(),
-    seal: () => inner.seal(),
-    observe: (listener) => inner.observe(listener),
-  };
 }
 
 /** Internal factory used by `createHistory`'s `beginJournal` method.
@@ -310,6 +272,7 @@ export function createJournalInternal(
   const selectionBefore = selection ? [...selection.get()] : undefined;
   type State = 'active' | 'suspended' | 'closed';
   let state: State = 'active';
+  let suspendedOnce = false;
   const targetId = opts.targetId;
   const children = new Set<Journal>();
   const close = () => {
@@ -343,22 +306,20 @@ export function createJournalInternal(
       requireActive();
       // Its ops are applied but recorded nowhere this commit reads.
       if (children.size > 0) throw new Error('A journal inside this one is still active or suspended — commit or cancel it first');
-      // Coalescing splits an entry in two: the forward half is the latest
-      // push, the base half the first, and undo inverts the base.
-      // A session made only of one keyed run carries its key, so it continues that run on the parent.
-      const access = _journalAccessInternal(inner);
-      const { coalesceKey, ...halves } = access.appliedOps();
-      // An op kept for replay that reported a no-op applied nothing, so observers of the parent are not handed it.
-      const changed = changedIn(writes);
-      const applied = halves.forwardOps.filter((op) => changed.has(op));
+      const made = _pendingCommitInternal(journal);
+      // Read from the log: an op kept for replay may have reported a no-op, and a coalesced entry's latest op need not
+      // be the one that made its change.
+      const applied = appliedIn(writes);
+      const into = _journalAccessInternal(parent);
+      // Read before anything closes, so a commit whose clock throws leaves the journal as it was.
+      const at = made ? into.now() : 0;
       // Closed first: the parent's listeners hear the push and may edit the parent in turn.
       close();
-      closeScope(writes);
       // Its own entries are the parent's now; a handle kept to read the closed journal must not pin them.
-      access.release();
-      const entry = _journalAccessInternal(parent).record(halves, label, { selectionBefore, coalesceKey }, applied);
-      // Its writes stay in the log the journals around it share, now as that entry's.
-      if (entry) writes.committedAs = entry;
+      _journalAccessInternal(inner).release();
+      if (!made) closeScope(writes);
+      // Its writes stay in the log the journals around it share, that entry's before any listener can save.
+      else into.record(made.halves, label, at, made, applied, (entry) => closeScope(writes, entry));
       bump();
     },
     cancel(): void {
@@ -373,10 +334,7 @@ export function createJournalInternal(
         const tells = new Map(open.reverse().map((parts) => [parts, parts.end()]));
         // Each journal hears the writes taken back of it, a step per stretch of them, in the order they were taken back.
         const told = new Set<Parts>();
-        for (const { scope, step } of cancelSteps(taken, (made) => {
-          for (let at: WriteScope | undefined = made; at; at = at.within) if (scopes.has(at)) return at;
-          return undefined;
-        })) {
+        for (const { scope, step } of cancelSteps(taken)) {
           const parts = scopes.get(scope)!;
           told.add(parts);
           tells.get(parts)!([step]);
@@ -390,6 +348,7 @@ export function createJournalInternal(
       if ([...children].some((c) => c.isActive())) throw new Error('A journal inside this one is still active — commit, cancel, or suspend it first');
       inner.seal();
       state = 'suspended';
+      suspendedOnce = true;
       onState?.('suspended');
       bump();
     },
@@ -404,6 +363,7 @@ export function createJournalInternal(
     children,
     label: opts.label,
     selectionBefore,
+    sealsParent: () => suspendedOnce,
     end() {
       close();
       return _journalAccessInternal(inner).end();

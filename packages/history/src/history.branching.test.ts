@@ -85,6 +85,26 @@ describe('branching on', () => {
     expect(evicted).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
+  it('counts the branch cap after dropping the branches the undo limit strands', () => {
+    const rebuildOp: CreateHistoryOptions['rebuildOp'] = (_name, args) => {
+      const { from, to } = args as { from: number; to: number };
+      return setX(cell, from, to);
+    };
+    const { cell, history, write } = setup({ historyLimit: 2, rebuildOp });
+    const entry = (id: number, label: string, from: number, to: number) => {
+      const ops = [{ name: 'test:setX', args: { id: 'a', from, to } }];
+      return { id, label, timestamp: 0, forwardOps: ops, baseOps: ops };
+    };
+    history.restore({
+      version: 1, undoStack: [entry(1, 'a', 0, 1), entry(2, 'b', 1, 2), entry(3, 'c', 2, 3)], redoStack: [entry(4, 'd', 3, 4)],
+      branches: [{ at: 3, entries: [entry(5, 'e', 3, 5)] }, { at: 1, entries: [entry(6, 'f', 1, 6)] }], nextEntryId: 7,
+    } as never);
+    cell.x = 3;
+    write(7, 1);
+    history.undo();
+    expect(history.branches().map((b) => b.label)).toEqual(['d', 'e', 'to 7']);
+  });
+
   it('keeps the redo future as a branch when a push is made while rewound', () => {
     const onEvict = vi.fn();
     const { history, write } = setup({ onEvict });
@@ -271,6 +291,21 @@ describe('branching on', () => {
       ['to 2', false],
       ['to 3', true],
     ]);
+  });
+
+  it('restores branches though the options object it was made with has since changed', () => {
+    const options: CreateHistoryOptions = {
+      branching: true, rebuildOp: () => { const op: Op = { apply() {}, invert: () => op }; return op; },
+    };
+    const { history, write } = setup();
+    write(1, 10);
+    history.undo();
+    write(2, 20);
+    const restored = createHistory(null, options);
+    options.branching = false;
+    restored.restore(history.serialize());
+    restored.undo();
+    expect(restored.branches().map((b) => b.label)).toEqual(['to 1', 'to 2']);
   });
 
   it('drops branches on clear', () => {

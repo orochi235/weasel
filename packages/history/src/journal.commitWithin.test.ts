@@ -41,4 +41,24 @@ describe('commitJournalsWithin', () => {
     outer.commit();
     expect(state.n).toBe(2);
   });
+
+  it('refuses a suspended journal, resuming nothing inside it while another is active', () => {
+    const { state, add, history } = counter();
+    const outer = history.beginJournal({ label: 'outer' });
+    const child = outer.beginJournal({ label: 'child' });
+    child.applyOps([add(1)], 'one');
+    child.suspend();
+    outer.suspend();
+    const other = history.beginJournal({ label: 'other' });
+    let writes = 0;
+    child.subscribe(() => { if (child.isActive()) writes++; });
+    expect(() => commitJournalsWithin(outer)).toThrow('Journal is not active');
+    expect(writes).toBe(0);
+    other.commit();
+    history.resumeJournal(outer);
+    commitJournalsWithin(outer);
+    outer.commit();
+    expect(state.n).toBe(1);
+    expect(history.undoDepth()).toBe(1);
+  });
 });

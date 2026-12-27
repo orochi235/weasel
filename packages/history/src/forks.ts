@@ -132,7 +132,8 @@ export function createForks(env: ForksEnv) {
   }
 
   /** Clear the redo stack after a push forking from `at`: kept as a branch
-   *  when branching, else dropped and reported. Returns what it held, next redo first. */
+   *  when branching, else dropped and reported. Returns what it held, next redo first. The caller caps the branches
+   *  after, with `evictPast`, once the undo stack has given up the entries a branch can be stranded with. */
   function retireRedo(at: number): readonly Entry[] {
     if (redoStack.length === 0) return NONE;
     const future = redoStack.splice(0);
@@ -144,7 +145,6 @@ export function createForks(env: ForksEnv) {
     const kept = forks.get(at);
     if (kept) kept.push(future.reverse());
     else forks.set(at, [future.reverse()]);
-    evictBranchesPast(forks, branchLimit, evict);
     return retired;
   }
 

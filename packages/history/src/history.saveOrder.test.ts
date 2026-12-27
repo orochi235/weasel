@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createHistory, type CreateHistoryOptions, type History } from './history';
+import { _journalAccessInternal, createHistory, type CreateHistoryOptions, type History, type SerializedHistory } from './history';
 import type { Journal } from './journal';
 import type { Op } from './op';
 import type { RebuildOp } from './restore';
@@ -38,10 +38,10 @@ function open(options: CreateHistoryOptions = {}) {
 
 /** `h` saved and restored over a document at `doc`'s value, walked to the bottom and back to the top: the values on the
  *  way, which should all be ones the document held, starting at 0 and ending where it was saved. */
-function reloadAndWalk(h: History, doc: Doc, options: CreateHistoryOptions = {}, bottom = 0): number[] {
+function reloadAndWalk(h: History | SerializedHistory, doc: Doc, options: CreateHistoryOptions = {}, bottom = 0): number[] {
   const back: Doc = { v: doc.v };
   const again = createHistory(back, { rebuildOp, ...options });
-  again.restore(JSON.parse(JSON.stringify(h.serialize())));
+  again.restore(JSON.parse(JSON.stringify('serialize' in h ? h.serialize() : h)));
   const values = [back.v];
   while (again.canUndo()) { again.undo(); values.push(back.v); }
   expect(values.at(-1)).toBe(bottom);
@@ -168,5 +168,243 @@ describe('History.serialize saves in the order the writes were made', () => {
     t.push(10);
     t.h.clear();
     expect(t.h.serialize().undoStack.map((e) => e.label)).toEqual(['j']);
+  });
+
+  it('leaves the clock alone with nothing to stamp', () => {
+    let broken = false;
+    const t = open({ now: () => { if (broken) throw new Error('no clock'); return 5; } });
+    t.push(1);
+    broken = true;
+    expect(t.h.serialize().undoStack.map((e) => e.timestamp)).toEqual([5]);
+  });
+
+  it('stamps what it saves in time order, so the restored history seeks by time', () => {
+    let at = 0;
+    const now = () => (at += 10);
+    const t = open({ now });
+    const a = t.h.beginJournal({ label: 'a' });
+    t.edit(a, 1);
+    a.suspend();
+    const b = t.h.beginJournal({ label: 'b' });
+    t.edit(b, 2);
+    b.suspend();
+    t.push(100);
+    // Stamped after the push, but its edit came first.
+    t.h.resumeJournal(b);
+    b.commit();
+    t.h.resumeJournal(a);
+    t.edit(a, 4);
+    a.suspend();
+    const back: Doc = { v: t.doc.v };
+    const again = createHistory(back, { rebuildOp });
+    again.restore(JSON.parse(JSON.stringify(t.h.serialize())));
+    expect(again.entries().undo.map((e) => [e.label, e.timestamp])).toEqual([['a', 10], ['b', 30], ['+100', 30], ['a', 50]]);
+    again.goto(again.depthAt(10));
+    expect(back.v).toBe(1);
+    again.goto(again.depthAt(30));
+    expect(back.v).toBe(103);
+  });
+
+  describe('journals that wrote by turns', () => {
+    /** Two journals on `h`, `a` writing on both sides of `b`, over a kept redo entry. */
+    function byTurns(options: CreateHistoryOptions = {}) {
+      const t = open(options);
+      t.push(1000);
+      t.push(2000);
+      t.undo();
+      const a = t.h.beginJournal({ label: 'a' });
+      t.edit(a, 1);
+      a.suspend();
+      const b = t.h.beginJournal({ label: 'b' });
+      t.edit(b, 10);
+      b.suspend();
+      t.h.resumeJournal(a);
+      t.edit(a, 100);
+      a.suspend();
+      return t;
+    }
+
+    it('are saved in the order they wrote', () => {
+      const t = byTurns();
+      expect(reloadAndWalk(t.h, t.doc)).toEqual([1111, 1011, 1001, 1000, 0, 1000, 1001, 1011, 1111]);
+    });
+
+    it('keep the redo stack as a branch of the entry they opened over', () => {
+      const saved = byTurns({ branching: true }).h.serialize();
+      expect(saved.undoStack.map((e) => e.label)).toEqual(['+1000', 'a', 'b', 'a']);
+      expect(saved.branches).toMatchObject([{ at: 1, entries: [{ label: '+2000' }] }]);
+    });
+  });
+
+  it('a journal canceled over the edits of one still open', () => {
+    const t = open();
+    t.push(1000);
+    const c = t.h.beginJournal({ label: 'c' });
+    t.edit(c, 10);
+    c.suspend();
+    const a = t.h.beginJournal({ label: 'a' });
+    t.edit(a, 1);
+    a.suspend();
+    t.h.resumeJournal(c);
+    c.cancel();
+    t.seen.add(t.doc.v);
+    expect(reloadAndWalk(t.h, t.doc)).toEqual([1001, 1011, 1010, 1000, 0, 1000, 1010, 1011, 1001]);
+  });
+
+  it('a branch two deep in kept branches, still selectable once restored', () => {
+    const t = open({ branching: true });
+    t.push(1);
+    t.push(2);
+    t.push(4);
+    t.push(8);
+    t.undo();
+    t.push(16);
+    t.undo();
+    t.undo();
+    t.push(32);
+    t.undo();
+    t.undo();
+    const j = t.h.beginJournal({ label: 'j' });
+    t.edit(j, 64);
+    j.suspend();
+    t.push(128);
+    const back: Doc = { v: t.doc.v };
+    const again = createHistory(back, { rebuildOp, branching: true });
+    again.restore(JSON.parse(JSON.stringify(t.h.serialize())));
+    expect(again.heldEntryIds!().size).toBe(t.h.heldEntryIds!().size + 1);
+    again.goto(1);
+    const select = (label: string) => again.switchBranch(again.branches().find((b) => b.label === label)!.id);
+    select('+2');
+    again.redo();
+    select('+4');
+    again.redo();
+    select('+8');
+    again.redo();
+    expect(back.v).toBe(15);
+  });
+
+  it('a branch forking from a kept branch', () => {
+    const t = open({ branching: true });
+    t.push(1);
+    t.push(2);
+    t.push(4);
+    t.undo();
+    t.push(8);
+    t.undo();
+    t.undo();
+    const j = t.h.beginJournal({ label: 'j' });
+    t.edit(j, 16);
+    j.suspend();
+    const before = t.h.serialize().branches!.length;
+    expect(before).toBe(2);
+    t.push(32);
+    expect(t.h.serialize().branches).toHaveLength(before);
+  });
+
+  describe('counts a committed write once', () => {
+    /** Journal `a` suspended with an edit, over which `then` writes. */
+    function over(then: (t: ReturnType<typeof open>) => void): void {
+      const t = open();
+      const a = t.h.beginJournal({ label: 'a' });
+      t.edit(a, 1);
+      a.suspend();
+      // Checked after: the history contains a listener that throws.
+      const saves: SerializedHistory[] = [];
+      const at: number[] = [];
+      t.h.observe((step) => {
+        if (step.kind !== 'push' && step.kind !== 'coalesce') return;
+        t.seen.add(t.doc.v);
+        saves.push(t.h.serialize());
+        at.push(t.doc.v);
+      });
+      then(t);
+      expect(saves.length).toBeGreaterThan(0);
+      saves.forEach((saved, i) => expectSeen(reloadAndWalk(saved, { v: at[i]! }), t.seen));
+      expectSeen(reloadAndWalk(t.h, t.doc), t.seen);
+    }
+
+    it('in a journal, saved from its commit\'s observer and after', () => over((t) => {
+      const b = t.h.beginJournal({ label: 'b' });
+      t.edit(b, 10);
+      b.commit();
+    }));
+
+    it('in a journal two deep', () => over((t) => {
+      const b = t.h.beginJournal({ label: 'b' });
+      const inner = b.beginJournal({ label: 'inner' });
+      t.edit(inner, 10);
+      inner.commit();
+      t.edit(b, 100);
+      b.commit();
+    }));
+
+    it('in a commit that folds into the entry on top', () => over((t) => {
+      for (const by of [10, 100]) {
+        const b = t.h.beginJournal({ label: 'b' });
+        t.doc.v += by;
+        b.recordEntry([addOp(by)], 'key', { coalesceKey: 'k' });
+        b.commit();
+      }
+      expect(t.h.undoDepth()).toBe(1);
+    }));
+
+    it('in ops recorded once they had run', () => over((t) => {
+      t.doc.v += 10;
+      t.h.recordEntry([addOp(10)], 'ran');
+    }));
+  });
+
+  it('a journal committed after writing on both sides of other edits', () => {
+    const t = open();
+    const b = t.h.beginJournal({ label: 'b' });
+    t.edit(b, 1);
+    b.suspend();
+    const c = t.h.beginJournal({ label: 'c' });
+    t.edit(c, 10);
+    c.suspend();
+    t.push(100);
+    t.h.resumeJournal(c);
+    t.edit(c, 1000);
+    c.commit();
+    reloadAndWalk(t.h, t.doc);
+    t.h.resumeJournal(b);
+    b.commit();
+    reloadAndWalk(t.h, t.doc);
+  });
+
+  it('a journal canceled after a clear, beside one that writes later', () => {
+    const t = open();
+    const b = t.h.beginJournal({ label: 'b' });
+    b.suspend();
+    const a = t.h.beginJournal({ label: 'a' });
+    t.edit(a, 10);
+    t.edit(a, 20);
+    t.h.clear();
+    a.cancel();
+    t.h.resumeJournal(b);
+    t.edit(b, 1);
+    b.suspend();
+    t.push(2);
+    expect(reloadAndWalk(t.h, t.doc)).toEqual([3, 1, 0, 1, 3]);
+  });
+
+  it('holds no write of the history\'s own under a journal that has written nothing', () => {
+    const t = open({ historyLimit: 2 });
+    const { log } = (t.h.beginJournal({ label: 'empty' }).suspend(), _journalAccessInternal(t.h).writes!);
+    for (let i = 0; i < 50; i++) t.push(1);
+    expect(log).toHaveLength(0);
+    const j = t.h.beginJournal({ label: 'j' });
+    t.edit(j, 1);
+    j.suspend();
+    t.push(1);
+    expect(log).toHaveLength(2);
+    t.h.resumeJournal(j);
+    j.commit();
+    expect(log).toHaveLength(0);
+    const session = t.h.beginSession();
+    t.push(1);
+    expect(log).toHaveLength(1);
+    session.end();
+    expect(log).toHaveLength(0);
   });
 });

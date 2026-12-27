@@ -2,7 +2,7 @@
  *  and each entry's ops. */
 import { retainedExpansion } from './retainedExpansion';
 import { useState, type ReactElement } from 'react';
-import type { DevtoolsHistoryRecord } from '../protocol';
+import type { DevtoolsHistoryOp, DevtoolsHistoryRecord } from '../protocol';
 import { Code } from '@weasel-js/ui/components/Code';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { formatAge } from './formatAge';
@@ -17,7 +17,7 @@ interface StepRow { id: string; step: DevtoolsHistoryRecord }
 /** How the tab names an entry: its label, or its id when it has none. */
 export const entryName = (entry: { id: string; label: string }): string => entry.label || `#${entry.id}`;
 
-const expandable = ({ step }: StepRow): boolean => step.entries.length > 0;
+const expandable = ({ step }: StepRow): boolean => step.entries.length > 0 || step.applied !== undefined;
 
 /** `… N more` for what a record cut from a list it kept `kept` of, or nothing when it cut none. */
 const more = (total: number, kept: number, noun = ''): string | null =>
@@ -29,29 +29,43 @@ function entriesText(step: DevtoolsHistoryRecord): string {
   return [...names, ...(cut ? [cut] : [])].join(', ') || '—';
 }
 
+function OpList({ ops, opCount }: { ops: readonly DevtoolsHistoryOp[]; opCount: number }): ReactElement {
+  return (
+    <ul className={s.ops}>
+      {ops.map((op, i) => (
+        <li key={i} className={s.op}>
+          <Code size="sm">{op.kind}</Code>
+          {op.targets.length > 0 && (
+            <span className={s.targets}>
+              {[...op.targets, ...[more(op.targetCount ?? 0, op.targets.length)].filter(Boolean)].join(', ')}
+            </span>
+          )}
+          <div className={s.args}><ValueView value={op.summary} label={`${op.kind} arguments`} /></div>
+        </li>
+      ))}
+      {opCount > ops.length && <li className={s.note}>{more(opCount, ops.length, 'ops')}</li>}
+    </ul>
+  );
+}
+
+const opsFigure = (n: number): string => `${n} ${n === 1 ? 'op' : 'ops'}`;
+
 function StepDetail({ step }: { step: DevtoolsHistoryRecord }): ReactElement {
   return (
     <div className={s.entries}>
+      {step.applied && (
+        <section className={s.entry} aria-label="Applied">
+          <h4 className={s.entryTitle}>Applied<span className={s.figure}>{opsFigure(step.applied.opCount)}</span></h4>
+          <OpList {...step.applied} />
+        </section>
+      )}
       {step.entries.map((entry) => (
         <section key={entry.id} className={s.entry} aria-label={`Entry ${entryName(entry)}`}>
           <h4 className={s.entryTitle}>
             {entry.label || <span className={s.note}>{entryName(entry)}</span>}
-            <span className={s.figure}>{entry.opCount} {entry.opCount === 1 ? 'op' : 'ops'}</span>
+            <span className={s.figure}>{opsFigure(entry.opCount)}</span>
           </h4>
-          <ul className={s.ops}>
-            {entry.ops.map((op, i) => (
-              <li key={i} className={s.op}>
-                <Code size="sm">{op.kind}</Code>
-                {op.targets.length > 0 && (
-                  <span className={s.targets}>
-                    {[...op.targets, ...[more(op.targetCount ?? 0, op.targets.length)].filter(Boolean)].join(', ')}
-                  </span>
-                )}
-                <div className={s.args}><ValueView value={op.summary} label={`${op.kind} arguments`} /></div>
-              </li>
-            ))}
-            {entry.opCount > entry.ops.length && <li className={s.note}>{more(entry.opCount, entry.ops.length, 'ops')}</li>}
-          </ul>
+          <OpList ops={entry.ops} opCount={entry.opCount} />
         </section>
       ))}
       {step.entryCount > step.entries.length && <p className={s.note}>{more(step.entryCount, step.entries.length, 'entries')}</p>}

@@ -90,4 +90,44 @@ describe('History.serialize with a journal open saves what its commit would reco
       expect(open.undoStack[0]!.forwardOps).toHaveLength(sealed ? 1 : 2);
     });
   }
+
+  const keyed = (into: Pick<History, 'recordEntry'>, doc: Doc, to: number): void => {
+    into.recordEntry([setOp(doc.value, to, 'title')], 'title', { coalesceKey: 'title' });
+    doc.value = to;
+  };
+
+  it('starts a new entry for a journal suspended since it opened, over a keyed run pushed meanwhile', () => {
+    const { open, committed } = bothWays({}, (h, doc) => {
+      const j = h.beginJournal({ label: 'session' });
+      j.suspend();
+      keyed(h, doc, 1);
+      h.resumeJournal(j);
+      keyed(j, doc, 2);
+      return j;
+    });
+    expect(open).toEqual(committed);
+    expect(open.undoStack).toHaveLength(2);
+  });
+
+  for (const suspends of [false, true]) {
+    it(`folds the keyed edit of a journal inside${suspends ? ' and suspended' : ''} into the run beneath both`, () => {
+      const run = (commit: boolean) => {
+        const doc: Doc = { value: 0 };
+        const h = createHistory(doc, { now: () => 0 });
+        keyed(h, doc, 1);
+        const outer = h.beginJournal({ label: 'outer' });
+        const child = outer.beginJournal({ label: 'child' });
+        keyed(child, doc, 2);
+        if (suspends) child.suspend();
+        if (commit) {
+          if (suspends) outer.resumeJournal(child);
+          child.commit();
+          outer.commit();
+        }
+        return h.serialize();
+      };
+      expect(run(false)).toEqual(run(true));
+      expect(run(false).undoStack).toHaveLength(1);
+    });
+  }
 });
