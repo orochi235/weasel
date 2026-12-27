@@ -68,9 +68,8 @@ function ScaleSection({
   lookup,
   highlight,
   derived,
-  issues,
   onChange,
-}: ScalesLayerProps & { name: string; entry: ScaleDef; issues: readonly string[] }) {
+}: ScalesLayerProps & { name: string; entry: ScaleDef }) {
   // The draft may not derive mid-edit; the table then shows the last one that did.
   const table = useMemo(() => {
     try {
@@ -79,6 +78,8 @@ function ScaleSection({
       return scaleTable(derived.definition, lookup, name);
     }
   }, [draft, derived, lookup, name]);
+  // The ladder's columns reach selections the workbench is not showing, so what they raised is listed beside them.
+  const issues = issuesAt([...derived.views.flatMap((v) => v.result.issues), ...table.issues], 'scales', name);
   const own = Object.hasOwn(draft.scales ?? {}, name);
   // A bar draws a length's magnitude: a negative step (tracking, an offset) is as long as its positive twin.
   const widest = Math.max(1, maxOf(table.columns.flatMap((c) => Object.values(c.values).flatMap((v) => Math.abs(pxOf(v) ?? 0)))));
@@ -176,12 +177,10 @@ export function ScalesLayer({ draft, derived, lookup, highlight, onChange }: Sca
   const chain = useMemo(() => draftChain(draft, lookup, derived), [draft, lookup, derived]);
   const scales = Object.entries(chain.scales ?? {});
   if (scales.length === 0) return <p className={styles.empty}>{draft.name} has no scales.</p>;
-  const allIssues = derived.views.flatMap((v) => v.result.issues);
-  const issuesOf = (name: string) => issuesAt(allIssues, 'scales', name);
   return (
     <div ref={ref} className={styles.ramps}>
       {scales.map(([name, entry]) => (
-        <ScaleSection key={name} name={name} entry={entry} draft={draft} derived={derived} lookup={lookup} highlight={highlight} issues={issuesOf(name)} onChange={onChange} />
+        <ScaleSection key={name} name={name} entry={entry} draft={draft} derived={derived} lookup={lookup} highlight={highlight} onChange={onChange} />
       ))}
     </div>
   );

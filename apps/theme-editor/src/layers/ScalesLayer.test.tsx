@@ -106,6 +106,15 @@ describe('<ScalesLayer>', () => {
     expect(within(status).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['scales.space.base has no value for mode=dark']);
   });
 
+  it('lists what a column shows missing at a density the workbench is not on', () => {
+    const { scales, ...rest } = spaced;
+    const gap: ThemeDefinition = { ...rest, scales: { space: { ...scales!.space!, base: { by: 'density', comfortable: 4 } } } };
+    const lookup = lookupOf(gap);
+    render(<ScalesLayer draft={gap} derived={deriveDraft(gap, lookup, { density: 'comfortable' })} lookup={lookup} highlight={[]} onChange={vi.fn()} />);
+    const status = within(screen.getByRole('region', { name: 'space scale' })).getByRole('status');
+    expect(within(status).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['scales.space.base has no value for density=compact']);
+  });
+
   it('says so when the theme has no scales', () => {
     const bare: ThemeDefinition = { name: 'bare', axes: { mode: { default: 'light', values: { light: {} } } } };
     const lookup = lookupOf(bare);
