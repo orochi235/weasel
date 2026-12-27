@@ -11,12 +11,12 @@ export interface MeasureHit {
 
 
 /**
- * The measurement under `p`, newest first: an end within `reachPx` screen
+ * The measurement under `p`, topmost first: an end within `reachPx` screen
  * pixels of it, else a line within the same distance, measured on screen
  * through the view's per-axis `scale`, as the handles are drawn. Where both
  * ends of one measurement are in reach, the nearer one on screen. The ends of
  * `prefer` (the picked measurement) come before every other's, so a handle
- * drawn on it stays grabbable under a newer measurement's coinciding end. A
+ * drawn on it stays grabbable under a higher measurement's coinciding end. A
  * hidden or locked measurement (`nodeGates`) is passed over.
  */
 export function measureHitAt(

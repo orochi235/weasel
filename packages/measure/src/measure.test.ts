@@ -5,7 +5,7 @@ import {
   type AnyScene, createSnapReach2d, inkBoxes, isAnnotationLayer, isAnnotationNode, lastTransform, type NodeId, loadScene, type SnapCollect,
 } from '@weasel-js/core';
 import { MEASURE_ACTION_IDS } from './actionIds';
-import { measureBetween, measurementOf } from './measurement';
+import { measureBetween, measureNode, measurementOf } from './measurement';
 import { currentMeasureId, measureIds } from './measurements';
 import { measureCommands } from './measureCommands';
 import { measureEndSource } from './measureHit';
@@ -142,6 +142,36 @@ describe('picking and the current measurement', () => {
     expect(currentMeasureId(rig.scene as unknown as AnyScene, rig.ms)).toBe(b);
     rig.ms.picked.set(a!);
     expect(currentMeasureId(rig.scene as unknown as AnyScene, rig.ms)).toBe(a);
+  });
+
+  it('keeps the newest measurement current when an older one is stacked over it, or edited', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 10, y: 0 });
+    rig.measure({ x: 0, y: 20 }, { x: 10, y: 20 });
+    const [older, newer] = rig.ids() as [NodeId, NodeId];
+    rig.drag(MEASURE_ACTION_IDS.drag, { x: 5, y: 20 }, { x: 5, y: 30 }, { affordance: onHit({ id: newer, part: 'line' }) });
+    rig.ms.picked.set(null);
+    rig.scene.reorder(older as never, 99);
+    expect(rig.ids()).toEqual([newer, older]);
+    const current = () => currentMeasureId(rig.scene as unknown as AnyScene, rig.ms);
+    expect(current()).toBe(newer);
+    rig.scene.setHidden(newer as never, true);
+    expect(current()).toBe(older);
+  });
+
+  it('counts a measurement with no creation number as older than any drawn, and the topmost of those as newest', () => {
+    const rig = setup();
+    const plain = (id: string, y: number) =>
+      rig.scene.add(measureNode(id as NodeId, 'notes', { x: 0, y }, { x: 10, y }));
+    const current = () => currentMeasureId(rig.scene as unknown as AnyScene, rig.ms);
+    plain('a', 0);
+    plain('b', 10);
+    expect(current()).toBe('b');
+    rig.measure({ x: 0, y: 20 }, { x: 10, y: 20 });
+    const drawn = rig.ms.picked.get();
+    rig.ms.picked.set(null);
+    plain('c', 30);
+    expect(current()).toBe(drawn);
   });
 
   it('passes over a hidden measurement, or one on a hidden layer, for the current one', () => {

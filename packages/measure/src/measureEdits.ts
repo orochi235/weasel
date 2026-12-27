@@ -3,7 +3,7 @@ import {
   type AnyNode, type AnyScene, nodeGates, type NodeId, type Op, type RectPose,
 } from '@weasel-js/core';
 import {
-  measureEndsOf, measureNode, measurePose, sameMeasure, samePoint, withMeasureEnd,
+  measureCreated, measureEndsOf, measureNode, measurePose, sameMeasure, samePoint, withMeasureEnd,
   type MeasureData, type MeasureEnd, type MeasureFrameAt, type MeasureFrames, type MeasurePoint,
 } from './measurement';
 import { isMeasureOf, type Measurements } from './measurements';
@@ -50,7 +50,7 @@ export function pressedEditable(
 }
 
 /** The op adding a measurement from `start` to `end` on `layer`, at the top,
- *  its ends landed in `frames`. */
+ *  its ends landed in `frames`, numbered as the layer's newest. */
 export function addMeasureOp(
   scene: AnyScene,
   layer: string,
@@ -59,7 +59,9 @@ export function addMeasureOp(
   frames?: MeasureFrames,
 ): { id: NodeId; op: Op } {
   const id = scene.mintId();
-  return { id, op: coreOps.insertNode(measureNode(id, layer, start, end, frames), -1, MEASURE_LABELS.add) };
+  const node = measureNode(id, layer, start, end, frames);
+  const last = scene.nodesOnLayer(layer).reduce((n, m) => Math.max(n, measureCreated(m)), 0);
+  return { id, op: coreOps.insertNode({ ...node, data: { ...node.data, created: last + 1 } }, -1, MEASURE_LABELS.add) };
 }
 
 /** `node` as it reads after `next`: what an edit writes and its preview shows. None when `next` leaves its ends
