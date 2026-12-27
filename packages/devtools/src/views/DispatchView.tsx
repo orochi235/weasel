@@ -25,13 +25,8 @@ const POLL_MS = 250;
 /** How many records of each outcome the panel keeps, as many as a canvas's own buffer holds. */
 const KEEP = 200;
 
-/** Where the last Clear cut a follower's trace and coord records, and when that boundary arrives from the canvas. */
-interface Cut { follower: TraceFollower; trace: number; coords: number; settled: Promise<void> }
-
-const NO_CUT = { trace: 0, coords: 0, settled: Promise.resolve() } as const;
-
-/** `follower`'s cut: none for a follower the last Clear was not pressed under. */
-const cutoffOf = (cut: Cut, follower: TraceFollower): Omit<Cut, 'follower'> => (cut.follower === follower ? cut : NO_CUT);
+/** The follower the mounted view reads, and the seqs its last Clear cut the trace and coord records at. */
+interface Following { readonly follower: TraceFollower; trace: number; coords: number }
 
 export function DispatchView({ client, rootId }: DevtoolsViewProps): ReactElement {
   const follower = useMemo(() => followTrace(client, rootId), [client, rootId]);
@@ -44,63 +39,68 @@ export function DispatchView({ client, rootId }: DevtoolsViewProps): ReactElemen
   const [showCoords, setShowCoords] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
+  // Apart from a read's error, which the next read that succeeds takes away.
+  const [clearError, setClearError] = useState<string | null>(null);
   // A new follower reads its ring from the start, with coords off, so what the last one delivered goes.
-  const [following, setFollowing] = useState(follower);
+  const [shownFor, setShownFor] = useState(follower);
   // Keys the table, whose expanded rows are named by seqs a new follower starts over from 0.
   const [generation, setGeneration] = useState(0);
-  if (following !== follower) {
-    setFollowing(follower);
+  if (shownFor !== follower) {
+    setShownFor(follower);
     setGeneration((g) => g + 1);
     setEntries([]);
     setCoords([]);
     setLive(null);
     setShowCoords(false);
     setError(null);
+    setClearError(null);
   }
   const readNow = useRef<() => void>(() => {});
-  // Clear's boundary is a place in the canvas's rings, taken from the canvas when Clear is pressed: every slice, whenever
-  // it was asked for, keeps the records at or past it and drops those before. A slice waits for the boundary of the
-  // last press to arrive. It is the follower's, and a new follower starts with none.
-  const cut = useRef<Cut>({ follower, ...NO_CUT });
+  const following = useRef<Following | null>(null);
 
   useEffect(() => {
-    let live = true;
+    const mine: Following = { follower, trace: 0, coords: 0 };
+    following.current = mine;
+    const live = (): boolean => following.current === mine;
     const once = (): Promise<void> => {
-      if (!live) return Promise.resolve();
-      return follower.read().then((slice) => cutoffOf(cut.current, follower).settled.then(() => slice)).then((slice) => {
-        if (!live) return;
-        const { trace, coords: coordsFrom } = cutoffOf(cut.current, follower);
-        const read = sequenced(slice.entries as unknown as TraceLogEntry[], slice.cursor).filter((e) => e.seq >= trace);
+      if (!live()) return Promise.resolve();
+      return follower.read().then((slice) => {
+        if (!live()) return;
+        const read = sequenced(slice.entries as unknown as TraceLogEntry[], slice.cursor).filter((e) => e.seq >= mine.trace);
         if (read.length) setEntries((prev) => keepEach([...prev, ...read], KEEP));
         if (slice.coords?.length) {
-          const coordRead = sequenced(slice.coords as unknown as CoordEntry[], slice.coordCursor!).filter((e) => e.seq >= coordsFrom);
+          const coordRead = sequenced(slice.coords as unknown as CoordEntry[], slice.coordCursor!).filter((e) => e.seq >= mine.coords);
           if (coordRead.length) setCoords((prev) => [...prev, ...coordRead].slice(-KEEP));
         }
         setLive(slice.live as unknown as DispatchRecord | null);
         setNow(Date.now());
         setError(null);
-      }, (err: Error) => { if (live) setError(err.message); });
+      }, (err: Error) => { if (live()) setError(err.message); });
     };
     const read = coalesced(once);
     readNow.current = read;
     const off = client.onChanged((id, areas) => { if (id === rootId && areas.includes('trace')) read(); });
-    return () => { live = false; readNow.current = () => {}; off(); };
+    return () => { following.current = null; readNow.current = () => {}; off(); };
   }, [client, rootId, follower]);
   usePoll(() => readNow.current(), POLL_MS, true);
 
+  // Clear cuts at a place in the canvas's rings, asked of the canvas when it is pressed. The cut is made when the answer
+  // arrives, on the rows shown then and on every slice after, so input made since the press stays.
   const clear = (): void => {
-    setEntries([]);
-    setCoords([]);
-    const prev = cutoffOf(cut.current, follower);
-    const tail = follower.tail().then(
+    const mine = following.current;
+    if (!mine) return;
+    setClearError(null);
+    mine.follower.tail().then(
       ({ cursor, coordCursor }) => {
-        const at = cut.current;
-        if (at.follower !== follower) return;
-        cut.current = { ...at, trace: Math.max(at.trace, cursor), coords: Math.max(at.coords, coordCursor) };
+        if (following.current !== mine) return;
+        mine.trace = Math.max(mine.trace, cursor);
+        mine.coords = Math.max(mine.coords, coordCursor);
+        const { trace, coords: coordsFrom } = mine;
+        setEntries((prev) => prev.filter((e) => e.seq >= trace));
+        setCoords((prev) => prev.filter((e) => e.seq >= coordsFrom));
       },
-      (err: Error) => setError(err.message),
+      (err: Error) => { if (following.current === mine) setClearError(err.message); },
     );
-    cut.current = { follower, trace: prev.trace, coords: prev.coords, settled: Promise.all([prev.settled, tail]).then(() => {}) };
   };
 
   const toggleCoords = (on: boolean): void => {
@@ -137,6 +137,7 @@ export function DispatchView({ client, rootId }: DevtoolsViewProps): ReactElemen
         <span className={s.count}>{entries.length} {entries.length === 1 ? 'record' : 'records'}</span>
       </div>
       {error && <p className={s.note} role="alert">{error}</p>}
+      {clearError && <p className={s.note} role="alert">Could not clear: {clearError}</p>}
       <div className={s.body}>
         <TraceTable key={generation}
           entries={entries}
