@@ -1,0 +1,384 @@
+{
+ "run": 2250,
+ "areas": [
+  {
+   "area": "text-dom.runs",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f304c8f93c5869769d1ea3c196e054d9d2cc25af",
+     "defects": [
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/pasteRuns.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/pasteRuns.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/pasteWriter.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/pasteWriter.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/pasteRuns.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/pasteWriter.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/pasteWriter.ts",
+        "packages/text-dom/src/pasteCells.ts",
+        "packages/text-dom/src/pasteRuns.test.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runStyle.ts",
+        "packages/text-dom/src/pasteRuns.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runStyle.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runStyle.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runStyle.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runStyle.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runStyle.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runStyle.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/pasteRuns.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/pasteElements.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] a paste ignores styles on the document root (scour): fixed 960461ff9d",
+       "sha": "960461ff9d"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] an overlay stand-in follows its parent's visibility (scour): fixed f02a0e6a16",
+       "sha": "f02a0e6a16"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] a hidden block adds a line break between visible words (scour): fixed f02a0e6a16",
+       "sha": "f02a0e6a16"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "- [D56] a copied hard-break stand-in adds a second break between blocks (scour): fixed 23d8e6da18",
+       "sha": "23d8e6da18"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] a line separator at a block's end adds an extra line (scour): fixed 23d8e6da18",
+       "sha": "23d8e6da18"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- [D54] a blank first paragraph in a later cell disappears (scour): fixed 96f0184f01",
+       "sha": "96f0184f01"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] an empty nested table turns its outer cell's tab into a line (scour): fixed 96f0184f01",
+       "sha": "96f0184f01"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] a run loses the script it took from its node (scour): fixed caa8beb61a",
+       "sha": "caa8beb61a"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] a table header loses its default bold (scour): fixed 69961b8906",
+       "sha": "69961b8906"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] `strong` pastes bold where the browser resolves it to regular (scour): fixed 69961b8906",
+       "sha": "69961b8906"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] a relative weight on a bold tag resolves against the tag (scour): fixed 69961b8906",
+       "sha": "69961b8906"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] a decoration reset in the longhand leaves the tag's underline (scour): fixed 69961b8906",
+       "sha": "69961b8906"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] a `vertical-align` override leaves the tag's script on (scour): fixed 69961b8906",
+       "sha": "69961b8906"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] inheriting an emphasis property doesn't override the tag's default (scour): fixed 69961b8906",
+       "sha": "69961b8906"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] ancestor decoration carries into inline blocks (scour): fixed 5d1966a10e. This also covers floats, absolutely positioned boxes, buttons, and formulas.",
+       "sha": "5d1966a10e"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] text in inline SVG is dropped (scour): fixed dec701be17. This also covers MathML.",
+       "sha": "dec701be17"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2250-text-dom.runs-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4891,
+       "total": 4891
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.3140144000000005,
+     "minutes": 27.310466666666667
+    },
+    {
+     "n": 2,
+     "on": "431bd733fd9a2b6c2fed8c0d35ac6e3ebc9eb578",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/useTextEdit.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/text-dom/src/startEdit.ts",
+        "packages/text-dom/src/useTextEdit.ts",
+        "packages/text-dom/src/overlayCarry.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runSplice.ts",
+        "packages/text-dom/src/overlayTyping.ts",
+        "packages/text-dom/src/domOffsets.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runSplice.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/selectionStyling.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "packages/text-dom/src/selectionStyling.ts",
+        "packages/text/src/runs/flagRange.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/runSizeCss.ts",
+        "packages/text-dom/src/domRuns.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/sessionState.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] `rangeStyle` goes stale when the host changes an inherited value (scour): fixed 399bf21a95",
+       "sha": "399bf21a95"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] a caret requested while the container is absent is lost (scour): fixed 01479a8d42",
+       "sha": "01479a8d42"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] a paste at a numeric caret splits an emoji (scour): fixed ab7b6e90ee",
+       "sha": "ab7b6e90ee"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] text after an emoji split across runs takes the wrong half's style (scour): fixed ab7b6e90ee",
+       "sha": "ab7b6e90ee"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] clearing a node flag over all text reverts at commit (scour): fixed 60758f0210",
+       "sha": "60758f0210"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] clearing bold at a caret discards an explicit regular weight (scour): fixed 925d94ed99",
+       "sha": "925d94ed99"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] standalone `runsToDom` raises an absolute-size run by the wrong amount (scour): fixed 7f73281c75. This is breaking: `OverlayRunBase` now requires `fontSize`, and its changeset is `major`. With no base passed, the default size of 16 is used.",
+       "sha": "7f73281c75"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] closing an edit keeps the previous session's run data (scour): fixed ed4346132f",
+       "sha": "ed4346132f"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour2250-text-dom.runs-b2",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4891,
+       "total": 4891
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.7448194000000004,
+     "minutes": 13.181483333333333
+    }
+   ]
+  }
+ ],
+ "commit": "f304c8f93c5869769d1ea3c196e054d9d2cc25af",
+ "on": "main",
+ "started": "2026-12-27T16:37:38.057Z"
+}

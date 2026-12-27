@@ -3,11 +3,15 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/text-dom/src/pasteRuns.ts",
+  "packages/text-dom/src/pasteWriter.ts",
   "packages/text-dom/src/pbt.fixture.ts",
   "packages/text-dom/src/publishedRange.ts",
+  "packages/text-dom/src/runSizeCss.ts",
   "packages/text-dom/src/runSplice.ts",
   "packages/text-dom/src/runStyle.ts",
-  "packages/text-dom/src/selectionStyling.ts"
+  "packages/text-dom/src/selectionStyling.ts",
+  "packages/text-dom/src/sessionState.ts",
+  "packages/text-dom/src/startEdit.ts"
  ],
  "occasions": [
   {
@@ -63,6 +67,78 @@
    "minutes": 2.086516666666667,
    "at": "2026-12-06T02:12:09.591Z",
    "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1590572,
+   "minutes": 0.33448333333333335,
+   "at": "2026-12-27T01:15:43.455Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4600415,
+   "minutes": 4.60045,
+   "at": "2026-12-27T01:21:08.988Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5526169000000001,
+   "minutes": 4.67315,
+   "at": "2026-12-27T01:27:45.978Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5271821999999999,
+   "minutes": 4.336383333333334,
+   "at": "2026-12-27T01:33:17.910Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.48432549999999996,
+   "minutes": 3.88175,
+   "at": "2026-12-27T01:38:14.385Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.613674,
+   "minutes": 4.3304,
+   "at": "2026-12-27T01:43:47.369Z",
+   "matcher": "claude-opus-5-6",
    "findings": 13
   }
  ],
@@ -808,6 +884,613 @@
      11
     ]
    }
+  },
+  {
+   "id": "D32",
+   "claim": "Preserved text ending in a newline adds an extra newline before the next HTML block on paste",
+   "where": "packages/text-dom/src/pasteRuns.ts:100 (htmlToRuns, write)",
+   "severity": "low",
+   "scenario": "A `pre` containing `a` followed by a literal LF, followed by a `p` containing `b`, is flattened to `a\\n\\nb`",
+   "cause": "`write` always sets `onLine` to true even when the preserved text ends with a newline",
+   "recurs": "D26",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An empty nested table can turn its enclosing cell's tab into a line break on paste",
+   "where": "packages/text-dom/src/pasteWriter.ts:131 (createPasteWriter.openCell)",
+   "severity": "medium",
+   "scenario": "Paste an outer row with `a` in its first cell and a two-column empty nested table followed by `b` in its second cell. Closing the inner cell clears the outer cell's fresh state. The inner row boundary then discards the pending outer tab and queues a line break, yielding `a\\nb` instead of keeping `b` in the second outer column.",
+   "fix": [
+    "packages/text-dom/src/pasteWriter.ts",
+    "packages/text-dom/src/pasteCells.ts",
+    "packages/text-dom/src/pasteRuns.test.ts"
+   ],
+   "size": "design",
+   "cause": "nested cells share one unscoped separator and fresh-cell state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Paste gives overlay stand-ins their parent's visibility",
+   "where": "packages/text-dom/src/pasteRuns.ts:73 (visitElement)",
+   "severity": "low",
+   "scenario": "Clipboard HTML includes an overlay stand-in with its own inline `visibility:hidden` under a visible parent. Paste includes the underlying hard break or substituted character anyway. A stand-in with `visibility:visible` inside a hidden parent has the reverse problem. The adjacent BR branch already applies the element's own visibility.",
+   "fix": [
+    "packages/text-dom/src/pasteRuns.ts"
+   ],
+   "size": "line",
+   "cause": "stand-ins bypass element visibility resolution",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Paste makes strong text bold even where the browser resolves the weight to regular",
+   "where": "packages/text-dom/src/runStyle.ts:155 (readTag)",
+   "severity": "medium",
+   "scenario": "Paste `<span style=\"font-weight: 300\"><strong>word</strong></span>`. The browser's default relative weight for strong resolves to 400, while the tag reader forces bold and discards the parent's weight. Conversely an explicit `font-weight: inherit` on strong under a regular parent also still pastes bold.",
+   "fix": [
+    "packages/text-dom/src/runStyle.ts"
+   ],
+   "size": "function",
+   "cause": "the tag default overwrites inherited weight before CSS overrides resolve",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Clearing bold at the caret can discard an explicit regular weight",
+   "where": "packages/text-dom/src/selectionStyling.ts:163 (useSelectionStyling.applyStyle)",
+   "severity": "medium",
+   "scenario": "On a node with weight 400, put the caret at the end of a run with weight 300 and apply `{ bold: false }` through `applyStyleToSelection`. The next typed character uses weight 400 because the armed patch deletes the explicit weight. Applying the same patch to a nonempty selection of that run preserves 300. The caret command should preserve the existing regular weight too.",
+   "fix": [
+    "packages/text-dom/src/selectionStyling.ts",
+    "packages/text/src/runs/flagRange.ts"
+   ],
+   "size": "function",
+   "cause": "the caret skips the run-aware unbold operation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A caret move requested while the edit container is absent is lost",
+   "where": "packages/text-dom/src/startEdit.ts:27 (useStartEdit)",
+   "severity": "medium",
+   "scenario": "Open an edit at offset 1, let its container become null, call `startEdit` on the same id with `{ caret: 'end' }`, and restore the container. The existing edit brings its old selection back because the carried selection takes precedence over the request saved in `initialCaretRef`. The restored edit should place the caret at the end.",
+   "fix": [
+    "packages/text-dom/src/startEdit.ts",
+    "packages/text-dom/src/useTextEdit.ts",
+    "packages/text-dom/src/overlayCarry.ts"
+   ],
+   "size": "design",
+   "cause": "a pending caret request is stored as the initial default",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Clearing a node flag across all text can appear to work and then revert at commit",
+   "where": "packages/text-dom/src/selectionStyling.ts:73 (canRewriteNode)",
+   "severity": "medium",
+   "scenario": "Supply `getRuns` and `setStyle` without `setRuns` or `onChange`. Open an underlined node whose runs include an explicitly underlined word. Select all and toggle underline off. The overlay clears both node and run underlines, but commit saves only the node change, so the explicitly underlined word is still underlined. The whole-text exception should permit just the rewrites whose run changes can be saved.",
+   "fix": [
+    "packages/text-dom/src/selectionStyling.ts"
+   ],
+   "size": "function",
+   "cause": "whole-text coverage is treated as proof that no run write is needed",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A paste at a numeric caret can split an emoji into two invalid characters",
+   "where": "packages/text-dom/src/runSplice.ts:24 (replaceRunRange)",
+   "severity": "medium",
+   "scenario": "Open an edit of `😀` with the documented numeric caret option set to 1. A paste targeting that DOM offset inserts between the two UTF-16 surrogates. The result has a lone surrogate on each side of the inserted text. A caret inside the pair should resolve to a code-point boundary before the splice.",
+   "fix": [
+    "packages/text-dom/src/runSplice.ts",
+    "packages/text-dom/src/overlayTyping.ts",
+    "packages/text-dom/src/domOffsets.ts"
+   ],
+   "size": "function",
+   "cause": "the splice cuts raw UTF-16 offsets without snapping",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Standalone run rendering raises an absolute-size run by the wrong amount",
+   "where": "packages/text-dom/src/runSizeCss.ts:35 (writeRise)",
+   "severity": "medium",
+   "scenario": "Use the public `runsToDom` conversion in a 20px parent outside the editor with a run having `fontSize: 40` and `baselineShift: 0.5`. The fallback in `vertical-align` uses the span's 40px em and raises it by 20px. The parent's 20px size is supposed to stand in for the node size, yielding a 10px rise.",
+   "fix": [
+    "packages/text-dom/src/runSizeCss.ts",
+    "packages/text-dom/src/domRuns.ts"
+   ],
+   "size": "design",
+   "cause": "the standalone fallback resolves em against the run",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Pasting a block with hidden text adds a newline between visible inline words",
+   "where": "packages/text-dom/src/pasteRuns.ts:81 (visitElement)",
+   "severity": "medium",
+   "scenario": "Paste `a<div style=\"visibility:hidden\">x</div>b` → the hidden div contributes no text but its opening boundary sets a deferred newline, producing `a\\nb`. A hidden block with no visible descendants contributes no rendered text or line boundary, so the result should be `ab`.",
+   "fix": [
+    "packages/text-dom/src/pasteWriter.ts"
+   ],
+   "size": "function",
+   "cause": "block boundaries emitted independently of visibility",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Relative weight on a semantic bold tag resolves against the tag itself",
+   "where": "packages/text-dom/src/runStyle.ts:192 (readWeight)",
+   "severity": "low",
+   "scenario": "Paste `<strong style=\"font-weight:bolder\">x</strong>` inside a span at weight 200 → CSS resolves bolder against 200 to 400, but the tag reader replaces the inherited weight with its bold default first. The relative declaration then resolves against 700 and the pasted run is bold.",
+   "size": "function",
+   "cause": "relative CSS weight uses tag-adjusted state",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A decoration reset in the longhand leaves the tag's default underline active in pasted text",
+   "where": "packages/text-dom/src/runStyle.ts:222 (readDecoration)",
+   "severity": "low",
+   "scenario": "Paste `<u style=\"text-decoration-line:initial\">x</u>` → CSS resets the line to none, but the fallback reads the literal `initial`, treats it as no declaration, and preserves the tag's underline. The equivalent shorthand reset is already recognized.",
+   "size": "line",
+   "cause": "initial keyword normalized only on the shorthand path",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Copying text that inherits a node's script loses its super- or subscript on paste",
+   "where": "packages/text-dom/src/runSizeCss.ts:29 (writeRise)",
+   "severity": "medium",
+   "scenario": "Copy a run from a superscript node while editing and paste it into an ordinary node. The source span encodes its inherited superscript as an empty `data-script` and a calculated vertical alignment. The paste reader recognizes neither as superscript, though it preserves an explicit run-level superscript. Clipboard markup needs to carry the effective script while ordinary DOM readback still distinguishes inheritance.",
+   "fix": [
+    "packages/text-dom/src/runStyle.ts",
+    "packages/text-dom/src/pasteRuns.ts"
+   ],
+   "size": "design",
+   "cause": "inherited script recorded without its effective value",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Inheriting an emphasis property fails to override a semantic tag's default emphasis",
+   "where": "packages/text-dom/src/runStyle.ts:290 (styleStateFromElement)",
+   "severity": "low",
+   "scenario": "Paste `<span style=\"font-style:normal\"><em style=\"font-style:inherit\">x</em></span>` → x becomes italic even though the source declaration inherits the parent's upright style. The weight path likewise retains bold for `<strong style=\"font-weight:unset\">x</strong>` inside regular text, despite weight being inherited.",
+   "size": "function",
+   "cause": "CSS-wide inherited values leave the tag's default in place",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A vertical-align override on a script tag can leave its default script active on paste",
+   "where": "packages/text-dom/src/runStyle.ts:251 (readSizeAndScript)",
+   "severity": "low",
+   "scenario": "Paste `x<sup style=\"vertical-align:0px\">2</sup>` → the source has explicitly replaced the tag's superscript alignment with zero rise, but pasting applies the full Weasel superscript preset. The equivalent `vertical-align:baseline` takes the tag default off.",
+   "size": "function",
+   "cause": "only the baseline keyword clears the tag-derived script",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Paste propagates ancestor decorations into inline blocks that do not display them",
+   "where": "packages/text-dom/src/runStyle.ts:225 (readDecoration)",
+   "severity": "low",
+   "scenario": "Paste `<u>A<span style=\"display:inline-block\">B</span>C</u>` → A, B, and C all receive underline. CSS text decoration does not propagate into the contents of an atomic inline-level box, so B should stay undecorated.",
+   "fix": [
+    "packages/text-dom/src/pasteRuns.ts"
+   ],
+   "size": "function",
+   "cause": "ancestor decoration carried across an atomic inline box",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Selected text keeps its old shared style after the host changes an inherited value",
+   "where": "packages/text-dom/src/publishedRange.ts:54 (usePublishedRange.publishRange)",
+   "severity": "medium",
+   "scenario": "Select two runs, one inheriting an italic node style and one explicitly italic. The range reports uniform italic. Change the host's node style to normal and rerender without moving the selection → `effectiveStyle.italic` becomes mixed because it recomputes from the runs, while `rangeStyle.italic` stays true until the next selection publication.",
+   "fix": [
+    "packages/text-dom/src/useTextEdit.ts"
+   ],
+   "size": "function",
+   "cause": "inherited-style-dependent aggregate captured only at selection publication",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Clipboard paste drops visible text in inline SVG",
+   "where": "packages/text-dom/src/pasteRuns.ts:52 (visitChildren)",
+   "severity": "medium",
+   "scenario": "Paste an HTML fragment containing an inline SVG chart label, such as `Before <svg><text x=\"0\" y=\"15\">Total</text></svg> after`. The pasted runs contain `Before after` because the walk skips the SVG subtree. The visible label should survive as text.",
+   "fix": [
+    "packages/text-dom/src/pasteElements.ts"
+   ],
+   "size": "design",
+   "cause": "HTML-only traversal",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Pasting a table header loses the header's default bold",
+   "where": "packages/text-dom/src/runStyle.ts:154 (readTag)",
+   "severity": "medium",
+   "scenario": "Paste a table fragment with `<th>Total</th>` and no inline font weight. Browsers draw the header bold, but the resulting run carries no bold and renders regular at a regular caret. The paste contract preserves emphasis.",
+   "size": "line",
+   "cause": "default header weight is omitted",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Unsetting the caps variant loses inherited small caps",
+   "where": "packages/text-dom/src/runStyle.ts:129 (cssFontVariant)",
+   "severity": "low",
+   "scenario": "Put `<span style=\"font-variant-caps:small-caps\">A<span style=\"font-variant-caps:unset\">b</span></span>` through the exported `domToRuns` converter. The child inherits small caps in CSS, but the reader gives it an explicit `normal` override, so writing the runs back turns its small caps off.",
+   "size": "line",
+   "cause": "unset falls through to the normal variant",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Clearing a published range on close retains the previous edit's run data",
+   "where": "packages/text-dom/src/sessionState.ts:21 (useSessionState)",
+   "severity": "low",
+   "scenario": "Select a large rich-text node and close the edit. The new session calls `clearSelection`. The updater uses `NO_RANGE` as its input for the new session, sees the same `NO_RANGE` returned, and keeps the old state object with the old session's full `rangeRuns`. The old document data stays referenced for as long as the host stays idle, even after the node is deleted. Clearing should release the old session's value as well as hide it from renders.",
+   "size": "line",
+   "cause": "equality bailout ignores the stored session",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A pasted line separator at a block end creates an extra line",
+   "where": "packages/text-dom/src/pasteWriter.ts:97 (text)",
+   "severity": "low",
+   "scenario": "Pass `<pre>a&#x2028;</pre><p>b</p>` to `htmlToRuns`. The kept U+2028 is written as part of a word and leaves the writer on a line, so the block boundary adds an LF before `b`. The result has two hard breaks, whereas a terminal LF is reused as the block boundary. The same path handles a restored overlay stand-in for U+2028.",
+   "fix": [
+    "packages/text-dom/src/pasteRuns.ts"
+   ],
+   "size": "function",
+   "cause": "kept text only tracks LF in its line state",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A blank paragraph at the start of a later table cell disappears on paste",
+   "where": "packages/text-dom/src/pasteWriter.ts:128 (openCell)",
+   "severity": "medium",
+   "scenario": "Paste <table><tr><td>a</td><td><p><br></p><p>b</p></td></tr></table>. Opening the second cell sets onLine from the first cell's output, so the <br> in the empty paragraph is held as a break after text. The paragraph boundary discards it, yielding \"a\\tb\". The blank paragraph should contribute a line, just as it does at the start of the first cell.",
+   "size": "function",
+   "cause": "a later cell starts with the preceding cell's text state",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "HTML clipboard fragments ignore styles declared on the document root",
+   "where": "packages/text-dom/src/pasteRuns.ts:31 (htmlToRuns)",
+   "severity": "low",
+   "scenario": "Paste a full HTML document from an application with <html style=\"font-style:italic\"><body>one</body></html>. The walk seeds the body with empty style, so \"one\" loses its inherited italic. Root white-space and visibility declarations are similarly skipped.",
+   "size": "function",
+   "cause": "inheritance starts at the body",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A copied hard-break stand-in can add a second break between blocks on paste",
+   "where": "packages/text-dom/src/pasteRuns.ts:73 (visitElement)",
+   "severity": "medium",
+   "scenario": "Paste two paragraphs where the first ends in the overlay's data-break=\"2028\" stand-in and the second starts with b. The replacement U+2028 is written as ordinary text because the writer's keep mode only tracks LF as a break. The first paragraph then queues a separate LF, producing \"a\\u2028\\nb\" and an extra blank line. A preserved LF in the same position already fulfills the block boundary.",
+   "fix": [
+    "packages/text-dom/src/pasteWriter.ts"
+   ],
+   "size": "function",
+   "cause": "restored non-LF hard breaks bypass line state",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Appending text after an emoji split across runs inherits the style of its invisible half",
+   "where": "packages/text-dom/src/runSplice.ts:48 (runStyleAt)",
+   "severity": "low",
+   "scenario": "A stored run array splits 😀 into a bold high surrogate and a regular low surrogate. Layout draws the whole emoji bold. When the text property changes from 😀 to 😀!, respellRuns calls runStyleAt at offset 2 and the exclamation mark inherits regular from the low surrogate. Typing after the same emoji in the overlay inherits bold because its DOM writer rejoins the pair first.",
+   "size": "function",
+   "cause": "style lookup walks authored runs before rejoining split code points",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -967,8 +1650,28 @@
     "matcher": "claude-opus-5-5",
     "findings": 6
    }
-  ]
+  ],
+  "lines": 3872
  },
  "lines": 982,
- "firstArea": "text-dom_4"
+ "firstArea": "text-dom_4",
+ "reviewAt": "ff46b560be8e632a55eda158fd6f6b840d102461",
+ "fixMoves": [
+  {
+   "run": 746,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "f2b16f240926fdb2b6ca416d0376338ab208cadc",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "f2b16f240926fdb2b6ca416d0376338ab208cadc",
+   "to": "ff46b560be8e632a55eda158fd6f6b840d102461",
+   "kept": 0.81,
+   "gained": 4
+  }
+ ]
 }

@@ -1,11 +1,11 @@
 # text-dom.runs: saturation
 
-Repeated blind reviews of the area `text-dom.runs` (6 files, 982 lines) at the frozen commit
+Repeated blind reviews of the area `text-dom.runs` (10 files, 982 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (18.5%). The next defect should cost about $0.07. `skulkr scour report text-dom.runs` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: D36 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr ledger report text-dom.runs` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       16 |   8 |       19 |  11 |   8 |       24.0 |    5.0 |    23.6% | $0.30 |    $0.03 |     2.4 |
 |   4 | codex  |       16 |   4 |       23 |  10 |   6 |       29.3 |    6.3 |    16.6% | $0.29 |    $0.04 |     2.6 |
 |   5 | codex  |       13 |   2 |       25 |   9 |   6 |       30.4 |    5.4 |    12.1% | $0.26 |    $0.04 |     2.1 |
+|   6 | codex  |        1 |   1 |       26 |  10 |   6 |       32.9 |    6.9 |    14.1% | $0.16 |    $0.05 |     0.3 |
+|   7 | codex  |        8 |   8 |       34 |  18 |   6 |       57.1 |   23.1 |    24.9% | $0.46 |    $0.05 |     4.6 |
+|   8 | codex  |       13 |   8 |       42 |  21 |  11 |       59.5 |   17.5 |    23.4% | $0.55 |    $0.05 |     4.7 |
+|   9 | codex  |       10 |   3 |       45 |  21 |  10 |       64.6 |   19.6 |    21.3% | $0.53 |    $0.06 |     4.3 |
+|  10 | codex  |       10 |   2 |       47 |  20 |  11 |       63.4 |   16.4 |    18.2% | $0.48 |    $0.07 |     3.9 |
+|  11 | codex  |       13 |   4 |       51 |  22 |  11 |       71.0 |   20.0 |    18.0% | $0.61 |    $0.08 |     4.3 |
 
 ## Estimates
 
@@ -28,9 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| claude      | Chao2     |        14 |        6 |        8.8 |    2.8 |    42.8% |       – |
-| codex       | Chao2     |         6 |       27 |       35.4 |    8.4 |    15.6% |       – |
-| all sources | Chao2     |        20 |       31 |        5.0 |   13.4 |    18.5% |       – |
+| codex       | Chao2     |         6 |       26 |       40.1 |   14.1 |    20.5% |       – |
+| all sources | Chao2     |        26 |       57 |       11.0 |   29.5 |    20.6% |       – |
 
 ## Defects
 
@@ -69,3 +74,29 @@ Each source's column counts the occasions that found the defect.
 | D29 | Pasting through the HTML path keeps U+00A0 characters, while the plain-text path turns the same copied text into ordinary spaces   | packages/text-dom/src/pasteRuns.ts:127 (htmlToRuns `collapsed`, keep branch at :146) |     – |     0 | low      |
 | D30 | Pasted markup keeps text that is hidden with display: none                                                                         | packages/text-dom/src/pasteRuns.ts:133 (htmlToRuns visit)                            |     – |     0 | low      |
 | D31 | Turning off a node-level underline when no style writer is set still rewrites the runs                                             | packages/text-dom/src/selectionStyling.ts:93 (useSelectionStyling applyStyle)        |     – |     0 | low      |
+| D32 | Preserved text ending in a newline adds an extra newline before the next HTML block on paste                                       | packages/text-dom/src/pasteRuns.ts:100 (htmlToRuns, write)                           |     6 |     1 | low      |
+| D33 | An empty nested table can turn its enclosing cell's tab into a line break on paste                                                 | packages/text-dom/src/pasteWriter.ts:131 (createPasteWriter.openCell)                |     7 |     4 | medium   |
+| D34 | Paste gives overlay stand-ins their parent's visibility                                                                            | packages/text-dom/src/pasteRuns.ts:73 (visitElement)                                 |     7 |     1 | low      |
+| D35 | Paste makes strong text bold even where the browser resolves the weight to regular                                                 | packages/text-dom/src/runStyle.ts:155 (readTag)                                      |     7 |     3 | medium   |
+| D36 | Clearing bold at the caret can discard an explicit regular weight                                                                  | packages/text-dom/src/selectionStyling.ts:163 (useSelectionStyling.applyStyle)       |     7 |     5 | medium   |
+| D37 | A caret move requested while the edit container is absent is lost                                                                  | packages/text-dom/src/startEdit.ts:27 (useStartEdit)                                 |     7 |     5 | medium   |
+| D38 | Clearing a node flag across all text can appear to work and then revert at commit                                                  | packages/text-dom/src/selectionStyling.ts:73 (canRewriteNode)                        |     7 |     2 | medium   |
+| D39 | A paste at a numeric caret can split an emoji into two invalid characters                                                          | packages/text-dom/src/runSplice.ts:24 (replaceRunRange)                              |     7 |     2 | medium   |
+| D40 | Standalone run rendering raises an absolute-size run by the wrong amount                                                           | packages/text-dom/src/runSizeCss.ts:35 (writeRise)                                   |     7 |     4 | medium   |
+| D41 | Pasting a block with hidden text adds a newline between visible inline words                                                       | packages/text-dom/src/pasteRuns.ts:81 (visitElement)                                 |     8 |     4 | medium   |
+| D42 | Relative weight on a semantic bold tag resolves against the tag itself                                                             | packages/text-dom/src/runStyle.ts:192 (readWeight)                                   |     8 |     1 | low      |
+| D43 | A decoration reset in the longhand leaves the tag's default underline active in pasted text                                        | packages/text-dom/src/runStyle.ts:222 (readDecoration)                               |     8 |     3 | low      |
+| D44 | Copying text that inherits a node's script loses its super- or subscript on paste                                                  | packages/text-dom/src/runSizeCss.ts:29 (writeRise)                                   |     8 |     1 | medium   |
+| D45 | Inheriting an emphasis property fails to override a semantic tag's default emphasis                                                | packages/text-dom/src/runStyle.ts:290 (styleStateFromElement)                        |     8 |     4 | low      |
+| D46 | A vertical-align override on a script tag can leave its default script active on paste                                             | packages/text-dom/src/runStyle.ts:251 (readSizeAndScript)                            |     8 |     1 | low      |
+| D47 | Paste propagates ancestor decorations into inline blocks that do not display them                                                  | packages/text-dom/src/runStyle.ts:225 (readDecoration)                               |     8 |     2 | low      |
+| D48 | Selected text keeps its old shared style after the host changes an inherited value                                                 | packages/text-dom/src/publishedRange.ts:54 (usePublishedRange.publishRange)          |     8 |     1 | medium   |
+| D49 | Clipboard paste drops visible text in inline SVG                                                                                   | packages/text-dom/src/pasteRuns.ts:52 (visitChildren)                                |     9 |     2 | medium   |
+| D50 | Pasting a table header loses the header's default bold                                                                             | packages/text-dom/src/runStyle.ts:154 (readTag)                                      |     9 |     1 | medium   |
+| D51 | Unsetting the caps variant loses inherited small caps                                                                              | packages/text-dom/src/runStyle.ts:129 (cssFontVariant)                               |     9 |     1 | low      |
+| D52 | Clearing a published range on close retains the previous edit's run data                                                           | packages/text-dom/src/sessionState.ts:21 (useSessionState)                           |    10 |     2 | low      |
+| D53 | A pasted line separator at a block end creates an extra line                                                                       | packages/text-dom/src/pasteWriter.ts:97 (text)                                       |    10 |     1 | low      |
+| D54 | A blank paragraph at the start of a later table cell disappears on paste                                                           | packages/text-dom/src/pasteWriter.ts:128 (openCell)                                  |    11 |     1 | medium   |
+| D55 | HTML clipboard fragments ignore styles declared on the document root                                                               | packages/text-dom/src/pasteRuns.ts:31 (htmlToRuns)                                   |    11 |     1 | low      |
+| D56 | A copied hard-break stand-in can add a second break between blocks on paste                                                        | packages/text-dom/src/pasteRuns.ts:73 (visitElement)                                 |    11 |     1 | medium   |
+| D57 | Appending text after an emoji split across runs inherits the style of its invisible half                                           | packages/text-dom/src/runSplice.ts:48 (runStyleAt)                                   |    11 |     1 | low      |
