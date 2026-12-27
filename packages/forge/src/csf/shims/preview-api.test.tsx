@@ -1,8 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
-import { type ComponentType, type ReactNode, useState } from 'react';
+import { type ComponentType, type ReactNode, useContext, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { LoadedStory, StoryContext } from '../../story/types';
-import { createLocalsHolder } from '../argsContext';
+import { ArgsContext, type ArgsScope, createLocalsHolder } from '../argsContext';
 import { loadCsfModule } from '../loadCsfModule';
 import { useArgs } from './preview-api';
 
@@ -377,6 +377,32 @@ describe('useArgs with values that cannot cross the port', () => {
     await flush();
     expect(captured?.[0].label).toBe('last');
     expect(captured?.[0].onClick).toBe(original);
+  });
+
+  it('waits for no answer to a write of the value the config holds, which the workshop drops', async () => {
+    let scope: ArgsScope | null = null;
+    let captured: ReturnType<typeof useArgs> | undefined;
+    const story = load({ render: function Read() { scope = useContext(ArgsContext); captured = useArgs(); return null; } });
+    mount(story, undefined, { async: true });
+    const first = captured!;
+    const waiting = () => [...scope!.pending.entries()].map(([key, writes]) => [key, writes.length]);
+    act(() => {
+      for (let i = 0; i < 3; i += 1) first[1]({ n: 1 });
+      first[2](['label']);
+    });
+    expect(waiting()).toEqual([]);
+    act(() => {
+      for (let i = 0; i < 3; i += 1) first[1]({ n: 2 });
+    });
+    expect(waiting()).toEqual([['n', 1]]);
+    await flush();
+    expect(waiting()).toEqual([]);
+    // Kept from the first render, whose config held 1: this write does change the config.
+    act(() => first[1]({ n: 1 }));
+    expect(waiting()).toEqual([['n', 1]]);
+    await flush();
+    expect(waiting()).toEqual([]);
+    expect(captured?.[0].n).toBe(1);
   });
 
   it('restores panel edits against the last object the story wrote', () => {

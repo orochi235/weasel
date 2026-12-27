@@ -131,6 +131,7 @@ interface StoryLocals {
   story: string;
   local: LocalArgs;
   pending: Map<string, string[]>;
+  committed: ArgsScope['committed'];
   setLocal: Dispatch<SetStateAction<LocalArgs>>;
 }
 
@@ -139,11 +140,14 @@ const LocalArgsContext = createContext<StoryLocals | null>(null);
 /** The outermost scope of a story holds its frame-local args, so its decorators and render share them. */
 function Scoped({
   id,
+  config,
   build,
   fn,
   holder,
 }: {
   id: string;
+  /** The trial's config, as `build`'s scope holds it. */
+  config: Args;
   build: (local: StoryLocals) => [ArgsScope, CsfContext];
   fn: (context: CsfContext) => ReactNode;
   holder: LocalsHolder;
@@ -152,7 +156,8 @@ function Scoped({
   const [local, setLocal] = useState<LocalArgs>({});
   const [pending] = useState(() => new Map<string, string[]>());
   const owns = outer?.story !== id;
-  const shared = owns ? { story: id, local, pending, setLocal } : outer;
+  const previous = useRef(config);
+  const shared = owns ? { story: id, local, pending, committed: previous, setLocal } : outer;
   const role = useContext(StoryRoleContext);
   const reports = owns && role !== 'copy';
   const trialId = role === 'copy' ? null : role.trialId;
@@ -162,8 +167,7 @@ function Scoped({
   }, [reports, trialId, render, local, holder]);
   useLayoutEffect(() => (reports ? () => holder.drop(trialId, render) : undefined), [reports, trialId, render, holder]);
   const [scope, context] = build(shared);
-  const { config, defaults } = scope;
-  const previous = useRef(config);
+  const { defaults } = scope;
   const prune = shared.setLocal;
   useLayoutEffect(() => {
     if (!owns) return;
@@ -277,8 +281,9 @@ export function loadCsfModule(
     const scoped = (ctx: StoryContext, fn: (context: CsfContext) => ReactNode): ReactNode =>
       createElement(Scoped, {
         id,
+        config: ctx.config as Args,
         holder,
-        build: ({ local, pending, setLocal }: StoryLocals): [ArgsScope, CsfContext] => {
+        build: ({ local, pending, committed, setLocal }: StoryLocals): [ArgsScope, CsfContext] => {
           const context = csfContext(ctx.config, ctx.globals, local);
           const scope: ArgsScope = {
             args: context.args,
@@ -286,6 +291,7 @@ export function loadCsfModule(
             defaults,
             original: args,
             pending,
+            committed,
             encode: (key, value) => choiceLabel(getOwn(choices, key), value),
             setConfig: ctx.setConfig,
             setLocal,
