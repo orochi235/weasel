@@ -4,7 +4,7 @@
  * members.
  */
 import {
-  RIGID_POSE_COMPOSITION, composesFrames, localizeInScene, poseFrame, reachesLocked, scenePoseAdapter, scenePoseFrame, type NodeId, type Op, type RectPose,
+  RIGID_POSE_COMPOSITION, composesFrames, frameInverts, localizeInScene, poseFrame, reachesLocked, scenePoseAdapter, scenePoseFrame, type NodeId, type Op, type RectPose,
   type AnyScene, type CanDropIntoDep,
 } from '@weasel-js/core';
 import { diagramEdgeOf } from '../edgeTrait';
@@ -142,36 +142,36 @@ export function restackLocked(scene: AnyScene, poolId: NodeId, kept: readonly No
   return reachesLocked(scene as never, [...shifted, ...moved]);
 }
 
-/** Whether {@link addLane} at `index` would write a locked node, and so writes nothing. */
-export function addLaneLocked(scene: AnyScene, poolId: string, index?: number): boolean {
+/** Whether {@link addLane} at `index` would add one: `poolId` is a pool, its frame is not singular, so a lane can be
+ *  placed in it, and the add would write no locked node. */
+export function canAddLane(scene: AnyScene, poolId: string, index?: number): boolean {
+  const pool = scene.get(poolId as NodeId);
+  if (pool === undefined || diagramContainerOf(pool)?.role !== 'pool') return false;
+  if (!frameInverts(scenePoseAdapter(scene), poolId, scene.composition)) return false;
   const lanes = lanesOf(scene, poolId);
   const at = index === undefined ? lanes.length : Math.min(index, lanes.length);
-  return restackLocked(scene, poolId as NodeId, lanes.slice(0, at), lanes.slice(at));
+  return !restackLocked(scene, pool.id, lanes.slice(0, at), lanes.slice(at));
 }
 
 /**
  * Add a lane to `poolId` before the lane at `index`, or at the end of the
  * stack when `index` is absent or past the last lane, as one history entry.
  * The pool grows to hold it; one with no lanes keeps its size, the lane filling it. Returns the new lane's id, or null, changing
- * nothing, when `poolId` is not a pool or the add would move or restyle a
- * locked node. Throws a `RangeError` for a negative or fractional `index`.
+ * nothing, when `poolId` is not a pool, its frame is singular, so no lane could be placed in it, or the add would
+ * move or restyle a locked node. Throws a `RangeError` for a negative or fractional `index`.
  */
 export function addLane(scene: AnyScene, poolId: string, index?: number, style?: NodeStyle): string | null {
   const pool = scene.get(poolId as NodeId);
-  const trait = pool === undefined ? null : diagramContainerOf(pool);
-  if (pool === undefined || trait?.role !== 'pool') return null;
+  if (pool === undefined || diagramContainerOf(pool)?.role !== 'pool') return null;
   if (index !== undefined && !(Number.isInteger(index) && index >= 0)) {
     throw new RangeError(`addLane: index ${index} is not a lane's place; pass a whole number from 0, or none for the end`);
   }
-  if (addLaneLocked(scene, poolId, index)) return null;
+  if (!canAddLane(scene, poolId, index)) return null;
   const axis = poolAxisOf(pool);
   const lanes = lanesOf(scene, poolId);
   // Laid out in the pool's own box, where a layout sees it.
   const { box, local: b, inBox } = poolBox(scene, pool);
-  const before = index === undefined || index >= lanes.length ? null : lanes[index]!;
-  const at = before === null ? null : inBox(before);
-  // A lane whose place in a singular pool cannot be read back gives no boundary to add at.
-  if (before !== null && at === null) return null;
+  const at = index === undefined || index >= lanes.length ? null : inBox(lanes[index]!);
   const boundary = at !== null ? (axis === 'y' ? at.y : at.x) : axis === 'y' ? b.y + b.height : b.x + b.width;
   // Centered on the boundary it goes in at: the stack orders lanes by where they sit.
   const start = boundary - NEW_LANE_SIZE / 2;

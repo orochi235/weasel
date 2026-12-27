@@ -7,7 +7,7 @@ import { waypointFollower } from '../waypointFollower';
 import { diagramCanDropInto } from './canDropInto';
 import { CONTAINER_STENCILS, addLane, canReleaseMembers, containerBuild, lanesOf, releaseMembers } from './containerStencils';
 import { laneResizeFrame } from './containerActions';
-import { laneResizeLocked, poolLanesOf } from './laneBoundaryLayer';
+import { createLaneAffordance, laneResizeLocked, poolLanesOf } from './laneBoundaryLayer';
 import { laneStackLayout } from './laneStack';
 import { titleIdOf } from './trait';
 import { moveAction, resizeAction } from '@weasel-js/editing';
@@ -364,14 +364,18 @@ describe('pools in a scene', () => {
     expect(lanesOf(scene as never, pool)).toEqual([first, lane, second]);
   });
 
-  it('add no lane before one whose place in a flattened pool cannot be read', () => {
-    const scene = makeScene();
-    const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
-    scene.setPose(pool as NodeId, { ...(scene.get(pool as NodeId)!.pose as RectPose), transform: [0, 0, 0, 1] } as RectPose);
-    const entries = scene.historyIndex();
-    expect(addLane(scene as never, pool, 0)).toBeNull();
-    expect(lanesOf(scene as never, pool)).toHaveLength(2);
-    expect(scene.historyIndex()).toBe(entries);
+  it('add no lane to a flattened pool, wherever in the stack it is asked for', () => {
+    for (const empty of [false, true]) {
+      const scene = makeScene();
+      const pool = build(scene, 'pool-rows', { x: 100, y: 50, width: 480, height: 240 });
+      if (empty) for (const lane of lanesOf(scene as never, pool)) scene.remove(lane);
+      scene.setPose(pool as NodeId, { ...(scene.get(pool as NodeId)!.pose as RectPose), transform: [0, 0, 0, 1] } as RectPose);
+      const entries = scene.historyIndex();
+      for (const index of [undefined, 0]) expect(addLane(scene as never, pool, index)).toBeNull();
+      expect(createLaneAffordance(scene as never).regions({} as never, { x: 0, y: 0, scale: { x: 1, y: 1 } }).map((r) => r.id)).not.toContain(`${pool}:add-lane`);
+      expect(lanesOf(scene as never, pool)).toHaveLength(empty ? 0 : 2);
+      expect(scene.historyIndex()).toBe(entries);
+    }
   });
 
   it('title an added lane with a number no lane of the pool has', () => {

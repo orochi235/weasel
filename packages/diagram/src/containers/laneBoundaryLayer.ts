@@ -25,7 +25,7 @@ import {
   type RenderLayer,
   type AnyScene,
 } from '@weasel-js/core';
-import { addLaneLocked, lanesOf, poolAxisOf, restackLocked } from './containerStencils';
+import { canAddLane, lanesOf, poolAxisOf, restackLocked } from './containerStencils';
 import { diagramContainerOf, titleIdOf } from './trait';
 import { payloadOf } from '../payload';
 
@@ -181,7 +181,7 @@ export function createLaneAffordance(scene: AnyScene, opts: LaneLayerOptions = {
             bind: () => ({ initialScratch: { targetId: pool.id, poolId: pool.id, laneId: lane.id } satisfies LaneScratch }),
           });
         }
-        if (addSizePx <= 0 || addLaneLocked(scene, pool.id)) continue;
+        if (addSizePx <= 0 || !canAddLane(scene, pool.id)) continue;
         const { dir } = stackDirection(pool.axis, pool.at);
         const end = { ...midOf(stackEdges(pool.axis, pool.at).end), normal: dir };
         out.push({

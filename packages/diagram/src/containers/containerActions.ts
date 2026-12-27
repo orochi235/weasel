@@ -27,7 +27,7 @@ import { boxFrameOf, transformPoint } from '@weasel-js/geom';
 import { createClaimPressAction, claimPressBindings } from '../connect';
 import type { NodeStyle } from '../dataTypes';
 import { DIAGRAM_THEME_KEY } from '../theme/types';
-import { addLane, addLaneLocked, canReleaseMembers, lanesOf, releaseMembers } from './containerStencils';
+import { addLane, canAddLane, canReleaseMembers, lanesOf, releaseMembers } from './containerStencils';
 import { laneBodyStyle } from './regionSpecs';
 import {
   LANE_AFFORDANCE_KIND, LANE_LAYER_ID, createLaneLayer, laneResizable, laneResizeLocked, laneScratchOf, poolLanesOf, poolsOf, stackDirection, type LaneLayerOptions,
@@ -206,8 +206,8 @@ export function createLaneResizeAction(opts: LaneActionOptions): Action {
 const NO_MODIFIERS = { alt: false, shift: false, meta: false, ctrl: false };
 
 /** The `diagram.addLane` action: the add-lane button's click. A click on a lane
- *  boundary is not its own, nor one where the add would write a locked node,
- *  and it passes those on. */
+ *  boundary is not its own, nor one where no lane can be added (a locked node
+ *  it would write, a pool whose frame is singular), and it passes those on. */
 export function createAddLaneAction(opts: LaneActionOptions): Action {
   const commit = opts.commitAddLane ?? ((poolId: string) => {
     const { scene } = opts;
@@ -225,7 +225,7 @@ export function createAddLaneAction(opts: LaneActionOptions): Action {
       run(deps, params) {
         const pressed = laneScratchOf(params?.affordance);
         const world = params?.world;
-        if (pressed === null || pressed.laneId !== undefined || !world || addLaneLocked(opts.scene, pressed.poolId)) return 'pass';
+        if (pressed === null || pressed.laneId !== undefined || !world || !canAddLane(opts.scene, pressed.poolId)) return 'pass';
         commit(pressed.poolId, { world, modifiers: NO_MODIFIERS, deps } as InvocationCtx);
         return undefined;
       },
