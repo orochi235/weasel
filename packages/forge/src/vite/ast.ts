@@ -287,12 +287,12 @@ export function docOf(node: t.Node): string | undefined {
   return text || undefined;
 }
 
-/** The node `program`'s default export is, through `export { x as default }`; undefined when it re-exports one. */
+/** The node `program`'s default export is, through `export { x as default }`; undefined when it re-exports one. An import is the name it is exported by. */
 export function defaultExportOf(program: t.Program, bindings: Bindings, stmt = runtimeDefault(program)): t.Node | undefined {
   if (stmt?.type === 'ExportDefaultDeclaration') return stmt.declaration;
   if (stmt?.type === 'ExportNamedDeclaration' && !stmt.source) {
     const spec = defaultSpecifierOf(stmt);
-    if (spec) return bindings.get(exportedName(spec.local));
+    if (spec) return bindings.get(exportedName(spec.local)) ?? spec.local;
   }
   return undefined;
 }

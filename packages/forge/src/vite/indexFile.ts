@@ -21,6 +21,7 @@ import {
   stringsOf,
   valueOf,
   uncast,
+  targetOf,
   type Wrappers,
 } from './ast.ts';
 import { bindingsOf, patternNames } from './topLevel.ts';
@@ -28,7 +29,7 @@ import { combineTags, isolateOf, storyFilter, tagsOf, viewportOf } from './story
 import { type Foreign, type ForeignSpec, mayBeStory } from './nativeExports.ts';
 
 /**
- * What a story file exports that the index cannot read: `meta`, a default re-exported from another module, whose
+ * What a story file exports that the index cannot read: `meta`, a default declared in another module, whose
  * title and story filters are not read; `star`, stories an `export *` re-exports, which are not listed.
  */
 export type UnreadExport = 'meta' | 'star';
@@ -169,7 +170,8 @@ export function indexProgram(
       else exported.push({ name, local, node: node ?? (spec.local.type === 'Identifier' ? spec.local : undefined), doc });
     }
   }
-  if (!metaNode && exportedDefault.type === 'ExportNamedDeclaration' && exportedDefault.source) unread?.('meta');
+  const metaName = targetOf(metaNode, bindings).name;
+  if (!metaNode || (metaName !== undefined && imports.has(metaName.split('.')[0] ?? ''))) unread?.('meta');
   if (program.body.some((stmt) => stmt.type === 'ExportAllDeclaration' && stmt.exportKind !== 'type')) unread?.('star');
   const assigned = assignedProps(program);
 

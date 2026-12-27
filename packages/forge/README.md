@@ -13,8 +13,8 @@ loaded story takes its title from that list. So a meta's `title`,
 for the filters an array of strings or a regex), a template with no
 expression, or a `const` of the same file holding one. Any other title, such as
 an imported constant, is passed over for the title the file's path gives it. A
-meta re-exported from another module (`export { default } from './settings'`)
-is not read at all, and the plugin warns of it: declare the meta in the story
+meta declared in another module (`export { default } from './settings'`, or an
+import exported as the default) is not read at all, and the plugin warns of it: declare the meta in the story
 file. Stories an `export *` re-exports are not listed either, with a warning:
 export them by name. In a file whose meta is
 forge's `meta`, a story is an export that calls `story`, directly or through

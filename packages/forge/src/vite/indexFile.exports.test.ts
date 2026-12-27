@@ -127,4 +127,23 @@ export { Args, Shape, Version };
       ['Last', 'End'],
     ]);
   });
+
+  it('reports a default that ends at an import as unread meta, however it is exported, and none read here', () => {
+    const unreadOf = (code: string) => {
+      const unread: string[] = [];
+      indexFile(`${code}\nexport const Primary = {};`, FILE, 'ui/Auto', new Map([['define', 'meta']]), undefined, (what) => unread.push(what));
+      return unread;
+    };
+    for (const code of [
+      "export { default } from './settings';",
+      "import settings from './settings'; export { settings as default };",
+      "import settings from './settings'; export default settings;",
+      "import settings from './settings'; const own = settings as object; export default own;",
+      "import * as all from './settings'; export default all.settings;",
+    ]) {
+      expect(unreadOf(code), code).toEqual(['meta']);
+    }
+    expect(unreadOf("import { define } from './define'; export default define({ title: 'ui/A' });")).toEqual([]);
+    expect(unreadOf("const own = { title: 'ui/A' }; export { own as default };")).toEqual([]);
+  });
 });

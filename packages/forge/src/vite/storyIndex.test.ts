@@ -45,7 +45,7 @@ describe('createStoryIndex', () => {
     const { index, warnings } = indexIn({ 'a.stories.tsx': `export { default } from './settings';\nexport const Primary = {};\n` });
     index.index();
     expect(warnings).toEqual([
-      '[forge] a.stories.tsx: its meta is re-exported, so its title, includeStories and excludeStories are not read; declare the meta in this file',
+      '[forge] a.stories.tsx: its meta is declared in another module, so its title, includeStories, and excludeStories are not read; declare the meta in this file',
     ]);
   });
 
