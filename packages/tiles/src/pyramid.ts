@@ -160,30 +160,7 @@ export class TilePyramid<K, V, P> {
       const c = this.cache.count;
       return Number.isFinite(max) && c > 0 && this.cache.bytes - reclaim + (per ?? this.cache.bytes / c) > max;
     };
-    let baked = 0;
-    const unanswered = new Set<string>();
-    const start = budget.clock();
-    for (let i = 0; i < order.length; i++) {
-      if (baked >= budget.tiles || (baked > 0 && budget.clock() - start >= budget.ms)) break;
-      const key = order[i]!;
-      const id = scheme.idOf(key);
-      if (i >= must && full() && this.cache.get(id) === undefined) {
-        refused.push(key);
-        continue;
-      }
-      const made = this.bakes.ask(id, key);
-      let payload: P | null;
-      try {
-        payload = bake(key);
-      } catch (error) {
-        // A bake that throws started nothing; a bake already out from an earlier null answer may still arrive.
-        if (made) this.bakes.restart(id);
-        throw error;
-      }
-      baked++;
-      if (payload === null) unanswered.add(id);
-      else this.arrive(key, payload, frame, now);
-    }
+    const { baked, unanswered } = this.bakeWithin(budget, order, must, full, refused, bake, frame, now);
     // Read from the cache after the bakes, so a tile a bake's own code edited or removed counts.
     const refusedIds = new Set(refused.map((k) => scheme.idOf(k)));
     const stillWanted = this.stillWanted(planned.filter((k) => !refusedIds.has(scheme.idOf(k))), unanswered);
@@ -223,6 +200,42 @@ export class TilePyramid<K, V, P> {
     this.workingSet = 0;
     this.levelFade.reset();
     this.cache.clear();
+  }
+
+  /** Bake `order` as far as `budget` goes, those from `must` on only while the cache is not `full`: a missing one it
+   *  leaves out for that joins `refused`. Answers how many it asked for, and the ids of those that answered null. */
+  private bakeWithin(
+    budget: TileBudget, order: readonly K[], must: number, full: () => boolean, refused: K[], bake: (key: K) => P | null,
+    frame: number, now: number,
+  ): { baked: number; unanswered: Set<string> } {
+    const unanswered = new Set<string>();
+    let baked = 0;
+    const start = budget.clock();
+    for (let i = 0; i < order.length; i++) {
+      if (baked >= budget.tiles || (baked > 0 && budget.clock() - start >= budget.ms)) break;
+      const key = order[i]!;
+      const id = this.opts.scheme.idOf(key);
+      // An earlier bake's own code may have edited this tile, or put a fresh one, since the order was made.
+      const need = this.needs(key, frame);
+      if (need === null || need === 'waiting') continue;
+      if (i >= must && need === 'missing' && full()) {
+        refused.push(key);
+        continue;
+      }
+      const made = this.bakes.ask(id, key);
+      let payload: P | null;
+      try {
+        payload = bake(key);
+      } catch (error) {
+        // A bake that throws started nothing; a bake already out from an earlier null answer may still arrive.
+        if (made) this.bakes.restart(id);
+        throw error;
+      }
+      baked++;
+      if (payload === null) unanswered.add(id);
+      else this.arrive(key, payload, frame, now);
+    }
+    return { baked, unanswered };
   }
 
   /** Hold a baked payload, stale if an edit met the tile while its bake was out. The tile is installed stale, so
