@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { releaseImageSource } from '../cache/GLImageCache';
 import {
   __setImageLoaderForTests, _resetImageCacheForTests, adoptBitmapSrc, bitmapSrc, getImageBitmap, holdImageBitmaps,
-  imageStatus, releaseImage, setImageCacheBudget,
+  imageLoadsSettled, imageStatus, releaseImage, setImageCacheBudget,
 } from './imageCache';
+import { bitmapNameGeneration } from './bitmapNames';
 
 vi.mock('../cache/GLImageCache', async (original) => ({
   ...(await original<typeof import('../cache/GLImageCache')>()),
@@ -126,6 +127,40 @@ describe('the image cache closes the bitmaps it drops', () => {
     expect(mine.closes).toBe(0);
   });
 
+  it('retires the name of a bitmap it owns when it closes it, and not while a hold keeps it open', async () => {
+    const b = counted();
+    const name = bitmapSrc(b);
+    await load('a', b);
+    const release = holdImageBitmaps();
+    releaseImage('a');
+    expect(imageStatus(name)).toBe('ready');
+    const before = bitmapNameGeneration();
+    release();
+    expect(bitmapNameGeneration()).toBe(before + 1);
+    expect(imageStatus(name)).toBe('idle');
+    expect(getImageBitmap(name)).toBeUndefined();
+    expect(bitmapNameGeneration()).toBe(before + 1);
+  });
+
+  it('retires a name its maker closed the bitmap of, or whose bitmap was collected, when it is next read', () => {
+    const mine = counted();
+    const name = bitmapSrc(mine);
+    const before = bitmapNameGeneration();
+    mine.close();
+    expect([imageStatus(name), imageStatus(name)]).toEqual(['idle', 'idle']);
+    expect(bitmapNameGeneration()).toBe(before + 1);
+
+    vi.stubGlobal('WeakRef', class { deref(): undefined { return undefined; } });
+    try {
+      const collected = bitmapSrc(counted());
+      expect(getImageBitmap(collected)).toBeUndefined();
+      expect(getImageBitmap(collected)).toBeUndefined();
+      expect(bitmapNameGeneration()).toBe(before + 2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('keeps what it drops open while a hold is open, and closes it when the last one goes', async () => {
     setImageCacheBudget(BUDGET_FOR_ONE);
     const a = counted(), b = counted();
@@ -155,6 +190,25 @@ describe('the image cache closes the bitmaps it drops', () => {
     expect(freed()).toBe(2);
   });
 
+  it('frees those textures when the hold ends though a load begun before the drop is stalled, and closes after it', async () => {
+    const stalled = deferred<ImageBitmap>();
+    __setImageLoaderForTests((src) => (src === 'stalled' ? stalled.promise : new Promise(() => {})));
+    getImageBitmap('stalled');
+    const b = counted();
+    const release = holdImageBitmaps();
+    adoptBitmapSrc('weasel-bitmap:elsewhere.6', b);
+    releaseImage('weasel-bitmap:elsewhere.6');
+    getImageBitmap('begun after the drop');
+    const freed = () => vi.mocked(releaseImageSource).mock.calls.filter(([key]) => key === b).length;
+    expect(freed()).toBe(1);
+    release();
+    expect(freed()).toBe(2);
+    expect(b.closes).toBe(0);
+    stalled.resolve(counted());
+    await flush();
+    expect(b.closes).toBe(1);
+  });
+
   it('holds what it drops under a hold only weakly, so one nothing else references can be collected', () => {
     // A WeakRef whose target was collected: the deferred close has nothing left to reach.
     vi.stubGlobal('WeakRef', class { deref(): undefined { return undefined; } });
@@ -178,5 +232,49 @@ describe('the image cache closes the bitmaps it drops', () => {
     adoptBitmapSrc('weasel-bitmap:elsewhere.3', b);
     release();
     expect(b.closes).toBe(0);
+  });
+
+  it('never answers a read with a bitmap the loader that read started made it close', async () => {
+    // A foreign bitmap name whose loader treats it as SVG, so one source can be re-rastered, released, and adopted.
+    const src = 'weasel-bitmap:elsewhere/logo.svg';
+    const first = counted(100), adopted = counted(100), early = counted(100);
+    let reraster = () => releaseImage(src);
+    __setImageLoaderForTests((_src, size) => {
+      if (!size) return Promise.resolve(first);
+      reraster();
+      return Promise.reject(new Error('gone'));
+    });
+    const load = async () => { getImageBitmap(src); await flush(); };
+    await load();
+    expect(getImageBitmap(src, { width: 400, height: 400 })).toBeUndefined();
+    expect(first.closes).toBe(1);
+
+    Object.assign(first, { width: 100, height: 100 });
+    await load();
+    reraster = () => adoptBitmapSrc(src, adopted);
+    expect(getImageBitmap(src, { width: 400, height: 400 })).toBe(adopted);
+
+    releaseImage(src);
+    __setImageLoaderForTests(() => { adoptBitmapSrc(src, early); return new Promise(() => {}); });
+    expect(getImageBitmap(src)).toBe(early);
+  });
+
+  it('closes what it holds on a reset, held or not, and settles the waits on its loads', async () => {
+    const b = counted(), dropped = counted();
+    await load('a', b);
+    const release = holdImageBitmaps();
+    adoptBitmapSrc('weasel-bitmap:elsewhere.7', dropped);
+    releaseImage('weasel-bitmap:elsewhere.7');
+    __setImageLoaderForTests(() => new Promise(() => {}));
+    getImageBitmap('stalled');
+    const settled = imageLoadsSettled();
+    _resetImageCacheForTests();
+    expect([b.closes, dropped.closes]).toEqual([1, 1]);
+    expect(await settled).toBe(1);
+    release();
+    const next = counted();
+    await load('a', next);
+    releaseImage('a');
+    expect(next.closes).toBe(1);
   });
 });

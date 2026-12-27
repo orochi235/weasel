@@ -11,40 +11,42 @@ import { strokeMesh } from '../cache/strokeMeshCache';
 import { resolveStrokeLengths, type StrokedPathCommand } from '../strokeLengths';
 import { alignedRibbonStroke, ribbonAligns, type StrokeSpaces } from '@weasel-js/stroke';
 import { cachedMarkerHeads } from '../cache/markerCommandCache';
-import { withCornersResolved } from './cornersResolved';
+import type { GpuStencilState } from '../gpu/types';
 import type { DrawContext } from './drawContext';
 import { drawTriangles } from './drawTriangles';
 import { fillMesh, meshHandle, flattenToleranceOf } from './mesh';
 import { alignedRibbon } from './alignedRibbon';
-import { drawClippedTrim } from './clippedTrim';
+import { drawClippedTrim, overlapShows } from './clippedTrim';
+import { coversTwice } from './coversTwice';
 import {
   atMeshOrigin, setColorMatrixUniforms, setProjAndModel, setSolidPaintUniforms,
 } from './uniforms';
 import {
   ALIGNED_FILL, ALIGNED_FILL_PARITY, alignedRibbon as alignedRibbonStencil, clipTest, drawParityMask, endParityMask,
+  parityPaint, trimMark,
 } from './stencil';
 import { flushForOwnDraw } from './clip';
-import { pushRect, pushRampRect, tryStageFill } from './batch';
+import { fitsARun, pushRect, pushRampRect, tryStageFill } from './batch';
 import { batchPaint } from './gradient';
 import { pushPatternRect } from './patternBatch';
-import { bindPathFillByKind } from './paintBind';
+import { bindPathFillByKind, drawnByKit } from './paintBind';
 import {
   releaseVertexColors, tryStageVertexColors, vertexColorBase, withVertexColors,
 } from './vertexColors';
 
-export function drawPath(ctx: DrawContext, given: PathDrawCommand): void {
-  const cmd = withCornersResolved(given);
+/** Draw `cmd` as authored: its mesh and ribbon builders cut its path's shaped corners, and number what they build by
+ *  the authored anchors its colors, widths, and trims name. */
+export function drawPath(ctx: DrawContext, cmd: PathDrawCommand): void {
   // A fill or a stroke with no `paint` paints nothing, the way a node's
   // `fill: null` does. Commands arriving from a consumer painter or overlay
   // can carry one.
   if (cmd.fill?.paint) drawPathFill(ctx, cmd, cmd.fill.paint);
   if (cmd.stroke?.paint) drawPathStroke(ctx, cmd as StrokedPathCommand);
   // After the ribbon, so a head sits on top of the line it caps. SVG draws a stroke's heads whatever its line paints.
-  if (given.stroke) drawCommandHeads(ctx, { ...given, stroke: given.stroke });
+  if (cmd.stroke) drawCommandHeads(ctx, { ...cmd, stroke: cmd.stroke });
 }
 
-/** `rawCmd`'s marker heads, placed on its authored path: a mid head goes on each authored vertex, which the corner
- *  expansion the fill and ribbon are drawn from no longer tells apart from the ends of a corner's cut. */
+/** `rawCmd`'s marker heads, a mid head on each authored vertex. */
 function drawCommandHeads(ctx: DrawContext, rawCmd: PathDrawCommand & { stroke: CommandStroke }): void {
   if (!hasMarker(rawCmd.stroke)) return;
   const { cmd, spaces } = resolveStrokeLengths(ctx.state.transform, rawCmd);
@@ -137,10 +139,8 @@ function drawPathStroke(ctx: DrawContext, rawCmd: StrokedPathCommand): void {
   // built in, and one an inner stroke overfills has no shifted rect, so each
   // is cut to its side like any polygon.
   const sided = align !== 'center' && !ribbonAligns(cmd.path, stroke, metric) ? align : null;
-  const cut = sided ? cutAlignedRibbon(ctx, cmd, sided, spaces) : null;
-  if (cut !== null) {
-    drawRibbon(ctx, cmd, cut);
-  } else if (sided) {
+  if (sided) {
+    if (drawCutRibbon(ctx, cmd, sided, spaces)) return;
     flushForOwnDraw(ctx);
     drawPathStrokeStenciled(ctx, cmd, sided, spaces);
   } else {
@@ -170,20 +170,75 @@ function drawPathStrokeUnclipped(ctx: DrawContext, cmd: StrokedPathCommand, spac
   drawRibbon(ctx, cmd, strokeMesh(cmd.path, cmd.stroke, flattenToleranceOf(ctx), spaces));
 }
 
-/** An aligned stroke's ribbon cut to its side of the fill on the CPU, or
- *  `null` where only the stencil can cut it (`alignedRibbon`), or with
- *  per-vertex colors, which the cut has no anchors to carry. */
-function cutAlignedRibbon(
+/** Draw an aligned stroke's ribbon cut to its side of the fill on the CPU, or return false where only the stencil can
+ *  cut it (`alignedRibbon`), or with per-vertex colors, which the cut has no anchors to carry. */
+function drawCutRibbon(
   ctx: DrawContext, cmd: StrokedPathCommand, align: 'inner' | 'outer', spaces: StrokeSpaces,
-): Mesh | null {
-  if (cmd.stroke.vertexColors && cmd.stroke.vertexColors.length > 0) return null;
-  if (ctx.batchVariants?.cuts === false) return null;
+): boolean {
+  if (hasVertexColors(cmd.stroke) || ctx.batchVariants?.cuts === false) return false;
   const ribbon = strokeMesh(cmd.path, alignedRibbonStroke(cmd.stroke), flattenToleranceOf(ctx), spaces);
-  return alignedRibbon(ribbon, fillMesh(ctx, cmd.path), align === 'inner');
+  const cut = alignedRibbon(ribbon, fillMesh(ctx, cmd.path), align === 'inner');
+  if (cut === null) return false;
+  drawRibbon(ctx, cmd, cut, ribbon);
+  return true;
 }
 
-function drawRibbon(ctx: DrawContext, cmd: StrokedPathCommand, mesh: Mesh): void {
-  drawStrokeRibbon(ctx, cmd.stroke.paint, cmd.stroke.vertexColors, mesh);
+/** Draw `mesh`, a stroke's ribbon or what was cut from `whole`. */
+function drawRibbon(ctx: DrawContext, cmd: StrokedPathCommand, mesh: Mesh, whole?: Mesh): void {
+  const { paint, vertexColors } = cmd.stroke;
+  if (overlapShows(ctx, cmd.stroke) && mayCoverTwice(mesh, whole)) drawRibbonOnce(ctx, cmd.stroke, mesh);
+  else drawStrokeRibbon(ctx, paint, vertexColors, mesh);
+}
+
+/** Whether to mark `mesh` before painting it. One too large for a run is drawn alone whatever it covers, and a mark
+ *  costs less than asking, unless it was cut from `whole`: a cut's pieces never overlap each other, so the far smaller
+ *  ribbon answers for them. */
+function mayCoverTwice(mesh: Mesh, whole: Mesh | undefined): boolean {
+  if (fitsARun(mesh)) return coversTwice(mesh);
+  return whole === undefined || coversTwice(whole);
+}
+
+/** Mark what `mesh` covers on stencil bit 0 and paint it there once, however often it covers it. */
+function drawRibbonOnce(ctx: DrawContext, stroke: RibbonPaint, mesh: Mesh): void {
+  if (mesh.indices.length === 0) return;
+  flushForOwnDraw(ctx);
+  const perAnchor = hasVertexColors(stroke) ? stroke.vertexColors : undefined;
+  const marking = perAnchor ? ctx.pathFillVColor : ctx.pathFill;
+  let cleared = false;
+  atMeshOrigin(ctx, mesh.origin, () => {
+    const handle = ribbonHandle(ctx, mesh, perAnchor !== undefined);
+    setProjAndModel(ctx, marking);
+    drawTriangles(ctx, marking, handle.geometry, handle.indexCount, { stencil: trimMark(ctx.clipDepth), colorWrite: false });
+    cleared = paintRibbon(ctx, stroke.paint, perAnchor, handle, parityPaint(ctx.clipDepth));
+  });
+  if (!cleared) endParityMask(ctx);
+}
+
+/** A ribbon's upload. The VAO records the per-draw color attribute, so a vertex-colored draw cannot share a
+ *  persistent one with a draw that has no vertex colors. */
+function ribbonHandle(ctx: DrawContext, mesh: Mesh, colored: boolean): GLMeshHandle {
+  return colored ? ctx.meshCache.uploadTransient(mesh) : ctx.meshCache.uploadRecurring(mesh);
+}
+
+/** Draw a ribbon under `stencil` in `paint`, or in `perAnchor` colors over it. Returns whether that touched every pixel
+ *  the ribbon covers: a paint with nothing to bind touches none, and a registered kind's program may discard. */
+function paintRibbon(
+  ctx: DrawContext, paint: Paint, perAnchor: number[] | undefined, handle: GLMeshHandle, stencil: GpuStencilState | null,
+): boolean {
+  if (!perAnchor) {
+    const prog = bindPathFillByKind(ctx, paint);
+    if (prog) drawTriangles(ctx, prog, handle.geometry, handle.indexCount, { stencil });
+    return prog !== null && drawnByKit(paint.kind);
+  }
+  const prog = ctx.pathFillVColor;
+  setProjAndModel(ctx, prog);
+  const base = vertexColorBase(paint);
+  setSolidPaintUniforms(ctx, prog, base.color, base.opacity);
+  setColorMatrixUniforms(ctx, prog);
+  const colored = withVertexColors(ctx, prog, perAnchor, handle);
+  drawTriangles(ctx, prog, colored.geometry, handle.indexCount, { stencil });
+  releaseVertexColors(ctx, colored);
+  return true;
 }
 
 /**
@@ -204,41 +259,9 @@ export function drawStrokeRibbon(
     ? tryStageVertexColors(ctx, mesh, perAnchor, vertexColorBase(paint))
     : tryStageFill(ctx, mesh, batched);
   if (staged) return;
-  atMeshOrigin(ctx, mesh.origin, () => drawOwnRibbon(ctx, paint, perAnchor, mesh));
-}
-
-function drawOwnRibbon(ctx: DrawContext, paint: Paint, perAnchor: number[] | undefined, mesh: Mesh): void {
-  const isSolid = paint.kind === undefined || paint.kind === 'solid';
-  const solid = paint as { color: string; opacity?: number };
-  // The VAO records the per-draw color attribute, so a vertex-colored draw
-  // cannot share a persistent one with a draw that has no vertex colors.
-  const handle = perAnchor
-    ? ctx.meshCache.uploadTransient(mesh)
-    : ctx.meshCache.uploadRecurring(mesh);
-
-  if (!isSolid && !perAnchor) {
-    drawPathFillByKind(ctx, paint, handle);
-    return;
-  }
-
-  const stencil = clipTest(ctx.clipDepth);
-  if (perAnchor) {
-    const prog = ctx.pathFillVColor;
-    setProjAndModel(ctx, prog);
-    const base = vertexColorBase(paint);
-    setSolidPaintUniforms(ctx, prog, base.color, base.opacity);
-    setColorMatrixUniforms(ctx, prog);
-
-    const colored = withVertexColors(ctx, prog, perAnchor, handle);
-    drawTriangles(ctx, prog, colored.geometry, handle.indexCount, { stencil });
-    releaseVertexColors(ctx, colored);
-    return;
-  }
-
-  setProjAndModel(ctx, ctx.pathFill);
-  setSolidPaintUniforms(ctx, ctx.pathFill, solid.color, solid.opacity);
-  setColorMatrixUniforms(ctx, ctx.pathFill);
-  drawTriangles(ctx, ctx.pathFill, handle.geometry, handle.indexCount, { stencil });
+  atMeshOrigin(ctx, mesh.origin, () => {
+    paintRibbon(ctx, paint, perAnchor, ribbonHandle(ctx, mesh, perAnchor !== undefined), clipTest(ctx.clipDepth));
+  });
 }
 
 function drawPathStrokeStenciled(
@@ -251,12 +274,7 @@ function drawPathStrokeStenciled(
   const fill = fillMesh(ctx, cmd.path);
   const ribbonMesh = strokeMesh(cmd.path, alignedRibbonStroke(stroke), flattenToleranceOf(ctx), spaces);
   if (ribbonMesh.indices.length === 0) return;
-  // The VAO records the per-draw color attribute, so a vertex-colored draw
-  // cannot share a persistent one with a draw that has no vertex colors.
-  const ribbonHandle = hasVertexColors(stroke)
-    ? ctx.meshCache.uploadTransient(ribbonMesh)
-    : ctx.meshCache.uploadRecurring(ribbonMesh);
-  drawRibbonOnSide(ctx, stroke, align, fill, meshHandle(ctx, fill), ribbonMesh, ribbonHandle);
+  drawRibbonOnSide(ctx, stroke, align, fill, meshHandle(ctx, fill), ribbonMesh, ribbonHandle(ctx, ribbonMesh, hasVertexColors(stroke)));
 }
 
 /** What paints a stroke ribbon: its paint, and the per-anchor colors over it where it has any. */

@@ -77,13 +77,14 @@ describe('an image pattern paint', () => {
   });
 
   it('follows the natural size when one bitmap is adopted under a picture that declared another', async () => {
+    const src = 'weasel-bitmap:elsewhere.1';
     const bitmap = fakeBitmap(128, 128);
     __setImageLoaderForTests(async () => ({ bitmap, natural: { width: 64, height: 64 } }));
-    const { texture } = resolvePaintPattern({ kind: 'image', src: SRC }) as { texture: { id: string } };
+    const { texture } = resolvePaintPattern({ kind: 'image', src }) as { texture: { id: string } };
     getTexture(texture.id);
     await settle();
     expect(getTexture(texture.id)?.size).toEqual({ width: 64, height: 64 });
-    adoptBitmapSrc(SRC, bitmap);
+    adoptBitmapSrc(src, bitmap);
     expect(getTexture(texture.id)).toEqual({ source: bitmap, size: { width: 128, height: 128 } });
   });
 

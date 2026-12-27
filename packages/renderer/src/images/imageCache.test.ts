@@ -166,6 +166,15 @@ describe('isVectorImageSrc', () => {
     expect(isVectorImageSrc('//images.svg')).toBe(false);
   });
 
+  it('reads a data URI header with whitespace in it as a browser does', () => {
+    for (const src of [
+      'data: image/svg+xml,<svg/>', 'data:image/svg+xml ;base64,AA', 'da\nta:image/\tsvg+xml,<svg/>', ' data:\r\n image/SVG+xml ,x',
+    ]) expect(isVectorImageSrc(src)).toBe(true);
+    for (const src of ['data: image/png;base64,AA', 'data:\nimage/png,x.svg', 'data: ,logo.svg']) {
+      expect(isVectorImageSrc(src)).toBe(false);
+    }
+  });
+
   it('rejects raster sources', () => {
     expect(isVectorImageSrc('data:image/png;base64,AAAA')).toBe(false);
     expect(isVectorImageSrc('https://x.test/photo.png')).toBe(false);
@@ -441,6 +450,43 @@ describe('imageCache — vector sources re-raster at their drawn size', () => {
     expect(requests).toHaveLength(2);
   });
 
+  it('brings a first raster past the pixel ceiling down to it, though it fits the texture side', async () => {
+    const requests = manualLoader();
+    const renderer = liveRenderer(8192);
+    await primeNatural(requests, 5000, 5000);
+    getImageBitmap(SVG, { width: 5000, height: 5000 });
+    expect(requests[1]?.size).toEqual({ width: 4096, height: 4096 });
+    requests[1].d.resolve(sized(4096, 4096));
+    await imageLoadsSettled();
+    getImageBitmap(SVG, { width: 5000, height: 5000 });
+    renderer.dispose();
+    expect(requests).toHaveLength(2);
+  });
+
+  it('keeps the size another view needs, up to the new limit, when a renderer that holds less opens', async () => {
+    const requests = manualLoader();
+    const large = liveRenderer();
+    await primeNatural(requests, 4096, 4096);
+    for (const side of [128, 4096]) {
+      getImageBitmap(SVG, { width: side, height: side });
+      requests[requests.length - 1].d.resolve(sized(side, side));
+      await imageLoadsSettled();
+    }
+    const small = liveRenderer(2048);
+    getImageBitmap(SVG, { width: 128, height: 128 });
+    expect(requests[3]?.size).toEqual({ width: 2048, height: 2048 });
+    requests[3].d.resolve(sized(2048, 2048));
+    await imageLoadsSettled();
+    // The large view's capped request still counts as asking for the floor, however long the two go on.
+    for (let frame = 0; frame < 300; frame++) {
+      for (const r of [large, small]) r.beginFrame();
+      getImageBitmap(SVG, { width: 128, height: 128 });
+      getImageBitmap(SVG, { width: 4096, height: 4096 });
+    }
+    for (const r of [large, small]) r.dispose();
+    expect(requests).toHaveLength(4);
+  });
+
   it('asks once for a size the loader answers smaller, and goes on from the size it got', async () => {
     const requests = manualLoader();
     await primeNatural(requests, 100, 50);
@@ -693,6 +739,23 @@ describe('the image cache byte budget', () => {
     expect(imageStatus('b')).toBe('ready');
   });
 
+  it('drops an image two sources share only when neither was just read, and then from both', async () => {
+    setImageCacheBudget(BUDGET_FOR_ONE);
+    const shared = fakeBitmap();
+    __setImageLoaderForTests(async (src) => (src.startsWith('shared') ? shared : fakeBitmap()));
+    const read = async (...srcs: string[]) => {
+      for (const src of srcs) getImageBitmap(src);
+      await flush();
+    };
+    const statuses = () => ['shared-1', 'shared-2'].map(imageStatus);
+    await read('shared-1', 'shared-2');
+    await read('shared-2');
+    await read('first');
+    expect(statuses()).toEqual(['ready', 'ready']);
+    await read('second');
+    expect(statuses()).toEqual(['idle', 'idle']);
+  });
+
   it('keeps everything under the default budget', async () => {
     await load('a');
     await load('b');
@@ -741,6 +804,52 @@ describe('the image cache byte budget', () => {
     await load('b');
     expect(recorder.calls.filter((c) => c.name === 'deleteTexture')).toHaveLength(1);
     textures.dispose();
+  });
+});
+
+describe('the failed loads the image cache remembers', () => {
+  beforeEach(() => _resetImageCacheForTests());
+
+  const broken = (n: number) => Array.from({ length: n }, (_, i) => `broken-${i}.png`);
+
+  it('keeps every one a scene goes on drawing, and comes back down to 256 once nothing reads them', async () => {
+    const asked: string[] = [];
+    // Each load fails some frames after it was asked for, a few at a time.
+    const failures: (() => void)[] = [];
+    __setImageLoaderForTests((src) => {
+      asked.push(src);
+      return new Promise((_, reject) => { failures.push(() => reject(new Error('unavailable'))); });
+    });
+    const renderer = new GLImageCache(webglDevice(createGLRecorder().gl));
+    const srcs = broken(300);
+    for (let frame = 0; frame < 40; frame++) {
+      for (const src of srcs) getImageBitmap(src);
+      renderer.beginFrame();
+      for (const fail of failures.splice(0, 10)) fail();
+      await flush();
+    }
+    expect(asked).toHaveLength(300);
+    expect(srcs.every((src) => imageStatus(src) === 'error')).toBe(true);
+
+    for (let frame = 0; frame < 3; frame++) renderer.beginFrame();
+    getImageBitmap('one more.png');
+    failures.shift()!();
+    await flush();
+    renderer.dispose();
+    expect(srcs.filter((src) => imageStatus(src) === 'error')).toHaveLength(255);
+    expect(imageStatus('one more.png')).toBe('error');
+  });
+
+  it('with no renderer live, keeps those read since the last failure', async () => {
+    let asked = 0;
+    __setImageLoaderForTests(async () => { asked++; throw new Error('unavailable'); });
+    const srcs = broken(300);
+    const readAll = () => { for (const src of srcs) getImageBitmap(src); };
+    subscribeImageReady(readAll);
+    readAll();
+    await flush();
+    await flush();
+    expect(asked).toBe(300);
   });
 });
 

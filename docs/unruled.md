@@ -9,6 +9,25 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2106 (2026-12-26): the image cache and stroke crossings
+
+- 2026-12-26 (the ruling's direction, scour fix 2106): `adoptBitmapSrc` throws for a `src` that is not a `bitmapSrc`
+  name, as it does for a name minted in the same realm. Taking a URL would leave an SVG at the adopted bitmap's size
+  (`renderer.images` D58).
+- 2026-12-26 (the ruling's direction, scour fix 2106): where an SVG loader answers a size other than the one asked for,
+  sharpness decides before memory. An answer that covers the size asked for beats a raster that falls short of it, the
+  smaller of two that cover it wins, and the larger of two that fall short. So 100 px held, 200 asked, and 800 answered
+  takes the 800, and 800 held, 200 asked, and 100 answered keeps the 800 (`renderer.images` D55).
+- 2026-12-26 (the ruling's direction, scour fix 2106): the image cache remembers 256 failed loads as a target, not a
+  limit: one read within a live renderer's last two frames is kept, so a scene of more broken images than that does not
+  reload them. With no renderer live, one read since the last failure is kept (`renderer.images` D56).
+- 2026-12-26 (the ruling's direction, scour fix 2106): a path's stroke paints each pixel once, however it runs over
+  itself. One that is see-through, vertex-colored, or in a gradient or pattern, and whose ribbon covers some ground
+  twice, is marked in the stencil and painted there, whatever its size and whatever was drawn before it, so it leaves
+  the batch. Blending twice at a crossing was the alternative, which is what a small stroke did only after another
+  draw. Where vertex colors cross, the earlier part of the stroke shows, in small strokes as in large ones
+  (`renderer.draw.batching` D7).
+
 ## Audit scour fix 2033 (2026-12-26): the renderer's test stand-ins and parity harness
 
 - 2026-12-26 (the ruling's direction, scour fix 2033): the GL recorder gives a draw every uploaded float with at least

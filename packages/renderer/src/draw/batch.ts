@@ -45,6 +45,11 @@ export function canBatchMesh(ctx: DrawContext, mesh: Mesh): boolean {
   return (mesh.vertices.length >> 1) <= cap;
 }
 
+/** Whether some run could take a mesh, whichever is open now. */
+export function fitsARun(mesh: Mesh): boolean {
+  return !mesh.requiresStencil && (mesh.vertices.length >> 1) <= meshBatching.maxVerticesInRun;
+}
+
 /**
  * Open or continue a run for `vertices` more of solid geometry, flushing first
  * if the run would overflow, was staged at another clip depth, or has no room

@@ -62,8 +62,8 @@ const TRIM_MARKS: GpuStencilState[] = Array.from({ length: 8 }, (_, depth) => {
   return stencilState('equal', mask | 0x01, mask, 0x01, 'replace');
 });
 
-/** Set bit 0 where every enclosing clip at `depth` holds: what a clipped
- *  trim covers, for `parityPaint` to paint once and clear. */
+/** Set bit 0 where every enclosing clip at `depth` holds: what a stroke's
+ *  ribbon covers, for `parityPaint` to paint once and clear. */
 export function trimMark(depth: number): GpuStencilState {
   return TRIM_MARKS[depth];
 }
@@ -90,10 +90,11 @@ export const ALIGNED_FILL = stencilState('always', 1, 0x01, 0x01, 'replace');
 export const ALIGNED_FILL_PARITY = stencilState('always', 1, 0x01, 0x01, 'invert');
 
 /** Where an aligned stroke's ribbon paints at clip `depth`: inside the fill
- *  for `inner`, outside it for `outer`. */
+ *  for `inner`, outside it for `outer`. Painting a pixel flips its bit, so
+ *  ground the ribbon covers again is not painted again. */
 export function alignedRibbon(depth: number, inner: boolean): GpuStencilState {
   const clip = ancestorMask(depth);
-  return stencilState('equal', inner ? clip | 0x01 : clip, clip | 0x01, 0x01, 'keep');
+  return stencilState('equal', inner ? clip | 0x01 : clip, clip | 0x01, 0x01, 'invert');
 }
 
 /**

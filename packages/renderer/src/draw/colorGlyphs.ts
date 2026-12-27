@@ -10,7 +10,7 @@ import { deviceScaleOf, type DrawContext } from './drawContext';
 import { enterUncut, leaveUncut } from './clip';
 import { flushBatch } from './flushBatch';
 import { solidColor, stageColorGlyphs } from './batch';
-import { modelScale } from './modelScale';
+import { stretchOf } from './modelScale';
 
 /**
  * Stage one group of color glyphs: emoji, each a quad off a page of the
@@ -28,9 +28,10 @@ export function drawColorGlyphs(ctx: DrawContext, group: LaidOutGroup, dx: numbe
 
   const batch = ctx.drawBatch;
   const m = ctx.state.transform;
-  // Device px per world unit; the bake is measured against device pixels.
+  // Device px per world unit along whichever way is stretched most: a bake short of that is soft there, and one past
+  // the other way's is minified through its mipmaps.
   const { x: sx, y: sy } = deviceScaleOf(ctx);
-  const toDevice = modelScale(m, sx, sy);
+  const toDevice = stretchOf(m, sx, sy).most;
   let atlasId = baseId;
   let { slot, tint } = stageColorGlyphs(ctx, atlasId);
   const restage = (): void => {
