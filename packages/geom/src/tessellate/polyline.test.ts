@@ -193,6 +193,34 @@ describe('extractPolylines — anchor parameterization', () => {
   });
 });
 
+describe('extractPolylines at an offset, where nothing with length joins a curve', () => {
+  const wide = { offset: 100, flattenTolerance: 0.25 };
+  const pointsOf = (b: PathBuilder) => extractPolylines(b.build(), wide)[0].points;
+  /** The points of `line` with repeats dropped, as `x,y`. */
+  const distinct = (line: number[]) => [...new Set(line.flatMap((x, i) => (i % 2 ? [] : [`${x},${line[i + 1]}`])))];
+  const lead = () => new PathBuilder().moveTo(-10, 0).lineTo(0, 0).quadTo(50, 0.2, 100, 0);
+
+  it('flattens a curve before a line of no length as at a free end', () => {
+    const free = distinct(pointsOf(lead()));
+    expect(free.length).toBeGreaterThan(3);
+    expect(distinct(pointsOf(lead().lineTo(100, 0)))).toEqual(free);
+    expect(distinct(pointsOf(lead().curveTo(100, 0, 100, 0, 100, 0)))).toEqual(free);
+  });
+
+  it('flattens a curve after a line of no length as at a free start', () => {
+    const tail = (b: PathBuilder) => b.quadTo(50, 0.2, 100, 0).lineTo(110, 0);
+    const free = distinct(pointsOf(tail(new PathBuilder().moveTo(0, 0))));
+    expect(free.length).toBeGreaterThan(3);
+    expect(distinct(pointsOf(tail(new PathBuilder().moveTo(0, 0).lineTo(0, 0))))).toEqual(free);
+  });
+
+  it('counts a segment with length, or a close, as joined', () => {
+    expect(distinct(pointsOf(lead().lineTo(110, 0)))).toHaveLength(4);
+    expect(distinct(pointsOf(lead().lineTo(100, 0).lineTo(110, 0)))).toHaveLength(4);
+    expect(distinct(pointsOf(lead().lineTo(100, 0).close()))).toHaveLength(3);
+  });
+});
+
 describe('extractPolylines pen bookkeeping', () => {
   it('starts a curve after Z from the subpath start, not the last point drawn', () => {
     // M 0,0  L 0,100  Z  C 50,0 50,0 100,0. From (0,0) the cubic is a straight
