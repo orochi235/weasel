@@ -144,10 +144,10 @@ const REORDER_DIRECTIONS: Record<ReorderDirection, { fn: ReorderFn; defaultLabel
  *   - `'back'`     — move to the bottom, preserving relative order
  */
 export function createReorderOp(args: ReorderArgs): Op {
-  const { ids, direction, label, prevOrders } = args;
+  const { ids, direction, label, prevOrders, wrote } = args;
   const { defaultLabel } = REORDER_DIRECTIONS[direction];
   return createPartitionedReorderOp({
-    ids, direction, label: label ?? defaultLabel, prevOrders,
+    ids, direction, label: label ?? defaultLabel, prevOrders, wrote,
   });
 }
 
