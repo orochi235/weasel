@@ -10,9 +10,10 @@ import { DEFAULT_TEXT_STYLE, hasOwnSmallCaps, rejoinSplitPairs, resolveRunFace, 
 import { cssFontFamily } from '@weasel-js/font';
 import { deepEqual } from '@weasel-js/registry';
 import {
-  BOLD_ATTR, EMPTY_STYLE, FACE_ATTR, FILL_ATTR, FONT_SCALE_ATTR, FONT_SIZE_ATTR, FONT_SIZE_PX_ATTR, LETTER_SPACING_ATTR, LETTER_SPACING_PX_ATTR, ROTATE_ATTR, STROKE_ATTR, styleEquals,
+  EMPTY_STYLE, FACE_ATTR, FILL_ATTR, FONT_SCALE_ATTR, FONT_SIZE_ATTR, FONT_SIZE_PX_ATTR, LETTER_SPACING_ATTR, LETTER_SPACING_PX_ATTR, ROTATE_ATTR, STROKE_ATTR, styleEquals,
   styleStateFromElement, toRun, type StyleState,
 } from './runStyle';
+import { BOLD_ATTR } from './runEmphasis';
 import { nodeEms, writeRise } from './runSizeCss';
 
 import { appendOverlayText } from './overlayBreaks';

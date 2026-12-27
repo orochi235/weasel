@@ -7,7 +7,7 @@
  */
 
 import { scriptMetricsFor, type resolveRunFace, type StyledRun } from '@weasel-js/text';
-import { SCRIPT_ATTR } from './runStyle';
+import { SCRIPT_ATTR } from './runEmphasis';
 
 /** The node's font size, unscripted, as a CSS length in the overlay's own pixels. */
 export const NODE_SIZE_PROPERTY = '--weasel-node-size';

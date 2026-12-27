@@ -7,6 +7,7 @@ import { isPaint, type Fill, type ScreenLength, type Stroke } from '@weasel-js/p
 import type { FontVariantCaps, StyledRun, TextTransform } from '@weasel-js/text';
 import { isHtmlElement } from './ownDocument';
 import { isHangPiece } from './overlayHang';
+import { emphasisOf, SCRIPT_ATTR } from './runEmphasis';
 
 /** Holds, as JSON, a run fill its span's CSS color cannot say: a gradient, a
  *  pattern, or `null` for no fill. */
@@ -25,14 +26,8 @@ export const LETTER_SPACING_PX_ATTR = 'data-letter-spacing-px';
 export const FONT_SIZE_ATTR = 'data-font-size';
 export const LETTER_SPACING_ATTR = 'data-letter-spacing';
 
-/** A run's `bold` beside its own `fontWeight`, which wins the CSS `font-weight` but must not lose the flag. */
-export const BOLD_ATTR = 'data-bold';
-
 /** Marks a run span's CSS family as the face its weight and style draw in, not a family the run names. */
 export const FACE_ATTR = 'data-face';
-
-/** A run's `script`, whose CSS is its preset's size and rise rather than a `vertical-align` keyword. */
-export const SCRIPT_ATTR = 'data-script';
 
 /** A run's `fontScale` kept whole: beside an absolute `fontSize` it has no CSS, and its CSS is not read back. */
 export const FONT_SCALE_ATTR = 'data-font-scale';
@@ -147,30 +142,10 @@ function jsonAttr(el: Element, name: string, fits: (v: unknown) => boolean): str
   }
 }
 
-/** Elements a browser draws in italics by default. */
-const ITALIC_TAGS: ReadonlySet<string> = new Set(['ADDRESS', 'CITE', 'DFN', 'EM', 'I', 'VAR']);
-
-/** The emphasis `el`'s tag gives it, over `next`. */
-function readTag(tag: string, next: StyleState): void {
-  if (tag === 'B' || tag === 'STRONG') {
-    next.bold = true;
-    next.fontWeight = undefined;
-  }
-  if (ITALIC_TAGS.has(tag)) next.italic = true;
-  if (tag === 'SUP') next.script = 'super';
-  if (tag === 'SUB') next.script = 'sub';
-}
-
-/** The weight `bolder` or `lighter` gives under `base`, as CSS Fonts sets it. */
-function relativeWeight(keyword: 'bolder' | 'lighter', base: number): number {
-  if (keyword === 'bolder') return base < 350 ? 400 : base < 550 ? 700 : Math.max(base, 900);
-  return base < 100 ? base : base < 550 ? 100 : base < 750 ? 400 : 700;
-}
-
 /** `el`'s own `prop`, `initial` read as the value it stands for. */
 function ownValue(
   el: HTMLElement, initial: string,
-  prop: 'fontWeight' | 'fontStyle' | 'textTransform' | 'verticalAlign' | 'letterSpacing' | 'textDecoration',
+  prop: 'textTransform' | 'letterSpacing',
 ): string {
   const value = el.style[prop];
   return value === 'initial' ? initial : value;
@@ -182,55 +157,8 @@ export function cssTextTransform(el: HTMLElement): TextTransform | undefined {
   return TRANSFORMS.has(value) ? (value as TextTransform) : undefined;
 }
 
-/** `el`'s own weight, over `next`. */
-function readWeight(el: HTMLElement, next: StyleState): void {
-  // 700 and 400 are the bold flag on and off, which is what pasted markup
-  // means by them. A run's own weight is written with an attribute beside
-  // the CSS, so a stored 400 or 700 comes back as the weight it was.
-  const fw = ownValue(el, 'normal', 'fontWeight');
-  if ((fw === 'bolder' || fw === 'lighter') && !el.hasAttribute('data-font-weight')) {
-    const weight = relativeWeight(fw, next.fontWeight ?? (next.bold ? 700 : 400));
-    next.bold = weight === 700;
-    next.fontWeight = weight === 700 || weight === 400 ? undefined : weight;
-    return;
-  }
-  const ownWeight = Number(el.getAttribute('data-font-weight') ?? fw);
-  if (el.hasAttribute('data-font-weight') || !['', '700', 'bold', '400', 'normal'].includes(fw)) {
-    if (Number.isFinite(ownWeight) && ownWeight > 0) {
-      next.fontWeight = ownWeight;
-      next.bold = el.hasAttribute(BOLD_ATTR);
-    }
-  } else if (fw !== '') {
-    next.bold = fw === '700' || fw === 'bold';
-    next.fontWeight = undefined;
-  }
-}
-
-/** The keywords a `text-decoration` declaration names its lines with, `none` among them. */
-const LINE_KEYWORDS: ReadonlySet<string> = new Set(['none', 'underline', 'overline', 'line-through', 'blink']);
-
-const STRIKE_TAGS: ReadonlySet<string> = new Set(['DEL', 'S', 'STRIKE']);
-
-/** `el`'s own text decoration, over `next`. */
-function readDecoration(el: HTMLElement, next: StyleState): void {
-  // `text-decoration` does not inherit, it *propagates*, and a descendant
-  // cannot cancel what an ancestor drew — so OR the flags in rather than
-  // overwriting. An element's own declaration replaces only its tag's default.
-  //
-  // A declaration block carrying only the longhand serializes the shorthand
-  // as `''`, so fall back to `text-decoration-line`.
-  const td = ownValue(el, 'none', 'textDecoration') || el.style.textDecorationLine;
-  const declared = td.split(/\s+/).some((t) => LINE_KEYWORDS.has(t));
-  // `runsToDom` never emits these tags, but a browser contenteditable can: Cmd+U
-  // runs the native `underline` command, which produces `<u>` in Chrome.
-  const tag = el.tagName;
-  next.underline ||= declared ? td.includes('underline') : tag === 'U';
-  next.strikethrough ||= declared ? td.includes('line-through') : STRIKE_TAGS.has(tag);
-  next.overline ||= declared && td.includes('overline');
-}
-
-/** `el`'s own size and script, over `next`; `inherited` is the script of the element it is in. */
-function readSizeAndScript(el: HTMLElement, next: StyleState, inherited: StyleState['script']): void {
+/** `el`'s own size and baseline shift, over `next`. */
+function readSizeAndShift(el: HTMLElement, next: StyleState): void {
   // A percentage or an `em` scales the size it is inside: an absolute one, or else `fontScale`. Any other unit is an
   // absolute size.
   const pxSize = pxAttr(el, FONT_SIZE_PX_ATTR) ?? numberAttr(el, FONT_SIZE_ATTR);
@@ -248,12 +176,6 @@ function readSizeAndScript(el: HTMLElement, next: StyleState, inherited: StyleSt
   }
   const heldScale = parseFloat(el.getAttribute(FONT_SCALE_ATTR) ?? '');
   if (Number.isFinite(heldScale)) next.fontScale = heldScale;
-  const va = ownValue(el, 'baseline', 'verticalAlign');
-  if (va === 'super' || va === 'sub') next.script = va === 'super' ? 'super' : 'sub';
-  // The baseline here is the raised or lowered one of the element it is in: it undoes only this element's own tag.
-  if (va === 'baseline') next.script = inherited;
-  const held = el.getAttribute(SCRIPT_ATTR);
-  if (held === 'super' || held === 'sub') next.script = held;
   const rawShift = el.getAttribute('data-baseline-shift');
   if (rawShift != null) {
     const shift = parseFloat(rawShift);
@@ -289,16 +211,9 @@ function readPaintAndSpacing(el: HTMLElement, next: StyleState): void {
 
 export function styleStateFromElement(el: Element, parent: StyleState): StyleState {
   if (isSmallCapsPiece(el) || isHangPiece(el)) return parent;
-  const next: StyleState = { ...parent };
-  readTag(el.tagName, next);
-  if (!isHtmlElement(el)) return next;
-  readWeight(el, next);
-  const fs = ownValue(el, 'normal', 'fontStyle');
-  // Oblique is a slant too, and italic is the run model's one spelling of it.
-  if (fs === 'italic' || fs.startsWith('oblique')) next.italic = true;
-  if (fs === 'normal') next.italic = false;
-  readDecoration(el, next);
-  readSizeAndScript(el, next, parent.script);
+  if (!isHtmlElement(el)) return parent;
+  const next: StyleState = { ...parent, ...emphasisOf(el, parent) };
+  readSizeAndShift(el, next);
   const tt = cssTextTransform(el);
   if (tt) next.textTransform = tt;
   const fv = cssFontVariant(el);

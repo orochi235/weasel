@@ -58,7 +58,7 @@ describe('htmlToRuns', () => {
     expect(htmlToRuns('a<br>b')).toEqual([{ text: 'a\nb' }]);
     expect(htmlToRuns('<p>a</p><p><br></p><p>b</p>')).toEqual([{ text: 'a\n\nb' }]);
     expect(htmlToRuns('<div>a<br></div><div>b</div>')).toEqual([{ text: 'a\nb' }]);
-    expect(htmlToRuns('<div><div><blockquote>a</blockquote></div></div>b<h2>c</h2>')).toEqual([{ text: 'a\nb\nc' }]);
+    expect(htmlToRuns('<div><div><blockquote>a</blockquote></div></div>b<h2>c</h2>')).toEqual([{ text: 'a\nb' }, { text: '\nc', bold: true }]);
     expect(htmlToRuns('a<br class="Apple-interchange-newline">')).toEqual([{ text: 'a' }]);
     expect(htmlToRuns('<table><tr><td>a </td><td></td></tr><tr><td>c</td></tr></table>')).toEqual([{ text: 'a\nc' }]);
     expect(htmlToRuns('<table><tr>\n  <td>\n    a\n  </td>\n  <td>\n    b\n  </td>\n</tr></table>')).toEqual([{ text: 'a\tb' }]);
