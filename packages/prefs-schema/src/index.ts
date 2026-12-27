@@ -47,4 +47,4 @@ export type {
 export { pref } from './build';
 export { prefUnit, resolvePrefUnit, type ResolvedPrefUnit } from './unit';
 export { isBuiltinPref, PREF_KINDS, type BuiltinPref, type PrefColor, type PrefKind, type PrefPaint } from './kinds';
-export { prefQuantityIn, prefQuantityShown, prefQuantityWith, type PrefQuantity, type PrefQuantityShown } from './quantity';
+export { prefQuantityHeld, prefQuantityIn, prefQuantityShown, prefQuantityWith, type PrefQuantity, type PrefQuantityShown } from './quantity';

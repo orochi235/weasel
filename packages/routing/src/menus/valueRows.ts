@@ -1,9 +1,9 @@
 import type { MenuEntry } from '@weasel-js/menu';
 import {
-  prefDisplayBounds, prefBoundedNumber, prefQuantityIn, prefQuantityShown, prefQuantityWith, prefStringHeld, prefUnitAccepts, resolvePrefUnit,
+  prefDisplayBounds, prefBoundedNumber, prefQuantityHeld, prefQuantityIn, prefQuantityShown, prefQuantityWith, prefStringHeld, prefUnitAccepts, resolvePrefUnit,
   type PrefBoolean, type PrefColor, type PrefEnum, type PrefNumber, type PrefQuantity, type PrefString,
 } from '@weasel-js/prefs-schema';
-import { endlessAllows, unitSymbol, type Quantity } from '@weasel-js/quantity';
+import { endlessAllows, unitSymbol } from '@weasel-js/quantity';
 import { sep } from './separators';
 import { parentPath } from './paths';
 
@@ -117,7 +117,7 @@ export function quantityRows(src: RowAccess, leaf: PrefQuantity, key: string, pa
     kind: 'submenu', key: `${key}/unit`, label: `${leaf.name} unit`, ...(disabled ? { disabled } : {}),
     entries: units.map((name): MenuEntry => ({
       kind: 'item', key: `${key}/unit/${name}`, label: unitSymbol(name).text, checked: name === unit, radio: true, disabled,
-      run: disabled ? noop : () => onChange(path, prefQuantityIn(leaf, value === undefined ? leaf.default : stored as Quantity, name)),
+      run: disabled ? noop : () => onChange(path, prefQuantityIn(leaf, prefQuantityHeld(leaf, stored), name)),
     })),
   }];
 }

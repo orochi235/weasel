@@ -229,7 +229,8 @@ A condition compares a quantity in the base unit, held to the leaf's bounds, so 
 | Function | What it does |
 |---|---|
 | `prefQuantityShown(leaf, held)` | What a control shows, every number in the unit held: `value`, `unit`, `units`, `min`, `max`, `accepts` (`PrefQuantityShown`). |
-| `prefQuantityWith(leaf, held, value, unit)` | `held` with its number set to `value` in `unit`, within the leaf's bounds. |
+| `prefQuantityWith(leaf, held, value, unit)` | `held` with its number set to `value` in `unit`, within the leaf's bounds. A number or a unit the leaf cannot hold changes nothing. |
+| `prefQuantityHeld(leaf, held)` | What `held` reads as within the bounds: the default where the leaf cannot hold it, and 0 of the base unit where it cannot hold the default. |
 | `prefQuantityIn(leaf, held, unit)` | The same amount, measured in `unit`. |
 
 ## Groups and sections

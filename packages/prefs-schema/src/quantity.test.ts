@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ANGLE_RADIANS, METRIC_MM, resolveUnit, type Quantity } from '@weasel-js/quantity';
-import { pref, prefJudge, prefLeafLacks, prefQuantityIn, prefQuantityShown, prefQuantityWith, prefReader, repairPrefValue, type PrefLeaf } from './index';
+import { pref, prefJudge, prefLeafLacks, prefQuantityHeld, prefQuantityIn, prefQuantityShown, prefQuantityWith, prefReader, repairPrefValue, type PrefLeaf } from './index';
 
 const margin = pref.quantity('Margin', { value: 12, unit: 'mm' }, METRIC_MM, { min: 0, max: 100 });
 
@@ -71,6 +71,22 @@ describe('a quantity leaf', () => {
     expect(shown({ min: 0, max: 10 })).toEqual({ min: -10, max: 0 });
     expect(shown({ min: 1 })).toEqual({ min: undefined, max: -1 });
     expect(shown({ max: 10 })).toEqual({ min: -10, max: undefined });
+  });
+
+  it('falls back to the base unit where its default is in a unit it does not have', () => {
+    const stale = (bounds: object) => pref.quantity('Margin', { value: 12, unit: 'lb' }, METRIC_MM, bounds);
+    expect(prefQuantityShown(stale({ max: 100 }), undefined)).toMatchObject({ value: undefined, unit: 'mm', max: 100 });
+    expect(prefQuantityHeld(stale({}), undefined)).toBe(0);
+    expect(prefQuantityHeld(stale({ min: 5 }), { value: 1, unit: 'lb' })).toBe(5);
+    expect(prefQuantityWith(stale({ min: 5 }), undefined, 2, 'cm')).toEqual({ value: 2, unit: 'cm' });
+  });
+
+  it('is left as it reads by an edit that is no quantity of it', () => {
+    const held = { value: 30, unit: 'mm' };
+    for (const [value, unit] of [[NaN, 'mm'], [Infinity, 'cm'], [4, 'lb']] as const) {
+      expect(prefQuantityWith(margin, held, value, unit)).toEqual(held);
+      expect(prefQuantityWith(margin, { value: 3, unit: 'lb' }, value, unit)).toEqual({ value: 12, unit: 'mm' });
+    }
   });
 
   it('says what it lacks without its units', () => {

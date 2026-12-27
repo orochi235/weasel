@@ -10596,3 +10596,10 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the fixer's call): `snipPathsAtCrossings` cuts two paths that share a stretch at one point, where the first
   of them in the list leaves it, so both end at the same place. Each path used to be cut where it left the stretch itself,
   which is the other end for a path drawn the other way (`geom.booleans.crossings` D36).
+
+## Audit scour fix 2172 (2026-12-27): the quantity and paint pref kinds
+
+- 2026-12-27 (the ruling's direction, scour fix 2172): `prefQuantityWith` given a number or a unit its leaf cannot hold
+  changes nothing: it returns the held value as it reads, or the default, or 0 of the base unit held to the bounds where
+  the default is in a unit the leaf does not have. Throwing, inside a field's change handler, was the alternative
+  (`prefs-schema.kinds~b1` D41, D45).

@@ -64,6 +64,12 @@ export function quantityHeld(leaf: PrefQuantity, held: unknown): Quantity | unde
   return Number.isFinite(value) && bounded(leaf, read) === read ? { ...like, value } : { ...like, value: within, unit: leaf.units.base };
 }
 
+/** What `held` reads as for `leaf`, held to its bounds: the default where it is no quantity of the leaf's units, and 0
+ *  of the base unit where the default is none either, as one in a unit the table no longer has. */
+export function prefQuantityHeld(leaf: PrefQuantity, held: unknown): Quantity {
+  return quantityHeld(leaf, held) ?? quantityHeld(leaf, leaf.default) ?? bounded(leaf, 0);
+}
+
 type Scale = Required<UnitScale>;
 
 const BASE: Scale = entryScale(1);
@@ -127,10 +133,10 @@ export interface PrefQuantityShown {
   accepts: Readonly<UnitTable>;
 }
 
-/** What `leaf` shows for `held`; the unit is its default's where it holds nothing. */
+/** What `leaf` shows for `held`; where it holds nothing, the unit is its default's, or the base where that is not one of its units. */
 export function prefQuantityShown(leaf: PrefQuantity, held: unknown): PrefQuantityShown {
   const read = quantityHeld(leaf, held);
-  const given = unitOf(read ?? leaf.default ?? 0) ?? leaf.units.base;
+  const given = unitOf(prefQuantityHeld(leaf, held)) ?? leaf.units.base;
   const scale = scaleIn(leaf.units, given);
   // A spelling the catalog knows (`foot`) shows as the name the system carries (`ft`).
   const unit = systemNameOf(leaf.units, given) ?? given;
@@ -148,9 +154,10 @@ export function prefQuantityShown(leaf: PrefQuantity, held: unknown): PrefQuanti
   };
 }
 
-/** `held` with its number set to `value`, measured in `unit`, within the leaf's bounds. A bare number stays bare while it is in the base unit. */
+/** `held` with its number set to `value`, measured in `unit`, within the leaf's bounds. A bare number stays bare while it is in the
+ *  base unit. A `value` or `unit` the leaf cannot hold changes nothing: what comes back is {@link prefQuantityHeld}. */
 export function prefQuantityWith(leaf: PrefQuantity, held: unknown, value: number, unit: string): Quantity {
-  const like = quantityHeld(leaf, held) ?? leaf.default ?? 0;
+  const like = prefQuantityHeld(leaf, held);
   const next: Quantity = typeof like === 'number' ? (unit === leaf.units.base ? value : { value, unit }) : { ...like, value, unit };
-  return quantityHeld(leaf, next) ?? next;
+  return quantityHeld(leaf, next) ?? like;
 }
