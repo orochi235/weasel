@@ -64,4 +64,5 @@ describe('EffectEditor with a run', () => {
     rerender(<EffectEditor doc={doc} onChange={() => {}} look="nodeGraph" options={OPTIONS} run={{ stages: { src: { previews: { out: bitmap() } } } }} />);
     expect(released).toEqual([first]);
   });
+
 });

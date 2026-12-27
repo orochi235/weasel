@@ -259,6 +259,15 @@ it('releases values made by an evaluator that settles after disposal, the abando
   expect(await pass.step()).toBeUndefined();
 });
 
+it('skips a sink whose only wire names an input it no longer has', async () => {
+  const sink = vi.fn(() => ({ outputs: {} }));
+  const run = await runPipeline({
+    stages: [stage('src', 'two'), stage('end', 'sink', ['image'], [])], wires: [wire('src', 'end', 'out', 'old')],
+  }, { evaluators: { ...EVAL, sink } });
+  expect(sink).not.toHaveBeenCalled();
+  expect(run.stages.end).toBeUndefined();
+});
+
 it('shows each value that reaches a many-input sink', async () => {
   const show = vi.fn((value: unknown) => String(value));
   const preview = vi.fn();

@@ -1530,7 +1530,9 @@ runner.step();
 
 `runPipeline` evaluates the stages in `runOrder(pipeline)`: topologically over
 data and control wires alike, stable by stage order, leaving out the stages on a
-cycle, which never run. A stage with inputs none of which a value reaches is
+cycle, which never run. Only a wire from an output its stage has to an input its
+stage has counts: any other, such as one saved before a port was renamed,
+orders nothing, closes no cycle, and feeds nothing. A stage with inputs none of which a value reaches is
 skipped, so a decision's untaken branch stays faded. A bypassed stage passes its
 first input of each output's type through. An evaluator that throws sets the
 stage's `error`, and what it feeds is left unreached. Each stage's `cost` is the

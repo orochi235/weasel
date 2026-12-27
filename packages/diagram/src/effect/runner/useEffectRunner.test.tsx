@@ -209,4 +209,3 @@ describe('useEffectRunner', () => {
     expect(clock.elapsed).toBe(2000);
   });
 });
-

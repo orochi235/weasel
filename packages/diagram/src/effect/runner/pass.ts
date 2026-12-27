@@ -2,7 +2,7 @@ import { MINUS_SIGN } from '@weasel-js/quantity';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { previewBoxFor, shownPorts, uniqueStages, type PreviewSize } from '../draw';
 import type { EffectInputPort, EffectPipeline, EffectRun, EffectStage, EffectStageRun } from '../types';
-import { runOrder } from './order';
+import { carryingWires, runOrder } from './order';
 import { paramValues } from './params';
 import { createPreviewLedger } from './previews';
 import type { EffectEvaluator, EffectEvaluators, EffectValueKind, EffectValueKinds } from './types';
@@ -49,6 +49,7 @@ export function createOwnedPass(
   const held = ledger.hold();
   const stages = new Map(uniqueStages(pipeline).map((s) => [s.id, s]));
   const queue = runOrder(pipeline).order;
+  const wires = carryingWires(pipeline).map((w) => w.wire);
   // The outputs of each stage that ran, which feed the stages after it.
   const made = new Map<string, Readonly<Record<string, unknown>>>();
   // Every stage's outputs, shown or not, for `dispose`.
@@ -109,7 +110,7 @@ export function createOwnedPass(
     signal.throwIfAborted();
     while (queue.length > 0) {
       const stage = stages.get(queue.shift()!)!;
-      const inputs = inputsOf(stage, pipeline.wires, made);
+      const inputs = inputsOf(stage, wires, made);
       if ((stage.inputs?.length ?? 0) > 0 && Object.keys(inputs).length === 0) continue;
       await evaluate(stage, inputs);
       signal.throwIfAborted();
