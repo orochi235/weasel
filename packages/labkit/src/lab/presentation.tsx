@@ -6,6 +6,7 @@ import {
   useContext,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -225,10 +226,12 @@ export function usePresentedTransport(trialId: string): PresentedTransportOption
 /** Whether the trial `trialId` is the one its lab is presenting, and a ref for
  *  its root: while presented, the lab's shared surface is scoped to it, so the
  *  tiles hidden behind it stop painting. The ref also publishes the root as
- *  the trial's, which its clock registers as the element showing it. */
+ *  the trial's, which its clock registers as the element showing it. `onStage`
+ *  is for a `<PresentedStageShown>` in the trial's stage. */
 export function usePresentedTrial(trialId: string): {
   presented: boolean;
   ref: (el: HTMLElement | null) => void;
+  onStage: () => void;
 } {
   const presented = useIsPresented(trialId);
   const surface = useSurfaceOptional();
@@ -248,7 +251,23 @@ export function usePresentedTrial(trialId: string): {
   }, [presented, el, surface]);
   // Every commit: a tile the grid re-creates around the trial comes back unmarked.
   useLayoutEffect(() => (presented && el ? markPresentedPath(el) : undefined));
-  return { presented, ref };
+  const [, onStage] = useReducer((n: number) => n + 1, 0);
+  return { presented, ref, onStage };
+}
+
+/** Rendered in a trial's stage. The split around the stage can commit it after the trial's own last commit, which
+ *  then marked no path to it and left it hidden: this commits the trial again, before paint. */
+export function PresentedStageShown({
+  presented,
+  onStage,
+}: {
+  presented: boolean;
+  onStage: () => void;
+}): null {
+  useLayoutEffect(() => {
+    if (presented) onStage();
+  }, [presented, onStage]);
+  return null;
 }
 
 const PATH_ATTR = 'data-lk-present-path';
