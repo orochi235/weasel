@@ -25,6 +25,7 @@ const API: ReadApi = {
 const readerOf = (over: Partial<PropReader> = {}): PropReader => ({
   read: () => ({ argTypes: { label: { control: { type: 'text' } } }, sources: ['/repo/ChipProps.ts'] }),
   api: () => API,
+  typeRefs: () => [],
   ...over,
 });
 
