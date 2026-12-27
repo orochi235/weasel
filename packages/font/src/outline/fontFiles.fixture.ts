@@ -95,10 +95,12 @@ export function tinyFont(postScriptName: string): Uint8Array {
   return out;
 }
 
-/** A `ttcf` collection of `fonts`, each whole font's table directory rewritten to its new offset. */
+/** A `ttcf` collection of `fonts`, each whole font's table directory rewritten to its new offset. Each font starts on a
+ *  four-byte boundary, as a collection's tables have to. */
 export function collectionOf(fonts: readonly Uint8Array[]): ArrayBuffer {
   const header = 12 + fonts.length * 4;
-  const out = new Uint8Array(header + fonts.reduce((n, f) => n + f.length, 0));
+  const padded = (f: Uint8Array): number => (f.length + 3) & ~3;
+  const out = new Uint8Array(header + fonts.reduce((n, f) => n + padded(f), 0));
   const view = new DataView(out.buffer);
   [...'ttcf'].forEach((ch, i) => view.setUint8(i, ch.charCodeAt(0)));
   view.setUint16(4, 1);
@@ -112,7 +114,7 @@ export function collectionOf(fonts: readonly Uint8Array[]): ArrayBuffer {
       const offset = at + 12 + t * 16 + 8;
       view.setUint32(offset, view.getUint32(offset) + at);
     }
-    at += font.length;
+    at += padded(font);
   });
   return out.buffer;
 }
