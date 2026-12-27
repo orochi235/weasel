@@ -85,6 +85,13 @@ describe('boxes', () => {
     expect(ids(addBox(all, { id: 'b2', members: ['a'] }))).toEqual(['a', 'b', 'c']);
   });
 
+  it('keeps a box where its first member stands beside a box naming a participant there is none of', () => {
+    const held = { ...data, boxes: [{ id: 'b1', members: ['b', 'zed'] }] };
+    expect(ids(addBox(held, { id: 'b2', members: ['a'] }))).toEqual(['a', 'b', 'c']);
+    const unknown = { ...data, boxes: [{ id: 'b1', members: ['zed'] }] };
+    expect(ids(addBox(unknown, { id: 'b2', members: ['b'] }))).toEqual(['a', 'b', 'c']);
+  });
+
   it('removes a box and leaves its members', () => {
     const boxed = addBox(data, { id: 'b1', members: ['b'] });
     expect(removeBox(boxed, 'b1')).toEqual(data);
