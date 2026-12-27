@@ -238,7 +238,7 @@ describe('mediaEnvironmentFor', () => {
     // A declaration wins over the attribute, and `auto` leaves the side unsized.
     expect(mediaEnvironmentFor(root('<svg width="10" style="width:auto"/>'))).toMatchObject({ width: 300, height: 150 });
     expect(mediaEnvironmentFor(root('<svg width="600" height="100" viewBox="0 0 200 100" style="width:auto"/>'))).toMatchObject({ width: 200, height: 100 });
-    for (const word of ['initial', 'unset', 'inherit']) {
+    for (const word of ['initial', 'unset', 'inherit', 'revert']) {
       expect(mediaEnvironmentFor(root(`<svg width="600" height="100" viewBox="0 0 200 100" style="width:${word}"/>`)).width).toBe(200);
     }
   });
@@ -252,6 +252,18 @@ describe('mediaEnvironmentFor', () => {
       .toMatchObject({ width: 400, height: 200 });
     expect(mediaEnvironmentFor(root('<svg width="10em" height="5em" style="font-size: 30px !important; font-size: 20px"/>')))
       .toMatchObject({ width: 300, height: 150 });
+  });
+  it.each([
+    ['width:120px;width:bogus;height:60px', { width: 120, height: 60 }],
+    ['width:240px;width:revert-layer', { width: 100 }],
+    ['font:30px sans-serif;width:10em', { width: 300 }],
+  ])('cascades the root\'s own style %s as any element\'s', (style, size) => {
+    expect(mediaEnvironmentFor(root(`<svg width="100" style="${style}"/>`))).toMatchObject(size);
+  });
+  it('answers media queries for a root whose font shorthand sizes it', () => {
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg" width="10em" style="font: 30px sans-serif">'
+      + '<style>@media (min-width: 200px) { svg { font-size: 40px !important } }</style><rect width="100%" height="10"/></svg>');
+    expect((nodes[0] as SvgPathNode).path).toMatchObject({ width: 400 });
   });
   it('lets overrides win over everything derived', () => {
     expect(mediaEnvironmentFor(root('<svg width="10" height="20"/>'), { width: 1200, prefersColorScheme: 'dark' }))

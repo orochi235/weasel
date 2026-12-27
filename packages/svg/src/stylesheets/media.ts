@@ -11,7 +11,6 @@ import { splitTopLevel, stripComments } from './cssScan';
 import { cssTokens, isDelim, type CssToken } from './cssTokens';
 import { DEFAULT_FONT_SIZE, fontSizeOf } from '../properties/fontSize';
 import { outerViewportOf } from '../properties/lengths';
-import { presentationAttribute } from '../properties/properties';
 import { rootStyleOf } from '../cascade/rootStyle';
 import { evaluateFeature, type FeatureContext } from './featureTest';
 import { FEATURES } from './mediaFeatures';
@@ -81,7 +80,7 @@ export const DEFAULT_MEDIA_ENVIRONMENT: SvgMediaEnvironment = {
 export function mediaEnvironmentFor(
   root: Element,
   overrides: Partial<SvgMediaEnvironment> = {},
-  fontSize = fontSizeOf({ 'font-size': rootFontSize(root) ?? undefined }),
+  fontSize = fontSizeOf({ 'font-size': rootStyleOf(root, 'font-size') ?? undefined }),
 ): SvgMediaEnvironment {
   const { width, height } = outerViewportOf(root, fontSize);
   return {
@@ -91,9 +90,6 @@ export function mediaEnvironmentFor(
     ...Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== undefined)),
   };
 }
-
-/** The root's own `font-size`, from its `style` attribute over its presentation attribute. */
-const rootFontSize = (root: Element): string | null => rootStyleOf(root, 'font-size') ?? presentationAttribute(root, 'font-size');
 
 /** What a feature test in a media query reads: `em` there is of the initial font size, whatever the root sets. */
 const featureContextOf = (env: SvgMediaEnvironment): FeatureContext<SvgMediaEnvironment> => ({

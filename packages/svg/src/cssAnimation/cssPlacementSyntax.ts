@@ -92,6 +92,9 @@ const GRAMMAR: Readonly<Record<string, Takes>> = {
   'r': size, 'rx': isRadius, 'ry': isRadius, 'width': isSize, 'height': isSize,
 };
 
+/** Every property that sizes, places, or moves an element. */
+export const PLACING_PROPERTIES: readonly string[] = Object.keys(GRAMMAR);
+
 const WIDE: ReadonlySet<string> = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
 /** The functions CSS puts a value in place of only once it computes it, so nothing around one is checked before. */
 const SUBSTITUTED: ReadonlySet<string> = new Set(['var', 'env', 'attr', 'if']);

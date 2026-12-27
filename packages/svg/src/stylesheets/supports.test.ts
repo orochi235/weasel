@@ -17,7 +17,7 @@ describe('isDeclarationHonored', () => {
     ['font-size', '12'], ['font-size', '12px'], ['font-family', 'serif'],
     ['font-weight', 'bold'], ['font-weight', '600'], ['font-style', 'italic'],
     ['text-anchor', 'middle'], ['letter-spacing', '1px'], ['letter-spacing', 'normal'],
-    ['text-decoration', 'underline line-through'], ['direction', 'rtl'], ['text-transform', 'uppercase'],
+    ['text-decoration-line', 'underline line-through'], ['direction', 'rtl'], ['text-transform', 'uppercase'],
     ['baseline-shift', 'super'], ['baseline-shift', '20%'], ['baseline-shift', '0.3em'], ['baseline-shift', '1ex'],
     ['stroke-width', '2em'], ['stroke-dasharray', '1em 2ex'], ['letter-spacing', '0.1em'], ['font-size', '1em'], ['font-size', '2ex'],
     ['vector-effect', 'non-scaling-stroke'],
@@ -94,6 +94,9 @@ describe('evaluateSupports', () => {
     expect(evaluateSupports('(container: outer / size / garbage)')).toBe(false);
     expect(evaluateSupports('(font-variant-caps: small-caps)')).toBe(true);
     expect(evaluateSupports('(text-decoration-line: underline)')).toBe(true);
+    expect(evaluateSupports('(text-decoration-line: red)')).toBe(false);
+    expect(evaluateSupports('(text-decoration: underline)')).toBe(true);
+    expect(evaluateSupports('(text-decoration: underline wavy)')).toBe(false);
     expect(evaluateSupports('(fill: revert)')).toBe(true);
     expect(evaluateSupports('(fill: revert-layer)')).toBe(true);
   });
@@ -189,7 +192,7 @@ describe('READ_PROPERTIES is the parser\'s one pathway', () => {
     'text-anchor': text('middle', 'left'),
     'dominant-baseline': text('hanging', 'top'),
     'letter-spacing': text('2px', '0.1vw'),
-    'text-decoration': text('underline', 'underline wavy'),
+    'text-decoration-line': text('underline', 'underline wavy'),
     'direction': text('rtl', 'sideways'),
     'text-transform': text('uppercase', 'full-width'),
     'font-variant': text('small-caps', 'all-small-caps'),

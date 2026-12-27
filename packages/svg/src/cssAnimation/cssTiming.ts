@@ -162,6 +162,9 @@ const READERS: Readonly<Record<string, (raw: string) => unknown>> = {
   'animation-composition': (v) => (COMPOSITIONS.has(v.toLowerCase()) ? v : null),
 };
 
+/** Every longhand of an animation, `animation-composition` among them, which the shorthand leaves alone. */
+export const animationLonghandNames = (): readonly string[] => Object.keys(READERS);
+
 /** Whether CSS drops `prop: value` for an animation longhand whose list has an item it cannot read. */
 export function isAnimationLonghandInvalid(prop: string, value: string): boolean {
   const read = Object.hasOwn(READERS, prop) ? READERS[prop] : undefined;

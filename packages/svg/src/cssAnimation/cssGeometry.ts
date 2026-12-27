@@ -6,6 +6,7 @@ import { aboutOrigin } from './cssTransformTrack';
 import { pathDataOfCss } from './cssPathValue';
 import { lengthReaderOf, transformOriginOf } from './cssTransformBox';
 import { attributeTransformList, transformListOf, type TransformBox, type TransformFn } from './cssTransformList';
+import { CSS_GEOMETRY } from '../properties/geometryProperties';
 import { CSS_WIDE_KEYWORDS } from '../properties/properties';
 import { isTransformSmilAlone } from '../smil/smilShapes';
 import { tagOf } from '../read/svgTag';
@@ -13,16 +14,11 @@ import { parseTransform } from '../geometry/transform';
 import { isOutermostSvg } from '../properties/lengths';
 import { IDENTITY_MATRIX, type Matrix } from '../types';
 
-const BOX = ['x', 'y', 'width', 'height'] as const;
-/** The geometry each element takes from CSS (SVG 2, "Geometry properties"). */
-export const CSS_GEOMETRY: Readonly<Record<string, readonly string[]>> = {
-  rect: [...BOX, 'rx', 'ry'], svg: BOX, image: BOX, use: BOX, circle: ['cx', 'cy', 'r'], ellipse: ['cx', 'cy', 'rx', 'ry'], path: ['d'],
-};
-
 /** Whether `name` is geometry `el` takes from CSS. */
 export const isCssGeometry = (el: Element, name: string): boolean => getOwn(CSS_GEOMETRY, tagOf(el))?.includes(name) === true;
 
-/** `el`'s geometry attribute `name`, or what CSS sets it to where it can. The root's own size is its page's, so CSS leaves it. */
+/** `el`'s geometry attribute `name`, or what CSS sets it to where it can, its parent's for `inherit`. The root's own size
+ *  is its page's, so CSS leaves it. */
 export function geometryAttribute(el: Element, name: string): string | null {
   return el.parentElement === null || !isCssGeometry(el, name) ? el.getAttribute(name) : geometryFrom(el, name, el);
 }

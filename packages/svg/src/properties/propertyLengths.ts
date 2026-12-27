@@ -94,6 +94,14 @@ export function readFontSize(
   return n == null ? undefined : { fontSize: n };
 }
 
+/** Whether CSS drops a `line-height`, which nothing here reads: it takes `normal`, or a number, length, or percentage not
+ *  below 0. A function may be one that comes to those. */
+export function isLineHeightInvalid(v: string): boolean {
+  if (v.includes('(') || v.toLowerCase() === 'normal') return false;
+  const d = dimension(v);
+  return d === undefined || d.n < 0 || (d.unit !== '' && d.unit !== '%' && !isLengthUnit(d.unit));
+}
+
 /** `null` is `normal`. */
 export function readLetterSpacing(v: string, warn: Warn, prop: string, fontSize: number): number | null | undefined {
   return v.toLowerCase() === 'normal' ? null : worldLength(v, warn, prop, fontSize);

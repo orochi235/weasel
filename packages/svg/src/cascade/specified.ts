@@ -2,7 +2,7 @@
 import { fontRelativeComputed, fontSizeOf } from '../properties/fontSize';
 import { CSS_WIDE_KEYWORDS } from '../properties/properties';
 import { declaredOf } from './cascade';
-import { styleAt } from './styleAt';
+import { inheritedFrom, styleAt } from './styleAt';
 import { instanceParentOf } from './useInstances';
 
 /** A value and the element that gives it: `'initial'` for that or `unset`, and null where nothing sets it. */
@@ -19,6 +19,13 @@ export function followed(el: Element, said: (at: Element) => string | null): Spe
     return { at, value: word === 'initial' || word === 'unset' ? 'initial' : null };
   }
   return { at: el, value: 'initial' };
+}
+
+/** {@link followed}, another element's value as {@link inheritedFrom} computes it; null for none and for the initial one. */
+export function followedValue(el: Element, said: (at: Element) => string | null): string | null {
+  const { at, value } = followed(el, said);
+  if (value === null || value === 'initial') return null;
+  return at === el ? value : inheritedFrom(at, value);
 }
 
 /** {@link followed} for `el` from `start`, itself or its parent, a font-relative length another element gives computed there. */

@@ -51,7 +51,7 @@ const ref = { changes: ['url(#f)'], same: ['none', 'initial', 'unset', 'inherit'
 const moved = { changes: ['10px'], same: ['none'] };
 const color = { changes: ['green'] };
 const word = (value: string, ...same: string[]): KeySample => ({ changes: [value], same });
-const UNDERLINED = { given: { 'text-decoration': 'underline' } };
+const UNDERLINED = { given: { 'text-decoration-line': 'underline' } };
 
 /** A value, and the defaults, of every property that does not inherit. */
 const OWN_SAMPLES: Readonly<Record<keyof (typeof OWN)['root'], KeySample>> = {

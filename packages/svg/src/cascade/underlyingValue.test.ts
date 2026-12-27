@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ClipSampledTrack } from '@weasel-js/animator';
 import { parseSvg } from '../read/parse';
-import { CSS_GEOMETRY } from '../cssAnimation/cssGeometry';
+import { CSS_GEOMETRY } from '../properties/geometryProperties';
 import { PROPERTIES } from '../properties/properties';
 import { attributeReader } from '../smil/attributeValue';
 import { smilKind } from '../smil/smilValues';
@@ -16,6 +16,17 @@ describe('an animation\'s underlying value', () => {
   it('is the initial value where author CSS reverts the presentation attribute', () => {
     expect(firstValue('@keyframes f { to { opacity: 0.5 } } #r { opacity: revert; animation: f 1s linear forwards }',
       '<rect id="r" opacity="0.25" width="10" height="10"/>', 'r.opacity')).toBe(1);
+  });
+
+  it('is the initial one where CSS reverts a transform or geometry attribute, and the attribute under revert-layer', () => {
+    const first = (word: string) => {
+      const parsed = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg"><style>@keyframes f { to { x: 50px; transform: translate(9px, 0) } } #r { x: ${word}; transform: ${word}; animation: f 1s linear forwards }</style>`
+        + '<rect id="r" x="7" transform="translate(20)" width="10" height="10"/></svg>');
+      expect(parsed.warnings).toEqual([]);
+      return parsed.clip!.tracks.map((t) => (t as ClipSampledTrack).keys[0].value);
+    };
+    expect(first('revert')).toEqual([0, [0, 0, 0, 0, 1, 0, 0, 1, 0, 0]]);
+    expect(first('revert-layer')).toEqual([7, [0, 0, 20, 0, 1, 0, 0, 1, 0, 0]]);
   });
 
   it('resolves a currentColor paint to the color it computes to', () => {
@@ -44,6 +55,23 @@ describe('an animation\'s underlying value', () => {
     expect(to('ry', 'rx="6" ry="3"')).toBe(3);
   });
 
+  it('is the plain number the drawing takes a length, a font size, or an opacity as, in CSS and in SMIL', () => {
+    const cases: [prop: string, set: string, end: string, value: number, tag?: string][] = [
+      ['font-size', '1in', '48px', 96, 'text'], ['font-size', '150%', '48px', 24, 'text'], ['font-size', 'large', '48px', 18, 'text'],
+      ['opacity', '150%', '0', 1], ['fill-opacity', '-1', '0', 0], ['stroke-opacity', '7', '0', 1],
+      ['stroke-width', '1in', '4px', 96], ['stroke-dashoffset', '1in', '4px', 96], ['stroke-miterlimit', '8', '4', 8],
+      ['x', '1in', '4px', 96, 'image'], ['x', '1in', '4px', 96, 'text'], ['y', '50%', '4px', 50, 'image'],
+    ];
+    for (const [prop, set, end, value, tag = 'rect'] of cases) {
+      const body = (inner: string) => `<svg width="200" height="100"><${tag} id="r" href="a.png" ${prop}="${set}" width="80" height="40">${inner}</${tag}></svg>`;
+      const label = tag === 'text' ? 'Hi' : '';
+      // A text's `x` is no CSS property, so SMIL alone moves it.
+      const inCss = tag === 'text' && prop === 'x' ? undefined : value;
+      expect(firstValue(`@keyframes f { to { ${prop}: ${end} } } #r { animation: f 1s linear forwards }`, body(label), `r.${prop}`), `CSS ${tag} ${prop} ${set}`).toBe(inCss);
+      expect(firstValue('', body(`${label}<animate attributeName="${prop}" to="${end}" dur="1s"/>`), `r.${prop}`), `SMIL ${tag} ${prop} ${set}`).toBe(value);
+    }
+  });
+
   it('is 0 for a radius neither axis gives', () => {
     expect(to('rx', '')).toBe(0);
   });
@@ -66,6 +94,12 @@ describe('a property a CSS keyframe can move', () => {
       // Nothing is between `auto` or a `none` paint and another value.
       if (value !== 'auto' && value !== 'none') expect(attributeReader(el, prop)(value!), prop).not.toBeNull();
     }
+  });
+
+  it('is the one a shorthand in the keyframe is there to move, not those it resets beside it', () => {
+    const { warnings } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><style>@keyframes k { to { text-decoration: underline } } '
+      + '#t { animation: k 1s }</style><text id="t">A</text></svg>');
+    expect(warnings.filter((m) => m.includes('text-decoration'))).toEqual([expect.stringContaining('moves text-decoration-line,')]);
   });
 
   it('is an empty path for a path that has none, which an animation of it starts and ends at', () => {

@@ -21,16 +21,18 @@ import {
   badPaint, isCurrentColor, readClipRef, readColor, readLinecap, readLinejoin, readMarkerRef, readPaint, readSolidColor,
 } from './propertyPaint';
 import {
-  badDecoration, badDisplay, badFontVariant, keyword, readDecoration, readDominantBaseline, readFontStyle, readFontVariant,
+  badDisplay, badFontVariant, keyword, readDominantBaseline, readFontStyle, readFontVariant,
   readFontWeight, readOverflow, readTabSize, readTextTransform, readWhiteSpace,
 } from './propertyText';
+import { badDecorationLine, readDecorationLine } from './textDecoration';
 import { pxLength, transformListOf } from '../cssAnimation/cssTransformList';
 import { isLengthUnit } from './lengthUnits';
 import { UNREAD_CSS, UNREAD_INHERITED, UNREAD_OWN, type InheritedRule, type UnreadInherited, type UnreadOwn } from './unreadProperties';
 
 export type { Warn } from './propertyLengths';
 export type { PaintValue } from './propertyPaint';
-export { numericFontWeight, relativeWeight, type Decoration } from './propertyText';
+export { numericFontWeight, relativeWeight } from './propertyText';
+export type { Decoration } from './textDecoration';
 
 interface PropertyDef<T> {
   /** Folded into the inherited `StyleContext` rather than read off the element. */
@@ -102,7 +104,7 @@ export const READ_PROPERTIES = {
   'text-anchor': inherited(keyword('start', 'middle', 'end'), 'unread'),
   'dominant-baseline': inherited(readDominantBaseline, 'unread'),
   'letter-spacing': inherited(readLetterSpacing, 'plain'),
-  'text-decoration': inherited(readDecoration, badDecoration),
+  'text-decoration-line': inherited(readDecorationLine, badDecorationLine),
   'direction': inherited(keyword('ltr', 'rtl'), 'unread'),
   'text-transform': inherited(readTextTransform, 'unread'),
   'font-variant': inherited(readFontVariant, badFontVariant),
@@ -144,9 +146,12 @@ export type PropertyValue<K extends ReadPropertyName> =
 export const CARRIED_PROPERTIES: ReadonlySet<string> = new Set(Object.keys(PROPERTIES)
   .filter((p) => PROPERTIES[p as PropertyName].inherits && getOwn(UNREAD_INHERITED as Readonly<Record<string, InheritedRule>>, p)?.inert === undefined));
 
-/** The properties an attribute of the same name sets, `transform-origin` and `transform-box` among them (SVG 2). */
+/** The properties CSS alone sets: an attribute of the name is none. */
+const CSS_ALONE: ReadonlySet<string> = new Set<PropertyName>([...UNREAD_CSS, 'text-decoration-line']);
+/** The properties an attribute of the same name sets, `transform-origin` and `transform-box` among them (SVG 2), and the
+ *  one shorthand that has an attribute. */
 export const ATTRIBUTE_PROPERTIES: ReadonlySet<string> = new Set(
-  [...Object.keys(PROPERTIES).filter((p) => !(UNREAD_CSS as readonly string[]).includes(p)), 'transform-origin', 'transform-box'],
+  [...Object.keys(PROPERTIES).filter((p) => !CSS_ALONE.has(p)), 'text-decoration', 'transform-origin', 'transform-box'],
 );
 
 const silent: Warn = () => {};
@@ -175,12 +180,6 @@ export function isDeclarationInvalid(prop: string, value: string): boolean {
   if (CSS_WIDE_KEYWORDS.has(v.toLowerCase())) return false;
   const invalid = (READ_PROPERTIES[prop] as PropertyDef<unknown>).invalid;
   return invalid ? invalid(v) : false;
-}
-
-/** An element's own presentation attribute for `prop`, as written; null when absent or CSS would drop it. */
-export function presentationAttribute(el: Element, prop: ReadPropertyName): string | null {
-  const raw = el.getAttribute(prop);
-  return raw == null || isDeclarationInvalid(prop, raw) ? null : raw;
 }
 
 /** The properties whose one reader is handed `currentColor` already resolved against `color` (`readStops`). */

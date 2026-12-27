@@ -9,7 +9,7 @@ import {
   readProperty, type InheritedPropertyName, type PropertyName, type PropertyValue, type ReadPropertyName, type Warn,
 } from '../properties/properties';
 import { readRatio } from '../properties/propertyLengths';
-import { followed } from './specified';
+import { followedValue } from './specified';
 import type { UnreadOwn } from '../properties/unreadProperties';
 
 /** A property that does not inherit. */
@@ -58,8 +58,9 @@ const DRAWN = {
 
 const BACKGROUND = { lost: 'the background of the root <svg> is not read; the drawing has none', unless: (v) => /^transparent$/i.test(v.trim()) } as const satisfies KeyRule;
 
-const ruled = (value: string, get: (key: string) => string | undefined): boolean => /^(?:none|\s*)$/i.test(get('text-decoration')?.trim() ?? '') || /^(?:solid|currentcolor|from-font)$/i.test(value.trim());
-const DECORATION = { lost: 'a text-decoration\'s style, color and thickness are not read; each line is drawn solid, in the text\'s fill', unless: ruled } as const satisfies KeyRule;
+/** Whether the element that sets a decoration's `value` rules no line of its own, or the value is how every line is drawn. */
+const ruled = (value: string, get: (key: string) => string | undefined): boolean => /^(?:none|blink|initial|unset|)$/i.test(get('text-decoration-line')?.trim() ?? '') || /^(?:solid|currentcolor|from-font)$/i.test(value.trim());
+export const DECORATION = { lost: 'a text-decoration\'s style, color and thickness are not read; each line is drawn solid, in the text\'s fill', unless: ruled } as const satisfies KeyRule;
 /** What is lost of text, in a run as in the whole. */
 const LETTERS = {
   'alignment-baseline': { lost: 'alignment-baseline is not read; text sits on its line\'s baseline', unless: (v) => /^(?:baseline|alphabetic)$/i.test(v.trim()) },
@@ -114,11 +115,10 @@ export type ElementKind = keyof typeof OWN;
 /** The properties `OWN` says an element of kind `E` reads; of a union of kinds, those each of them reads. */
 export type OwnRead<E extends ElementKind> = ReadKey<(typeof OWN)[E]> & ReadOwn;
 
-/** {@link ownOf}, before the property's reader: `el`'s value as written, its parent's for `inherit`, and null for none
- *  or another CSS-wide keyword. */
+/** {@link ownOf}, before the property's reader: `el`'s value as written, its parent's for `inherit` as {@link followedValue}
+ *  computes it, and null for none or another CSS-wide keyword. */
 export function ownRaw<E extends ElementKind>(el: Element, _kind: E, prop: NoInfer<OwnRead<E>>): string | null {
-  const { value } = followed(el, (at) => declaredOf(at, prop));
-  return value === 'initial' ? null : value;
+  return followedValue(el, (at) => declaredOf(at, prop));
 }
 
 /** What `el`, an element of `kind`, sets `prop` to, read by the property's one reader. */
