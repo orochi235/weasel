@@ -30,7 +30,7 @@ export function htmlToRuns(html: string): StyledRun[] {
   // The body's edges are the fragment's, so they end no line.
   if (boxOf(root) !== 'none' && boxOf(body) !== 'none') {
     const inherited = inheritedFrom(body, outer);
-    const cells = createPasteCells(out, false, inherited.visible);
+    const cells = createPasteCells(out, undefined, inherited.visible);
     visitChildren(out, body, inherited, cells);
     cells.finish();
   }
@@ -91,11 +91,11 @@ function visitElement(out: PasteWriter, el: HTMLElement, box: Box, outer: Inheri
   // A box that is not visible ends no line, as `innerText` has it, though what is visible in it still does.
   const ownLines = visible && (box === 'block' || box === 'row');
   if (ownLines) out.boundary();
-  const closeRow = box === 'row' ? out.openRow() : undefined;
-  const cells = createPasteCells(out, box === 'row', visible);
+  const row = box === 'row' ? out.openRow() : undefined;
+  const cells = createPasteCells(out, row, visible);
   visitChildren(out, el, inherited, cells);
   cells.finish();
-  closeRow?.();
+  row?.close();
   if (ownLines) out.boundary();
 }
 

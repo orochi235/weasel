@@ -279,6 +279,33 @@ describe('htmlToRuns, the box an element gets', () => {
     expect(text(row('<td>a</td>', block('b'), block('c'), '<td>d</td>'))).toBe('a\tb\nc\td');
   });
 
+  it('keeps the outer cell\'s tab past a nested table with no text', () => {
+    const empty = '<table><tr><td></td><td></td></tr></table>';
+    expect(text(row('<td>a</td>', `<td>${empty}x</td>`))).toBe('a\tx');
+    expect(text(row('<td>a</td>', `<td>${empty}</td>`, '<td>c</td>'))).toBe('a\t\tc');
+    expect(text(row('<td>a</td>', `<td>b${empty}c</td>`, '<td>d</td>'))).toBe('a\tb\nc\td');
+    expect(text(row('<td>a</td>', '<td><table><tr><td></td><td>b</td></tr></table>c</td>'))).toBe('a\t\tb\nc');
+  });
+
+  it('keeps a blank line before a cell\'s text, and none for a break that ends its cell', () => {
+    expect(text(row('<td>a</td>', '<td><p><br></p><p>b</p></td>'))).toBe('a\t\nb');
+    expect(text(row('<td>a</td>', '<td><br>b</td>'))).toBe('a\t\nb');
+    expect(text(row('<td><p><br></p><p>a</p></td>', '<td>b</td>'))).toBe('\na\tb');
+    expect(text(row('<td>a</td>', '<td><br></td>', '<td>c</td>'))).toBe('a\t\tc');
+    expect(text(row('<td>a</td>', '<td><p><br></p></td>', '<td>c</td>'))).toBe('a\t\tc');
+    expect(text(row('<td><br></td>', '<td>b</td>'))).toBe('\tb');
+    expect(text(row('<td>a<br><br></td>', '<td>b</td>'))).toBe('a\n\tb');
+    expect(text(row('<td><p>a</p><p><br></p></td>', '<td>b</td>'))).toBe('a\n\tb');
+  });
+
+  it('reads a row whose cells hold breaks alone as one blank line', () => {
+    const rows = (...cells: string[]): string => `<table><tr><td>a</td></tr><tr>${cells.join('')}</tr><tr><td>b</td></tr></table>`;
+    expect(text(rows('<td><br></td>'))).toBe('a\n\nb');
+    expect(text(rows('<td><br></td>', '<td><br></td>'))).toBe('a\n\nb');
+    expect(text(rows('<td></td>', '<td></td>'))).toBe('a\nb');
+    expect(text(rows('<td>x<br><br></td>'))).toBe('a\nx\n\nb');
+  });
+
   it('reads rows and cells made by display alone, through elements with no box', () => {
     const cell = (html: string): string => `<div style="display:table-cell">${html}</div>`;
     expect(text(`<div style="display:table-row">${cell('a')} ${cell('b')}</div>`)).toBe('a\tb');
