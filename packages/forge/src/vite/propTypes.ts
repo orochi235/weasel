@@ -161,28 +161,35 @@ function propTable(
 ): PropTable {
   const argTypes: Record<string, ArgType> = {};
   const reading: Reading = { tsm, checker, at, skipped, sources: new Set() };
-  for (const { symbol: prop, symbols } of propsOf(checker, props)) {
+  for (const { symbol: prop, own, shared } of propsOf(checker, props)) {
     const files = declaredIn(prop);
     if (files.length > 0 && files.every(skipped)) continue;
     const typeOf = (symbol: ts.Symbol) => checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(symbol, at));
     // Recorded whether or not the prop gets a control: an edit to where it or its type is declared could give it one.
-    for (const symbol of symbols) {
+    for (const symbol of own) {
       record(reading, declaredIn(symbol));
       recordTypeOf(reading, typeOf(symbol));
     }
     const type = typeOf(prop);
-    // Union members that declare the prop with different types get no control, rather than one fit to a single branch.
-    const agree = symbols.every((other) => {
-      const theirs = typeOf(other);
-      return checker.isTypeAssignableTo(theirs, type) && checker.isTypeAssignableTo(type, theirs);
-    });
-    if (!agree) continue;
+    if (!membersAgree(reading, type, own.map(typeOf), shared)) continue;
     const argType = controlFor(reading, type, () => writtenOrder(tsm, checker, prop, (file) => record(reading, [file])));
     if (!argType) continue;
     const description = tsm.displayPartsToString(prop.getDocumentationComment(checker)).replace(/\s+/g, ' ').trim();
     setOwn(argTypes, prop.getName(), description ? { ...argType, description } : argType);
   }
   return { argTypes, sources: [...reading.sources] };
+}
+
+/**
+ * Whether a control fit to `type`, a prop's across a union of prop types, suits every member declaring it, `each` as
+ * that member types it. Members that differ get none, rather than one offering a value some member refuses, except where
+ * every member pins the prop to one value: choosing it is how a story picks the member. A member typing it `never`
+ * takes no value, so has no say.
+ */
+function membersAgree({ tsm, checker }: Reading, type: ts.Type, each: readonly ts.Type[], shared: boolean): boolean {
+  if (shared && each.every((theirs) => theirs.flags & tsm.TypeFlags.Literal && !theirs.isUnion())) return true;
+  const taking = each.filter((theirs) => !(theirs.flags & tsm.TypeFlags.Never));
+  return taking.every((theirs) => checker.isTypeAssignableTo(theirs, type) && checker.isTypeAssignableTo(type, theirs));
 }
 
 const declaredIn = (symbol: ts.Symbol): string[] =>

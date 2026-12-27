@@ -28,6 +28,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `length`, and a tuple prop's control holds between the fewest and the most items its type admits. A rest element
   leaves the most open, and a tuple spreading one it cannot read gets no control. Keeping `length` beside them was the
   alternative, and gave a fixed tuple two spellings (`forge.vite.modules` D59).
+- 2026-12-27 (the ruling's direction, scour fix 2303): a prop every member of a union of prop types has gets a control
+  only where the members type it alike, or where each pins it to a single literal, as a discriminant does; choosing that
+  one is how a story switches member. A discriminant one member pins to two values gets none. By the fixer's call, a
+  member typing the prop `never` (`href?: never`) is read as not having it, so the others' type decides. Offering the
+  merged options, as before, was the alternative, and offered values the story's member refuses (`forge.vite.modules`
+  D66).
 
 ## Audit scour fix 2286 (2026-12-27): core's geometry and the insert and delete ops
 
