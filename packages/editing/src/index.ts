@@ -74,6 +74,7 @@ export {
 export {
   createCornerResizeAffordance, type CornerResizeAffordanceOptions, type CornerResizeScratch,
 } from './chrome/affordances/cornerResize';
+export { resizeCursorAlong } from './chrome/affordances/resizeCursor';
 export {
   createRotationAffordance, type RotationAffordanceOptions, type RotationScratch,
 } from './chrome/affordances/rotationHandle';

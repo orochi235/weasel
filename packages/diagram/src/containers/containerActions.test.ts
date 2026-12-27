@@ -5,7 +5,7 @@ import {
 } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { withDiagramRegistry } from '../edge';
-import { CONTAINER_STENCILS, containerBuild, lanesOf, releaseMembers } from './containerStencils';
+import { CONTAINER_STENCILS, addLane, canReleaseMembers, containerBuild, lanesOf, releaseMembers } from './containerStencils';
 import { commitLaneResizeToScene, createAddLaneAction, createLaneResizeAction, createReleaseMembersAction, createDiagramContainersContribution } from './containerActions';
 import { diagramCanDropInto } from './canDropInto';
 import { createLaneAffordance, LANE_AFFORDANCE_KIND, LANE_LAYER_ID, laneScratchOf, type LaneScratch } from './laneBoundaryLayer';
@@ -49,6 +49,47 @@ describe('lane affordances', () => {
   });
 });
 
+describe('lane affordances on a pool and lanes of different layers', () => {
+  function split() {
+    const scene = createScene<Record<string, unknown>, 'pools' | 'lanes', RectPose>({
+      systemLayers: [{ id: 'pools' }, { id: 'lanes' }], registry: withDiagramRegistry(),
+    });
+    let n = 0;
+    const built = containerBuild(CONTAINER_STENCILS[1]!, { x: 0, y: 0, width: 480, height: 240 }, { layer: 'pools', newId: () => `n${n++}` });
+    commitOps({ scene } as unknown as ActionDeps, built.ops, 'Insert');
+    const lanes = lanesOf(scene as never, built.id);
+    for (const lane of lanes) scene.setLayer(lane, 'lanes');
+    return { scene, boundaries: lanes.map((l) => `${l}:boundary`), button: `${built.id}:add-lane` };
+  }
+  const offered = (scene: ReturnType<typeof split>['scene'], layerIsPainted?: (id: string) => boolean) =>
+    createLaneAffordance(scene as never).regions({ layerIsPainted } as never, AT_ONE).map((r) => r.id);
+
+  it('show each where the view paints its own layer', () => {
+    const { scene, boundaries, button } = split();
+    expect(offered(scene)).toEqual([...boundaries, button]);
+    expect(offered(scene, (id) => id === 'pools')).toEqual([button]);
+    expect(offered(scene, (id) => id === 'lanes')).toEqual(boundaries);
+  });
+
+  it('show each where the scene shows its own layer', () => {
+    for (const hidden of ['pools', 'lanes'] as const) {
+      const { scene, boundaries, button } = split();
+      scene.setLayerVisible(hidden, false);
+      expect(offered(scene)).toEqual(hidden === 'pools' ? boundaries : [button]);
+    }
+  });
+});
+
+describe('lane affordances on a scrolled pool', () => {
+  it('draw the boundary where the scrolled lane draws it', () => {
+    const { scene, poolId, first } = pool();
+    scene.scroll.set(poolId as NodeId, { x: 0, y: 20 });
+    const regions = createLaneAffordance(scene as never).regions({} as never, AT_ONE);
+    const boundary = regions.find((r) => r.id === `${first}:boundary`)!.shape as unknown as { path: never };
+    expect(boundsOfPath(boundary.path).y).toBeCloseTo(100);
+  });
+});
+
 describe('lane affordances on a turned pool', () => {
   it('draw the boundary and the add-lane button where the turned pool draws them', () => {
     const { scene, poolId, first } = pool();
@@ -66,6 +107,18 @@ describe('lane affordances on a turned pool', () => {
     expect(add.y).toBeCloseTo(120);
     expect(add.standoff.normal.x).toBeCloseTo(-1);
   });
+});
+
+describe('the cursor over a lane boundary', () => {
+  it.each([[0, Math.PI / 2, 'ns-resize'], [Math.PI / 4, 3 * Math.PI / 4, 'nesw-resize'], [Math.PI / 2, Math.PI, 'ew-resize']])(
+    'points along the stack of a pool turned %f', (rotation, angle, fallback) => {
+      const { scene, poolId, first } = pool();
+      scene.setPose(poolId as NodeId, { ...(pose(scene, poolId) as RectPose), rotation });
+      const { cursor } = createLaneAffordance(scene as never).regions({} as never, AT_ONE).find((r) => r.id === `${first}:boundary`)!;
+      const spec = (cursor as (at: Vec2, view: typeof AT_ONE) => { angle: number })({ x: 0, y: 0 }, AT_ONE);
+      expect(spec).toMatchObject({ glyph: 'resize', fallback });
+      expect(spec.angle).toBeCloseTo(angle);
+    });
 });
 
 describe('the lane resize action', () => {
@@ -164,6 +217,23 @@ describe('the lane resize action', () => {
     expect(pose(h.scene, h.first)).toMatchObject({ height: 150 });
   });
 
+  it('measures a drag on a skewed pool across the lane, not along its boundary', () => {
+    const h = pool();
+    h.scene.setPose(h.poolId as NodeId, { ...(pose(h.scene, h.poolId) as RectPose), transform: [1, 0, 1, 1] } as RectPose);
+    const entries = h.scene.historyIndex();
+    resize(h, { x: 220, y: 120 });
+    expect(h.scene.historyIndex()).toBe(entries);
+    resize(h, { x: 220, y: 150 });
+    expect((pose(h.scene, h.first) as RectPose).height).toBeCloseTo(150);
+  });
+
+  it('measures a drag on a scaled pool in the units its lanes are stored in', () => {
+    const h = pool();
+    h.scene.setPose(h.poolId as NodeId, { ...(pose(h.scene, h.poolId) as RectPose), transform: [1, 0, 0, 2] } as RectPose);
+    resize(h, { x: 200, y: 180 });
+    expect((pose(h.scene, h.first) as RectPose).height).toBeCloseTo(150);
+  });
+
   it('keeps a turned pool\'s start edge in place, and the boundary under the pointer', () => {
     const h = pool();
     h.scene.setPose(h.poolId as NodeId, { ...(pose(h.scene, h.poolId) as RectPose), rotation: Math.PI / 2 });
@@ -189,6 +259,68 @@ describe('the lane resize action', () => {
       expect(Math.max(...corners.map((c) => c.y))).toBeCloseTo(770);
       const lane = handle.previewPose!(`${h.first}/title`) as RectPose;
       expect(Math.min(...rotatedRectCorners(lane as never).map((c) => c.x))).toBeCloseTo(332);
+    });
+  });
+
+  it('offers no boundary, and takes no drag, on a pool flattened to nothing', () => {
+    const h = pool();
+    h.scene.setPose(h.poolId as NodeId, { ...(pose(h.scene, h.poolId) as RectPose), transform: [0, 0, 0, 1] } as RectPose);
+    const regions = createLaneAffordance(h.scene as never).regions({} as never, AT_ONE).map((r) => r.id);
+    expect(regions).not.toContain(`${h.first}:boundary`);
+    expect(resize(h, { x: 200, y: 150 })).toEqual({});
+  });
+
+  describe('when the scene changes under the drag', () => {
+    /** A drag on the boundary after the second of three lanes, moved 30, edited by `change`, moved again, and released. */
+    function interrupted(change: (h: ReturnType<typeof pool>, third: string) => void, commitResize?: (r: unknown) => void) {
+      const h = pool();
+      const third = addLane(h.scene as never, h.poolId)!;
+      const action = createLaneResizeAction({ scene: h.scene as never, ...(commitResize ? { commitResize } : {}) });
+      const payload: LaneScratch = { targetId: h.poolId, poolId: h.poolId, laneId: h.second };
+      const ctx = (y: number) => ({
+        world: { x: 200, y }, screen: { x: 200, y }, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+        deps: { scene: h.scene } as unknown as ActionDeps,
+        drag: { start: { x: 200, y: 240 }, current: { x: 200, y }, delta: { x: 0, y: y - 240 }, affordance: { kind: LANE_AFFORDANCE_KIND, payload } },
+      }) as unknown as InvocationCtx;
+      const handle = (action.invoker as OngoingInvoker).start(ctx(240), undefined) as OngoingHandle;
+      handle.onMove!(ctx(270));
+      expect(handle.previewIds!()).toContain(third);
+      change(h, third);
+      const entries = h.scene.historyIndex();
+      const atOnce = handle.previewIds!();
+      handle.onMove!(ctx(280));
+      const moved = handle.previewIds!();
+      handle.onEnd!(ctx(280), 'commit');
+      return { h, third, atOnce, moved, wrote: h.scene.historyIndex() - entries };
+    }
+
+    it('drops the preview and commits nothing once the lane or its pool can no longer be resized', () => {
+      const changes: Record<string, (h: ReturnType<typeof pool>, third: string) => void> = {
+        'lane locked': (h) => h.scene.setLocked(h.second as NodeId, true),
+        'later lane locked': (h, third) => h.scene.setLocked(third as NodeId, true),
+        'pool locked': (h) => h.scene.setLocked(h.poolId as NodeId, true),
+        'lane hidden': (h) => h.scene.setHidden(h.second as NodeId, true),
+        'pool hidden': (h) => h.scene.setHidden(h.poolId as NodeId, true),
+        'lane deleted': (h) => h.scene.remove(h.second as NodeId),
+        'pool deleted': (h) => h.scene.remove(h.poolId as NodeId),
+      };
+      for (const [name, change] of Object.entries(changes)) {
+        const heard = vi.fn();
+        for (const commit of [undefined, heard]) {
+          const { atOnce, moved, wrote } = interrupted(change, commit);
+          expect(atOnce, name).toBeNull();
+          expect(moved, name).toBeNull();
+          expect(wrote, name).toBe(0);
+        }
+        expect(heard, name).not.toHaveBeenCalled();
+      }
+    });
+
+    it('resizes past a later lane deleted partway through', () => {
+      const { h, third, atOnce, moved, wrote } = interrupted((at, id) => at.scene.remove(id as NodeId));
+      expect(atOnce).not.toContain(third);
+      expect(moved).toContain(h.second);
+      expect(wrote).toBe(1);
     });
   });
 
@@ -267,6 +399,19 @@ describe('the release members command', () => {
     (action.invoker as ImmediateInvoker).run({ scene: h.scene, canDropInto } as never, undefined);
     expect(h.scene.get(h.poolId as NodeId)).toBeDefined();
     expect(action.enabled!({} as never)).toBe(true);
+  });
+
+  it('counts the released region out of a capacity, and not a pool whose lane is released', () => {
+    const h = pool();
+    const outer = containerBuild(CONTAINER_STENCILS[0]!, { x: -100, y: -100, width: 800, height: 500 }, { layer: 'main', newId: () => 'outer' });
+    commitOps({ scene: h.scene } as unknown as ActionDeps, outer.ops.slice(0, 1), 'Insert');
+    h.scene.move(h.poolId as NodeId, 'outer' as NodeId);
+    const canDropInto = diagramCanDropInto(h.scene as never, (ids, into, leaving = []) =>
+      h.scene.childrenOf(into as NodeId).filter((id) => !leaving.includes(id)).length + ids.length <= 1);
+    expect(canReleaseMembers(h.scene as never, h.second, canDropInto)).toBe(false);
+    expect(canReleaseMembers(h.scene as never, h.poolId, canDropInto)).toBe(true);
+    releaseMembers(h.scene as never, h.poolId, canDropInto);
+    expect(h.scene.childrenOf('outer' as NodeId)).toEqual(['m']);
   });
 
   it('runs on the deps a registry builds from what it requires', () => {

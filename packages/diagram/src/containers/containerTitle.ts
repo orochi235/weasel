@@ -14,8 +14,7 @@ import {
 import { diagramContainerOf, headerBox, regionHeaderOf, titleIdOf } from './trait';
 import type {} from '../actionParamSchema';
 import { rectContainsPointHalfOpen } from '@weasel-js/geom';
-import { worldWith } from '../worldWith';
-import { targetTransformOf, worldToLocal, type AnyScene } from '@weasel-js/core';
+import { targetTransformOf, worldPoses, worldToLocal, type AnyScene } from '@weasel-js/core';
 
 /** The action a double-click on a region's header runs. */
 export const EDIT_CONTAINER_TITLE_ACTION_ID = 'diagram.editContainerTitle';
@@ -25,15 +24,15 @@ export const EDIT_CONTAINER_TITLE_ACTION_ID = 'diagram.editContainerTitle';
 export function regionHeaderAt(deps: ActionDeps | undefined, at: { x: number; y: number } | undefined): string | null {
   if (deps === undefined || at === undefined) return null;
   const scene = deps.scene;
-  const world = scene === undefined ? null : worldWith(scene as unknown as AnyScene);
+  const world = scene === undefined ? null : worldPoses(scene as unknown as AnyScene);
   for (let id = deps.nodeAtPoint?.(at) ?? null; id != null && scene !== undefined; id = scene.get(id)?.parent ?? null) {
     const node = scene.get(id);
     const trait = node === undefined ? null : diagramContainerOf(node);
     if (node === undefined || trait === null) continue;
-    const box = world!(id as string) as RectPose;
+    const box = world!(id) as RectPose;
     const h = headerBox(box, regionHeaderOf(node));
-    // Tested in the region's unturned box, so a rotated region's header is where it draws, and half-open as its body
-    // is, so the edge between them is the body's.
+    // Tested in the region's unturned box as drawn, so a rotated or scrolled region's header is where it shows, and
+    // half-open as its body is, so the edge between them is the body's.
     const p = worldToLocal(targetTransformOf(box), at.x, at.y);
     if (h !== null && p !== null && rectContainsPointHalfOpen(h, p.x, p.y)) {
       const locked = [id as string, titleIdOf(id as string)].some((at) => (scene as unknown as AnyScene).isLocked(at as never));

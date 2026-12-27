@@ -7,8 +7,9 @@ import type { Contribution, NodeId, RectPose, SurfaceContribution, AnyScene } fr
 import { worldWith } from './worldWith';
 import { createDiagramContainersContribution, laneResizeFrame, type LaneResize } from './containers/containerActions';
 import { createEditContainerTitleAction, editContainerTitleBinding } from './containers/containerTitle';
-import { poolsOf } from './containers/laneBoundaryLayer';
-import { diagramContainerOf } from './containers/trait';
+import { poolLanesOf } from './containers/laneBoundaryLayer';
+import { firstLaneSize } from './containers/containerStencils';
+import { diagramContainerOf, keepsLaidOutSize } from './containers/trait';
 import { DEFAULT_LANE_SIZE } from './dataTypes';
 import { laneList, type ContainerEdit } from './regionSync';
 import type { NodeMove } from './sceneSync';
@@ -24,9 +25,9 @@ export interface RegionReports {
  * what the lanes after it carry, a node's move or a boxed region's box.
  */
 export function laneResizeReports(scene: AnyScene, resize: LaneResize): { lanes: ContainerEdit; moves: NodeMove[]; boxes: ContainerEdit[] } | null {
-  const pool = poolsOf(scene).find((p) => p.id === resize.poolId);
+  const pool = poolLanesOf(scene, resize.poolId);
   const index = pool?.lanes.findIndex((l) => l.id === resize.laneId) ?? -1;
-  if (pool === undefined || index < 0) return null;
+  if (pool === null || index < 0) return null;
   const lanes = laneList(scene, pool.id).map((l) => (l.id === resize.laneId ? { ...l, size: resize.size } : l));
   // Reported in world: what a later lane carries moves with it, written or not.
   const after = worldWith(scene, laneResizeFrame(scene, pool, index, resize.size));
@@ -78,7 +79,8 @@ export function regionEditing(
       if (out.moves.length > 0) reports.current.onMove?.(out.moves, []);
     },
     commitAddLane: (poolId) => {
-      const lanes = [...laneList(scene, poolId), { id: scene.mintId() as string, size: DEFAULT_LANE_SIZE }];
+      const held = laneList(scene, poolId);
+      const lanes = [...held, { id: scene.mintId() as string, size: held.length === 0 ? firstSize(scene, poolId) : DEFAULT_LANE_SIZE }];
       edit({ kind: 'lanes', pool: poolId, lanes });
     },
     commitRelease: (id) => {
@@ -95,6 +97,12 @@ export function regionEditing(
     bindings: [editContainerTitleBinding()],
   };
   return [containers, title];
+}
+
+/** The size a first lane is reported at: what fills a pool somebody sized, else the default. */
+function firstSize(scene: AnyScene, poolId: string): number {
+  const pool = scene.get(poolId as NodeId)!;
+  return keepsLaidOutSize(diagramContainerOf(pool)!, pool.pose as RectPose) ? DEFAULT_LANE_SIZE : firstLaneSize(pool);
 }
 
 /** Every node under `id`, each after its parent. */

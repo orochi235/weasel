@@ -5,7 +5,7 @@
 import { useMemo } from 'react';
 import { commitOps, defineTool, insertLayerOf, insertPreviewExtent, isInsertPreviewDrawn, createCommitSelectionOps, insertSite, scenePoseFrame, useDepRegistry, useDepSource, useLatest, type ActionDeps, type AnyScene, type CanDropIntoDep, type InsertDep, type NodeId, type Op, type PoseComposition, type RectPose, type Tool, type Vec2 } from '@weasel-js/core';
 import type { MeasureRowText } from './body';
-import { diagramDropParentAt, type DropParentScene } from './containers/canDropInto';
+import { diagramDropParentAt } from './containers/canDropInto';
 import { containerBuild, type ContainerStencil } from './containers/containerStencils';
 import { stencilInsertOps, stencilIdOf, stencilKind, type DiagramStencil } from './stencil';
 import { firstSight } from './firstSight';
@@ -44,7 +44,7 @@ export function useStencilTool(stencil: Pick<DiagramStencil, 'id' | 'label' | 'd
 export function stencilDropParentAt(
   scene: AnyScene, stencil: DiagramStencil | ContainerStencil, at: Vec2, canDropInto?: CanDropIntoDep,
 ): string | null {
-  return diagramDropParentAt(scene as unknown as DropParentScene, at, 'role' in stencil ? stencil.role : null, canDropInto);
+  return diagramDropParentAt(scene, at, 'role' in stencil ? stencil.role : null, canDropInto);
 }
 
 /** Options for {@link useStencilInsert}. */

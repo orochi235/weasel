@@ -49,6 +49,44 @@ describe('laneStackLayout', () => {
     expect(poses.get('a')).toEqual({ x: 50, y: 0, width: 280, height: 80 });
   });
 
+  describe.each(['x', 'y'] as const)('with a header on its own stack axis, %s', (axis) => {
+    const [start, size, side] = axis === 'x' ? ['x', 'width', 'left'] as const : ['y', 'height', 'top'] as const;
+    const across = axis === 'x' ? { y: 0, height: 300 } : { x: 0, width: 300 };
+    const layout = laneStackLayout({ axis });
+    const node = { data: { diagram: { container: { role: 'pool', header: { side, size: 32 } } } } };
+    const pool = (length: number) => ({ id: 'p', node, bounds: { x: 0, y: 0, ...across, [size]: length } }) as never;
+    const at = (id: string, from: number, length: number) => ({ id, pose: { ...across, [start]: from, [size]: length } as unknown as RectPose });
+    const lanes = [at('a', 32, 80), at('b', 112, 120)];
+    const spans = (poses: ReadonlyMap<string, RectPose>) => ['a', 'b', 'c'].flatMap((id) => {
+      const p = poses.get(id);
+      return p === undefined ? [] : [[id, p[start], p[size]]];
+    });
+
+    it('rests lanes past it, the pool holding both', () => {
+      expect(spans(layout.childPoses(pool(232), lanes))).toEqual([['a', 32, 80], ['b', 112, 120]]);
+      expect(layout.fit!(pool(232), lanes).bounds).toBeUndefined();
+      const short = layout.fit!(pool(20), lanes);
+      expect(short.bounds).toMatchObject({ [size]: 152 });
+      expect(spans(short.poses)).toEqual([['a', 32, 80], ['b', 112, 40]]);
+    });
+
+    it('counts it as a lane arrives and leaves', () => {
+      const grown = layout.arrive!(pool(232), [...lanes, at('c', 200, 60)], new Set(['c']))!;
+      expect(grown.bounds).toMatchObject({ [size]: 292 });
+      expect(spans(grown.poses)).toEqual([['a', 32, 80], ['b', 112, 120], ['c', 232, 60]]);
+      const shrunk = layout.depart!(pool(232), [lanes[1]!], new Set(['a']))!;
+      expect(shrunk.bounds).toMatchObject({ [size]: 152 });
+      expect(spans(shrunk.poses)).toEqual([['b', 32, 120]]);
+    });
+
+    it('drops a lane into the first gap past it', () => {
+      const b = lanes[1]!;
+      const drop = { members: [{ id: 'b', originPose: b.pose, pose: b.pose, sourceContainerId: 'p', probe: { x: 0, y: 0 } }] };
+      const [first] = layout.getDropTargets(pool(232), [lanes[0]!], drop);
+      expect(spans(layout.reflowPoses(pool(232), [lanes[0]!], drop, first!))).toEqual([['a', 152, 80], ['b', 32, 120]]);
+    });
+  });
+
   it('leaves a child that is no lane where it is, out of the stack', () => {
     const laneNode = { data: { diagram: { container: { role: 'lane' } } } };
     const shape = { id: 's', pose: { x: 60, y: 20, width: 40, height: 20 }, node: { data: { diagram: { outline: 'rect' } } } };
@@ -78,6 +116,17 @@ describe('laneStackLayout', () => {
     expect(rows.reflowPoses(POOL, [A], drop, first).get('a')).toEqual({ x: 30, y: 120, width: 300, height: 80 });
     const ops = rows.commitDrop(POOL, [A], drop, first);
     expect(ops.map((op) => (op.args as { id: string }).id).sort()).toEqual(['a', 'b']);
+  });
+
+  it('commits every pose a drop previews, a lane that only changes size included', () => {
+    const narrow = { ...A, pose: { ...A.pose, width: 200, rotation: 0 } };
+    const dragged: LayoutDropMember<RectPose> = { id: 'b', originPose: B.pose, pose: { ...B.pose, y: 90 }, sourceContainerId: 'p', probe: { x: 100, y: 150 } };
+    const drop = { members: [dragged] };
+    const after = rows.getDropTargets(POOL, [narrow], drop)[1]!;
+    const written = (children: typeof narrow[]) =>
+      new Map(rows.commitDrop(POOL, children, drop, after).map((op) => { const { id, to } = op.args as { id: string; to: RectPose }; return [id, to]; }));
+    expect(written([narrow])).toEqual(rows.reflowPoses(POOL, [narrow], drop, after));
+    expect([...written([{ ...narrow, pose: { ...A.pose, rotation: 0 } }]).keys()]).toEqual(['b']);
   });
 
   it('stacks the lanes of one drop in together, in drag order', () => {

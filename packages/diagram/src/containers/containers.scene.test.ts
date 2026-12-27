@@ -5,9 +5,9 @@ import { EDGE_DERIVE_PATH, withDiagramRegistry } from '../edge';
 import type { DiagramEdge } from '../edgeTrait';
 import { waypointFollower } from '../waypointFollower';
 import { diagramCanDropInto } from './canDropInto';
-import { CONTAINER_STENCILS, addLane, canReleaseMembers, containerBuild, lanesOf, releaseMembers } from './containerStencils';
+import { CONTAINER_STENCILS, addLane, canReleaseMembers, containerBuild, lanesOf, releaseMembers, type ContainerStencil, type PoolStencil } from './containerStencils';
 import { laneResizeFrame } from './containerActions';
-import { laneResizeLocked, poolLanesOf } from './laneBoundaryLayer';
+import { createLaneAffordance, laneResizeLocked, poolLanesOf } from './laneBoundaryLayer';
 import { laneStackLayout } from './laneStack';
 import { titleIdOf } from './trait';
 import { moveAction, resizeAction } from '@weasel-js/editing';
@@ -217,7 +217,7 @@ describe('pools in a scene', () => {
 
   it('start long enough to hold more lanes than fit where they are drawn', () => {
     const scene = makeScene();
-    const built = containerBuild({ ...stencil('pool-rows'), lanes: ['A', 'B', 'C', 'D', 'E'] }, { x: 0, y: 0, width: 480, height: 100 }, {
+    const built = containerBuild({ ...stencil('pool-rows') as PoolStencil, lanes: ['A', 'B', 'C', 'D', 'E'] }, { x: 0, y: 0, width: 480, height: 100 }, {
       layer: 'main', newId: (() => { let n = 0; return () => `p${n++}`; })(),
     });
     const stored = built.ops.map((op) => (op as unknown as { args: { node: { id: string; pose: RectPose } } }).args.node);
@@ -344,14 +344,38 @@ describe('pools in a scene', () => {
     expect(pose(scene, lane!).x).toBe(40);
   });
 
-  it('add no lane before one whose place in a flattened pool cannot be read', () => {
+  it('add a lane past a locked first lane when their content is scrolled', () => {
     const scene = makeScene();
     const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
-    scene.setPose(pool as NodeId, { ...(scene.get(pool as NodeId)!.pose as RectPose), transform: [0, 0, 0, 1] } as RectPose);
-    const entries = scene.historyIndex();
-    expect(addLane(scene as never, pool, 0)).toBeNull();
-    expect(lanesOf(scene as never, pool)).toHaveLength(2);
-    expect(scene.historyIndex()).toBe(entries);
+    const [first] = lanesOf(scene as never, pool);
+    scene.setLocked(first!, true);
+    scene.scroll.set(pool as NodeId, { x: 0, y: 20 });
+    const lane = addLane(scene as never, pool);
+    expect(lanesOf(scene as never, pool).at(-1)).toBe(lane);
+    expect(scene.get(first!)!.pose).toMatchObject({ y: 0, height: 120 });
+  });
+
+  it('add a lane before the one named when their content is scrolled', () => {
+    const scene = makeScene();
+    const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
+    const [first, second] = lanesOf(scene as never, pool);
+    scene.scroll.set(pool as NodeId, { x: 0, y: 80 });
+    const lane = addLane(scene as never, pool, 1);
+    expect(lanesOf(scene as never, pool)).toEqual([first, lane, second]);
+  });
+
+  it('add no lane to a flattened pool, wherever in the stack it is asked for', () => {
+    for (const empty of [false, true]) {
+      const scene = makeScene();
+      const pool = build(scene, 'pool-rows', { x: 100, y: 50, width: 480, height: 240 });
+      if (empty) for (const lane of lanesOf(scene as never, pool)) scene.remove(lane);
+      scene.setPose(pool as NodeId, { ...(scene.get(pool as NodeId)!.pose as RectPose), transform: [0, 0, 0, 1] } as RectPose);
+      const entries = scene.historyIndex();
+      for (const index of [undefined, 0]) expect(addLane(scene as never, pool, index)).toBeNull();
+      expect(createLaneAffordance(scene as never).regions({} as never, { x: 0, y: 0, scale: { x: 1, y: 1 } }).map((r) => r.id)).not.toContain(`${pool}:add-lane`);
+      expect(lanesOf(scene as never, pool)).toHaveLength(empty ? 0 : 2);
+      expect(scene.historyIndex()).toBe(entries);
+    }
   });
 
   it('title an added lane with a number no lane of the pool has', () => {
@@ -371,6 +395,39 @@ describe('pools in a scene', () => {
     expect(pose(scene, lane)).toEqual({ x: 32, y: 240, width: 448, height: 120 });
     expect(pose(scene, pool)).toMatchObject({ height: 360 });
     expect(scene.historyIndex()).toBe(entries + 1);
+  });
+
+  it.each([['pool-rows', 80, 80], ['pool-rows', 30, 40], ['pool-columns', 80, 80], ['pool-columns', 30, 40]])(
+    'fill an empty %s %i along its stack with its first lane', (id, along, filled) => {
+      const scene = makeScene();
+      const key = id === 'pool-rows' ? 'height' : 'width';
+      let n = 0;
+      const built = containerBuild({ ...stencil(id) as PoolStencil, lanes: [] }, { x: 10, y: 20, width: 300, height: 300, [key]: along }, {
+        layer: 'main', newId: () => `p${n++}`,
+      });
+      commitOps({ scene } as unknown as ActionDeps, built.ops, 'Insert');
+      const lane = addLane(scene as never, built.id)!;
+      expect(pose(scene, built.id)[key]).toBe(filled);
+      expect(pose(scene, lane)).toMatchObject({ [key]: filled, ...(key === 'height' ? { x: 42, y: 20 } : { x: 10, y: 52 }) });
+    });
+
+  it('resize and add lanes past a header on the stack\'s own axis', () => {
+    const scene = makeScene();
+    const pool = build(scene, 'pool-columns', { x: 0, y: 0, width: 432, height: 300 });
+    const { data } = scene.get(pool as NodeId)! as unknown as { data: { diagram: { container: object } } };
+    const container = { ...data.diagram.container, header: { side: 'left', size: 32 } };
+    scene.update(pool as NodeId, { data: { ...data, diagram: { ...data.diagram, container } } });
+    scene.setPose(pool as NodeId, { ...pose(scene, pool), width: 440 });
+    const [first, second] = lanesOf(scene as never, pool);
+    expect(pose(scene, first!)).toMatchObject({ x: 32, width: 216 });
+    expect(pose(scene, second!)).toMatchObject({ x: 248, width: 192 });
+    const frame = laneResizeFrame(scene as never, poolLanesOf(scene as never, pool)!, 0, 250);
+    for (const [id, p] of frame) scene.setPose(id as NodeId, p);
+    for (const [id, p] of frame) expect(scene.get(id as NodeId)!.pose).toMatchObject(p);
+    expect(pose(scene, pool)).toMatchObject({ width: 474 });
+    const lane = addLane(scene as never, pool)!;
+    expect(pose(scene, lane)).toMatchObject({ x: 474, width: 120 });
+    expect(pose(scene, pool)).toMatchObject({ width: 594 });
   });
 
   it('add a lane where the pool draws, where poses do not compose', () => {
@@ -493,6 +550,21 @@ describe('pools in a scene', () => {
     const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
     const back = loadScene(JSON.parse(JSON.stringify(scene.toJSON())), { registry: withDiagramRegistry() });
     expect(back.layoutOf(pool as NodeId)).toBe(scene.layoutOf(pool as NodeId));
+  });
+});
+
+describe('ContainerStencil', () => {
+  it('takes lanes and an axis for a pool alone', () => {
+    const size = { width: 100, height: 80 };
+    const pool: ContainerStencil = { id: 'p', label: 'P', role: 'pool', axis: 'x', lanes: ['A'], size };
+    // @ts-expect-error a plain container has no lanes
+    const lanes: ContainerStencil = { id: 'c', label: 'C', role: 'container', lanes: ['A'], size };
+    // @ts-expect-error a plain container stacks nothing
+    const axis: ContainerStencil = { id: 'c', label: 'C', role: 'container', axis: 'x', size };
+    const loose = { id: 'c', label: 'C', role: 'container' as const, lanes: ['A'], size };
+    // @ts-expect-error a value held in a variable first is refused too
+    const held: ContainerStencil = loose;
+    expect([pool, lanes, axis, held].map((s) => s.role)).toEqual(['pool', 'container', 'container', 'container']);
   });
 });
 

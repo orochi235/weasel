@@ -7,7 +7,7 @@ import { nodeOutline, worldPoseOf, type Bounds, type NodeId, type OngoingOverlay
 import { asPolygonPath, flatSubpaths } from '@weasel-js/geom';
 import { nearestGap } from '@weasel-js/ui-input';
 import { bodyAt } from './connectTargets';
-import { diagramDropParentAt, type DropParentScene } from './containers/canDropInto';
+import { diagramDropParentAt } from './containers/canDropInto';
 import { diagramContainerOf } from './containers/trait';
 import type { DiagramSceneData } from './dataTypes';
 import { worldRectOf } from './overlays';
@@ -72,7 +72,7 @@ export function itemDropTargetAt(
     return { target: into, container: into, index: null, at: point, gap: null };
   }
   const hit = bodyAt(participants, point);
-  const container = diagramDropParentAt(scene as unknown as DropParentScene, point, null);
+  const container = diagramDropParentAt(scene, point, null);
   const place = container === null ? null : placeAmong(scene, container, point);
   // What is drawn under the pointer, a container's header included; a lane is no participant, so the holder stands in.
   return { target: hit?.end.nodeId ?? container, container, index: place?.index ?? null, at: point, gap: place?.gap ?? null };
