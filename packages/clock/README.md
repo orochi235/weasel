@@ -38,7 +38,12 @@ seek to exactly the held, clamped value looks the same as the hold's own, so it
 does not release it. `holdPosition(handle, position)` holds the same way at a
 recorded `elapsed` across the whole run, so a clock of several passes comes back
 in the pass it stood in; a position recorded under another `duration` or
-`origin` keeps its pass and the time it showed within it.
+`origin` keeps its pass and the time it showed within it. `positionOn(spec, position)`
+says where such a position stands on a clock opened from `spec`, to open it there.
+
+A clock that is not seekable is never held. Reopened at an `elapsed` past its
+run, it stands paused at the end and goes there once the run grows to it;
+`Clock.owed` is the time it waits for, until then or until it is played or reset.
 
 ## Visibility
 

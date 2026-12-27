@@ -6377,8 +6377,8 @@ Calls the lanes made without a ruling:
 ## Audit scour fix thirty-eight (2026-11-28): labkit's clock
 
 - 2026-11-28 (the fixer's call): a `<HeldClock>` over a clock that is not seekable, held before the time the clock
-  opens at, warns once per declaration and shows where it opens. Throwing, or sweeping `<ClockFrames>` from the
-  clock's start rather than from 0, were the alternatives.
+  opens at, warns once per declaration and shows where it opens. Throwing was the alternative. `<ClockFrames>` starts at
+  the clock's opening instead (scour fix 2168, below).
 - 2026-11-28 (the fixer's call): a `<HeldClock>` over a clock that is not seekable runs a time past a run that ends to
   its end, and throws a `RangeError` for `Infinity` on an endless run, as `seek` does there. Running it as far as some
   cap of frames was the alternative.
@@ -10595,3 +10595,25 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the fixer's call): `snipPathsAtCrossings` cuts two paths that share a stretch at one point, where the first
   of them in the list leaves it, so both end at the same place. Each path used to be cut where it left the stretch itself,
   which is the other end for a path drawn the other way (`geom.booleans.crossings` D36).
+
+## Audit scour fix 2168 (2026-12-27): labkit's clocks
+
+- 2026-12-27 (the fixer's call): a transport that pauses, steps, or turns a clock partway along a ramp acts on the rate
+  the ramp has reached, so Play carries on at that rate. A ramp to 0 counts as a pause on its way, and Play comes back
+  to the speed held before it. Coming back to the ramp's target, or to the speed held as it began, was the alternative
+  (`labkit.clock.hooks` D50).
+- 2026-12-27 (the fixer's call): a trial's clock replaced for a config change, whose new run ends before where it stood,
+  goes on from the nearest time the run has, as `declare` leaves a clock it keeps. Only a clock already waiting for a
+  stored position goes on waiting. Having the replacement pause and wait for a longer run was the alternative
+  (`labkit.clock.hooks` D37, D38, D45).
+- 2026-12-27 (the fixer's call): a paused clock's replacement keeps the speed its transport held, a rate written to it
+  included, where the declared speed stays the same. Going back to the declared speed was the alternative
+  (`labkit.clock.hooks` D46).
+- 2026-12-27 (the ruling's direction, scour fix 2168): a clock that is not seekable, reopened past its run, stands
+  paused until the run reaches the time, and `Clock.owed` reports it. A rate, a ramp, a `runTo`, or a reset drops the
+  time (`labkit.clock.hooks` D42).
+- 2026-12-27 (the ruling's direction, scour fix 2168): `<ClockFrames>` over a clock that is not seekable walks from the
+  time it opens, and shows only that frame where the clock has no `step`. Captioning the cells it cannot reach was the
+  alternative (`labkit.clock.transport` D36).
+- 2026-12-27 (the ruling's direction, scour fix 2168): a trial's Reset drops its stored clock position, so a trial that
+  is not mounted opens afresh too (`labkit.clock.hooks` D48).
