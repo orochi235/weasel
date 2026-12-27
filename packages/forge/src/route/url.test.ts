@@ -158,6 +158,11 @@ describe('decodeKnob', () => {
     expect(decodeKnob('{"at":[5]}', f.object({ at: point }))).toBeUndefined();
   });
 
+  it('reads a list entry the story keeps in its frame, whatever its leaf holds', () => {
+    expect(decodeKnob('["x",{"$unsent":["1"]}]', f.list(['a']))).toEqual({ value: ['x', { $unsent: ['1'] }] });
+    expect(decodeKnob('["x",{"other":["1"]}]', f.list(['a']))).toBeUndefined();
+  });
+
   it('reads an unset entry of a list or map only where its leaf is clearable', () => {
     const raw = '~[{"$type":"undefined","value":null},24]';
     expect(decodeKnob(raw, f.list([12, 24], f.number(12).clearable()))).toEqual({ value: [undefined, 24] });

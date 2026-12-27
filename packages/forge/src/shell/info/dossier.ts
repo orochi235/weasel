@@ -15,6 +15,7 @@ import { isPrefLeaf, type PrefGroup, type PrefLeaf, prefHoldsValue } from '@weas
 import type { IndexEntry } from '../../story/types';
 import { type Libraries, TITLE_LIBRARIES } from '../../story/library';
 import { choiceOfMeta, choiceValue } from '../../csf/choiceArgs';
+import { unmarked } from '../../csf/portSafe';
 import { isForgePath } from '../globals';
 
 /** One prop of the story, as the dossier prints it. */
@@ -118,7 +119,7 @@ export function storyDossier(input: {
           const description = authored?.annotations.description;
           // A CSF choice is stored as its option's label; the story receives the option itself.
           const choice = choiceOfMeta(leaf.meta ?? authored?.annotations.meta);
-          const received = (value: unknown) => choiceValue(choice, value);
+          const received = (value: unknown) => unmarked(choiceValue(choice, value));
           return {
             path,
             label: authored?.annotations.name ?? path.split('.').pop() ?? path,

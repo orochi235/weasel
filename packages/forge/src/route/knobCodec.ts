@@ -5,6 +5,7 @@ import {
 } from '@weasel-js/prefs-schema';
 import { decodeJson, encodeJson, isMarkedJson } from './knobJson';
 import { encodeKnob } from './encodeKnob';
+import { isOmissionMark } from '../csf/unsentMark';
 
 /** What a knob's value is decoded against: its schema leaf's declared kind, its default, and below its kind an
  *  enum's choices and the leaves a list, a map, an object or a union holds. */
@@ -78,8 +79,8 @@ function holds(leaf: PrefLeaf, value: unknown): boolean {
     case 'list': {
       if (!Array.isArray(value) || prefListHeld(leaf as PrefList, value) !== value) return false;
       const { item } = leaf as Partial<PrefList>;
-      // A list given no item holds strings, as `f.list` makes one.
-      return value.every((entry) => (item ? holds(item, entry) : typeof entry === 'string'));
+      // A list given no item holds strings, as `f.list` makes one; an entry kept in the frame stands in any list.
+      return value.every((entry) => isOmissionMark(entry) || (item ? holds(item, entry) : typeof entry === 'string'));
     }
     case 'map': {
       const { item } = leaf as Partial<PrefMap>;

@@ -4,8 +4,9 @@ import { isPlainObject } from '@weasel-js/core';
 import { iconFromData } from '@weasel-js/ui/components/Icon';
 import { sameKnob } from '../route/url';
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { portSafePart } from './portSafe';
+import { sentPart } from './portSafe';
 import { isConfigArg } from './configArg';
+import { isOmissionMark } from './unsentMark';
 import { CHOICE_META, choiceLabel, type OptionChoice, restoreArg } from './choiceArgs';
 
 /** Storybook's conditional control: shown only while an arg, or a global, meets the test. */
@@ -158,7 +159,8 @@ function fieldsOf(shape: ObjectShape, value: unknown, omit?: string): Record<str
 }
 
 /** A leaf editing a value of `shape`, starting at `value`; null for a shape no control can edit. */
-function shaped(shape: ArgShape, value: unknown): Leaf | null {
+function shaped(shape: ArgShape, given: unknown): Leaf | null {
+  const value = isOmissionMark(given) ? undefined : given;
   switch (shape.name) {
     case 'boolean':
       return f.boolean(value as boolean);
@@ -361,7 +363,7 @@ export function argsToSchema(
     if (!isConfigArg(key)) continue;
     const hasArg = Object.hasOwn(args, key);
     // A control carries only what crosses the port; the frame puts the rest back from `args` (`withUnsent`).
-    const part = hasArg ? portSafePart(getOwn(args, key)) : null;
+    const part = hasArg ? sentPart(getOwn(args, key)) : null;
     if (hasArg && !part && !getOwn(choices, key)) continue;
     const has = hasArg && part !== null;
     const value = part?.value;

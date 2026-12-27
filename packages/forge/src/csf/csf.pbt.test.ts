@@ -11,7 +11,7 @@ import { isConfigSegment } from '../configSegment';
 import { json, key, runs, tally, text, timeoutFor } from '../pbt.fixture';
 import { argsToSchema, type ArgType } from './argsToSchema';
 import { loadCsfModule } from './loadCsfModule';
-import { isPortSafe, portSafePart, withUnsent } from './portSafe';
+import { isPortSafe, portSafePart, sentPart, withUnsent } from './portSafe';
 
 const RUNS = 200;
 
@@ -115,7 +115,7 @@ describe('portSafePart and withUnsent', () => {
     const seen = tally();
     await fc.assert(
       fc.property(tree, (v) => {
-        const part = portSafePart(v);
+        const part = sentPart(v);
         if (part === null) {
           seen.count('nothing sent');
           expect(withUnsent(null, v)).toBe(v);
@@ -145,7 +145,7 @@ describe('portSafePart and withUnsent', () => {
         else rows.push(row);
         previous = row;
       }
-      const part = structuredClone(portSafePart(original)?.value) as typeof original;
+      const part = structuredClone(sentPart(original)?.value) as typeof original;
       expect(part.rows.title).toBe('Actions');
       const rebuilt = withUnsent(part, original) as typeof original;
       expect(rebuilt.rows.title).toBe('Actions');
@@ -164,7 +164,7 @@ describe('portSafePart and withUnsent', () => {
     await fc.assert(
       fc.property(fc.array(fc.tuple(key, tree), { minLength: 1, maxLength: 4 }), key, json, (entries, edited, value) => {
         const original = own(entries);
-        const part = portSafePart(original);
+        const part = sentPart(original);
         if (part === null) return;
         const sent = { ...(part.value as Record<string, unknown>) };
         Object.defineProperty(sent, edited, { value, enumerable: true, writable: true, configurable: true });
@@ -178,6 +178,57 @@ describe('portSafePart and withUnsent', () => {
   }, timeoutFor(RUNS, 2));
 });
 
+describe('a list whose rows are edited', () => {
+  interface Row { label: string; run?: () => unknown; inner?: Row[] }
+  const edits = fc.array(fc.record({
+    kind: fc.constantFrom('move', 'edit', 'insert', 'delete', 'duplicate'),
+    at: fc.nat(6),
+    to: fc.nat(6),
+    label: fc.constantFrom('A', 'B', 'C'),
+  }), { maxLength: 8 });
+
+  it('gives each row the callbacks of the row it came from, and a new row none', async () => {
+    const labels = fc.array(fc.constantFrom('A', 'B', 'C'), { minLength: 1, maxLength: 4 });
+    const seen = tally();
+    await fc.assert(
+      fc.property(labels, edits, fc.boolean(), (names, steps, linked) => {
+        const row = (label: string): Row => ({ label, run: () => label, inner: [{ label, run: () => `inner ${label}` }] });
+        const original = { rows: names.map(row) };
+        let sent = structuredClone(sentPart(original)!.value) as { rows: Row[] };
+        if (linked) sent = JSON.parse(JSON.stringify(sent)) as typeof sent;
+        const { rows } = sent;
+        // What each sent row is, beside it: its original, or null for a new one.
+        const from: (Row | null)[] = [...original.rows];
+        for (const { kind, at, to, label } of steps) {
+          const i = at % (rows.length || 1);
+          if (kind === 'insert') {
+            rows.splice(i, 0, { label });
+            from.splice(i, 0, null);
+          } else if (rows.length === 0) continue;
+          else if (kind === 'edit') rows[i] = { ...rows[i]!, label };
+          else if (kind === 'delete') {
+            rows.splice(i, 1);
+            from.splice(i, 1);
+          } else {
+            const j = to % rows.length;
+            const [moved, origin] = kind === 'move' ? [rows.splice(i, 1)[0]!, from.splice(i, 1)[0]!] : [structuredClone(rows[i]!), from[i]!];
+            rows.splice(j, 0, moved);
+            from.splice(j, 0, origin);
+          }
+          seen.count(kind);
+        }
+        const back = (withUnsent(sent, original) as { rows: Row[] }).rows;
+        expect(back.map(({ run }) => run)).toEqual(from.map((origin) => origin?.run));
+        expect(back.map(({ inner }) => inner?.[0]?.run)).toEqual(from.map((origin) => origin?.inner?.[0]?.run));
+        expect(back.map(({ label }) => label)).toEqual(rows.map(({ label }) => label));
+        for (const { inner, ...held } of back) expect(Object.keys(held).sort()).toEqual(inner ? ['label', 'run'] : ['label']);
+      }),
+      runs(RUNS),
+    );
+    for (const kind of ['move', 'edit', 'insert', 'delete', 'duplicate']) seen.atLeast(kind, 20);
+  }, timeoutFor(RUNS, 2));
+});
+
 describe('argsToSchema', () => {
   it('gives each arg a leaf defaulting to the part of it a port carries, prototype-named args included', async () => {
     const seen = tally();
@@ -188,7 +239,7 @@ describe('argsToSchema', () => {
         const schema = argsToSchema(args, {});
         const defaults = schema.defaults() as Record<string, unknown>;
         for (const [k, v] of Object.entries(args)) {
-          const part = portSafePart(v);
+          const part = sentPart(v);
           const leafy = part !== null && (['string', 'number', 'boolean'].includes(typeof part.value) || Array.isArray(part.value) || (part.value !== null && typeof part.value === 'object' && Object.getPrototypeOf(part.value) === Object.prototype));
           if (!leafy) continue;
           // A dotted key reads as a path in the config, so no control edits it.
@@ -284,7 +335,7 @@ describe('shrunk counterexamples', () => {
   it('sends an undefined array member as itself, beside one with no part', () => {
     const original = [new Set([createElement('b')]), undefined];
     expect(portSafePart(original)?.value).toEqual([null, undefined]);
-    expect(withUnsent(portSafePart(original)!.value, original)).toEqual(original);
+    expect(withUnsent(sentPart(original)!.value, original)).toEqual(original);
   });
 
   it('keeps an edit to null under a key whose member was never sent', () => {

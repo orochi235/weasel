@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
-import { isPortSafe, portSafePart, withUnsent } from './portSafe';
+import { isPortSafe, portSafePart, sentPart, unmarked, withUnsent } from './portSafe';
 
 class Color {
   r = 1;
@@ -12,8 +12,8 @@ class Color {
 it('restores the surviving dated list entry after a port clone', () => {
   const removed = { date: new Date(0), onClick: () => 'removed' };
   const kept = { date: new Date(1), onClick: () => 'kept' };
-  const sent = structuredClone(portSafePart([kept])?.value);
-  expect(withUnsent(sent, [removed, kept])).toEqual([kept]);
+  const sent = structuredClone(sentPart([removed, kept])?.value) as unknown[];
+  expect(withUnsent(sent.slice(1), [removed, kept])).toEqual([kept]);
 });
 
 describe('isPortSafe', () => {
@@ -165,11 +165,37 @@ describe('withUnsent', () => {
     expect(withUnsent({ done: 5, nested: { n: 9 } }, original)).toEqual({ done: 5, cancel, nested: { n: 9, fn: cancel } });
   });
 
-  it('fills array placeholders and dropped fields of members from the original', () => {
+  it('marks a list entry that left something behind with where its original is', () => {
+    const original = { rows: [{ id: 'a', render }, cancel, { id: 'whole' }] };
+    expect(sentPart(original)).toEqual({
+      value: { rows: [{ id: 'a', $unsent: ['rows', '0'] }, { $unsent: ['rows', '1'] }, { id: 'whole' }] },
+    });
+    expect(unmarked(sentPart(original)?.value)).toEqual({ rows: [{ id: 'a' }, null, { id: 'whole' }] });
+  });
+
+  it('gives an unmarked entry nothing, and one whose original is gone only what was sent', () => {
     const original = [{ id: 'a', render }, cancel];
-    const out = withUnsent([{ id: 'b' }, null, { id: 'new' }], original) as unknown[];
-    expect(out).toEqual([{ id: 'b', render }, cancel, { id: 'new' }]);
-    expect(out[1]).toBe(cancel);
+    expect(withUnsent([{ id: 'a' }, null, { id: 'b', $unsent: ['7'] }, { $unsent: ['7'] }], original)).toEqual([{ id: 'a' }, null, { id: 'b' }, null]);
+  });
+
+  it('takes a key of the arg’s own spelled like the mark as data', () => {
+    const original = { $unsent: ['0'], rows: [{ $unsent: ['rows', '0'], $$unsent: 1 }, { $unsent: 'x', cancel }] };
+    expect(withUnsent(structuredClone(sentPart(original)?.value), original)).toEqual(original);
+    const whole = { $unsent: ['0'] };
+    expect(withUnsent(structuredClone(sentPart(whole)?.value), whole)).toEqual(whole);
+  });
+
+  it('restores an object two places share as one object, until an edit makes them two', () => {
+    const shared = { n: 1, cancel };
+    const original = { left: shared, right: shared, rows: [shared] };
+    const sent = structuredClone(sentPart(original)?.value) as typeof original;
+    const back = withUnsent(sent, original) as typeof original;
+    expect(back).toEqual(original);
+    expect(back.left).toBe(back.right);
+    expect(back.rows[0]).toBe(back.left);
+    const edited = withUnsent({ ...sent, left: { ...sent.left, n: 2 } }, original) as typeof original;
+    expect(edited.left).toEqual({ n: 2, cancel });
+    expect(edited.right).toEqual(shared);
   });
 
   it('leaves out a port-safe field the sent value no longer has', () => {
@@ -182,24 +208,21 @@ describe('withUnsent', () => {
     expect(withUnsent([1], { cancel })).toEqual([1]);
   });
 
-  it('gives a list entry the fields its own original left behind after an entry before it is removed or moved', () => {
-    const fnA = () => 'a';
-    const fnB = () => 'b';
-    const items = [{ label: 'A', onClick: fnA }, { label: 'B', onClick: fnB }];
-    expect(withUnsent([{ label: 'B' }], items)).toEqual([{ label: 'B', onClick: fnB }]);
-    expect(withUnsent([{ label: 'B' }, { label: 'A' }], items)).toEqual([items[1], items[0]]);
-    expect(withUnsent([null], [fnA, fnB])).toEqual([null]);
-    expect(withUnsent([null, null], [fnA, fnB])).toEqual([fnA, fnB]);
-  });
-
-  it('keeps an `undefined` list entry apart from one that sent nothing when an entry is removed', () => {
-    const fn = () => {};
-    expect(withUnsent([null], [undefined, fn])).toEqual([fn]);
+  it('keeps each row’s callback through a move, an edit to match its neighbor, an append, and a deletion', () => {
+    const [a, b] = [{ label: 'A', onClick: () => 'a' }, { label: 'B', onClick: () => 'b' }];
+    const original = [a, b];
+    const [sentA, sentB] = structuredClone(sentPart(original)?.value) as [typeof a, typeof b];
+    expect(withUnsent([sentB, { ...sentA, label: 'A2' }], original)).toEqual([b, { ...a, label: 'A2' }]);
+    expect(withUnsent([{ ...sentA, label: 'B' }, sentB], original)).toEqual([{ ...a, label: 'B' }, b]);
+    expect(withUnsent([sentA, sentB, { label: 'B' }], original)).toEqual([a, b, { label: 'B' }]);
+    expect(withUnsent([{ ...sentB, label: 'B2' }], original)).toEqual([{ ...b, label: 'B2' }]);
+    const twins = [{ label: 'Edit', onClick: a.onClick }, { label: 'Edit', onClick: b.onClick }];
+    expect(withUnsent([...(sentPart(twins)?.value as object[]), { label: 'Edit' }], twins)).toEqual([...twins, { label: 'Edit' }]);
   });
 
   it('round-trips a part back to the original', () => {
     const original = { status: 'running', done: 0, failures: [{ index: 3 }], start: cancel, cancel };
-    const part = portSafePart(original);
+    const part = sentPart(original);
     expect(withUnsent(structuredClone(part?.value), original)).toEqual(original);
   });
 });
@@ -208,24 +231,13 @@ it('restores ancestor links to the edited records and keeps named array properti
   const original = { label: 'old', children: Object.assign([{}], { label: 'rows' }) };
   const child = { parent: original, cancel: () => {} };
   original.children[0] = child;
-  const part = structuredClone(portSafePart(original)?.value) as typeof original;
+  const part = structuredClone(sentPart(original)?.value) as typeof original;
   expect(part.children.label).toBe('rows');
   part.label = 'new';
   const restored = withUnsent(part, original) as typeof original;
   expect(restored.children[0]).toMatchObject({ cancel: child.cancel });
   expect((restored.children[0] as typeof child).parent).toBe(restored);
   expect(restored.children.label).toBe('rows');
-});
-
-it('keeps ambiguous callbacks out of an edited list after a deletion', () => {
-  const original = [{ label: 'A', run: () => 'A' }, { label: 'B', run: () => 'B' }];
-  expect(withUnsent([{ label: 'B edited' }], original)).toEqual([{ label: 'B edited' }]);
-  expect(withUnsent([{ label: 'new' }, { label: 'B edited' }], [original[1]])).toEqual([
-    { label: 'new' }, { label: 'B edited' },
-  ]);
-  expect(withUnsent([{ label: 'A' }, { label: 'B edited' }, { label: 'new' }], original)).toEqual([
-    original[0], { ...original[1], label: 'B edited' }, { label: 'new' },
-  ]);
 });
 
 it('accepts foreign-realm built-ins and rejects their subclasses', async () => {

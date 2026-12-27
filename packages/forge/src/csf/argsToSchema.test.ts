@@ -40,7 +40,7 @@ describe('argsToSchema', () => {
     it('gives an object or array arg holding a function a json leaf of the part that crosses the port', () => {
       const schema = argsToSchema({ job: { done: 1, cancel: () => {} }, instruments: [{ id: 'a', defaults: () => ({}) }] }, {});
       expect(shape(schema.nodes.job as ConfigNode<unknown>)).toEqual({ kind: 'json', default: { done: 1 } });
-      expect(shape(schema.nodes.instruments as ConfigNode<unknown>)).toEqual({ kind: 'json', default: [{ id: 'a' }] });
+      expect(shape(schema.nodes.instruments as ConfigNode<unknown>)).toEqual({ kind: 'json', default: [{ id: 'a', $unsent: ['0'] }] });
       expect(shape(leaf({ job: { done: 1, cancel: () => {} } }, { job: { control: 'object' } }, 'job'))).toEqual({
         kind: 'json',
         default: { done: 1 },
