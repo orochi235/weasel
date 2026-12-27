@@ -62,6 +62,19 @@ describe('createSampler', () => {
   });
 });
 
+describe('a stack covered to within a byte of opaque', () => {
+  const white = [255, 255, 255, 255];
+  const [reddish, black] = [[12, 0, 0, 244], [0, 0, 0, 244]];
+
+  it('still composites the layer beneath, read now or later', async () => {
+    const want = compositeOver([black, reddish, white]);
+    expect(want).toEqual([1, 0, 0, 255]);
+    expect(createSampler([white, reddish, black].map((px) => solid(px))).rgba({ x: 0, y: 0 })).toEqual(want);
+    const later = [white, reddish, black].map((px): PixelSource => ({ pixel: () => Promise.resolve(px) }));
+    await expect(createSampler(later).rgba({ x: 0, y: 0 })).resolves.toEqual(want);
+  });
+});
+
 describe('canvasPixelSource', () => {
   it('maps a surface point through the box to the backing store, per axis', () => {
     const pixel = vi.fn(() => Uint8ClampedArray.from([1, 2, 3, 255]));

@@ -39,8 +39,9 @@ function premultipliedOf(px: ArrayLike<number>, premultiplied: boolean): [number
   return [px[0] * k, px[1] * k, px[2] * k, a];
 }
 
-/** What is left to see through once the stack above has covered this much. */
-const OPAQUE = 1 - 0.5 / 255;
+/** The coverage past which nothing beneath shows: 1, less what adding alphas up in floating point loses. Two layers of
+ *  alpha 244 already round to 255, and one beneath them can still change a channel's byte. */
+const OPAQUE = 1 - 1e-12;
 
 /**
  * Composite pixels source-over, top first: `stack[0]` is the topmost layer.
