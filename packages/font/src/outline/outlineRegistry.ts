@@ -306,13 +306,23 @@ export function outlineFace(
 export async function loadFontOutlines(
   family: string, variant: FontVariant = {},
 ): Promise<OutlineStatus | null> {
+  return (await loadOutlineFace(family, variant))?.status ?? null;
+}
+
+/**
+ * {@link loadFontOutlines}, with the face the settled registration loaded: a lookup made after awaiting the status alone
+ * could answer for a registration made since. In-package only.
+ */
+export async function loadOutlineFace(family: string, variant: FontVariant): Promise<Pick<FaceSlot, 'status' | 'face'> | null> {
   const { weight, style } = normalizeVariant(variant);
   const key = slotKey(family, weight, style);
   // A registration replaced while it loaded answers for nothing: wait on whatever holds the variant now.
   for (let slot = slots.get(key); slot; slot = slots.get(key)) {
-    if (slot.status === 'ready' || slot.status === 'failed') return slot.status;
-    await beginLoad(slot);
-    if (slots.get(key) === slot) return slot.status;
+    if (slot.status !== 'ready' && slot.status !== 'failed') {
+      await beginLoad(slot);
+      if (slots.get(key) !== slot) continue;
+    }
+    return { status: slot.status, face: slot.face };
   }
   return null;
 }

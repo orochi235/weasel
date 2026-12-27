@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fontEmbedding } from './fontEmbedding';
+import type { FaceEmbedding } from './OutlineFace';
 import { _resetFontOutlinesForTests, loadFontOutlines, registerFontOutlines } from './outlineRegistry';
 import { createOpenTypeParser, openTypeParser } from './opentypeParser';
 import { sfntFromCollection } from './sfnt';
@@ -100,6 +101,32 @@ describe('fontEmbedding', () => {
 
   it('answers null for a family with nothing registered', async () => {
     expect(await fontEmbedding('nobody', 400, 'normal')).toBeNull();
+  });
+
+  /** Registers 'emb-swap' with a face whose embedding is `embedding`, once `ready` resolves. */
+  const registerSwap = (embedding: FaceEmbedding, ready?: Promise<void>) => registerFontOutlines('emb-swap', {}, new ArrayBuffer(4), {
+    parser: async () => {
+      await ready;
+      return { unitsPerEm: 1000, ascender: 0.8, advanceOf: () => 0, kernOf: () => 0, glyphD: () => null, embedding: () => embedding };
+    },
+  });
+
+  it('answers from the registration whose load settled when it is replaced before the caller resumes', async () => {
+    const [first, second] = [{} as FaceEmbedding, {} as FaceEmbedding];
+    registerSwap(first);
+    await loadFontOutlines('emb-swap');
+    const pending = fontEmbedding('emb-swap', 400, 'normal');
+    registerSwap(second);
+    expect(await pending).toBe(first);
+    expect(await fontEmbedding('emb-swap', 400, 'normal')).toBe(second);
+  });
+
+  it('answers from the replacement when a registration is replaced while it loads', async () => {
+    const [first, second] = [{} as FaceEmbedding, {} as FaceEmbedding];
+    registerSwap(first, new Promise(() => {}));
+    const pending = fontEmbedding('emb-swap', 400, 'normal');
+    registerSwap(second);
+    expect(await pending).toBe(second);
   });
 
   it('answers null for a face whose parser cannot embed', async () => {
