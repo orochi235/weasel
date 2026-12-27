@@ -10925,3 +10925,10 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (scour fix 2244): a reload of an isolated story's frame whose hello comes after its `load` shows "The frame
   left its story" until the reloaded story is ready, and drops the presses held for it: nothing tells it from a page
   that is no story until it says hello (`forge.shell.frames~b3` D51).
+
+## Audit scour fix 2283 (2026-12-27): curve editor, layer list, and foundations
+
+- 2026-12-27 (the ruling's direction, scour fix 2283): a keyframe layer samples each segment in every pixel column of the
+  plot, whatever its easing, so drawing and hit testing follow what plays to one plot pixel along x, and a peak narrower
+  than that can be missed. Two keys at one time are joined by a straight riser. Reading an easing's own breakpoints was
+  the alternative, which blits does not export (`ui.components.CurveEditor.keyframes` D28, D34, D36, D39, D40).
