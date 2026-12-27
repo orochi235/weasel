@@ -3,10 +3,11 @@
  * such as a mistyped `$version`, and deletions, between and amid the app's writes, a subscriber's among them, some looked at as
  * they are made and some found only by the next write. A model keeps what each leaf should read. After each turn the store reads
  * the model, a store just opened over the file reads the same, a subscriber last heard of each leaf what it reads, no hand edit
- * alone has changed the file, and what the store does not know in it is as the person left it. While the file is bad or at fault,
- * the store reads what it did before, with what it wrote since, and the file is left alone.
+ * alone has changed the file, what the store does not know in it is as the person left it, and no file it wrote on the way lacked
+ * a lock the person had saved and the app hadn't replaced. While the file is bad or at fault, the store reads what it did before,
+ * with what it wrote since, and the file is left alone.
  */
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import * as fc from 'fast-check';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
@@ -17,6 +18,19 @@ import type { PrefsFileAdapter } from './prefsFile';
 import type { PrefsMigration } from './migrate';
 import { GATES, tempFile, TO_NOW } from './prefsFile.fixture';
 import type { PrefsStore } from './store';
+
+/** Called with each file a store has made, before it takes the old one's place. */
+const disk = vi.hoisted(() => ({ isMade: (_path: string): void => {} }));
+vi.mock('node:fs', async (original) => {
+  const fs = await original<typeof import('node:fs')>();
+  return {
+    ...fs,
+    renameSync: (...args: Parameters<typeof fs.renameSync>) => {
+      disk.isMade(String(args[0]));
+      fs.renameSync(...args);
+    },
+  };
+});
 
 const NOW = TO_NOW.length;
 /** `TO_NOW`, refusing what a person typed where it should be a number. */
@@ -196,6 +210,14 @@ it('a file and the stores over it agree, whatever a person and the app do to it'
       } };
     } });
     let owed: Owed = { values: new Map() };
+    /** Locks the person saved that a file written since did not have, though the app had not replaced the list. */
+    const lost: string[] = [];
+    disk.isMade = (path) => {
+      if (owed.locks && !owed.locks.unlocked) return;
+      seen.count('locks kept');
+      const { $locks: has = [] } = JSON.parse(readFileSync(path, 'utf8')) as { $locks?: string[] };
+      lost.push(...[...hand.means.locks].filter((each) => !has.includes(each) && !owed.locks?.unlocked?.has(each)));
+    };
     let inner: typeof turns[number]['inner'];
     const heard = new Map<string, unknown>(PATHS.map((path) => [path, store.get(path)]));
     store.subscribe((changes) => {
@@ -233,6 +255,7 @@ it('a file and the stores over it agree, whatever a person and the app do to it'
           await look();
         }
         inner = undefined;
+        expect(lost).toEqual([]);
         // Only a file read as it is can hold a value that doesn't fit: any other fails to migrate.
         if (!isKnown) for (const path of owed.emptied ?? []) if (deleted.has(path) && !owed.values.has(path)) owed.values.set(path, undefined);
         isKnown ||= !hand.trouble;
@@ -265,9 +288,10 @@ it('a file and the stores over it agree, whatever a person and the app do to it'
         await fresh.close();
       }
     } finally {
+      disk.isMade = () => {};
       await store.close();
       file.clean();
     }
   }), runs(RUNS));
-  for (const what of ['saved', 'bad', 'faulty', 'deleted', 'set', 'reset', 'lock', 'unlock', 'amid writes', 'within a notice', 'waited', 'landed']) seen.atLeast(what, 10);
+  for (const what of ['saved', 'bad', 'faulty', 'deleted', 'set', 'reset', 'lock', 'unlock', 'amid writes', 'within a notice', 'waited', 'landed', 'locks kept']) seen.atLeast(what, 10);
 });

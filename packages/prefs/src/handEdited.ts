@@ -6,7 +6,7 @@
 import { createEmitter } from '@weasel-js/registry';
 import { cloneEqualNow, type OwnedRecordCache, type RecordChange, type StorageAdapter } from '@weasel-js/storage';
 import { VERSION_RECORD } from '@weasel-js/prefs-schema';
-import { hasLateLocks, noteStoredLocks, settleLateLocks } from './lateLocks';
+import { isLateLocks, noteStoredLocks, settleLateLocks } from './lateLocks';
 import { locksIn } from './layers';
 import { bringUp, type MigrationFault, type PrefsMigration } from './migrated';
 import type { PrefsFileAdapter } from './prefsFile';
@@ -175,13 +175,16 @@ export interface HandEditedOptions {
  */
 export function openHandEdited(storage: HandEditedStorage, { prefix, layer, migrations, open }: HandEditedOptions): OwnedRecordCache {
   const target = migrations.length;
-  const raw: OwnedRecordCache = open(storage.amending(prefix, (found) => {
+  const amending = (hasLateLocks: boolean) => storage.amending(prefix, (found) => {
     const { changes, fault } = broughtUp(found, migrations);
     if (fault) throw new Error(`[prefs] the layer "${layer}" ${fault[0]}`, { cause: fault[1] });
     // Written now, they would go over those the file holds.
-    if (hasLateLocks(raw)) throw new Error(`[prefs] the locks of the layer "${layer}" are still to be put together with those stored`);
+    if (hasLateLocks) throw new Error(`[prefs] the locks of the layer "${layer}" are still to be put together with those stored`);
     return found.get(VERSION_RECORD) === target ? changes : [[VERSION_RECORD, target], ...changes];
-  }));
+  });
+  const [current, late] = [amending(false), amending(true)];
+  // Asked of the list sent: while one is on its way, another may take its place in the cache.
+  const raw = open({ ...current, set: (key, value) => (isLateLocks(value) ? late : current).set(key, value) });
   const records = createMigratedRecords(raw, migrations);
   const told = createEmitter<[RecordChange[]]>();
 
@@ -212,15 +215,16 @@ export function openHandEdited(storage: HandEditedStorage, { prefix, layer, migr
     if (settleLateLocks(cache, target)) void raw.flush();
   };
   heedFault();
+  // The locks first, as a fault that has gone sends whatever waited on it.
   raw.subscribe(() => {
-    heedFault();
     settleLocks();
+    heedFault();
     told.emit(records.news());
   });
   raw.onOverruled((changes) => {
     records.overruled(changes);
-    const isHeeded = heedFault();
     settleLocks();
+    const isHeeded = heedFault();
     // `raw` took none of them, so it may raise no notice.
     if (isHeeded || records.hasNews()) raw.seed([], 'remote');
   });

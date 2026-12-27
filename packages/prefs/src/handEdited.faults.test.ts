@@ -1,4 +1,5 @@
 /** Faults a person's edit puts in a file, which last until it takes them out, and edits a write finds as it is made. */
+import { rmSync, writeFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
 import type { PrefsMigration } from './migrate';
@@ -8,6 +9,18 @@ import { FILE_TEST_MS, GATES, pause, QUIET_MS, tempFile, type TempFile, TO_NOW, 
 import type { PrefChange, PrefsStore } from './store';
 
 vi.setConfig({ testTimeout: FILE_TEST_MS });
+/** The text of every settings file written by a store. */
+const placed = vi.hoisted((): string[] => []);
+vi.mock('node:fs', async (original) => {
+  const fs = await original<typeof import('node:fs')>();
+  return {
+    ...fs,
+    renameSync: (...args: Parameters<typeof fs.renameSync>) => {
+      placed.push(fs.readFileSync(args[0], 'utf8'));
+      fs.renameSync(...args);
+    },
+  };
+});
 
 let files: TempFile[] = [];
 let stores: PrefsStore<PrefGroup>[] = [];
@@ -18,6 +31,7 @@ afterEach(async () => {
   for (const file of files) file.clean();
   files = [];
   stores = [];
+  placed.length = 0;
   vi.restoreAllMocks();
 });
 const text = (records: object): string => `${JSON.stringify(records, null, 2)}\n`;
@@ -134,6 +148,26 @@ describe('a fault in a file a person edits', () => {
     await until(() => { void store.flush(); return file.json().$version === 2; }, 'the locks to land');
     expect(new Set(file.json().$locks as string[])).toEqual(new Set(['gates.max', 'gates', 'gates.limit']));
     expect(new Set(store.layers()[0]!.locks)).toEqual(new Set(['gates.max', 'gates', 'gates.limit']));
+  });
+
+  it.each([false, true])('no file written once it is put right lacks a lock saved with it, a write being on its way: %s', async (isOnItsWay) => {
+    const file = fileOf({ $version: 3, $locks: ['gates.max', 'gates.unseen'] });
+    const storage = file.open({ watch: false });
+    const store = storeOver(storage);
+    store.lock('gates.limit', { layer: 'machine' });
+    // Held by a process that is alive, so that the write waits, and finds the file put right.
+    const lock = `${file.path}.lock`;
+    if (isOnItsWay) writeFileSync(lock, String(process.ppid));
+    const sent = store.flush();
+    if (isOnItsWay) await pause(100);
+    else expect(await sent).toBe(false);
+    file.write(text({ $version: 2, $locks: ['gates.max', 'gates.unseen', 'gates'] }));
+    storage.listSync('');
+    if (isOnItsWay) rmSync(lock);
+    await until(() => (file.json().$locks as string[]).includes('gates.limit'), 'the locks to land');
+    await sent;
+    await store.flush();
+    expect(placed.map((each) => (JSON.parse(each).$locks as string[]).sort())).toEqual([['gates', 'gates.limit', 'gates.max', 'gates.unseen']]);
   });
 });
 

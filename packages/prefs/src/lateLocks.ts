@@ -38,8 +38,8 @@ export function foundLateLocks(cache: Pick<RecordCache, 'get' | 'set'>, stored: 
   else late.stored = locksIn(migrated([[LOCKS_RECORD, stored]], version, migrations, () => {}));
 }
 
-/** Whether the lock record in `cache` is one still to be put together with that its storage holds. */
-export const hasLateLocks = (cache: Pick<RecordCache, 'get'>): boolean => lateIn(cache) !== undefined;
+/** Whether `record`, one being written, is a lock record from before its storage was read, which lacks the locks stored there. */
+export const isLateLocks = (record: unknown): boolean => lates.has(record as object);
 
 /** Takes note that the storage of `cache` locks `stored`, paths of this build's version. */
 export function noteStoredLocks(cache: Pick<RecordCache, 'get'>, stored: readonly string[]): void {
