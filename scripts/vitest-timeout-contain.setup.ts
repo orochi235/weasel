@@ -1,11 +1,12 @@
 import { beforeEach } from 'vitest';
-import { TIMEOUT_ERROR } from './lib/timeout-error.mjs';
+import { CONTAINED, TIMEOUT_ERROR } from './lib/timeout-error.mjs';
 
 // vitest moves on from a test that times out without stopping its body, and what that body does next lands in the
 // tests after it: a global set, a mount, an event. So once a test or a hook in a file times out, every later test in
 // the file fails at once, naming it, and the leftover body stops at its next Testing Library wait or event: a
 // `findBy*`, a `waitFor`, a `fireEvent`, or a user-event call. Its file is then run again whole, alone, by
-// `scripts/vitest-overlap.mjs`, which takes that verdict. A test marked `fails` that times out contains nothing: it
+// `scripts/vitest-overlap.mjs`, which takes that verdict; only a vitest it spawned loads this file
+// (`scripts/vitest-timeout-retries.ts`). A test marked `fails` that times out contains nothing: it
 // times out on purpose. docs/traps/testing.md has the rest.
 
 /** On a Testing Library wrapper: the wrapper it calls, so another setup file can tell it is already in the chain. */
@@ -29,7 +30,7 @@ const state: { poisonedBy?: string } = {};
 
 function containedError(): Error | undefined {
   const by = (globalThis as { [STATE]?: typeof state })[STATE]?.poisonedBy;
-  return by === undefined ? undefined : new Error(`weasel: contained: an earlier test in this file timed out (${by})`);
+  return by === undefined ? undefined : new Error(`${CONTAINED}an earlier test in this file timed out (${by})`);
 }
 
 function refuse(): void {

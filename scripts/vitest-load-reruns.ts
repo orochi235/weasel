@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 import type { Reporter, TestModule, TestRunEndReason, Vitest } from 'vitest/node';
 import { loadReport, networkChanged } from './lib/load-reruns.mjs';
-import { timedOut, timeoutReport } from './vitest-timeout-retries.ts';
+import { timedOut, TIMEOUT_BUDGET } from './vitest-timeout-retries.ts';
 
 class LoadReporter implements Reporter {
   constructor(
@@ -20,7 +20,7 @@ class LoadReporter implements Reporter {
       networkChanged: networkChanged(),
       unhandledErrors: unhandledErrors.length,
       interrupted: reason === 'interrupted',
-      timeoutBudgetSpent: Boolean(timeoutReport(timedOut(modules.flatMap((m) => [...m.children.allTests()])))?.error),
+      timeoutBudgetSpent: timedOut(modules.flatMap((m) => [...m.children.allTests()])).length > TIMEOUT_BUDGET,
     });
     writeFileSync(this.out, JSON.stringify(report));
   }
