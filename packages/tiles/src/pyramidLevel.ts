@@ -6,16 +6,23 @@ import type { TileScheme, WantedTile } from './scheme';
 
 /** The coarsest level tried: a thin view straddling an edge aligned over many levels keeps its count all
  *  the way down to the level where the edge is no longer aligned, so the search goes this far. */
-const COARSEST = -64;
+export const COARSEST = -64;
 
-/** What `scheme` wants of `view` at `level`, or null where the scheme has no such level (a `RangeError`). */
-export function wantedOrNull<K, V>(scheme: TileScheme<K, V>, view: V, level: number): readonly WantedTile<K>[] | null {
+/** What `scheme` wants of `view` at `level`, its ring asked for with `ring`, or null where the scheme has no such level
+ *  (a `RangeError`). */
+export function wantedOrNull<K, V>(scheme: TileScheme<K, V>, view: V, level: number, ring: boolean): readonly WantedTile<K>[] | null {
   try {
-    return scheme.wanted(view, level);
+    return scheme.wanted(view, level, ring);
   } catch (error) {
     if (error instanceof RangeError) return null;
     throw error;
   }
+}
+
+/** The keys of `wanted`, those on screen apart from the ring, each by `priority`, the lowest first and equal ones as listed. */
+export function inBakeOrder<K>(wanted: readonly WantedTile<K>[]): { onScreen: K[]; ring: K[] } {
+  const keys = (ring: boolean) => wanted.filter((w) => !!w.ring === ring).sort((a, b) => a.priority - b.priority).map((w) => w.key);
+  return { onScreen: keys(false), ring: keys(true) };
 }
 
 /** How many of `view`'s tiles at `level` are on screen, by the scheme's `shownCount`; null where it has
@@ -59,7 +66,7 @@ export function levelUnderBytes<K, V>(
   if (bytesPerTile === undefined) return { level, wanted: scheme.wanted(view, level) };
   const listed = new Map<number, readonly WantedTile<K>[]>();
   const list = (z: number): readonly WantedTile<K>[] | null => {
-    const ws = listed.get(z) ?? (z === level ? scheme.wanted(view, z) : wantedOrNull(scheme, view, z));
+    const ws = listed.get(z) ?? (z === level ? scheme.wanted(view, z) : wantedOrNull(scheme, view, z, true));
     if (ws !== null) listed.set(z, ws);
     return ws;
   };

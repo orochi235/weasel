@@ -49,7 +49,8 @@ class Painter<K, P> {
   private fading: boolean;
   private coarsest = Infinity;
   private pathsHeld: Map<string, readonly K[]> | undefined;
-  /** Tiles that arrived by then have no fade of their own in the picture being drawn. */
+  /** The level of the picture being drawn, whose tiles that arrived by `since` have no fade of their own in it. */
+  private showing = 0;
   private since = -Infinity;
   /** The spot's own tile, held and fresh, while drawing the picture of a level other than the wanted one: an edit
    *  the wanted level has baked and that picture has not shows at once, so this is drawn whole wherever that
@@ -70,6 +71,7 @@ class Painter<K, P> {
       const own = this.held(at);
       if (own !== undefined) own.drawnAt = frame;
       const fresh = own !== undefined && !own.stale ? own : undefined;
+      this.showing = from;
       this.since = fromSince;
       this.fresh = from === level ? undefined : fresh;
       if (from === to) {
@@ -77,6 +79,7 @@ class Painter<K, P> {
         continue;
       }
       const under = this.atLevel(at, at, from, 1 - mix, 0);
+      this.showing = to;
       this.since = toSince;
       this.fresh = to === level ? undefined : fresh;
       this.atLevel(at, at, to, mix, under);
@@ -138,12 +141,11 @@ class Painter<K, P> {
   /** Draw `tile`'s part of `area` at as much of `weight` as it has faded in to, and answer what is left. A stale tile
    *  gives way to the spot's own fresh one, drawn whole, where there is one. */
   private draw(area: K, tile: HeldTile<K, P>, weight: number, pass: number): number {
-    const { scheme, frame, now, fadeMs } = this.in_;
+    const { scheme, frame } = this.in_;
     const fresh = tile.stale ? this.fresh : undefined;
-    const whole = fresh !== undefined;
     if (fresh !== undefined) tile = fresh;
     tile.drawnAt = frame;
-    const a = !whole && fadeMs > 0 && tile.bornAt > this.since ? tileFade(tile, now, fadeMs) : 1;
+    const a = fresh !== undefined ? 1 : this.fadedIn(tile, weight);
     if (a < 1) this.fading = true;
     const share = weight * a;
     if (share > 0) {
@@ -164,6 +166,16 @@ class Painter<K, P> {
     return a >= 1 ? 0 : weight - share;
   }
 
+  /** How far `tile` has faded in, in the picture being drawn. One shown whole, at a `weight` above 0, is done fading. */
+  private fadedIn(tile: HeldTile<K, P>, weight: number): number {
+    const { scheme, now, fadeMs } = this.in_;
+    if (tile.fade?.ms === 0) return 1;
+    const skips = !(fadeMs > 0) || (tile.bornAt <= this.since && scheme.levelOf(tile.key) === this.showing);
+    const a = skips ? 1 : tileFade(tile, now, fadeMs);
+    if (a >= 1 && weight > 0) tile.fade = FADED;
+    return a;
+  }
+
   /** The nearest held tile within `levels` above `key`, or past them the floor tile holding it. */
   private heldAbove(key: K, levels: number): HeldTile<K, P> | null {
     const { scheme, cache, floorLevel } = this.in_;
@@ -176,6 +188,9 @@ class Painter<K, P> {
     }
   }
 }
+
+/** The `fade` of a tile that has been shown whole. */
+const FADED = { start: 0, ms: 0 };
 
 /** How far `tile` has faded in by `now`, 0 to 1, under a fade time of `fadeMs`: one changed since a frame drew it
  *  partway carries on from the share it had reached. */

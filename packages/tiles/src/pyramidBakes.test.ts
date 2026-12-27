@@ -205,3 +205,52 @@ describe('TilePyramid pending, read after the bakes', () => {
     expect(frame.pending).toBeGreaterThan(0);
   });
 });
+
+describe('TilePyramid bakes it cannot size', () => {
+  it('frees the payload, throws the sizing error, and bakes the tile again next frame', () => {
+    const freed: number[] = [];
+    let bad = true;
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme, bytesOf: () => { if (bad) throw new Error('size'); return 1; }, release: (p) => { freed.push(p); }, floor: () => [], fadeMs: 0,
+    });
+    let made = 0;
+    expect(() => pyramid.run(view(10, 10), 0, () => ++made, many)).toThrow('size');
+    expect(freed).toEqual([1]);
+    bad = false;
+    expect(pyramid.run(view(10, 10), 1, () => ++made, many).pending).toBe(0);
+    expect(pyramid.cache.get(A)?.payload).toBe(2);
+  });
+});
+
+describe('TilePyramid bakes that edit a tile later in the order', () => {
+  it('leaves it for its damage to hold still, still pending', () => {
+    const pyramid = setup();
+    const two: PlaneTileView = { box: [10, 10, 200, 100], pxPerUnit: 2, ring: 0 };
+    let f = 0;
+    for (; f < 2; f++) pyramid.run(two, f, () => 1, many);
+    pyramid.dirtyAll();
+    pyramid.run(two, f++, () => 1, { ...many, tiles: 0 });
+    const asked: string[] = [];
+    let edited = '';
+    const first = pyramid.run(two, f++, (k) => {
+      asked.push(scheme.idOf(k));
+      if (asked.length === 1) {
+        const other = k.x === 0 ? 1 : 0;
+        edited = `1/${other}/0`;
+        pyramid.dirty([other * 128 + 50, 50, other * 128 + 60, 60]);
+      }
+      return 2;
+    }, many);
+    expect(asked[0]).toMatch(/^1\//);
+    expect(asked).not.toContain(edited);
+    expect(first.baked).toBe(asked.length);
+    expect(first.pending).toBeGreaterThan(0);
+    asked.length = 0;
+    const log = (k: PlaneTileKey) => { asked.push(scheme.idOf(k)); return 3; };
+    pyramid.run(two, f++, log, many);
+    expect(asked).toEqual([]);
+    const last = pyramid.run(two, f++, log, many);
+    expect(asked).toContain(edited);
+    expect(last.pending).toBe(0);
+  });
+});

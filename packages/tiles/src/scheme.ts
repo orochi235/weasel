@@ -7,7 +7,8 @@
 /** A box in `dim` dimensions: `[min…, max…]`. */
 export type TileBox = ArrayLike<number>;
 
-/** One tile the view wants, and how soon: lower `priority` bakes first. */
+/** One tile the view wants, and how soon: of the tiles on screen, and then of the ring, lower `priority` bakes or
+ *  loads first, and equal ones in the order listed. */
 export interface WantedTile<K> {
   readonly key: K;
   readonly priority: number;
@@ -33,9 +34,12 @@ export interface TileScheme<K, V> {
   keysMeeting(box: TileBox, level: number): readonly K[];
   /** The level a view wants, given the level it showed last (or undefined). */
   levelFor(view: V, prev: number | undefined): number;
-  /** The tiles `view` wants at `level`: those on screen first, nearest its center, then a ring past it. */
-  wanted(view: V, level: number): readonly WantedTile<K>[];
-  /** How many of `wanted(view, level)` are on screen, without listing them: a pyramid under a byte bound
+  /** The tiles `view` wants at `level`: those on screen first, nearest its center, then a ring past it.
+   *  Each tile's `priority` decides when it bakes among the screen's or the ring's, whatever order they are listed in.
+   *  With `ring` false the caller uses only the tiles on screen, and a scheme may leave the ring out; by default it is
+   *  listed. */
+  wanted(view: V, level: number, ring?: boolean): readonly WantedTile<K>[];
+  /** How many tiles of `wanted(view, level)` are on screen, without listing them: a pyramid under a byte bound
    *  asks it to pick a level before listing one. Optional; without it the pyramid lists each level it tries. */
   shownCount?(view: V, level: number): number;
 }
@@ -70,18 +74,19 @@ export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneT
   const exact = (what: string, i: number, z: number): void => {
     if (Math.abs(i) > Number.MAX_SAFE_INTEGER) throw new RangeError(`${what}: tile index ${i} at level ${z} is not an exact integer`);
   };
-  /** The first and last tile index on each axis meeting `box` at level `z`, last before first where none does. */
-  const span = (box: TileBox, z: number): [number, number, number, number] => {
+  /** The first and last tile index on each axis meeting `box` at level `z`, and `more` whole tiles past each side, last
+   *  before first where none does. */
+  const span = (box: TileBox, z: number, more = 0): [number, number, number, number] => {
     // A side of no length meets no tile, wherever it lies.
     if (!(box[2]! > box[0]!) || !(box[3]! > box[1]!)) return [0, 0, -1, -1];
     const s = side(z);
-    const x0 = Math.floor(box[0]! / s), y0 = Math.floor(box[1]! / s);
-    const x1 = Math.ceil(box[2]! / s) - 1, y1 = Math.ceil(box[3]! / s) - 1;
+    const x0 = Math.floor(box[0]! / s) - more, y0 = Math.floor(box[1]! / s) - more;
+    const x1 = Math.ceil(box[2]! / s) - 1 + more, y1 = Math.ceil(box[3]! / s) - 1 + more;
     for (const i of [x0, y0, x1 + 1, y1 + 1]) exact('keysMeeting', i, z);
     return [x0, y0, x1, y1];
   };
-  const keysMeeting = (box: TileBox, z: number): PlaneTileKey[] => {
-    const [x0, y0, x1, y1] = span(box, z);
+  const keysMeeting = (box: TileBox, z: number, more = 0): PlaneTileKey[] => {
+    const [x0, y0, x1, y1] = span(box, z, more);
     const out: PlaneTileKey[] = [];
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) out.push(key(z, x, y));
     return out;
@@ -101,7 +106,7 @@ export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneT
       return Float64Array.of(k.x * s, k.y * s, (k.x + 1) * s, (k.y + 1) * s);
     },
     texelsPerUnit: (k) => 2 ** k.z,
-    keysMeeting,
+    keysMeeting: (box, z) => keysMeeting(box, z),
     shownCount: (view, z) => {
       const [x0, y0, x1, y1] = span(view.box, z);
       return Math.max(0, x1 - x0 + 1) * Math.max(0, y1 - y0 + 1);
@@ -111,7 +116,7 @@ export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneT
       const z = prev !== undefined && l > prev - 1 - LEVEL_SLACK && l <= prev + LEVEL_SLACK ? prev : Math.ceil(l);
       return Math.min(z, exactLevel(tilePx, view.box));
     },
-    wanted: (view, z) => {
+    wanted: (view, z, withRing = true) => {
       const b = view.box;
       const s = side(z);
       const cx = (b[0]! + b[2]!) / 2, cy = (b[1]! + b[3]!) / 2;
@@ -122,15 +127,17 @@ export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneT
         const dx = (k.x + 0.5) * s - cx, dy = (k.y + 0.5) * s - cy;
         return { key: k, priority: Math.hypot(dx, dy) / s };
       });
-      const ring = view.ring ?? 1;
+      const ring = withRing ? view.ring ?? 1 : 0;
       if (ring > 0) {
-        const grown = [b[0]! - ring * s, b[1]! - ring * s, b[2]! + ring * s, b[3]! + ring * s];
+        // Whole tiles are counted by index: added to the box, a huge tile's side would round away where the view lies in it.
+        const more = Math.floor(ring), part = (ring - more) * s;
+        const grown = [b[0]! - part, b[1]! - part, b[2]! + part, b[3]! + part];
         const seen = new Set(on.map((k) => `${k.x}/${k.y}`));
         const [mx, my] = view.motion ?? [0, 0];
         const ml = Math.hypot(mx, my);
         // The ring sorts after everything on screen, leaning toward where the view is heading.
         const far = on.length + 1e3;
-        for (const k of keysMeeting(grown, z)) {
+        for (const k of keysMeeting(grown, z, more)) {
           if (seen.has(`${k.x}/${k.y}`)) continue;
           const dx = (k.x + 0.5) * s - cx, dy = (k.y + 0.5) * s - cy;
           const lean = ml > 0 ? -(dx * mx + dy * my) / (ml * Math.hypot(dx, dy) || 1) : 0;

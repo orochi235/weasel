@@ -115,3 +115,35 @@ describe('pictureOf: a fresh wanted tile over a stale fallback of another level'
     expect(at(pic.draws, 10, 10).shares).toEqual({ '1/0/0': 0.5, '0/0/0': 0.5 });
   });
 });
+
+describe('pictureOf: a tile\'s own fade', () => {
+  const spot = { z: 0, x: 0, y: 0 };
+  const steady = { from: 0, to: 0, mix: 1, fromSince: -Infinity, toSince: -Infinity };
+  /** The alpha a tile that arrived at 0 draws at, at each `[now, fadeMs]` in turn. */
+  const alphas = (steps: readonly (readonly [number, number])[], shows: LevelMix = steady) => {
+    const cache = new TileCache<PlaneTileKey, object>(plane, { bytesOf: () => 1, release: () => {} });
+    cache.put(spot, {}, 1, 0);
+    return steps.map(([now, fadeMs], i) =>
+      pictureOf({ ...input(plane, cache, [spot], 0, i === 0 ? shows : steady), now, fadeMs }).draws[0]?.alpha ?? 0);
+  };
+
+  it('stays whole once fades were turned off partway, whatever fade time follows', () => {
+    expect(alphas([[10, 100], [25, 0], [50, 100]])).toEqual([0.1, 1, 1]);
+  });
+
+  it('stays whole when first drawn after its fade time, which then grows', () => {
+    expect(alphas([[50, 20], [60, 100]])).toEqual([1, 1]);
+  });
+
+  it('stays whole when it turned with its level, whose fade is then forgotten', () => {
+    expect(alphas([[10, 100], [20, 100]], { ...steady, fromSince: 5, toSince: 5 })).toEqual([1, 1]);
+  });
+
+  it('runs in a stand-in from another level while the view fades to the wanted one', () => {
+    const cache = new TileCache<PlaneTileKey, object>(plane, { bytesOf: () => 1, release: () => {} });
+    cache.put({ z: 1, x: 0, y: 0 }, {}, 9, 950);
+    const pic = pictureOf(input(plane, cache, [spot], 0, { from: 1, to: 0, mix: 0.5, fromSince: -Infinity, toSince: 960 }));
+    expect(pic.draws.reduce((sum, d) => sum + d.alpha, 0)).toBeCloseTo(0.5);
+    expect(pic.fading).toBe(true);
+  });
+});

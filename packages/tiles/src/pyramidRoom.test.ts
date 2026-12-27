@@ -80,3 +80,27 @@ describe('TilePyramid prefetch held back a frame for room', () => {
     expect(pyramid.run(jumped, f++, () => 1, all).pending).toBe(0);
   });
 });
+
+describe('TilePyramid prefetch of tiles that take no bytes', () => {
+  const view: PlaneTileView = { box: [300, 300, 310, 310], pxPerUnit: 1, ring: 1 };
+  const setup = (bytesOf: (p: number) => number, bytesPerTile?: number) => new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+    scheme, maxBytes: 0, bytesOf, release: () => {}, floor: () => [], fadeMs: 0, ...(bytesPerTile === undefined ? {} : { bytesPerTile }),
+  });
+
+  it.each([undefined, 0])('bakes the ring under a bound of no bytes, with bytesPerTile %s', (per) => {
+    const pyramid = setup(() => 0, per);
+    pyramid.run(view, 0, () => 1, { ...budget, tiles: 1 });
+    const frame = pyramid.run(view, 1, () => 1, { ...budget, tiles: 100 });
+    for (const w of scheme.wanted(view, 0)) expect(pyramid.cache.get(scheme.idOf(w.key))).toBeDefined();
+    expect(frame.pending).toBe(0);
+  });
+
+  it('settles where a ring tile that takes bytes does not fit', () => {
+    const pyramid = setup((p) => p);
+    const big = scheme.idOf(scheme.wanted(view, 0)[2]!.key);
+    const bake = (k: PlaneTileKey) => (scheme.idOf(k) === big ? 1 : 0);
+    const frames = Array.from({ length: 4 }, (_, i) => pyramid.run(view, i, bake, { ...budget, tiles: 100 }));
+    expect(frames.at(-1)!.pending).toBe(0);
+    expect(pyramid.cache.get(big)).toBeUndefined();
+  });
+});

@@ -11027,3 +11027,16 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the fixer's call, scour fix 2296): a first lane added to an empty data pool through `onEditContainer` is
   reported at the size that fills a pool given a box, and at `DEFAULT_LANE_SIZE` in one given none, whose size layout
   chose (`diagram.containers~b2` D24).
+## Audit scour fix 2306 (2026-12-27): tile pyramids and streams
+
+- 2026-12-27 (the ruling's direction, scour fix 2306): `TileCache.put` owns its payload even when it throws, so one
+  `bytesOf` throws for is released. A caller that released it after the throw now frees it twice (`tiles` D85).
+- 2026-12-27 (the ruling's direction, scour fix 2306): a pyramid drawing live trims to its byte bound of now, and to the
+  count bound of its last tiled frame, so passing `maxLevel` alone discards nothing (`tiles` D83).
+- 2026-12-27 (the fixer's call, scour fix 2306): a frame that evicts a prefetch it just baked counts no other prefetch
+  as pending, so a ring that does not fit is not tried again until something else asks for a frame. Asking for as many
+  as the mean tile size allows was the alternative, which never settles where empty tiles bring the mean to 0 (`tiles` D89).
+- 2026-12-27 (the ruling's direction, scour fix 2306): `TileScheme.wanted` takes an optional third argument, false where
+  the caller has no use for the ring (`tiles` D92).
+- 2026-12-27 (the fixer's call, scour fix 2306): a stream whose scheme can name neither the level the view's scale asks
+  for nor a coarser one takes a finer one, up to the stream's own level, before throwing (`tiles` D90).

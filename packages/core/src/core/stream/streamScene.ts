@@ -75,7 +75,7 @@ export function streamScene<TData, TLayer extends string, TPose>(
   const scheme: TileScheme<PlaneTileKey, PlaneTileView> = {
     ...plane,
     levelFor: () => 0,
-    wanted: (v, z) => (noCoarser(z), plane.wanted(v, z)),
+    wanted: (v, z, ring) => (noCoarser(z), plane.wanted(v, z, ring)),
     shownCount: (v, z) => (noCoarser(z), plane.shownCount!(v, z)),
   };
   const cellOf = (k: PlaneTileKey): SceneCell => {
