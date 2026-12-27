@@ -65,12 +65,12 @@ describe('the params forms of every bundled action', () => {
   });
 });
 
-/** Every source file under `dir`, tests and stories aside. */
+/** Every source file under `dir`, tests, stories and fixtures aside. */
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const at = join(dir, name);
     if (statSync(at).isDirectory()) return name === 'node_modules' || name === 'dist' ? [] : sources(at);
-    return /\.tsx?$/.test(name) && !/\.(test|stories|fixture|typetest)\./.test(name) && !/TestUtils|\.d\.ts$/.test(name) ? [at] : [];
+    return /\.tsx?$/.test(name) && !/\.(test|stories|fixtures?|typetest)\./.test(name) && !/TestUtils|\.d\.ts$/.test(name) ? [at] : [];
   });
 }
 
