@@ -70,6 +70,12 @@ export function transportControl(
     kept = next;
     hold(next, chosen);
   };
+  /** The speed and direction the clock is going at: held, or partway along a ramp to another rate, the live one, which
+   *  the hold hears of only as the ramp starts and ends. A ramp to 0 is a pause on its way, and comes back to the hold. */
+  const going = (): { speed: number; backward: boolean } =>
+    clock.rate !== 0 && clock.heading !== null && clock.heading.to !== 0
+      ? { speed: Math.abs(clock.rate), backward: clock.rate < 0 }
+      : kept;
   /** Starts a played-out run over, as a player's play does; a run with nowhere to start from stays where it is. */
   const restart = (): void => {
     if (!clock.seekable) startOver?.(1);
@@ -98,6 +104,7 @@ export function transportControl(
       clock.rate = signed(kept.speed, kept.backward);
     },
     pause() {
+      keep(going());
       clock.rate = 0;
     },
     toggle() {
@@ -107,14 +114,15 @@ export function transportControl(
     setSpeed(speed) {
       if (!(speed > 0) || !Number.isFinite(speed))
         throw new RangeError(`a transport's speed is finite and positive, not ${speed}`);
-      keep({ ...kept, speed }, true);
+      keep({ ...going(), speed }, true);
       if (playingNow()) clock.rate = signed(speed, kept.backward);
     },
     speedStep(direction) {
-      const speeds = clock.speeds;
+      const { speeds } = clock;
+      const { speed } = going();
       return direction > 0
-        ? speeds.find((r) => r > kept.speed)
-        : [...speeds].reverse().find((r) => r < kept.speed);
+        ? speeds.find((r) => r > speed)
+        : [...speeds].reverse().find((r) => r < speed);
     },
     stepSpeed(direction) {
       const next = control.speedStep(direction);
@@ -122,7 +130,7 @@ export function transportControl(
     },
     setBackward(backward) {
       if (!clock.seekable) return;
-      keep({ ...kept, backward });
+      keep({ ...going(), backward });
       if (playingNow()) clock.rate = signed(kept.speed, backward);
     },
     seek(ms) {

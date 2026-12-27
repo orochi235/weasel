@@ -239,6 +239,45 @@ describe('transportControl.setSpeed', () => {
   });
 });
 
+describe('transportControl over a clock partway along a ramp', () => {
+  /** A clock halfway through a second's ramp from 1 to `to`, and a control made afresh for each press. */
+  const ramping = (to: number) => {
+    const { clock } = createTrialClock({ duration: 60_000, rate: 1, start: 30_000 });
+    const hold = transportHoldOf(clock);
+    clock.sync(0);
+    clock.ramp(to, 1000);
+    clock.sync(500);
+    return { clock, press: () => transportControl(clock, hold.get(), hold.set, hold.touch) };
+  };
+
+  it.each([
+    [3, 2],
+    [-4, -1.5],
+  ])('pauses one heading to %s and plays on at the rate it had reached', (to, reached) => {
+    const { clock, press } = ramping(to);
+    press().pause();
+    expect(clock.rate).toBe(0);
+    press().play();
+    expect(clock.rate).toBeCloseTo(reached, 9);
+  });
+
+  it('plays on at the speed it had before a ramp to a stop', () => {
+    const { clock, press } = ramping(0);
+    press().pause();
+    press().play();
+    expect(clock.rate).toBe(1);
+  });
+
+  it('steps and turns from the rate it had reached', () => {
+    const stepped = ramping(3);
+    stepped.press().stepSpeed(1);
+    expect(stepped.clock.rate).toBe(4);
+    const turned = ramping(3);
+    turned.press().setBackward(true);
+    expect(turned.clock.rate).toBeCloseTo(-2, 9);
+  });
+});
+
 describe('transportControl over a clock ramping up from a pause', () => {
   it('reads as playing, and pauses by ending the ramp', () => {
     const { clock } = createTrialClock({ duration: 1000 });
