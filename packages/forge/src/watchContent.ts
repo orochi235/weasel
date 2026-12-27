@@ -1,21 +1,33 @@
-import { watchResize } from '@weasel-js/react';
+import { observeLaidOut, watchResize } from '@weasel-js/react';
 
-/** Calls `changed` whenever `el` or a child of it resizes, and whenever anything inside it changes. Answers what stops it. */
+/** Every element in `nodes` and below them. */
+function* elementsIn(nodes: Iterable<Node>): Generator<Element> {
+  for (const node of nodes) {
+    if (node.nodeType !== Node.ELEMENT_NODE) continue;
+    yield node as Element;
+    yield* (node as Element).querySelectorAll('*');
+  }
+}
+
+/** Calls `changed` whenever `el` or anything inside it resizes, and whenever its content changes. Answers what stops it. */
 export function watchContent(el: Element, changed: () => void): () => void {
   const unwatchOwn = watchResize(el, changed);
-  let unwatchChildren = watchResize(el.children, changed, { box: 'border-box' });
-  // Content deeper down can spill past a child whose box stays put, so any change below counts.
+  // Content deeper down can spill past a child whose box stays put, and can grow with no change to the DOM, as an
+  // image does once it has loaded.
+  const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => changed());
+  const observe = (nodes: Iterable<Node>) => {
+    if (sizes) for (const at of elementsIn(nodes)) observeLaidOut(sizes, at, { box: 'border-box' });
+  };
+  observe(el.children);
   const below = new MutationObserver((records) => {
-    if (records.some((record) => record.target === el && record.type === 'childList')) {
-      unwatchChildren();
-      unwatchChildren = watchResize(el.children, changed, { box: 'border-box' });
-    }
+    for (const { removedNodes } of records) for (const at of elementsIn(removedNodes)) if (!el.contains(at)) sizes?.unobserve(at);
+    for (const { addedNodes } of records) observe(Array.from(addedNodes).filter((node) => el.contains(node)));
     changed();
   });
   below.observe(el, { childList: true, subtree: true, attributes: true, characterData: true });
   return () => {
     below.disconnect();
     unwatchOwn();
-    unwatchChildren();
+    sizes?.disconnect();
   };
 }

@@ -48,6 +48,17 @@ describe('trialAt', () => {
     expect(trialAt({ x: 10, y: 20 })?.host).toBe(main);
   });
 
+  it('skips a story not revealed yet, though something in it takes the pointer', () => {
+    const beneath = host('t1', { rect: new DOMRect(0, 0, 400, 300), offsetWidth: 400 });
+    const pending = host('t2', { rect: new DOMRect(0, 0, 400, 300), offsetWidth: 400 });
+    pending.setAttribute('data-pending', '');
+    const overlay = pending.appendChild(document.createElement('div'));
+    stack(overlay, beneath, document.body);
+    expect(trialAt({ x: 10, y: 20 })?.host).toBe(beneath);
+    pending.removeAttribute('data-pending');
+    expect(trialAt({ x: 10, y: 20 })?.host).toBe(pending);
+  });
+
   it('finds nothing where no trial host is under the point', () => {
     stack(document.body);
     expect(trialAt({ x: 10, y: 20 })).toBeNull();

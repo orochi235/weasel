@@ -29,6 +29,22 @@ const growing = loadNativeModule(
   'Test/Growing',
 )[0]!;
 
+const image = loadNativeModule(
+  {
+    default: meta({ title: 'Test/Image' }),
+    Image: story({
+      render: () => (
+        <div style={{ height: 100 }}>
+          <div style={{ height: 100 }}>
+            <img alt="" />
+          </div>
+        </div>
+      ),
+    }),
+  },
+  'Test/Image',
+)[0]!;
+
 const stops: (() => void)[] = [];
 afterEach(() => {
   for (const stop of stops.splice(0)) act(() => stop());
@@ -71,6 +87,21 @@ it('scrolls its document to where the shell says', async () => {
   await expect.poll(() => [window.scrollX, window.scrollY]).toEqual([40, 600]);
 });
 
+it('scrolls its document at once, on both axes, under a smooth scroll-behavior', async () => {
+  await page.viewport(400, 300);
+  const { shell, scrolls } = start();
+  await expect.poll(() => document.documentElement.scrollHeight).toBeGreaterThanOrEqual(4000);
+  document.documentElement.style.scrollBehavior = 'smooth';
+  try {
+    shell.send({ type: 'scroll', left: 40, top: 600 });
+    await expect.poll(() => scrolls().length).toBeGreaterThan(1);
+    // The first place reported after the ask is the place asked for, with none on the way.
+    expect(scrolls()[1]).toEqual({ type: 'scroll', left: 40, top: 600 });
+  } finally {
+    document.documentElement.style.scrollBehavior = '';
+  }
+});
+
 it('stands where the shell last said once a document too short for it grows', async () => {
   await page.viewport(400, 300);
   const { shell } = start(growing);
@@ -80,5 +111,16 @@ it('stands where the shell last said once a document too short for it grows', as
   await new Promise((done) => setTimeout(done, 50));
   expect(window.scrollY).toBe(0);
   act(() => grow());
+  await expect.poll(() => window.scrollY).toBe(600);
+});
+
+it('stands where the shell last said once an image has loaded past a box that keeps its size', async () => {
+  await page.viewport(400, 300);
+  const { shell } = start(image);
+  shell.send({ type: 'scroll', left: 0, top: 600 });
+  await expect.poll(() => document.querySelector('img')).not.toBeNull();
+  await new Promise((done) => setTimeout(done, 50));
+  expect(window.scrollY).toBe(0);
+  document.querySelector('img')!.src = URL.createObjectURL(new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4000"/>'], { type: 'image/svg+xml' }));
   await expect.poll(() => window.scrollY).toBe(600);
 });

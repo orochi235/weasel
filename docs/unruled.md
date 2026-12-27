@@ -23,6 +23,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   a report was the alternative and left a controlled owner holding the old key (`ui.components.Select` D44).
 - 2026-12-27 (the ruling's direction, scour fix 2153): a reset returns a `Select` to a default whose row is disabled,
   since that is what it mounted with; a held `Select` refuses the reset (`ui.components.Select` D39).
+## Audit scour fix 2159 (2026-12-27): the loupe's readouts
+
+- 2026-12-27 (the ruling's direction, scour fix 2159): Contrast on a Pixels lens gives the ratio of the pixel at the aim
+  to the most different color within two pixels of it, with no AA or AAA verdict and no large-text claim, and says there
+  is no second color where those pixels are all one. A bitmap does not say whether there is text there, how large it is,
+  or whether the patch reached its background. A Live lens keeps its verdicts (`forge.shell.loupe.pixels` D34, D42).
 
 ## Audit scour fix 2106 (2026-12-26): the image cache and stroke crossings
 

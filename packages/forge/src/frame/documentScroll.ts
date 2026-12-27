@@ -1,4 +1,5 @@
 import type { FromFrame } from '../protocol/messages';
+import { standAt } from '../standAt';
 import { watchContent } from '../watchContent';
 
 /** Where a frame document stands, kept in step with the shell. */
@@ -29,9 +30,7 @@ export function followDocumentScroll(doc: Document, send: (msg: FromFrame) => vo
   let asked: { left: number; top: number } | null = null;
   let unwatch: (() => void) | null = null;
   const stand = () => {
-    if (!asked) return;
-    if (scroller.scrollLeft !== asked.left) scroller.scrollLeft = asked.left;
-    if (scroller.scrollTop !== asked.top) scroller.scrollTop = asked.top;
+    if (asked) standAt(scroller, asked);
   };
   return {
     apply(to) {

@@ -1,13 +1,13 @@
 import { act, render } from '@testing-library/react';
 import { type ClockHandle, createClock } from '@weasel-js/clock';
 import { TrialIdContext } from '@weasel-js/labkit';
-import { useContext, useLayoutEffect } from 'react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { StrictMode, useContext, useLayoutEffect } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type CaptureTrials, createRevision, LoupeCaptureContext, LoupeTrialsContext } from './captureContext';
 import { CaptureInputs, LoupeProvider } from './CaptureInputs';
 import type { LabConditions } from './conditions';
 import { NO_STORY } from './capturePayload';
-import { endpoint, hosts, request, settle, shown, stubBitmaps } from './pixels.fixture';
+import { closed, endpoint, hosts, request, settle, shown, stubBitmaps } from './pixels.fixture';
 import { LENS_REST_MS } from '@weasel-js/labkit/loupe';
 import type { PixelsSource } from './pixelsSource';
 import { usePixelsSource } from './usePixelsSource';
@@ -104,6 +104,65 @@ it('builds the Pixels source from the capture context as it is now, not as it fi
   expect(got.source).toBe(first);
   rerender(tree('/other/'));
   expect(got.source).not.toBe(first);
+});
+
+describe('lets go of the captures a source holds once the hook is done with it', () => {
+  /** Mounts the hook over one trial and answers its source, and what stops or replaces it. */
+  async function mounted(strict = false) {
+    const { posts, fetch } = endpoint();
+    vi.stubGlobal('fetch', fetch);
+    hosts();
+    const listening = new Set<() => void>();
+    const revision = { get: () => 0, subscribe: (fn: () => void) => (listening.add(fn), () => void listening.delete(fn)) };
+    const got: { source: PixelsSource | null } = { source: null };
+    const entry = { id: 'ui-a--b' };
+    const config = {};
+    const tree = (captureBase: string) => {
+      const provider = (
+        <LoupeProvider captureBase={captureBase} revision={revision}>
+          <Probe onSource={(s) => (got.source = s)} onTrials={() => {}} />
+          <TrialIdContext.Provider value="trial-a">
+            <CaptureInputs entry={entry} layout="padded" config={config} state={null} />
+          </TrialIdContext.Provider>
+        </LoupeProvider>
+      );
+      return strict ? <StrictMode>{provider}</StrictMode> : provider;
+    };
+    const { rerender, unmount } = render(tree('/'));
+    return { source: got.source!, posts, listening, replace: () => rerender(tree('/other/')), unmount };
+  }
+
+  it.each(['replace', 'unmount'] as const)('on %s, with one held and one on its way', async (how) => {
+    const at = await mounted();
+    const held = at.source.capture!(request(50));
+    await settle();
+    at.posts[0]!.answer();
+    await held;
+    const late = at.source.capture!({ ...request(50), dpr: 2 });
+    await settle();
+    expect(at.posts).toHaveLength(2);
+    expect(at.listening.size).toBe(1);
+
+    at[how]();
+    expect(closed).toEqual(['png ui-a--b #1']);
+    expect(at.listening.size).toBe(0);
+    at.posts[1]!.answer();
+    // Who asked still reads it, and it is closed after their turn.
+    expect(await late).toHaveProperty('bitmap');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(closed).toEqual(['png ui-a--b #1', 'png ui-a--b #2']);
+    expect(at.listening.size).toBe(0);
+  });
+
+  it('and captures again when strict mode uses the same source after', async () => {
+    const { source, posts, listening } = await mounted(true);
+    const got = source.capture!(request(50));
+    await settle();
+    posts[0]!.answer();
+    expect(await got).toHaveProperty('bitmap');
+    expect(closed).toEqual([]);
+    expect(listening.size).toBe(1);
+  });
 });
 
 it('keeps a trial published through a change of capture base or revision', () => {

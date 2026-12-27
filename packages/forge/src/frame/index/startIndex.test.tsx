@@ -233,10 +233,19 @@ describe('startIndex', () => {
     const { shell, received } = start();
     await flush();
     expect(received.slice(0, 2).map((m) => m.type)).toEqual(['ready', 'scroll']);
+    const scroller = document.scrollingElement ?? document.documentElement;
+    // jsdom's elements have no `scrollTo`, so the document's is stood in for.
+    Object.defineProperty(scroller, 'scrollTo', {
+      configurable: true,
+      value: ({ left, top }: { left: number; top: number }) => Object.assign(scroller, { scrollLeft: left, scrollTop: top }),
+    });
+    cleanups.push(() => {
+      Reflect.deleteProperty(scroller, 'scrollTo');
+      scroller.scrollTop = 0;
+    });
     shell.send({ type: 'scroll', left: 0, top: 40 });
     await flush();
-    expect((document.scrollingElement ?? document.documentElement).scrollTop).toBe(40);
-    (document.scrollingElement ?? document.documentElement).scrollTop = 0;
+    expect(scroller.scrollTop).toBe(40);
   });
 
   it('applies vars.set as an override and reports the vars the page uses', async () => {

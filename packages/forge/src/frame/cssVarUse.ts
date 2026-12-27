@@ -1,3 +1,5 @@
+import { nestedSelector } from './nestedSelector';
+
 const VAR_REF = /var\(\s*(--[\w-]+)/g;
 const CUSTOM_DECL = /^\s*(--[\w-]+)\s*:/;
 const DECLARATION_TOKEN = /\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\\[\s\S]|[()[\]{};]/g;
@@ -87,25 +89,6 @@ function blockOf(rule: CSSRule): string {
   return open < 0 ? '' : text.slice(open + 1, text.lastIndexOf('}'));
 }
 
-/** A nested rule's selector made absolute under its parent's: `&` stands for the parent, and a part without one is
- *  relative to it. */
-function nestedSelector(selector: string, scope: string): string {
-  const parts: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i <= selector.length; i++) {
-    const c = selector[i];
-    if (c === '(' || c === '[') depth++;
-    else if (c === ')' || c === ']') depth--;
-    else if ((c === ',' && depth === 0) || i === selector.length) {
-      parts.push(selector.slice(start, i).trim());
-      start = i + 1;
-    }
-  }
-  const parent = `:is(${scope})`;
-  return parts.map((part) => (part.includes('&') ? part.replaceAll('&', parent) : `${parent} ${part}`)).join(', ');
-}
-
 type GroupingRule = CSSRule & { cssRules?: CSSRuleList; style?: CSSStyleDeclaration; selectorText?: string };
 
 interface Usage {
@@ -149,7 +132,7 @@ function walk(rules: CSSRuleList, root: Element, usage: Usage, scope?: string): 
       if (children) walk(children, root, usage, scope);
       continue;
     }
-    const selector = scope === undefined ? rule.selectorText! : nestedSelector(rule.selectorText!, scope);
+    const selector = scope === undefined ? rule.selectorText! : nestedSelector(rule.selectorText!, `:is(${scope})`);
     // A rule holding nested ones serializes them in its text, so its own declarations are read from its style.
     const nests = children !== undefined && children.length > 0;
     readReached(nests ? rule.style!.cssText : blockOf(rule), selector, root, usage);

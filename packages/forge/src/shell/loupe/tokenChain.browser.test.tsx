@@ -156,6 +156,145 @@ describe('tokenChain', () => {
     expect(tokensUnder(`${PLAIN} ${css}`, '<div class="page"><div class="card"><p class="fg-tc-aim">Hi</p></div></div>')).toEqual([token]);
   });
 
+  it.each([
+    ['in a quoted value, under a parent it does not name', '.card { [title="a & b"] { color: var(--wzl-two) } }'],
+    ['escaped in a class name, under a parent it does not name', '.card { .c\\&d { color: var(--wzl-two) } }'],
+    ['quoted beside one that names the parent', '.card { & > [title="a & b"] { color: var(--wzl-two) } }'],
+    ['quoted in an @scope', '@scope (.card) { > [title="a & b"] { color: var(--wzl-two) } }'],
+  ])('takes an ampersand %s as text', (_name, css) => {
+    expect(tokensUnder(`${PLAIN} ${css}`, '<div class="card"><p class="fg-tc-aim c&amp;d" title="a &amp; b">Hi</p></div>')).toEqual(['--wzl-two']);
+  });
+
+  /** The chain after its first link for the `property` of the `<i>` in `body`, which has to end on the color it shows. */
+  function behind(property: ColorAt['property'], body: string): string[] {
+    document.body.insertAdjacentHTML('beforeend', `<div style="--one: rgb(1, 1, 1); --two: rgb(2, 2, 2)">${body}</div>`);
+    const element = document.querySelector('i')!;
+    const value = getComputedStyle(element).getPropertyValue(property);
+    const chain = tokenChain({ element, property, value });
+    expect(chain.at(-1)?.declared).toBe(value);
+    return chain.slice(1).map((l) => l.property);
+  }
+
+  it.each([
+    ['of a background, on the element', 'background-color', '<i style="background: currentColor; color: var(--one)"></i>', ['color', '--one']],
+    ['of a background, inherited', 'background-color', '<b style="color: var(--one)"><i style="background: CURRENTCOLOR"></i></b>', ['color', '--one']],
+    [
+      'in a custom property, which means the color of the element using it',
+      'background-color',
+      '<b style="--fill: currentColor; color: var(--two)"><i style="background: var(--fill); color: var(--one)"></i></b>',
+      ['--fill', 'color', '--one'],
+    ],
+    [
+      'of an inherited text fill, which stays a keyword',
+      '-webkit-text-fill-color',
+      '<b style="-webkit-text-fill-color: currentColor; color: var(--two)"><i style="color: var(--one)"></i></b>',
+      ['color', '--one'],
+    ],
+    ['of color itself, which is the inherited one', 'color', '<b style="color: var(--one)"><i style="color: currentColor"></i></b>', ['color', '--one']],
+    [
+      'of color itself through a custom property',
+      'color',
+      '<b style="--ink: currentColor; color: var(--one)"><i style="color: var(--ink)"></i></b>',
+      ['--ink', 'color', '--one'],
+    ],
+    ['as a fallback that does not apply', 'background-color', '<i style="background: var(--one, currentColor); color: var(--two)"></i>', ['--one']],
+    ['inside another name', 'background-color', '<i style="--currentcolor: var(--one); background: var(--currentcolor); color: var(--two)"></i>', ['--currentcolor', '--one']],
+  ] as const)('follows currentColor %s', (_name, property, body, tokens) => {
+    expect(behind(property, body)).toEqual(tokens);
+  });
+
+  /** The tokens behind the color of `pick`'s element, under `outer` in the page and `inner` in a host's shadow root. */
+  function acrossTrees(outer: string, inner: string, pick: (host: Element, root: ShadowRoot) => Element): string[] {
+    const sheet = document.createElement('style');
+    sheet.textContent = `:root { --wzl-one: rgb(1, 1, 1); --wzl-two: rgb(2, 2, 2) } ${outer}`;
+    document.head.append(sheet);
+    const host = document.createElement('div');
+    host.className = 'fg-tc-shadow-host';
+    host.innerHTML = '<p class="label">Slotted</p>';
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = `<style>${inner}</style><div class="card"><p class="inside">Inside</p><slot></slot></div><p class="outside">Outside</p>`;
+    document.body.append(host);
+    const element = pick(host, root);
+    const value = getComputedStyle(element).color;
+    try {
+      const chain = tokenChain({ element, property: 'color', value });
+      // Whatever the chain names has to be the color the browser shows.
+      expect(chain.at(-1)?.declared).toBe(value);
+      return chain.slice(1).map((l) => l.property);
+    } finally {
+      sheet.remove();
+      host.remove();
+    }
+  }
+
+  const inside = (_host: Element, root: ShadowRoot) => root.querySelector('.inside')!;
+  const outside = (_host: Element, root: ShadowRoot) => root.querySelector('.outside')!;
+  const label = (host: Element) => host.querySelector('.label')!;
+  const itself = (host: Element) => host;
+  const BASE = 'p { color: var(--wzl-one) }';
+
+  it.each([
+    ['an explicit root', '@scope (.card) { p { color: var(--wzl-two) } }', inside, '--wzl-two'],
+    ['an explicit root elsewhere in the tree', '@scope (.card) { .outside { color: var(--wzl-two) } }', outside, '--wzl-one'],
+    ['no root, whose sheet stands in the host', '@scope { p { color: var(--wzl-two) } }', inside, '--wzl-two'],
+    ['the host as root', '@scope (:host) { p { color: var(--wzl-two) } }', inside, '--wzl-two'],
+    ['the host as root, read as :scope', '@scope (:host) { :scope > p { color: var(--wzl-two) } }', outside, '--wzl-two'],
+    ['the host as root, not as a parent further up', '@scope (:host) { :scope > p { color: var(--wzl-two) } }', inside, '--wzl-one'],
+    ['a scope inside the host’s', '@scope (:host) { @scope (.card) { p { color: var(--wzl-two) } } }', inside, '--wzl-two'],
+    ['the host as root, up to a limit', '@scope (:host) to (.card) { p { color: var(--wzl-two) } }', inside, '--wzl-one'],
+  ])('credits a rule in a shadow sheet’s @scope with %s', (_name, css, pick, token) => {
+    expect(acrossTrees('', `${BASE} ${css}`, pick)).toEqual([token]);
+  });
+
+  it.each([
+    ['::slotted()', '::slotted(.label) { color: var(--wzl-one) }', label, ['--wzl-one']],
+    ['::slotted() of a slot its rule finds', '.card > ::slotted(p) { color: var(--wzl-one) }', label, ['--wzl-one']],
+    ['::slotted() nested in the slot’s ancestor', '.card { ::slotted(p) { color: var(--wzl-one) } }', label, ['--wzl-one']],
+    [':host', ':host { color: var(--wzl-one) }', itself, ['--wzl-one']],
+    [':host()', ':host(.fg-tc-shadow-host) { color: var(--wzl-one) } :host(.other) { color: var(--wzl-two) }', itself, ['--wzl-one']],
+    [':host-context()', ':host-context(body) { color: var(--wzl-one) } :host-context(.other) { color: var(--wzl-two) }', itself, ['--wzl-one']],
+    ['a token on :host, from inside', ':host { --wzl-label: var(--wzl-one) } .inside { color: var(--wzl-label) }', inside, ['--wzl-label', '--wzl-one']],
+    ['the root of an @scope at the host', '@scope (:host) { :scope { color: var(--wzl-one) } }', itself, ['--wzl-one']],
+    ['no plain selector that would match the host', ':host { color: var(--wzl-one) } .fg-tc-shadow-host, * { color: var(--wzl-two) }', itself, ['--wzl-one']],
+  ])('reads what a shadow sheet declares outside its tree by %s', (_name, css, pick, tokens) => {
+    expect(acrossTrees('', css, pick)).toEqual(tokens);
+  });
+
+  const SLOTTED = '.card ::slotted(p.label) { color: var(--wzl-two) }';
+  const HOST = ':host(div.fg-tc-shadow-host) { color: var(--wzl-two) }';
+  const important = (css: string) => css.replace(') }', ') !important }');
+
+  it.each([
+    ['a slotted element', 'p { color: var(--wzl-one) }', SLOTTED, label],
+    ['a host', 'div { color: var(--wzl-one) }', HOST, itself],
+  ])('takes the outer tree’s rule for %s over a more specific inner one, and the inner where both are important', (_name, outer, inner, pick) => {
+    expect(acrossTrees(outer, inner, pick)).toEqual(['--wzl-one']);
+    expect(acrossTrees(important(outer), important(inner), pick)).toEqual(['--wzl-two']);
+    expect(acrossTrees(outer, important(inner), pick)).toEqual(['--wzl-two']);
+  });
+
+  it('takes an important inline declaration over its own tree’s rules, and not over a shadow sheet’s important one', () => {
+    const inline = (host: Element) => {
+      const el = label(host) as HTMLElement;
+      el.style.setProperty('color', 'var(--wzl-one)', 'important');
+      return el;
+    };
+    expect(acrossTrees('p { color: var(--wzl-two) !important }', SLOTTED, inline)).toEqual(['--wzl-one']);
+    expect(acrossTrees('', important(SLOTTED), inline)).toEqual(['--wzl-two']);
+  });
+
+  it('walks again when the shadow sheet that colors a slotted element changes', () => {
+    const host = document.createElement('div');
+    host.innerHTML = '<p class="label">Slotted</p>';
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<style>::slotted(p) { color: var(--wzl-one, red) }</style><slot></slot>';
+    document.body.append(host);
+    const at: ColorAt = { element: label(host), property: 'color', value: 'rgb(255, 0, 0)' };
+    expect(tokenChain(at)[0]?.declared).toBe('var(--wzl-one, red)');
+    root.querySelector('style')!.textContent = '::slotted(p) { color: var(--wzl-two, red) }';
+    expect(tokenChain(at)[0]?.declared).toBe('var(--wzl-two, red)');
+  });
+
   it('walks again when a rule inside an active @media block is replaced by one computing to the same color', () => {
     const root = story();
     const style = document.createElement('style');
@@ -252,6 +391,15 @@ describe('TokenReadout', () => {
     } finally {
       off();
     }
+  });
+
+  it('lists color again where it stands for the inherited one', () => {
+    const root = story();
+    const text = root.querySelector<HTMLElement>('.fg-tc-text')!;
+    root.style.color = 'var(--wzl-gray-900)';
+    text.style.color = 'currentColor';
+    mountReadout({}, 'live', centerOf(rangeOf(text)));
+    expect(document.querySelector('.fg-lens-token')!.textContent).toBe('color ← color ← --wzl-gray-900 ← #18181b');
   });
 
   it('ends on the color a color-mix() of one token computes to, not on the token’s literal', () => {

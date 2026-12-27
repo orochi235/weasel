@@ -9,6 +9,7 @@ import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useMemo
 import { useHostConditions } from '../../shell/hostConditions';
 import { LAB_DENSITY } from '../../shell/labDensity';
 import type { StoryGlobals } from '../../protocol/messages';
+import { standAt } from '../../standAt';
 import type { Loaded } from '../../story/indexBundle';
 import { openingState } from '../../story/openingState';
 import type { ComponentGraph, LoadedStory, StoryContext } from '../../story/types';
@@ -47,11 +48,9 @@ const boxStyle = ({ width, height }: CapturePayload['box']): CSSProperties =>
  * Scrolls the story's scroller to where the screen's stood; a story still growing is scrolled again before the shot.
  * An isolated story scrolls its frame's document on screen, which the box itself stands in for here.
  */
-function scrollTo(host: HTMLElement | null, { left, top }: CapturePayload['scroll']) {
+function scrollTo(host: HTMLElement | null, scroll: CapturePayload['scroll']) {
   const scroller = host?.querySelector<HTMLElement>(':scope > .fg-story__scroll') ?? host;
-  if (!scroller) return;
-  scroller.scrollLeft = left;
-  scroller.scrollTop = top;
+  if (scroller) standAt(scroller, scroll);
 }
 
 /** One story at the payload's playhead, config and state, writing nowhere. */

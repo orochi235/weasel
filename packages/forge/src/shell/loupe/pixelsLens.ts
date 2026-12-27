@@ -8,7 +8,7 @@ import type { ForgeComparison } from './conditions';
 import { NOTHING_UNDER } from './liveSource';
 import { createSizeWatcher, type TrialHit, trialAt } from './trialAt';
 
-type Request = LensSourceRequest<ForgeComparison>;
+export type Request = LensSourceRequest<ForgeComparison>;
 export type PayloadFor = (hit: TrialHit, dpr: number, c: ForgeComparison | null) => CapturePayload | { unavailable: string };
 
 /** What every Pixels lens shares: how a trial is captured, and the captures taken. */
@@ -21,7 +21,8 @@ export interface PixelsShared {
  *  which a story can render in, or why none, with the trial there when it is one that cannot be captured. */
 export type Aimed = ({ hit: TrialHit } & Target) | { hit: TrialHit | null; reason: string };
 
-export function aim(payloadFor: PayloadFor, request: Request, doc: Document): Aimed {
+/** `doc` is the lens's own; without one, the request says. */
+export function aim(payloadFor: PayloadFor, request: Request, doc: Document = request.doc ?? document): Aimed {
   const hit = trialAt(request.reticle, doc);
   if (!hit) return { hit: null, reason: NOTHING_UNDER };
   const payload = payloadFor(hit, request.dpr, request.conditions);
