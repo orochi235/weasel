@@ -245,6 +245,21 @@ describe('argsToSchema', () => {
       expect(leaf({ display: { kind: 'roman' } }, { display: { type: display } }, 'display')?.default).toEqual({ kind: 'fraction' });
     });
 
+    it('never tags a union by a key holding a dot, which would read as a path', () => {
+      const typed = (extra: Record<string, unknown>) => ({
+        name: 'union',
+        value: ['linear', 'radial'].map((kind) => ({
+          name: 'object',
+          value: { 'paint.type': { name: 'enum', value: [kind] }, paint: { name: 'string' }, ...extra },
+        })),
+      }) as never;
+      const fill = { 'paint.type': 'radial', paint: 'red' };
+      expect(shape(leaf({ fill }, { fill: { type: typed({}) } }, 'fill'))).toEqual({ kind: 'json', default: fill });
+      const two = typed({}) as { value: { value: Record<string, unknown> }[] };
+      two.value.forEach((member, i) => { member.value.kind = { name: 'enum', value: ['ab'[i]] }; });
+      expect(variants(leaf({ fill: { ...fill, kind: 'b' } }, { fill: { type: two as never } }, 'fill')).tag).toBe('kind');
+    });
+
     it('falls back to a json leaf for a shape no control edits', () => {
       const loose = { name: 'union', value: [{ name: 'number' }, { name: 'string' }] } as const;
       expect(shape(leaf({ box: { w: 1 } }, { box: { control: 'object', type: loose } }, 'box'))).toEqual({ kind: 'json', default: { w: 1 } });

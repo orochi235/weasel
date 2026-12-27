@@ -117,7 +117,8 @@ function inferred(value: unknown): Leaf | null {
 type ObjectShape = Extract<ArgShape, { name: 'object' }>;
 
 /**
- * A union's members by the string each pins one field to, with that field: the first field every member pins.
+ * A union's members by the string each pins one field to, with that field: the one telling the most apart, of those
+ * every member pins. A key holding a dot is no such field, since `f.union` reads its tag as a path.
  * Members pinning the same string are one variant, holding the fields of each.
  */
 function variantsOf(members: readonly ArgShape[]): { tag: string; variants: Map<string, ObjectShape> } | null {
@@ -127,7 +128,7 @@ function variantsOf(members: readonly ArgShape[]): { tag: string; variants: Map<
     const field = getOwn(m.value, key);
     return field?.name === 'enum' && field.value.length === 1 ? field.value[0] : undefined;
   };
-  const candidates = Object.keys(objects[0]!.value).flatMap((key) => {
+  const candidates = Object.keys(objects[0]!.value).filter(isConfigSegment).flatMap((key) => {
     const values = new Set(objects.map((member) => pinned(member, key)));
     return values.has(undefined) || values.size < 2 ? [] : [{ key, count: values.size }];
   });
