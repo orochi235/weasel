@@ -14,6 +14,8 @@ export interface Node {
   t: number;
   /** How near another node or edge is to count as touching this one. */
   eps: number;
+  /** Once welded, a number the nodes at one point share and no others have. */
+  id: number;
 }
 
 export interface Edge {
@@ -27,7 +29,7 @@ export interface Edge {
   cuts: { s: number; node: Node }[];
 }
 
-export const keyOf = (n: Node): string => `${n.x},${n.y}`;
+const keyOf = (n: Node): string => `${n.x},${n.y}`;
 
 /** `flat`'s edges, each stretch between the same two points once, with the first contour's nodes there: copies of an
  *  outline add nothing to where it is cut, only to what winds around it. Ones that cancel out are left out. */
@@ -36,7 +38,7 @@ export function edgesOf(flat: FlattenedContours): Edge[] {
   const total = coords.length / 2;
   const tolerances = contourTolerances(flat);
   const node = (i: number, eps: number): Node =>
-    ({ x: coords[i * 2], y: coords[i * 2 + 1], a: anchorA[i], b: anchorB[i], t: anchorT[i], eps });
+    ({ x: coords[i * 2], y: coords[i * 2 + 1], a: anchorA[i], b: anchorB[i], t: anchorT[i], eps, id: -1 });
   const edges = new Map<string, Edge>();
   contourStarts.forEach((start, c) => {
     const end = c + 1 < contourStarts.length ? contourStarts[c + 1] : total;
@@ -59,7 +61,7 @@ export function edgesOf(flat: FlattenedContours): Edge[] {
 }
 
 /** The edges as `x0, y0, x1, y1`. */
-export function endsOf(edges: Edge[]): Float64Array {
+export function endsOf(edges: readonly { from: Node; to: Node }[]): Float64Array {
   const ends = new Float64Array(edges.length * 4);
   edges.forEach(({ from, to }, i) => {
     ends.set([from.x, from.y, to.x, to.y], i * 4);
@@ -70,6 +72,15 @@ export function endsOf(edges: Edge[]): Float64Array {
 /** The pairs of `edges` close enough to meet, for the two functions below that cut them. */
 export function pairsOf(edges: Edge[]): NearPairs {
   return nearPairs(segmentBoxes(endsOf(edges), edges.length), edges.length, Float64Array.from(edges, (e) => e.eps));
+}
+
+/** Cut `edges` wherever two of them meet, and answer how many cuts that made; -1, having stopped, past `max`. */
+export function cutWhereMet(edges: Edge[], max: number): number {
+  const pairs = pairsOf(edges);
+  const crossings = cutAtCrossings(edges, pairs, max);
+  if (crossings < 0) return -1;
+  const contacts = cutAtContacts(edges, pairs, max - crossings);
+  return contacts < 0 ? -1 : crossings + contacts;
 }
 
 /** Cut each of `pairs` at every crossing farther than the pair's tolerance from the ends on both edges it
@@ -86,8 +97,8 @@ export function cutAtCrossings(edges: Edge[], pairs: NearPairs, max: number): nu
     if (count > max) return true;
     const [s, u] = hit;
     const x = lerp(e.from.x, e.to.x, s), y = lerp(e.from.y, e.to.y, s);
-    e.cuts.push({ s, node: { x, y, ...anchorsAlong(e, s), eps } });
-    f.cuts.push({ s: u, node: { x, y, ...anchorsAlong(f, u), eps } });
+    e.cuts.push({ s, node: { x, y, ...anchorsAlong(e, s), eps, id: -1 } });
+    f.cuts.push({ s: u, node: { x, y, ...anchorsAlong(f, u), eps, id: -1 } });
     return false;
   });
   return count <= max ? count : -1;
@@ -98,10 +109,10 @@ export function cutAtCrossings(edges: Edge[], pairs: NearPairs, max: number): nu
  * without crossing (a corner on an edge, a stretch of edge two contours share)
  * meet at a node both name. The cut takes the touching end's own coordinates,
  * so the two sides of a shared stretch come out as the same pieces, and the
- * anchors of its own edge at that point. `false`, having stopped, past `max`
- * cuts.
+ * anchors of its own edge at that point. Answers how many cuts that made; -1,
+ * having stopped, past `max`.
  */
-export function cutAtContacts(edges: Edge[], pairs: NearPairs, max: number): boolean {
+function cutAtContacts(edges: Edge[], pairs: NearPairs, max: number): number {
   let count = 0;
   pairs((a, b) => {
     const e = edges[a], f = edges[b];
@@ -109,7 +120,7 @@ export function cutAtContacts(edges: Edge[], pairs: NearPairs, max: number): boo
     count += +cutAt(e, f.from, eps) + +cutAt(e, f.to, eps) + +cutAt(f, e.from, eps) + +cutAt(f, e.to, eps);
     return count > max;
   });
-  return count <= max;
+  return count <= max ? count : -1;
 }
 
 /** A point nodes sit at, and all of them. */
@@ -182,13 +193,14 @@ export function weld(edges: Edge[]): void {
     if (list) list.push(p);
     else cells.set(key, [p]);
   }
-  for (const { x, y, eps, nodes } of kept) {
+  kept.forEach(({ x, y, eps, nodes }, id) => {
     for (const n of nodes) {
       n.x = x;
       n.y = y;
       n.eps = eps;
+      n.id = id;
     }
-  }
+  });
 }
 
 /** Cut `e` at `p` when `p` lies within `eps` of its inside, away from its ends
@@ -201,7 +213,7 @@ function cutAt(e: Edge, p: Node, eps: number): boolean {
   if (Math.hypot(e.from.x + dx * s - p.x, e.from.y + dy * s - p.y) > eps) return false;
   const at = (q: Node): boolean => Math.hypot(q.x - p.x, q.y - p.y) <= eps;
   if (at(e.from) || at(e.to) || e.cuts.some((c) => at(c.node))) return false;
-  e.cuts.push({ s, node: { x: p.x, y: p.y, ...anchorsAlong(e, s), eps } });
+  e.cuts.push({ s, node: { x: p.x, y: p.y, ...anchorsAlong(e, s), eps, id: -1 } });
   return true;
 }
 

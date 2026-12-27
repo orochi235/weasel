@@ -1,9 +1,9 @@
 /** Rebuilding outlines as the non-crossing boundary of their fill. */
 
-import { boundaryPieces, chainLoops, loopsToContours } from './boundary';
+import { boundaryPieces, chainLoops, loopsToContours, outlinePieces } from './boundary';
 import { anyContact } from './evenOdd';
 import { nestRings, type Ring } from './nesting';
-import { cutAtContacts, cutAtCrossings, edgesOf, pairsOf, weld, type Edge } from './outlineEdges';
+import { cutWhereMet, edgesOf, weld, type Edge } from './outlineEdges';
 
 /** Flattened contours with each vertex's anchor parameterization. */
 export interface FlattenedContours {
@@ -42,7 +42,9 @@ export function nonzeroContours(flat: FlattenedContours): { contours: FlattenedC
 
 /**
  * How much work resolving an even-odd fill may take, as boundary pieces times
- * edges: each piece is judged by a winding count over every edge. 2^20 of it
+ * edges: each piece is judged by a winding count on a ray, which meets an edge
+ * in one of its pieces. An outline of few enough pieces to be counted without
+ * an index reads them all, and is within this too. 2^20 of it
  * took 10 ms on an Apple M-series core (1024 edges, 2026-10-31), and parity is
  * what the stencil computes for free, so a fill past it keeps the stencil.
  */
@@ -62,15 +64,25 @@ export function resolveEvenOdd(flat: FlattenedContours): FlattenedContours | nul
   return out !== null && out.complete ? out.contours : null;
 }
 
-/** `null` when the edges take more than `maxCuts` cuts, each adding a piece. */
+/** How many times over to cut an outline. Of some 6,000 random ones made to nearly meet at the tolerance, about 1 in
+ *  20 took a second time and one took seven (2026-12-27). */
+const MAX_ROUNDS = 8;
+
+/** `null` when the edges take more than `maxCuts` cuts, each adding a piece. A piece runs straight between points
+ *  moved by up to a tolerance, so it can meet another where the edge it came from met none; when that leaves a loop
+ *  open, the pieces are cut again where they now meet, until they close or meet nowhere new. */
 function resolve(
   edges: Edge[], filled: (winding: number) => boolean, maxCuts = Infinity,
 ): { contours: FlattenedContours; complete: boolean } | null {
-  const pairs = pairsOf(edges);
-  const crossingCuts = cutAtCrossings(edges, pairs, maxCuts);
-  if (crossingCuts < 0 || !cutAtContacts(edges, pairs, maxCuts - crossingCuts)) return null;
-  weld(edges);
-  const pieces = boundaryPieces(edges, filled);
-  const { loops, complete } = chainLoops(pieces);
-  return { contours: loopsToContours(loops), complete };
+  let cuts = 0;
+  for (let round = 1; ; round++) {
+    const made = cutWhereMet(edges, maxCuts - cuts);
+    if (made < 0) return null;
+    cuts += made;
+    weld(edges);
+    const pieces = outlinePieces(edges);
+    const { loops, complete } = chainLoops(boundaryPieces(pieces, filled));
+    if (complete || made === 0 || round === MAX_ROUNDS) return { contours: loopsToContours(loops), complete };
+    edges = pieces.map(({ from, to, count }) => ({ from, to, count, eps: Math.max(from.eps, to.eps), cuts: [] }));
+  }
 }

@@ -160,6 +160,32 @@ describe('contact between outlines', () => {
   });
 });
 
+describe('outlines that nearly meet', () => {
+  it('keeps both lobes of a bow tie apart from a corner within the tolerance of an edge', () => {
+    const flat = contours(
+      [0, 0, 100, 0, 100, 100, 0, 100], [20, -0.00000009, 10, -10, 30, -10], [200, 0, 210, 10, 210, 0, 200, 10],
+    );
+    // Square, triangle, and the bow tie's two lobes, all wound one way.
+    expect(Math.abs(signedArea(nonzeroContours(flat).contours))).toBeCloseTo(10000 + 100 + 50, 4);
+    expect(Math.abs(signedArea(resolveEvenOdd(flat)!))).toBeCloseTo(10000 + 100 + 50, 4);
+  });
+
+  it('resolves corners a tolerance off a grid as it does those on it', () => {
+    let seed = 11;
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    for (let k = 0; k < 200; k++) {
+      const miss = 10 ** (-8.5 + random() * 1.5);
+      const rings = Array.from({ length: 3 }, () => Array.from({ length: 12 }, () => Math.floor(random() * 5) * 20));
+      const on = contours(...rings);
+      const off = contours(...rings.map((r) => r.map((v) => (random() < 0.4 ? v + (random() * 2 - 1) * miss : v))));
+      const evenOdd = resolveEvenOdd(off);
+      expect(evenOdd).not.toBeNull();
+      expect(Math.abs(signedArea(evenOdd!))).toBeCloseTo(Math.abs(signedArea(resolveEvenOdd(on)!)), 3);
+      expect(Math.abs(signedArea(nonzeroContours(off).contours))).toBeCloseTo(Math.abs(signedArea(nonzeroContours(on).contours)), 3);
+    }
+  });
+});
+
 describe('a thin contour beside a distant one', () => {
   const rect = (x0: number, y0: number, x1: number, y1: number) => [x0, y0, x1, y0, x1, y1, x0, y1];
   /** The filled area of `flat`'s boundary left of x = 1000. */
