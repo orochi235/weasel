@@ -6,6 +6,7 @@ import {
   framesSweep,
   Sequence,
   type SequenceProps,
+  type Sweep,
 } from '@weasel-js/ui/components/Sequence';
 import {
   type ReactElement,
@@ -229,7 +230,29 @@ export type ClockFramesProps = Omit<SequenceProps<number>, 'sweep' | 'across' | 
     children: ReactNode | ((elapsed: number) => ReactNode);
   };
 
-/** The frames of `spec`'s run, `every` ms apart, each under a {@link HeldClock} at its time. A frame on a pass's
+/** The frames of `spec`'s run a held clock can stand at. A clock that is not seekable stands at none before it opens,
+ *  so its frames are its opening and those of the sweep after it; with no `step` to run by, its opening alone. */
+function reachableSweep(spec: ClockCapability, options: FrameOptions): Sweep<number> {
+  const sweep = framesSweep(spec, options);
+  if (spec.seekable !== false) return sweep;
+  // Read off a clock, as `start` may be `'end'` or past the run; its mix is not needed for that.
+  const { mix: _unplayed, ...bare } = spec;
+  const handle = openHeld(bare);
+  const opens = handle.clock.elapsed;
+  const further = runs(handle);
+  return {
+    ...sweep,
+    at: (u) => (further ? Math.max(opens, sweep.at(u)) : opens),
+    *walk() {
+      yield opens;
+      if (!further) return;
+      for (const at of sweep.walk()) if (at > opens) yield at;
+    },
+  };
+}
+
+/** The frames of `spec`'s run, `every` ms apart, each under a {@link HeldClock} at its time. A clock that is not
+ *  seekable starts at the time it opens, and shows that alone where it has no `step` to run by. A frame on a pass's
  *  line is the next pass's start, as the sweep walks it. A blits mix on a clock that is not seekable is played once
  *  for all of them, and once more for each further subject whose state a patch steps by the frame. */
 export function ClockFrames({
@@ -241,7 +264,7 @@ export function ClockFrames({
 }: ClockFramesProps): ReactElement {
   const source = useSource(spec);
   const sweep = useMemo(
-    () => framesSweep(source.spec, { every, ...(passes ? { passes } : {}) }),
+    () => reachableSweep(source.spec, { every, ...(passes ? { passes } : {}) }),
     [source, every, passes],
   );
   return (
