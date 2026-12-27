@@ -57,16 +57,21 @@ export function paintRun(
     }
   }
 
-  const values = new Map<string, string>();
-  const previews = new Map<string, ImageBitmap>();
+  const fills = new Map<string, { stage: string; text?: string; preview?: ImageBitmap }>();
   for (const [id, stage] of stages) {
     const entry = getOwn(run.stages, id);
     for (const p of shownPorts(stage)) {
-      values.set(`${id}/${valueRowId(p.id)}`, `${p.label ?? p.id}: ${(entry?.values && getOwn(entry.values, p.id)) ?? NO_VALUE}`);
+      const text = `${p.label ?? p.id}: ${(entry?.values && getOwn(entry.values, p.id)) ?? NO_VALUE}`;
+      fills.set(`${id}/${valueRowId(p.id)}`, { stage: id, text });
       const preview = entry?.previews && getOwn(entry.previews, p.id);
-      if (preview !== undefined) previews.set(`${id}/${previewRowId(p.id)}`, preview);
+      if (preview !== undefined) fills.set(`${id}/${previewRowId(p.id)}`, { stage: id, preview });
     }
   }
+  /** What fills `spec`, a row of its stage's body: a wire may be given an id that reads as a row's. */
+  const fillOf = (spec: DiagramSpec) => {
+    const fill = fills.get(spec.id as string);
+    return fill !== undefined && spec.parent === fill.stage && (spec.data as { bodyRow?: number }).bodyRow !== undefined ? fill : undefined;
+  };
 
   const thrownSecond = new Set([...stages.values()].filter((s) => {
     const outs = s.outputs ?? [];
@@ -76,9 +81,8 @@ export function paintRun(
   const out = specs.map((spec): DiagramSpec => {
     const id = spec.id as string;
     let next = spec;
-    const text = values.get(id);
+    const { text, preview } = fillOf(spec) ?? {};
     if (text !== undefined && (spec.data as { text?: string }).text !== text) next = { ...next, data: { ...next.data, text } };
-    const preview = previews.get(id);
     if (preview !== undefined) next = { ...next, data: { image: { src: bitmapSrc(preview) } } };
     const stage = owner(spec);
     if (stage !== undefined && thrownSecond.has(stage)) next = thrown(next);

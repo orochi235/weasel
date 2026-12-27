@@ -297,3 +297,13 @@ it('positions an error over a stage in a translated cluster', () => {
   expect(label?.pose.y).toBeGreaterThan(300);
   expect(label?.pose.y).toBeLessThan(400);
 });
+
+it('fills only the rows of a stage, not a wire whose id reads as one', () => {
+  for (const id of [`src/${previewRowId('out')}`, `src/${valueRowId('out')}`]) {
+    const P: EffectPipeline = { ...PIPELINE, wires: [{ ...PIPELINE.wires[0]!, id }] };
+    const drawn = nodeGraph(P);
+    const specs = diagramScene(drawn.data, drawn.scene);
+    const run: EffectRun = { stages: { src: { values: { out: '1' }, previews: { out: {} as ImageBitmap } }, pick: {} } };
+    expect(byId(paintRun(P, specs, run), id).data).toEqual(byId(specs, id).data);
+  }
+});
