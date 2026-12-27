@@ -6,7 +6,7 @@ export interface LayerListItem {
   id: string;
   /** The layer's name. Also what its controls are labeled by, and what type-ahead matches. */
   label: string;
-  /** Shown in the row in place of `label`. */
+  /** Shown in the row in place of `label`, which still names the row to assistive tech: what is here is hidden from it. */
   title?: ReactNode;
   /** Fixed-size content before the label: a color swatch, a kind icon. */
   leading?: ReactNode;

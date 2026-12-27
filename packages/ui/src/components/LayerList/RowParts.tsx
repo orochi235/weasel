@@ -19,7 +19,8 @@ export function canRename(props: LayerListProps, item: LayerListItem, locked: bo
 /**
  * A row's label, or the field renaming it while `renaming` holds. Enter or
  * leaving the field reports a changed, non-blank name; Escape drops it. Either
- * way focus goes back to the row.
+ * way focus goes back to the row. A `title` is only looked at: the label,
+ * out of sight, still names the row.
  */
 export function RowLabel({
   item,
@@ -38,8 +39,13 @@ export function RowLabel({
   const renamable = canRename(props, item, locked) && !held;
   if (renaming && renamable) return <RenameField item={item} props={props} close={() => setRenaming(false)} />;
   return (
-    <span onDoubleClick={renamable ? () => setRenaming(true) : undefined}>
-      {item.title ?? item.label}
+    <span className={s.label} onDoubleClick={renamable ? () => setRenaming(true) : undefined}>
+      {item.title == null ? item.label : (
+        <>
+          <span aria-hidden="true">{item.title}</span>
+          <span className={s.name}>{item.label}</span>
+        </>
+      )}
     </span>
   );
 }

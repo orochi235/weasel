@@ -110,6 +110,20 @@
   }
 }
 
+/* A titled row's name, out of sight and still read. */
+.label {
+  position: relative;
+}
+
+.name {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* The field a rename opens in place of the label. */
 .rename {
   width: 100%;
