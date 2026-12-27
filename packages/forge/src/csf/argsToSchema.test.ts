@@ -431,6 +431,11 @@ describe('argsToSchema', () => {
       expect(at({ eq: { a: 1 } }, { mode: { a: 1 } })).toBe(true);
       expect(at({ neq: [1, 2] }, { mode: [1, 2] })).toBe(false);
       expect(at({ eq: [1, 2] }, { mode: [2, 1] })).toBe(false);
+      const [own, absent] = [{ in: { detail: undefined } }, { in: {} }];
+      for (const [test, mode, same] of [[own, own, true], [own, absent, false], [absent, own, false], [absent, absent, true]] as const) {
+        expect(at({ eq: test }, { mode })).toBe(same);
+        expect(at({ neq: test }, { mode })).toBe(!same);
+      }
     });
 
     it("reads an arg with no control, or one config holds nothing for, as the story's own", () => {

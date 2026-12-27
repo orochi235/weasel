@@ -312,9 +312,10 @@ function conditionOf(condition: ArgCondition, read: ArgReader, readGlobal?: ArgR
       ? read(config, condition.arg, trialId)
       : readGlobal?.(config, condition.global, trialId);
     if (condition.exists !== undefined) return (value !== undefined) === condition.exists;
-    // As Storybook's `testValue`: an `eq` or `neq` given as `undefined` is no test at all.
-    if (condition.eq !== undefined) return sameKnob(value, condition.eq);
-    if (condition.neq !== undefined) return !sameKnob(value, condition.neq);
+    // As Storybook's `testValue`: an `eq` or `neq` given as `undefined` is no test at all. The render tells an own
+    // `undefined` field from an absent one, so these do too.
+    if (condition.eq !== undefined) return sameKnob(value, condition.eq, true);
+    if (condition.neq !== undefined) return !sameKnob(value, condition.neq, true);
     return Boolean(value) === (condition.truthy ?? true);
   };
 }
