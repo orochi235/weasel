@@ -10,6 +10,7 @@ import { removeBox, removeParticipant } from './author';
 import { removeMarks, removeStep } from './authorSteps';
 import { sequenceCommitOf, type SequenceEditOptions } from './commit';
 import { sequenceScratchOf, type SequenceScratch } from './layer';
+import { seqPartId } from './partId';
 import { partNodesOf } from './parts';
 import { sequencePartOf, sequenceRootOf } from './trait';
 import type { SeqMarkRef, SequenceData } from './types';
@@ -22,10 +23,10 @@ export const SELECT_SEQUENCE_PART_ACTION_ID = 'diagram.sequence.select';
 /** The id of the node that draws what `s` names, among its root's parts: a head, a message, a note, a fragment's box, a box. */
 export function sequencePartNodeOf(scene: AnyScene, s: Pick<SequenceScratch, 'root' | 'part' | 'id'>): string | null {
   const names = s.part === 'mark' ? [s.id]
-    : s.part === 'head' ? [`head:${s.id}`]
-    : s.part === 'box' ? [`box:${s.id}`]
-    : s.part === 'end' ? [`msg:${s.id}`]
-    : [`msg:${s.id}`, `note:${s.id}`, `frag:${s.id}`];
+    : s.part === 'head' ? [seqPartId('head', s.id)]
+    : s.part === 'box' ? [seqPartId('box', s.id)]
+    : s.part === 'end' ? [seqPartId('msg', s.id)]
+    : [seqPartId('msg', s.id), seqPartId('note', s.id), seqPartId('frag', s.id)];
   const nodes = partNodesOf(scene, s.root);
   return names.map((n) => nodes.get(n)).find((id) => id !== undefined) ?? null;
 }

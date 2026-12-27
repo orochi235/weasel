@@ -118,7 +118,8 @@ function outsideBoxes(participants: readonly SeqParticipant[], boxes: readonly S
   const index = new Map(participants.map((p, i) => [p.id, i]));
   let out = at;
   for (const b of boxes) {
-    const places = b.members.map((m) => index.get(m) ?? -1);
+    // A member naming no participant holds no column, as layout reads it.
+    const places = b.members.flatMap((m) => index.get(m) ?? []);
     if (Math.min(...places) < out && Math.max(...places) >= out) out = Math.max(...places) + 1;
   }
   return out;

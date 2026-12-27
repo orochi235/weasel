@@ -28,7 +28,7 @@ export interface SeqMessage {
   text?: string;
   line: 'solid' | 'dashed';
   head: 'arrow' | 'open' | 'cross' | 'none';
-  /** An arrowhead at the `from` end too. */
+  /** Its head at the `from` end too, a cross included. Says nothing with a `none` head. */
   both?: boolean;
   /** Sent without waiting for an answer. */
   async?: boolean;

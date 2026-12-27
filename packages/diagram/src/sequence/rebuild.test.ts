@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { withDiagramRegistry } from '../edge';
 import { applyDiagramTheme } from '../theme/applyTheme';
 import { DIAGRAM_THEMES } from '../theme/themes';
-import { insertNote, removeStep, removeStepAt, setMessageArrow } from './authorSteps';
+import { insertMessage, insertNote, removeStep, removeStepAt, setMessageArrow } from './authorSteps';
 import { commitSequence } from './commit';
 import { moveStep, setSequenceText } from './edit';
 import { SEQ_FIXTURE as data } from './fixture';
+import { sequencePartNodeOf } from './select';
 import { sequenceSpecs } from './specs';
 import type { SequenceData } from './types';
 
@@ -117,4 +118,31 @@ it('keeps the parts of a turned or mirrored sequence where they are when an edit
     commitSequence(scene as never, 'seq', insertNote(data, { over: ['a'], at: top(99), text: 'one\ntwo\nthree' }), 'Add note');
     center().forEach((v, i) => expect(v).toBeCloseTo(was[i]!, 6));
   }
+});
+
+describe('message ids that spell another message\'s part', () => {
+  const spelled = insertMessage({ ...data, steps: [] }, { from: 'a', to: 'b', at: top(0), id: 'm1/cross', text: 'old' });
+
+  it('draws a fresh message beside one, and text beside a given one', () => {
+    const scene = sceneOf(spelled);
+    const lost = insertMessage(spelled, { from: 'a', to: 'b', at: top(0), arrow: 'lost', text: 'new' });
+    commitSequence(scene, 'seq', insertMessage(lost, { from: 'b', to: 'a', at: top(0), id: 'm1/text' }), 'Add messages');
+    expect(children(scene)).toEqual(expect.arrayContaining([
+      'seq/msg:m1', 'seq/msg:m1/cross', 'seq/msg:m1/text', 'seq/msg:m1%2Fcross', 'seq/msg:m1%2Fcross/text', 'seq/msg:m1%2Ftext',
+    ]));
+  });
+
+  it('finds and keeps the parts of a scene saved with unescaped part ids', () => {
+    const initial = sequenceSpecs(spelled, { id: 'seq' }).map((s) => ({ ...s, id: (s.id as string).replace('%2F', '/') }));
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], initial: initial as never, registry: withDiagramRegistry(),
+    });
+    expect(sequencePartNodeOf(scene, { root: 'seq', part: 'step', id: 'm1/cross' })).toBe('seq/msg:m1/cross');
+    scene.setHidden('seq/msg:m1/cross' as never, true);
+    commitSequence(scene, 'seq', insertMessage(spelled, { from: 'a', to: 'b', at: top(0), arrow: 'lost' }), 'Add message');
+    expect(scene.isHidden('seq/msg:m1%2Fcross' as never)).toBe(true);
+    expect(scene.isHidden('seq/msg:m1/cross' as never)).toBe(false);
+    scene.undo();
+    expect(scene.isHidden('seq/msg:m1/cross' as never)).toBe(true);
+  });
 });

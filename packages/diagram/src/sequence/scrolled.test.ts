@@ -112,8 +112,10 @@ describe('a sequence in a scrolled container', () => {
     const { handle, ctxAt } = begin(createDrawMessageAction(), scene, shown(scene, b!.x, row));
     const to = ctxAt(shown(scene, c!.x, row));
     handle.onMove!(to);
-    expect(handle.overlay!()).toMatchObject([{ points: [shown(scene, b!.x, row), shown(scene, c!.x, row)] }]);
+    const overlay = handle.overlay!();
     handle.onEnd!(to, 'commit');
+    const drawn = geometry(scene).messages[0]!;
+    expect(overlay).toMatchObject([{ points: [shown(scene, drawn.x1, drawn.y), shown(scene, drawn.x2, drawn.y)] }]);
     expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'message', from: 'b', to: 'c' });
 
     const note = createAddNoteAction().invoker!;

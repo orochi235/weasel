@@ -4747,7 +4747,19 @@ Calls the lanes made without a ruling:
   declared keys, so which binding wins a modified drag does not change.
 - 2026-11-15 (the lane's call): a built `PolygonPath` is never written in place, so its hit-test and length caches stay
   keyed by identity; `PathBuilder`'s doc no longer invites in-place writes.
-- 2026-11-15 (the lane's call): `sequenceSpecs` refuses sequence data whose part ids would collide (`A` beside `A/text`).
+- 2026-12-27 (the ruling's direction, scour fix 2225): `sequenceSpecs` escapes `/` and `%` in a participant's, step's, or
+  box's id when it names the part drawn for it (`msg:m1%2Ftext`), so ids that spell another part's all draw. Refusing
+  such ids, as it did from 2026-11-15, was the alternative (`diagram.sequence.authoring~b1` D26, D37).
+- 2026-12-27 (the ruling's direction, scour fix 2225): a sequence message with a `cross` head and `both` draws a cross at
+  each end. Narrowing `SeqArrow` to the heads that double, which would leave a loaded message still dropping one, was
+  the alternative (`diagram.sequence.authoring~b2` D31).
+- 2026-12-27 (the ruling's direction, scour fix 2225): `insertStep` returns the data unchanged for a mark that would draw
+  nothing: a `deactivate` with no activation open there, or a second `create` of a participant, wherever it stands.
+  Storing the invisible mark was the alternative. A `deactivate` placed ahead of the one that ends the same activation
+  is taken, and the later one then ends nothing (`diagram.sequence.authoring~b2` D34, D40).
+- 2026-12-27 (the fixer's call, scour fix 2225): a note dragged across sequence lifelines names every one between its
+  ends but those whose head is created further down, since naming one would undo its creation. Refusing such a note was
+  the alternative (`diagram.sequence.authoring~b2` D17).
 - Ruled 2026-11-15: `Transport` takes `timeReadout` (`'absolute'`, the default, or `'elapsed'`) and `formatTime`.
 - Open: whether an octant-spline badge's end-anchor weights do anything now that its ends are flat, which decides whether
   ui-lab's spline editor keeps a weight control there (`Badge/bases/OctantSpline.tsx`).
@@ -5058,7 +5070,7 @@ Calls the lanes made without a ruling:
 ## Audit round forty-six (2026-11-20): diagram sequences
 
 - 2026-11-20 (the fixer's call): a sequence whose root or any part is locked takes no edit. `placedSequences` leaves
-  it out, so it offers no regions and the authoring clicks pass over it, and `commitSequence` returns without
+  it out, so it offers no regions and an authoring press on it does nothing, and `commitSequence` returns without
   writing (`sequenceLocked`, `sequence/layer.ts`), as `redrawSequences` already did. Every edit builds all of a
   root's parts again, so one locked part holds the whole sequence. Throwing from `commitSequence`, or rebuilding
   through `scene.unlocked` around the locked part, were the alternatives.

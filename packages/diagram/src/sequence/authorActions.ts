@@ -10,7 +10,7 @@ import { diagramThemeOf, themeFont } from '../theme/resolve';
 import { addParticipant, newParticipant, type SeqParticipantKind } from './author';
 import { insertMark, insertNote } from './authorSteps';
 import { sequenceLocked } from './layer';
-import { columnIndexAt, columnNear, sequenceAt, sequenceUnderPointer, slotNear, type SequenceHit } from './authorPlace';
+import { columnIndexAt, columnNear, sequenceAt, sequenceUnder, slotNear, type SequenceHit } from './authorPlace';
 import { sequenceCommitOf, startSequence, type SequenceEditOptions } from './commit';
 import { SEQUENCE_MARK_PARAMS, SEQUENCE_PARTICIPANT_PARAMS } from './authorParams';
 
@@ -44,11 +44,17 @@ const worldOf = (params: Readonly<Pick<ImmediateParams, 'world'>> | undefined): 
   return w !== undefined && typeof w.x === 'number' && typeof w.y === 'number' ? w : null;
 };
 
-/** The scene and the root a click landed on, read from an immediate action's deps and params. */
-function clickOf(deps: ActionDeps, params: Readonly<Pick<ImmediateParams, 'world'>> | undefined): { scene: AnyScene; at: Vec2; hit: SequenceHit | null } | null {
+/** The scene and where in it a click landed, read from an immediate action's deps and params. */
+function clickOf(deps: ActionDeps, params: Readonly<Pick<ImmediateParams, 'world'>> | undefined): { scene: AnyScene; at: Vec2 } | null {
   const scene = deps.scene as AnyScene | undefined;
   const at = worldOf(params);
-  return scene === undefined || at === null ? null : { scene, at, hit: sequenceAt(scene, at) };
+  return scene === undefined || at === null ? null : { scene, at };
+}
+
+/** The sequence a click may edit, as {@link sequenceAt} finds it. */
+function clickedSequence(deps: ActionDeps, params: Readonly<Pick<ImmediateParams, 'world'>> | undefined): SequenceHit | null {
+  const click = clickOf(deps, params);
+  return click === null ? null : sequenceAt(click.scene, click.at);
 }
 
 /**
@@ -79,7 +85,7 @@ export function createAddParticipantAction(opts: SequenceAuthorOptions = {}): Ac
         const click = clickOf(deps, params);
         if (click === null) return 'pass';
         const kind: SeqParticipantKind = params?.kind === 'actor' ? 'actor' : 'participant';
-        const hit = sequenceUnderPointer(click.scene, click.at, true);
+        const hit = sequenceUnder(click.scene, click.at);
         if (hit !== null && sequenceLocked(click.scene, hit.root.id)) return 'pass';
         if (hit === null) {
           if (start === null) return 'pass';
@@ -117,7 +123,7 @@ export function createAddNoteAction(opts: SequenceEditOptions = {}): Action {
     invoker: {
       timing: 'immediate',
       run(deps, params) {
-        const hit = clickOf(deps, params)?.hit ?? null;
+        const hit = clickedSequence(deps, params);
         if (hit === null) return 'pass';
         const data = noteAt(hit, hit.local.x, hit.local.y);
         if (data !== hit.data) commit({ id: hit.root.id, data, label: 'Add note' }, { deps });
@@ -142,7 +148,7 @@ export function createAddMarkAction(opts: SequenceEditOptions = {}): Action {
     invoker: {
       timing: 'immediate',
       run(deps, params) {
-        const hit = clickOf(deps, params)?.hit ?? null;
+        const hit = clickedSequence(deps, params);
         const column = hit === null ? null : columnNear(hit.root, hit.local.x);
         const slot = hit === null ? null : slotNear(hit.root, hit.local.y);
         if (hit === null || column === null || slot === null) return 'pass';

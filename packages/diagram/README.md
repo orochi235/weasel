@@ -1072,7 +1072,8 @@ edit of the data. A theme applied with `applyDiagramTheme` draws every sequence
 again.
 
 A sequence is built from nothing with more pure edits: `addParticipant` and
-`removeParticipant` (which takes every message, mark, and note naming it),
+`removeParticipant` (which takes every message and mark naming it, and it from
+every note and box, a side note or one left naming no one going too),
 `insertMessage` with an arrow from `SEQ_ARROWS`, `insertNote`, `insertMark` for
 activations, creations, and destructions, `wrapSteps` to put a run of steps in
 a fragment and `addSection` for an alt's next branch, `removeStep`, `addBox`, and

@@ -1,10 +1,10 @@
-import { RIGID_POSE_COMPOSITION, createScene, type ActionDeps, type InvocationCtx, type OngoingHandle, type RectPose, type Vec2 } from '@weasel-js/core';
+import { RIGID_POSE_COMPOSITION, createScene, worldPoses, type ActionDeps, type InvocationCtx, type OngoingHandle, type RectPose, type Vec2 } from '@weasel-js/core';
 import { describe, expect, it, vi } from 'vitest';
 import { withDiagramRegistry } from '../edge';
 import { createAddMarkAction, createAddNoteAction, createAddParticipantAction } from './authorActions';
 import { createDrawMessageAction, createDrawNoteAction, createWrapFragmentAction } from './authorDrags';
 import { commitSequence } from './commit';
-import { findStep } from './edit';
+import { findStep, placeOf, setSequenceText } from './edit';
 import { pagedScene } from '../offPage/pagedFixture';
 import { SEQ_FIXTURE as data } from './fixture';
 import { slotNear } from './authorPlace';
@@ -12,6 +12,7 @@ import { placedSequences } from './layer';
 import { createSequenceDeleteAction, selectSequencePartAction } from './select';
 import { sequenceSpecs } from './specs';
 import { sequenceRootOf } from './trait';
+import type { SequenceData } from './types';
 import type { Action } from '@weasel-js/core';
 import { DIAGRAM_THEMES } from '../theme/themes';
 import { DIAGRAM_THEME_KEY } from '../theme/types';
@@ -19,8 +20,8 @@ import { DIAGRAM_THEME_KEY } from '../theme/types';
 const AT = { x: 40, y: 30 };
 const KEYS = { alt: false, shift: false, meta: false, ctrl: false };
 
-const sceneOf = () => createScene<unknown, 'main', RectPose>({
-  systemLayers: [{ id: 'main' }], initial: sequenceSpecs(data, { id: 'seq', at: AT }) as never, registry: withDiagramRegistry(),
+const sceneOf = (seq: SequenceData = data) => createScene<unknown, 'main', RectPose>({
+  systemLayers: [{ id: 'main' }], initial: sequenceSpecs(seq, { id: 'seq', at: AT }) as never, registry: withDiagramRegistry(),
 });
 type Scene = ReturnType<typeof sceneOf>;
 
@@ -184,6 +185,42 @@ describe('the Message and Note actions', () => {
     expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'message', from: 'a', to: 'b' });
   });
 
+  it.each([
+    ['still', 0, 0],
+    ['across the row below it', 1, 1],
+  ])('wraps from the row pressed when a row above it grows mid-drag, the pointer moved %s', (_name, rows, held) => {
+    const scene = sceneOf();
+    const slots = geometry(scene).slots.filter((s) => s.place.parent === null);
+    const from = slots.findIndex((s) => s.place.index === 3);
+    const x = col(scene, 'a');
+    const press = { x, y: AT.y + slots[from]!.y };
+    const end = { x, y: AT.y + slots[from + rows]!.y };
+    const ctxAt = (world: Vec2) => ({ world, screen: world, modifiers: KEYS, deps: { scene } }) as unknown as InvocationCtx;
+    const invoker = createWrapFragmentAction().invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('Expected an ongoing invoker');
+    const handle = invoker.start(ctxAt(press), undefined) as OngoingHandle;
+    commitSequence(scene as never, 'seq', setSequenceText(data, { step: 'n1' }, 'one\ntwo\nthree\nfour\nfive\nsix\nseven\neight'), 'Edit text');
+    handle.onEnd!(ctxAt(end), 'commit');
+    const { steps } = dataOf(scene);
+    expect(steps[3]).toMatchObject({ kind: 'fragment', id: 'f2', sections: [{ steps: data.steps.slice(3, 3 + held) }] });
+    expect(steps).toHaveLength(data.steps.length + 1 - held);
+  });
+
+  it('wraps nothing on a still press between marks', () => {
+    const marks = [{ kind: 'activate', participant: 'a' }, { kind: 'activate', participant: 'b' }] as const;
+    const scene = sceneOf({ ...data, steps: [data.steps[0]!, ...marks, data.steps[1]!] });
+    const { slots } = geometry(scene);
+    for (let y = slots[0]!.y; y < slots.at(-1)!.y; y += 4) {
+      const at = { x: col(scene, 'a'), y: AT.y + y };
+      const { place } = slotNear(placedSequences(scene as never)[0]!, y)!;
+      drag(createWrapFragmentAction(), scene, at, at);
+      const added = findStep(dataOf(scene).steps, 'f2');
+      expect(added).toMatchObject({ sections: [{ steps: [] }] });
+      expect(placeOf(dataOf(scene).steps, 'f2')).toEqual(place);
+      scene.undo();
+    }
+  });
+
   it('previews a side note beside its lifeline', () => {
     const scene = sceneOf();
     const x = col(scene, 'b');
@@ -226,6 +263,23 @@ describe('the Message and Note actions', () => {
     expect(dataOf(scene)).toEqual(data);
   });
 
+  it('edits nothing behind a sequence with a locked part', () => {
+    const scene = sceneOf();
+    for (const spec of sequenceSpecs(data, { id: 'front', at: AT })) scene.add(spec as never);
+    const world = { x: col(scene, 'b'), y: AT.y + geometry(scene).slots[0]!.y };
+    const to = { x: col(scene, 'c'), y: world.y + 60 };
+    scene.setLocked('front/msg:m1' as never, true);
+    expect(run(createAddNoteAction(), { scene }, { world })).toBe('pass');
+    expect(run(createAddMarkAction(), { scene }, { world })).toBe('pass');
+    for (const make of [createDrawMessageAction, createDrawNoteAction, createWrapFragmentAction]) {
+      expect(drag(make(), scene, world, to).handle).toEqual({});
+    }
+    expect(dataOf(scene)).toEqual(data);
+    scene.setHidden('front' as never, true);
+    run(createAddNoteAction(), { scene }, { world });
+    expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'note' });
+  });
+
   it('can draw a message after two trailing lifeline marks', () => {
     const scene = createScene<unknown, 'main', RectPose>({
       systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),
@@ -238,6 +292,15 @@ describe('the Message and Note actions', () => {
     expect([row - 15, row, row + 15].map((y) => slotNear(root, y)?.place.index)).toEqual([1, 2, 3]);
     drag(createDrawMessageAction(), scene, root.toWorld(root.geometry.columns[0]!.x, row + 15), root.toWorld(root.geometry.columns[1]!.x, row + 15));
     expect(dataOf(scene).steps.map((step) => step.kind)).toEqual(['message', 'activate', 'activate', 'message']);
+  });
+
+  it('gives each slot of a sequence holding only marks an equal band from the heads to the foot', () => {
+    const scene = sceneOf({ ...data, steps: [{ kind: 'activate', participant: 'a' }, { kind: 'activate', participant: 'b' }] });
+    const root = placedSequences(scene as never)[0]!;
+    const foot = root.geometry.heads[0]!.box.y + root.geometry.heads[0]!.box.height;
+    const band = (root.pose.height - foot) / 3;
+    const near = (y: number) => slotNear(root, y)!.place.index;
+    expect([0.01, 0.99, 1.01, 1.99, 2.01, 2.99].map((n) => near(foot + band * n))).toEqual([0, 0, 1, 1, 2, 2]);
   });
 
   it.each([
@@ -265,7 +328,65 @@ describe('the Message and Note actions', () => {
     const scene = sceneOf();
     const y = AT.y + geometry(scene).slots[0]!.y;
     drag(createDrawNoteAction(), scene, { x: col(scene, 'c'), y }, { x: col(scene, 'a'), y });
+    expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'note', over: ['a', 'b', 'c'] });
+  });
+
+  it('spans a dragged note over a lifeline created further down without naming it', () => {
+    const steps = [data.steps[4]!, { kind: 'create' as const, participant: 'b' }, data.steps[0]!].map((s) => ('id' in s && s.id === 'm5' ? { ...s, from: 'a' } : s));
+    const scene = sceneOf({ ...data, steps } as SequenceData);
+    const y = AT.y + geometry(scene).slots[0]!.y;
+    drag(createDrawNoteAction(), scene, { x: col(scene, 'a'), y }, { x: col(scene, 'c'), y });
     expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'note', over: ['a', 'c'] });
+  });
+});
+
+describe('a drag\'s preview', () => {
+  const pointsOf = (overlay: unknown) => (overlay as { points: Vec2[] }[])[0]!.points.map((p) => ({ x: p.x - AT.x, y: p.y - AT.y }));
+
+  it('ends a message on the lifeline it lands on, past the last one too', () => {
+    const scene = sceneOf();
+    const y = AT.y + geometry(scene).slots[0]!.y;
+    const { overlay } = drag(createDrawMessageAction(), scene, { x: col(scene, 'a'), y }, { x: col(scene, 'c') + 70, y: y + 10 });
+    const m = geometry(scene).messages.find((q) => q.id === 'm6')!;
+    expect(pointsOf(overlay)).toEqual([{ x: m.x1, y: m.y }, { x: m.x2, y: m.y }]);
+  });
+
+  it.each([
+    ['message', createDrawMessageAction], ['note', createDrawNoteAction], ['fragment', createWrapFragmentAction],
+  ])('adds no %s to another sequence that took the root\'s id', (_name, make) => {
+    const scene = sceneOf();
+    const y = AT.y + geometry(scene).slots[0]!.y;
+    const press = { x: col(scene, 'a'), y };
+    const at = { x: col(scene, 'b'), y: y + 60 };
+    const ctxAt = (p: Vec2) => ({ world: p, screen: p, modifiers: KEYS, deps: { scene } }) as unknown as InvocationCtx;
+    const invoker = make().invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const handle = invoker.start(ctxAt(press), undefined) as OngoingHandle;
+    handle.onMove!(ctxAt(at));
+    expect(handle.overlay!()).not.toBeNull();
+    scene.remove('seq' as never);
+    for (const spec of sequenceSpecs(data, { id: 'seq', at: AT })) scene.add(spec as never);
+    handle.onMove!(ctxAt(at));
+    expect(handle.overlay!()).toBeNull();
+    handle.onEnd!(ctxAt(at), 'commit');
+    handle.replay!({});
+    expect(dataOf(scene)).toBe(data);
+  });
+
+  it('outlines the fragment it adds, over only the lifelines its rows touch', () => {
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),
+      initial: sequenceSpecs({ ...data, steps: [data.steps[0]!] }, { id: 'seq', at: AT }) as never,
+    });
+    const { slots } = geometry(scene);
+    const x = col(scene, 'a');
+    const { overlay } = drag(createWrapFragmentAction(), scene, { x, y: AT.y + slots[0]!.y }, { x, y: AT.y + slots[1]!.y });
+    const f = scene.get('seq/frag:f1' as never)!.pose as RectPose;
+    const points = pointsOf(overlay);
+    expect(points[0]!.x + AT.x).toBeCloseTo((worldPoses(scene as never, 'document')('seq/frag:f1' as never) as RectPose).x);
+    expect(points[2]!.x - points[0]!.x).toBeCloseTo(f.width);
+    expect(points[2]!.y - points[0]!.y).toBeCloseTo(f.height);
+    expect(points[2]!.x).toBeLessThan(geometry(scene).columns[2]!.x);
   });
 });
 
