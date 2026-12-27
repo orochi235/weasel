@@ -1,5 +1,7 @@
 /** The range an edit publishes: where its caret or selection is, and the styling the overlay carries across it. */
-import { useCallback, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
+import { useStableByContent } from '@weasel-js/react';
+import { deepEqual } from '@weasel-js/registry';
 import { styleAtRange, type InheritedStyle, type RangeRuns, type RangeStyle, type StyledRun } from '@weasel-js/text';
 import { domToRuns } from './domRuns';
 import { readSelectionOffsets, sameSelection } from './overlaySelection';
@@ -12,26 +14,23 @@ export function styleAtCaret(runs: readonly StyledRun[], at: number): RangeStyle
   return runs.some((r) => r.text.length > 0) ? styleAtRange([{ ...runStyleAt(runs, at), text: ' ' }], 0, 1) : {};
 }
 
-/** What an edit publishes of its range. */
-interface PublishedRange {
-  readonly selection: TextEditSelection | null;
-  readonly rangeStyle: RangeStyle | null;
-  /** The runs a selection's `rangeStyle` was read from; none at a caret. */
-  readonly rangeRuns: RangeRuns | undefined;
-}
+/** What an edit publishes of its range: the runs under a selection, whose styling is read against what they inherit
+ *  as of each render, or the styling at a caret, which inherits nothing. */
+type PublishedRange =
+  | { readonly selection: TextEditSelection; readonly rangeRuns: RangeRuns }
+  | { readonly selection: TextEditSelection | null; readonly rangeRuns?: undefined; readonly caretStyle: RangeStyle | null };
 
-const NO_RANGE: PublishedRange = { selection: null, rangeStyle: null, rangeRuns: undefined };
+const NO_RANGE: PublishedRange = { selection: null, caretStyle: null };
 
 /**
  * The published range and its styling, for an overlay `overlayRef` holds, and the style armed at the caret, which
- * any range but the caret it was armed at abandons. A range is read against what the edited node's runs inherit.
+ * any range but the caret it was armed at abandons. `inherited` is what the edited node's runs inherit in this render.
  */
 export function usePublishedRange(
   overlayRef: { readonly current: HTMLElement | null },
   pendingAtRef: { readonly current: number | null },
   dropPending: () => void,
-  editingIdRef: { readonly current: string | null },
-  inheritedOf: (id: string) => InheritedStyle,
+  { style, paint }: InheritedStyle,
   publishing: PublishingSession,
 ) {
   const [published, setPublished] = useSessionState(publishing, NO_RANGE);
@@ -50,16 +49,14 @@ export function usePublishedRange(
     }
     selectionRef.current = range;
     const runs = domToRuns(overlay);
-    const rangeStyle = collapsed
-      ? styleAtCaret(runs, range.start)
-      : styleAtRange(runs, range.start, range.end,
-        editingIdRef.current === null ? undefined : inheritedOf(editingIdRef.current));
+    const read = collapsed
+      ? { caretStyle: styleAtCaret(runs, range.start) }
+      : { rangeRuns: { runs, start: range.start, end: range.end } };
     setPublished((prev) => ({
-      selection: sameSelection(prev.selection, range) ? prev.selection : range,
-      rangeStyle,
-      rangeRuns: collapsed ? undefined : { runs, start: range.start, end: range.end },
+      selection: prev.selection !== null && sameSelection(prev.selection, range) ? prev.selection : range,
+      ...read,
     }));
-  }, [dropPending, pendingAtRef, editingIdRef, inheritedOf, setPublished]);
+  }, [dropPending, pendingAtRef, setPublished]);
 
   const syncSelection = useCallback(() => {
     const overlay = overlayRef.current;
@@ -78,5 +75,15 @@ export function usePublishedRange(
     dropPending();
   }, [dropPending, setPublished]);
 
-  return { ...published, selectionRef, publishRange, syncSelection, clearSelection };
+  const { selection, rangeRuns } = published;
+  const read = useMemo(
+    () => (published.rangeRuns === undefined
+      ? published.caretStyle
+      : styleAtRange(published.rangeRuns.runs, published.rangeRuns.start, published.rangeRuns.end, { style, paint })),
+    [published, style, paint],
+  );
+  // A host may answer an equal style anew each render; its effects on `rangeStyle` must not run for that.
+  const rangeStyle = useStableByContent(read, deepEqual);
+
+  return { selection, rangeRuns, rangeStyle, selectionRef, publishRange, syncSelection, clearSelection };
 }

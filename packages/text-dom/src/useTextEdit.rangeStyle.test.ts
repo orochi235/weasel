@@ -71,6 +71,22 @@ describe('useTextEdit — range styling surface', () => {
     expect(result.current.rangeStyle?.bold).toBe(false);
   });
 
+  it('reads a selection against the style the host gives its node now', async () => {
+    const h = makeRichHarness({ a: { text: 'abcd', runs: [{ text: 'ab' }, { text: 'cd', italic: true }] } });
+    const { result, rerender } = renderHook(
+      ({ fontStyle }: { fontStyle: 'italic' | 'normal' }) => useTextEdit({ ...h.opts, getStyle: () => ({ fontSize: 16, fontStyle }) }),
+      { initialProps: { fontStyle: 'italic' as 'italic' | 'normal' } },
+    );
+    act(() => result.current.startEdit('a'));
+    expect(result.current.rangeStyle?.italic).toBe(true);
+    const before = result.current.rangeStyle;
+    rerender({ fontStyle: 'italic' });
+    expect(result.current.rangeStyle).toBe(before);
+    rerender({ fontStyle: 'normal' });
+    expect(result.current.rangeStyle?.italic).toBe(MIXED);
+    expect(result.current.effectiveStyle?.italic).toBe(MIXED);
+  });
+
   it('applies a patch to the selected range', async () => {
     const h = makeRichHarness({
       a: { text: 'abcd', runs: [{ text: 'ab', bold: true }, { text: 'cd' }] },

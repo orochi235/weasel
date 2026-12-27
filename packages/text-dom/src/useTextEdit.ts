@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
 import {
   effectiveRangeStyle, resolveTextStyle,
-  type RangeRuns, type RangeStyle, type ResolvedTextStyle, type RunStylePatch, type TextStyle,
+  type InheritedStyle, type RangeRuns, type RangeStyle, type ResolvedTextStyle, type RunStylePatch, type TextStyle,
 } from '@weasel-js/text';
 import { armedOver, usePendingStyle } from './armedStyle';
 import { openEditOverlay, type EditedFrame } from './editOverlay';
@@ -43,15 +43,17 @@ export function useTextEdit(
   // `TextStyle`, and is called from event handlers rather than from render.
   const editingIdRef = useLatest(editingId);
   const overlayRef = useRef<HTMLDivElement | null>(null);
-  const { nodeStyle, nodeStyleRef, baseRef, holdNodeStyle, styleOf, inheritedOf, restyleNode, placeRef } = useHeldNodeStyle(optsRef, publishing);
+  const { nodeStyle, nodeStyleRef, baseRef, holdNodeStyle, styleOf, restyleNode, placeRef } = useHeldNodeStyle(optsRef, publishing);
   const follow = useOverlayFollow();
   const initialCaretRef = useRef<number | 'all' | 'end'>('all');
   const moveCaretRef = useRef<StartEditHost['moveCaretRef']['current']>(null);
   const draftRef = useRef<EditDraft | null>(null);
   const { pendingStyle, pendingRef, pendingAtRef, armPending, dropPending, pendingAt } = usePendingStyle(publishing);
   const historyRef = useRef<OverlayHistory | null>(null);
+  const inherited: InheritedStyle = editingId === null
+    ? {} : { style: nodeStyle ?? opts.getStyle(editingId), paint: opts.getPaint?.(editingId) };
   const { selection, rangeStyle, rangeRuns, selectionRef, publishRange, syncSelection, clearSelection } =
-    usePublishedRange(overlayRef, pendingAtRef, dropPending, editingIdRef, inheritedOf, publishing);
+    usePublishedRange(overlayRef, pendingAtRef, dropPending, inherited, publishing);
 
   const { takeCarry, putCarry, stashCarry } = useEditCarry({
     liveSessionRef, optsRef, selectionRef, nodeStyleRef, pendingRef, pendingAtRef,
@@ -146,7 +148,7 @@ export function useTextEdit(
   return {
     editingId, startEdit, cancelEdit, commitEdit: commit, isEditing, nodeStyle,
     selection, rangeStyle, pendingStyle, applyStyleToSelection, toggleStyle,
-    effectiveStyle: shownStyle(opts, editingId, nodeStyle, rangeStyle, pendingStyle, rangeRuns),
+    effectiveStyle: editingId === null ? null : shownStyle(inherited, rangeStyle, pendingStyle, rangeRuns),
   };
 }
 
@@ -166,20 +168,17 @@ function editedFrame(
 }
 
 function shownStyle(
-  opts: UseTextEditOptions,
-  editingId: string | null,
-  nodeStyle: TextStyle | null,
+  { style, paint }: InheritedStyle,
   rangeStyle: RangeStyle | null,
   pendingStyle: RunStylePatch,
   rangeRuns: RangeRuns | undefined,
-): RangeStyle | null {
-  if (editingId === null) return null;
+): RangeStyle {
   // The runs describe the range only while nothing is armed over it: armed styling is not in them.
   const armed = Object.keys(pendingStyle).length > 0;
   return effectiveRangeStyle(
     armedOver(rangeStyle ?? {}, pendingStyle),
-    nodeStyle ?? opts.getStyle(editingId),
-    opts.getPaint?.(editingId),
+    style,
+    paint,
     armed ? undefined : rangeRuns,
   );
 }
