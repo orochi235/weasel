@@ -265,7 +265,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
 
     setAimMode(next) {
       if (ended() || !aim.setMode(next)) return;
-      surface.changed();
+      aimed();
     },
 
     pinAt(p) {
