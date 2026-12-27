@@ -2,6 +2,6 @@
 '@weasel-js/forge': patch
 ---
 
-The dev server warns that a story file's title and filters are not read when its default export is an import, as it does for `export { default } from`.
+The dev server warns when a story file exports an imported meta as its default. Its title and story filters are not read.
 
 <!-- entry: fix -->
