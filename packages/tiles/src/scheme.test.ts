@@ -141,3 +141,10 @@ describe('createPlaneScheme.wanted for a collapsed view', () => {
     });
   }
 });
+
+describe('createPlaneScheme ring at very coarse levels', () => {
+  it('surrounds the tile a small view lies in at every level', () => {
+    const plane = createPlaneScheme(256);
+    for (let z = 0; z >= -64; z--) expect(plane.wanted({ box: [10, 10, 20, 20], pxPerUnit: 1 }, z)).toHaveLength(9);
+  });
+});
