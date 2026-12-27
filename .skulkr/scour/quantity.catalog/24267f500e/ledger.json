@@ -12,6 +12,8 @@
   "packages/quantity/src/infinity.ts",
   "packages/quantity/src/kind.ts",
   "packages/quantity/src/kinds/duration.ts",
+  "packages/quantity/src/kinds/instantCalendar.ts",
+  "packages/quantity/src/kinds/instantChange.ts",
   "packages/quantity/src/kinds/instantLocalized.ts",
   "packages/quantity/src/kinds/instantParse.ts",
   "packages/quantity/src/kinds/instantShape.ts",
@@ -128,6 +130,78 @@
    "at": "2026-12-24T01:24:22.705Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5749358999999999,
+   "minutes": 4.2118166666666665,
+   "at": "2026-12-27T13:54:22.423Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5621829,
+   "minutes": 4.200916666666666,
+   "at": "2026-12-27T13:58:39.793Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5269208,
+   "minutes": 3.80885,
+   "at": "2026-12-27T14:02:32.523Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.6319765,
+   "minutes": 5.291916666666667,
+   "at": "2026-12-27T14:08:21.567Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5664967999999999,
+   "minutes": 4.59565,
+   "at": "2026-12-27T14:13:22.258Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5198017,
+   "minutes": 3.789166666666667,
+   "at": "2026-12-27T14:17:48.091Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -1191,18 +1265,508 @@
    "id": "D47",
    "claim": "Locale probes accept a parser that consistently returns the wrong number",
    "where": "packages/quantity/src/fieldLocale.ts:50 (roundTrips)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A registered decimal replacement for whole-number editing accidentally rounds every parsed value to an integer while retaining decimal formatting. Both de-DE and en-US parse their displayed 0.5 probe as the same integer, so the locale check passes instead of detecting that the field cannot read back what it shows.",
    "size": "function",
    "cause": "parser output used as its own reference",
    "confidence": "sure",
    "firstOccasion": 10,
    "sightings": [
-    10
+    10,
+    11
    ],
    "sources": {
     "codex": [
-     10
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Re-registering a unit during its release retains its old list position",
+   "where": "packages/quantity/src/catalog.ts:145 (registerUnit)",
+   "severity": "low",
+   "scenario": "Register custom units alpha then beta. In a unitRegistry subscriber, re-register alpha as soon as releasing its last registration makes catalogUnit('alpha') undefined. catalogUnits() still lists alpha before beta, although alpha was absent and its new registration should put it at the end.",
+   "size": "line",
+   "cause": "release notifies observers before dropping the name hold",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A positive infinity label containing a hyphen triggers negative range spacing",
+   "where": "packages/quantity/src/composite.ts:63 (showsNegative)",
+   "severity": "low",
+   "scenario": "Present a range from 1 to Infinity with a display using infinity text 'no-limit'. The default separator becomes a spaced en dash even though neither end displays a minus sign.",
+   "size": "function",
+   "cause": "sign detection searches anywhere before the first digit",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Duration aliases can change the meaning of built-in hour text",
+   "where": "packages/quantity/src/kinds/duration.ts:149 (termAt)",
+   "severity": "medium",
+   "scenario": "Register 'second' with symbol 's' and alias 'H'. The catalog still gives lowercase 'h' to 'hour', but duration text '2h' now parses as 2 seconds, including text produced by formatting a two-hour duration in units style.",
+   "size": "function",
+   "cause": "folded matching takes the first term even when a later term matches exactly",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Arabic ranges repeat the percent sign because of a trailing direction mark",
+   "where": "packages/quantity/src/composite.ts:33 (measureTail)",
+   "severity": "low",
+   "scenario": "presentRange(0.25, 0.5, percent(), { locale: 'ar-EG' }) writes the percent sign on both endpoints. Intl emits a literal Arabic letter mark after each sign. measureTail stops at that literal and never sees the shared percent suffix.",
+   "size": "function",
+   "cause": "measure-tail detection treats a trailing bidi mark as visible content",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A zone-only readout can sleep through its next daylight-saving transition",
+   "where": "packages/quantity/src/kinds/instantChange.ts:21 (wallStepOf)",
+   "severity": "medium",
+   "scenario": "Ask nextChangeFor for a New York instant on March 15, 2026 with only short timeZoneName shown, moving forward. Its next change from EDT to EST is November 1, 2026. The scan covers only 400 hours. The subsequent tenfold samples stay in EDT through late October and jump years ahead. A midpoint in spring 2029 is also EDT, which moves the lower search bound past the 2026 transition.",
+   "fix": [
+    "packages/quantity/src/kinds/time.ts"
+   ],
+   "size": "design",
+   "cause": "fallback search assumes a recurring zone name stays changed",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "An overlong localized calendar year throws during parsing",
+   "where": "packages/quantity/src/kinds/instantCalendar.ts:127 (dayIn)",
+   "severity": "medium",
+   "scenario": "In a th-TH short-date field, duplicate the displayed year while pasting so the year run reads 6925692569. The digit pattern accepts it and dayIn estimates a day beyond the Date range. Intl.formatToParts then throws RangeError from dateOf, so invalid user input escapes parseAs instead of returning NaN.",
+   "size": "function",
+   "cause": "calendar probing formats an unchecked estimated epoch day",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Non-Gregorian narrow month names silently select the first of several dates",
+   "where": "packages/quantity/src/kinds/instantCalendar.ts:200 (daysFor)",
+   "severity": "medium",
+   "scenario": "With en-US-u-ca-buddhist and narrow month plus numeric day and year, both March 15 and May 15 of 2026 render as 'M 15, 2569 BE'. Parsing that text chooses March. The equivalent Gregorian display rejects the ambiguous 'M' unless another field disambiguates it.",
+   "fix": [
+    "packages/quantity/src/kinds/instantLocalized.ts",
+    "packages/quantity/src/kinds/instantCalendar.ts"
+   ],
+   "size": "design",
+   "cause": "calendar matches are passed through one date run that stops at the first hit",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Uppercased Turkish month names fail case-insensitive date entry",
+   "where": "packages/quantity/src/kinds/instantShape.ts:70 (shapeOf)",
+   "severity": "low",
+   "scenario": "For a tr-TR display with long month and numeric day and year, enter '5 NİSAN 2026' in place of '5 Nisan 2026'. The regular expression's Unicode case folding does not equate Turkish dotted capital İ with lowercase i, so the parser rejects the same month name.",
+   "size": "function",
+   "cause": "localized date words use locale-independent case folding",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Year-only calendar edits shift months after a leap month",
+   "where": "packages/quantity/src/kinds/instantCalendar.ts:202 (daysFor)",
+   "severity": "medium",
+   "scenario": "With en-US-u-ca-hebrew, a year-only display, and an origin on 15 Nisan 5784 (April 23, 2024), change the displayed year to 5785. The parser should fill the omitted month from the origin and land on 15 Nisan 5785. It instead uses Nisan's position in the leap year's month list, which selects Iyar in the following common year.",
+   "size": "function",
+   "cause": "carries the month ordinal instead of the calendar month identity",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "ISO end-of-day timestamps are rejected",
+   "where": "packages/quantity/src/kinds/instantParse.ts:35 (isoMs)",
+   "severity": "low",
+   "scenario": "Paste an ISO 8601 end-of-day timestamp such as '2026-11-26T24:00:00Z' into an instant field. It denotes midnight at the start of November 27, but the parser returns NaN because it validates hour 24 as an ordinary wall-clock hour before normalizing the date.",
+   "size": "function",
+   "cause": "ISO validation lacks the midnight rollover case",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A duration input in milliseconds can return a fraction for an exact millisecond",
+   "where": "packages/quantity/src/kinds/duration.ts:112 (durationKind.parse)",
+   "severity": "medium",
+   "scenario": "`parseAs('1.001s', duration(), { unit: 'ms' })` returns `1000.9999999999999` instead of 1001. A caller using that duration as an epoch offset in an ms-tagged instant and rendering milliseconds gets the preceding millisecond because the date formatter truncates it to 1000.",
+   "size": "function",
+   "cause": "the exact decimal result is converted through floating-point seconds before dividing by the tag's unit",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Reusing a duration abbreviation can change what the screen reader says it measures",
+   "where": "packages/quantity/src/kinds/duration.ts:106 (durationKind.speak)",
+   "severity": "medium",
+   "scenario": "Register `{ name: 'step', symbol: 's', spoken: ['step', 'steps'] }` for a step-count display. A 30-second duration still displays `30s` in units style and reads typed `30s` as 30 seconds, but its spoken presentation becomes `30 steps`.",
+   "size": "function",
+   "cause": "speech resolves the mutable symbol while duration formatting and parsing reserve it for seconds",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/kinds/measure.ts"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "A percent range repeats its shared suffix when one endpoint has unit metadata",
+   "where": "packages/quantity/src/composite.ts:49 (sameMeasure)",
+   "severity": "low",
+   "scenario": "`presentRange(tag(0.2, percent(), '%'), tag(0.5, percent()), undefined, { locale: 'en-US' })` writes `20%–50%`. Both ends format in the same percent kind and its measure ignores the tag, so the documented shared-suffix form is `20–50%`.",
+   "size": "function",
+   "cause": "measure comparison treats unused tag metadata as a display unit",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "The last catalog listing retains removed registrations",
+   "where": "packages/quantity/src/catalog.ts:161 (catalogUnits)",
+   "severity": "low",
+   "scenario": "Open a unit picker while a document's custom units are registered, then close the picker and unload the document, releasing its units. The module's last listing still holds every removed entry through the cached registry snapshot, including the entries shadowed at each key. They remain reachable for the rest of the session if the picker is never opened again.",
+   "size": "function",
+   "cause": "cache invalidation only runs when the list is read again",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Nested locale probes can re-enter an earlier probe",
+   "where": "packages/quantity/src/fieldLocale.ts:33 (fieldLocale)",
+   "severity": "medium",
+   "scenario": "With browser language de-DE, a replacement decimal formatter uses fieldLocale(ctx.locale) for its explicit locale and also uses formatNumber for a viewer-local number. During the de-DE probe's en-US comparison, the first call starts an en-US probe. That probe's formatter reaches de-DE through formatNumber. Only the innermost trial is recognized, so the same two probes recurse until the stack limit instead of reusing the active de-DE trial.",
+   "size": "function",
+   "cause": "recursion guard only checks the innermost locale trial",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "The instant scan skips a date change when a clock falls back across midnight",
+   "where": "packages/quantity/src/kinds/instantChange.ts:52 (instantChangeMs)",
+   "severity": "medium",
+   "scenario": "Play a date-only instant forward from the first midnight of November 1, 2009 in America/St_Johns. At 00:01 the clock falls back to October 31 at 23:01. The one-day scan samples November 1 again after the rollback has ended, so it schedules the wake for November 2, skipping the first date change a minute after the start.",
+   "size": "function",
+   "cause": "scan assumes a wall-clock run cannot leave and return to the starting text between samples",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A narrow weekday with two meanings silently picks one when the day of month is present",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:56 (shownDates)",
+   "severity": "low",
+   "scenario": "In en-US, format March 1, 2022 with fields weekday: 'narrow', month: 'long', day: 'numeric'. The narrow T can mean Tuesday or Thursday, both of which occur on March 1 in different years. With the origin set to January 2022, reading the text takes the first match for either weekday. The parser documents returning NaN when a word still leaves more than one meaning.",
+   "size": "line",
+   "cause": "weekday senses are merged whenever a day number is present",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A Gregorian date without an era reads as AD even when the origin is BC",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:62 (yearOf)",
+   "severity": "low",
+   "scenario": "Set a UTC Gregorian instant's origin to January 1 of 100 BC and show year, month, and day without an era. Formatting zero and parsing the result chooses January 1 of AD 100. The parser's rule for omitted date fields calls for the origin's era.",
+   "size": "function",
+   "cause": "captured year conversion defaults to AD independently of the origin",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A registered time alias works in typed text but is ignored as a duration tag",
+   "where": "packages/quantity/src/kinds/duration.ts:46 (clockOf)",
+   "severity": "medium",
+   "scenario": "Register 'mins' as an alias for minute, as duration.test.ts does. The duration parser reads '2 mins' as 120 seconds, but present(tag(2, duration(), 'mins')) shows '0:02'. Parsing '2:00' with the same tag also returns 120 instead of 2. The catalog resolves the alias to minutes while both tag-based paths silently use seconds.",
+   "fix": [
+    "packages/quantity/src/kinds/time.ts"
+   ],
+   "size": "function",
+   "cause": "tag scaling bypasses the catalog used by typed duration terms",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A mistyped Gregorian year throws when the display includes the zone name",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:115 (monthNamed)",
+   "severity": "medium",
+   "scenario": "In a UTC en-US instant with year, month, day, hour, minute and a short zone name, paste a valid formatted date after replacing 2026 with 2026000. The month prefilter builds dates from the captured year and passes NaN into Intl.formatToParts through zoneNameAt, so the edit throws instead of returning NaN.",
+   "size": "function",
+   "cause": "zone-name prefilter formats out-of-range month samples",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A shadowed symbol can make the catalog omit the spelling it writes",
+   "where": "packages/quantity/src/catalog.ts:205 (unitSpellings)",
+   "severity": "low",
+   "scenario": "Register a replacement foot with symbol 'ft' and alias 'feet', then register a different unit whose symbol is 'ft'. unitSymbol('foot') writes 'foot' because 'ft' now resolves to the other unit. unitSpellings('foot') contains only 'feet', omitting the actual emitted spelling.",
+   "size": "function",
+   "cause": "fallback spelling added only if no aliases survive",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Duration can read an exact catalog alias as a different unit",
+   "where": "packages/quantity/src/kinds/duration.ts:149 (termAt)",
+   "severity": "low",
+   "scenario": "Register 'MN' as an alias for seconds and 'mn' as an alias for minutes. The catalog resolves them separately, but parsing '2mn' as a duration yields 2 seconds because the matcher case-folds the earlier seconds alias before checking the exact minutes spelling. Exact case should decide between equal-length matches, as it does in the quantity unit reader.",
+   "size": "function",
+   "cause": "first folded match wins over an exact match",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
     ]
    }
   }
@@ -1228,7 +1792,7 @@
  },
  "lines": 912,
  "firstArea": "quantity_1",
- "reviewAt": "827fe365d14afb65ea7c22a3528b773abd403ace",
+ "reviewAt": "833fc5cb905b45a92bd1ed0cd784f4447f359cbf",
  "fixMoves": [
   {
    "run": 356,
@@ -1242,6 +1806,13 @@
    "after": 10,
    "from": "8d433233b5ebd425e3d6543d1b9a53fa9266be0d",
    "to": "827fe365d14afb65ea7c22a3528b773abd403ace",
+   "changed": true
+  },
+  {
+   "run": 1741,
+   "after": 10,
+   "from": "827fe365d14afb65ea7c22a3528b773abd403ace",
+   "to": "833fc5cb905b45a92bd1ed0cd784f4447f359cbf",
    "changed": true
   }
  ],

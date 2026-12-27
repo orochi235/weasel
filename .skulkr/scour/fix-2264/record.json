@@ -1,0 +1,337 @@
+{
+ "run": 2264,
+ "areas": [
+  {
+   "area": "quantity.catalog",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "50827a9fa68401dbbf2d5bea85f72be068512294",
+     "defects": [
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantCalendar.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts",
+        "packages/quantity/src/kinds/instantCalendar.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantCalendar.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantLocalized.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": true,
+       "files": [
+        "packages/quantity/src/catalog.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/catalog.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/catalog.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/composite.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/composite.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/composite.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/duration.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/duration.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/duration.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/time.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/time.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] an overlong localized calendar year throws during parsing (scour): fixed e65f0ff272",
+       "sha": "e65f0ff272"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] a mistyped Gregorian year throws when the zone name shows (scour): fixed e65f0ff272",
+       "sha": "e65f0ff272"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] non-Gregorian narrow month names silently pick the first of several dates (scour): fixed ac5ad2d353",
+       "sha": "ac5ad2d353"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] year-only calendar edits shift months after a leap month (scour): fixed 750d1df5b0. Adar moved to a leap year reads as Adar II, and a month missing from an era's first or last year reads as the nearest one it has. Both calls are in `docs/unruled.md`.",
+       "sha": "750d1df5b0"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] a Gregorian date with no era reads as AD from a BC origin (scour): fixed 68a581d16b. A two-digit year still reads as the one nearest now, so AD; this is in `docs/unruled.md`.",
+       "sha": "68a581d16b"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] re-registering a unit during its release keeps its old list position (scour): fixed 75de4da168",
+       "sha": "75de4da168"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] the last catalog listing retains removed registrations (scour): fixed d5e7cfc283. I checked it with a throwaway garbage-collection test, deleted before committing.",
+       "sha": "d5e7cfc283"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] a shadowed symbol makes the catalog omit the spelling it writes (scour): fixed 5048b9bb91",
+       "sha": "5048b9bb91"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Arabic ranges repeat the percent sign (scour): fixed c3efbc8f30",
+       "sha": "c3efbc8f30"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] a percent range repeats its suffix when one end has a unit tag (scour): fixed 6ae1c6444d. Byte counts and durations had the same fault and are covered.",
+       "sha": "6ae1c6444d"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] an infinity label with a hyphen triggers negative range spacing (scour): fixed f4a637c5ba",
+       "sha": "f4a637c5ba"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] a duration typed for milliseconds returns a fraction (scour): fixed b535b1ad11. The clock form and bare numbers are covered too.",
+       "sha": "b535b1ad11"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] duration aliases change the meaning of built-in hour text (scour): fixed d20451d55a",
+       "sha": "d20451d55a"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] duration reads an exact catalog alias as a different unit (scour): fixed d20451d55a",
+       "sha": "d20451d55a"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] a registered time alias is ignored as a duration tag (scour): fixed 13b9115cfb. Byte tags now resolve through the catalog too, so `megabyte` counts as MB.",
+       "sha": "13b9115cfb"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] a zone-only readout can sleep through its next daylight-saving change (scour): fixed 04bf6b1978. This departs from the ruling in one place:",
+       "sha": "04bf6b1978"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour2264-quantity.catalog-b1",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5315,
+       "total": 5315
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.8355302000000004,
+     "minutes": 32.082283333333336
+    },
+    {
+     "n": 2,
+     "on": "0e6dc368f7837b514f7f8c80641944142009af99",
+     "defects": [
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/fieldLocale.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/measure.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantChange.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantParse.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/instantShape.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "- [D62] nested locale probes can re-enter an earlier probe (scour): fixed de1f9e814c",
+       "sha": "de1f9e814c"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "- [D59] reusing a duration abbreviation changes what the screen reader says it measures (scour): fixed 13b114f733",
+       "sha": "13b114f733"
+      },
+      {
+       "id": "D63",
+       "verdict": "not a defect",
+       "line": "- [D63] the instant scan skips a date change when a clock falls back across midnight (scour): not a defect (no longer applies). dcef5a53d4 (D52) made a step end early at a clock change inside it. A throwaway test of this case (America/St_Johns, November 1, 2009, from local midnight) woke at 60.00001 s, and `instantChange.test.ts` already pins the same rollback in 2010.",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] ISO end-of-day timestamps are rejected (scour): fixed ffaa0fd684",
+       "sha": "ffaa0fd684"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] uppercased Turkish month names fail case-insensitive date entry (scour): fixed 2d5fc5be19",
+       "sha": "2d5fc5be19"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour2264-quantity.catalog-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5315,
+       "total": 5315
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.3827922,
+     "minutes": 8.7093
+    }
+   ]
+  }
+ ],
+ "commit": "50827a9fa68401dbbf2d5bea85f72be068512294",
+ "on": "main",
+ "started": "2026-12-27T17:41:56.702Z"
+}

@@ -1,11 +1,11 @@
 # quantity.catalog: saturation
 
-Repeated blind reviews of the area `quantity.catalog` (14 files, 912 lines) at the frozen commit
+Repeated blind reviews of the area `quantity.catalog` (16 files, 912 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.12. `skulkr scour report quantity.catalog` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: D48 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.29. `skulkr ledger report quantity.catalog` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -24,7 +24,13 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   7 | codex  |       10 |   4 |       37 |  14 |  14 |       43.0 |    6.0 |    13.6% | $0.45 |    $0.05 |     2.6 |
 |   8 | codex  |       12 |   4 |       41 |  15 |  12 |       49.2 |    8.2 |    13.7% | $0.34 |    $0.05 |     1.7 |
 |   9 | codex  |       11 |   3 |       44 |  17 |  11 |       55.7 |   11.7 |    14.6% | $0.33 |    $0.05 |     1.5 |
-|  10 | codex  |        9 |   2 |       46 |  19 |  11 |       60.8 |   14.8 |    15.4% | $0.31 |    $0.06 |     1.3 |
+|  10 | codex  |        9 |   2 |       45 |  18 |  11 |       58.3 |   13.3 |    14.7% | $0.31 |    $0.06 |     1.3 |
+|  11 | codex  |       11 |  10 |       55 |  28 |  11 |       87.4 |   32.4 |    22.0% | $0.57 |    $0.06 |     4.2 |
+|  12 | codex  |        9 |   4 |       59 |  27 |  16 |       79.9 |   20.9 |    19.2% | $0.56 |    $0.06 |     4.2 |
+|  13 | codex  |        6 |   2 |       61 |  28 |  14 |       86.8 |   25.8 |    19.4% | $0.53 |    $0.07 |     3.8 |
+|  14 | codex  |       11 |   4 |       65 |  28 |  16 |       87.8 |   22.8 |    17.9% | $0.63 |    $0.08 |     5.3 |
+|  15 | codex  |        6 |   0 |       65 |  26 |  17 |       83.6 |   18.6 |    15.9% | $0.57 |    $0.08 |     4.6 |
+|  16 | codex  |        8 |   2 |       67 |  27 |  16 |       88.4 |   21.4 |    15.8% | $0.52 |    $0.09 |     3.8 |
 
 ## Estimates
 
@@ -33,7 +39,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        11 |       46 |       10.0 |   14.9 |    15.6% |       – |
+| codex       | Chao2     |         6 |       22 |       28.8 |    6.8 |    14.7% |       – |
+| all sources | Chao2     |        17 |       67 |       16.0 |   21.4 |    15.9% |       – |
 
 ## Defects
 
@@ -87,4 +94,26 @@ Each source's column counts the occasions that found the defect.
 | D44 | Moving seams can reverse a band or put it outside the partition                                                    | packages/quantity/src/bands.ts:53 (withSeams)                      |     9 |     1 | medium   |
 | D45 | A weekday-only display parses every weekday as the origin's date                                                   | packages/quantity/src/kinds/instantLocalized.ts:58 (wallFrom)      |     9 |     1 | low      |
 | D46 | A short seam list creates bands with undefined starts                                                              | packages/quantity/src/bands.ts:53 (withSeams)                      |    10 |     1 | low      |
-| D47 | Locale probes accept a parser that consistently returns the wrong number                                           | packages/quantity/src/fieldLocale.ts:50 (roundTrips)               |    10 |     1 | low      |
+| D47 | Locale probes accept a parser that consistently returns the wrong number                                           | packages/quantity/src/fieldLocale.ts:50 (roundTrips)               |    10 |     2 | medium   |
+| D48 | Re-registering a unit during its release retains its old list position                                             | packages/quantity/src/catalog.ts:145 (registerUnit)                |    11 |     5 | low      |
+| D49 | A positive infinity label containing a hyphen triggers negative range spacing                                      | packages/quantity/src/composite.ts:63 (showsNegative)              |    11 |     3 | low      |
+| D50 | Duration aliases can change the meaning of built-in hour text                                                      | packages/quantity/src/kinds/duration.ts:149 (termAt)               |    11 |     4 | medium   |
+| D51 | Arabic ranges repeat the percent sign because of a trailing direction mark                                         | packages/quantity/src/composite.ts:33 (measureTail)                |    11 |     2 | low      |
+| D52 | A zone-only readout can sleep through its next daylight-saving transition                                          | packages/quantity/src/kinds/instantChange.ts:21 (wallStepOf)       |    11 |     4 | medium   |
+| D53 | An overlong localized calendar year throws during parsing                                                          | packages/quantity/src/kinds/instantCalendar.ts:127 (dayIn)         |    11 |     4 | medium   |
+| D54 | Non-Gregorian narrow month names silently select the first of several dates                                        | packages/quantity/src/kinds/instantCalendar.ts:200 (daysFor)       |    11 |     4 | medium   |
+| D55 | Uppercased Turkish month names fail case-insensitive date entry                                                    | packages/quantity/src/kinds/instantShape.ts:70 (shapeOf)           |    11 |     3 | low      |
+| D56 | Year-only calendar edits shift months after a leap month                                                           | packages/quantity/src/kinds/instantCalendar.ts:202 (daysFor)       |    11 |     4 | medium   |
+| D57 | ISO end-of-day timestamps are rejected                                                                             | packages/quantity/src/kinds/instantParse.ts:35 (isoMs)             |    11 |     2 | low      |
+| D58 | A duration input in milliseconds can return a fraction for an exact millisecond                                    | packages/quantity/src/kinds/duration.ts:112 (durationKind.parse)   |    12 |     1 | medium   |
+| D59 | Reusing a duration abbreviation can change what the screen reader says it measures                                 | packages/quantity/src/kinds/duration.ts:106 (durationKind.speak)   |    12 |     2 | medium   |
+| D60 | A percent range repeats its shared suffix when one endpoint has unit metadata                                      | packages/quantity/src/composite.ts:49 (sameMeasure)                |    12 |     1 | low      |
+| D61 | The last catalog listing retains removed registrations                                                             | packages/quantity/src/catalog.ts:161 (catalogUnits)                |    12 |     2 | low      |
+| D62 | Nested locale probes can re-enter an earlier probe                                                                 | packages/quantity/src/fieldLocale.ts:33 (fieldLocale)              |    13 |     1 | medium   |
+| D63 | The instant scan skips a date change when a clock falls back across midnight                                       | packages/quantity/src/kinds/instantChange.ts:52 (instantChangeMs)  |    13 |     1 | medium   |
+| D64 | A narrow weekday with two meanings silently picks one when the day of month is present                             | packages/quantity/src/kinds/instantLocalized.ts:56 (shownDates)    |    14 |     1 | low      |
+| D65 | A Gregorian date without an era reads as AD even when the origin is BC                                             | packages/quantity/src/kinds/instantLocalized.ts:62 (yearOf)        |    14 |     2 | low      |
+| D66 | A registered time alias works in typed text but is ignored as a duration tag                                       | packages/quantity/src/kinds/duration.ts:46 (clockOf)               |    14 |     1 | medium   |
+| D67 | A mistyped Gregorian year throws when the display includes the zone name                                           | packages/quantity/src/kinds/instantLocalized.ts:115 (monthNamed)   |    14 |     1 | medium   |
+| D68 | A shadowed symbol can make the catalog omit the spelling it writes                                                 | packages/quantity/src/catalog.ts:205 (unitSpellings)               |    16 |     1 | low      |
+| D69 | Duration can read an exact catalog alias as a different unit                                                       | packages/quantity/src/kinds/duration.ts:149 (termAt)               |    16 |     1 | low      |
