@@ -10,7 +10,8 @@
   "packages/font/src/outline/faceEmbedding.ts",
   "packages/font/src/outline/fontEmbedding.ts",
   "packages/font/src/outline/fontFiles.fixture.ts",
-  "packages/font/src/outline/gposKerning.ts"
+  "packages/font/src/outline/gposKerning.ts",
+  "packages/font/src/outline/gposPairValue.ts"
  ],
  "occasions": [
   {
@@ -46,6 +47,66 @@
    "at": "2026-12-20T03:32:14.871Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3827929,
+   "minutes": 2.42625,
+   "at": "2026-12-27T03:39:25.532Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.38311839999999997,
+   "minutes": 2.342716666666667,
+   "at": "2026-12-27T03:42:06.245Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.368368,
+   "minutes": 2.2217666666666664,
+   "at": "2026-12-27T03:44:55.473Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.39667050000000004,
+   "minutes": 3.1168833333333335,
+   "at": "2026-12-27T03:48:56.845Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4051045,
+   "minutes": 3.0879666666666665,
+   "at": "2026-12-27T03:52:33.352Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -408,6 +469,308 @@
      3
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "Leading whitespace in a glyph path makes closeContours insert a close command before the first moveto",
+   "where": "packages/font/src/outline/closeContours.ts:17 (closeContours)",
+   "severity": "medium",
+   "scenario": "A custom OutlineParser returns valid SVG path data such as ` M0 0L1 0L1 1`. The first moveto is at index 1, so the normalizer treats the whitespace prefix as a previous open contour and returns ` ZM0 0L1 0L1 1Z`. SVG requires the first command to be a moveto. The normalizer should preserve the initial moveto and append only the closing command.",
+   "size": "line",
+   "cause": "first moveto recognized by byte position",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Font embedding can return null while a replacement registration is still loading",
+   "where": "packages/font/src/outline/fontEmbedding.ts:13 (fontEmbedding)",
+   "severity": "medium",
+   "scenario": "Start `fontEmbedding` for an already-ready face, then replace that variant synchronously using `registerFontOutlines` before the awaiting call resumes. The load promise has already resolved to ready for the old registration. The second lookup starts the replacement's load and returns null, so embedding fails even though the current registration can supply an embedding. The load and face lookup need to agree on the registration.",
+   "fix": [
+    "packages/font/src/outline/outlineRegistry.ts"
+   ],
+   "size": "design",
+   "cause": "ready status and face retrieved from different registrations",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The collection fixture places the second member and its tables at unaligned offsets",
+   "where": "packages/font/src/outline/fontFiles.fixture.ts:115 (collectionOf)",
+   "severity": "low",
+   "scenario": "The collection-name tests build a collection starting with `tinyFont('Probe-Regular')`, which is 59 bytes long. The first directory begins at 20, so the second starts at 79 and its name table at 107. SFNT tables in a TTC require four-byte alignment. The fixture passes the repository's reader while failing to model the aligned structure an external reader expects.",
+   "size": "function",
+   "cause": "collection members packed without alignment padding",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A truncated cmap glyph array passes the check and can map letters to unrelated glyphs",
+   "where": "packages/font/src/outline/cmapCheck.ts:25 (checkCmap)",
+   "severity": "medium",
+   "scenario": "Load a font whose selected format 4 cmap has intact segment arrays but is missing the trailing glyph array entries for a segment with a nonzero idRangeOffset. The length and code-point checks pass without checking the segment's referenced glyph words. The subsequent parser receives the whole sfnt and can read adjacent bytes as glyph indices instead of rejecting the truncated subtable.",
+   "size": "function",
+   "cause": "segment headers checked without bounding their referenced glyph data",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A feature variation that switches kerning off can bring legacy kerning back",
+   "where": "packages/font/src/outline/gposKerning.ts:107 (readPairKerning)",
+   "severity": "medium",
+   "scenario": "A variable font carries a legacy AV pair for older readers and a default GPOS kern feature. A matching FeatureVariations record substitutes a feature with an empty lookup list at a named instance. The empty set makes the reader return null, so the outline parser applies the legacy AV value at that instance. The selected GPOS feature intentionally makes the adjustment zero there.",
+   "size": "function",
+   "cause": "explicit empty feature substitution treated as absent GPOS kerning",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "CFF validation accepts a truncated custom charset",
+   "where": "packages/font/src/outline/cffCheck.ts:52 (checkCff)",
+   "severity": "low",
+   "scenario": "A CFF 1 font with more than one glyph has a custom format 0 charset with its format byte present and its last SID missing. The preflight passes because it checks only that the charset starts in the table. The downstream parser still tries to read the SID and can read into adjacent sfnt data. The preflight should refuse the truncated charset.",
+   "size": "function",
+   "cause": "custom charset offset is checked without validating its extent",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A truncated GPOS extension target suppresses otherwise usable legacy kerning",
+   "where": "packages/font/src/outline/gposKerning.ts:276 (pairSubtables)",
+   "severity": "medium",
+   "scenario": "An imported font has a working legacy kern pair for AV and a GPOS kern feature consisting of one extension whose PairPos target was truncated. The extension header is readable, so the out-of-range target is put in the lookup set. The reader returns a kerning function that reports zero for AV, and the parser skips the legacy table. A GPOS feature without a usable pair subtable should take the legacy fallback.",
+   "size": "function",
+   "cause": "lookup eligibility counts unvalidated extension targets",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "CFF2 fonts can pass preflight and then exhaust the INDEX budget on shared subroutines",
+   "where": "packages/font/src/outline/cffCheck.ts:110 (checkPrivate)",
+   "severity": "low",
+   "scenario": "A CFF2 font has several Font DICTs sharing a Private DICT with one Local Subr INDEX. Preflight charges that INDEX once. The CFF2 outline reader in cff2Outline.ts reparses and charges it for every Font DICT. When the shared INDEX is large enough, a font whose distinct INDEXes fit inside its table is refused with the over-budget error while opening.",
+   "fix": [
+    "packages/font/src/outline/variation/cff2Outline.ts"
+   ],
+   "size": "function",
+   "cause": "preflight deduplicates local subroutine reads and the CFF2 outline reader does not",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The CFF2 check accepts a font whose FDSelect is truncated",
+   "where": "packages/font/src/outline/cffCheck.ts:75 (checkCff2)",
+   "severity": "low",
+   "scenario": "A CFF2 font with several glyphs has its format 0 FDSelect cut off immediately after the format byte. The offset itself is in bounds, so checkCff succeeds and passes the font to opentype.js. The structural check should reject the missing glyph-to-DICT entries before dispatching the font to the parser.",
+   "size": "function",
+   "cause": "FDSelect offset checked without its payload",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A truncated class pair record can mask a later valid kerning subtable",
+   "where": "packages/font/src/outline/gposPairValue.ts:59 (pairValue)",
+   "severity": "low",
+   "scenario": "A type 2 lookup has a class subtable whose coverage and class definitions match AV, but whose matrix is cut short before the pair's record. Its first value format contains only XPlacement. xAdvance returns zero without reading the record, so pairKerning stops and misses an AV XAdvance in the lookup's next valid subtable. The truncated record should count as absent.",
+   "size": "function",
+   "cause": "record validity depends on whether the requested field is present",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Outline precision documentation incorrectly says the path reader rejects exponents",
+   "where": "packages/font/src/outline/OutlineFace.ts:102 (OUTLINE_PRECISION)",
+   "severity": "low",
+   "scenario": "A custom OutlineParser author reading the precision comment is told that a coordinate like `1e-7` is split at `e`. The path tokenizer explicitly recognizes exponents, and `pathFromD('M1e-7 0L1 0Z')` reads that coordinate as one number. The precision comment should describe the current reader.",
+   "size": "line",
+   "cause": "documentation predates exponent-aware tokenization",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An empty default kern feature activates lookups that no feature references",
+   "where": "packages/font/src/outline/gposKerning.ts:155 (lookupIndexSets)",
+   "severity": "low",
+   "scenario": "Import a variable font whose default Latin LangSys references a kern feature that a matching FeatureVariations record replaces with an empty table. If the FeatureList also contains an unused kern feature with an AV lookup, the empty set gets discarded and the fallback applies the unused lookup. The fallback is for fonts with no LangSys reference to kern and should leave AV unkerned in this instance.",
+   "size": "function",
+   "cause": "an empty lookup set is treated as an absent feature reference",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The cmap check accepts segment and group arrays that extend past their own subtable",
+   "where": "packages/font/src/outline/cmapCheck.ts:26 (checkCmap)",
+   "severity": "low",
+   "scenario": "In a multi-encoding font, a format 4 or 12 subtable has a damaged count and a neighboring subtable follows it. If the count fits inside the outer cmap table, the checker reads the neighboring bytes as segments or groups and can approve the count. The selected subtable's declared length should bound those arrays.",
+   "size": "function",
+   "cause": "bounds use the enclosing table length",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A truncated resource map is reported as an empty font fork",
+   "where": "packages/font/src/outline/dataFork.ts:65 (sfntResources)",
+   "severity": "low",
+   "scenario": "Open a .dfont whose data segment is intact but whose resource map was truncated, with its declared length matching the remaining bytes. isDataForkFont recognizes the fork. If the shortened map omits the type-list pointer, sfntResources returns the same empty list as a complete map with no sfnt entries, so faceNamed reports that the fork contains no fonts instead of reporting truncation as it does for a missing entry or reference.",
+   "size": "line",
+   "cause": "missing map fields treated as an empty list",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -481,13 +844,20 @@
  },
  "lines": 927,
  "firstArea": "font.outline_1",
- "reviewAt": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "reviewAt": "c801f5d86da0b353930aacd82f2a21d31d1b2091",
  "fixMoves": [
   {
    "run": 750,
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "5ad92a096fa1ebcf6d330c921b6d331186f8b68e",
+   "changed": true
+  },
+  {
+   "run": 863,
+   "after": 3,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "c82dd1cabbd05d74751aa3bb04f5fd94c9860f4b",
    "changed": true
   }
  ],
@@ -498,6 +868,12 @@
    "to": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
    "kept": 0.897,
    "gained": 1
+  },
+  {
+   "after": 3,
+   "from": "c82dd1cabbd05d74751aa3bb04f5fd94c9860f4b",
+   "to": "c801f5d86da0b353930aacd82f2a21d31d1b2091",
+   "kept": 0.972
   }
  ]
 }
