@@ -205,3 +205,19 @@ describe('TilePyramid pending, read after the bakes', () => {
     expect(frame.pending).toBeGreaterThan(0);
   });
 });
+
+describe('TilePyramid bakes it cannot size', () => {
+  it('frees the payload, throws the sizing error, and bakes the tile again next frame', () => {
+    const freed: number[] = [];
+    let bad = true;
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme, bytesOf: () => { if (bad) throw new Error('size'); return 1; }, release: (p) => { freed.push(p); }, floor: () => [], fadeMs: 0,
+    });
+    let made = 0;
+    expect(() => pyramid.run(view(10, 10), 0, () => ++made, many)).toThrow('size');
+    expect(freed).toEqual([1]);
+    bad = false;
+    expect(pyramid.run(view(10, 10), 1, () => ++made, many).pending).toBe(0);
+    expect(pyramid.cache.get(A)?.payload).toBe(2);
+  });
+});

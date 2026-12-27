@@ -90,14 +90,15 @@ export class TileCache<K, P> {
   }
 
   /** Keep `payload` as `key`'s, freeing what it replaces once the new tile is held, so a release that
-   *  throws or puts again leaves every payload owned and counted once. A tile arriving where nothing was
+   *  throws or puts again leaves every payload owned and counted once. The cache owns `payload` from the call on,
+   *  even when `put` throws: one `bytesOf` throws for is released, unless it is the one already held for `key`. A tile arriving where nothing was
    *  fades in from `now`; one replacing a tile carries on that tile's fade, if any is left. A `dirtiedAt`
    *  of 0 or more installs it already stale, as an edit in that frame would have left it, so nothing about
    *  it is decided after the release runs. Answers the tile held for `key` after the release: the new one,
    *  one a `put` from inside the release installed instead, or undefined where the release freed it. */
   put(key: K, payload: P, frame: number, now: number, dirtiedAt = -1): HeldTile<K, P> | undefined {
     const id = this.scheme.idOf(key);
-    const bytes = this.opts.bytesOf(payload);
+    const bytes = this.sizeOrRelease(id, payload);
     const was = this.held.get(id);
     // The same payload put again may be in a draw of this frame, so it keeps the frame it was drawn in.
     const drawnAt = was !== undefined && was.payload === payload ? Math.max(was.drawnAt, frame - 1) : frame - 1;
@@ -109,6 +110,21 @@ export class TileCache<K, P> {
     this.total += bytes - (was?.bytes ?? 0);
     if (was && was.payload !== payload) this.opts.release(was.payload);
     return this.held.get(id);
+  }
+
+  /** `payload`'s size. Where sizing throws, `payload` is freed, unless `id` holds it already, and that error is the one
+   *  thrown even if the release throws too. */
+  private sizeOrRelease(id: string, payload: P): number {
+    try {
+      return this.opts.bytesOf(payload);
+    } catch (error) {
+      const held = this.held.get(id);
+      if (held === undefined || held.payload !== payload) {
+        try { this.opts.release(payload); }
+        catch { /* the sizing error is the one reported */ }
+      }
+      throw error;
+    }
   }
 
   /** Mark `ids` the floor: never evicted. Replaces the previous floor. */

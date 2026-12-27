@@ -39,15 +39,31 @@ describe('TileCache', () => {
 describe('TileCache throwing callbacks', () => {
   const key = { z: 0, x: 0, y: 0 };
 
-  it('keeps the tile it holds when sizing its replacement throws', () => {
+  it('keeps the tile it holds when sizing its replacement throws, and frees the replacement', () => {
+    const freed: string[] = [];
     const cache = new TileCache<typeof key, { name: string }>(createPlaneScheme(256), {
       bytesOf: (p) => { if (p.name === 'bad') throw new Error('size'); return 1; },
-      release: () => {},
+      release: (p) => { freed.push(p.name); throw new Error('release'); },
     });
     cache.put(key, { name: 'a' }, 1, 0);
     expect(() => cache.put(key, { name: 'bad' }, 2, 0)).toThrow('size');
     expect(cache.get('0/0/0')?.payload.name).toBe('a');
     expect(cache.bytes).toBe(1);
+    expect(freed).toEqual(['bad']);
+  });
+
+  it('keeps a payload it holds when sizing it again throws', () => {
+    const freed: string[] = [];
+    let bad = false;
+    const cache = new TileCache<typeof key, string>(createPlaneScheme(256), {
+      bytesOf: () => { if (bad) throw new Error('size'); return 1; },
+      release: (p) => { freed.push(p); },
+    });
+    cache.put(key, 'a', 1, 0);
+    bad = true;
+    expect(() => cache.put(key, 'a', 2, 0)).toThrow('size');
+    expect(freed).toEqual([]);
+    expect(cache.get('0/0/0')?.payload).toBe('a');
   });
 
   it('frees every tile and the floor when one release throws on clear', () => {
