@@ -182,6 +182,17 @@ describe('a ClockFrames frame’s mix', () => {
 });
 
 describe('a HeldClock’s mix', () => {
+  const probed = new Set<string>();
+  /** Counts its time a step at a time, noting which subjects a step is taken for. */
+  const counted = patch<string, Pose, { x: number }>(2000, (_phase, _subject, { state }) => state, {
+    writes: ['x'],
+    state: () => ({ x: 0 }),
+    step: (s, dt, subject) => {
+      probed.add(subject);
+      s.x += dt;
+    },
+  });
+
   it('reads what a run played there does, moved on and back', () => {
     const spec = specOf(mixOf(spring));
     let last = Number.NaN;
@@ -203,19 +214,6 @@ describe('a HeldClock’s mix', () => {
   });
 
   it('stops reading along its run the subjects it no longer shows', () => {
-    const probed = new Set<string>();
-    const counted = patch<string, Pose, { x: number }>(
-      2000,
-      (_phase, _subject, { state }) => state,
-      {
-        writes: ['x'],
-        state: () => ({ x: 0 }),
-        step: (s, dt, subject) => {
-          probed.add(subject);
-          s.x += dt;
-        },
-      },
-    );
     const spec = specOf(mixOf(counted as unknown as Cued));
     let last = Number.NaN;
     const held = (i: number) => (
@@ -234,6 +232,32 @@ describe('a HeldClock’s mix', () => {
       rerender(held(i));
       expect(probed.size).toBeLessThanOrEqual(3);
       expect(last).toBeCloseTo((i + 1) * 50, 8);
+    }
+  });
+
+  it('stops reading along its run the subjects it showed before at the one time it is held at', async () => {
+    probed.clear();
+    const spec = specOf(mixOf(counted as unknown as Cued));
+    let read: number[] = [];
+    function Selected({ ids }: { ids: string[] }) {
+      const m = useTrialMix<Mix<string, Pose>>();
+      useEffect(() => {
+        read = ids.map((id) => m?.probe(id).x ?? Number.NaN);
+      }, [m, ids]);
+      return null;
+    }
+    const held = (i: number) => (
+      <HeldClock spec={spec} at={500}>
+        <Selected ids={[`a${i}`, `b${i}`]} />
+      </HeldClock>
+    );
+    const { rerender } = render(held(0));
+    for (let i = 1; i < 10; i++) {
+      await new Promise((later) => setTimeout(later, 0));
+      probed.clear();
+      rerender(held(i));
+      expect(probed.size).toBeLessThanOrEqual(4);
+      for (const x of read) expect(x).toBeCloseTo(500, 8);
     }
   });
 

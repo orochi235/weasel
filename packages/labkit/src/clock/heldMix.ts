@@ -1,5 +1,6 @@
 import type { Doubt, Mix, Transport, TransportProjection } from '@msb235/blits';
 import { declaredSpeed } from '@weasel-js/clock';
+import { createReaders } from './heldMixReaders';
 import { runs, runTo, type SteppedClock } from './runTo';
 import {
   type ClockCapability,
@@ -36,40 +37,8 @@ interface OpenRun {
   opensAt: number;
 }
 
-/** The followed subjects one view reads: at the time its clock stands at, and at the time it stood at before, so a
- *  frame that moves on while others are still read does not have theirs dropped and followed again. */
-interface Reads {
-  at: number;
-  now: Set<unknown>;
-  before: Set<unknown>;
-}
-
-/** The views still in use, held weakly: a render that is dropped makes one that nothing says is gone. */
-function createReaders() {
-  const refs = new Set<WeakRef<Reads>>();
-  return {
-    add(at: number): Reads {
-      const reads: Reads = { at, now: new Set(), before: new Set() };
-      refs.add(new WeakRef(reads));
-      return reads;
-    },
-    /** Notes that `reads`, its clock now at `at`, reads `subject`. */
-    note(reads: Reads, at: number, subject: unknown): void {
-      if (reads.at !== at) Object.assign(reads, { at, now: new Set(), before: reads.now });
-      reads.now.add(subject);
-    },
-    /** Every subject a view still in use reads. */
-    subjects(): Set<unknown> {
-      const all = new Set<unknown>();
-      for (const ref of refs) {
-        const reads = ref.deref();
-        if (!reads) refs.delete(ref);
-        else for (const subject of [...reads.now, ...reads.before]) all.add(subject);
-      }
-      return all;
-    },
-  };
-}
+/** Notes a subject a view follows, and whether the run is played again for it. */
+type Note = (subject: unknown, replays?: boolean) => void;
 
 /** Opens `spec`'s clock where its run starts, to keep all of it and the state at every step; null for a clock that
  *  does not reach a time by running, or a mix that cannot be read at another time. */
@@ -141,7 +110,7 @@ export function heldMixRun(spec: ClockCapability): HeldMixRun | null {
   };
 
   /** The reading at `at` that `subject` can be taken from, for a view that `note`s each subject it follows. */
-  const readingFor = (at: number, subject: unknown, note: (subject: unknown) => void) => {
+  const readingFor = (at: number, subject: unknown, note: Note) => {
     // Nothing has played yet, so following the first subject read costs no second run.
     if (followed.size === 0 && run.handle.clock.elapsed === run.opensAt) followed.add(subject);
     const found = reading(at);
@@ -151,12 +120,12 @@ export function heldMixRun(spec: ClockCapability): HeldMixRun | null {
     }
     const doubts: Doubt[] = Object.values(found.assess(subject));
     if (!doubts.includes('stepped')) return found;
-    note(subject);
+    note(subject, true);
     follow();
     return reading(at);
   };
 
-  const projection = (at: number, note: (subject: unknown) => void) => ({
+  const projection = (at: number, note: Note) => ({
     timestamp: at,
     probe: (subject: unknown, out?: Record<string, unknown>) =>
       readingFor(at, subject, note).probe(subject, out),
@@ -165,8 +134,8 @@ export function heldMixRun(spec: ClockCapability): HeldMixRun | null {
 
   return {
     view(clock) {
-      const reads = readers.add(clock.elapsed);
-      const note = (subject: unknown) => readers.note(reads, clock.elapsed, subject);
+      const reads = readers.add(clock);
+      const note: Note = (subject, replays) => readers.note(reads, subject, replays);
       const here = () => projection(clock.elapsed, note);
       const view = {
         get now() {
