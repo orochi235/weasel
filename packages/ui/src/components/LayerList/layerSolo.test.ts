@@ -102,13 +102,13 @@ describe('soloLayer with dependsOn', () => {
     expect(soloLayer(tree({}, { visible: false, hideable: false }), 'folder', 'visible')).toEqual({ other: false });
   });
 
-  it('shows every row the target needs in any tree, or changes nothing', () => {
+  it('shows every row the target needs in any tree, or changes nothing', async () => {
     const IDS = ['a', 'b', 'c', 'd', 'e', 'f'];
     const spec = fc.record({
       parent: fc.nat(), nested: fc.boolean(), visible: fc.boolean(), hideable: fc.boolean(), dependsOn: fc.subarray(IDS, { maxLength: 2 }),
     });
     const t = tally();
-    fc.assert(fc.property(fc.array(spec, { minLength: IDS.length, maxLength: IDS.length }), fc.constantFrom(...IDS), (specs, id) => {
+    await fc.assert(fc.property(fc.array(spec, { minLength: IDS.length, maxLength: IDS.length }), fc.constantFrom(...IDS), (specs, id) => {
       const rows = specs.map((it, i): LayerListItem => ({
         id: IDS[i]!, label: IDS[i]!, visible: it.visible, hideable: it.hideable || IDS[i] === id, dependsOn: it.dependsOn, children: [],
       }));
