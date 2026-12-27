@@ -186,6 +186,13 @@ export function createCanvasSource(
   const misses = createMissWatch();
   const probe = createProbe();
   const frames = createEmitter();
+  /** One reader fewer. With none left nothing copies frames, so the last one would only go staler. */
+  const letGo = () => {
+    readers--;
+    if (readers > 0) return;
+    current = false;
+    snapshot = null;
+  };
 
   const source: CanvasSource = {
     canvas,
@@ -247,7 +254,7 @@ export function createCanvasSource(
         try {
           options.requestRedraw?.();
         } catch (e) {
-          readers--;
+          letGo();
           throw e;
         }
       }
@@ -255,12 +262,7 @@ export function createCanvasSource(
       return () => {
         if (!held) return;
         held = false;
-        readers--;
-        if (readers === 0) {
-          // Nothing copies frames now, so the last one only goes staler.
-          current = false;
-          snapshot = null;
-        }
+        letGo();
       };
     },
 

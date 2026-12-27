@@ -193,6 +193,19 @@ describe('createCanvasSource', () => {
     expect(requestRedraw).toHaveBeenCalledTimes(2);
   });
 
+  it('drops the frame a requestRedraw captured before it threw, and can be retained again', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let fail = true;
+    const s = createCanvasSource(gl(false), {
+      requestRedraw: () => { s.capture(); if (fail) throw new Error('boom'); },
+    });
+    expect(() => s.retain()).toThrow('boom');
+    expect(s.frame()).toBeNull();
+    fail = false;
+    s.retain();
+    expect(s.frame()).not.toBeNull();
+  });
+
   it('does not warn of a missing capture while captures find the canvas empty', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
