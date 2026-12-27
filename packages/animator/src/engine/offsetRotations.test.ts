@@ -235,9 +235,9 @@ describe('a rotation steered at random', () => {
   );
   const RUNS = 60;
 
-  it('never jumps', () => {
+  it('never jumps', async () => {
     const seen = tally();
-    fc.assert(fc.property(place, fc.option(place), place, fc.option(place), fc.array(step, { minLength: 1, maxLength: 5 }), (start, from, to, over, steps) => {
+    await fc.assert(fc.property(place, fc.option(place), place, fc.option(place), fc.array(step, { minLength: 1, maxLength: 5 }), (start, from, to, over, steps) => {
       const { animator, target, steady, play } = box(start);
       const hold = over && animator.hold({ target, value: over });
       play(10);
