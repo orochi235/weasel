@@ -30,7 +30,7 @@ import { DIAGRAM_THEME_KEY } from '../theme/types';
 import { addLane, canAddLane, canReleaseMembers, lanesOf, releaseMembers } from './containerStencils';
 import { laneBodyStyle } from './regionSpecs';
 import {
-  LANE_AFFORDANCE_KIND, LANE_LAYER_ID, createLaneLayer, laneResizable, laneResizeLocked, laneScratchOf, poolLanesOf, poolsOf, stackDirection, type LaneLayerOptions,
+  LANE_AFFORDANCE_KIND, LANE_LAYER_ID, createLaneLayer, laneGrowth, laneResizable, laneResizeLocked, laneScratchOf, poolLanesOf, poolsOf, type LaneLayerOptions,
   type PoolLanes,
 } from './laneBoundaryLayer';
 import { MIN_LANE_SIZE } from './laneStack';
@@ -176,10 +176,7 @@ export function createLaneResizeAction(opts: LaneActionOptions): Action {
         const lane = pool.lanes[index]!;
         const start = pool.axis === 'y' ? lane.pose.height : lane.pose.width;
         const press: Vec2 = ctx.drag?.start ?? ctx.world;
-        // Measured along the stack as the lane is drawn, turned or scaled with its pool, in its stored units.
-        const { dir, length } = stackDirection(pool.axis, lane.at);
-        const perWorld = length > 0 ? start / length : 1;
-        const sizeAt = (at: Vec2) => Math.max(MIN_LANE_SIZE, start + ((at.x - press.x) * dir.x + (at.y - press.y) * dir.y) * perWorld);
+        const sizeAt = (at: Vec2) => Math.max(MIN_LANE_SIZE, start + laneGrowth(pool.axis, lane, press, at));
         let frame: Map<string, RectPose> | null = null;
         let open = true;
         return {

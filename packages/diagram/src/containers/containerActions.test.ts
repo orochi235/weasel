@@ -164,6 +164,23 @@ describe('the lane resize action', () => {
     expect(pose(h.scene, h.first)).toMatchObject({ height: 150 });
   });
 
+  it('measures a drag on a skewed pool across the lane, not along its boundary', () => {
+    const h = pool();
+    h.scene.setPose(h.poolId as NodeId, { ...(pose(h.scene, h.poolId) as RectPose), transform: [1, 0, 1, 1] } as RectPose);
+    const entries = h.scene.historyIndex();
+    resize(h, { x: 220, y: 120 });
+    expect(h.scene.historyIndex()).toBe(entries);
+    resize(h, { x: 220, y: 150 });
+    expect((pose(h.scene, h.first) as RectPose).height).toBeCloseTo(150);
+  });
+
+  it('measures a drag on a scaled pool in the units its lanes are stored in', () => {
+    const h = pool();
+    h.scene.setPose(h.poolId as NodeId, { ...(pose(h.scene, h.poolId) as RectPose), transform: [1, 0, 0, 2] } as RectPose);
+    resize(h, { x: 200, y: 180 });
+    expect((pose(h.scene, h.first) as RectPose).height).toBeCloseTo(150);
+  });
+
   it('keeps a turned pool\'s start edge in place, and the boundary under the pointer', () => {
     const h = pool();
     h.scene.setPose(h.poolId as NodeId, { ...(pose(h.scene, h.poolId) as RectPose), rotation: Math.PI / 2 });
@@ -190,6 +207,14 @@ describe('the lane resize action', () => {
       const lane = handle.previewPose!(`${h.first}/title`) as RectPose;
       expect(Math.min(...rotatedRectCorners(lane as never).map((c) => c.x))).toBeCloseTo(332);
     });
+  });
+
+  it('offers no boundary, and takes no drag, on a pool flattened to nothing', () => {
+    const h = pool();
+    h.scene.setPose(h.poolId as NodeId, { ...(pose(h.scene, h.poolId) as RectPose), transform: [0, 0, 0, 1] } as RectPose);
+    const regions = createLaneAffordance(h.scene as never).regions({} as never, AT_ONE).map((r) => r.id);
+    expect(regions).not.toContain(`${h.first}:boundary`);
+    expect(resize(h, { x: 200, y: 150 })).toEqual({});
   });
 
   it('stops a lane at its least size', () => {

@@ -13,7 +13,9 @@ import {
   PathBuilder,
   polylineFromPoints,
   rotatedRectCorners,
+  targetTransformOf,
   viewToTransform,
+  worldToLocal,
   type Affordance,
   type AffordanceRegion,
   type CustomRegionPaint,
@@ -95,10 +97,22 @@ export function laneResizeLocked(scene: AnyScene, pool: PoolLanes, index: number
   return restackLocked(scene, pool.id as NodeId, ids.slice(0, index), ids.slice(index + 1));
 }
 
-/** Whether the boundary after the lane at `index` of `pool` is offered, and its resize runs: the lane is drawn, and
- *  the resize would write no locked node. */
+/** Whether the boundary after the lane at `index` of `pool` is offered, and its resize runs: the lane is drawn, in a
+ *  frame a drag can be measured in, and the resize would write no locked node. */
 export function laneResizable(scene: AnyScene, pool: PoolLanes, index: number): boolean {
-  return !scene.isHidden(pool.lanes[index]!.id as NodeId) && !laneResizeLocked(scene, pool, index);
+  const lane = pool.lanes[index]!;
+  return !scene.isHidden(lane.id as NodeId) && worldToLocal(targetTransformOf(lane.at), 0, 0) !== null && !laneResizeLocked(scene, pool, index);
+}
+
+/** How far the pointer going from `from` to `to`, in world, grows `lane` along `axis`, in its stored units: measured in
+ *  the lane's own axes, so going along a skewed boundary grows nothing. 0 where its frame is singular. */
+export function laneGrowth(axis: 'x' | 'y', lane: { pose: RectPose; at: RectPose }, from: Point, to: Point): number {
+  const frame = targetTransformOf(lane.at);
+  const a = worldToLocal(frame, from.x, from.y), b = worldToLocal(frame, to.x, to.y);
+  if (a === null || b === null) return 0;
+  const along = (r: RectPose) => (axis === 'y' ? r.height : r.width);
+  const drawn = along(lane.at);
+  return (b[axis] - a[axis]) * (drawn > 0 ? along(lane.pose) / drawn : 1);
 }
 
 /** Options for {@link createLaneLayer}. */
@@ -125,12 +139,12 @@ export function stackEdges(axis: 'x' | 'y', at: RectPose): { start: [Point, Poin
 
 const midOf = ([a, b]: [Point, Point]): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
-/** The way a region at `at` stacks along `axis` where it is drawn: the unit direction, and how far it runs. */
-export function stackDirection(axis: 'x' | 'y', at: RectPose): { dir: Point; length: number } {
+/** The unit direction a region at `at` stacks in along `axis` where it is drawn. */
+function stackDirection(axis: 'x' | 'y', at: RectPose): Point {
   const { start, end } = stackEdges(axis, at);
   const a = midOf(start), b = midOf(end);
   const length = Math.hypot(b.x - a.x, b.y - a.y);
-  return { dir: length === 0 ? { x: axis === 'x' ? 1 : 0, y: axis === 'y' ? 1 : 0 } : { x: (b.x - a.x) / length, y: (b.y - a.y) / length }, length };
+  return length === 0 ? { x: axis === 'x' ? 1 : 0, y: axis === 'y' ? 1 : 0 } : { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
 }
 
 /** The far edge of a lane: the boundary between it and the next. */
@@ -182,8 +196,7 @@ export function createLaneAffordance(scene: AnyScene, opts: LaneLayerOptions = {
           });
         }
         if (addSizePx <= 0 || !canAddLane(scene, pool.id)) continue;
-        const { dir } = stackDirection(pool.axis, pool.at);
-        const end = { ...midOf(stackEdges(pool.axis, pool.at).end), normal: dir };
+        const end = { ...midOf(stackEdges(pool.axis, pool.at).end), normal: stackDirection(pool.axis, pool.at) };
         out.push({
           id: `${pool.id}:add-lane`,
           targetId: null,
