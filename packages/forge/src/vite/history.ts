@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { dirname, posix, resolve } from 'node:path';
+import { fileDates, LOG_ARGS, MERGES_ARGS } from './fileDates.ts';
 import { packageNameOf } from './packageName.ts';
 import { setOwn } from './ownKeys.ts';
 import type { ComponentHistory } from '../story/types.ts';
@@ -18,93 +19,6 @@ export const gitRunner =
     });
 
 export const runGit: Git = gitRunner(120_000);
-
-/** A commit header in the log `fileDates` reads: a NUL, the hash, a tab, the author date. */
-const LOG_FORMAT = '--format=%x00%H%x09%aI';
-
-const ESCAPES = new Map(Object.entries({ a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13, '"': 34, '\\': 92 }));
-
-/** A path as git writes it in a log: C-quoted when it holds a quote, a backslash, or a control character. */
-function unquoted(name: string): string {
-  if (!(name.length > 1 && name.startsWith('"') && name.endsWith('"'))) return name;
-  const bytes: number[] = [];
-  const body = name.slice(1, -1);
-  for (let i = 0; i < body.length; i++) {
-    const ch = String.fromCodePoint(body.codePointAt(i)!);
-    if (ch !== '\\') {
-      bytes.push(...Buffer.from(ch, 'utf8'));
-      i += ch.length - 1;
-      continue;
-    }
-    const octal = /^[0-7]{3}/.exec(body.slice(i + 1))?.[0];
-    if (octal) {
-      bytes.push(parseInt(octal, 8));
-      i += 3;
-    } else {
-      bytes.push(ESCAPES.get(body[i + 1] ?? '') ?? body.charCodeAt(i + 1));
-      i += 1;
-    }
-  }
-  return Buffer.from(bytes).toString('utf8');
-}
-
-interface FileDates {
-  created: string;
-  modified: string;
-  /** The commit that added the file. */
-  createdBy: string;
-  /** The commit that last changed it. */
-  modifiedBy: string;
-}
-
-/**
- * When each of `paths` was added and last changed, from one `git log --name-status -M` read newest first, a merge's
- * combined status among them. A file is followed back through its renames, so one that moved keeps the date it was
- * first written.
- */
-export function fileDates(log: string, paths: readonly string[]): Map<string, FileDates> {
-  const out = new Map<string, FileDates>();
-  /** The name each still-followed file goes by at the commit being read. */
-  const names = new Map(paths.map((path) => [path, path]));
-  let commit = '';
-  let date = '';
-  // A commit's changes to `names` wait for its last line, so a name one of its renames vacates and another takes still
-  // means, for every line of it, the file that holds it after the commit.
-  const gone: string[] = [];
-  const moved: [string, string][] = [];
-  const settle = () => {
-    for (const name of gone.splice(0)) names.delete(name);
-    for (const [name, path] of moved.splice(0)) names.set(name, path);
-  };
-  for (const line of log.split('\n')) {
-    if (line.startsWith('\0')) {
-      settle();
-      if (names.size === 0) break;
-      [commit = '', date = ''] = line.slice(1).split('\t');
-      continue;
-    }
-    const [statuses, ...files] = line.split('\t').map((field, i) => (i === 0 ? field : unquoted(field)));
-    // A merge's combined status has a letter per parent (`MM`, `AA`); the first reads as a plain one, `R100` as `R`.
-    const status = statuses?.[0];
-    const name = files.at(-1);
-    const path = name === undefined ? undefined : names.get(name);
-    const renamed = status === 'R' ? files[0] : undefined;
-    // Deleted or renamed away since: the file at that name now is uncommitted, not one this history wrote.
-    if (status === 'D' && name !== undefined) gone.push(name);
-    if (renamed !== undefined) gone.push(renamed);
-    if (!status || status === 'D' || name === undefined || path === undefined) continue;
-    const newer = out.get(path);
-    out.set(path, {
-      created: date,
-      modified: newer?.modified ?? date,
-      createdBy: commit,
-      modifiedBy: newer?.modifiedBy ?? commit,
-    });
-    if (status === 'A' || renamed !== undefined) gone.push(name);
-    if (renamed !== undefined) moved.push([renamed, path]);
-  }
-  return out;
-}
 
 const IDS = String.raw`[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*`;
 /** A release's tag, `v1.2.0`, `1.2.0` or `name@1.2.0`, whose version may carry semver's prerelease and build. */
@@ -188,9 +102,8 @@ export function createHistoryReader(root: string, git: Git = runGit): HistoryRea
     const packages = packagesOf(sources, { top, prefix });
     const packageOf = new Map(sources.map((source, i) => [source, packages[i] ?? null]));
     const inRepo = new Map(sources.map((source) => [posix.normalize(posix.join(prefix, source)), source]));
-    // dense-combined lists, for a merge, the files it changed from every parent: a conflict's resolution among them.
-    const log = await git(['log', '--name-status', '-M', '--diff-merges=dense-combined', LOG_FORMAT], top);
-    const dates = fileDates(log, [...inRepo.keys()]);
+    const [log, merges] = await Promise.all([git(LOG_ARGS, top), git(MERGES_ARGS, top)]);
+    const dates = fileDates(log, [...inRepo.keys()], merges);
 
     /** Per package, the files it holds: a release is looked for among that package's tags and the unscoped ones. */
     const byPackage = new Map<string | null, string[]>();

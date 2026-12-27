@@ -4,19 +4,25 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { withStalledCommand } from '../testing/stalledCommand';
-import { createHistoryReader, fileDates, type Git, gitRunner, runGit, versionOf } from './history';
+import { fileDates } from './fileDates';
+import { createHistoryReader, type Git, gitRunner, runGit, versionOf } from './history';
 
-const commit = (hash: string, date: string, ...changes: string[]) => [`\0${hash}\t${date}`, '', ...changes].join('\n');
+const commit = (hash: string, date: string, ...changes: string[]) => (parents: string) =>
+  [`\0${hash}\t${parents}\t${date}`, '', ...changes].join('\n');
+
+/** The log of `commits`, newest first, each the only child of the next. */
+const linear = (...commits: ReturnType<typeof commit>[]) =>
+  commits.map((made, i) => made(/^\0(\S+)/.exec(commits[i + 1]?.('') ?? '')?.[1] ?? '')).join('\n');
 
 // Newest first, as git prints it.
-const LOG = [
+const LOG = linear(
   commit('c5', '2026-10-01T10:00:00Z', 'M\tpkg/ui/src/Badge.tsx'),
   commit('c4', '2026-09-01T10:00:00Z', 'A\tpkg/ui/src/Chip.tsx', 'M\tREADME.md'),
   commit('c3', '2026-08-01T10:00:00Z', 'R092\tpkg/weasel-ui/src/Badge.tsx\tpkg/ui/src/Badge.tsx'),
   commit('c2', '2026-07-01T10:00:00Z', 'M\tpkg/weasel-ui/src/Badge.tsx'),
   commit('c1', '2026-06-01T10:00:00Z', 'A\tpkg/weasel-ui/src/Badge.tsx'),
   commit('c0', '2026-05-01T10:00:00Z', 'D\tpkg/weasel-ui/src/Badge.tsx'),
-].join('\n');
+);
 
 describe('gitRunner', () => {
   it.skipIf(process.platform === 'win32')('fails a git run that stalls past its timeout', async () => {
@@ -46,10 +52,10 @@ describe('fileDates', () => {
   });
 
   it('reads a path git C-quotes, as it does one holding a quote, a backslash, or a control character', () => {
-    const log = [
+    const log = linear(
       commit('c2', '2026-02-01T00:00:00Z', 'R100\t"src/a\\"b.tsx"\t"src/t\\tab\\\\c\\001é.tsx"'),
       commit('c1', '2026-01-01T00:00:00Z', 'A\t"src/a\\"b.tsx"'),
-    ].join('\n');
+    );
     const path = 'src/t\tab\\c\u0001é.tsx';
     expect(fileDates(log, [path]).get(path)).toEqual({
       created: '2026-01-01T00:00:00Z',
@@ -60,34 +66,34 @@ describe('fileDates', () => {
   });
 
   it('reads an astral character raw in a C-quoted path', () => {
-    const log = commit('c1', '2026-01-01T00:00:00Z', 'A\t"src/\\"x\\" 🎨.tsx"');
+    const log = linear(commit('c1', '2026-01-01T00:00:00Z', 'A\t"src/\\"x\\" 🎨.tsx"'));
     expect(fileDates(log, ['src/"x" 🎨.tsx']).get('src/"x" 🎨.tsx')?.createdBy).toBe('c1');
   });
 });
 
 describe('fileDates of a file deleted or renamed away since (found by history.pbt)', () => {
   it('follows two files back across one commit that moves one into the name the other leaves', () => {
-    const log = [
+    const log = linear(
       commit('c2', '2026-03-01T00:00:00Z', 'R100\ta.ts\tb.ts', 'R100\tc.ts\ta.ts'),
       commit('c1', '2026-02-01T00:00:00Z', 'A\ta.ts'),
       commit('c0', '2026-01-01T00:00:00Z', 'A\tc.ts'),
-    ].join('\n');
+    );
     const dates = fileDates(log, ['b.ts', 'a.ts']);
     expect(dates.get('b.ts')?.createdBy).toBe('c1');
     expect(dates.get('a.ts')?.createdBy).toBe('c0');
   });
 
   it('gives nothing to a path whose committed file was deleted, as the file there now is uncommitted', () => {
-    const log = [commit('c1', '2026-02-01T00:00:00Z', 'D\ta.ts'), commit('c0', '2026-01-01T00:00:00Z', 'A\ta.ts')].join('\n');
+    const log = linear(commit('c1', '2026-02-01T00:00:00Z', 'D\ta.ts'), commit('c0', '2026-01-01T00:00:00Z', 'A\ta.ts'));
     expect(fileDates(log, ['a.ts']).has('a.ts')).toBe(false);
   });
 
   it('gives nothing to a path whose committed file was renamed away', () => {
-    const log = [
+    const log = linear(
       commit('c2', '2026-03-01T00:00:00Z', 'D\tb.ts'),
       commit('c1', '2026-02-01T00:00:00Z', 'R050\ta.ts\tb.ts'),
       commit('c0', '2026-01-01T00:00:00Z', 'A\ta.ts'),
-    ].join('\n');
+    );
     expect(fileDates(log, ['a.ts', 'b.ts'])).toEqual(new Map());
   });
 });
@@ -118,6 +124,7 @@ describe('createHistoryReader', () => {
     const calls: string[] = [];
     const state = { head, tags: [] as string[] };
     const git: Git = async (args) => {
+      if (args.includes('--merges')) return '';
       calls.push(args[0]!);
       if (args[0] === 'show-ref') return [`${state.head} HEAD`, ...state.tags, ''].join('\n');
       if (args[0] === 'rev-parse') return '/nowhere/repo\npkg/forge/\n';
@@ -191,12 +198,12 @@ describe('createHistoryReader', () => {
   it('names the commits of a large package in batches, each command line short enough for Windows', async () => {
     const files = Array.from({ length: 700 }, (_, i) => `pkg/ui/src/C${i}.tsx`);
     const hash = (i: number) => i.toString(16).padStart(40, '0');
-    const log = files.map((file, i) => commit(hash(i), '2026-01-01T00:00:00Z', `A\t${file}`)).reverse().join('\n');
+    const log = linear(...files.map((file, i) => commit(hash(i), '2026-01-01T00:00:00Z', `A\t${file}`)).reverse());
     const lengths: number[] = [];
     const git: Git = async (args) => {
       if (args[0] === 'show-ref') return 'h1 HEAD\n';
       if (args[0] === 'rev-parse') return '/nowhere/repo\n\n';
-      if (args[0] === 'log') return log;
+      if (args[0] === 'log') return args.includes('--merges') ? '' : log;
       lengths.push(args.join(' ').length);
       return args.filter((arg) => /^[0-9a-f]{40}$/.test(arg)).map((sha) => (sha === hash(699) ? 'v2.0.0' : 'undefined')).join('\n');
     };
@@ -307,10 +314,103 @@ describe('createHistoryReader on a merge', () => {
     }),
   );
 
-  it('reads a combined status by its first letter, so a file a merge adds is created there', () => {
-    const log = [commit('m', '2026-02-01T00:00:00Z', 'AA\ta.ts'), commit('c0', '2026-01-01T00:00:00Z', 'A\ta.ts')].join('\n');
+  it('takes a file a merge adds against every parent as created there', () => {
+    const log = [
+      commit('m', '2026-02-01T00:00:00Z', 'AA\ta.ts\ta.ts\ta.ts')('c1 c0'),
+      commit('c1', '2026-01-02T00:00:00Z')('c0'),
+      commit('c0', '2026-01-01T00:00:00Z', 'A\ta.ts')(''),
+    ].join('\n');
     expect(fileDates(log, ['a.ts']).get('a.ts')?.createdBy).toBe('m');
   });
+});
+
+describe.skipIf(process.platform === 'win32')('createHistoryReader across the parents of a merge', () => {
+  const LINES = Array.from({ length: 20 }, (_, i) => `line ${i}`).join('\n');
+  /** A repository whose `main` holds `Other.tsx` from day 01, what writes a file in it, and what commits it all on a day. */
+  const branching = (body: (repo: { sh: (...args: string[]) => void; write: (name: string, text: string) => void; commitAll: (day: string) => void; dates: (name: string) => Promise<(string | undefined)[]> }) => Promise<void>) =>
+    withRepo(async (top, sh) => {
+      const write = (name: string, text: string) => writeFileSync(join(top, name), text);
+      const commitAll = (day: string) => {
+        sh('add', '-A');
+        sh('commit', '-qm', day, `--date=2026-01-${day}T00:00:00Z`);
+      };
+      const dates = async (name: string) => {
+        const found = (await createHistoryReader(top, runGit).read([name]))[name];
+        return [found?.created.slice(8, 10), found?.modified.slice(8, 10)];
+      };
+      write('Other.tsx', 'other\n');
+      commitAll('01');
+      await body({ sh, write, commitAll, dates });
+    });
+  /** Merges `side` and leaves the merge uncommitted, conflicts included. */
+  const merge = (sh: (...args: string[]) => void) => {
+    try {
+      sh('merge', '-q', '--no-ff', '--no-commit', 'side');
+    } catch {
+      // A conflict, which the test resolves.
+    }
+  };
+
+  it('keeps the creation of a file a branch added and its merge edited', () =>
+    branching(async ({ sh, write, commitAll, dates }) => {
+      sh('checkout', '-qb', 'side');
+      write('Button.tsx', LINES);
+      commitAll('02');
+      sh('checkout', '-q', 'main');
+      write('Other.tsx', 'changed\n');
+      commitAll('03');
+      merge(sh);
+      write('Button.tsx', `${LINES}\nedited`);
+      commitAll('04');
+      expect(await dates('Button.tsx')).toEqual(['02', '04']);
+    }));
+
+  it('keeps the history of a file its merge kept though a branch deleted it', () =>
+    branching(async ({ sh, write, commitAll, dates }) => {
+      write('Button.tsx', LINES);
+      commitAll('02');
+      sh('checkout', '-qb', 'side');
+      sh('rm', '-q', 'Button.tsx');
+      commitAll('04');
+      sh('checkout', '-q', 'main');
+      write('Button.tsx', `${LINES}\nedited`);
+      commitAll('03');
+      merge(sh);
+      commitAll('05');
+      expect(await dates('Button.tsx')).toEqual(['02', '03']);
+    }));
+
+  it('follows a file one branch renamed and the other edited into both', () =>
+    branching(async ({ sh, write, commitAll, dates }) => {
+      write('Old.tsx', LINES);
+      commitAll('02');
+      sh('checkout', '-qb', 'side');
+      sh('mv', 'Old.tsx', 'New.tsx');
+      commitAll('03');
+      sh('checkout', '-q', 'main');
+      write('Old.tsx', `${LINES}\nedited`);
+      commitAll('04');
+      merge(sh);
+      write('New.tsx', `${LINES}\nedited\nagain`);
+      commitAll('05');
+      expect(await dates('New.tsx')).toEqual(['02', '05']);
+    }));
+
+  it('gives nothing to an uncommitted file at the name of one a merged branch deleted', () =>
+    branching(async ({ sh, write, commitAll, dates }) => {
+      write('Button.tsx', LINES);
+      commitAll('02');
+      sh('checkout', '-qb', 'side');
+      sh('rm', '-q', 'Button.tsx');
+      commitAll('03');
+      sh('checkout', '-q', 'main');
+      write('Other.tsx', 'changed\n');
+      commitAll('04');
+      merge(sh);
+      commitAll('05');
+      write('Button.tsx', 'new');
+      expect(await dates('Button.tsx')).toEqual([undefined, undefined]);
+    }));
 });
 
 async function withRepo(body: (top: string, sh: (...args: string[]) => void) => Promise<void>): Promise<void> {
