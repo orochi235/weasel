@@ -47,11 +47,11 @@ const overlapping = (): Error =>
   new Error('Datafork TrueType (.dfont) is damaged: two of its sfnt resources overlap.');
 
 const truncated = (): Error =>
-  new Error('Datafork TrueType (.dfont) is truncated: a resource runs past the end of its segment.');
+  new Error('Datafork TrueType (.dfont) is truncated: its resource map is cut short, or a resource runs past its data.');
 
 /**
  * Each `sfnt` resource of a `.dfont`, in map order, as standalone font bytes.
- * Empty when the fork holds none.
+ * Empty when the fork holds none. Throws when its map or a resource is cut short.
  */
 export function sfntResources(bytes: ArrayBuffer): ArrayBuffer[] {
   const view = new DataView(bytes);
@@ -62,9 +62,9 @@ export function sfntResources(bytes: ArrayBuffer): ArrayBuffer[] {
   /** `count` bytes at `at` lie inside the map. */
   const inMap = (at: number, count: number): boolean => at >= mapOffset && at + count <= mapEnd;
 
-  if (!inMap(mapOffset + 24, 2)) return [];
+  if (!inMap(mapOffset + 24, 2)) throw truncated();
   const typeList = mapOffset + view.getUint16(mapOffset + 24);
-  if (!inMap(typeList, 2)) return [];
+  if (!inMap(typeList, 2)) throw truncated();
   const typeCount = storedCount(view.getUint16(typeList));
 
   // Resources are copied only once none overlap, so a map naming one resource many times cannot copy more than the file.
