@@ -1,48 +1,8 @@
 /** Which operands cover either side of each edge of a cut arrangement, by exact-curve winding. */
 
-import type { PathFillRule } from '../path';
-import type { Point } from '../paths/cubicMath';
-import { type Seg, type Contour, evalSeg, derivSeg, sideCoeffs, signChanges } from './contourSegments';
 import type { Edge } from './curveEdges';
-
-/** One operand's segments, each with its box, for winding tests. */
-export interface WindingSet {
-  segs: Seg[];
-  boxes: Float64Array;
-  fillRule: PathFillRule;
-}
-
-export function windingSet(contours: readonly Contour[], fillRule: PathFillRule): WindingSet {
-  const segs = contours.flat();
-  const boxes = new Float64Array(segs.length * 4);
-  segs.forEach((s, i) => {
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const p of s) {
-      x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x);
-      y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
-    }
-    boxes.set([x0, y0, x1, y1], i * 4);
-  });
-  return { segs, boxes, fillRule };
-}
-
-const RAY: Point = { x: 1, y: 0 };
-
-/** Winding number of `q`, by a ray cast in +x against the exact curves. */
-function winding(q: Point, set: WindingSet): number {
-  let w = 0;
-  const { segs, boxes } = set;
-  for (let i = 0; i < segs.length; i++) {
-    if (q.y < boxes[i * 4 + 1] || q.y > boxes[i * 4 + 3] || boxes[i * 4 + 2] < q.x) continue;
-    const s = segs[i];
-    for (const c of signChanges(sideCoeffs(s, q, RAY), true)) {
-      if (evalSeg(s, c.t).x > q.x) w += c.after > 0 ? 1 : -1;
-    }
-  }
-  return w;
-}
-
-const filled = (w: number, rule: PathFillRule): boolean => (rule === 'evenodd' ? (w & 1) !== 0 : w !== 0);
+import { weldOf } from './curveOverlap';
+import { type CastHit, type OutlineSet, castHits, fills, standOn } from './outlineCasts';
 
 export const reversed = (e: Edge): Edge => ({ ...e, seg: e.seg.slice().reverse(), from: e.to, to: e.from, reversed: true });
 
@@ -57,39 +17,62 @@ export interface CoveredEdge {
 function runs(e: Edge, operands: number): number[] {
   const n = new Array<number>(operands).fill(0);
   n[e.operand] = 1;
-  for (const { operand, sign } of e.also ?? []) n[operand] += sign;
+  for (const { edge, sign } of e.also ?? []) n[edge.operand] += sign;
   return n;
 }
 
+/** Of `hits`, the one where `piece` itself crosses the line: the nearest on it that no other piece has taken. */
+function ownHit(piece: Edge, hits: readonly CastHit[], taken: ReadonlySet<CastHit>): CastHit | null {
+  let best: CastHit | null = null;
+  for (const h of hits) {
+    if (h.seg !== piece.source || h.t < piece.t0 || h.t > piece.t1 || taken.has(h)) continue;
+    if (!best || Math.abs(h.pos) < Math.abs(best.pos)) best = h;
+  }
+  return best;
+}
+
 /**
- * Which operands cover either side of every edge. Null when an edge lies
- * along an outline the cut did not merge into it, which the winding on its
- * two sides gives away.
+ * Which operands cover either side of every edge, read off where a line square
+ * to it crosses every outline: what lies past the edge's own pieces decides
+ * its left, however near it lies. Null when another outline crosses among those
+ * pieces, or nearer than rounding can order, and when an edge's pieces do not
+ * cross the line as often as they were counted.
  */
-export function coverEdges(edges: readonly Edge[], sets: readonly WindingSet[], probe: number): CoveredEdge[] | null {
+export function coverEdges(edges: readonly Edge[], sets: readonly OutlineSet[]): CoveredEdge[] | null {
   const out: CoveredEdge[] = [];
   for (const e of edges) {
-    // Probe the source curve rather than the cut piece, whose ends were snapped.
-    const tm = (e.t0 + e.t1) / 2;
-    const m = evalSeg(e.source, tm);
-    let tan = derivSeg(e.source, tm);
-    let len = Math.hypot(tan.x, tan.y);
-    if (len === 0) {
-      const a = e.seg[0], b = e.seg[e.seg.length - 1];
-      tan = { x: b.x - a.x, y: b.y - a.y };
-      len = Math.hypot(tan.x, tan.y);
-      if (len === 0) continue;
+    // Cast from the source curve rather than the cut piece, whose ends were moved to their vertices.
+    const from = standOn(e.source, e.t0, e.t1);
+    if (!from) {
+      // A curve that is all one point bounds nothing; any other piece is needed to close its loop.
+      if (e.from === e.to) continue;
+      return null;
     }
-    const nx = -tan.y / len * probe, ny = tan.x / len * probe;
-    const L = { x: m.x + nx, y: m.y + ny }, R = { x: m.x - nx, y: m.y - ny };
+    const pieces = [e, ...(e.also ?? []).map(({ edge }) => edge)];
+    let back = 0;
+    for (const p of pieces) if (p !== e) { const w = weldOf(e, p); back = Math.max(back, w.x + w.y); }
+    const hits = sets.map((s) => castHits(from, s, back));
+    const own = new Set<CastHit>();
+    let reach = 0;
+    for (const p of pieces) {
+      const h = ownHit(p, hits[p.operand], own);
+      if (!h) return null;
+      own.add(h);
+      reach = Math.max(reach, Math.abs(h.pos));
+    }
     const along = runs(e, sets.length);
-    const inL: boolean[] = new Array<boolean>(sets.length);
-    const inR: boolean[] = new Array<boolean>(sets.length);
+    const inL: boolean[] = [], inR: boolean[] = [];
     for (let k = 0; k < sets.length; k++) {
-      const wl = winding(L, sets[k]), wr = winding(R, sets[k]);
-      if (Math.abs(wl - wr) !== Math.abs(along[k])) return null;
-      inL[k] = filled(wl, sets[k].fillRule);
-      inR[k] = filled(wr, sets[k].fillRule);
+      let left = 0, on = 0;
+      for (const h of hits[k]) {
+        if (own.has(h)) on += h.step;
+        else if (Math.abs(h.pos) <= reach + h.noise) return null;
+        else if (h.pos > 0) left += h.step;
+      }
+      // Going left over an outline that runs with the edge raises the winding.
+      if (on !== -along[k]) return null;
+      inL.push(fills(left, sets[k].fillRule));
+      inR.push(fills(left + on, sets[k].fillRule));
     }
     out.push({ edge: e, inL, inR });
   }

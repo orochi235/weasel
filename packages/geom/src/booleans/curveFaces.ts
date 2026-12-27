@@ -7,8 +7,11 @@
 
 import type { Path, PathFillRule } from '../path';
 import { type Contour, type Seg, clockwiseFirst, evalSeg, subSeg } from './contourSegments';
-import { parseContours, extentOf } from './contours';
-import { type Along, type LineSeg, arrangeLines, linkFaces } from './arrangement';
+import { parseContours, extentOf, flatteningFor } from './contours';
+import { type Rounding, frameOf, roundingOf, sweptArea } from './rounding';
+import type { Point } from '../paths/cubicMath';
+import { type Along, type LineSeg, linkFaces } from './arrangement';
+import { arrangePlanar } from './planarArrangement';
 import { type Cycles, type Linked, cyclesOf, cycleWindings, leftmost } from './faceCycles';
 import { type Polish, type PolishStats, polishCrossings } from './crossingPolish';
 import { lerp } from '../scalar';
@@ -43,6 +46,11 @@ interface Flat {
   seg: Int32Array;
   t0: Float64Array;
   t1: Float64Array;
+  /** Per input segment, how far its chords may lie from it. */
+  tolerance: Float64Array;
+  /** Per input segment, which contour it is on, counted across the operands. */
+  outline: number[];
+  rounding: Rounding[];
 }
 
 const MAX_CHORDS = 1024;
@@ -63,27 +71,61 @@ function chords(s: Seg, tol: number): number {
   return n;
 }
 
-function flatten(operands: readonly Contour[][], tol: number): Flat {
-  const lines: LineSeg[] = [], segs: Seg[] = [], operand: number[] = [];
+/** The same for `s` and `s` reversed. */
+function curveKey(s: Seg): string {
+  const at = s.map((p) => `${p.x},${p.y}`);
+  const there = at.join(' '), back = at.reverse().join(' ');
+  return there < back ? there : back;
+}
+
+/**
+ * How finely to flatten each segment of `operands`: within `tol`, or finer on
+ * a contour that would lose its shape at that. A curve two contours share gets
+ * the finer of theirs in both, so its chords still coincide.
+ */
+function tolerancesOf(operands: readonly Contour[][], tol: number): Float64Array {
+  const contours = operands.flat();
+  const each = contours.map((c) => flatteningFor(c, tol, ALONE));
+  const shared = new Map<string, number>();
+  contours.forEach((c, i) => {
+    if (each[i] === tol) return;
+    for (const s of c) if (s.length > 2) shared.set(curveKey(s), Math.min(each[i], shared.get(curveKey(s)) ?? tol));
+  });
+  return Float64Array.from(contours.flatMap((c, i) =>
+    c.map((s) => (shared.size > 0 && s.length > 2 ? shared.get(curveKey(s)) ?? each[i] : each[i]))));
+}
+
+function flatten(operands: readonly Contour[][], frames: readonly Point[], tol: number): Flat {
+  const lines: LineSeg[] = [], segs: Seg[] = [], operand: number[] = [], outline: number[] = [], rounding: Rounding[] = [];
   const seg: number[] = [], t0: number[] = [], t1: number[] = [];
-  operands.forEach((contours, k) => {
-    for (const s of contours.flat()) {
+  const tolerance = tolerancesOf(operands, tol);
+  let contour = -1;
+  operands.forEach((contours, k) => contours.forEach((c) => {
+    contour++;
+    for (const s of c) {
       const id = segs.length;
       segs.push(s);
       operand.push(k);
-      const n = chords(s, tol);
+      outline.push(contour);
+      const r = roundingOf(s, frames[k]);
+      rounding.push(r);
+      const noise = Math.max(r.computed.x, r.computed.y);
+      const n = chords(s, tolerance[id]);
       let p = s[0];
       for (let i = 1; i <= n; i++) {
         const q = i === n ? s[s.length - 1] : evalSeg(s, i / n);
-        lines.push({ ax: p.x, ay: p.y, bx: q.x, by: q.y });
+        lines.push({ ax: p.x, ay: p.y, bx: q.x, by: q.y, noise });
         seg.push(id);
         t0.push((i - 1) / n);
         t1.push(i / n);
         p = q;
       }
     }
-  });
-  return { lines, segs, operand, seg: Int32Array.from(seg), t0: Float64Array.from(t0), t1: Float64Array.from(t1) };
+  }));
+  return {
+    lines, segs, operand, outline, rounding, tolerance,
+    seg: Int32Array.from(seg), t0: Float64Array.from(t0), t1: Float64Array.from(t1),
+  };
 }
 
 /** Per edge, `[input, count]` pairs: how many times each input's outline runs along it, start to end. */
@@ -144,8 +186,40 @@ function ringHolds(a: Linked, cycle: readonly number[], px: number, py: number):
   return inside;
 }
 
+/** Whether some one contour runs along every edge of `cycle`. */
+function oneOutline(a: Kept, flat: Flat, cycle: readonly number[]): boolean {
+  const outlines = (h: number) => a.along[h >> 1].map((al) => flat.outline[flat.seg[al.seg]]);
+  let common = outlines(cycle[0]);
+  for (let i = 1; i < cycle.length && common.length > 0; i++) {
+    const here = outlines(cycle[i]);
+    common = common.filter((o) => here.includes(o));
+  }
+  return common.length > 0;
+}
+
+/**
+ * Per cycle, whether it is no face: a boundary seen from outside, or a region
+ * no larger than rounding can leave between outlines that should coincide. One
+ * contour's own coordinates are taken as exact, so a face it bounds alone is
+ * kept however thin.
+ */
+function facelessCycles(a: Kept, flat: Flat, c: Cycles): boolean[] {
+  return c.cycles.map((cycle, i) => {
+    let stored = 0, computed = 0;
+    for (const h of cycle) {
+      const u = a.origin[h], v = a.origin[h ^ 1];
+      const dx = a.xs[v] - a.xs[u], dy = a.ys[v] - a.ys[u];
+      const r = flat.rounding[flat.seg[a.along[h >> 1][0].seg]];
+      stored += sweptArea(dx, dy, r.stored);
+      computed += sweptArea(dx, dy, r.computed);
+    }
+    if (c.area[i] <= computed) return true;
+    return c.area[i] <= stored && !oneOutline(a, flat, cycle);
+  });
+}
+
 /** Per piece, the smallest bounded cycle of another piece holding it, or -1. */
-function hosts(a: Linked, c: Cycles, minArea: number): Map<number, number> {
+function hosts(a: Linked, c: Cycles, faceless: readonly boolean[]): Map<number, number> {
   const boxes = c.cycles.map((cycle) => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const h of cycle) {
@@ -161,7 +235,7 @@ function hosts(a: Linked, c: Cycles, minArea: number): Map<number, number> {
     const px = a.xs[v], py = a.ys[v];
     let host = -1;
     c.cycles.forEach((cycle, i) => {
-      if (c.piece[i] === piece || c.area[i] <= minArea) return;
+      if (c.piece[i] === piece || faceless[i]) return;
       const b = boxes[i];
       if (px < b[0] || px > b[2] || py < b[1] || py > b[3]) return;
       if (host !== -1 && c.area[host] <= c.area[i]) return;
@@ -203,6 +277,9 @@ function loopOf(a: Kept, flat: Flat, polish: Polish, cycle: readonly number[]): 
   return out;
 }
 
+/** How finely a contour is flattened by default, as a share of the extent of what it is flattened with. */
+const ALONE = 1e-5;
+
 /** `faceOf` for a covered cycle too thin to be a face: no neighbor across its edges, covered or not. */
 const SLIVER = -2;
 
@@ -219,7 +296,7 @@ const maskOf = (sources: readonly number[]): bigint => sources.reduce((m, i) => 
  */
 export function curveFaces(paths: readonly Path[], tolerance?: number, polish = true): CurveFaceSet {
   const rules = paths.map((p): PathFillRule => (p.kind === 'polygon' ? p.fillRule : 'nonzero'));
-  return contourFaces(paths.map((p) => parseContours(p)), rules, tolerance, polish);
+  return contourFaces(paths.map((p) => parseContours(p)), rules, paths.map(frameOf), tolerance, polish);
 }
 
 /** Throws a `RangeError` unless `tolerance` is absent or a positive finite number. */
@@ -229,27 +306,28 @@ export function requireTolerance(tolerance: number | undefined): void {
   }
 }
 
-/** {@link curveFaces} on operands already read into contours, each filled by its own rule. */
+/** {@link curveFaces} on operands already read into contours, each filled by its own rule, their coordinates
+ *  measured from `frames` when they were stored, or exact where that names nothing. */
 export function contourFaces(
   operands: readonly Contour[][],
   rules: readonly PathFillRule[],
+  frames: readonly Point[],
   tolerance?: number,
   polish = true,
 ): CurveFaceSet {
   const clockwise = operands.map(clockwiseFirst);
   const extent = extentOf(operands.flat()) || 1;
   requireTolerance(tolerance);
-  const tol = tolerance ?? extent * 1e-5;
-  const flat = flatten(operands, tol);
-  const arr = arrangeLines(flat.lines);
-  const first = cyclesOf(arr);
+  const tol = tolerance ?? extent * ALONE;
+  const flat = flatten(operands, frames, tol);
+  const { arr, cycles: first } = arrangePlanar(flat.lines);
   const winding = cycleWindings(arr, first, runsOf(arr.along, flat), operands.length);
   const kept = bounding(arr, first, coverKeys(winding, rules, first.cycles.length));
   const c = cyclesOf(kept);
-  const minArea = 1e-12 * extent * extent;
-  const host = hosts(kept, c, minArea);
+  const faceless = facelessCycles(kept, flat, c);
+  const host = hosts(kept, c, faceless);
   const outsides = new Set(c.outside.values());
-  const moved = polish ? polishCrossings(kept, flat, tol, extent)
+  const moved = polish ? polishCrossings(kept, flat)
     : { at: new Map(), t: new Map(), stats: { crossings: 0, polished: 0, largestMove: 0, largestShare: 0 } };
 
   const faceOf = new Int32Array(c.cycles.length).fill(-1);
@@ -257,7 +335,7 @@ export function contourFaces(
   c.cycles.forEach((cycle, i) => {
     const key = kept.key[cycle[0]];
     if (outsides.has(i) || key === '') return;
-    if (c.area[i] <= minArea) { faceOf[i] = SLIVER; return; }
+    if (faceless[i]) { faceOf[i] = SLIVER; return; }
     faceOf[i] = found.length;
     const sources = key.split(',').map(Number);
     const v = leftmost(kept, cycle);

@@ -1,16 +1,17 @@
 import type { Path, PathFillRule, PolygonPath } from '../path';
 import type { Point } from '../paths/cubicMath';
 import { pathUnion } from './ops';
+import { frameOf } from './rounding';
 import { type Contour, type Station, signedArea } from './contourSegments';
 import { type Crossing, cutStations, findCrossings } from './cutCrossings';
 import {
   distinctPoints, cutBetween, splitLoops, openClosedCut, interiorLoops, cutOutLoops, polylinesMeet,
 } from './cutPolyline';
 import {
-  parseContours, type Subpath, parseSubpaths, contoursIntersect, negligibleArea, orientBoundaries,
+  parseContours, type Subpath, parseSubpaths, contoursIntersect, isRounding, orientBoundaries,
 } from './contours';
 import { traceLoops, arcBetween } from './cutLoops';
-import { assembleRegions, regionArea, toPath, writePath } from './cutRegions';
+import { assembleRegions, toPath, writePath } from './cutRegions';
 
 export type { Point };
 
@@ -82,7 +83,7 @@ export function splitPathByPolyline(
   if (loops.length === 0) return pieces;
 
   const regions = pieces ? pieces.map((p) => orientBoundaries(parseContours(p), outRule)) : [boundaries];
-  if (!cutOutLoops(regions, loops)) return pieces;
+  if (!cutOutLoops(regions, loops, frameOf(path))) return pieces;
   return regions.map((r) => toPath(r, outRule));
 }
 
@@ -123,15 +124,15 @@ function knife(path: Path, cut: Point[], opts: SplitBySegmentOptions, budget: nu
 
   const { loops, untouched } = traceLoops(boundaries, partner, chord);
 
-  const minArea = negligibleArea(boundaries);
+  const frame = frameOf(path);
   const islands = untouched.filter((c) => signedArea(c) > 0);
   // A chord from a hole back to a hole traces a hole: the hole it widens.
   const outers = loops.filter((c) => signedArea(c) > 0);
-  const tracedHoles = loops.filter((c) => signedArea(c) < -minArea);
+  const tracedHoles = loops.filter((c) => signedArea(c) < 0 && !isRounding([c], frame));
   // Islands are offered as homes too, so a hole inside one stays its hole.
   const holes = [...untouched.filter((c) => signedArea(c) < 0), ...tracedHoles];
   const traced = assembleRegions([...outers, ...islands], holes).slice(0, outers.length);
-  const regions: Contour[][] = traced.filter((r) => Math.abs(regionArea(r)) > minArea);
+  const regions: Contour[][] = traced.filter((r) => !isRounding(r, frame));
   if (islands.length > 0) {
     const leftover = [...untouched, ...tracedHoles].filter((c) => !traced.some((r) => r.includes(c)));
     regions.push(leftover);

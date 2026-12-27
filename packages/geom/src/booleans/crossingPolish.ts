@@ -9,6 +9,8 @@
 import type { Point } from '../paths/cubicMath';
 import { type Seg, evalSeg, derivSeg } from './contourSegments';
 import type { Along } from './arrangement';
+import { extentOf } from './contours';
+import { COMPUTED } from './rounding';
 
 /** The flattening an arrangement was cut from: each chord's input segment and its parameters there. */
 export interface Chords {
@@ -16,6 +18,8 @@ export interface Chords {
   seg: Int32Array;
   t0: Float64Array;
   t1: Float64Array;
+  /** Per input segment, how far its chords may lie from it. */
+  tolerance: Float64Array;
 }
 
 /** An arrangement's vertices and the chord pieces along each edge, start to end. */
@@ -115,14 +119,14 @@ function chordSine(c: Chords, i: number, j: number): number {
 
 /**
  * How far the flattening can have put a crossing from the curves' own: each
- * chord lies within `tolerance` of its curve, so two meeting at angle θ cross
- * within 2·tolerance/sin θ of where the curves do. Of the chord pairs meeting
+ * chord lies within its tolerance of its curve, so two meeting at angle θ cross
+ * within the two tolerances' sum/sin θ of where the curves do. Of the chord pairs meeting
  * there, the steepest, so the bound is the tighter one.
  */
-function moveLimit(c: Chords, p: Pass, q: Pass, tolerance: number): number {
+function moveLimit(c: Chords, p: Pass, q: Pass): number {
   let best = 0;
   for (const i of p.chords) for (const j of q.chords) best = Math.max(best, chordSine(c, i, j));
-  return best === 0 ? 0 : (MARGIN * 2 * tolerance) / best;
+  return best === 0 ? 0 : (MARGIN * (c.tolerance[p.seg] + c.tolerance[q.seg])) / best;
 }
 
 /** The largest coordinate among two segments' control points: evaluating them rounds in proportion to it. */
@@ -143,11 +147,10 @@ const staysInOrder = (p: Pass, t: number): boolean => p.beside.every((b) => Math
  * neighboring vertex along either segment, or where the two curves meet
  * nearly tangent.
  */
-export function polishCrossings(a: ChordEdges, c: Chords, tolerance: number, extent: number): Polish {
+export function polishCrossings(a: ChordEdges, c: Chords): Polish {
   const at = new Map<number, Point>();
   const t = new Map<number, number>();
   const stats: PolishStats = { crossings: 0, polished: 0, largestMove: 0, largestShare: 0 };
-  const eps = extent * 1e-12;
   for (const [v, list] of passes(a, c)) {
     if (list.length !== 2) continue;
     const [p, q] = list;
@@ -155,12 +158,12 @@ export function polishCrossings(a: ChordEdges, c: Chords, tolerance: number, ext
     if (p.seg === q.seg || (A.length === 2 && B.length === 2)) continue;
     if (!(p.t > 0 && p.t < 1 && q.t > 0 && q.t < 1)) continue;
     stats.crossings++;
-    const hit = solve(A, B, p.t, q.t, Math.max(eps, 16 * Number.EPSILON * magnitude(A, B)));
+    const hit = solve(A, B, p.t, q.t, Math.max(1e-12 * extentOf([[A, B]]), COMPUTED * magnitude(A, B)));
     if (!hit || !staysInOrder(p, hit[0]) || !staysInOrder(q, hit[1])) continue;
     if (sine(A, B, hit[0], hit[1]) < MIN_SINE || sine(A, B, p.t, q.t) < MIN_SINE) continue;
     const pt = evalSeg(A, hit[0]);
     const move = Math.hypot(pt.x - a.xs[v], pt.y - a.ys[v]);
-    const limit = moveLimit(c, p, q, tolerance);
+    const limit = moveLimit(c, p, q);
     if (move > limit) continue;
     stats.polished++;
     stats.largestMove = Math.max(stats.largestMove, move);

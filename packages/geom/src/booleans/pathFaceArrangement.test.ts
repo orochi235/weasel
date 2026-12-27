@@ -170,8 +170,7 @@ describe('pathFaceArrangement far from the origin', () => {
 
 describe('pathFaceArrangement neighbors beside a dropped sliver', () => {
   it('does not report the edge a covered sliver shares with a face as bordering uncovered space', () => {
-    // B's thin wedge pokes out of the square to x = -5; the part outside the square is too thin to be a face beside
-    // the far square widening the extent.
+    // B's thin wedge pokes out of the square to x = -5, and a far square widens the extent.
     const wedge = new PathBuilder().moveTo(5, 0).lineTo(15, 0).lineTo(15, 10).lineTo(5, 10)
       .lineTo(5, 5.001).lineTo(-5, 5).lineTo(5, 4.999).close().build();
     const { faces, neighbors } = pathFaceArrangement([rect(0, 0, 10, 10), wedge, rect(1e5, 0, 1, 1)]);
