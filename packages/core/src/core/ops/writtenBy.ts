@@ -105,9 +105,11 @@ function quantizedWrites(
   return after;
 }
 
-/** Every id removing `ids` takes, as the scene's removal does: their subtrees and the nodes of `all` depending on them. */
+/** Every id removing `ids` takes, as the scene's removal does: their subtrees and the nodes of `all` depending on them,
+ *  passing by those in `keep`. */
 function removalClosureOf(
   ids: readonly string[],
+  keep: readonly string[],
   all: Iterable<string>,
   getNode: (id: string) => RecordedNode | undefined,
   getChildren: (parent: string) => readonly string[],
@@ -122,10 +124,11 @@ function removalClosureOf(
       dependents.set(source, list);
     }
   }
-  const removed = new Set(ids);
+  const kept = new Set(keep);
+  const removed = new Set(ids.filter((id) => !kept.has(id)));
   for (const id of removed) {
-    for (const child of getChildren(id)) removed.add(child);
-    for (const dependent of dependents.get(id) ?? []) removed.add(dependent);
+    for (const child of getChildren(id)) if (!kept.has(child)) removed.add(child);
+    for (const dependent of dependents.get(id) ?? []) if (!kept.has(dependent)) removed.add(dependent);
   }
   return [...removed];
 }
@@ -188,8 +191,23 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
   };
   const resolveLayout: SceneMutators<unknown, string, unknown>['resolveLayout'] =
     (key) => sc.registry.layout ? getOwn(sc.registry.layout, key) : undefined;
-  const getRemovalClosure = (ids: readonly string[]): string[] =>
-    removalClosureOf(ids, new Set([...sc.nodes.keys(), ...staged.keys()]), getNode, getChildren);
+  const getRemovalClosure = (ids: readonly string[], keep: readonly string[] = []): string[] =>
+    removalClosureOf(ids, keep, new Set([...sc.nodes.keys(), ...staged.keys()]), getNode, getChildren);
+  const removeNodes = (ids: readonly string[], keep?: readonly string[]) => {
+    ids.forEach(requireNode);
+    const closure = getRemovalClosure(ids, keep);
+    const going = new Set(closure);
+    if (closure.some((id) => getChildren(id).some((child) => !going.has(child)))) throw new Error('writtenBy: cannot remove a node and leave its child');
+    closure.forEach(guard);
+    for (const removed of closure) {
+      const node = getNode(removed);
+      if (node) unlink(removed, node.parent);
+      staged.set(removed, null);
+      writes.delete(removed);
+      posed.delete(removed);
+    }
+    narrow();
+  };
   const adapter: SceneMutators<unknown, string, unknown> & {
     getSelection(): string[];
     setSelection(ids: string[]): void;
@@ -253,19 +271,8 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     setHidden: (id, hidden) => { update(id, { hidden }); narrow(); },
     setLocked: (id, locked) => { update(id, { locked }); narrow(); },
     setSelection: (ids) => { selection = legal(ids); },
-    removeNode(id) {
-      requireNode(id);
-      const closure = getRemovalClosure([id]);
-      closure.forEach(guard);
-      for (const removed of closure) {
-        const node = getNode(removed);
-        if (node) unlink(removed, node.parent);
-        staged.set(removed, null);
-        writes.delete(removed);
-        posed.delete(removed);
-      }
-      narrow();
-    },
+    removeNode: (id) => removeNodes([id]),
+    removeNodes,
     insertNode(node, index) {
       const parent = node.parent ?? null;
       if (getNode(node.id)) throw new Error('Cannot insert a duplicate node');

@@ -38,6 +38,8 @@ export interface RemoveSnapshot<TData, TLayer extends string, TPose> {
    *  themselves do not survive a persisted history, so revert re-resolves
    *  them the way `kit:add` does. */
   fnKeys?: ({ id: NodeId } & Record<string, RecordedFn | undefined>)[];
+  /** The nodes left in place that depend on one of `nodes`, which a replay expects to leave too. */
+  dependedBy?: readonly NodeId[];
 }
 
 /** What a `kit:setLayout` op carries: the container, and each side's layout as it is recorded. */
@@ -238,12 +240,14 @@ function registerAdd<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, 
   });
 }
 
-/** `kit:remove`, whose revert restores every node its snapshot took. Neither
- *  half invalidates dependents: removal's closure takes every live one. */
+/** `kit:remove`, whose revert restores every node its snapshot took. Most
+ *  removals take every dependent; one told to keep some leaves them deriving
+ *  from a node that is gone, so both halves invalidate what is left. */
 function registerRemove<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, TLayer, TPose>): void {
   const { state } = env;
   const {
-    dependents, childDerived, invalidateChildDerivedFrom, trackChildDerived, detach, attach, restoreNodeFunctions, requireNode,
+    dependents, childDerived, invalidateDependentsOf, invalidateChildDerivedFrom, trackChildDerived, detach, attach,
+    restoreNodeFunctions, requireNode,
   } = env.store;
   kitOpRegistrar(env)<RemoveSnapshot<TData, TLayer, TPose>>('kit:remove', {
     apply: (p) => {
@@ -258,7 +262,9 @@ function registerRemove<TData, TLayer extends string, TPose>(env: KitOpsEnv<TDat
       // A `dependsOn: 'children'` container the removal did not take is now
       // hugging a smaller set.
       for (const d of p.detached) invalidateChildDerivedFrom(d.parent);
-      env.narrowSelection(new Set(p.nodes.map((n) => n.id)));
+      const gone = new Set(p.nodes.map((n) => n.id));
+      invalidateDependentsOf(gone);
+      env.narrowSelection(gone);
     },
     revert: (p) => {
       for (const n of p.nodes) if (state.nodes.has(n.id)) throw new Error(`Scene: id collision on "${n.id}"`);
@@ -277,6 +283,7 @@ function registerRemove<TData, TLayer extends string, TPose>(env: KitOpsEnv<TDat
       }
       for (const d of p.detached) attach(d.id, d.parent, d.index);
       for (const d of p.detached) invalidateChildDerivedFrom(d.parent);
+      invalidateDependentsOf(p.nodes.map((n) => n.id));
     },
   });
 }

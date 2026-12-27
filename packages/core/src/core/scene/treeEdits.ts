@@ -15,7 +15,7 @@ import { slotIndex } from './treeOrder';
 import { parentMisfit } from './treeRules';
 import { isPageStructure } from './nodeGates';
 import { refuseTiltedPage } from './uprightPages';
-import type { AddNodeSpec, Node, NodeId, Scene } from './types';
+import type { AddNodeSpec, Node, NodeId, RemoveOptions, Scene } from './types';
 
 export interface TreeEditsEnv<TData, TLayer extends string, TPose> {
   nodes: ReadonlyMap<NodeId, Node<TData, TLayer, TPose>>;
@@ -131,13 +131,27 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
     return Object.assign(payload, statedFields(spec), recordedFns(fnFields, spec as unknown as FnBearingNode));
   }
 
-  function removeMany(rootIds: readonly NodeId[]): void {
+  /** The nodes a removal leaves that depend on one it takes. Throws where it would leave a child of one. */
+  function leftBehind(ids: readonly NodeId[], removing: ReadonlySet<NodeId>): NodeId[] {
+    const left = new Set<NodeId>();
+    for (const nid of ids) {
+      const child = requireNode(nid).children?.find((c) => !removing.has(c));
+      if (child !== undefined) throw new Error(`Scene: cannot remove node "${nid}" and leave its child "${child}"`);
+      for (const d of env.store.dependents.dependentsOf(nid)) if (!removing.has(d)) left.add(d);
+    }
+    return [...left];
+  }
+
+  function removeMany(rootIds: readonly NodeId[], options?: RemoveOptions): void {
     if (rootIds.length === 0) return;
     // Every id resolves against the pre-removal tree, so an id another one
     // cascades away is absorbed rather than being a second, failing removal.
-    const { ids, removing } = removalClosure(rootIds);
+    const { ids, removing } = removalClosure(rootIds, options?.keep && new Set(options.keep));
+    if (ids.length === 0) return;
+    const dependedBy = options?.keep ? leftBehind(ids, removing) : [];
     for (const nid of ids) refuse(nid, 'remove');
     const payload = removeSnapshot(ids, removing, env.store, fnFields);
+    if (dependedBy.length > 0) payload.dependedBy = dependedBy;
     env.store.noteLiveRemove(payload);
     const { detached } = payload;
     edit('remove', detached.some((d) => d.parent !== null), () => {
@@ -171,7 +185,7 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
 
     remove: (id) => removeMany([id]),
 
-    removalClosure: (rootIds) => removalClosure(rootIds).ids,
+    removalClosure: (rootIds, options) => removalClosure(rootIds, options?.keep && new Set(options.keep)).ids,
 
     removeMany,
 

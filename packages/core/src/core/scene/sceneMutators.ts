@@ -22,8 +22,8 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   getParent(id: string): string | null;
   /** Ordered children of `parentId`; `null` names the root siblings. */
   getChildren(parentId: string | null): string[];
-  /** Every id removing `ids` takes: their subtrees and their dependents. */
-  getRemovalClosure(ids: readonly string[]): string[];
+  /** Every id removing `ids` takes: their subtrees and their dependents, less `keep` and what is reached only through it. */
+  getRemovalClosure(ids: readonly string[], keep?: readonly string[]): string[];
   setPose(id: string, pose: TPose, options?: SetPoseOptions): void;
   /** What an arrange op writes through: `setPose`, reported as a layout write. */
   setLayoutPose(id: string, pose: TPose): void;
@@ -44,6 +44,9 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   /** What a `setLocked` op writes through. */
   setLocked(id: string, locked: boolean): void;
   removeNode(id: string): void;
+  /** Remove `ids` and what they take, as one edit, leaving each node of `keep` untouched. Throws, changing nothing,
+   *  where one of those sits under a node that goes. */
+  removeNodes(ids: readonly string[], keep?: readonly string[]): void;
   /** Re-add `node` as it was, at sibling `index` when one is given. */
   insertNode(node: Node<TData, TLayer, TPose>, index?: number): void;
 }
@@ -121,7 +124,7 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
     getNode: (id) => scene.get(asNodeId(id)),
     getParent: (id) => scene.get(asNodeId(id))?.parent ?? null,
     getChildren,
-    getRemovalClosure: (ids) => [...scene.removalClosure(ids.map(asNodeId))],
+    getRemovalClosure: (ids, keep) => [...scene.removalClosure(ids.map(asNodeId), keep && { keep: keep.map(asNodeId) })],
     setPose: (id, pose, options) => scene.setPose(asNodeId(id), pose, options),
     setLayoutPose: (id, pose) => layoutWriterOf(scene)(id, pose),
     noteArranged: arrangedNoteOf(scene),
@@ -137,6 +140,7 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
     setHidden: (id, hidden) => scene.setHidden(asNodeId(id), hidden),
     setLocked: (id, locked) => scene.setLocked(asNodeId(id), locked),
     removeNode: (id) => scene.remove(asNodeId(id)),
+    removeNodes: (ids, keep) => scene.removeMany(ids.map(asNodeId), keep && { keep: keep.map(asNodeId) }),
     insertNode: (node, index) => {
       scene.add({
         kind: node.kind,

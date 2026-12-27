@@ -1,3 +1,4 @@
+import { sceneDerivedPathOf } from '../../canvas/derivedPath';
 import { describe, expect, it } from 'vitest';
 import { createInsertOp } from './create';
 import { createDeleteOp } from './delete';
@@ -6,6 +7,7 @@ import { defaultOpRegistry } from './registry';
 import { makeScene, POSE, type Layer } from 'core/scene/testing/makeScene';
 import { sceneMutators } from 'core/scene/sceneMutators';
 import { asNodeId } from 'core/scene/types';
+import type { Op } from './types';
 
 interface Obj { id: string; value: number }
 
@@ -91,5 +93,160 @@ describe('createInsertOp takes back only what it inserted', () => {
     expect(s.roots).toEqual(['M', 'x']);
     history.undo();
     expect(s.roots).toEqual(['M']);
+  });
+});
+
+describe('undoing an insert leaves the nodes it did not add untouched', () => {
+  const spec = (id: string, layer: Layer = 'structures', dependsOn?: string[]) => ({
+    id: asNodeId(id), kind: 'mark' as const, layer, pose: POSE, data: { label: id }, parent: null,
+    ...(dependsOn ? { dependsOn: dependsOn.map(asNodeId) } : {}),
+  });
+  const reloaded = (op: Op) => defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!;
+  type S = ReturnType<typeof makeScene>;
+  const has = (s: S, ...ids: string[]) => ids.filter((id) => s.get(asNodeId(id)) !== undefined);
+
+  /** Run `check` on the live op, once applied, and on one rebuilt from its args. */
+  const bothWays = (build: () => { s: S; op: Op }, check: (s: S, op: Op) => void) => {
+    for (const through of [(op: Op) => op, reloaded]) {
+      const { s, op } = build();
+      op.apply(sceneMutators(s));
+      check(s, through(op));
+    }
+  };
+
+  it('with a locked dependent that was waiting on the inserted id', () => {
+    bothWays(() => {
+      const s = makeScene();
+      s.add(spec('M', 'structures', ['x']));
+      s.setLocked(asNodeId('M'), true);
+      return { s, op: createInsertOp({ node: spec('x') }) };
+    }, (s, op) => {
+      const undo = op.invert();
+      undo.apply(sceneMutators(s));
+      expect(has(s, 'x', 'M')).toEqual(['M']);
+      reloaded(undo).invert().apply(sceneMutators(s));
+      expect(has(s, 'x', 'M')).toEqual(['x', 'M']);
+    });
+  });
+
+  it('rolling back past a locked dependent it skipped', () => {
+    const s = makeScene();
+    s.add(spec('S'));
+    s.add(spec('D', 'structures', ['S']));
+    s.add(spec('E', 'plantings', ['S']));
+    const m = sceneMutators(s);
+    const del = createDeleteOp({ node: m.getNode('S')! });
+    del.apply(m);
+    s.add(spec('D', 'structures', ['S']));
+    s.setLocked(asNodeId('D'), true);
+    s.setLayerLocked('plantings', true);
+    expect(() => del.invert().apply(m)).toThrow(/locked/);
+    expect(has(s, 'S', 'D', 'E')).toEqual(['D']);
+  });
+
+  it('keeping the node itself, with its override and its place in the selection', () => {
+    bothWays(() => {
+      const s = makeScene();
+      s.add(spec('M', 'structures', ['x']));
+      return { s, op: createInsertOp({ node: spec('x') }) };
+    }, (s, op) => {
+      const m = s.get(asNodeId('M'));
+      s.overrides.set(asNodeId('M'), { pose: { ...POSE, x: 99 } });
+      s.setSelection(['M']);
+      op.invert().apply(sceneMutators(s));
+      expect(s.get(asNodeId('M'))).toBe(m);
+      expect(s.overrides.read(asNodeId('M'))?.pose).toEqual({ ...POSE, x: 99 });
+      expect(s.getSelection()).toEqual(['M']);
+    });
+  });
+
+  it('refusing, with nothing changed, where one now sits under an inserted group', () => {
+    const s = makeScene();
+    s.add(spec('D', 'structures', ['G']));
+    const history = createHistory(sceneMutators(s));
+    history.apply(createInsertOp({ node: { ...spec('G'), kind: 'group' as const } }));
+    s.move(asNodeId('D'), asNodeId('G'));
+    expect(() => history.undo()).toThrow(/cannot remove node "G" and leave its child "D"/i);
+    expect(s.get(asNodeId('D'))?.parent).toBe('G');
+    expect(history.canUndo()).toBe(true);
+    s.move(asNodeId('D'), null);
+    history.undo();
+    expect(has(s, 'G', 'D')).toEqual(['D']);
+  });
+
+  it('taking only the child restored under a group that was there', () => {
+    bothWays(() => {
+      const s = makeScene();
+      s.add({ ...spec('g'), kind: 'group' });
+      s.add({ ...spec('c'), parent: asNodeId('g') });
+      const m = sceneMutators(s);
+      const del = createDeleteOp({ node: m.getNode('g')! });
+      del.apply(m);
+      s.add({ ...spec('g'), kind: 'group' });
+      return { s, op: del.invert() };
+    }, (s, op) => {
+      expect(has(s, 'g', 'c')).toEqual(['g', 'c']);
+      const undo = op.invert();
+      undo.apply(sceneMutators(s));
+      expect(has(s, 'g', 'c')).toEqual(['g']);
+      reloaded(undo).invert().apply(sceneMutators(s));
+      expect(s.childrenOf(asNodeId('g'))).toEqual(['c']);
+    });
+  });
+
+  it('taking an inserted dependent the declared node no longer reaches', () => {
+    bothWays(() => {
+      const s = makeScene();
+      s.add(spec('A'));
+      s.add(spec('B', 'structures', ['A']));
+      s.add(spec('C', 'structures', ['B']));
+      const m = sceneMutators(s);
+      const del = createDeleteOp({ node: m.getNode('A')! });
+      del.apply(m);
+      s.add(spec('A'));
+      s.add(spec('B'));
+      return { s, op: del.invert() };
+    }, (s, op) => {
+      expect(has(s, 'A', 'B', 'C')).toEqual(['A', 'B', 'C']);
+      op.invert().apply(sceneMutators(s));
+      expect(has(s, 'A', 'B', 'C')).toEqual(['A', 'B']);
+    });
+  });
+});
+
+describe('Scene.removeMany with keep', () => {
+  const add = (s: ReturnType<typeof makeScene>, id: string, dependsOn: string[] = []) => s.add({
+    id: asNodeId(id), kind: 'mark', layer: 'structures', pose: POSE, data: { label: id }, dependsOn: dependsOn.map(asNodeId),
+  });
+
+  it('leaves a kept dependent and what only it reaches, and undoes and redoes', () => {
+    const s = makeScene();
+    add(s, 'a');
+    add(s, 'b', ['a']);
+    add(s, 'c', ['b']);
+    add(s, 'd', ['a']);
+    const keep = [asNodeId('b')];
+    expect(s.removalClosure([asNodeId('a')], { keep })).toEqual(['a', 'd']);
+    s.removeMany([asNodeId('a')], { keep });
+    expect(s.roots).toEqual(['b', 'c']);
+    s.undo();
+    expect(s.roots).toEqual(['a', 'b', 'c', 'd']);
+    s.redo();
+    expect(s.roots).toEqual(['b', 'c']);
+  });
+
+  it('derives a kept dependent again without its source, and again with it back', () => {
+    const s = makeScene();
+    add(s, 'a');
+    s.add({
+      id: asNodeId('b'), kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'b' }, dependsOn: [asNodeId('a')],
+      derivePath: (_n, deps) => (deps[0] ? { kind: 'rect', x: 0, y: 0, width: 1, height: 1 } : null),
+    });
+    const path = () => sceneDerivedPathOf(s)(s.get(asNodeId('b'))!);
+    expect(path()).not.toBeNull();
+    s.removeMany([asNodeId('a')], { keep: [asNodeId('b')] });
+    expect(path()).toBeNull();
+    s.undo();
+    expect(path()).not.toBeNull();
   });
 });

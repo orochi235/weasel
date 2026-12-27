@@ -130,6 +130,8 @@ export type SceneCanvasAdapter<TData, TLayer extends string, TPose> =
       setSelection(ids: readonly string[]): void;
       insertNode(node: Node<TData, TLayer, TPose>, index?: number): void;
       removeNode(id: string): void;
+      /** Remove `ids` and what they take, leaving each node of `keep` untouched: what an insert's undo writes through. */
+      removeNodes(ids: readonly string[], keep?: readonly string[]): void;
       /** Replace a node's `data` — what a `setData` op writes through. */
       setData(id: string, data: TData): void;
       /** Swap a container's layout — what a `setLayout` op writes through. */
@@ -142,7 +144,7 @@ export type SceneCanvasAdapter<TData, TLayer extends string, TPose> =
       setHidden(id: string, hidden: boolean): void;
       /** Lock or unlock a node — what a `setLocked` op writes through. */
       setLocked(id: string, locked: boolean): void;
-      getRemovalClosure(ids: readonly string[]): string[];
+      getRemovalClosure(ids: readonly string[], keep?: readonly string[]): string[];
       /** Apply `ops`, as one undo entry with `label`. The scene-backed adapter answers false where the scene refused
        *  the batch (`Scene.applyBatch`), and true otherwise. */
       applyOps(ops: Op[], label?: string): void | boolean;

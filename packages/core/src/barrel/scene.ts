@@ -119,6 +119,7 @@ export type { BooleanShapeOp, EditingSession, EditingSessionOptions, PlacedSpec,
 export type {
   AddLayerSpec,
   AddNodeSpec,
+  RemoveOptions,
   Bivariant,
   ClipFromPoseFn,
   CopiesFromPoseFn,

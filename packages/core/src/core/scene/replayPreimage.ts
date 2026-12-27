@@ -74,7 +74,7 @@ export function createReplayPreimage<TData, TLayer extends string, TPose>(
       detached.push({ id, parent: n.parent, index: indexIn(n.parent, id) });
     }
     detached.sort((l, r) => l.index - r.index);
-    const live = { nodes, detached };
+    const live = { nodes, detached, ...(payload.dependedBy ? { dependedBy: payload.dependedBy } : {}) };
     env.noteLiveRemove(live);
     return live;
   }

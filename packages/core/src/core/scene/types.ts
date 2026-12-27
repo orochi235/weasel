@@ -82,6 +82,12 @@ export interface SceneHistory extends History {
   openJournals(): readonly Journal[];
 }
 
+/** What {@link Scene.removeMany} leaves of what it would take. */
+export interface RemoveOptions {
+  /** Nodes to leave as they are. */
+  readonly keep?: readonly NodeId[];
+}
+
 /**
  * The kit-owned scene tree: nodes, layers, and the undo history over both.
  *
@@ -164,15 +170,21 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
    *  Ids resolve against the tree as it stands at the call, so an id that
    *  another one would cascade away is absorbed rather than removed twice —
    *  which is what makes it safe to pass a whole selection. Throws if any id is
-   *  not in the scene; an empty list does nothing and records no step. */
-  removeMany(ids: readonly NodeId[]): void;
+   *  not in the scene; an empty list does nothing and records no step.
+   *
+   *  `options.keep` names nodes to leave exactly as they are, with whatever is
+   *  taken only through them: a kept dependent goes on naming the node it
+   *  derives from, which may come back. Throws, removing nothing, where a kept
+   *  node sits under one that goes. */
+  removeMany(ids: readonly NodeId[], options?: RemoveOptions): void;
   /** Every node {@link removeMany} would take if given `ids`: each id, its
    *  subtree, everything deriving from any of those, and those nodes' subtrees
-   *  in turn. Ids not in the scene come back unchanged.
+   *  in turn. Ids not in the scene come back unchanged. `options` is what
+   *  `removeMany` would be given.
    *
    *  A set, not a restore order: a dependent can be reached before the parent
    *  it sits under, which is also in the closure. */
-  removalClosure(ids: readonly NodeId[]): readonly NodeId[];
+  removalClosure(ids: readonly NodeId[], options?: RemoveOptions): readonly NodeId[];
   /** Replace `id`'s `data` with `patch.data`, as one undoable step. Throws
    *  on a locked node, and on a patch with no `data` key (a pose is written
    *  with `setPose`); data equal to what the node holds records nothing. */

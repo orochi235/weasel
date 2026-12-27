@@ -15,11 +15,17 @@ export interface CascadeAdapter<TNode> extends OrderedReader {
   /** Every id `removeNode` would take with this one. A store whose removal
    *  cascades past the subtree — the kit's scene takes a deleted node's
    *  dependents too — must answer here, or those nodes are absent from the
-   *  snapshot and undo does not bring them back. */
-  getRemovalClosure?(ids: readonly string[]): readonly string[];
+   *  snapshot and undo does not bring them back. With `keep`, the ids
+   *  `removeNodes` would take given the same. */
+  getRemovalClosure?(ids: readonly string[], keep?: readonly string[]): readonly string[];
+  /** Remove `ids` and what they take as one edit, leaving each node of `keep` untouched. Without it, a removal that
+   *  has to leave some takes them and puts them back, which makes them new nodes and meets their locks. */
+  removeNodes?(ids: readonly string[], keep?: readonly string[]): void;
   /** Put back a node `removeNode` took, at sibling `index` when one is given. Needed only to put nodes back. */
   insertNode?(node: TNode, index?: number): void;
 }
+
+const NONE: ReadonlySet<string> = new Set();
 
 /** A captured node plus its slot in its own parent's child list. */
 export interface PlacedNode<TNode> {
@@ -51,8 +57,36 @@ export function treeParent<TNode>(a: CascadeAdapter<TNode>, node: TNode & { id: 
   return null;
 }
 
+/** Every id removing `rootIds` takes, less `keep`: what the adapter's closure answers, else the subtrees. */
+export function removalIds(
+  a: Pick<CascadeAdapter<unknown>, 'getRemovalClosure' | 'getNode' | 'getChildren'>, rootIds: readonly string[], keep: ReadonlySet<string> = NONE,
+): string[] {
+  if (a.getRemovalClosure) {
+    return keep.size === 0 ? [...a.getRemovalClosure(rootIds)] : a.getRemovalClosure(rootIds, [...keep]).filter((id) => !keep.has(id));
+  }
+  const out = new Set<string>();
+  const walk = (id: string): void => {
+    if (out.has(id) || keep.has(id) || !a.getNode(id)) return;
+    out.add(id);
+    for (const kid of a.getChildren(id)) walk(kid);
+  };
+  for (const id of rootIds) walk(id);
+  return [...out];
+}
+
+/** `ids` less each one that removing an earlier one takes. */
+export function outermostRemovals(a: CascadeAdapter<unknown>, ids: readonly string[], keep: ReadonlySet<string>): string[] {
+  if (ids.length < 2) return [...ids];
+  const taken = new Set<string>();
+  return ids.filter((id) => {
+    if (taken.has(id)) return false;
+    for (const t of removalIds(a, [id], keep)) taken.add(t);
+    return true;
+  });
+}
+
 /**
- * Snapshot everything removing `rootIds` takes with them, `rootIds` included.
+ * Snapshot everything removing `rootIds` takes with them, `rootIds` included and `keep` left out.
  *
  * A cascade unlinks several disjoint subtrees, so the captured set is walked
  * as a forest: a node whose parent is not also going is a detach root, and
@@ -65,23 +99,12 @@ export function treeParent<TNode>(a: CascadeAdapter<TNode>, node: TNode & { id: 
 export function captureCascade<TNode extends { id: string }>(
   a: CascadeAdapter<TNode>,
   rootIds: readonly string[],
+  keep: ReadonlySet<string> = NONE,
 ): PlacedNode<TNode>[] {
-  const closure = a.getRemovalClosure?.(rootIds);
   const taken = new Map<string, TNode>();
-  if (closure) {
-    for (const id of closure) {
-      const node = a.getNode(id);
-      if (node) taken.set(id, node);
-    }
-  } else {
-    // No closure read: the cascade is the subtree, discovered here.
-    const walk = (id: string): void => {
-      const node = a.getNode(id);
-      if (!node) return;
-      taken.set(id, node);
-      for (const kid of a.getChildren(id)) walk(kid);
-    };
-    for (const rootId of rootIds) walk(rootId);
+  for (const id of removalIds(a, rootIds, keep)) {
+    const node = a.getNode(id);
+    if (node) taken.set(id, node);
   }
 
   // Parent edges come from the tree reads, which every adapter has; a node's
@@ -123,17 +146,31 @@ export function placeOf<TNode extends { id: string }>(a: OrderedReader, entry: P
 }
 
 /**
- * Remove `rootIds`, in reverse order, and put back what that took for which
- * `keeps` holds, at its slots: for a removal meant to take only some of what
- * the adapter cascades, such as the nodes an insert added but not a dependent
- * already there. Answers the whole capture, read before anything goes. A root
- * an earlier root's removal already took is not removed twice.
+ * Remove `rootIds` and what they take, but for `keep`: a removal meant to take only some of what the adapter
+ * cascades, such as the nodes an insert added but not a dependent already there. Throws before anything is written
+ * where a kept node sits under one that goes, which would leave it nowhere.
  */
 export function removeKeeping<TNode extends { id: string }>(
   a: CascadeAdapter<TNode>,
   rootIds: readonly string[],
-  keeps: (id: string) => boolean,
-): PlacedNode<TNode>[] {
+  keep: ReadonlySet<string>,
+): void {
+  const roots = outermostRemovals(a, rootIds, keep);
+  if (keep.size > 0) {
+    for (const id of removalIds(a, roots, keep)) {
+      const child = a.getChildren(id).find((c) => keep.has(c));
+      if (child !== undefined) throw new Error(`Cannot remove node "${id}" and leave its child "${child}"`);
+    }
+  }
+  if (keep.size === 0 && roots.length === 1) a.removeNode(roots[0]!);
+  else if (a.removeNodes) a.removeNodes(roots, [...keep]);
+  else removeAndPutBack(a, roots, keep);
+}
+
+/** {@link removeKeeping} on an adapter whose only removal cascades: what it takes of `keep` is put back at its slots. */
+function removeAndPutBack<TNode extends { id: string }>(
+  a: CascadeAdapter<TNode>, rootIds: readonly string[], keep: ReadonlySet<string>,
+): void {
   const captured = captureCascade(a, rootIds);
   const seen = new Set(captured.map((e) => e.node.id));
   for (const id of [...rootIds].reverse()) {
@@ -141,8 +178,7 @@ export function removeKeeping<TNode extends { id: string }>(
     a.removeNode(id);
   }
   for (const entry of captured) {
-    if (!keeps(entry.node.id) || a.getNode(entry.node.id)) continue;
+    if (!keep.has(entry.node.id) || a.getNode(entry.node.id)) continue;
     a.insertNode!(entry.node, placeOf(a, entry));
   }
-  return captured;
 }

@@ -17,6 +17,14 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-27 (the ruling's direction, scour fix 2286): a marquee, or a lasso in `'intersect'` mode, takes a node whose
   painted stroke it touches, as a click on that stroke does; `'enclosed'` still reads the outline and `'centers'` the box.
   Reading the outline alone in every mode was the alternative (`core.core.geometry` D19).
+- 2026-12-27 (scour fix 2286): undoing an insert removes the nodes the insert added and leaves every other one
+  untouched, in one `kit:remove` edit, through a `keep` option on `scene.removeMany` and `scene.removalClosure`, and an
+  optional `removeNodes(ids, keep)` on an adapter. An adapter without it still takes the kept nodes and puts them back.
+  Removing the kept nodes and adding them again on every adapter was the alternative, and made them new nodes that
+  lost their selection and overrides and met their locks (`core.core.ops_1` D28, D31, D30, D24, D29).
+- 2026-12-27 (scour fix 2286): a removal that would leave a kept node under a parent that goes throws and changes
+  nothing, so undoing an insert is refused while a node added since sits inside what it inserted. Taking the child too,
+  or lifting it to a root, were the alternatives (`core.core.ops_1` D28).
 
 ## Audit scour fix 2264 (2026-12-27): quantity's calendars and ranges
 
