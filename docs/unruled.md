@@ -10524,3 +10524,6 @@ Calls the lanes made without a ruling:
   record until it rasterizes or can no longer. `PATTERN_TILE_CACHE_LIMIT` bounds only the tiles that can never
   rasterize, so nothing bounds how many refused ones are remembered, each an id and a few fields. A strict cap, which
   could leave a retained surface blank for good, was the alternative (`renderer.patterns` D39, D47).
+- 2026-12-26 (the ruling's direction, scour fix 2105): the pattern tile cache goes past its limit while a texture
+  registry subscriber asks for every tile again as it is evicted: each pass spares the tiles built or revived during
+  it. Holding the limit, and answering such a lookup with nothing, was the alternative (`renderer.patterns` D40, D51).

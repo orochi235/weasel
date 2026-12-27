@@ -176,6 +176,53 @@ describe('the pattern tile cache', () => {
     expect(textureRegistry.entries().length).toBe(PATTERN_TILE_CACHE_LIMIT);
     expect(resolvePatternSpec({ kind: 'dots', color: '#fff', size: 8, radius: 2 })?.id).toBe(held.id);
   });
+
+  describe('with a registry subscriber that looks handles up as it is told', () => {
+    let stop = (): void => {};
+    afterEach(() => { stop(); });
+
+    it('evicts another tile in place of one the subscriber asks for again', () => {
+      const wanted = resolvePatternSpec(shade(0))!;
+      const next = resolvePatternSpec(shade(1))!;
+      for (let i = 2; i < PATTERN_TILE_CACHE_LIMIT; i++) resolvePatternSpec(shade(i));
+      stop = textureRegistry.subscribe(() => { if (!textureRegistry.has(wanted.id)) getTexture(wanted.id); });
+      resolvePatternSpec(shade(PATTERN_TILE_CACHE_LIMIT));
+      expect(textureRegistry.has(wanted.id)).toBe(true);
+      expect(textureRegistry.has(next.id)).toBe(false);
+      expect(textureRegistry.entries().length).toBe(PATTERN_TILE_CACHE_LIMIT);
+    });
+
+    it('keeps every tile of a subscriber holding more than the limit, building each again at most once', () => {
+      const count = PATTERN_TILE_CACHE_LIMIT + 3;
+      const handles = Array.from({ length: count }, (_, i) => resolvePatternSpec(shade(i))!);
+      let built = 0;
+      const Canvas = OffscreenCanvas;
+      vi.stubGlobal('OffscreenCanvas', class extends Canvas {
+        constructor(width: number, height: number) { super(width, height); built++; }
+      });
+      try {
+        stop = textureRegistry.subscribe(() => {
+          for (const h of handles) if (!textureRegistry.has(h.id)) getTexture(h.id);
+        });
+        resolvePatternSpec(shade(count));
+        for (const h of handles) expect(textureRegistry.has(h.id)).toBe(true);
+        expect(built).toBeLessThanOrEqual(count + 1);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it('answers a lookup with the tile it revived, though the subscriber builds another', () => {
+      const old = resolvePatternSpec(shade(0))!;
+      for (let i = 1; i < PATTERN_TILE_CACHE_LIMIT; i++) resolvePatternSpec(shade(i));
+      unregisterTexture(old);
+      stop = textureRegistry.subscribe(() => {
+        if (textureRegistry.has(old.id)) resolvePatternSpec(shade(PATTERN_TILE_CACHE_LIMIT));
+      });
+      expect(getTexture(old.id)).not.toBeNull();
+      expect(textureRegistry.entries().length).toBe(PATTERN_TILE_CACHE_LIMIT);
+    });
+  });
 });
 
 describe('resolvePaintPattern', () => {
