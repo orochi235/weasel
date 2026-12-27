@@ -1,4 +1,5 @@
 import { type ClockHandle, seekInPass, shownInPass } from '@weasel-js/clock';
+import { directionOf } from './transportHold';
 import { spanOf, type TrialClock } from './trialClock';
 
 /**
@@ -11,6 +12,7 @@ export interface TransportControl {
   readonly playing: boolean;
   /** Unsigned, one of the clock's `speeds` or whatever it opened at. */
   readonly speed: number;
+  /** The way the clock goes, or for a paused one the way Play takes it. */
   readonly backward: boolean;
   /** Whether anyone has worked the clock from a transport. */
   readonly touched: boolean;
@@ -71,10 +73,11 @@ export function transportControl(
     hold(next, chosen);
   };
   /** The speed and direction the clock is going at: held, or partway along a ramp to another rate, the live one, which
-   *  the hold hears of only as the ramp starts and ends. A ramp to 0 is a pause on its way, and comes back to the hold. */
+   *  the hold hears of only as the ramp starts and ends. A ramp from rest goes the way it heads, at the held speed
+   *  until it has one of its own. A ramp to 0 is a pause on its way, and comes back to the hold. */
   const going = (): { speed: number; backward: boolean } =>
-    clock.rate !== 0 && clock.heading !== null && clock.heading.to !== 0
-      ? { speed: Math.abs(clock.rate), backward: clock.rate < 0 }
+    clock.heading !== null && clock.heading.to !== 0
+      ? { speed: Math.abs(clock.rate) || kept.speed, backward: directionOf(clock) < 0 }
       : kept;
   /** Starts a played-out run over, as a player's play does; a run with nowhere to start from stays where it is. */
   const restart = (): void => {
@@ -91,7 +94,7 @@ export function transportControl(
   const control: TransportControl = {
     playing: playingNow(),
     speed: held.speed,
-    backward: held.backward,
+    backward: going().backward,
     touched: held.touched ?? false,
     start: clock.origin,
     playhead: shownInPass(clock),
@@ -99,6 +102,7 @@ export function transportControl(
     scrubs,
     touch,
     play() {
+      keep(going());
       if (playedOut(clock, kept.backward)) {
         restart();
         if (playedOut(clock, kept.backward)) return;

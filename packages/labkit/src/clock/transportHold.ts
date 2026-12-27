@@ -28,6 +28,12 @@ export interface TransportHoldStore {
   subscribe(listener: () => void): () => void;
 }
 
+/** Which way `clock` goes: `1`, `-1`, or `0` for one at rest. Read live, as a ramp moves the rate between
+ *  notifications; one starting from rest goes the way it heads. */
+export function directionOf(clock: TrialClock): number {
+  return Math.sign(clock.rate) || Math.sign(clock.heading?.to ?? 0);
+}
+
 /** The clocks {@link transportHoldOf} has made a hold for. */
 const holding = new WeakSet<TrialClock>();
 
@@ -54,8 +60,7 @@ export const transportHoldOf = createPart((clock: TrialClock): TransportHoldStor
     followed = declared;
     if (chosen) return;
     if (!Object.is(declared, hold.speed)) replace({ ...hold, speed: declared });
-    // Read live, as a ramp moves the rate between notifications; one starting from rest goes the way it heads.
-    const going = Math.sign(clock.rate) || Math.sign(clock.heading?.to ?? 0);
+    const going = directionOf(clock);
     if (going !== 0 && (clock.ramping || !Object.is(Math.abs(clock.rate), declared)))
       clock.rate = going * declared;
   };

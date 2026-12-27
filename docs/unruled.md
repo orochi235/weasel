@@ -10789,6 +10789,10 @@ Calls the lanes made without a ruling:
   the ramp has reached, so Play carries on at that rate. A ramp to 0 counts as a pause on its way, and Play comes back
   to the speed held before it. Coming back to the ramp's target, or to the speed held as it began, was the alternative
   (`labkit.clock.hooks` D50).
+- 2026-12-27 (the ruling's direction, scour fix 2295): a transport over a clock ramping from rest goes the way the ramp
+  heads, at the held speed until a frame gives it one, for every action; and (the fixer's call) Play partway along a
+  ramp carries on at the rate reached, as after a pause, and `TransportControl.backward` reads the way the clock goes.
+  Play going back to the held speed and direction was the alternative (`labkit.clock.transport` D44).
 - 2026-12-27 (the fixer's call): a trial's clock replaced for a config change, whose new run ends before where it stood,
   goes on from the nearest time the run has, as `declare` leaves a clock it keeps. Only a clock already waiting for a
   stored position goes on waiting. Having the replacement pause and wait for a longer run was the alternative
