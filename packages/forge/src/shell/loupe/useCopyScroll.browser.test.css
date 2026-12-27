@@ -1,0 +1,18 @@
+.fg-cs-test .fg-story__scroll {
+  width: 100px;
+  height: 100px;
+  overflow: auto;
+}
+
+.fg-cs-test--smooth .fg-story__scroll {
+  scroll-behavior: smooth;
+}
+
+.fg-cs-test-content {
+  width: 1000px;
+  height: 50px;
+}
+
+.fg-cs-test-content--tall {
+  height: 1000px;
+}
