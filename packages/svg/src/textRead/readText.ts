@@ -166,8 +166,10 @@ export function parseTextElement(
   // every other run key it has no node-level home to be read into — so a bare
   // text child would drop it. Seed those children with it instead; a <tspan>
   // naming its own still wins, as the SVG cascade says.
-  const textShift = ownOf(el, 'text', 'baseline-shift', onWarn, fontSize);
+  const textShift = ownOf(el, 'text', 'baseline-shift', onWarn, fontSizeOf(leafStyle));
   const inheritedShift = textShift ? shiftInEms(textShift, fontSize) : {};
+  // A share of a zero size is no shift at the size standing in for it.
+  if (fontSizeOf(leafStyle) === 0 && textShift?.px == null) delete inheritedShift.baselineShift;
 
   const tracker = new LineTracker(el, onWarn, fontSizeOf(leafStyle));
   const { runs, lead, firstX, runsFrom } = readRuns(el, tracker, inheritedShift, textStyle, gradients, leafStyle, onWarn);

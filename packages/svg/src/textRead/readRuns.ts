@@ -56,7 +56,9 @@ export function readRuns(
 ): { runs: StyledRun[]; lead: number; firstX?: number; runsFrom?: (SvgAnimatedFrom | null)[] } {
   const runLines: StyledRun[][] = [[]];
   const fontSize = resolveScreenLength(textStyle.fontSize ?? 16, 1);
-  const moves = new TextMoves(el, onWarn, fontSize);
+  // The size the text's own lengths are of: `fontSize`, or the zero it stands in for.
+  const lengthSize = fontSizeOf(leafStyle);
+  const moves = new TextMoves(el, onWarn, lengthSize);
   const turns = new TextTurns(el, onWarn);
   const turn = (text: string, own?: readonly number[]): void =>
     turnRuns(runLines[runLines.length - 1], turns.take(glyphCount(text), own));
@@ -71,7 +73,7 @@ export function readRuns(
   if (holdsOnlyText(el) && (el.hasAttribute('dx') || el.hasAttribute('x'))) {
     const t = textIn(el, onWarn, kept);
     if (t) {
-      lead = placeTspanRun(el, spaced(el, { text: t, ...inheritedShift }), runLines, textStyle, onWarn, undefined, fontSize);
+      lead = placeTspanRun(el, spaced(el, { text: t, ...inheritedShift }), runLines, textStyle, onWarn, undefined, lengthSize);
       raise(t, NO_MOVES, moves.take(glyphCount(t)), false);
       turn(t);
     }
@@ -102,7 +104,7 @@ export function readRuns(
       const flat = child.nodeType === 1 ? (child as Element) : undefined;
       return t ? [{ tspan: null, run: spaced(flat ?? el, { ...(flat ? styled.run([], t, flat) : { text: t }), ...inheritedShift }), hidden: hiddenFlat(leafStyle, flat) }] : [];
     })) ?? []).map(({ tspan, run, hidden }) => ({ tspan, run: hidden ? unpainted(run) : run }));
-    const shifts = new TextShifts(el, onWarn, pieces, textStyle, lineOpenings(el, pieces, fontSize));
+    const shifts = new TextShifts(el, onWarn, pieces, textStyle, lineOpenings(el, pieces, lengthSize), lengthSize);
     let afterText = false;
     for (const { tspan: sp, run } of pieces) {
       if (run.text === '' && !(sp && statesLines(sp))) {
@@ -134,7 +136,7 @@ export function readRuns(
   }
   for (const line of runLines) trimLineEnd(line);
   // A zero-size text is read at a size of its own, so the runs taking that zero are scaled to nothing.
-  if (fontSizeOf(leafStyle) === 0) {
+  if (lengthSize === 0) {
     for (const line of runLines) for (const r of line) if (r.fontSize == null && r.fontScale == null) r.fontScale = 0;
   }
   const runs = joinLines(runLines, leading, seps);

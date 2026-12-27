@@ -98,6 +98,13 @@ describe('glyphs moved off their line, read as baseline shift', () => {
     expect(weasel.node.y).toBeCloseTo(20);
   });
 
+  it('reads an em of a text of no size as nothing', () => {
+    for (const attrs of ['dy="0 1em"', 'y="20 1em" dy="0 20"', 'baseline-shift="50%"', 'baseline-shift="1em"']) {
+      const { node } = text(`<text y="20" font-size="0" ${attrs}><tspan font-size="10">ab</tspan></text>`.replace('y="20" font-size="0" y=', 'font-size="0" y='));
+      expect(node.runs?.map((r) => r.baselineShift ?? 0), attrs).toEqual([0]);
+    }
+  });
+
   it('survives export and import', () => {
     const { node } = text('<text x="10" y="20" font-size="10">a<tspan dy="-5">b</tspan>c</text>');
     const back = parseSvg(serializeSvg([node])).nodes[0] as SvgTextNode;

@@ -281,6 +281,13 @@ describe('a per-glyph x list, where a loaded face measures the glyphs', () => {
     expect(spacing(node)).toEqual([['A', 8], ['B', undefined], ['\nB', 8], ['A', undefined]]);
   });
 
+  it('reads an em in the lists of a text of no size as nothing', () => {
+    const { node, warnings } = text('<text font-family="inter" font-size="0" x="1em 2em" y="40"><tspan font-size="32">AB</tspan></text>');
+    expect(warnings).toEqual([]);
+    expect(node.x).toBe(0);
+    expect(perGlyph(node)).toEqual(perGlyph(text('<text font-family="inter" font-size="0" x="0 0" y="40"><tspan font-size="32">AB</tspan></text>').node));
+  });
+
   it.each([
     ['opening', '  A<tspan>B</tspan>', 'A<tspan>B</tspan>'],
     ['closing', 'A<tspan>B</tspan>\n', 'A<tspan>B</tspan>'],

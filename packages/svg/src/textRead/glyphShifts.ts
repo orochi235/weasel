@@ -322,7 +322,8 @@ function foldTextPositions(
  * A `<text>`'s `dx` list, handed out to the runs of its children in order:
  * each value moves one glyph, counting through the text and every `<tspan>`.
  * Its `x` list past the first value, which places the text, is folded in,
- * measured over `pieces`, the text's runs, in `style`.
+ * measured over `pieces`, the text's runs, in `style`. `fontSize` is what an
+ * `em` in the text's lists is of, which `style` states otherwise where it is 0.
  */
 export class TextShifts {
   private readonly dx: readonly number[];
@@ -333,11 +334,9 @@ export class TextShifts {
 
   constructor(
     text: Element, private readonly onWarn: (m: string) => void,
-    pieces: readonly Piece[] = [], style: TextStyle = {}, opens: readonly boolean[] = [],
+    pieces: readonly Piece[], style: TextStyle, opens: readonly boolean[], fontSize: number,
   ) {
     this.raw = text.getAttribute('dx');
-    // The text's own size, which a `<use>` may set where its ancestors do not.
-    const fontSize = style.fontSize === undefined ? undefined : resolveScreenLength(style.fontSize, 1);
     this.dx = readList(text, 'dx', onWarn, fontSize);
     const x = readList(text, 'x', onWarn, fontSize);
     const placedThrough = lastPlacedOnLine(pieces, opens, onWarn);
