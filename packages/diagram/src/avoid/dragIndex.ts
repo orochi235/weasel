@@ -6,9 +6,8 @@
  * already reads everything.
  */
 import type { Vec2 } from '@weasel-js/core/math';
-import { growRect, unionRects } from '@weasel-js/geom';
 import { sameObstacle } from './dirty';
-import { finiteBox } from './grid';
+import { limitWith, type LimitOptions } from './limit';
 import { inflatedBox, ObstacleIndex } from './obstacles';
 import { SegmentIndex } from './segments';
 import { obstacleKey, type AvoidInput, type AvoidObstacle, type Box } from './types';
@@ -32,15 +31,12 @@ export class DragIndex {
   constructor(
     input: AvoidInput,
     routes: ReadonlyMap<string, readonly Vec2[]>,
-    private readonly clearance: number,
+    private readonly options: LimitOptions,
     private readonly limit: Box,
-    private readonly labelClearance = clearance,
-    /** The room past a moved shape its frame's limit keeps, as the commit's limit keeps past every box. */
-    private readonly margin = 0,
     private readonly inputIds = new Set(input.obstacles.map(obstacleKey)),
   ) {
     for (const o of input.obstacles) this.committed.set(obstacleKey(o), o);
-    this.index = new ObstacleIndex(input.obstacles, clearance, labelClearance);
+    this.index = new ObstacleIndex(input.obstacles, options.clearance, options.labelClearance);
     for (const e of input.edges) {
       for (const id of new Set([e.from.node, e.to.node])) {
         const node = obstacleKey({ id });
@@ -72,14 +68,16 @@ export class DragIndex {
     }
     const first = new Set<string>();
     const meeting = new Set<string>();
-    let limit = this.limit;
+    const { clearance, labelClearance } = this.options;
+    const moved: AvoidObstacle[] = [];
     for (const [id, o] of this.displaced) {
       for (const e of this.attached.get(id) ?? []) first.add(e);
       const base = this.committed.get(id);
-      if (base !== undefined) this.segments.edgesMeeting(inflatedBox(base, this.clearance, this.labelClearance), meeting);
-      if (o !== undefined) this.segments.edgesMeeting(inflatedBox(o, this.clearance, this.labelClearance), meeting);
-      if (o !== undefined && finiteBox(o.box)) limit = unionRects([limit, growRect(o.box, 2 * this.margin)])!;
+      if (base !== undefined) this.segments.edgesMeeting(inflatedBox(base, clearance, labelClearance), meeting);
+      if (o === undefined) continue;
+      this.segments.edgesMeeting(inflatedBox(o, clearance, labelClearance), meeting);
+      moved.push(o);
     }
-    return { index: this.index, dirty: [...first, ...[...meeting].filter((e) => !first.has(e))], limit };
+    return { index: this.index, dirty: [...first, ...[...meeting].filter((e) => !first.has(e))], limit: limitWith(this.limit, moved, this.options) };
   }
 }

@@ -3,6 +3,7 @@ import { lerp } from '@weasel-js/geom';
 import { samePoints } from '../edgeTrait';
 import { exitOf, routeEdge, type EdgeRouteContext } from './edgeRoute';
 import { labelObstacles } from './labels';
+import { limitWith } from './limit';
 import { nudge, type NudgeRoute } from './nudge';
 import { ObstacleIndex } from './obstacles';
 import { entersBox } from './segmentBox';
@@ -54,9 +55,13 @@ function arrangement(
   input: AvoidInput, routes: ReadonlyMap<string, HeldRoute>, fallback: (edge: AvoidEdge) => Vec2[],
   base: Pick<EdgeRouteContext, 'options' | 'limit'>,
 ) {
-  const obstacles = [...input.obstacles, ...labelObstacles(input.edges, (edge) => routes.get(edge.id)?.full ?? fallback(edge))];
+  const labels = labelObstacles(input.edges, (edge) => routes.get(edge.id)?.full ?? fallback(edge));
   const { clearance, labelClearance } = base.options;
-  const ctx = { ...base, index: new ObstacleIndex(obstacles, clearance, labelClearance) };
+  const ctx = {
+    ...base,
+    limit: limitWith(base.limit, labels, base.options),
+    index: new ObstacleIndex([...input.obstacles, ...labels], clearance, labelClearance),
+  };
   const crossing: AvoidEdge[] = [];
   let count = 0;
   for (const edge of input.edges) {

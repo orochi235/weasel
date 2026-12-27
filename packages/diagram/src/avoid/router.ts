@@ -8,6 +8,7 @@ import { samePoints } from '../edgeTrait';
 import { changedObstacles, dirtyEdges, fullRoute, stopsKey } from './dirty';
 import { DragIndex, type DragFrame } from './dragIndex';
 import { labelObstacle, labelObstacles } from './labels';
+import { limitOf, limitWith } from './limit';
 import { routeEdge, type EdgeRouteContext } from './edgeRoute';
 import { nudge, type NudgeRoute } from './nudge';
 import { inflatedBox, ObstacleIndex } from './obstacles';
@@ -50,33 +51,6 @@ export interface AvoidRouter {
 
 const now = (): number => globalThis.performance?.now() ?? Date.now();
 
-/** The box every search window may grow to: everything, with room around it.
- *  A coordinate that is not finite, a degenerate pose's, is left out, so the
- *  limit stays one a window can reach. */
-export function limitOf(input: AvoidInput, margin: number): Box {
-  let x0 = Infinity;
-  let y0 = Infinity;
-  let x1 = -Infinity;
-  let y1 = -Infinity;
-  const take = (x: number, y: number) => {
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-    x0 = Math.min(x0, x);
-    y0 = Math.min(y0, y);
-    x1 = Math.max(x1, x);
-    y1 = Math.max(y1, y);
-  };
-  for (const { box } of input.obstacles) {
-    take(box.x, box.y);
-    take(box.x + box.width, box.y + box.height);
-  }
-  for (const e of input.edges) {
-    for (const p of [...e.from.ports, ...e.to.ports]) take(p.point.x, p.point.y);
-    for (const w of e.waypoints ?? []) take(w.x, w.y);
-  }
-  if (x0 === Infinity) return { x: 0, y: 0, width: 0, height: 0 };
-  return { x: x0 - 2 * margin, y: y0 - 2 * margin, width: x1 - x0 + 4 * margin, height: y1 - y0 + 4 * margin };
-}
-
 function heldRoutes(raw: ReadonlyMap<string, Vec2[]>, shown: ReadonlyMap<string, Vec2[]>) {
   /** The route `edge` holds now, with its ends. */
   const routeOf = (edge: AvoidEdge): Vec2[] => {
@@ -118,7 +92,7 @@ export function createAvoidRouterWithSettlement(options: AvoidOptions, settle: t
   /** Index what `input`, as committed, holds now, for the drag frames that follow. */
   function indexForDrag(input: AvoidInput, supplied: readonly AvoidObstacle[]): void {
     const routes = new Map(input.edges.map((e) => [e.id, routeOf(e)]));
-    drag = new DragIndex(input, routes, opts.clearance, limitOf(input, opts.margin), opts.labelClearance, opts.margin, new Set(supplied.map(obstacleKey)));
+    drag = new DragIndex(input, routes, opts, limitOf(input, opts), new Set(supplied.map(obstacleKey)));
     positions = new Map(input.edges.map((e, k) => [e.id, k]));
   }
 
@@ -142,7 +116,7 @@ export function createAvoidRouterWithSettlement(options: AvoidOptions, settle: t
   function commit(input: AvoidInput, dirty: AvoidEdge[], obstacles: readonly AvoidObstacle[], changed: boolean): AvoidRoutes {
     previews.clear();
     const index = new ObstacleIndex(obstacles, opts.clearance, opts.labelClearance);
-    const limit = limitOf({ ...input, obstacles }, opts.margin);
+    const limit = limitOf({ ...input, obstacles }, opts);
     const dirtyIds = new Set(dirty.map((e) => e.id));
     const crossings = new SegmentIndex();
     const clean = new SegmentIndex();
@@ -222,7 +196,7 @@ function initialPreview(
   const obstacles = [...input.obstacles, ...labelObstacles(input.edges, routeOf)];
   const index = new ObstacleIndex(obstacles, opts.clearance, opts.labelClearance);
   const byId = new Map(input.edges.map((e) => [e.id, e]));
-  const frame = { index, dirty: [...byId.keys()], limit: limitOf({ ...input, obstacles }, opts.margin) };
+  const frame = { index, dirty: [...byId.keys()], limit: limitOf({ ...input, obstacles }, opts) };
   return previewFrame(frame, (id) => byId.get(id), previews, opts, spent);
 }
 
@@ -269,7 +243,10 @@ function routeDirty(dirty: readonly AvoidEdge[], ctx: EdgeRouteContext & { cross
       for (const label of edge.labels) {
         const o = labelObstacle(edge.id, label, line);
         if (o === null) ctx.index.delete(obstacleKey(label));
-        else ctx.index.replace(o);
+        else {
+          ctx.index.replace(o);
+          ctx.limit = limitWith(ctx.limit, [o], ctx.options);
+        }
       }
       moves++;
     }
