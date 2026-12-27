@@ -1,20 +1,10 @@
 import { isDeepStrictEqual } from 'node:util';
 import type * as t from '@babel/types';
 import type { StoryViewport } from '../protocol/messages.ts';
-import { isLiteralValue, isPrimitiveValue, isUndefined, keyOf, stringOf } from './ast.ts';
-import {
-  isFn,
-  isGlobal,
-  literalMember,
-  mayBeStory,
-  objectCallSources,
-  reach,
-  type Returned,
-  returnedBy,
-  rootOf,
-  type Scope,
-  wrapperNamed,
-} from './nativeExports.ts';
+import { isLiteralValue, isPrimitiveValue, isUndefined, stringOf } from './ast.ts';
+import { globalName, isFn, type Returned, returnedBy, rootOf, type Scope, wrapperNamed } from './nativeExports.ts';
+import { before, literalSteps, objectCall, type Part, partsOf, reach, writtenTo } from './objectParts.ts';
+import { mayBeStory } from './storyBrand.ts';
 import { forgeIsolateOf, type Isolate, isolateOf, tagsOf, viewportOf } from './storySpec.ts';
 
 /** The fields the index reads off a story, each where something sets it; `null` for one set to what nothing here can read. */
@@ -30,8 +20,8 @@ export interface StoryFields {
 }
 
 /**
- * How an expression is read. A `story` is the exported value itself: it takes the properties assigned to it, and of the
- * values it may be, those that are no story don't count. `data` is copied into one.
+ * How an expression is read. A `story` is the exported value itself: it reads what it inherits, and of the values it
+ * may be, those that are no story don't count. `data` is copied into one.
  */
 type As = 'story' | 'data';
 
@@ -47,40 +37,33 @@ export function fieldsOf(node: t.Node | undefined, scope: Scope, as: As = 'story
   else if (at.imports.has(rootOf(name))) fields = at.foreign?.value(name)?.fields;
   else if (name === 'undefined') fields = {};
   const target = name ?? held;
-  const assigned = as === 'story' && target !== undefined ? at.assigned.get(target) : undefined;
-  return assigned ? { ...fields, ...literalFields(assigned, at.file ?? at, depth) } : fields;
+  return target === undefined ? fields : setBy(writtenTo(target, at), fields, as, depth);
 }
 
 /** What a story `callee` returns when called sets. */
 export function calledFields(callee: t.Node | undefined, scope: Scope, as: As = 'story', depth = 0): StoryFields | undefined {
   if (depth > MAX_DEPTH) return undefined;
-  const { name, node, at } = reach(callee, scope);
+  const { name, node, at, method } = reach(callee, scope);
   if (name !== undefined) {
     return at.imports.has(rootOf(name)) && !at.locals?.has(rootOf(name)) ? at.foreign?.call(name)?.fields : undefined;
   }
   if (isFn(node)) return agreed(returnedBy(node, at), as, depth);
-  const own = node?.type === 'MemberExpression' ? literalMember(node, at) : undefined;
-  if (own?.held.type !== 'ObjectMethod') return own && calledFields(own.held, own.at, as, depth + 1);
-  return own.held.kind === 'method' ? agreed(returnedBy(own.held, own.at), as, depth) : undefined;
+  return method?.node.kind === 'method' ? agreed(returnedBy(method.node, method.at), as, depth) : undefined;
 }
 
 function valueFields(node: t.Node, scope: Scope, as: As, depth: number): StoryFields | undefined {
   const either = (...nodes: t.Node[]) => agreed(nodes.map((each) => ({ node: each, scope })), as, depth);
   switch (node.type) {
     case 'ObjectExpression':
-      return literalFields(node.properties, scope, depth);
+      return setBy(partsOf(literalSteps(node), node, scope), {}, as, depth);
     case 'CallExpression': {
-      const sources = objectCallSources(node, scope);
-      // A call given one object hands back that object; given more, it copies the rest over the first.
-      if (sources?.length === 1) return fieldsOf(sources[0], scope, as, depth + 1);
-      if (sources) return copied(sources, scope, depth);
-      if (wrapperNamed(reach(node.callee, scope))) return fieldsOf(node.arguments[0], scope, 'data', depth + 1);
+      const call = objectCall(node, scope);
+      if (call) return setBy(partsOf(call.steps, node, scope), fieldsOf(call.target, scope, as, depth + 1), as, depth);
+      if (wrapperNamed(reach(node.callee, scope))) return fieldsOf(node.arguments[0], before(node, scope), 'data', depth + 1);
       return calledFields(node.callee, scope, as, depth + 1);
     }
     case 'NewExpression':
-      return node.callee.type === 'Identifier' && node.callee.name === 'Proxy' && isGlobal(node.callee, scope)
-        ? fieldsOf(node.arguments[0], scope, as, depth + 1)
-        : undefined;
+      return globalName(reach(node.callee, scope)) === 'Proxy' ? fieldsOf(node.arguments[0], scope, as, depth + 1) : undefined;
     case 'ConditionalExpression':
       return either(node.consequent, node.alternate);
     case 'LogicalExpression':
@@ -92,19 +75,18 @@ function valueFields(node: t.Node, scope: Scope, as: As, depth: number): StoryFi
   }
 }
 
-/** What `sources`, each copied over those before it, set together; undefined where none can be read. */
-function copied(sources: readonly t.Node[], scope: Scope, depth: number): StoryFields | undefined {
-  const read = sources.flatMap((source) => fieldsOf(source, scope, 'data', depth + 1) ?? []);
-  return read.length === 0 ? undefined : Object.assign({}, ...read);
-}
-
-function literalFields(properties: t.ObjectExpression['properties'], scope: Scope, depth: number): StoryFields {
-  const fields: StoryFields = {};
-  for (const p of properties) {
-    if (p.type === 'SpreadElement') Object.assign(fields, fieldsOf(p.argument, scope, 'data', depth + 1));
-    else Object.assign(fields, fieldAt(keyOf(p), p.type === 'ObjectProperty' ? p.value : p, scope));
+/** What an object that set `base` sets once each of `parts` is done to it; undefined where none of them can be read. */
+function setBy(parts: readonly Part[], base: StoryFields | undefined, as: As, depth: number): StoryFields | undefined {
+  let own = base;
+  let inherited: StoryFields | undefined;
+  for (const { kind, node, at, ...part } of parts) {
+    if (kind === 'proto') inherited = as === 'story' ? fieldsOf(node, at, as, depth + 1) : undefined;
+    else {
+      const set = kind === 'spread' ? fieldsOf(node, at, 'data', depth + 1) : fieldAt('key' in part ? part.key : undefined, node, at);
+      if (set) own = { ...own, ...set };
+    }
   }
-  return fields;
+  return inherited ? { ...inherited, ...own } : own;
 }
 
 function fieldAt(key: string | undefined, value: t.Node, { bindings, wrappers }: Scope): StoryFields {

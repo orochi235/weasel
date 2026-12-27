@@ -95,6 +95,14 @@ describe('createBindings.componentOf', () => {
     expect(await bindings.componentOf(entry('/tabs.stories.ts', 'Layout/Tabs', 'Tabs.Panel'))).toBe('/tabs.ts#Body');
     expect(await bindings.componentOf(entry('/tabs.stories.ts', 'Layout/Menu', 'Menu.Item'))).toBe('/menu.ts#Entry');
   });
+  it('links nothing to a member last set to an inline component, though the file has a binding of its name', async () => {
+    const bindings = bindingsOver({
+      '/tabs.ts': 'function Root() {}\nfunction Old() {}\nfunction Panel() {}\nexport const Tabs = Object.assign(Root, { Panel: Old, List: Old }, { Panel: () => null });\n',
+      '/story.ts': "import { Tabs } from './tabs';\n",
+    });
+    expect(await bindings.componentOf(entry('/story.ts', 'Kit/Thing', 'Tabs.Panel'))).toBeNull();
+    expect(await bindings.componentOf(entry('/story.ts', 'Kit/Thing', 'Tabs.List'))).toBe('/tabs.ts#Old');
+  });
   it("resolves a member of a namespace a barrel re-exports, as a direct namespace import's member is", async () => {
     const bindings = bindingsOver({
       '/widgets.ts': 'export function Button() { return null; }\n',

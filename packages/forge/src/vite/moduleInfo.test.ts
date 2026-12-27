@@ -72,6 +72,14 @@ describe('moduleInfo exports and imports', () => {
     expect(info.imports.has('later')).toBe(false);
   });
 
+  it('records a member taken off an alias of a namespace import as an import of it, but not off a let', () => {
+    const code = "import * as ui from './ui';\nconst kit = ui;\nconst parts = kit;\nexport const Button = parts.Button;\nconst { Badge } = kit;\nlet later = ui;\nconst Chip = later.Chip;\n";
+    const info = moduleInfo(code, '/r/a.ts');
+    expect(info.imports.get('Button')).toEqual({ spec: './ui', imported: 'Button' });
+    expect(info.imports.get('Badge')).toEqual({ spec: './ui', imported: 'Badge' });
+    expect(info.imports.has('Chip')).toBe(false);
+  });
+
   it('records a computed literal key destructured off a namespace import, and no computed name', () => {
     const info = moduleInfo("import * as ns from './x';\nconst key = 'b';\nconst { ['a']: a, [`c`]: c, [key]: b } = ns;\n", '/r/a.ts');
     expect(info.imports.get('a')).toEqual({ spec: './x', imported: 'a' });
@@ -94,9 +102,47 @@ describe('moduleInfo members', () => {
       '/r/a.ts',
     );
     const members = (owner: string) => Object.fromEntries(info.members.get(owner) ?? []);
-    expect(members('Tabs')).toEqual({ Panel: 'Body', Head: 'Head', Tail: 'Body' });
-    expect(members('Root')).toEqual({ Panel: 'Body', Head: 'Head', Tail: 'Body', Extra: 'Head' });
+    expect(members('Tabs')).toEqual({ Panel: 'Body', Head: 'Head', Tail: 'Body', Extra: 'Head' });
+    expect(members('Root')).toEqual(members('Tabs'));
     expect(members('Head')).toEqual({ Inner: 'Body' });
     expect(members(DEFAULT_LOCAL)).toEqual({ Inner: 'Body' });
+  });
+
+  const membersIn = (code: string, owner: string) => {
+    const held = moduleInfo(code, '/r/a.tsx').members.get(owner);
+    return held && Object.fromEntries(held);
+  };
+
+  it('answers the same members through every name of one object, whichever name each was written through', () => {
+    const code = `
+Root.Before = Head;
+const Tabs = Object.assign(Root, { List });
+const Same = Tabs;
+Tabs.Panel = Body;
+(Root as any).Extra = Head;
+Same.Late = Body;
+export default Object.assign(Object.freeze(Tabs), { Last: Head });
+export { Root };
+function Root() {}
+`;
+    const all = { Before: 'Head', List: 'List', Panel: 'Body', Extra: 'Head', Late: 'Body', Last: 'Head' };
+    for (const name of ['Root', 'Tabs', 'Same', DEFAULT_LOCAL]) expect(membersIn(code, name)).toEqual(all);
+  });
+
+  it('gives what a member assignment evaluates to no member of the object it writes to', () => {
+    const code = 'function Tabs() {}\nfunction Body() {}\nBody.Panel = Inner;\nfunction Inner() {}\nconst Panel = (Tabs.Panel = Body);\n';
+    expect(membersIn(code, 'Tabs')).toEqual({ Panel: 'Body' });
+    expect(membersIn(code, 'Panel')).toEqual({ Panel: 'Inner' });
+  });
+
+  it('lets the last write to a member decide, null where it is no name, and takes a spread to set nothing', () => {
+    const code = `
+function Root() {}
+export const Tabs = Object.assign(Root, { Panel: Old, List: Old, Head: Old }, { Panel: () => null, List() {} }, { ...more });
+Tabs.Head = memo(Old);
+Tabs.Tail = memo(Old);
+Tabs.Tail = Old;
+`;
+    expect(membersIn(code, 'Tabs')).toEqual({ Panel: null, List: null, Head: null, Tail: 'Old' });
   });
 });

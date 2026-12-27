@@ -198,9 +198,16 @@ describe('argsToSchema', () => {
     });
 
     it('holds a fixed-length array to its length', () => {
-      const node = leaf({ bounds: [1, 2] }, { bounds: { type: { name: 'array', value: at, length: 2 } } }, 'bounds');
+      const node = leaf({ bounds: [1, 2] }, { bounds: { type: { name: 'array', value: at, min: 2, max: 2 } } }, 'bounds');
       expect(node?.kind).toBe('list');
       expect(node?.annotations).toMatchObject({ minItems: 2, maxItems: 2 });
+    });
+
+    it('leaves an array given only a fewest open above', () => {
+      const node = leaf({ stops: [1, 2, 3] }, { stops: { type: { name: 'array', value: at, min: 1 } } }, 'stops');
+      expect(node?.default).toEqual([1, 2, 3]);
+      const { minItems, maxItems } = node?.annotations as { minItems?: number; maxItems?: number };
+      expect([minItems, maxItems]).toEqual([1, undefined]);
     });
 
     const display = {

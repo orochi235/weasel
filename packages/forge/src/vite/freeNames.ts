@@ -128,14 +128,17 @@ export function pathOf(node: t.Node | null | undefined): Path | null {
   if (n?.type === 'Identifier' || n?.type === 'JSXIdentifier') return [n.name];
   if (n?.type === 'JSXMemberExpression') return longer(pathOf(n.object), n.property.name);
   if (n?.type !== 'MemberExpression' && n?.type !== 'OptionalMemberExpression') return null;
-  const key = n.property;
-  return longer(pathOf(n.object), !n.computed ? (key.type === 'Identifier' ? key.name : null) : (stringLiteral(key) ?? null));
+  return longer(pathOf(n.object), memberOf(n));
 }
+
+/** The member `node` reads, as `.name` or `['name']`; null for any other computed one. */
+export const memberOf = ({ property, computed }: t.MemberExpression | t.OptionalMemberExpression): string | null =>
+  computed ? (stringLiteral(property) ?? null) : property.type === 'Identifier' ? property.name : null;
 
 const longer = (path: Path | null, member: string | null): Path | null => (path && member !== null ? [...path, member] : null);
 
 /** The member a destructured property names: a plain or quoted key, or a computed one that is a literal; else null. */
-export function keyName({ key, computed }: t.ObjectProperty): string | null {
+export function keyName({ key, computed }: { key: t.ObjectProperty['key']; computed: boolean }): string | null {
   if (key.type === 'NumericLiteral') return String(key.value);
   return key.type === 'Identifier' && !computed ? key.name : (stringLiteral(key) ?? null);
 }

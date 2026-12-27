@@ -40,6 +40,8 @@ export interface ChipProps extends Shared {
   fit?: 'cover' | Fitter | 'contain';
   stops?: { at: number; label?: string }[];
   bounds?: readonly [number, number];
+  span?: [from: number, to?: number];
+  points?: [number, ...number[], number];
   fill?: { kind: 'solid'; color: string } | { kind: 'hatch'; gap?: number; angle?: number } | { kind: 'hatch'; cross?: boolean };
   table?: Record<string, number>;
   handle?: { current: () => void };
@@ -80,6 +82,16 @@ export default { component: Wrapped };
     );
     writeFileSync(at('switch.stories.ts'), `import { Switch } from './Switch';\nexport default { component: Switch };\n`);
     writeFileSync(
+      at('Media.ts'),
+      `type Common = { size?: 'sm' | 'lg' };
+export type MediaProps =
+  | (Common & { kind: 'text'; live: true; format: 'plain' | 'markdown'; href: string; onClick?: never })
+  | (Common & { kind: 'image'; live: false; format: 'png' | 'svg'; href?: never; note?: string });
+export const Media = (_props: MediaProps) => null;
+`,
+    );
+    writeFileSync(at('media.stories.ts'), `import { Media } from './Media';\nexport default { component: Media };\n`);
+    writeFileSync(
       at('Odd.ts'),
       `type Shared = 'quiet';
 type Left = 'soft' | Shared;
@@ -95,7 +107,7 @@ export const Odd = (_props: OddProps) => null;
     );
     writeFileSync(at('odd.stories.ts'), `import { Odd } from './Odd';\nexport default { component: Odd };\n`);
     writeFileSync(at('bare.stories.ts'), `export default { title: 'x' };\nexport const A = {};\n`);
-    const stories = ['chip.stories.ts', 'legacy.stories.ts', 'bare.stories.ts', 'wrapped.stories.ts', 'typed.stories.ts', 'switch.stories.ts', 'odd.stories.ts'].map(at);
+    const stories = ['chip.stories.ts', 'legacy.stories.ts', 'bare.stories.ts', 'wrapped.stories.ts', 'typed.stories.ts', 'switch.stories.ts', 'media.stories.ts', 'odd.stories.ts'].map(at);
     all = stories;
     const made = await createPropReader(root, () => stories);
     if (!made) throw new Error('typescript did not load');
@@ -118,6 +130,8 @@ export const Odd = (_props: OddProps) => null;
       fit: expect.any(Object),
       stops: expect.any(Object),
       bounds: expect.any(Object),
+      span: expect.any(Object),
+      points: expect.any(Object),
       fill: expect.any(Object),
     });
     expect(table?.argTypes.size?.options).toHaveLength(2);
@@ -142,7 +156,7 @@ export const Odd = (_props: OddProps) => null;
       name: 'array',
       value: { name: 'object', value: { at: { name: 'number' }, label: { name: 'string' } } },
     });
-    expect(bounds?.type).toEqual({ name: 'array', value: { name: 'number' }, length: 2 });
+    expect(bounds?.type).toEqual({ name: 'array', value: { name: 'number' }, min: 2, max: 2 });
     expect(fill?.type).toEqual({
       name: 'union',
       value: [
@@ -151,6 +165,12 @@ export const Odd = (_props: OddProps) => null;
         { name: 'object', value: { kind: { name: 'enum', value: ['hatch'] }, cross: { name: 'boolean' } } },
       ],
     });
+  });
+
+  it('bounds a tuple by the lengths its type admits, open above for a rest element', () => {
+    const { span, points } = reader.read(at('chip.stories.ts'))?.argTypes ?? {};
+    expect(span?.type).toEqual({ name: 'array', value: { name: 'number' }, min: 1, max: 2 });
+    expect(points?.type).toEqual({ name: 'array', value: { name: 'number' }, min: 2 });
   });
 
   it('gives no control to an object open to any key, or one a required field of which has none', () => {
@@ -188,6 +208,16 @@ export const Odd = (_props: OddProps) => null;
 
   it("gives a control to each member's props for a union of prop types", () => {
     expect(Object.keys(reader.read(at('switch.stories.ts'))?.argTypes ?? {})).toEqual(['kind', 'href', 'disabled']);
+  });
+
+  it('gives a prop every union member has a control only where they type it alike or each pins it to one value', () => {
+    expect(reader.read(at('media.stories.ts'))?.argTypes).toEqual({
+      size: { options: expect.arrayContaining(['sm', 'lg']) },
+      kind: { options: expect.arrayContaining(['text', 'image']) },
+      live: { control: { type: 'boolean' } },
+      href: { control: { type: 'text' } },
+      note: { control: { type: 'text' } },
+    });
   });
 
   it('gives no control to a type admitting one boolean value alone, at the top level or in a field', () => {

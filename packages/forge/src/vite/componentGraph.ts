@@ -6,6 +6,7 @@ import type { ComponentNode, ComponentGraph, IndexEntry } from '../story/types.t
 import { type Bindings, createBindings, fileOfKey, type Key, type Resolutions } from './bindings.ts';
 import { componentsReachedFrom } from './componentReach.ts';
 import { moduleInfo, type ModuleInfo } from './moduleInfo.ts';
+import type { OnRead } from './outsideWatch.ts';
 
 /** Resolves an import as the bundler would: an absolute file, or null for anything that is not one. */
 export type ResolveImport = (specifier: string, importer: string) => Promise<string | null>;
@@ -19,6 +20,8 @@ export const clientResolver =
 export interface ComponentGraphOptions {
   root: string;
   read: (file: string) => string;
+  /** Hears each file the graph reads and the paths its imports are resolved from. */
+  onRead?: OnRead;
 }
 
 export interface ComponentGraphBuilder {
@@ -68,18 +71,19 @@ const byTitle = (a: string, b: string): number => a.localeCompare(b);
  * its own declaration reaches, directly or through the file's local helpers and the relative imports in its own
  * directory. Files and import resolutions are cached while builds reach them, until invalidated.
  */
-export function createComponentGraph({ root, read }: ComponentGraphOptions): ComponentGraphBuilder {
+export function createComponentGraph({ root, read, onRead }: ComponentGraphOptions): ComponentGraphBuilder {
   const modules = new Map<string, ModuleInfo | null>();
   const resolutions: Resolutions = new Map();
 
   const reached = new Set<string>();
   let activeBuilds = 0;
-  const visit = (file: string): void => {
-    reached.add(file);
+  const visit: OnRead = (files, bases) => {
+    for (const file of files) reached.add(file);
+    onRead?.(files, bases);
   };
 
   const info = (file: string): ModuleInfo | null => {
-    visit(file);
+    visit([file], []);
     if (!modules.has(file)) modules.set(file, readModule(read, file));
     return modules.get(file) ?? null;
   };

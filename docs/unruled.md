@@ -9,6 +9,32 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2303 (2026-12-27): forge's vite plugin
+
+- 2026-12-27 (the ruling's direction, scour fix 2303): forge's component graph takes the last write to a statically named
+  member of a compound component as the one that decides, even where the value is no name it can follow
+  (`Object.assign(Root, { Panel: Old }, { Panel: () => null })`), so that member then links to nothing. Keeping the last
+  link it could follow was the alternative, and pointed at a component no longer there. A spread or a source it cannot
+  read still sets nothing (`forge.vite.modules` D56).
+- 2026-12-27 (the ruling's direction, scour fix 2303): forge's index lists a native file's export read off an object at a
+  key that a spread, a computed key, a base class, or code below the top level may have set, since the value may then be
+  a story, so one that is not shows as an entry the loader refuses. Taking the value written out for it was the
+  alternative, and dropped real stories (`forge.vite.modules` D65, D73, D76).
+- 2026-12-27 (the fixer's call, scour fix 2303): forge's index reads a story copied onto an object only from a top-level
+  statement or a `const`'s own value. An `Object.assign` in a function, in an `if`, or inside another expression does not
+  make its target a story, so such an export is left out; counting each would list plain settings a file merges into
+  (`forge.vite.modules` D58).
+- 2026-12-27 (the ruling's direction, scour fix 2303): forge's array `ArgShape` carries `min` and `max` in place of
+  `length`, and a tuple prop's control holds between the fewest and the most items its type admits. A rest element
+  leaves the most open, and a tuple spreading one it cannot read gets no control. Keeping `length` beside them was the
+  alternative, and gave a fixed tuple two spellings (`forge.vite.modules` D59).
+- 2026-12-27 (the ruling's direction, scour fix 2303): a prop every member of a union of prop types has gets a control
+  only where the members type it alike, or where each pins it to a single literal, as a discriminant does; choosing that
+  one is how a story switches member. A discriminant one member pins to two values gets none. By the fixer's call, a
+  member typing the prop `never` (`href?: never`) is read as not having it, so the others' type decides. Offering the
+  merged options, as before, was the alternative, and offered values the story's member refuses (`forge.vite.modules`
+  D66).
+
 ## Audit scour fix 2286 (2026-12-27): core's geometry and the insert and delete ops
 
 - 2026-12-27 (the ruling's direction, scour fix 2286): a Path pose that draws before its first `M` animates its implicit

@@ -31,6 +31,8 @@ const ALLOWED = new Map([
   ['packages/labkit/src/lab/still.ts', 'not a loop: a still waits a bounded number of frames after its fonts settle before announcing it painted'],
   ['packages/forge/src/vite/watchProbe.ts', ['not a frame loop: the dev server rewrites a probe file in its Node process until the file watcher reports it or a deadline passes', 2]],
   ['packages/forge/src/vite/watchRecovery.ts', ['not a frame loop: an unref\'d timer in the dev server\'s Node process stats served files while the file watcher is quiet', 1]],
+  ['packages/forge/src/vite/outsideWatch.ts', ['not a frame loop: an unref\'d timer in the dev server\'s Node process looks for files added outside the vite root', 1]],
+  ['packages/forge/src/vite/propControls.ts', ['not a frame loop: an unref\'d timer in the dev server\'s Node process stats TypeDoc\'s JSON, which vite\'s watcher ignores', 1]],
   ['packages/forge/src/vite/gitRefs.ts', ['not a frame loop: an unref\'d timer in the dev server\'s Node process stats git\'s refs for a move no file event reported', 2]],
   ['packages/devtools/src/page/hook.ts', ['not a loop: a devtools session waits one frame to send the change notices that frame gathered as one, where the platform has frames', 2]],
   ['apps/chart/src/testing/pointer.ts', 'test helper, not a loop: waits a given number of frames for a dispatched pointer event to paint'],

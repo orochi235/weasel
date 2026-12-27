@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPropReader } from './propTypes';
 
 describe('createPropReader project configs', () => {
@@ -63,5 +64,25 @@ describe('createPropReader project configs', () => {
     writeFileSync(at('chip.stories.ts'), `import { Chip } from '@lib/Chip';\nexport default { component: Chip };\n// edited\n`);
     utimesSync(at('chip.stories.ts'), later, later);
     expect(Object.keys(reader.read(at('chip.stories.ts'))?.argTypes ?? {})).toEqual(['second']);
+  });
+
+  it('lets go of the files it read under a tsconfig since edited', async () => {
+    const at = project({
+      'tsconfig.json': { compilerOptions: { target: 'es2022' } },
+      'chip.stories.ts': `export default { component: (_props: { on?: boolean }) => null };\n`,
+    });
+    const tsm = createRequire(import.meta.url)('typescript') as typeof import('typescript');
+    const registry = tsm.createDocumentRegistry();
+    const acquire = vi.spyOn(registry, 'acquireDocumentWithKey');
+    const release = vi.spyOn(registry, 'releaseDocumentWithKey');
+    const reader = await createPropReader(root, () => [at('chip.stories.ts')], {}, () => ({ ...tsm, createDocumentRegistry: () => registry }));
+    reader?.read(at('chip.stories.ts'));
+    const held = acquire.mock.calls.length;
+    expect(held).toBeGreaterThan(0);
+    writeFileSync(at('tsconfig.json'), JSON.stringify({ compilerOptions: { target: 'es2020' } }));
+    const later = new Date(Date.now() + 5000);
+    utimesSync(at('tsconfig.json'), later, later);
+    reader?.read(at('chip.stories.ts'));
+    expect(release).toHaveBeenCalledTimes(held);
   });
 });

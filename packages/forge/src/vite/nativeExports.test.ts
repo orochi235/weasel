@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { foreignFrom } from './nativeExports.ts';
 import { indexFile } from './indexFile.ts';
+import { BRANDS } from './storyBrand.ts';
 
 describe('foreignFrom', () => {
   it('does not know an import named for an Object member until it is found', () => {
-    const foreign = foreignFrom({ values: {}, calls: {}, reexports: { constructor: { story: true } } });
+    const foreign = foreignFrom({ values: {}, calls: {}, reexports: { constructor: { brand: BRANDS.story } } });
     expect(foreign.value('toString')).toBeUndefined();
     expect(foreign.call('constructor')).toBeUndefined();
-    expect(foreign.reexport('constructor')).toEqual({ story: true });
+    expect(foreign.reexport('constructor')).toEqual({ brand: BRANDS.story });
   });
 });
 
@@ -24,6 +25,19 @@ export const Fixed = Object.preventExtensions(Basic);
 export const settings = Object.freeze({ dense: true });
 `;
     expect(names(code)).toEqual(['Frozen', 'Sealed', 'Fixed']);
+  });
+
+  it('reads a call through a cast on its callee or on the object the callee is a member of', () => {
+    const code = `
+export const Frozen = (Object.freeze as typeof Object.freeze)(story({ render: () => null }));
+export const Inner = (Object as any).freeze(story({ render: () => null }));
+export const Cast = (story as typeof story)({ render: () => null });
+export const Proxied = new (Proxy as any)(story({ render: () => null }), {});
+export const plain = (Object as any).freeze({ a: 1 });
+export const other = (meta as typeof meta)({ title: 'Other' });
+export const map = new (Map as any)();
+`;
+    expect(names(code)).toEqual(['Frozen', 'Inner', 'Cast', 'Proxied']);
   });
 
   it('keeps an export reached through more steps than it reads', () => {

@@ -2,8 +2,9 @@ import { getOwn, setOwn } from './ownKeys.ts';
 import type * as t from '@babel/types';
 import { parseFile, type Wrappers } from './ast.ts';
 import { indexProgram, scan } from './indexFile.ts';
-import { type Foreign, type ForeignAnswer, type ForeignStories, mayBeStory, mayCallStory, type Scope } from './nativeExports.ts';
+import { type Foreign, type ForeignAnswer, type ForeignStories, type Scope } from './nativeExports.ts';
 import { calledFields, fieldsOf } from './specReader.ts';
+import { BRANDS, brandOf, callBrand } from './storyBrand.ts';
 import type { Trace } from './trace.ts';
 import type { ForgeKind } from './wrappers.ts';
 
@@ -59,7 +60,7 @@ export async function foreignStories(
     const key = await trace.declaring(at, name);
     if (!key) return undefined;
     const kind = await kindOf(key);
-    if (kind) return called ? { story: kind === 'story', wraps: kind } : { story: false };
+    if (kind) return called ? { brand: BRANDS[kind], wraps: kind } : { brand: BRANDS.none };
     if (depth > MAX_DEPTH) return undefined;
     // Keyed by depth too: a walk asks only deeper, so it never waits on its own answer, and what the depth limit cut
     // short at one depth is not reused at a shallower one.
@@ -114,7 +115,7 @@ export async function foreignStories(
 
 /** What `node`, a declaration in a helper, is: a story and what it sets, or, `called`, a function handing one back. */
 function answerFor(node: t.Node, called: boolean, scope: Scope): ForeignAnswer {
-  const story = (called ? mayCallStory : mayBeStory)(node, scope);
+  const brand = (called ? callBrand : brandOf)(node, scope);
   const fields = (called ? calledFields : fieldsOf)(node, scope);
-  return { story, ...(fields && Object.keys(fields).length > 0 ? { fields } : {}) };
+  return { brand, ...(fields && Object.keys(fields).length > 0 ? { fields } : {}) };
 }

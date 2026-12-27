@@ -1,14 +1,10 @@
 // @vitest-environment node
-import { EventEmitter } from 'node:events';
-import { watchFile } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { API_EXPORT } from '../story/api';
 import type { ReadApi } from './apiTable';
 import { propControls, storyExports } from './propControls';
 import { createPropReader, type PropReader } from './propTypes';
 import type { TypedocDocs } from './typedoc';
-
-vi.mock('node:fs', async (importOriginal) => ({ ...(await importOriginal<typeof import('node:fs')>()), watchFile: vi.fn(), unwatchFile: vi.fn() }));
 
 vi.mock('./propTypes', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./propTypes')>();
@@ -74,6 +70,12 @@ describe('storyExports', () => {
     expect(Object.getOwnPropertyDescriptor(read, '__proto__')?.value).toEqual({ control: { type: 'text' } });
   });
 
+  it('evaluates in a story module that binds the name JSON itself', () => {
+    const out = storyExports(readerOf(), '/repo/json.stories.ts', 'JSON', { controls: true, api: true }, vi.fn());
+    const run = new Function('JSON', `${out.code.replaceAll('export const', 'const')}\nreturn [__forgeArgTypes, ${API_EXPORT}];`);
+    expect(run(() => null)).toEqual([{ label: { control: { type: 'text' } } }, { props: API.props, inherited: [], ref: null }]);
+  });
+
   it('names the files of a component whose props get no control, so an edit making one editable reaches the story', () => {
     const read = () => ({ argTypes: {}, sources: ['/repo/PickProps.ts'] });
     const out = storyExports(readerOf({ read }), '/repo/pick.stories.ts', 'Pick', { controls: true, api: false }, vi.fn());
@@ -135,22 +137,5 @@ describe('propControls', () => {
     const transform = plugin.transform as (this: unknown, code: string, id: string) => Promise<{ code: string } | undefined>;
     await expect(transform.call({ warn: vi.fn(), addWatchFile }, 'export default {};\n', file)).resolves.toBeUndefined();
     expect(addWatchFile).toHaveBeenCalledWith('/repo/PickProps.ts');
-  });
-
-  it('stops reloading a story file once it is deleted, when TypeDoc writes its JSON', async () => {
-    vi.mocked(createPropReader).mockResolvedValueOnce(readerOf());
-    const file = '/repo/gone.stories.ts';
-    const plugin = propControls(() => [file], () => 'Chip', { controls: false, api: true }, {}, {});
-    (plugin.configResolved as (config: { root: string; command: string }) => void)({ root: '/repo', command: 'serve' });
-    const watcher = new EventEmitter();
-    const getModuleById = vi.fn(() => undefined);
-    const server = { watcher, environments: { client: { moduleGraph: { getModuleById } } }, config: { logger: { error: vi.fn() } } };
-    (plugin.configureServer as (server: unknown) => void)(server);
-    const transform = plugin.transform as (this: unknown, code: string, id: string) => Promise<{ code: string } | undefined>;
-    await transform.call({ warn: vi.fn(), addWatchFile: vi.fn() }, 'export default {};\n', file);
-    watcher.emit('unlink', file);
-    const reload = (vi.mocked(watchFile).mock.calls.at(-1) as unknown[] | undefined)?.[2] as (now: { mtimeMs: number }, before: { mtimeMs: number }) => void;
-    reload({ mtimeMs: 2 }, { mtimeMs: 1 });
-    expect(getModuleById).not.toHaveBeenCalled();
   });
 });

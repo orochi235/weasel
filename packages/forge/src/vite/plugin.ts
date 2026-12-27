@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { posixRelative, posixResolve } from './posixPath.ts';
+import { isWithin, posixResolve } from './posixPath.ts';
 import type { EnvironmentModuleNode, Logger, Plugin, ViteDevServer } from 'vite';
 import { getOwn } from './ownKeys.ts';
 import type { IndexEntry } from '../story/types.ts';
@@ -7,6 +7,7 @@ import { hoistPages, writePages } from './build.ts';
 import { clientResolver, type ComponentGraphBuilder, type ResolveImport } from './componentGraph.ts';
 import { createDepsFeed } from './depsFeed.ts';
 import { watchGitRefs } from './gitRefs.ts';
+import { createOutsideWatch } from './outsideWatch.ts';
 import { ownEntries } from './ownEntries.ts';
 import { propControls, type TypedocOptions } from './propControls.ts';
 import type { PropControlsOptions } from './propTypes.ts';
@@ -61,23 +62,21 @@ const SCRIPT = /\.[cm]?[jt]sx?$/;
 const READS_INDEX: ReadonlySet<string> = new Set(['index.js', 'importers.js', 'deps.js']);
 
 interface SourceWatch {
-  files: readonly string[];
-  stories: readonly string[];
+  /** The story files and the glob directories outside the root. */
+  paths: readonly string[];
   componentGraph: () => ComponentGraphBuilder;
   reindex: (server: ViteDevServer, file: string, event: 'add' | 'change' | 'unlink') => Promise<boolean>;
   redeps: (server: ViteDevServer) => void;
   logError: (err: unknown) => void;
 }
 
-/** Whether `path` is outside `root`, where vite's own watcher does not reach. */
-const isOutside = (root: string, path: string): boolean => /^\.\.(\/|$)/.test(posixRelative(root, path));
+/** The story globs' directories outside `root`: vite watches only its root, and a story added under one must still be reported. */
+const globDirsOutside = (root: string, stories: readonly string[]): string[] =>
+  stories.flatMap((pattern) => globBases(pattern).map((dir) => posixResolve(root, dir))).filter((dir) => !isWithin(root, dir));
 
 /** Watches the story files and everything they import, reindexing a changed story and pushing new deps. */
-function watchSources(server: ViteDevServer, { files, stories, componentGraph, reindex, redeps, logError }: SourceWatch): void {
-  // vite watches only its root, and a story added under a glob's directory outside it must still be reported.
-  const { root } = server.config;
-  const outside = stories.flatMap((pattern) => globBases(pattern).map((dir) => resolve(root, dir))).filter((dir) => isOutside(root, dir));
-  server.watcher.add([...files, ...outside]);
+function watchSources(server: ViteDevServer, { paths, componentGraph, reindex, redeps, logError }: SourceWatch): void {
+  server.watcher.add(paths);
   if (!server.config.plugins.some((p) => p.name === WATCH_PROBE)) void warnWhenWatchIsSilent(server);
   for (const event of ['add', 'change', 'unlink'] as const) {
     server.watcher.on(event, (path) => {
@@ -136,15 +135,11 @@ export function forge(options: ForgeOptions): Plugin[] {
   let serving = false;
   let logger: Logger | undefined;
   const logError = (err: unknown) => logger?.error(`[forge] ${messageOf(err)}`);
-  /** The open server's watcher, which a file the index reads outside the root is added to. */
-  let watcher: ViteDevServer['watcher'] | undefined;
-  const onRead = (reads: ReadonlySet<string>) => {
-    const outside = [...reads].filter((file) => !file.split('/').includes('node_modules') && isOutside(root, file));
-    if (outside.length > 0) watcher?.add(outside);
-  };
+  const outsideWatch = createOutsideWatch(() => root);
+  const onRead = outsideWatch.read;
   const stories = createStoryIndex({ stories: options.stories, root: () => root, logger: () => logger, logError, onRead });
   const { files, index } = stories;
-  const deps = createDepsFeed({ root: () => root, index, logError });
+  const deps = createDepsFeed({ root: () => root, index, logError, onRead });
 
   /** What the shell config's source names under `at`: its title, undefined and so the default when unread. */
   const shellUnder = (at: string) => readShellFields(options.shellConfig ? resolve(at, options.shellConfig) : undefined, logger);
@@ -152,6 +147,8 @@ export function forge(options: ForgeOptions): Plugin[] {
   const modules = virtualModules(options, { index, files, root: () => root, base: () => base, serving: () => serving });
   /** Each open server's capture endpoint, oldest first: a restart opens the new server's before closing the old. */
   const captures: CaptureEndpoint[] = [];
+  /** Each open server's watch outside the root, oldest first. */
+  const outsideWatches: (() => void)[] = [];
   /** Each open server's watch on git's refs, which the component history reads, oldest first. */
   const refWatches: (() => void)[] = [];
 
@@ -197,6 +194,7 @@ export function forge(options: ForgeOptions): Plugin[] {
         logger = config.logger;
         stories.reset();
         deps.reset();
+        outsideWatch.reset();
       },
       resolveId(id) {
         return id.startsWith(PREFIX) && MODULES.has(id.slice(PREFIX.length)) ? `\0${id}` : undefined;
@@ -218,13 +216,16 @@ export function forge(options: ForgeOptions): Plugin[] {
         }
       },
       configureServer(server) {
-        watcher = server.watcher;
-        watchSources(server, { files: [...files().keys()], stories: options.stories, componentGraph: deps.componentGraph, reindex, redeps: deps.redeps, logError });
+        const dirs = globDirsOutside(root, options.stories);
+        // `watch: null` asks for no watching at all.
+        outsideWatches.push(server.config.server.watch === null ? () => {} : outsideWatch.follow(server.watcher, dirs));
+        watchSources(server, { paths: [...files().keys(), ...dirs], componentGraph: deps.componentGraph, reindex, redeps: deps.redeps, logError });
         captures.push(servePages(server, base, () => shellUnder(root)));
         serveIssues(server, base, () => root);
         refWatches.push(watchGitRefs(root, () => deps.redeps(server), logError));
       },
       closeServer: () => {
+        outsideWatches.shift()?.();
         refWatches.shift()?.();
         return captures.shift()?.close();
       },

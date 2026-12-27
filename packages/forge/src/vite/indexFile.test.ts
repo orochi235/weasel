@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { foreignCallees, indexFile } from './indexFile';
+import { BRANDS } from './storyBrand';
 
 const FILE = '/repo/packages/ui/src/Slider.stories.tsx';
 
@@ -107,9 +108,9 @@ export const rows = rowsOf(3);
 export { Other, table } from './other';
 `;
     const foreign = {
-      value: (name: string) => ({ Shared: { story: true }, LIMIT: { story: false } })[name],
-      call: (name: string) => ({ sized: { story: true }, rowsOf: { story: false } })[name],
-      reexport: (name: string) => ({ Other: { story: true }, table: { story: false } })[name],
+      value: (name: string) => ({ Shared: { brand: BRANDS.story }, LIMIT: { brand: BRANDS.none } })[name],
+      call: (name: string) => ({ sized: { brand: BRANDS.story }, rowsOf: { brand: BRANDS.none } })[name],
+      reexport: (name: string) => ({ Other: { brand: BRANDS.story }, table: { brand: BRANDS.none } })[name],
     };
     expect(indexFile(code, FILE, 'ui/Auto', new Map(), foreign).map((e) => e.exportName)).toEqual(['Shared', 'Unknown', 'Small', 'Other']);
   });
@@ -253,7 +254,7 @@ export const Named = named('x');
 export const data = table();
 export const Basic = story({ render: () => null });
 `;
-    const foreign = { value: () => undefined, call: (name: string) => (name === 'makeRows' ? { story: false } : undefined), reexport: () => undefined };
+    const foreign = { value: () => undefined, call: (name: string) => (name === 'makeRows' ? { brand: BRANDS.none } : undefined), reexport: () => undefined };
     expect(indexFile(code, FILE, 'ui/Auto', new Map(), foreign).map((e) => [e.id, e.name])).toEqual([
       ['ui-slider--small', 'Small'],
       ['ui-slider--named', 'Named'],

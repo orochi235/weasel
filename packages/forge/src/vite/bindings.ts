@@ -3,6 +3,8 @@ import { titleStandIn } from './componentOf.ts';
 import type { ResolveImport } from './componentGraph.ts';
 import type { Path } from './freeNames.ts';
 import { type Import, type ModuleInfo, unaliased } from './moduleInfo.ts';
+import type { OnRead } from './outsideWatch.ts';
+import { importBases } from './trace.ts';
 
 /** A declared binding: the file declaring it and its name there. */
 export type Key = string;
@@ -34,9 +36,9 @@ export interface Bindings {
   componentOf(entry: IndexEntry): Promise<Key | null>;
 }
 
-function sourceResolver(resolutions: Resolutions, resolve: ResolveImport, visit?: (file: string) => void) {
+function sourceResolver(resolutions: Resolutions, resolve: ResolveImport, onRead?: OnRead) {
   return (spec: string, importer: string): Promise<string | null> => {
-    visit?.(importer);
+    onRead?.([importer], []);
     let byImporter = resolutions.get(importer);
     if (!byImporter) {
       byImporter = new Map();
@@ -48,6 +50,7 @@ function sourceResolver(resolutions: Resolutions, resolve: ResolveImport, visit?
       const made: Promise<string | null> = resolve(spec, importer).then(
         (id) => {
           const file = id?.split('?')[0];
+          onRead?.([], importBases(spec, importer, file));
           return file && !file.startsWith('\0') && SCRIPT.test(file) && !file.split(/[\\/]/).includes('node_modules') ? file : null;
         },
         () => {
@@ -71,14 +74,15 @@ interface Trail {
 
 /**
  * Bindings read through `info`, resolving each import with `resolve` once and keeping the answer in `resolutions`.
+ * `onRead` hears each file whose imports are resolved, and the paths each is resolved from.
  */
 export function createBindings(
   info: (file: string) => ModuleInfo | null,
   resolutions: Resolutions,
   resolve: ResolveImport,
-  visit?: (file: string) => void,
+  onRead?: OnRead,
 ): Bindings {
-  const resolveFrom = sourceResolver(resolutions, resolve, visit);
+  const resolveFrom = sourceResolver(resolutions, resolve, onRead);
 
   /** The trail past `at`, or null where the lookup has been there or gone too deep. */
   const further = ({ depth, seen }: Trail, at: string): Trail | null => {
@@ -132,14 +136,14 @@ export function createBindings(
   /**
    * `member` of `owner`: an export of a namespace; else the binding the owner's file assigns it, by
    * `Object.assign(Root, { Panel: Body })` or `Tabs.Panel = Body`; else, unless `strict`, that file's top-level binding
-   * of the member's name.
+   * of the member's name. A member the file last sets to what is no name of its own, an inline component, stands for nothing.
    */
   const memberOf = async (owner: Place, member: string, strict: boolean, trail: Trail): Promise<Place | null> => {
     if ('namespace' in owner) return exported(owner.namespace, member, trail);
     const file = fileOfKey(owner.key);
     const mod = info(file);
     const assigned = mod?.members.get(owner.key.slice(file.length + 1))?.get(member);
-    return !mod || (strict && assigned === undefined) ? null : localPlace(file, mod, assigned ?? member, trail);
+    return !mod || assigned === null || (strict && assigned === undefined) ? null : localPlace(file, mod, assigned ?? member, trail);
   };
 
   const placesOf = async (file: string, [root, ...members]: Path, trail = start()): Promise<Place[]> => {

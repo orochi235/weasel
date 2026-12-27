@@ -3,7 +3,7 @@ import type * as t from '@babel/types';
 import { patternNames } from './topLevel.ts';
 
 /**
- * A program's top-level locals by name: a variable's initializer, a function, class, or enum declaration, the
+ * A program's top-level locals by name: a variable's initializer, a function, class, enum, or namespace declaration, the
  * expression a destructured name takes out of an object or array written out, and, for a variable with no initializer,
  * a `let` or `var` assigned anywhere, or a destructured name nothing here can read, its declarator.
  */
@@ -28,10 +28,11 @@ function memberName(node: t.MemberExpression): string | undefined {
   return key && /^[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*$/u.test(key) ? key : undefined;
 }
 
-/** The dotted name of a chain of statically named member accesses. */
-export function dottedName(node: t.Node): string | undefined {
-  if (node.type === 'Identifier') return node.name;
-  if (node.type !== 'MemberExpression') return undefined;
+/** The dotted name of a chain of statically named member accesses, through casts. */
+export function dottedName(expr: t.Node): string | undefined {
+  const node = uncast(expr);
+  if (node?.type === 'Identifier') return node.name;
+  if (node?.type !== 'MemberExpression') return undefined;
   const member = memberName(node);
   const object = dottedName(node.object);
   return object === undefined || member === undefined ? undefined : `${object}.${member}`;
@@ -120,6 +121,7 @@ const LITERALS: ReadonlySet<string> = new Set([
   'ClassExpression',
   'ClassDeclaration',
   'TSEnumDeclaration',
+  'TSModuleDeclaration',
   'JSXElement',
   'JSXFragment',
   // An operator's result is a primitive, never an object a call returned.
@@ -327,6 +329,17 @@ export function objectOf(
 /** The key a property is written under, where it is a name or a literal string. */
 export const keyOf = ({ key, computed }: t.ObjectProperty | t.ObjectMethod): string | undefined =>
   !computed && key.type === 'Identifier' ? key.name : stringLiteral(key);
+
+/** `Object`'s methods that hand back the object they are given first. */
+export const HANDS_BACK_FIRST: ReadonlySet<string> = new Set([
+  'assign',
+  'freeze',
+  'seal',
+  'preventExtensions',
+  'defineProperty',
+  'defineProperties',
+  'setPrototypeOf',
+]);
 
 const ABSENT = Symbol('absent');
 
