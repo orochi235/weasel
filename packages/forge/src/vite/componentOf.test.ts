@@ -43,6 +43,14 @@ export const Resized = (_props: { kind: 'c' } | { kind: 'b'; size: string } | { 
     'memberAlias.stories.ts': `import * as Parts from './widgets';\nconst Demo = Parts.Button;\nexport default { title: 'Controls/Button', component: Demo };\n`,
     'elementAlias.stories.ts': `import * as Parts from './widgets';\nconst Demo = Parts['Button'];\nexport default { title: 'Controls/Button', component: Demo };\n`,
     'pickedAlias.stories.ts': `import * as Parts from './widgets';\nconst { Button: Demo } = Parts;\nexport default { title: 'Controls/Button', component: Demo };\n`,
+    'Picker.ts': `export function Picker<T extends string>(_props: { value: T; label?: string }) { return null; }
+export class Legacy<T extends string> { constructor(public props: { value: T }) {} }
+`,
+    'specialized.stories.ts': `import { Picker } from './Picker';\nexport default { title: 'ui/Overview', component: Picker<'small' | 'large'> };\n`,
+    'specializedCast.stories.ts': `import * as Parts from './Picker';\nexport default { title: 'ui/Overview', component: Parts.Picker<'small' | 'large'> as never };\n`,
+    'specializedAlias.stories.ts': `import { Picker } from './Picker';\nconst Sized = Picker<'small' | 'large'>;\nexport default { title: 'ui/Overview', component: Sized };\n`,
+    'aliasSpecialized.stories.ts': `import { Picker } from './Picker';\nconst Local = Picker;\nexport default { title: 'ui/Overview', component: Local<'small' | 'large'> };\n`,
+    'specializedClass.stories.ts': `import { Legacy } from './Picker';\nexport default { title: 'ui/Overview', component: Legacy<'small' | 'large'> };\n`,
   };
   const stories = Object.keys(files).filter((name) => name.endsWith('.stories.ts'));
   const api = (name: string, fallback?: string): ReadApi | null => reader.api(at(`${name}.stories.ts`), fallback);
@@ -77,6 +85,15 @@ export const Resized = (_props: { kind: 'c' } | { kind: 'b'; size: string } | { 
   it("reads a meta's component written through a cast", () => {
     expect(api('cast', 'TextField')?.component?.name).toBe('Button');
     expect(names(api('cast', 'TextField'))).toEqual(['label', 'tone']);
+  });
+
+  it('reads the props of a generic component as the story specializes it, in place or through a local const', () => {
+    for (const name of ['specialized', 'specializedCast', 'specializedAlias', 'aliasSpecialized', 'specializedClass']) {
+      const table = api(name);
+      expect(table?.component?.name, name).toBe(name === 'specializedClass' ? 'Legacy' : 'Picker');
+      expect(table?.props.find((p) => p.name === 'value')?.type, name).toBe('"small" | "large"');
+      expect(reader.read(at(`${name}.stories.ts`))?.argTypes.value, name).toMatchObject({ options: ['small', 'large'] });
+    }
   });
 
   it("reads a union of components by the props every member accepts, whichever comes first", () => {

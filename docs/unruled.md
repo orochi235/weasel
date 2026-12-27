@@ -10712,6 +10712,13 @@ Calls the lanes made without a ruling:
   alternative (`labkit.clock.transport` D36).
 - 2026-12-27 (the ruling's direction, scour fix 2168): a trial's Reset drops its stored clock position, so a trial that
   is not mounted opens afresh too (`labkit.clock.hooks` D48).
+## Audit scour fix 2209 (2026-12-27): forge's component props and graph
+
+- 2026-12-27 (the ruling's direction, scour fix 2209): forge reads a generic component's props as the story's meta
+  specializes it (`component: Picker<'small' | 'large'>`, or a local `const` of that), in the prop controls and the
+  API panel alike. The component as declared, its type parameter open, was the alternative
+  (`forge.vite.entries` D84).
+
 ## Audit scour fix 2209 (2026-12-27): forge's story index
 
 - 2026-12-27 (the ruling's direction, scour fix 2209): a story a function returns, whose `isolate` is computed or

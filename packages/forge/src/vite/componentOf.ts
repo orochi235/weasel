@@ -24,8 +24,9 @@ export function metaComponentOf(
   const exported = defaultOf(checker, source);
   if (!exported) return null;
   const meta = checker.getTypeOfSymbolAtLocation(resolved(tsm, checker, exported), source);
-  const symbol = assigned(tsm, checker, source, forge) ?? meta.getProperty('component');
-  return symbol ? found(checker, source, symbol) : null;
+  const named = assigned(tsm, checker, source, forge);
+  const symbol = named?.symbol ?? meta.getProperty('component');
+  return symbol ? found(checker, source, symbol, named?.specialized) : null;
 }
 
 /**
@@ -49,15 +50,19 @@ export function componentOf(
       const file = declaration.getSourceFile();
       return file === source || file.fileName.split(/[\\/]/).includes('node_modules');
     });
-  let symbol = assigned(tsm, checker, source, forge);
+  let { symbol, specialized } = assigned(tsm, checker, source, forge) ?? {};
   // `const Demo = Button` in the story file names the component it aliases, as the graph reads it.
   for (let depth = 0; symbol && depth < 16 && symbol.getDeclarations()?.some((d) => d.getSourceFile() === source); depth++) {
     const aliased = constAliasOf(tsm, checker, symbol);
     if (!aliased) break;
-    symbol = resolved(tsm, checker, aliased);
+    symbol = resolved(tsm, checker, aliased.symbol);
+    specialized ??= aliased.specialized;
   }
-  if (outside(symbol)) symbol = fallback ? importNamed(tsm, checker, source, fallback) : undefined;
-  return symbol && !outside(symbol) ? found(checker, source, symbol) : null;
+  if (outside(symbol)) {
+    symbol = fallback ? importNamed(tsm, checker, source, fallback) : undefined;
+    specialized = undefined;
+  }
+  return symbol && !outside(symbol) ? found(checker, source, symbol, specialized) : null;
 }
 
 const defaultOf = (checker: ts.TypeChecker, source: ts.SourceFile): ts.Symbol | undefined => {
@@ -65,9 +70,12 @@ const defaultOf = (checker: ts.TypeChecker, source: ts.SourceFile): ts.Symbol | 
   return module && checker.tryGetMemberInModuleExports('default', module);
 };
 
-function found(checker: ts.TypeChecker, source: ts.SourceFile, symbol: ts.Symbol): FoundComponent | null {
+/** The component `symbol` declares, its props as `specialized`, where given, fills in its type arguments. */
+function found(checker: ts.TypeChecker, source: ts.SourceFile, symbol: ts.Symbol, specialized?: ts.Expression): FoundComponent | null {
   // The value's own type: a meta typed `Meta` alone would otherwise give a props type of `any`.
-  const type = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(symbol, source));
+  const type = checker.getNonNullableType(
+    specialized ? checker.getTypeAtLocation(specialized) : checker.getTypeOfSymbolAtLocation(symbol, source),
+  );
   const declaration = symbol.getDeclarations()?.[0];
   const called = (signatures: readonly ts.Signature[]): FoundComponent => {
     const param = signatures.find((call) => call.getParameters().length > 0)?.getParameters()[0];
@@ -89,11 +97,17 @@ function found(checker: ts.TypeChecker, source: ts.SourceFile, symbol: ts.Symbol
 const resolved = (tsm: typeof ts, checker: ts.TypeChecker, symbol: ts.Symbol): ts.Symbol =>
   symbol.flags & tsm.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
 
+/** The symbol an expression names, and the part of it that gives the symbol type arguments (`Select<Item>`), if any. */
+interface Named {
+  symbol: ts.Symbol;
+  specialized?: ts.Expression;
+}
+
 /**
  * The symbol a story file's meta assigns `component`, followed through imports. The story indexer's own reader finds
  * the node, so the two name one component; TypeScript only decides which imported callees are forge's.
  */
-function assigned(tsm: typeof ts, checker: ts.TypeChecker, source: ts.SourceFile, forge: ts.Symbol | undefined): ts.Symbol | undefined {
+function assigned(tsm: typeof ts, checker: ts.TypeChecker, source: ts.SourceFile, forge: ts.Symbol | undefined): Named | undefined {
   const program = parseFile(source.text, source.fileName);
   const own = new Map<ts.Symbol, 'meta' | 'story'>();
   for (const name of WRAPPERS) {
@@ -110,19 +124,26 @@ function assigned(tsm: typeof ts, checker: ts.TypeChecker, source: ts.SourceFile
   const name = uncast(node);
   if (!node || !name || dottedName(name) === undefined || node.start == null || node.end == null) return undefined;
   const at = expressionAt(tsm, source, node.start, node.end);
-  const symbol = at && symbolNamed(tsm, checker, at);
-  return symbol && resolved(tsm, checker, symbol);
+  const named = at && namedBy(tsm, checker, at);
+  return named && { ...named, symbol: resolved(tsm, checker, named.symbol) };
 }
 
-/** The symbol `expr` names, through parentheses, casts, and type arguments: an identifier, `a.b`, or `a['b']`. */
-function symbolNamed(tsm: typeof ts, checker: ts.TypeChecker, expr: ts.Expression): ts.Symbol | undefined {
+/** What `expr` names through parentheses, casts, and type arguments: an identifier, `a.b`, or `a['b']`. */
+function namedBy(tsm: typeof ts, checker: ts.TypeChecker, expr: ts.Expression): Named | undefined {
   let at = expr;
+  let specialized: ts.Expression | undefined;
   while (
     tsm.isParenthesizedExpression(at) || tsm.isAsExpression(at) || tsm.isSatisfiesExpression(at) || tsm.isNonNullExpression(at) ||
     tsm.isTypeAssertionExpression(at) || tsm.isExpressionWithTypeArguments(at)
   ) {
+    if (tsm.isExpressionWithTypeArguments(at)) specialized ??= at;
     at = at.expression;
   }
+  const symbol = symbolAt(tsm, checker, at);
+  return symbol && { symbol, specialized };
+}
+
+function symbolAt(tsm: typeof ts, checker: ts.TypeChecker, at: ts.Expression): ts.Symbol | undefined {
   if (tsm.isIdentifier(at)) {
     return tsm.isShorthandPropertyAssignment(at.parent) && at.parent.name === at
       ? checker.getShorthandAssignmentValueSymbol(at.parent)
@@ -177,7 +198,7 @@ function calleeKind(
     const kind = own.get(resolved(tsm, checker, symbol));
     if (kind) return kind;
     if (!(symbol.flags & tsm.SymbolFlags.Alias)) {
-      symbol = constAliasOf(tsm, checker, resolved(tsm, checker, symbol));
+      symbol = constAliasOf(tsm, checker, resolved(tsm, checker, symbol))?.symbol;
       continue;
     }
     const declaration = symbol.getDeclarations()?.[0];
@@ -190,17 +211,17 @@ function calleeKind(
   return undefined;
 }
 
-/** The symbol a `const x = y` names as `y`, or a `const { y: x } = ns` takes off `ns`; else undefined. */
-function constAliasOf(tsm: typeof ts, checker: ts.TypeChecker, symbol: ts.Symbol): ts.Symbol | undefined {
+/** What a `const x = y` names as `y`, or a `const { y: x } = ns` takes off `ns`; else undefined. */
+function constAliasOf(tsm: typeof ts, checker: ts.TypeChecker, symbol: ts.Symbol): Named | undefined {
   const declaration = symbol.valueDeclaration;
   if (!declaration || !(tsm.getCombinedNodeFlags(declaration) & tsm.NodeFlags.Const)) return undefined;
-  if (tsm.isVariableDeclaration(declaration)) return declaration.initializer && symbolNamed(tsm, checker, declaration.initializer);
+  if (tsm.isVariableDeclaration(declaration)) return declaration.initializer && namedBy(tsm, checker, declaration.initializer);
   if (!tsm.isBindingElement(declaration) || declaration.initializer || declaration.dotDotDotToken) return undefined;
   const from = declaration.parent.parent;
   const key = declaration.propertyName ?? declaration.name;
-  return tsm.isVariableDeclaration(from) && from.initializer && (tsm.isIdentifier(key) || tsm.isStringLiteral(key))
-    ? checker.getPropertyOfType(checker.getTypeAtLocation(from.initializer), key.text)
-    : undefined;
+  if (!tsm.isVariableDeclaration(from) || !from.initializer || !(tsm.isIdentifier(key) || tsm.isStringLiteral(key))) return undefined;
+  const picked = checker.getPropertyOfType(checker.getTypeAtLocation(from.initializer), key.text);
+  return picked && { symbol: picked };
 }
 
 /** The identifier an import in `source` binds `name` to. */
