@@ -9,9 +9,11 @@
  * the silhouette via the kernel, so it must NOT.
  */
 import { describe, it, expect } from 'vitest';
-import { PATH_M, PATH_L, PATH_C, PATH_Z, type PolygonPath } from '@weasel-js/geom';
+import { PATH_M, PATH_L, PATH_C, PATH_Z, type Path, type PolygonPath } from '@weasel-js/geom';
 import { hitTestRect, hitTestLassoPolygon } from './hitTestArea';
 import { registerNodeShape } from 'canvas/NodeShape';
+import { nodeOutline } from 'domains/paths/strokeOutline';
+import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { createScene } from 'core/scene/scene';
 import type { Scene, NodeId } from 'core/scene/types';
 import { circle, CIRCLE_POSE_DESCRIPTOR, type CirclePose } from 'core/geometry/circlePose.fixture';
@@ -513,6 +515,67 @@ describe('intersect reads a closed outline by whether it is filled', () => {
     } finally {
       drop();
     }
+  });
+});
+
+describe('a polygon-tagged pose is read as its painter draws it', () => {
+  const square: PolygonPath = {
+    kind: 'polygon',
+    commands: Uint8Array.of(PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z),
+    coords: Float32Array.of(0, 0, 100, 0, 100, 100, 0, 100),
+    fillRule: 'nonzero',
+  };
+  const sceneOf = (node: object, ...more: object[]) => createScene<unknown, string, unknown>({ composition: IDENTITY_POSE_COMPOSITION,
+    systemLayers: [{ id: 'default' }],
+    initial: [...more, { id: 'n' as NodeId, kind: 'mark' as const, layer: 'default', data: {}, ...node }] as never,
+  });
+  const rightHalf = [{ x: 60, y: 20 }, { x: 90, y: 20 }, { x: 75, y: 80 }];
+  const leftHalf = rightHalf.map(({ x, y }) => ({ x: x - 50, y }));
+
+  it('takes a custom painter\'s silhouette over the pose, for a lasso and for nodeOutline', () => {
+    const half: Path = { kind: 'rect', x: 0, y: 0, width: 50, height: 100 };
+    const drop = registerNodeShape({
+      id: 'test:left-half',
+      matches: (n) => (n.data as { half?: boolean } | null)?.half === true,
+      paint: () => [],
+      silhouette: () => half,
+    }, { priority: 'high' });
+    try {
+      const scene = sceneOf({ pose: square, data: { half: true } });
+      expect(hitTestLassoPolygon(scene, rightHalf, 'intersect')).toEqual([]);
+      expect(hitTestLassoPolygon(scene, leftHalf, 'intersect')).toEqual(['n']);
+      const aroundHalf = [{ x: -5, y: -5 }, { x: 55, y: -5 }, { x: 55, y: 105 }, { x: -5, y: 105 }];
+      expect(hitTestLassoPolygon(scene, aroundHalf, 'enclosed')).toEqual(['n']);
+      expect(nodeOutline(scene.get('n' as NodeId)!)).toEqual(half);
+    } finally {
+      drop();
+    }
+  });
+
+  it('reads a pose of its own that only borrows the tag by its box', () => {
+    const pose = { kind: 'polygon', x: 0, y: 0, width: 100, height: 100, vertices: [{ x: 0, y: 0 }] };
+    const scene = sceneOf({ pose });
+    expect(hitTestLassoPolygon(scene, rightHalf, 'intersect')).toEqual(['n']);
+    expect(hitTestLassoPolygon(scene, rightHalf, 'enclosed')).toEqual([]);
+    expect(nodeOutline(scene.get('n' as NodeId)!)).toEqual({ kind: 'rect', x: 0, y: 0, width: 100, height: 100 });
+  });
+
+  it('takes a derived node\'s path over its polygon pose', () => {
+    const dep = { id: 'dep', kind: 'mark', layer: 'default', pose: { x: 900, y: 0, width: 1, height: 1 }, data: {} };
+    const derivePath = () => ({ kind: 'rect', x: 0, y: 0, width: 50, height: 100 });
+    const fill = { paint: { kind: 'solid', color: '#ff0000' } };
+    const scene = sceneOf({ pose: square, data: { fill }, dependsOn: ['dep'], derivePath }, dep);
+    expect(hitTestLassoPolygon(scene, rightHalf, 'intersect')).toEqual([]);
+    expect(hitTestLassoPolygon(scene, leftHalf, 'intersect')).toEqual(['n']);
+  });
+
+  it('centers on the box the asking descriptor answers, whichever asked before', () => {
+    const scene = sceneOf({ pose: square });
+    const shifted: PoseDescriptor<unknown> = { ...AUTO_POSE_DESCRIPTOR, getBounds: () => ({ x: 0, y: 0, width: 160, height: 100 }) };
+    const around = (x: number) => [{ x: x - 5, y: 45 }, { x: x + 5, y: 45 }, { x, y: 60 }];
+    expect(hitTestLassoPolygon(scene, around(50), 'centers')).toEqual(['n']);
+    expect(hitTestLassoPolygon(scene, around(80), 'centers', undefined, shifted)).toEqual(['n']);
+    expect(hitTestLassoPolygon(scene, around(50), 'centers')).toEqual(['n']);
   });
 });
 

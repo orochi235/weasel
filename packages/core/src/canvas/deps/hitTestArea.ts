@@ -3,8 +3,8 @@
  *
  * The per-node decision is `regionTakes` (`core/geometry/regionHit`). This
  * module supplies the scene walk and the node's drawn outline: the painter's
- * world-frame silhouette (`findShapeSilhouette`), or with no painter the pose
- * rect, rotated if the pose is.
+ * world-frame silhouette (`findShapeSilhouette`), or with no painter the pose:
+ * a polygon itself, or its rect, rotated if the pose is.
  */
 import type { Scene, NodeId } from 'core/scene/types';
 import { transformPoint, boundsOfPath, meanScale, pathIntersectsRect, type Affine, type Path, type Rect } from '@weasel-js/geom';
@@ -14,7 +14,7 @@ import {
   poseDescriptorForNode,
   type PoseDescriptor,
 } from 'core/geometry/poseDescriptor';
-import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
+import { AUTO_POSE_DESCRIPTOR, isPolygonPathPose } from 'core/geometry/autoPoseDescriptor';
 import {
   pickWalk,
   scenePickSource,
@@ -121,8 +121,8 @@ export function hitTestLassoPolygon(
 
 /** `shape` as a region reads it: a polygon path's open subpaths enclose
  *  nothing when the node's painter lays down no fill. */
-function asInked<T>(filled: () => boolean, shape: T): T {
-  if ((shape as { kind?: unknown } | null)?.kind !== 'polygon') return shape;
+function asInked(filled: () => boolean, shape: Path): Path {
+  if (shape.kind !== 'polygon') return shape;
   return filled() ? shape : { ...shape, openFill: 'none' };
 }
 
@@ -172,8 +172,9 @@ export function regionPickQuery(
       if (decided !== undefined) return decided;
       let ink: boolean | undefined;
       const filled = (): boolean => ink ??= findShapeInk(node as never, pose, { inherited, shapes, derivedPath: derived })?.filled !== false;
-      return regionTakes(r, mode, asInked(filled, pose), b, () =>
-        asInked(filled, findShapeSilhouette(node as never, pose, { derivedPath: derived, shapes, ...(query.scale !== undefined ? { scale: query.scale } : {}) }) ?? derived ?? poseOutline(framedBounds(pose, g), b)), filled);
+      return regionTakes(r, mode, b, () =>
+        asInked(filled, findShapeSilhouette(node as never, pose, { derivedPath: derived, shapes, ...(query.scale !== undefined ? { scale: query.scale } : {}) }) ?? derived
+          ?? poseOutline(isPolygonPathPose(pose) ? pose : framedBounds(pose, g), b)), filled);
     },
     inPlane: (m) => regionPickQuery(regionInPlane(r, m), mode, descriptor,
       query.scale === undefined ? query : { ...query, scale: query.scale / meanScale(m.scale) }),

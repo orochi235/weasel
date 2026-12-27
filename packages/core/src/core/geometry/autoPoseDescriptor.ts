@@ -1,4 +1,4 @@
-import { poseFrameOf, type Path, type Rect } from '@weasel-js/geom';
+import { poseFrameOf, type Path, type PolygonPath, type Rect } from '@weasel-js/geom';
 import { pathPoseDescriptor } from './pathPoseDescriptor';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from './poseDescriptor';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -13,6 +13,9 @@ export function isPathLike(p: unknown): p is Path {
   const r = p as { kind: unknown; commands?: unknown; coords?: unknown };
   return r.kind === 'rect' || (r.kind === 'polygon' && r.commands != null && r.coords != null);
 }
+
+/** True for a pose that is a geom polygon, `commands`, `coords`, and all. */
+export const isPolygonPathPose = (p: unknown): p is PolygonPath => isPathLike(p) && p.kind === 'polygon';
 
 /** True for a pose with numeric top-level `x`/`y`/`width`/`height` — the only
  *  shape the rect descriptor and the kit's built-in painters can read. */
