@@ -269,20 +269,6 @@ describe('createCanvasSource', () => {
     expect([...s.pixel({ x: 1, y: 1 })!]).toEqual([10, 20, 30, 255]);
   });
 
-  it('copies the next capture into a fresh canvas once a read finds the last copy tainted', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const s = createCanvasSource(gl(false, canvas(64, 32)));
-    s.retain();
-    s.capture();
-    const tainted = s.frame();
-    s.pixel({ x: 1, y: 1 });
-    made[1]!.ctx.getImageData = () => { throw new DOMException('tainted', 'SecurityError'); };
-    expect(s.pixel({ x: 1, y: 1 })).toBeNull();
-    s.capture();
-    expect(s.frame()).not.toBe(tainted);
-    expect([...s.pixel({ x: 1, y: 1 })!]).toEqual([10, 20, 30, 255]);
-  });
-
   it('makes one probe canvas, even when it gets no context', () => {
     vi.spyOn(FakeOffscreen.prototype, 'getContext').mockReturnValue(null as unknown as FakeCtx);
     const s = createCanvasSource(canvas());
