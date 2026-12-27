@@ -47,6 +47,24 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the fixer's call, scour fix 2039): `downloadBlob` cuts a name past 239 bytes of UTF-8 before its
   extension: the 255 a file system takes, less the 16 Chromium keeps free on Windows. An ending longer than 32 bytes
   counts as part of the name. Leaving each browser to cut or refuse the name was the alternative (`storage` D117).
+## Audit scour fix 2038 (2026-12-26): renderer GPU backends
+
+- 2026-12-26 (the ruling's direction, scour fix 2038): a whole or partial write to an opaque WebGL target's color works
+  and drops the alpha it is given, rather than being refused, so the target's alpha still reads 1
+  (`renderer.gpu.webgl` D33, D34).
+- 2026-12-26 (the ruling's direction, scour fix 2038): a registered image past the context's texture limit throws a
+  `RangeError` on WebGL when a draw uploads it, as it does on WebGPU, rather than leaving the old image drawing
+  (`renderer.gpu.webgl` D44).
+- 2026-12-26 (the ruling's direction, scour fix 2038): a GLSL program using an integer, shadow, 3D, cube or array sampler
+  fails its link with a `ShaderCompileError`, rather than the texture formats growing to feed one
+  (`renderer.gpu.webgl` D39).
+- 2026-12-26 (the ruling's direction, scour fix 2038): `uint16` indices address vertices 0 to 65534 on both backends, and
+  an index buffer given a `Uint16Array` holding 65535 throws a `RangeError`, rather than WebGL widening the buffer to
+  uint32 (`renderer.gpu.webgl` D46).
+- 2026-12-26 (the ruling's direction, scour fix 2038): a fractional viewport is truncated toward zero on WebGPU, as GL
+  does and as scissors already were, which moves what WebGPU draws under one (`renderer.gpu.webgl` D45).
+- 2026-12-26 (the ruling's direction, scour fix 2038): `WeaselRenderer` refuses a WebGL2 context made with
+  `premultipliedAlpha: false`, unless it has no alpha, rather than converting its pixels (`renderer.gpu.webgl` D36).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 

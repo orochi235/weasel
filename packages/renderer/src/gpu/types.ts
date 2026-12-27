@@ -64,7 +64,9 @@ export interface GpuVertexBufferLayout {
   readonly step?: 'vertex' | 'instance';
 }
 
-/** The integer type an index buffer holds. */
+/** The integer type an index buffer holds. `uint16` addresses vertices 0 to 65534: WebGL2 reads 65535 as a primitive
+ *  restart, so a mesh needing that vertex uses `uint32`, and a `Uint16Array` holding 65535 is refused, with a
+ *  `RangeError`, wherever an index buffer is given one. Indices sent through any other view are not checked. */
 export type GpuIndexFormat = 'uint16' | 'uint32';
 
 /** Vertex buffers and an index buffer, bound together for a draw. */
@@ -119,6 +121,8 @@ export interface GpuTarget {
 /** A pass: where it draws, and what it starts from. */
 export interface GpuPassDesc {
   readonly target: GpuTarget | null;
+  /** Where clip space lands, in whole pixels: truncated and copied as `scissor` is, on every backend. A draw whose
+   *  viewport, scissor and target share no pixel is not issued. */
   readonly viewport: GpuRect;
   /** Fragments outside are dropped, and a clear clears only inside. Applied in whole pixels: `x`, `y`, `width` and
    *  `height` are each truncated toward zero, in this bottom-left space, before anything else reads them, as GL
@@ -215,7 +219,8 @@ export interface GpuProgram {
   uniformType?(name: string): string | undefined;
   /** The only setter for samplers. `index` names an element of a sampler array. */
   setTexture(name: string, texture: GpuTexture | null, index?: number): void;
-  /** Whether compilation has completed and its result is known, asked without waiting. */
+  /** Whether compilation has completed and its result is known, asked without waiting. On WebGPU, the GPU has also
+   *  answered for every pipeline made to draw it so far, so drawing it in a new state may make this false again. */
   ready(): boolean;
   /** Throw `ShaderCompileError` for a known compilation failure. WebGL waits for compilation first. WebGPU cannot
    *  wait: before `ready()` it returns as if the program compiled, and a failure found later is logged. Await
@@ -229,7 +234,11 @@ export interface GpuProgram {
 }
 
 /** A program's source in each language a backend can compile. WGSL is one
- *  whole module, entry points and all. */
+ *  whole module, entry points and all.
+ *
+ *  Every texture here is a normalized 2D one (`GpuTextureFormat`), so a GLSL program samples only through `sampler2D`:
+ *  one using an integer, shadow, 3D, cube or array sampler fails with a `ShaderCompileError` of stage `'link'`. A
+ *  sampler declared and never used does not count. */
 export interface GpuProgramSource {
   readonly glsl?: { readonly vert: string; readonly frag: string };
   readonly wgsl?: string;
@@ -329,8 +338,10 @@ export interface GpuDevice {
   createGeometry(desc: GpuGeometryDesc): GpuGeometry;
   deleteGeometry(geometry: GpuGeometry): void;
 
+  /** Throws a `RangeError` for insufficient packed data or a side past `limits.maxTextureSize`. */
   createTexture(format: GpuTextureFormat, sampling: GpuSampling, data: GpuTextureData): GpuTexture;
-  /** Replace the whole texture's pixels. Throws a `RangeError` for insufficient packed data or a resize of a target attachment. */
+  /** Replace the whole texture's pixels. Throws a `RangeError`, the texture keeping what it held, for insufficient
+   *  packed data, a side past `limits.maxTextureSize`, or a resize of a target attachment. */
   writeTexture(texture: GpuTexture, data: GpuTextureData): void;
   /** Patch `width × height` texels at `x, y` from tightly packed bytes. Throws a `RangeError` for a patch past the
    *  texture or bytes too few for it. */
@@ -347,6 +358,7 @@ export interface GpuDevice {
   endPass(): void;
   /** Restore shared canvas framebuffer state after offscreen drawing. */
   restoreCanvasBinding?(desc: Pick<GpuPassDesc, 'viewport' | 'scissor'>): void;
+  /** Replace the pass's viewport, applied as `GpuPassDesc.viewport` is. */
   setViewport(rect: GpuRect): void;
   /** Replace the pass's scissor, applied as `GpuPassDesc.scissor` is. */
   setScissor(rect: GpuRect | null): void;

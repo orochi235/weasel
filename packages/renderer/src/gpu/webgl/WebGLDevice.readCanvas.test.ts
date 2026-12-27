@@ -25,9 +25,41 @@ describe('WebGLDevice canvas reads', () => {
     gl.bindFramebuffer(gl[point], gl.createFramebuffer());
     recorder.reset();
     device.readCanvasSync({ x: 0, y: 0, width: 1, height: 1 });
-    expect(gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)).toBeNull();
     const calls = recorder.calls.map((c) => c.name);
+    const bind = recorder.calls.find((c) => c.name === 'bindFramebuffer');
+    expect(bind?.args).toEqual([gl.READ_FRAMEBUFFER, null]);
     expect(recorder.calls).toContainEqual(expect.objectContaining({ name: 'readBuffer', args: [gl.BACK] }));
     expect(calls.indexOf('readBuffer')).toBeLessThan(calls.indexOf('readPixels'));
+  });
+
+  it('puts back the caller\'s own draw and read framebuffers after reading the canvas or a target\'s ids', () => {
+    const { gl } = createGLRecorder();
+    const device = new WebGLDevice(gl);
+    device.beginFrame();
+    const target = device.createTarget({ width: 4, height: 4, ids: true });
+    const [draw, read] = [gl.createFramebuffer(), gl.createFramebuffer()];
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, draw);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, read);
+    const rect = { x: 0, y: 0, width: 1, height: 1 };
+    for (const readBack of [() => device.readCanvasSync(rect), () => device.readIdsSync(target, rect)]) {
+      readBack();
+      expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBe(draw);
+      expect(gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)).toBe(read);
+    }
+  });
+
+  it('leaves an open pass drawing into its own target', () => {
+    const { gl } = createGLRecorder();
+    const device = new WebGLDevice(gl);
+    device.beginFrame();
+    const target = device.createTarget({ width: 4, height: 4 });
+    const other = device.createTarget({ width: 4, height: 4, ids: true });
+    device.beginPass({ target, viewport: { x: 0, y: 0, width: 4, height: 4 } });
+    const bound = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
+    device.readIdsSync(other, { x: 0, y: 0, width: 1, height: 1 });
+    device.clearStencilBits(1);
+    expect(bound).not.toBeNull();
+    expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBe(bound);
+    device.endPass();
   });
 });

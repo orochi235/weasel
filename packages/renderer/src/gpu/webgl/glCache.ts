@@ -34,7 +34,24 @@ export class GlCache {
   private drawBuffers = new WeakMap<WebGLFramebuffer, DrawBuffers | 'single'>();
   private canvasDrawBufferKnown = false;
 
+  /** `MAX_TEXTURE_SIZE`, read at the first upload: `undefined` where it is unread, `null` where the context reports
+   *  nothing usable. */
+  private textureLimit: number | null | undefined;
+
   constructor(private readonly gl: WebGL2RenderingContext) {}
+
+  get maxTextureSize(): number | null {
+    if (this.textureLimit === undefined) {
+      const reported: unknown = this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE);
+      this.textureLimit = typeof reported === 'number' && reported > 0 ? reported : null;
+    }
+    return this.textureLimit;
+  }
+
+  /** Forget the context's limits, which a restored context may report differently. */
+  forgetLimits(): void {
+    this.textureLimit = undefined;
+  }
 
   reset(): void {
     this.drawBuffers = new WeakMap();
@@ -85,11 +102,23 @@ export class GlCache {
     if (this.vao === vao) this.vao = undefined;
   }
 
-  /** `force` binds whatever the cache believes, for a call that may come between frames. */
-  bindFramebuffer(fbo: WebGLFramebuffer | null, force = false): void {
-    if (!force && this.framebuffer === fbo) return;
+  bindFramebuffer(fbo: WebGLFramebuffer | null): void {
+    if (this.framebuffer === fbo) return;
     this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, fbo);
     this.framebuffer = fbo;
+  }
+
+  /** Run `read` with `fbo` bound for reading, then put back the read binding it found. It may come between frames,
+   *  so it trusts nothing the cache holds, and it leaves the draw binding, which may be another user's, alone. */
+  readingFrom(fbo: WebGLFramebuffer | null, read: () => void): void {
+    const gl = this.gl;
+    const bound = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null | undefined;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo);
+    try {
+      read();
+    } finally {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, bound ?? null);
+    }
   }
 
   setBlend(blend: BlendFactors | null): void {
@@ -189,10 +218,14 @@ export class GlCache {
     this.scissorOn = true;
   }
 
-  /** The scissor as set, for a caller that has to put it back. */
-  scissorRect(): GpuRect | null | undefined {
-    if (this.scissorOn === undefined) return undefined;
-    return this.scissorOn ? this.scissor ?? null : null;
+  /** Turn the scissor test off whatever the cache believes, for a call that may come between frames, and answer the
+   *  scissor it was thought to hold, for `setScissor` to put back. */
+  suspendScissor(): GpuRect | null {
+    const was = this.scissorOn ? this.scissor ?? null : null;
+    this.gl.disable(this.gl.SCISSOR_TEST);
+    this.scissorOn = false;
+    this.scissor = undefined;
+    return was;
   }
 
   /** Forget the scissor test, after a caller toggled it directly. */

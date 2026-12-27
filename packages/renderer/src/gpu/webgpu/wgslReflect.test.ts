@@ -289,6 +289,15 @@ describe('a WGSL attribute given by a const or with spaces', () => {
     expect(() => reflectWgsl('@group(1) var t: texture_2d<f32>;', STANDARD)).toThrow(/needs both @group and @binding/);
   });
 
+  it('reads what scalar each vertex input is made of', () => {
+    const e = reflectEntries([
+      'struct In { @location(0) a: vec2<f32>, @location(1) @interpolate(flat) b: vec2< u32 >, @location(2) c: i32, }',
+      '@vertex fn vs(v: In, @location(3) d: vec3i, @location(4) e: u32) -> @builtin(position) vec4f { return vec4f(0.0); }',
+      '@fragment fn fs() -> @location(0) vec4f { return vec4f(1.0); }',
+    ].join('\n'));
+    expect([...e.inputs]).toEqual([[3, 'i32'], [4, 'u32'], [0, 'f32'], [1, 'u32'], [2, 'i32']]);
+  });
+
   it('reads a vertex input and a fragment output at the location it names', () => {
     const e = reflectEntries([
       'const UV = 2;',
@@ -297,7 +306,7 @@ describe('a WGSL attribute given by a const or with spaces', () => {
       '@fragment fn fs() -> @location( 0 ) vec4f { return vec4f(1.0); }',
     ].join('\n'));
     expect([...e.attributes]).toEqual(expect.arrayContaining([['a_position', 0], ['a_uv', 2], ['a_post', 3]]));
-    expect([...e.inputs].sort()).toEqual([0, 2, 3]);
+    expect([...e.inputs.keys()].sort()).toEqual([0, 2, 3]);
     expect([...e.outputs]).toEqual([0]);
   });
 

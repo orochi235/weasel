@@ -87,6 +87,19 @@ describe('a custom program replaced on WebGPU', () => {
     await expect(first).resolves.toBeUndefined();
   });
 
+  it.each([
+    ['superseded', (r: WeaselRenderer) => r.registerProgram(registerProgram('fx', source('vec4f(0.25)'), { replace: true }))],
+    ['dropped with its renderer', (r: WeaselRenderer) => r.dispose()],
+  ])('resolves it for one %s while the GPU has yet to answer for its pipelines', async (_, end) => {
+    const { fake, r } = await drawing();
+    const asked = vi.spyOn(fake.device, 'popErrorScope').mockImplementation(() => new Promise(() => {}));
+    const first = r.registerProgramAsync(registerProgram('fx', source('vec4f(0.5)'), { replace: true }));
+    await settled();
+    expect(asked).toHaveBeenCalled();
+    end(r);
+    await expect(first).resolves.toBeUndefined();
+  });
+
   it('reports a source that fails its first compile once', async () => {
     const { fake, frame } = await drawing();
     _resetProgramRegistryForTests();

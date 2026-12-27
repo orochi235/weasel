@@ -98,9 +98,8 @@ function layoutOf(t: WgslType, structs: Map<string, WgslStruct>): Layout {
  *  error laying one out raised. A helper or IO struct may be one; only a uniform naming it is refused. */
 type Unlaid = ReadonlyMap<string, Error>;
 
-function parseType(
-  src: string, structs: Map<string, WgslStruct>, consts: Map<string, number>, unlaid: Unlaid,
-): WgslType {
+/** The scalar or vector type `src` spells, or `undefined` for any other. */
+export function numericType(src: string): Extract<WgslType, { kind: 'scalar' | 'vector' }> | undefined {
   const s = src.replace(/\s+/g, '');
   const scalar = getOwn(SCALARS, s);
   if (scalar) return { kind: 'scalar', scalar };
@@ -108,7 +107,16 @@ function parseType(
   if (m) return { kind: 'vector', scalar: SUFFIX[m[2] as 'f' | 'i' | 'u'], n: Number(m[1]) as 2 | 3 | 4 };
   m = /^vec([234])<(f32|i32|u32)>$/.exec(s);
   if (m) return { kind: 'vector', scalar: m[2] as WgslScalar, n: Number(m[1]) as 2 | 3 | 4 };
-  m = /^mat([234])x([234])(?:f|<f32>)$/.exec(s);
+  return undefined;
+}
+
+function parseType(
+  src: string, structs: Map<string, WgslStruct>, consts: Map<string, number>, unlaid: Unlaid,
+): WgslType {
+  const s = src.replace(/\s+/g, '');
+  const numeric = numericType(s);
+  if (numeric) return numeric;
+  let m = /^mat([234])x([234])(?:f|<f32>)$/.exec(s);
   if (m) return { kind: 'matrix', cols: Number(m[1]) as 2 | 3 | 4, rows: Number(m[2]) as 2 | 3 | 4 };
   m = /^array<(.+)>$/.exec(s);
   if (m) {

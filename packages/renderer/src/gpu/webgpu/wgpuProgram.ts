@@ -7,9 +7,9 @@ import { checkUniformType, uniformWriteLength } from '../uniformTypes';
 import type {
   GpuProgram, GpuSampling, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
 } from '../types';
-import { ShaderStage } from './flags';
-import { reflectWgsl, type WgslBinding, type WgslReflection } from './wgslReflect';
-import { createUniformBlock, uniformElements, type UniformBlock } from './wgslUniforms';
+import { reflectWgsl } from './wgslReflect';
+import { createUniformBlock, uniformElements } from './wgslUniforms';
+import { isNdcBinding, layoutEntry, type Binding, type BlockSlot } from './wgpuBindings';
 import { reflectEntries, type WgslEntries } from './wgslEntries';
 import { declaredTextureName, KIT_WGSL_ALIASES as ALIASES, wgslTextureArrays } from './wgslNames';
 import { HULL_COVERAGE_WGSL } from './wgsl/hullCoverage';
@@ -24,8 +24,6 @@ import { ShaderCompileError } from '../../shaders/ShaderProgram';
 /** The group the viewport fold binds, which the device fills. */
 export const NDC_GROUP = NDC_BINDING.group;
 
-const VISIBILITY = ShaderStage.VERTEX | ShaderStage.FRAGMENT;
-
 /** What a program needs of the device that made it. */
 export interface WgpuProgramHost {
   readonly device: GPUDevice;
@@ -37,31 +35,19 @@ export interface WgpuProgramHost {
   sampler(sampling: GpuSampling): GPUSampler;
 }
 
-interface BlockSlot {
-  readonly group: number;
-  readonly binding: number;
-  readonly block: UniformBlock;
-  dirty: boolean;
-  /** Where the block was last uploaded in the ring, and in which of its laps. */
-  offset: number;
-  lap: number;
-}
-
 interface Member {
   readonly slot: BlockSlot;
   readonly member: string;
   readonly array?: GpuUniformArray;
 }
 
-interface Binding {
-  readonly binding: number;
-  readonly kind: 'uniform' | 'texture' | 'sampler';
-  /** A texture's variable, or the texture a sampler samples. */
-  readonly texture?: string;
-  readonly block?: BlockSlot;
-}
-
 let nextProgramId = 1;
+
+function deferred(): { readonly promise: Promise<void>; readonly resolve: () => void } {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => { resolve = done; });
+  return { promise, resolve };
+}
 
 export class WgpuProgram implements GpuProgram {
   readonly kind = 'program' as const;
@@ -82,9 +68,11 @@ export class WgpuProgram implements GpuProgram {
   refused = false;
   /** Set while the program is held in trial (`GpuDevice.holdInTrial`), whose holder reports its failures: `waits`
    *  makes the pipelines the trial asks for and gives the GPU answers still outstanding, none once all are in. */
-  trial: { readonly waits: () => Promise<void>[] } | null = null;
-  /** Set by `GpuDevice.deleteProgram`: a `settled()` waiting on its trial stops waiting. */
-  deleted = false;
+  private trial: { readonly waits: () => Promise<void>[] } | null = null;
+  private deleted = false;
+  /** Resolved once the trial is replaced or ended, or the program deleted, so a `settled()` waiting on answers that no
+   *  longer matter looks again. */
+  private interruption = deferred();
   private reportedPipeline = false;
   private compiled = false;
   private readonly compilation: Promise<void>;
@@ -162,6 +150,24 @@ export class WgpuProgram implements GpuProgram {
       : null;
   }
 
+  /** Hold the program in a trial giving `waits`, or end its trial with `null`. */
+  holdInTrial(waits: (() => Promise<void>[]) | null): void {
+    this.trial = waits && { waits };
+    this.interrupt();
+  }
+
+  /** Free the program for `GpuDevice.deleteProgram`. */
+  delete(): void {
+    this.deleted = true;
+    this.pipelines.clear();
+    this.interrupt();
+  }
+
+  private interrupt(): void {
+    this.interruption.resolve();
+    this.interruption = deferred();
+  }
+
   /** Give the kit's hull coverage stage the height of the target drawn into. A program without that stage keeps
    *  whatever its own member of the name holds. */
   setTargetHeight(height: number): void {
@@ -234,11 +240,10 @@ export class WgpuProgram implements GpuProgram {
   }
 
   lookupAttributes(): void {}
-  /** Whether the GPU has answered for the module, as `getCompilationInfo` does after the call that made it, and in
-   *  trial for the pipelines it needs too. */
+  /** Whether the GPU has answered for the module, as `getCompilationInfo` does after the call that made it, for every
+   *  pipeline made from it so far, and in trial for the pipelines it needs too. */
   ready(): boolean {
-    if (!this.compiled || this.failure || !this.trial) return this.compiled;
-    return this.trial.waits().length === 0;
+    return this.compiled && this.trialAnswers().length === 0 && (this.failure !== null || this.unsettled.size === 0);
   }
 
   /** Throw the module's compile failure, or the refusal of a pipeline tried, once the GPU has reported one. WebGPU cannot be waited on here, so before
@@ -251,15 +256,17 @@ export class WgpuProgram implements GpuProgram {
    *  still unanswered included, so a refusal rejects here rather than after success was reported. Awaited, never
    *  polled, and with no frame drawn; the wait ends early once the trial ends or the program is deleted. */
   async settled(): Promise<void> {
-    await this.compilation;
-    for (;;) {
-      const trial = this.trial;
-      if (!trial || this.failure || this.deleted) break;
-      const waits = trial.waits();
+    while (!this.deleted) {
+      const waits = this.compiled ? this.trialAnswers() : [this.compilation];
       if (waits.length === 0) break;
-      await Promise.all(waits);
+      await Promise.race([Promise.all(waits), this.interruption.promise]);
     }
     this.settle();
+  }
+
+  /** The GPU answers a trial still waits on: none outside one, or once the program has failed. */
+  private trialAnswers(): Promise<void>[] {
+    return this.trial && !this.failure ? this.trial.waits() : [];
   }
 
   /** Whether `name` was looked up, as `GpuProgram` asks of every setter: by itself, or as the array a slot of it
@@ -426,23 +433,7 @@ export class WgpuProgram implements GpuProgram {
   }
 }
 
-function layoutEntry(b: Binding): GPUBindGroupLayoutEntry {
-  if (b.kind === 'uniform') {
-    return { binding: b.binding, visibility: VISIBILITY, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: b.block!.block.size } };
-  }
-  if (b.kind === 'texture') return { binding: b.binding, visibility: VISIBILITY, texture: { sampleType: 'float' } };
-  return { binding: b.binding, visibility: VISIBILITY, sampler: { type: 'filtering' } };
-}
-
 /** The root member of a uniform path (`lights` of `lights[1].pos`), or undefined for a name that is no path. */
 function pathRoot(name: string): string | undefined {
   return /^(\w+)[[.]/.exec(name)?.[1];
-}
-
-/** Whether `b` is the viewport fold as `NDC_WGSL` declares it: its name, its binding, and a lone `vec4f` uniform. */
-function isNdcBinding(b: WgslBinding, reflection: WgslReflection): boolean {
-  if (b.name !== NDC_BINDING.name || b.binding !== NDC_BINDING.binding || b.kind !== 'uniform') return false;
-  const members = reflection.structs.get(b.struct!)?.members;
-  const t = members?.length === 1 ? members[0].type : undefined;
-  return t?.kind === 'vector' && t.scalar === 'f32' && t.n === 4;
 }

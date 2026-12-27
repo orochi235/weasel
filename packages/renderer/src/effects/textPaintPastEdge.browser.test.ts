@@ -97,15 +97,20 @@ describe('texture-painted text past the edge, inside a blurred group', () => {
   });
 });
 
+/** A texture limit the font's 512×256 atlas fits and the line of text below is more than twice as long as. */
+const TILING_LIMIT = 512;
+/** A limit the whole line fits, so its paint is drawn in one piece. */
+const WHOLE_LIMIT = 2048;
+
 it.each([
-  ['tiled', 'v_screen.x', 47, false],
-  ['raw fragment coordinates', 'gl_FragCoord.x', 256, false],
-  ['corrected fragment coordinates', 'gl_FragCoord.x - u_fragOrigin.x', 47, false],
-  ['raw fragment coordinates in a program registered on its own', 'gl_FragCoord.x', 256, true],
+  ['tiled', 'v_screen.x', TILING_LIMIT, false],
+  ['raw fragment coordinates', 'gl_FragCoord.x', WHOLE_LIMIT, false],
+  ['corrected fragment coordinates', 'gl_FragCoord.x - u_fragOrigin.x', TILING_LIMIT, false],
+  ['raw fragment coordinates in a program registered on its own', 'gl_FragCoord.x', WHOLE_LIMIT, true],
 ] as const)('keeps custom paint aligned under a clip with %s', (_name, position, limit, own) => {
   function frame(kind: string, textureLimit: number): Uint8Array {
     const canvas = document.createElement('canvas');
-    canvas.width = 128;
+    canvas.width = 1200;
     canvas.height = 48;
     const gl = canvas.getContext('webgl2', { stencil: true })!;
     const getParameter = gl.getParameter.bind(gl);
@@ -114,8 +119,8 @@ it.each([
     const cmd = text({ kind } as unknown as Paint);
     if (cmd.kind !== 'text') throw new Error('Expected text');
     r.render([{
-      kind: 'group', clip: pathFromD('M 12 0 H 118 V 36 H 12 Z'),
-      children: [{ ...cmd, y: 4, runs: cmd.runs.map((run) => ({ ...run, text: 'HHHHHHHHHH' })) }],
+      kind: 'group', clip: pathFromD('M 12 0 H 1190 V 36 H 12 Z'),
+      children: [{ ...cmd, y: 4, runs: cmd.runs.map((run) => ({ ...run, text: 'H'.repeat(90) })) }],
     }]);
     const pixels = new Uint8Array(canvas.width * canvas.height * 4);
     gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
@@ -140,7 +145,7 @@ it.each([
   const releaseReference = register('reference-stripes', 'v_screen.x');
   const releaseTest = register(own ? 'test-own-stripes' : 'test-stripes', position, own);
   try {
-    const whole = frame('reference-stripes', 256);
+    const whole = frame('reference-stripes', WHOLE_LIMIT);
     expect(whole.some((value) => value !== 0)).toBe(true);
     expect(frame(own ? 'test-own-stripes' : 'test-stripes', limit)).toEqual(whole);
   } finally {

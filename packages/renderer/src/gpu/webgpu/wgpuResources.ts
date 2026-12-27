@@ -6,7 +6,7 @@ import type {
 import { BufferUsage, TextureUsage } from './flags';
 import { packedStride } from '../vertexLayout';
 import { textureSize } from '../textureSize';
-import { bytesOf, checkBufferWrite } from '../bufferWrite';
+import { bytesOf, checkBufferWrite, checkIndices } from '../bufferWrite';
 import { checkAttachmentWrite, checkTextureWrite, normalizedTextureData, TEXEL_BYTES } from '../textureWrite';
 
 /** Something a command in the open encoder may read, which a write must not
@@ -90,6 +90,7 @@ function padded(bytes: Uint8Array): Uint8Array {
 export function createBuffer<K extends GpuBuffer['kind']>(
   host: ResourceHost, kind: K, init: number | ArrayBufferView, _usage: GpuBufferUsage,
 ): WgpuBuffer<K> {
+  checkIndices(kind, init);
   const size = typeof init === 'number' ? init : init.byteLength;
   const buffer: WgpuBuffer<K> = { kind, gpu: allocate(host, kind, size), size, usedIn: -1 };
   if (typeof init !== 'number') writeBytes(host, buffer.gpu, 0, bytesOf(init));
@@ -97,6 +98,7 @@ export function createBuffer<K extends GpuBuffer['kind']>(
 }
 
 export function resizeBuffer(host: ResourceHost, buffer: WgpuBuffer, init: number | ArrayBufferView): void {
+  checkIndices(buffer.kind, init);
   host.retire(buffer.gpu, buffer.usedIn);
   buffer.size = typeof init === 'number' ? init : init.byteLength;
   buffer.gpu = allocate(host, buffer.kind, buffer.size);
@@ -110,6 +112,7 @@ export function writeBuffer(
   const bytes = bytesOf(data, srcOffset, length);
   const end = dstByteOffset + bytes.byteLength;
   checkBufferWrite(dstByteOffset, end, buffer.size);
+  checkIndices(buffer.kind, data, srcOffset, length);
   if (dstByteOffset % 4 !== 0 || (bytes.byteLength % 4 !== 0 && end < buffer.size)) {
     throw new Error(`weasel: a WebGPU buffer write starts and ends on a multiple of 4 bytes, or at the buffer's end; this one covers ${dstByteOffset}–${end}`);
   }

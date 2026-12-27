@@ -15,3 +15,13 @@ export function checkBufferWrite(dstByteOffset: number, end: number, size: numbe
   if (dstByteOffset >= 0 && end <= size) return;
   throw new RangeError(`weasel: a buffer write covers ${dstByteOffset}–${end}, past the buffer's ${size} bytes`);
 }
+
+/** Throw for a 16-bit index of 65535 among the `length` elements of `data` an index buffer is sent from `srcOffset`:
+ *  WebGL2 always reads it as a primitive restart, dropping its triangle, where WebGPU reads a vertex. Only a
+ *  `Uint16Array` says it holds 16-bit indices. */
+export function checkIndices(kind: 'vertex' | 'index', data: number | ArrayBufferView, srcOffset = 0, length?: number): void {
+  if (kind !== 'index' || !(data instanceof Uint16Array)) return;
+  const at = data.indexOf(0xFFFF, srcOffset);
+  if (at < 0 || at >= (length === undefined ? data.length : srcOffset + length)) return;
+  throw new RangeError(`weasel: index ${at} is 65535, which a uint16 index buffer cannot address; use uint32 indices`);
+}
