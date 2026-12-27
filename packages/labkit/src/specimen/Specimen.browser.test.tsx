@@ -75,6 +75,20 @@ test('fits the PrefsForm in a cell narrower than its column', async () => {
   expect(form.scrollWidth).toBeLessThanOrEqual(form.clientWidth);
 });
 
+test("keeps the timeline's graph lanes inside the height it is given", async () => {
+  const { container } = renderWithIcons(
+    <div className="lk-specimen-test-wide">
+      <Specimen />
+    </div>,
+  );
+  fireEvent.click(screen.getByRole('switch', { name: 'Graph mode' }));
+  await frame();
+  const box = container.querySelector('.lk-specimen__timeline') as HTMLElement;
+  const timeline = box.firstElementChild as HTMLElement;
+  const past = timeline.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom;
+  expect(past).toBeLessThanOrEqual(0.5);
+});
+
 test("faces the sidebar's border toward the main area in either direction", () => {
   for (const dir of ['ltr', 'rtl']) {
     renderWithIcons(
