@@ -22,7 +22,7 @@ export interface LitePlacement {
   /** Host px per `into`'s px on each axis: what the lens's host-px width and height are multiplied by to draw it at
    *  the size the host shows it, under an ancestor scale the host and the portal do not share. */
   scale: LoupePoint;
-  /** Client px per `into`'s px on each axis. */
+  /** Client px per `into`'s px on each axis, negative on one a reflection runs backward. */
   slotScale: LoupePoint;
   dpr: number;
   /** The theme the bubble carries from a themed host it cannot be drawn in, as a canvas. */
@@ -77,16 +77,14 @@ function placementOf(
       reticle,
       dpr,
       scale: ratioOf(hostScale, box.scale),
-      slotScale: { x: Math.abs(box.scale.x), y: Math.abs(box.scale.y) },
+      slotScale: { x: box.scale.x, y: box.scale.y },
       carried: NOTHING_CARRIED,
     };
   }
   const seat = liteSeatOf(host, refused);
   const aim = seat.toLocal(client.x, client.y);
   const scale = ratioOf(hostScale, seat.scale);
-  // Negative along an axis a reflection runs backward: the lens is drawn at the same size there.
-  const slotScale = { x: Math.abs(seat.scale.x), y: Math.abs(seat.scale.y) };
-  const { host: into, topLayer, carried } = seat;
+  const { host: into, scale: slotScale, topLayer, carried } = seat;
   return { into, fixed: true, topLayer, aim, reticle, dpr, scale, slotScale, carried };
 }
 

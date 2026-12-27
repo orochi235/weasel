@@ -8,7 +8,7 @@ import {
   viewToTransform,
 } from '@weasel-js/core';
 import { loupeInnerView } from '@weasel-js/loupe';
-import { lensAimIn } from './lensAim';
+import { lensAimIn, mirrorTransform } from './lensAim';
 import type { LensSourceRequest } from './lensSource';
 import { createRenderSource, type RenderSource } from './renderSource';
 
@@ -74,7 +74,8 @@ export function createSceneSource<C, TData, TLayer extends string, TPose>({
     if (!current) return null;
     const { s, el } = current;
     const { width, height } = request.size;
-    return (
+    const flip = mirrorTransform(lensAimIn(el, request).mirrored);
+    const lens = (
       <SceneViewCanvas
         scene={s.scene}
         view={sceneLensView(viewOf(s.view), el, request)}
@@ -87,6 +88,7 @@ export function createSceneSource<C, TData, TLayer extends string, TPose>({
         className="lk-loupe__canvas"
       />
     );
+    return flip ? <div style={{ width, height, transform: flip }}>{lens}</div> : lens;
   });
   const status = () => (ready() ? true : NO_SCENE);
   if (!onFrame) return { ...source, status };

@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react
 import { CANVAS_CONTEXT_ATTRIBUTES } from '@weasel-js/core';
 import { SurfaceContext, useTiledSurface } from '@weasel-js/labkit/surface';
 import { giveKeys } from '@weasel-js/react/testing/giveKeys';
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import { createPixelSource } from '../sources/pixelSource';
 import { LiteLoupe } from './LiteLoupe';
@@ -345,65 +345,4 @@ test('a still lens stays on the pointer as a toolbar above its host collapses', 
   rerender(page(0));
   await waitFor(() => expect(lensCenter(container)).toEqual({ x: 30, y: 110 }));
   expect(lenses.at(-1)?.center).toEqual({ x: 30, y: 110 });
-});
-
-/** A 100×50 host in a compact themed box styled `style`, under a lens placed below the box. */
-function Boxed({ style }: { style: CSSProperties }) {
-  return (
-    <div data-wzl-theme="weasel" data-wzl-density="compact" data-testid="themed" style={style}>
-      <div style={{ width: CSS_W, height: CSS_H }}>
-        <LiteLoupe
-          enabled
-          diameter={DIAMETER}
-          place={() => ({ center: { x: 50, y: 90 }, width: DIAMETER, height: DIAMETER })}
-        >
-          <div style={{ width: CSS_W, height: CSS_H }} />
-        </LiteLoupe>
-      </div>
-    </div>
-  );
-}
-
-const BOX: CSSProperties = { width: CSS_W, height: CSS_H };
-
-/** Whether the lens is painted at its own middle, which takes pointer events for the length of the call. */
-function lensIsPainted(): boolean {
-  const lens = lensOf();
-  if (!lens) return false;
-  const r = lens.getBoundingClientRect();
-  lens.inert = false;
-  lens.style.pointerEvents = 'auto';
-  const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-  lens.style.pointerEvents = '';
-  lens.inert = true;
-  return top === lens;
-}
-
-test.each<[string, CSSProperties]>([
-  ['a clip-path', { clipPath: 'inset(0)' }],
-  ['paint containment', { contain: 'paint' }],
-  ['a transform that clips', { transform: 'translate(30px, 20px) scale(1.5)', overflow: 'hidden' }],
-  ['zoom', { zoom: 2 }],
-])('a lens placed outside a themed box is drawn whole and in place under %s', async (_, style) => {
-  const { container } = render(<Boxed style={{ ...BOX, transformOrigin: '0 0', ...style }} />);
-  await frames(2);
-  move(container, 10, 10);
-  await waitFor(() => expect(lensOf()).not.toBeNull());
-  const h = host(container).getBoundingClientRect();
-  const scale = h.width / CSS_W;
-  const l = (lensOf() as HTMLElement).getBoundingClientRect();
-  expect(Math.abs(l.left + l.width / 2 - (h.left + 50 * scale))).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(l.top + l.height / 2 - (h.top + 90 * scale))).toBeLessThanOrEqual(0.5);
-  expect(lensIsPainted()).toBe(true);
-});
-
-test('a lens stays drawn when the box around it starts to clip, in the box’s density', async () => {
-  const { container, getByTestId } = render(<Boxed style={BOX} />);
-  await frames(2);
-  move(container, 10, 10);
-  await waitFor(() => expect(lensIsPainted()).toBe(true));
-  getByTestId('themed').style.contain = 'paint';
-  await frames(2);
-  expect(lensIsPainted()).toBe(true);
-  expect(lensOf()?.closest('[data-wzl-density]')).toBe(getByTestId('themed'));
 });

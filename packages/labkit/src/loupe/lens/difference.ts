@@ -2,7 +2,7 @@
  * The Difference view: which pixels of two captures differ, and how a lens
  * draws that enlarged about its reticle.
  */
-import { axesOf } from '../sources/lensAim';
+import { axesOf, mirrorTransform } from '../sources/lensAim';
 import type { LensCapture } from '../sources/lensSource';
 import { readBitmap } from './pixelGrid';
 
@@ -116,7 +116,7 @@ export function alignedPixels(
  * its CSS size about the reticle, every pixel kept square. Two captures at
  * different DPRs are compared at the finer one, pixel against the pixel at the same
  * place from each one's reticle, over the part both cover. Returns how many pixels differ, or null where there is no 2D
- * canvas to read or draw them with, leaving `canvas` cleared.
+ * canvas to read or draw them with, leaving `canvas` cleared. The canvas is mirrored where the captures' lens is.
  */
 export function paintDifference(
   canvas: HTMLCanvasElement,
@@ -150,6 +150,7 @@ export function paintDifference(
   if (canvas.height !== height) canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
+  canvas.style.transform = base.mirrored ? mirrorTransform(base.mirrored) : '';
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
   const drawn = axesOf(base.drawn ?? view.factor);

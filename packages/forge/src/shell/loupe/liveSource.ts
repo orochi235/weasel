@@ -1,4 +1,4 @@
-import { type LensSource, type LensSourceRequest, lensFactor } from '@weasel-js/labkit/loupe';
+import { type LensSource, type LensSourceRequest, lensFactor, lensMirror, mirrorTransform } from '@weasel-js/labkit/loupe';
 import { createEmitter } from '@weasel-js/registry';
 import type { ConfigSchema } from '@weasel-js/labkit/config';
 import type { StoryGlobals } from '../../protocol/messages';
@@ -113,6 +113,7 @@ export function createLiveSource(
           empty.textContent = NOTHING_UNDER;
           return;
         }
+        target.style.transform = mirrorTransform(lensMirror(hit.scale, request.slotScale));
         const { base, ctx, schema } = conditions(hit.trialId);
         const resolved = resolve(compare, base, ctx, schema);
         post({

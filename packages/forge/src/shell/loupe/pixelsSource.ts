@@ -6,7 +6,7 @@ import { createAimWatch } from './aimWatch';
 import { createCaptureClient } from './captureClient';
 import { createCaptureShots } from './captureShots';
 import type { ForgeComparison } from './conditions';
-import { aim, attachPixelsLens, drawnAt, type PayloadFor, type PixelsLens, type PixelsShared } from './pixelsLens';
+import { aim, attachPixelsLens, drawnAt, mirroredAt, type PayloadFor, type PixelsLens, type PixelsShared } from './pixelsLens';
 
 /** The Pixels source, plus a way for its host to have every attached lens look again at what lies under it. */
 export interface PixelsSource extends Extract<LensSource<ForgeComparison>, { produces: 'pixels' }> {
@@ -117,6 +117,7 @@ export function createPixelsSource(opts: PixelsSourceOptions): PixelsSource {
         box: { width: bitmap.width / dpr, height: bitmap.height / dpr },
         at: aimed.hit.local,
         drawn: drawnAt(aimed.hit, request),
+        mirrored: mirroredAt(aimed.hit, request),
       };
     },
     remeasure() {

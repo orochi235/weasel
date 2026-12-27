@@ -23,6 +23,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-27 (the ruling's direction, scour fix 2274): a themed canvas, or any other element that draws no HTML children,
   is no portal host. A lite lens over one carries its `data-wzl-*` attributes; a drag ghost, a menu, or a popover does
   not, and takes the theme of the host it lands in (`labkit.loupe.lite` D47).
+- 2026-12-27 (the ruling's direction, scour fix 2274): a lens shows the page the way round the page shows it. Where only
+  one of the source and the lens's own element is reflected, the source draws mirrored about the lens's middle, and
+  `slotScale` carries its sign to say so. Drawing in the source's own orientation, which a pick then read backward, was
+  the alternative (`labkit.loupe.lite` D44).
 
 ## Audit scour fix 2236 (2026-12-27): the HUD's focus and inset shadows
 
