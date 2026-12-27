@@ -5,7 +5,7 @@ import { EDGE_DERIVE_PATH, withDiagramRegistry } from '../edge';
 import type { DiagramEdge } from '../edgeTrait';
 import { waypointFollower } from '../waypointFollower';
 import { diagramCanDropInto } from './canDropInto';
-import { CONTAINER_STENCILS, addLane, canReleaseMembers, containerBuild, lanesOf, releaseMembers } from './containerStencils';
+import { CONTAINER_STENCILS, addLane, canReleaseMembers, containerBuild, lanesOf, releaseMembers, type ContainerStencil, type PoolStencil } from './containerStencils';
 import { laneResizeFrame } from './containerActions';
 import { createLaneAffordance, laneResizeLocked, poolLanesOf } from './laneBoundaryLayer';
 import { laneStackLayout } from './laneStack';
@@ -217,7 +217,7 @@ describe('pools in a scene', () => {
 
   it('start long enough to hold more lanes than fit where they are drawn', () => {
     const scene = makeScene();
-    const built = containerBuild({ ...stencil('pool-rows'), lanes: ['A', 'B', 'C', 'D', 'E'] }, { x: 0, y: 0, width: 480, height: 100 }, {
+    const built = containerBuild({ ...stencil('pool-rows') as PoolStencil, lanes: ['A', 'B', 'C', 'D', 'E'] }, { x: 0, y: 0, width: 480, height: 100 }, {
       layer: 'main', newId: (() => { let n = 0; return () => `p${n++}`; })(),
     });
     const stored = built.ops.map((op) => (op as unknown as { args: { node: { id: string; pose: RectPose } } }).args.node);
@@ -517,6 +517,21 @@ describe('pools in a scene', () => {
     const pool = build(scene, 'pool-rows', { x: 0, y: 0, width: 480, height: 240 });
     const back = loadScene(JSON.parse(JSON.stringify(scene.toJSON())), { registry: withDiagramRegistry() });
     expect(back.layoutOf(pool as NodeId)).toBe(scene.layoutOf(pool as NodeId));
+  });
+});
+
+describe('ContainerStencil', () => {
+  it('takes lanes and an axis for a pool alone', () => {
+    const size = { width: 100, height: 80 };
+    const pool: ContainerStencil = { id: 'p', label: 'P', role: 'pool', axis: 'x', lanes: ['A'], size };
+    // @ts-expect-error a plain container has no lanes
+    const lanes: ContainerStencil = { id: 'c', label: 'C', role: 'container', lanes: ['A'], size };
+    // @ts-expect-error a plain container stacks nothing
+    const axis: ContainerStencil = { id: 'c', label: 'C', role: 'container', axis: 'x', size };
+    const loose = { id: 'c', label: 'C', role: 'container' as const, lanes: ['A'], size };
+    // @ts-expect-error a value held in a variable first is refused too
+    const held: ContainerStencil = loose;
+    expect([pool, lanes, axis, held].map((s) => s.role)).toEqual(['pool', 'container', 'container', 'container']);
   });
 });
 

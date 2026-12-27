@@ -13,7 +13,9 @@ export type { ContainerLayoutKey } from './layouts';
 export {
   CONTAINER_STENCILS, addLane, canReleaseMembers, containerBuild, lanesOf, poolAxisOf, releaseMembers,
 } from './containerStencils';
-export type { ContainerBuildOptions, ContainerStencil } from './containerStencils';
+export type {
+  ContainerBuildOptions, ContainerStencil, ContainerStencilFields, PlainContainerStencil, PoolStencil,
+} from './containerStencils';
 export { firstLanes, regionSpecs } from './regionSpecs';
 export type { RegionOptions, RegionSpec } from './regionSpecs';
 export { diagramCanDropInto, diagramDropParentAt } from './canDropInto';

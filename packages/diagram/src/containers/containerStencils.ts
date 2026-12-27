@@ -23,22 +23,37 @@ import { buildTurned, clickedPose } from '../uprightBuild';
 
 export type { ContainerBuildOptions };
 
-/** One container a palette offers. A pool stacks its lanes along `axis`. */
-export interface ContainerStencil {
+/** What every container stencil carries, whichever its role. */
+export interface ContainerStencilFields {
   id: string;
   label: string;
   /** Its tool's presentation `description`: what a palette's tooltip reads. */
   description?: string;
-  role: 'container' | 'pool';
-  axis?: 'x' | 'y';
   size: { width: number; height: number };
   /** The glyph a palette draws on its button. */
   icon?: IconSpec;
   /** The title a new one is drawn with. Default `label`, and `'Pool'` for a pool. */
   title?: string;
-  /** A new pool's lanes, by title, in the order they stack. Default two, `Lane 1` and `Lane 2`. */
+}
+
+/** A titled box a palette offers. Only a pool has lanes. */
+export interface PlainContainerStencil extends ContainerStencilFields {
+  role: 'container';
+  axis?: never;
+  lanes?: never;
+}
+
+/** A pool a palette offers. */
+export interface PoolStencil extends ContainerStencilFields {
+  role: 'pool';
+  /** The axis its lanes stack along. Default `'y'`, rows. */
+  axis?: 'x' | 'y';
+  /** A new one's lanes, by title, in the order they stack. Default two, `Lane 1` and `Lane 2`. */
   lanes?: readonly string[];
 }
+
+/** One container a palette offers. */
+export type ContainerStencil = PlainContainerStencil | PoolStencil;
 
 export { CONTAINER_STENCILS } from '../stencils/containers';
 
