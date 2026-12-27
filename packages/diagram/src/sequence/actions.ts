@@ -79,7 +79,9 @@ function carries(s: SequenceScratch, part: SeqPartTrait, steps: ReadonlySet<stri
   return whole ? WHOLE : null;
 }
 
-function pressOf(scene: AnyScene | undefined, scratch: SequenceScratch, start: Vec2): Press | null {
+/** The press as the scene stands now; `null` once its root is gone, or `born`, its `Scene.incarnation` at the press, names another. */
+function pressOf(scene: AnyScene | undefined, scratch: SequenceScratch, start: Vec2, born: number | undefined): Press | null {
+  if (scene?.incarnation(scratch.root as never) !== born) return null;
   const node = scratch === null ? undefined : scene?.get(scratch.root as never);
   const held = node === undefined ? null : sequenceRootOf(node);
   const root = scene === undefined || held === null ? undefined : placedSequences(scene).find((p) => p.id === scratch.root);
@@ -198,7 +200,8 @@ export function createSequenceDragAction(opts: SequenceEditOptions = {}): Action
         const scene = ctx.deps.scene as AnyScene | undefined;
         const start = scene === undefined ? undefined : sequenceHitOf(scene, scratch.root, pressed)?.local;
         if (start === undefined) return {};
-        const read = (live: InvocationCtx) => pressOf((live.deps.scene ?? ctx.deps.scene) as AnyScene | undefined, scratch, start);
+        const born = scene!.incarnation(scratch.root as never);
+        const read = (live: InvocationCtx) => pressOf((live.deps.scene ?? ctx.deps.scene) as AnyScene | undefined, scratch, start, born);
         let p = read(ctx);
         if (p === null) return {};
         // Null until the pointer moves, so a still click commits nothing.

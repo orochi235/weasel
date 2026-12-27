@@ -65,12 +65,14 @@ function authorDrag<P>(id: string, label: string, opts: SequenceEditOptions, pla
         const anchor = slotAnchor(press, slot.place);
         const source = columnNear(press.root, press.local.x)?.id;
         const rootId = press.root.id;
+        const born = scene.incarnation(rootId as never);
         let deps = ctx.deps;
         let proposal: Proposal | null = null;
         let last: Vec2 = start;
         const planAt = (at: Vec2, given: Readonly<Partial<P>>): Proposal | null => {
           const live = deps.scene as AnyScene | undefined;
-          if (live === undefined) return null;
+          // Another root that has taken the pressed one's id is not what the drag is over.
+          if (live === undefined || live.incarnation(rootId as never) !== born) return null;
           const now = sequenceHitOf(live, rootId, at);
           if (now === null) return null;
           const place = anchor(now.data);

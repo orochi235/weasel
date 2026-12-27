@@ -280,6 +280,28 @@ describe('a drag\'s preview', () => {
     expect(pointsOf(overlay)).toEqual([{ x: m.x1, y: m.y }, { x: m.x2, y: m.y }]);
   });
 
+  it.each([
+    ['message', createDrawMessageAction], ['note', createDrawNoteAction], ['fragment', createWrapFragmentAction],
+  ])('adds no %s to another sequence that took the root\'s id', (_name, make) => {
+    const scene = sceneOf();
+    const y = AT.y + geometry(scene).slots[0]!.y;
+    const press = { x: col(scene, 'a'), y };
+    const at = { x: col(scene, 'b'), y: y + 60 };
+    const ctxAt = (p: Vec2) => ({ world: p, screen: p, modifiers: KEYS, deps: { scene } }) as unknown as InvocationCtx;
+    const invoker = make().invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const handle = invoker.start(ctxAt(press), undefined) as OngoingHandle;
+    handle.onMove!(ctxAt(at));
+    expect(handle.overlay!()).not.toBeNull();
+    scene.remove('seq' as never);
+    for (const spec of sequenceSpecs(data, { id: 'seq', at: AT })) scene.add(spec as never);
+    handle.onMove!(ctxAt(at));
+    expect(handle.overlay!()).toBeNull();
+    handle.onEnd!(ctxAt(at), 'commit');
+    handle.replay!({});
+    expect(dataOf(scene)).toBe(data);
+  });
+
   it('outlines the fragment it adds, over only the lifelines its rows touch', () => {
     const scene = createScene<unknown, 'main', RectPose>({
       systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),

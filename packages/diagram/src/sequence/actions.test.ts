@@ -287,4 +287,26 @@ describe('createSequenceDragAction', () => {
       expect(stepIds(scene)).toEqual(['m0', 'activate', 'activate', 'f1', 'm9']);
     });
   });
+
+  it.each([
+    ['a row', { part: 'step', id: 'm5' }],
+    ['a head', { part: 'head', id: 'a' }],
+    ['an end', { part: 'end', id: 'm5', end: 'from' }],
+  ] as const)('edits nothing where another sequence takes the root\'s id while %s is dragged', (_name, scratch) => {
+    const scene = sceneOf();
+    const m = geometry(scene).messages.find((q) => q.id === 'm5')!;
+    const press = { x: AT.x + (scratch.part === 'head' ? geometry(scene).columns[0]!.x : m.x1), y: AT.y + (scratch.part === 'head' ? 20 : m.y) };
+    const far = { x: scratch.part === 'end' ? AT.x : press.x + 400, y: scratch.part === 'step' ? AT.y : press.y };
+    const { handle, ctxAt, to } = drag(scene, press, scratch);
+    handle.onMove!(ctxAt(far));
+    expect(handle.previewIds!()).not.toBeNull();
+    scene.remove('seq' as never);
+    for (const spec of sequenceSpecs(data, { id: 'seq', at: AT })) scene.add(spec as never);
+    handle.onMove!(ctxAt(far));
+    expect(handle.previewIds!()).toBeNull();
+    to(far);
+    expect(dataOf(scene)).toBe(data);
+    drag(scene, press, scratch).to(far);
+    expect(dataOf(scene)).not.toBe(data);
+  });
 });
