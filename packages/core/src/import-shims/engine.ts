@@ -83,7 +83,7 @@ export type { PoseAdapter, PoseClosure, PoseComposition, ScrollOffset } from '..
 export { RECT_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, composeRectPose, composeRigidPose, decomposeRectPose, decomposeRigidPose, scrollRectPose, scrollRigidPose, translateRectPose, worldPoseLookup } from '../core/scene/composePose';
 export type { SceneDeclaredFieldSetters } from '../core/scene/declaredFieldSetters';
 export { departedPoses } from '../core/scene/departedPoses';
-export type { DepartedPoses, Leaving } from '../core/scene/departedPoses';
+export type { DepartedPoses, DepartureEdit, Leaving } from '../core/scene/departedPoses';
 export { sourcesOf } from '../core/scene/dependents';
 export { derivedPartsOf, pathFromParts, resolvePartPaint } from '../core/scene/derivedParts';
 export type { DerivedPart } from '../core/scene/derivedParts';

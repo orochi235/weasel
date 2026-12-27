@@ -299,8 +299,9 @@ export interface LayoutStrategy<TPose> {
    *  the drop stand where the pointer left it, which is also what a strategy
    *  without this method gets; dropped outside the container's body, the
    *  child then leaves it for the plain container under the drop, or the top
-   *  level. The drag preview follows the pointer either way; this decides the
-   *  release. */
+   *  level. The child follows the pointer either way. It is asked on each move
+   *  there too, since a child it leaves out is shown leaving, so it answers from
+   *  its arguments alone. */
   releaseDrop?(
     container: LayoutContainer,
     children: ReadonlyArray<LayoutChild<TPose>>,

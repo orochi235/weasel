@@ -1,5 +1,5 @@
-import { followerOpsFor, frameAtOrAbove } from '@weasel-js/core';
-import { asNodeId, composeWorldPose, composesFrames, sceneViewPoseAdapter, pageIdOf, translatePoseViaDescriptor } from '@weasel-js/core/engine';
+import { followerOpsFor } from '@weasel-js/core';
+import { asNodeId, composeWorldPose, sceneViewPoseAdapter, pageIdOf, translatePoseViaDescriptor } from '@weasel-js/core/engine';
 import type { NodeId, Op } from '@weasel-js/core';
 import { grabbedPoseAdapter } from '../delta';
 import type { LayoutPass } from '../layout/types';
@@ -8,11 +8,11 @@ import { rebaseTransformOp } from './rebase';
 import { opInWorld } from '../layout/view';
 import { landOps } from './reparent';
 import { stayingOps } from '../landing';
-import * as coreOps from '@weasel-js/core/ops';
+import { withDeparture } from './departure';
 
 /** The ops of a drop a layout container accepted: reparents, then each
- *  container's `commitDrop` for the whole drop, then the source containers' reflow, then the
- *  followers whose page the reparents change (`followerMoves`). `null` when a
+ *  container's `commitDrop` for the whole drop, then the followers whose page the reparents change
+ *  (`followerMoves`), then what the source containers do about it ({@link withDeparture}). `null` when a
  *  pose would land in a singular frame, so the drop refuses whole. */
 export function layoutDropOps(session: MoveSession, pass: LayoutPass, delta: MoveDelta): Op[] | null {
   const lp = pass;
@@ -58,16 +58,6 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass, delta: Mov
     if (stored === null) return null;
     if (stored !== undefined) dropOps.push(stored);
   }
-  const reflowOps: Op[] = [];
-  const reflowed = (id: NodeId, to: unknown): void => {
-    reflowOps.push(coreOps.setPose<unknown>({ id, from: session.scene.get(id)!.pose, to, label: 'Source reflow' }));
-  };
-  for (const [id, to] of lp.departed) {
-    reflowed(id, to);
-    if (composesFrames(pc) && frameAtOrAbove(commitAdapter, id) === id) continue;
-    // Written where it stands, so that the rider pass does not take it along: a departure answers all that moves.
-    for (const c of session.scene.childrenOf(id)) if (!lp.departed.has(c) && !draggedIds.has(c)) reflowed(c, session.scene.get(c)!.pose);
-  }
   // A follower nested in a member goes where the drop carries the member: its place at the press, moved as the member is.
   const grabbed = grabbedPoseAdapter(session, commitAdapter);
   const pressWorld = (id: string) => composeWorldPose(grabbed, id, pc.compose);
@@ -79,5 +69,6 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass, delta: Mov
     return translatePoseViaDescriptor(pressWorld(id), at.x - from.x, at.y - from.y, session.descriptorOf(id));
   };
   const followerOps = followerOpsFor(session.scene, landed, session.lifecycle.label, carried);
-  return followerOps === null ? null : [...reparentOps, ...dropOps, ...reflowOps, ...followerOps, ...stayingOps(session, delta, followerOps)];
+  return followerOps === null ? null
+    : withDeparture(session, [...reparentOps, ...dropOps, ...followerOps, ...stayingOps(session, delta, followerOps)], delta, asNodeId(destId));
 }

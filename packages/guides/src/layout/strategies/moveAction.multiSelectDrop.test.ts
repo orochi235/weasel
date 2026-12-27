@@ -68,9 +68,9 @@ describe('moveAction multi-select layout drop', () => {
 
     // Source reflow: C collapses to one cell once a and b leave, so e moves
     // to C's first cell — after the drops.
-    const reflowE = ops.findIndex((o) => o.name === 'transform' && o.args?.id === 'e');
+    const reflowE = ops.findIndex((o) => o.name === 'arrange');
     expect(reflowE).toBeGreaterThan(Math.max(dropA, dropB));
-    expect(ops[reflowE].args?.to).toMatchObject({ x: 0, y: 0 });
+    expect(ops[reflowE].args).toMatchObject({ placed: [{ id: 'e', to: { x: 0, y: 0 } }], arranged: ['C'] });
   });
 
   it('previews the source reflow while both children ghost under the pointer', () => {
@@ -244,6 +244,7 @@ describe('moveAction multi-select layout drop', () => {
     const handle = invoker.start(makeCtx(scene, ['a', 'f'], undefined, { C: homing }));
     const drag = { start: { x: 0, y: 0 }, current: { x: 600, y: 600 }, delta: { x: 600, y: 600 } };
     handle.onMove!(makeCtx(scene, ['a', 'f'], drag, { C: homing }) as InvocationCtx);
+    released.length = 0;
     handle.onEnd!(makeCtx(scene, ['a', 'f'], drag, { C: homing }) as InvocationCtx, 'commit');
 
     expect(released).toEqual(['C:a:b']);

@@ -31,11 +31,13 @@ interface Landing {
 /** Where every node stands, and on which layer, once `ops` apply. */
 interface After {
   readonly written: ReadonlyMap<NodeId, unknown>;
+  /** The parent of each node `ops` re-parent. */
+  readonly parents: ReadonlyMap<NodeId, NodeId | null>;
   readonly parentOf: (id: NodeId) => NodeId | null;
   readonly layerOf: (id: NodeId) => string;
 }
 
-function afterOps(scene: RidersInput['scene'], ops: readonly Op[]): After {
+export function afterOps(scene: RidersInput['scene'], ops: readonly Op[]): After {
   const written = new Map<NodeId, unknown>();
   const parents = new Map<NodeId, NodeId | null>();
   const layers = new Map<NodeId, string>();
@@ -54,7 +56,7 @@ function afterOps(scene: RidersInput['scene'], ops: readonly Op[]): After {
     }
     return scene.get(id)!.layer;
   };
-  return { written, parentOf, layerOf };
+  return { written, parents, parentOf, layerOf };
 }
 
 /** A node's planes, before the batch and after it. */

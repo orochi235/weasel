@@ -261,7 +261,8 @@ behavior's ops included.
 | `bounds` | required | A world `FramedRect`, or a function read each frame for one that changes. Its `rotation` and `transform` turn it. |
 | `poseDescriptor` | `AUTO_POSE_DESCRIPTOR` | Reads each pose's box. |
 
-A `bounds` whose `transform` is singular holds the nodes where they started. On a clone it clamps the copies,
+Nodes too wide for the bounds stay where they started along that axis, one a behavior posed included. A `bounds`
+whose `transform` is singular holds them there on both. On a clone it clamps the copies,
 measuring from the originals' world poses.
 
 ### `snapBackOrDelete`

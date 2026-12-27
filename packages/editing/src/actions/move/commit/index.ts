@@ -1,8 +1,8 @@
 import type { NodeId, Op } from '@weasel-js/core';
 import type { GestureContext, MoveBehavior, MoveEnd, MovedNode } from '@weasel-js/core/engine';
 import { commitRunOps, reduceBehaviorEnd } from '@weasel-js/core';
-import { draggedStoredPose, shownStored } from '../delta';
-import { riderOps } from '../riders';
+import { draggedStoredPose } from '../delta';
+import { isDeparture, movedRiders } from './departure';
 import { landingDataOps } from './geometryData';
 import type { MoveDelta, MoveSession } from '../session';
 import { rootTranslateOps, translateOps } from '../translate';
@@ -89,15 +89,9 @@ export function commitMove(input: CommitInput): MoveCommit {
   const { session, delta, at } = input;
   // One batch, so one undo entry.
   const commitOps = (ops: Op[]): boolean => {
-    const riders = riderOps({
-      scene: session.scene,
-      descriptorOf: session.descriptorOf,
-      shown: (id) => shownStored(session, id, delta),
-      view: session.view,
-      label: session.lifecycle.label,
-    }, ops);
+    const riders = movedRiders(session, ops, delta);
     if (riders === null) return false;
-    const moved = [...ops, ...riders];
+    const moved = [...ops.filter((op) => !isDeparture(op)), ...riders, ...ops.filter(isDeparture)];
     return commitRunOps(session, session.lifecycle, [...moved, ...landingDataOps(session, moved, session.lifecycle.label)]);
   };
 

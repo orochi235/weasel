@@ -1,11 +1,13 @@
-import { sameValue } from '@weasel-js/core';
+import { carryPose, sameValue } from '@weasel-js/core';
 import type { Op } from '@weasel-js/core';
-import type { SnapTarget, BehaviorResult, CloneBehavior, MoveBehavior, MoveEnd, GestureContext } from '@weasel-js/core/engine';
+import { AUTO_POSE_DESCRIPTOR, planeToPlane } from '@weasel-js/core/engine';
+import type { SnapTarget, BehaviorResult, CloneBehavior, MoveBehavior, MoveEnd, GestureContext, PoseDescriptor } from '@weasel-js/core/engine';
 import { scratchKey, getScratch, setScratch, type ScratchKey } from '@weasel-js/routing';
 import { holderOf, outermost } from '@weasel-js/select';
 import { after } from '@weasel-js/registry';
 import * as coreOps from '@weasel-js/core/ops';
 import { landingOps } from '../commit/reparent';
+import { moveSessionOf } from '../sessionOf';
 
 interface SnapState<TPose> {
   pendingTarget: SnapTarget<TPose> | null;
@@ -216,6 +218,15 @@ function plantOps<TPose>(
       ops.push(...landingOps(id, oldParent, from, snap.parentId, undefined, to, reparentLabel));
     }
   };
+  const planeAt = (id: string) => {
+    const layer = layerOf(id);
+    return layer === undefined ? null : ctx.frames?.planeOf(layer) ?? null;
+  };
+  /** World `pose`, in the plane of `id`'s own layer, in the plane of the container's. */
+  const inContainersPlane = (id: string, pose: TPose): TPose => {
+    const d = moveSessionOf(ctx as GestureContext<unknown>)?.descriptorOf(id) ?? AUTO_POSE_DESCRIPTOR;
+    return carryPose(d as PoseDescriptor<TPose>, pose, planeToPlane(planeAt(id), planeAt(snap.parentId)));
+  };
   for (const [id, slot] of slots) {
     const to = ctx.frames ? ctx.frames.toLocalUnder(snap.parentId, slot) : slot;
     if (to === null) return null;
@@ -228,7 +239,7 @@ function plantOps<TPose>(
   for (const id of rest) {
     const shown = ctx.current.get(id);
     if (ctx.adapter.getParent(id) === snap.parentId || shown === undefined) continue;
-    const to = ctx.frames ? ctx.frames.toLocalUnder(snap.parentId, ctx.frames.toWorld(id, shown)) : shown;
+    const to = ctx.frames ? ctx.frames.toLocalUnder(snap.parentId, inContainersPlane(id, ctx.frames.toWorld(id, shown))) : shown;
     if (to === null) return null;
     ops.push(coreOps.setPose<TPose>({ id, from: ctx.adapter.getPose(id), to, label: moveLabel }));
     reparent(id);

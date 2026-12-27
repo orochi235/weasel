@@ -3,6 +3,7 @@
  * and how a caller that is restoring an already-legal state gets past it.
  */
 import { isNodeHidden, isNodeLocked, reachableIds } from './nodeGates';
+import { documentScene } from './editingSession';
 import type { Node, NodeId } from './types';
 
 /** What the guard reads of a scene's state. */
@@ -10,6 +11,18 @@ export interface LockGuardState<TData, TLayer extends string, TPose> {
   nodes: Map<NodeId, Node<TData, TLayer, TPose>>;
   layers: { id: string; visible: boolean; locked: boolean }[];
   layerIndex: Map<TLayer, number>;
+}
+
+const guards = new WeakMap<object, Pick<LockGuard<string>, 'isLifted'>>();
+
+/** Make `guard` the one {@link guardLifted} asks for `scene`. */
+export function registerLockGuard(scene: object, guard: Pick<LockGuard<string>, 'isLifted'>): void {
+  guards.set(scene, guard);
+}
+
+/** Whether `scene` is taking writes to what a lock holds right now, as inside `scene.unlocked`. */
+export function guardLifted(scene: object): boolean {
+  return guards.get(documentScene(scene))?.isLifted() ?? false;
 }
 
 export interface LockGuard<TLayer extends string> {
@@ -32,6 +45,8 @@ export interface LockGuard<TLayer extends string> {
    *  replay — undo, redo, a journal stepping, a rollback — which restores a
    *  state that was legal when it was recorded. */
   lifted<T>(fn: () => T): T;
+  /** Whether a `lifted` is running. */
+  isLifted(): boolean;
 }
 
 export function createLockGuard<TData, TLayer extends string, TPose>(
@@ -69,5 +84,6 @@ export function createLockGuard<TData, TLayer extends string, TPose>(
         bypass--;
       }
     },
+    isLifted: () => bypass > 0,
   };
 }

@@ -105,6 +105,8 @@ describe('moveAction — a layout drop behind the binding\'s behaviors', () => {
     const claims: MoveBehavior<unknown> = { onEnd: () => [] };
     const { handle, dragTo } = fixture({ releaseDrop }, { behaviors: [claims] });
     handle.onMove!(dragTo(500, 500));
+    // The move asks, to show whether the child leaves.
+    releaseDrop.mockClear();
     handle.onEnd!(dragTo(500, 500), 'commit');
     expect(releaseDrop).not.toHaveBeenCalled();
   });

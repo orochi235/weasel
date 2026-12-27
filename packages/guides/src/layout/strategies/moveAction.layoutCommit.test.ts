@@ -66,6 +66,7 @@ describe('moveAction layout reflow', () => {
     // Well clear of C, so no container accepts and there is no layout pass.
     const drag = { start: { x: 25, y: 50 }, current: { x: 525, y: 550 }, delta: { x: 500, y: 500 } };
     handle.onMove!(makeCtx(scene, ['a'], drag, { C: homing }) as InvocationCtx);
+    released.length = 0;
     handle.onEnd!(makeCtx(scene, ['a'], drag, { C: homing }) as InvocationCtx, 'commit');
 
     expect(released).toEqual(['C:a']);
@@ -148,9 +149,9 @@ describe('moveAction layout reflow', () => {
 
     // Source reflow for b (C collapses to a single cell) lands after the drop.
     const reflowIdx = ops.findIndex(
-      (o) => o.name !== 'reparent' && o.args?.id === 'b',
+      (o) => o.name === 'arrange',
     );
-    expect(reflowIdx).toBeGreaterThanOrEqual(0);
+    expect(ops[reflowIdx].args).toMatchObject({ placed: [{ id: 'b', to: { x: 0 } }], arranged: ['C'] });
     expect(reflowIdx).toBeGreaterThan(dropIdx);
   });
 

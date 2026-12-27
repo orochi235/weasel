@@ -3,6 +3,7 @@ import type { ResizeAnchor } from '@weasel-js/routing';
 import { isNodeLocked, isPageStructure, reachableIds, type GateSource } from '../scene/nodeGates';
 import { quantizedShape } from '../scene/outputGrid';
 import type { EditingSession } from '../scene/editingSession';
+import { guardLifted } from '../scene/lockGuard';
 import { stayingChildren, type SceneMutators } from '../scene/sceneMutators';
 import { legalSelection } from '../scene/sceneSelection';
 import { slotIndex } from '../scene/treeOrder';
@@ -52,13 +53,14 @@ export function writtenBy(sc: Scene<unknown, string, unknown>, ops: readonly Op[
  * node, or to put one in a locked container or on a locked layer. Each op is judged with the ones before it applied, so
  * a batch that unlocks a node may then write it. Ops are read as {@link writtenBy} reads them, up to the first that
  * cannot be, so true is always a refusal and a batch with an op of its own kind may still meet a lock. A session that
- * is read-only refuses every edit.
+ * is read-only refuses every edit, and inside `scene.unlocked` no lock refuses one.
  */
 export function writesLocked(sc: Scene<unknown, string, unknown>, ops: readonly Op[]): boolean {
   const edits = ops.filter((op) => !op.sessionOnly);
   // A host's partial scene has no locks to meet.
   if (edits.length === 0 || typeof sc.isLocked !== 'function') return false;
   if ((sc as Partial<Pick<EditingSession<unknown, string, unknown>, 'readOnly'>>).readOnly === true) return true;
+  if (guardLifted(sc)) return false;
   const recorder = createRecorder(sc);
   for (const op of edits) {
     const read = recordedOn(recorder, sc, op);
@@ -200,6 +202,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     resolveLayout,
     setPose,
     setLayoutPose: (id, pose) => setPose(id, pose),
+    noteArranged: () => {},
     setData(id, data) {
       guard(id);
       update(id, { data });

@@ -3,6 +3,7 @@ import type { Scene, NodeId, Op } from '@weasel-js/core';
 import { nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, translatePoseViaDescriptor, type GeometryProjection, type PoseDescriptor, type TranslateLead, scenePoseFrame, type PoseFrame } from '@weasel-js/core/engine';
 import { rootsAmong, translateTargets, carryPose, invertPlane, planeOf } from '@weasel-js/core';
 import { beginDragSnap, snapLanding, type DragSnap } from '../move/dragSnap';
+import { movedAlong, reshapes } from '../move/along';
 
 /** Where a clone drag takes the copies: each by one translation, less those a behavior posed, which stand at that
  *  pose with what follows them. Keyed by the original's id, in the edited plane. */
@@ -58,11 +59,17 @@ function leadOf(scratch: CloneScratch, dx: number, dy: number): TranslateLead<un
   return lead;
 }
 
+/** `id` when a behavior posed its copy, else the nearest node holding it whose copy one did. */
+function posedHolder(scratch: CloneScratch, id: NodeId, delta: CloneDelta): NodeId | null {
+  let at: NodeId | null = delta.posed.size === 0 ? null : id;
+  while (at !== null && !delta.posed.has(at)) at = scratch.scene.get(at)?.parent ?? null;
+  return at;
+}
+
 /** The translation `delta` gives the copy of `id`, in the edited plane: the drag's, and where a behavior posed `id`
  *  or a node holding it, how far that pose stood off the drag besides. */
 export function translationOf(scratch: CloneScratch, id: NodeId, delta: CloneDelta): { dx: number; dy: number } {
-  let at: NodeId | null = delta.posed.size === 0 ? null : id;
-  while (at !== null && !delta.posed.has(at)) at = scratch.scene.get(at)?.parent ?? null;
+  const at = posedHolder(scratch, id, delta);
   if (at === null) return delta;
   const own = delta.posed.get(at)!;
   const d = scratch.descriptorOf(at);
@@ -82,6 +89,12 @@ export function landedInPlane(scratch: CloneScratch, id: NodeId, delta: CloneDel
   if (own !== undefined) {
     return own.dx === delta.dx && own.dy === delta.dy ? own.pose
       : translatePoseViaDescriptor(own.pose, delta.dx - own.dx, delta.dy - own.dy, scratch.descriptorOf(id));
+  }
+  // One in a node a behavior turned or resized keeps its place on it, as in a move.
+  const holder = posedHolder(scratch, id, delta);
+  if (holder !== null) {
+    const step = { from: scratch.originPoses.get(holder), to: landedInPlane(scratch, holder, delta), d: scratch.descriptorOf(holder) };
+    if (reshapes(step)) return movedAlong(scratch.frame.pc, step, scratch.originPoses.get(id), scratch.descriptorOf(id));
   }
   const { dx, dy } = translationOf(scratch, id, delta);
   return translated(scratch, id, dx, dy);

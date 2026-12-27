@@ -28,6 +28,19 @@ describe('createArrangeOp', () => {
     expect(plain).toEqual([]);
   });
 
+  it('names the containers it arranged after writing, rebuilt too, and its undo names none', () => {
+    const calls: unknown[] = [];
+    const adapter = {
+      setPose: (id: string, pose: unknown) => { calls.push([id, pose]); },
+      noteArranged: (ids: readonly string[]) => { calls.push(ids); },
+    };
+    const op = createArrangeOp({ placed: [{ id: 'a', from: 0, to: 1 }], arranged: ['box'] });
+    const rebuilt = defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!;
+    rebuilt.apply(adapter);
+    rebuilt.invert().apply(adapter);
+    expect(calls).toEqual([['a', 1], ['box'], ['a', 0]]);
+  });
+
   it('falls back to setPose on an adapter with no setLayoutPose', () => {
     const plain: Array<[string, unknown]> = [];
     createArrangeOp({ placed: [{ id: 'a', from: 0, to: 1 }] }).apply({ setPose: (id: string, pose: unknown) => { plain.push([id, pose]); } });

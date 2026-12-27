@@ -7,7 +7,7 @@ export { PRESET_CHROME } from '../canvas/SceneCanvas/presets/chrome';
 export { isNoInkExtents } from '../core/geometry/inkExtents';
 export { bringForward, bringToFront, sendBackward, sendToBack } from '../core/ops/reorder/algorithms';
 export { reorderSiblings } from '../core/ops/reorder';
-export { departedPoses, type DepartedPoses, type Leaving } from '../core/scene/departedPoses';
+export { departedPoses, type DepartedPoses, type DepartureEdit, type Leaving } from '../core/scene/departedPoses';
 export { samePoseValue } from '../core/scene/poseSnapshot';
 export { sameValue } from '../core/scene/sameValue';
 export { cancelAllAction } from '../interactions/actions/defaults/cancelAll';

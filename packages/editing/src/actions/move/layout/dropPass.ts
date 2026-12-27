@@ -6,25 +6,10 @@ import { rankedContainers, type Candidate } from './container';
 import type { MoveRefusal } from '../refusal';
 import { dropIn, gatherDragged, selectionCenter, type DraggedChild } from './dragged';
 import type { DropPass } from './types';
-import { riderOps } from '../riders';
+import { afterOps, riderOps } from '../riders';
+import { planRelease } from './release';
+import { groupBySourceContainer } from './sources';
 import * as coreOps from '@weasel-js/core/ops';
-
-/** Dragged ids grouped by the container they are leaving, skipping any that
- *  stay put (`exclude` is the destination) or that had no container. */
-export function groupBySourceContainer(
-  dragged: ReadonlyArray<{ id: NodeId; sourceContainerId: string | null }>,
-  exclude: string | null,
-): Map<string, Set<NodeId>> {
-  const out = new Map<string, Set<NodeId>>();
-  for (const d of dragged) {
-    const src = d.sourceContainerId;
-    if (!src || src === exclude) continue;
-    let set = out.get(src);
-    if (!set) { set = new Set<NodeId>(); out.set(src, set); }
-    set.add(d.id);
-  }
-  return out;
-}
 
 /** The whole drop in `dest`, asked of its strategy at once: every dragged
  *  child placed against the container without any of them. Null when no
@@ -60,6 +45,7 @@ function placeAll(
 
 /** `reflow` with what each node in it carries, as the commit's rider pass brings it along. */
 function withRiders(session: MoveSession, reflow: ReadonlyMap<NodeId, unknown>): Map<NodeId, unknown> {
+  if (reflow.size === 0) return new Map();
   const { scene, descriptorOf, view } = session;
   const out = new Map(reflow);
   const ops = [...reflow].map(([id, to]) => coreOps.setPose<unknown>({ id, from: scene.get(id)!.pose, to, label: '' }));
@@ -68,6 +54,29 @@ function withRiders(session: MoveSession, reflow: ReadonlyMap<NodeId, unknown>):
     if (!session.startPoses.has(id)) out.set(id, to);
   }
   return out;
+}
+
+/** Where everything but the drag stands once `leaving` go: `first`, the poses the rest of the drop gives, then what the
+ *  containers left do about it. `dest` arranges its own children. */
+function departureReflow(
+  session: MoveSession, leaving: ReadonlyMap<string, ReadonlySet<NodeId>>, first: ReadonlyMap<NodeId, unknown>, dest: NodeId | null,
+): Map<NodeId, unknown> {
+  const { poses } = departedPoses(
+    session.scene, new Map([...leaving].map(([src, ids]) => [asNodeId(src), [...ids]])),
+    (id) => (id === dest ? null : session.layout!.getLayout(id)), session.descriptorOf, { poses: first },
+  );
+  // The dragged ids keep their pointer-following ghosts.
+  return new Map([...first, ...poses].filter(([id]) => !session.startPoses.has(id)));
+}
+
+/** What a drop no container takes shows: the containers its children leave, as the release leaves them. */
+function releaseReflow(
+  session: MoveSession, delta: MoveDelta, dropCenter: { x: number; y: number }, pointer: { x: number; y: number },
+): Map<NodeId, unknown> {
+  const plan = planRelease(session, delta, dropCenter, pointer);
+  if (!plan || plan.exits.size === 0) return new Map();
+  const leaving = [...plan.exits.keys()].map((id) => ({ id, sourceContainerId: session.scene.get(id)!.parent as string | null }));
+  return departureReflow(session, groupBySourceContainer(leaving, null), withRiders(session, afterOps(session.scene, plan.ops).written), null);
 }
 
 /** The first of `ranked` that places the whole drop, or the refusal of one met before it: a refusing container
@@ -109,7 +118,7 @@ export function runDropPass(
   };
 
   const taker = firstTaker(session, rankedContainers(session, dragged, dropCenter, probeOffset), dragged, probeOffset);
-  if (!taker) return { dropCenter, pass: null, reflow: new Map() };
+  if (!taker) return { dropCenter, pass: null, reflow: releaseReflow(session, delta, dropCenter, pointer) };
   if ('refused' in taker) return { dropCenter, pass: null, reflow: new Map(), refused: taker.refused };
   const { dest, container, placed } = taker;
 
@@ -123,11 +132,6 @@ export function runDropPass(
     if (shown != null) placedReflow.set(cid, shown);
   }
   const leaving = groupBySourceContainer(dragged.map((c) => ({ id: c.id, sourceContainerId: c.arg.sourceContainerId })), container.id);
-  const departed = departedPoses(
-    scene, new Map([...leaving].map(([src, ids]) => [asNodeId(src), [...ids]])), // The drop arranges its own container.
-    (id) => (id === dest.id ? null : session.layout!.getLayout(id)), session.descriptorOf,
-  );
-  const reflow = new Map([...withRiders(session, placedReflow), ...departed.poses]);
 
   return {
     dropCenter,
@@ -138,9 +142,7 @@ export function runDropPass(
       drop: placed.drop,
       children: placed.children,
       target: placed.target,
-      departed: departed.unwritten,
-      reflowIds: new Set(reflow.keys()),
     },
-    reflow,
+    reflow: departureReflow(session, leaving, withRiders(session, placedReflow), dest.id),
   };
 }

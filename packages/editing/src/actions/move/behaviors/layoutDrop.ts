@@ -57,7 +57,7 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
       }
       dropAt = { x: ctx.pointer.worldX, y: ctx.pointer.worldY };
       drop = runDropPass(session, move.proposed(), dropAt);
-      const opaque = drop?.pass?.reflowIds;
+      const opaque = drop ? new Set(drop.reflow.keys()) : undefined;
       const overlays = drop?.refused ? refusalOverlays(drop.refused, { x: ctx.pointer.worldX, y: ctx.pointer.worldY }) : undefined;
       if (!reflow) return { poses: drop?.reflow, opaque, overlays };
       const holders = holdersOf(session);

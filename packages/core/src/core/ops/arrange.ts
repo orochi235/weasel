@@ -8,6 +8,8 @@ interface ArrangeAdapter {
   setPose(id: string, pose: unknown): void;
   /** Write a pose as a layout write. The scene's adapters have it. */
   setLayoutPose?(id: string, pose: unknown): void;
+  /** Hear which containers' children the writes just made arrange. The scene's adapters have it. */
+  noteArranged?(ids: readonly string[]): void;
 }
 
 /** One pose write an {@link createArrangeOp} made. */
@@ -21,6 +23,9 @@ export interface ArrangedPose {
 export interface ArrangeArgs {
   /** The writes to make. Absent until a computed arrangement has run once. */
   placed?: ArrangedPose[];
+  /** The containers `placed` leaves arranged for everything the edit did to them so far, which the scene's layouts
+   *  and an arrival handler then leave as they are. */
+  arranged?: readonly string[];
 }
 
 /**
@@ -37,7 +42,10 @@ export function createArrangeOp(
   args: ArrangeArgs,
   compute?: () => ArrangedPose[],
 ): Op {
-  const self: ArrangeArgs = { placed: args.placed ?? (compute ? undefined : []) };
+  const self: ArrangeArgs = {
+    placed: args.placed ?? (compute ? undefined : []),
+    ...(args.arranged === undefined ? {} : { arranged: args.arranged }),
+  };
   return {
     name: 'arrange',
     args: self,
@@ -66,6 +74,7 @@ export function createArrangeOp(
         return prior === p.from ? p : { ...p, from: prior };
       }));
       self.placed = placed;
+      if (self.arranged !== undefined) a.noteArranged?.(self.arranged);
       return changed ? undefined : 'noop';
     },
     invert() {

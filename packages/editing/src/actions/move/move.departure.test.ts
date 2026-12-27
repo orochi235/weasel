@@ -197,6 +197,20 @@ describe('a source container inside the one the drop goes to', () => {
   }
 });
 
+describe('a drop into a container that closes up with its siblings', () => {
+  for (const via of ['nodes', 'dep'] as const) {
+    it.each([['framed', RIGID_POSE_COMPOSITION], ['absolute', ABSOLUTE]] as const)(
+      `lands the child where that container ends up, laid out by its ${via} (%s)`, (_kind, composition) => {
+        const w = world(each((p) => ({ ...p, x: p.x - 40 })), via, 0, composition);
+        w.scene.move(w.dst, w.src);
+        const shown = w.dropIn(() => w.at(w.dst));
+        expect(shown).toMatchObject(box(260, 300, 100, 100));
+        expect(w.at(w.dst)).toEqual(shown);
+        expect(w.at(w.dragged)).toMatchObject({ x: 260, y: 300 });
+      });
+  }
+});
+
 describe('a child let go outside every container', () => {
   const out = { x: 800, y: 800 };
   const both: Depart = (c, children) => ({ ...shrink(c, children), ...each((p) => ({ ...p, x: p.x - 40 }))(c, children) });

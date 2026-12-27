@@ -15,12 +15,6 @@ export interface LayoutPass {
   /** The container's children that stay, in the strategy's space. */
   children: LayoutChild<unknown>[];
   target: LayoutDropTarget<unknown>;
-  /** The stored poses the containers left behind take that the scene does not write itself as the drop lands. */
-  departed: ReadonlyMap<NodeId, unknown>;
-  /** Siblings reflowing into their destination slots, from both containers.
-   *  Surfaced as `previewOpaqueIds` so they paint settled rather than as
-   *  ghosts under the pointer. */
-  reflowIds: Set<NodeId>;
 }
 
 /** One frame's layout result. `dropCenter` is set whenever anything was
@@ -29,7 +23,9 @@ export interface DropPass {
   dropCenter: { x: number; y: number };
   /** Null when no container accepted every member of the selection. */
   pass: LayoutPass | null;
-  /** Displaced siblings' poses this frame, in each one's stored frame. */
+  /** The poses this frame of what the drop moves besides the drag, in each one's stored frame: siblings making room,
+   *  and those a container left behind closes up. Surfaced as `previewOpaqueIds` so they paint settled rather than
+   *  as ghosts under the pointer. */
   reflow: Map<NodeId, unknown>;
   /** The container under the drop that refuses it with a reason. */
   refused?: MoveRefusal;

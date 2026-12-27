@@ -1,6 +1,6 @@
 /**
  * What layouts write when children leave their containers, asked without editing: the answer a drag shows before the
- * drop makes it.
+ * drop makes it, and the one the drop writes.
  */
 import type { ContainerBounds, LayoutStrategy } from '../../layout/types';
 import type { PoseDescriptor } from '../geometry/poseDescriptor';
@@ -11,34 +11,36 @@ import type { NodeId, Scene } from './types';
 /** The children leaving each container, by the container. */
 export type Leaving = ReadonlyMap<NodeId, readonly NodeId[]>;
 
+/** What the edit the children leave in writes besides, which the layouts find done. */
+export interface DepartureEdit {
+  /** The pose it stores each node at. */
+  poses?: ReadonlyMap<NodeId, unknown>;
+  /** The parent it puts each node under. */
+  parents?: ReadonlyMap<NodeId, NodeId | null>;
+}
+
+/** What {@link departedPoses} answers. */
+export interface DepartedPoses {
+  /** The stored pose of every node the departure moves from where the edit has it: the children that stay, what each
+   *  carries, and a container resized around them. */
+  poses: ReadonlyMap<NodeId, unknown>;
+  /** The containers those poses leave arranged: the ones left, and each one around or inside them that was arranged
+   *  again for it. `ArrangeArgs.arranged` takes them. */
+  arranged: readonly NodeId[];
+}
+
 type AnyScene = Scene<unknown, string, unknown>;
 type LayoutOf = (id: NodeId) => LayoutStrategy<unknown> | null;
 
-/** How a scene runs its own layouts: the frame it measures with, and whether an edit runs them at all, which an
- *  installed arrival handler stops. */
-interface OwnLayouts {
-  frame: ResolvedLayoutFrame<unknown>;
-  runs(): boolean;
-}
+const ownFrames = new WeakMap<object, ResolvedLayoutFrame<unknown>>();
 
-const owned = new WeakMap<object, OwnLayouts>();
-
-/** Say how `scene` runs its layouts, for {@link departedPoses} to run them alike. */
-export function registerOwnLayouts(scene: object, own: OwnLayouts): void {
-  owned.set(scene, own);
-}
-
-/** The pass an edit taking `leaving` out of their containers would end in. */
-function departurePass(source: LayoutPassSource<unknown>, layoutOf: LayoutOf, frame: ResolvedLayoutFrame<unknown>, leaving: Leaving): ReadonlyMap<NodeId, unknown> {
-  if (leaving.size === 0) return new Map();
-  const gone = new Set<NodeId>([...leaving.values()].flat());
-  const without: LayoutPassSource<unknown> = { ...source, childrenOf: (id) => source.childrenOf(id).filter((c) => !gone.has(c)) };
-  // Only an arrival can refuse a pass, and nothing arrives in this one.
-  return runLayoutPass(without, layoutOf, new Map(), new Set(leaving.keys()), frame, leaving) ?? new Map();
+/** Say how `scene` measures what its own layouts arrange, for {@link departedPoses} to measure them alike. */
+export function registerOwnFrame(scene: object, frame: ResolvedLayoutFrame<unknown>): void {
+  ownFrames.set(scene, frame);
 }
 
 /** `descriptorOf` as a layout frame. */
-function frameOf(descriptorOf: (id: NodeId) => PoseDescriptor<unknown>): ResolvedLayoutFrame<unknown> {
+function descriptorFrame(descriptorOf: (id: NodeId) => PoseDescriptor<unknown>): ResolvedLayoutFrame<unknown> {
   const boxOf = ({ x, y, width, height }: ContainerBounds): ContainerBounds => ({ x, y, width, height });
   return {
     bounds: (pose, id) => boxOf(descriptorOf(id).getBounds(pose)),
@@ -46,36 +48,76 @@ function frameOf(descriptorOf: (id: NodeId) => PoseDescriptor<unknown>): Resolve
   };
 }
 
-/** What {@link departedPoses} answers. */
-export interface DepartedPoses {
-  /** The stored pose of every node the departure moves: the children that stay, what each carries, and a container
-   *  resized around them. */
-  poses: ReadonlyMap<NodeId, unknown>;
-  /** Those of `poses` the scene does not write itself when the children leave, for the edit taking them out to
-   *  write: the layout asked for is not the one the container declares, or an arrival handler has the scene's place. */
-  unwritten: ReadonlyMap<NodeId, unknown>;
+/** The frame that measures a container declaring the layout asked for, and what is in it, as the scene's own pass
+ *  does, and anything else by its descriptor. */
+function departureFrame(scene: AnyScene, layoutOf: LayoutOf, byDescriptor: ResolvedLayoutFrame<unknown>): ResolvedLayoutFrame<unknown> {
+  const own = ownFrames.get(documentScene(scene));
+  if (own === undefined) return byDescriptor;
+  const chosen = new Map<NodeId, ResolvedLayoutFrame<unknown>>();
+  const frameFor = (id: NodeId, pose: unknown): ResolvedLayoutFrame<unknown> => {
+    let frame = chosen.get(id);
+    if (frame === undefined) {
+      let at: NodeId | null = id;
+      while (at !== null && layoutOf(at) === null) at = scene.get(at)?.parent ?? null;
+      frame = at !== null && scene.layoutOf(at) === layoutOf(at) && own.bounds(pose, id) !== null ? own : byDescriptor;
+      chosen.set(id, frame);
+    }
+    return frame;
+  };
+  return {
+    bounds: (pose, id) => frameFor(id, pose).bounds(pose, id),
+    remap: (pose, from, to, id) => frameFor(id, pose).remap(pose, from, to, id),
+  };
+}
+
+/** `source` as `edit` leaves it, with `leaving` out of their containers. */
+function editedSource(source: LayoutPassSource<unknown>, leaving: Leaving, { poses, parents }: DepartureEdit): LayoutPassSource<unknown> {
+  const gone = new Set<NodeId>([...leaving.values()].flat());
+  const joined = new Map<NodeId, NodeId[]>();
+  for (const [id, to] of parents ?? []) {
+    const node = source.get(id);
+    if (node === undefined || node.parent === to) continue;
+    gone.add(id);
+    if (to !== null) joined.set(to, [...joined.get(to) ?? [], id]);
+  }
+  // One object per node, since what a derived node reads is memoized on it.
+  const staged = new Map<NodeId, unknown>();
+  const edited = <T extends { pose: unknown; parent: NodeId | null }>(id: NodeId, node: T | undefined): T | undefined => {
+    if (node === undefined || (poses?.has(id) !== true && parents?.has(id) !== true)) return node;
+    if (!staged.has(id)) {
+      staged.set(id, { ...node, pose: poses?.has(id) ? poses.get(id) : node.pose, parent: parents?.has(id) ? parents.get(id)! : node.parent });
+    }
+    return staged.get(id) as T;
+  };
+  return {
+    ...source,
+    get: (id) => edited(id, source.get(id)),
+    node: (id) => edited(id, source.node?.(id)),
+    childrenOf: (id) => [...source.childrenOf(id).filter((c) => !gone.has(c)), ...joined.get(id) ?? []],
+  };
 }
 
 /**
- * The poses the layouts `layoutOf` answers give what is left as `leaving` go; one it answers `null` for is not
- * arranged, though what is in it changed size. A container that declares the same
- * layout is arranged by the scene's own pass, so the poses are those the edit ends with; any other is arranged alike,
- * measured by `descriptorOf`.
+ * The poses the layouts `layoutOf` answers give what is left as `leaving` go, once the rest of the `edit` they leave
+ * in is made. A container `layoutOf` answers `null` for is not arranged, though what is in it changed size. One that
+ * declares the same layout is measured as the scene's own pass measures it, and any other by `descriptorOf`.
+ * An `ops.arrange` op writing `poses` and naming `arranged` makes the departure whole, whoever's layouts they are.
  */
 export function departedPoses(
-  scene: AnyScene, leaving: Leaving, layoutOf: LayoutOf, descriptorOf: (id: NodeId) => PoseDescriptor<unknown>,
+  scene: AnyScene, leaving: Leaving, layoutOf: LayoutOf, descriptorOf: (id: NodeId) => PoseDescriptor<unknown>, edit: DepartureEdit = {},
 ): DepartedPoses {
-  const own = owned.get(documentScene(scene));
-  const byScene = new Map<NodeId, readonly NodeId[]>();
-  const byDrop = new Map<NodeId, readonly NodeId[]>();
-  for (const [id, ids] of leaving) {
+  const arranged = new Set<NodeId>();
+  if (leaving.size === 0) return { poses: new Map(), arranged: [] };
+  // What the edit moves was arranged where the document has it.
+  const before = new Map<NodeId, unknown>();
+  for (const id of edit.poses?.keys() ?? []) {
     const node = scene.get(id);
-    if (node === undefined) continue;
-    const arranges = own !== undefined && own.runs() && scene.layoutOf(id) === layoutOf(id) && own.frame.bounds(node.pose, id) !== null;
-    (arranges ? byScene : byDrop).set(id, ids);
+    if (node !== undefined) before.set(id, node.pose);
   }
-  const source = sceneLayoutSource(scene);
-  const unwritten = departurePass(source, layoutOf, frameOf(descriptorOf), byDrop);
-  const written = own === undefined ? new Map<NodeId, unknown>() : departurePass(source, (id) => (layoutOf(id) === null ? null : scene.layoutOf(id)), own.frame, byScene);
-  return { poses: new Map([...unwritten, ...written]), unwritten };
+  const poses = runLayoutPass(
+    editedSource(sceneLayoutSource(scene), leaving, edit), layoutOf, new Map(), new Set(leaving.keys()),
+    departureFrame(scene, layoutOf, descriptorFrame(descriptorOf)), leaving, before, arranged,
+  );
+  // Only an arrival can refuse a pass, and nothing arrives in this one.
+  return { poses: poses ?? new Map(), arranged: [...arranged] };
 }

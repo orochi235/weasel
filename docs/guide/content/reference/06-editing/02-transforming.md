@@ -106,8 +106,8 @@ params, resize from the `resizePolicy` dep.
   `finish`) adds the ops of other nodes that change with a whole-node transform, or answers `null` to refuse it.
   Move, resize, rotate, nudge, flip, and transform again all run them; `useTransformFollower(() => follower)` adds
   one for a component's life.
-- **A node locked during the drag refuses the commit.** When the finished batch would write one, a held child or a
-  follower's node included, the release changes nothing and `onRunEnd` hears `false`.
+- **A node locked during the drag refuses the commit.** When the finished batch would write one, a held child, a
+  follower's node, or a sibling a layout moves included, the release changes nothing and `onRunEnd` hears `false`.
 - **Data-held geometry follows the pose.** With the `geometryProjection` dep, each written node gets a
   `geometryData` op mapping its data by the affine its pose underwent.
 - **A node in a singular frame**, where no stored pose expresses the result, is left as it is
