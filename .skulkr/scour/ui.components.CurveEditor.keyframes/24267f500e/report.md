@@ -4,8 +4,8 @@ Repeated blind reviews of the area `ui.components.CurveEditor.keyframes` (14 fil
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D3 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.12. `skulkr scour report ui.components.CurveEditor.keyframes` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: D28 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.26. `skulkr ledger report ui.components.CurveEditor.keyframes` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |        9 |   3 |       17 |   9 |   4 |       24.6 |    7.6 |    23.9% | $0.34 |    $0.08 |     1.7 |
 |   5 | codex  |        9 |   1 |       18 |   7 |   5 |       21.9 |    3.9 |    13.6% | $0.34 |    $0.09 |     1.4 |
 |   6 | codex  |       18 |   8 |       26 |  14 |   2 |       66.8 |   40.8 |    23.6% | $0.56 |    $0.08 |     3.0 |
+|   7 | codex  |        7 |   7 |       33 |  21 |   2 |      127.5 |   94.5 |    32.3% | $0.46 |    $0.08 |     2.1 |
+|   8 | codex  |        7 |   1 |       34 |  16 |   8 |       48.0 |   14.0 |    20.0% | $0.42 |    $0.09 |     1.8 |
+|   9 | codex  |        7 |   3 |       37 |  18 |   6 |       61.0 |   24.0 |    21.6% | $0.57 |    $0.10 |     3.0 |
+|  10 | codex  |        9 |   3 |       40 |  18 |   8 |       58.2 |   18.2 |    19.0% | $0.54 |    $0.10 |     3.0 |
+|  11 | codex  |        6 |   1 |       41 |  19 |   6 |       68.3 |   27.3 |    19.4% | $0.62 |    $0.12 |     3.0 |
 
 ## Estimates
 
@@ -29,8 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         7 |       27 |       75.2 |   48.2 |    25.2% |       – |
-| all sources | Chao2     |         7 |       27 |        6.0 |   48.2 |    25.2% |       – |
+| codex       | Chao2     |         5 |       15 |       17.5 |    2.5 |     9.9% |       – |
+| all sources | Chao2     |        12 |       42 |       11.0 |   30.6 |    20.4% |       – |
 
 ## Defects
 
@@ -65,3 +70,18 @@ Each source's column counts the occasions that found the defect.
 | D25 | Modifier-only updates hand gestures stale pointer modifiers                                                                                                                                                      | packages/ui/src/components/CurveEditor/useLayerGesture.ts:54 (place)             |     6 |     1 | medium   |
 | D26 | A controlled refresh can stop a handle drag from updating                                                                                                                                                        | packages/ui/src/components/CurveEditor/keyframeEdits.ts:169 (withHandleAt)       |     6 |     1 | medium   |
 | D27 | Closed layer edits can retain an unbounded chain of removed layers                                                                                                                                               | packages/ui/src/components/CurveEditor/layerHost.ts:22 (openLayer)               |     6 |     1 | medium   |
+| D28 | A narrow easing peak can disappear from both the drawn curve and its hit target                                                                                                                                  | packages/ui/src/components/CurveEditor/keyframeCurve.ts:29 (refined)             |     7 |     5 | medium   |
+| D29 | Pointer context menus stop at a layer with no menu handler                                                                                                                                                       | packages/ui/src/components/CurveEditor/layerDispatch.ts:59 (dispatchContextMenu) |     7 |     2 | medium   |
+| D30 | Curve history silently drops changes to control-point IDs                                                                                                                                                        | packages/ui/src/components/CurveEditor/setCurveOp.ts:61 (controlPointsEqual)     |     7 |     5 | medium   |
+| D31 | A later layer's undo can replay an earlier layer's declined proposal                                                                                                                                             | packages/ui/src/components/CurveEditor/layerDispatch.ts:140 (dispatchKey)        |     7 |     4 | medium   |
+| D32 | A layer changed by only one of two edits is recorded in both undo steps                                                                                                                                          | packages/ui/src/components/CurveEditor/useLayerHistory.ts:76 (settle)            |     7 |     2 | medium   |
+| D33 | Collapsing a plot axis during a handle drag can discard the edit on that axis                                                                                                                                    | packages/ui/src/components/CurveEditor/keyframeEdits.ts:220 (withHandleAt)       |     7 |     2 | medium   |
+| D34 | Equal-time keys draw and hit-test easing overshoot that playback skips                                                                                                                                           | packages/ui/src/components/CurveEditor/keyframeCurve.ts:54 (keyframeSegments)    |     7 |     3 | medium   |
+| D35 | An inserted point loses its drag when a sibling changes after normalization                                                                                                                                      | packages/ui/src/components/CurveEditor/pointsPart.ts:75 (addedPoint)             |     8 |     3 | medium   |
+| D36 | A one-step hold draws a diagonal at the end of a segment with a small value change                                                                                                                               | packages/ui/src/components/CurveEditor/keyframeCurve.ts:30 (refined)             |     9 |     1 | low      |
+| D37 | Undoing a drag can roll back an independent update made during the drag                                                                                                                                          | packages/ui/src/components/CurveEditor/useLayerHistory.ts:75 (settle)            |     9 |     3 | medium   |
+| D38 | Removing the key under a drag transfers its selection to its neighbor                                                                                                                                            | packages/ui/src/components/CurveEditor/keyframeEdits.ts:65 (resolvedDrag)        |     9 |     2 | medium   |
+| D39 | A clipped segment touching the plot at only one endpoint can be keyboard-selected but cannot be hit by the pointer                                                                                               | packages/ui/src/components/CurveEditor/keyframeCurve.ts:133 (keyframeHitAt)      |    10 |     1 | low      |
+| D40 | Zooming a clipped graph can generate a large polyline wholly outside the viewport                                                                                                                                | packages/ui/src/components/CurveEditor/keyframeCurve.ts:29 (refined)             |    10 |     1 | medium   |
+| D41 | Inserting a point can duplicate one the owner already accepted                                                                                                                                                   | packages/ui/src/components/CurveEditor/pointsPart.ts:76 (addedPoint)             |    10 |     1 | medium   |
+| D42 | Releasing at a position where the move fails can commit the previous preview                                                                                                                                     | packages/ui/src/components/CurveEditor/useLayerGesture.ts:82 (useLayerGesture)   |    11 |     1 | low      |

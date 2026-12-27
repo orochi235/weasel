@@ -84,6 +84,66 @@
    "at": "2026-12-23T23:34:07.213Z",
    "matcher": "claude-opus-5-6",
    "findings": 18
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4550054,
+   "minutes": 2.111666666666667,
+   "at": "2026-12-27T13:29:30.044Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4217837,
+   "minutes": 1.8402666666666665,
+   "at": "2026-12-27T13:31:28.168Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5728801,
+   "minutes": 2.9702499999999996,
+   "at": "2026-12-27T13:34:33.637Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5364769,
+   "minutes": 3.0433833333333333,
+   "at": "2026-12-27T13:37:39.963Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.621767,
+   "minutes": 3.0129333333333332,
+   "at": "2026-12-27T13:40:44.301Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -722,6 +782,379 @@
      6
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "A narrow easing peak can disappear from both the drawn curve and its hit target",
+   "where": "packages/ui/src/components/CurveEditor/keyframeCurve.ts:29 (refined)",
+   "severity": "medium",
+   "scenario": "Give a 0-to-1 segment a CSS linear easing with stops rising to 1 at 2% and falling to 0 at 4%, staying at 0 through 6.25% before rising later. The first two samples both have value 0, so the graph draws a flat chord and clicking the actual peak misses the curve.",
+   "size": "design",
+   "cause": "subdivision depends on endpoint displacement and ignores easing breakpoints",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/CurveEditor/keyframeCurve.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Pointer context menus stop at a layer with no menu handler",
+   "where": "packages/ui/src/components/CurveEditor/layerDispatch.ts:59 (dispatchContextMenu)",
+   "severity": "medium",
+   "scenario": "Place a keyframe layer over a custom layer that opens a context menu. Right-click where both layers hit, such as a top-layer key over a lower-layer point. The keyframe layer has no menu handler, but the optional call returns undefined and consumes the routing opportunity, so the lower layer never receives the menu.",
+   "size": "function",
+   "cause": "a missing handler is treated as an accepting handler",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Curve history silently drops changes to control-point IDs",
+   "where": "packages/ui/src/components/CurveEditor/setCurveOp.ts:61 (controlPointsEqual)",
+   "severity": "medium",
+   "scenario": "A caller assigns a stable ID to an existing control point using createSetCurveOp, leaving its position and lock status intact. apply returns false and never calls setValue, so the ID used to follow that point through later reorders is never assigned.",
+   "size": "line",
+   "cause": "equality predates ControlPoint.id",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/CurveEditor/setCurveOp.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "A later layer's undo can replay an earlier layer's declined proposal",
+   "where": "packages/ui/src/components/CurveEditor/layerDispatch.ts:140 (dispatchKey)",
+   "severity": "medium",
+   "scenario": "Two custom counter layers handle Enter without stopping propagation, as in LayeredCurveEditor.editProtocol.test.tsx. Both propose 0 → 1, but the upper owner declines and the lower owner accepts. The lower edit's before snapshot contains the upper proposal of 1. History records this as an upper-layer 1 → 0 change, so undoing the lower counter also sends the upper owner a spurious edit to 1.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx",
+    "packages/ui/src/components/CurveEditor/useLayerHistory.ts",
+    "packages/ui/src/components/CurveEditor/layerDispatch.ts"
+   ],
+   "size": "design",
+   "cause": "proposed values are treated as accepted history baselines",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A layer changed by only one of two edits is recorded in both undo steps",
+   "where": "packages/ui/src/components/CurveEditor/useLayerHistory.ts:76 (settle)",
+   "severity": "medium",
+   "scenario": "Extend the two-counter Enter example with a third layer whose state the upper counter's owner updates in the same batch. The lower counter edits only itself. Both history entries include the third layer because it differs from both baselines and was not directly edited. The first undo reverts the lower counter and the third layer, leaving the upper counter applied without its companion change.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx",
+    "packages/ui/src/components/CurveEditor/layerDispatch.ts"
+   ],
+   "size": "design",
+   "cause": "changes to indirectly updated layers are attributed to every edit in the batch",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Collapsing a plot axis during a handle drag can discard the edit on that axis",
+   "where": "packages/ui/src/components/CurveEditor/keyframeEdits.ts:220 (withHandleAt)",
+   "severity": "medium",
+   "scenario": "Drag a Bézier handle from x fraction 0.25 to 0.5. While the pointer is held, rerender the editor with a collapsed xRange, move vertically and release. The next move starts from the press-time Bézier and skips the x update, so the committed x fraction goes back to 0.25. Reopening the x range shows that the earlier horizontal edit was lost.",
+   "size": "function",
+   "cause": "a disabled axis falls back to the press-time fraction instead of the last drag fraction",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/CurveEditor/keyframeEdits.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "Equal-time keys draw and hit-test easing overshoot that playback skips",
+   "where": "packages/ui/src/components/CurveEditor/keyframeCurve.ts:54 (keyframeSegments)",
+   "severity": "medium",
+   "scenario": "Retime a key to exactly the previous key's time using snapX, with values 0 and 1 and an overshooting easing on the later key. Playback jumps directly to the later value at that time. The editor samples the whole easing at a single x and draws a vertical excursion above 1 that can also select the segment.",
+   "size": "function",
+   "cause": "zero-duration pairs are sampled as ordinary eased intervals",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/CurveEditor/keyframeCurve.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "An inserted point loses its drag when a sibling changes after normalization",
+   "where": "packages/ui/src/components/CurveEditor/pointsPart.ts:75 (addedPoint)",
+   "severity": "medium",
+   "scenario": "A controlled CurveEditor assigns an ID or rounds coordinates when accepting a newly inserted anchor. The first read recognizes the replacement by matching its neighbors. While the button is still down, the owner updates a different anchor, leaving the accepted inserted object in place. The edit loses the insertion and ends, because its identity check still uses the original proposal and its content check requires every sibling to match.",
+   "size": "function",
+   "cause": "accepted insertion identity is never retained",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/CurveEditor/pointsPart.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "A one-step hold draws a diagonal at the end of a segment with a small value change",
+   "where": "packages/ui/src/components/CurveEditor/keyframeCurve.ts:30 (refined)",
+   "severity": "low",
+   "scenario": "Plot keys at (0, 0) and (1, 0.01) with incoming easing { steps: 1 } on a 320-by-100 plot over y=0..2. The half-pixel jump fails the vertical refinement test, so the last 20 pixels draw and hit-test as a ramp even though playback holds the previous value all the way to the key.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/keyframeCurve.ts"
+   ],
+   "size": "function",
+   "cause": "jump localization depends on vertical size",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Undoing a drag can roll back an independent update made during the drag",
+   "where": "packages/ui/src/components/CurveEditor/useLayerHistory.ts:75 (settle)",
+   "severity": "medium",
+   "scenario": "Start dragging an anchor on layer A. While the pointer is held, a separate control or timer updates layer B and its new state renders. Release A and undo. The step compares B with the snapshot from pointerdown and restores B as well, even though B's update was independent of A's edit. The history contract groups layers the edit changed, so B's independently committed value should survive.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/useLayerHistory.ts",
+    "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+   ],
+   "size": "design",
+   "cause": "a drag's snapshot attributes all intervening layer changes to that edit",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Removing the key under a drag transfers its selection to its neighbor",
+   "where": "packages/ui/src/components/CurveEditor/keyframeEdits.ts:65 (resolvedDrag)",
+   "severity": "medium",
+   "scenario": "With keys A, B, C, begin dragging B, which is selected at index 1. The owner refreshes the keys to A, C and preserves the editor's selection and drag fields. The tracked B is gone, so resolvedDrag clears the drag but keeps selectedKey at 1. keyMarks now presents C as selected even though no one selected it. A handle drag similarly transfers selection to the segment into C and can show its handles.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "losing the tracked key clears the drag but leaves its index-based selection",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A clipped segment touching the plot at only one endpoint can be keyboard-selected but cannot be hit by the pointer",
+   "where": "packages/ui/src/components/CurveEditor/keyframeCurve.ts:133 (keyframeHitAt)",
+   "severity": "low",
+   "scenario": "With `clip` on and a plot showing time 0..1, place a rising linear segment from time -1 to time 0. Its stroked path reaches the left edge and its segment target stays in the tab order. Set the key hit radius to 2 pixels and leave the curve radius at 6. A press 4 pixels inside the plot from the endpoint is within segment reach and outside key reach, but the segment is skipped because `insideWidth` returns only one point.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/hitTest.ts"
+   ],
+   "size": "function",
+   "cause": "a clipped polyline with one point is skipped",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Zooming a clipped graph can generate a large polyline wholly outside the viewport",
+   "where": "packages/ui/src/components/CurveEditor/keyframeCurve.ts:29 (refined)",
+   "severity": "medium",
+   "scenario": "Render a 400×300 clipped view with both axes zoomed to 0.001..0.002 and a linear segment between (0.5, 0.5) and (1, 1). The segment is entirely outside the x clip, but the refinement creates about 262,000 points before rendering or hit testing can discard it. Panning the plot or pressing inside it repeats this work for an invisible straight segment.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/keyframeCurve.ts",
+    "packages/ui/src/components/CurveEditor/keyframeMarks.tsx"
+   ],
+   "size": "function",
+   "cause": "subdivision uses the full projected span before horizontal clipping",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Inserting a point can duplicate one the owner already accepted",
+   "where": "packages/ui/src/components/CurveEditor/pointsPart.ts:76 (addedPoint)",
+   "severity": "medium",
+   "scenario": "Click to insert a point and keep the pointer down. The controlled `onInput` stores copies of the proposed points and normalizes a neighboring point at the same time. The accepted insertion has neither the sent object's identity nor the expected neighbor content, so the draft overlays another point over the owner's already accepted list. A subsequent move can insert the second point into the owner's value as well.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/pointsPart.ts"
+   ],
+   "size": "design",
+   "cause": "an unrecognized accepted insertion is treated as still awaiting insertion",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Releasing at a position where the move fails can commit the previous preview",
+   "where": "packages/ui/src/components/CurveEditor/useLayerGesture.ts:82 (useLayerGesture)",
+   "severity": "low",
+   "scenario": "A CustomLayer gesture has previewed a move to x=20, then its onMove throws at x=30, as the throwing gesture in useLayerGesture.test.ts does on its release path. This time deliver x=30 as a pointermove followed by pointerup at the same point. The dispatcher logs the move error and its control drag remembers x=30 as the last position. The layer runner then skips placing the release because the position did not change, and commits the x=20 preview. If x=30 arrives only as pointerup, the release path catches the same error and cancels. The same failed drop should cancel in both event sequences.",
+   "size": "function",
+   "cause": "move failure leaves an earlier preview eligible to commit",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -745,7 +1178,7 @@
   "lines": 3193
  },
  "firstArea": "ui.components.CurveEditor_3",
- "reviewAt": "9b6d6fd9b0f4f28c54afeadde15c8b30345f10f1",
+ "reviewAt": "83ae36a44fa3c010603c2cb9628e12bcbb5a57b8",
  "fixMoves": [
   {
    "run": 523,
@@ -762,7 +1195,42 @@
    "to": "9b6d6fd9b0f4f28c54afeadde15c8b30345f10f1",
    "kept": 0.68,
    "gained": 2
+  },
+  {
+   "after": 6,
+   "from": "fe90b01240e7fa17ae906151e9b8f1b2132bf828",
+   "to": "83ae36a44fa3c010603c2cb9628e12bcbb5a57b8",
+   "kept": 1
   }
  ],
- "lines": 1049
+ "lines": 1049,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "9b6d6fd9b0f4f28c54afeadde15c8b30345f10f1",
+   "to": "fe90b01240e7fa17ae906151e9b8f1b2132bf828",
+   "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "fe90b01240e7fa17ae906151e9b8f1b2132bf828",
+   "to": "fe90b01240e7fa17ae906151e9b8f1b2132bf828",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "fe90b01240e7fa17ae906151e9b8f1b2132bf828",
+   "to": "fe90b01240e7fa17ae906151e9b8f1b2132bf828",
+   "changed": false
+  }
+ ]
 }
