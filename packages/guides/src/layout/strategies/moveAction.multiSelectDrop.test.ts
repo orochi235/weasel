@@ -247,7 +247,8 @@ describe('moveAction multi-select layout drop', () => {
     released.length = 0;
     handle.onEnd!(makeCtx(scene, ['a', 'f'], drag, { C: homing }) as InvocationCtx, 'commit');
 
-    expect(released).toEqual(['C:a:b']);
+    // The release's own frame asks, then the commit.
+    expect(released).toEqual(['C:a:b', 'C:a:b']);
     const ops = scene.appliedBatches[0].ops;
     // a goes home; f keeps the translate it would have had on its own.
     expect(ops.find((o) => o.args?.id === 'a')!.args?.to).toMatchObject({ x: 0, y: 0 });

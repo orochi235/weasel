@@ -113,7 +113,7 @@ describe('snapToContainer', () => {
     const ctx = makeCtx();
     show(b, ctx, tt(1, 1));
     vi.advanceTimersByTime(0);
-    b.onMove!(ctx, tt(1, 1));
+    show(b, ctx, tt(1, 1));
     const ops = b.onEnd!(ctx, moveEnd()) as any[];
     expect(ops.map((op) => op.name)).toEqual(['transform', 'reparent']);
     expect(ops[0].args).toMatchObject({ id: 'p1', to: { x: 2, y: 3 } });

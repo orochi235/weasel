@@ -112,15 +112,15 @@ describe('moveAction — a layout drop behind the binding\'s behaviors', () => {
     expect(onRunEnd).toHaveBeenCalledWith(false);
   });
 
-  it('asks no source layout to release when a binding behavior answers at end', () => {
+  it('asks no source layout what to write when a binding behavior answers at end', () => {
     const releaseDrop = vi.fn((): Op[] | null => []);
     const claims: MoveBehavior<unknown> = { onEnd: () => [] };
     const { handle, dragTo } = fixture({ releaseDrop }, { behaviors: [claims] });
     handle.onMove!(dragTo(500, 500));
-    // The move asks, to show whether the child leaves.
     releaseDrop.mockClear();
     handle.onEnd!(dragTo(500, 500), 'commit');
-    expect(releaseDrop).not.toHaveBeenCalled();
+    // The release's own frame asks, to show whether the child leaves; the commit does not.
+    expect(releaseDrop).toHaveBeenCalledTimes(1);
   });
 });
 

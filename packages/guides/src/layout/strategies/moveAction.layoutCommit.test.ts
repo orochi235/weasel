@@ -69,7 +69,8 @@ describe('moveAction layout reflow', () => {
     released.length = 0;
     handle.onEnd!(makeCtx(scene, ['a'], drag, { C: homing }) as InvocationCtx, 'commit');
 
-    expect(released).toEqual(['C:a']);
+    // The release's own frame asks, then the commit.
+    expect(released).toEqual(['C:a', 'C:a']);
     expect(scene.appliedBatches.length).toBe(1);
     const ops = scene.appliedBatches[0].ops;
     expect(ops.some((o) => o.args?.id === 'a' && o.args?.to?.x === 0 && o.args?.to?.y === 0)).toBe(true);
