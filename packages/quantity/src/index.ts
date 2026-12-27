@@ -150,6 +150,7 @@ export { MINUS_SIGN, parseSignedNumber, type UnitTable } from './number';
 export {
   ANGLE_RADIANS,
   axisUnits,
+  convertUnitValue,
   entryScale,
   formatAxes,
   formatUnit,
@@ -158,6 +159,7 @@ export {
   PIXELS,
   resolveAxes,
   resolveUnit,
+  systemNameOf,
   unitScale,
   type FormatUnitOptions,
   type PerAxis,

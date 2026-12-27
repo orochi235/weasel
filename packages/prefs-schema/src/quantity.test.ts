@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METRIC_MM } from '@weasel-js/quantity';
+import { ANGLE_RADIANS, METRIC_MM, resolveUnit, type Quantity } from '@weasel-js/quantity';
 import { pref, prefJudge, prefLeafLacks, prefQuantityIn, prefQuantityShown, prefQuantityWith, prefReader, repairPrefValue, type PrefLeaf } from './index';
 
 const margin = pref.quantity('Margin', { value: 12, unit: 'mm' }, METRIC_MM, { min: 0, max: 100 });
@@ -16,6 +16,14 @@ describe('a quantity leaf', () => {
   it('holds a value to its bounds, which are in the base unit, without changing its unit', () => {
     expect(repairPrefValue(margin, { value: 30, unit: 'cm' })).toEqual({ value: 10, unit: 'cm' });
     expect(repairPrefValue(margin, { value: -1, unit: 'm' })).toEqual({ value: 0, unit: 'm' });
+  });
+
+  it('is held inside a bound its unit has no exact number for, and reads as itself after', () => {
+    const turn = pref.quantity('Turn', 0, ANGLE_RADIANS, { max: 1 });
+    const read = repairPrefValue(turn, { value: 60, unit: 'deg' });
+    expect(resolveUnit(read as Quantity, ANGLE_RADIANS)).toBeLessThanOrEqual(1);
+    expect(resolveUnit(read as Quantity, ANGLE_RADIANS)).toBeCloseTo(1, 14);
+    expect(repairPrefValue(turn, read)).toEqual(read);
   });
 
   it('is compared in the base unit by a condition', () => {
@@ -39,6 +47,27 @@ describe('a quantity leaf', () => {
     expect(prefQuantityShown(margin, undefined)).toMatchObject({ value: undefined, unit: 'mm' });
     expect(prefQuantityWith(margin, { value: 3, unit: 'cm' }, 4, 'cm')).toEqual({ value: 4, unit: 'cm' });
     expect(prefQuantityWith(margin, 7, 8, 'mm')).toBe(8);
+  });
+
+  it('keeps the amount exactly where the new unit can hold it', () => {
+    const turn = pref.quantity('Turn', 0, ANGLE_RADIANS);
+    expect(prefQuantityIn(turn, { value: 180, unit: 'deg' }, 'rad')).toEqual({ value: Math.PI, unit: 'rad' });
+  });
+
+  it('shows a catalog spelling as the unit it spells, not another of the same size', () => {
+    const length = pref.quantity('Length', 0, { base: 'in', units: { in: 1, tile: 12, ft: 12 } });
+    expect(prefQuantityShown(length, { value: 2, unit: 'foot' })).toMatchObject({ value: 2, unit: 'ft' });
+  });
+
+  it('shows its bounds in order in a unit that counts down from the base', () => {
+    const units = { base: 'up', units: { up: 1, down: -1 } };
+    const shown = (bounds: object) => {
+      const { min, max } = prefQuantityShown(pref.quantity('Depth', { value: 0, unit: 'down' }, units, bounds), { value: -2, unit: 'down' });
+      return { min, max };
+    };
+    expect(shown({ min: 0, max: 10 })).toEqual({ min: -10, max: 0 });
+    expect(shown({ min: 1 })).toEqual({ min: undefined, max: -1 });
+    expect(shown({ max: 10 })).toEqual({ min: -10, max: undefined });
   });
 
   it('says what it lacks without its units', () => {

@@ -204,6 +204,8 @@ a scale that puts zero elsewhere is expressible.
 | `formatUnit(baseValue, displayUnit, unitSystem, opts?)` | A base-unit number as text in a display unit: `formatUnit(36, 'ft', IMPERIAL_INCHES)` is `'3ft'`. `places` (2), `suffix` (true), `pad` (false). |
 | `unitScale(unitSystem, unit)` | One unit's scale, the shorthand widened and the offset defaulted. The unit may be named in any spelling the catalog knows. Throws if the system does not carry it. |
 | `entryScale(entry)` | The same for one entry. |
+| `convertUnitValue(value, from, to)` | A number carried from one scale to another, as `resolveUnit` carries one to base: `from` and `to` are what `unitScale` or `entryScale` answers. |
+| `systemNameOf(unitSystem, unit)` | The name the system carries a unit under: `ft` for `foot` in `IMPERIAL_INCHES`. `undefined` where it does not carry it. |
 | `resolveAxes(v, units?)`, `formatAxes(base, display, units, opts?)`, `axisUnits(units, axis)` | The same on a plane whose axes may measure different things: `PlaneUnits` is one system or `{ x, y }`. |
 
 ### Expressions
