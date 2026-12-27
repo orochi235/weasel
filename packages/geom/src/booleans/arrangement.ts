@@ -57,13 +57,15 @@ class VertexPool {
   private readonly cells = new Map<string, number[]>();
   private readonly cell: number;
   /** `widest` is at least every reach the pool is given. */
-  constructor(widest: number) { this.cell = widest * 2 || 1; }
+  constructor(private readonly widest: number) { this.cell = widest * 2 || 1; }
 
   id(x: number, y: number, reach: number): number {
-    const cx = Math.floor(x / this.cell), cy = Math.floor(y / this.cell);
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
-        for (const v of this.cells.get(`${cx + dx},${cy + dy}`) ?? []) {
+    // A cell is twice the widest reach across, so what is in reach is in this one or, near its edge, the next.
+    const { cell, widest } = this;
+    const x1 = Math.floor((x + widest) / cell), y1 = Math.floor((y + widest) / cell);
+    for (let cx = Math.floor((x - widest) / cell); cx <= x1; cx++) {
+      for (let cy = Math.floor((y - widest) / cell); cy <= y1; cy++) {
+        for (const v of this.cells.get(`${cx},${cy}`) ?? []) {
           const within = Math.max(reach, this.reach[v]!);
           if (Math.abs(this.xs[v]! - x) <= within && Math.abs(this.ys[v]! - y) <= within) return v;
         }
@@ -73,7 +75,7 @@ class VertexPool {
     this.xs.push(x);
     this.ys.push(y);
     this.reach.push(reach);
-    const key = `${cx},${cy}`;
+    const key = `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
     const bucket = this.cells.get(key);
     if (bucket) bucket.push(v);
     else this.cells.set(key, [v]);
