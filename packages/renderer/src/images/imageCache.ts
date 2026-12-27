@@ -18,7 +18,7 @@ import {
   type BitmapLoad,
 } from './bitmapHolds';
 import {
-  _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, retireBitmapName,
+  _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, noteReleasedPicture, retireBitmapName,
 } from './bitmapNames';
 import { isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
 import { openImage } from './openImage';
@@ -327,9 +327,10 @@ export function imageStatus(src: string): ImageStatus {
  * every live renderer holds for it, an image pattern's included, and abandon a
  * load in flight. The cache is keyed by `src` across every scene on the page,
  * so it cannot know when the last use is gone; whoever does know calls this. A later {@link getImageBitmap} for the
- * same `src` loads it again.
+ * same `src` loads it again, and pixels a renderer kept of it (tiles, retained groups) are drawn again, which reads it.
  */
 export function releaseImage(src: string): void {
+  if (cache.get(src)?.bitmap) noteReleasedPicture();
   // A reader waiting on the abandoned load hears that it will not land, and can ask again.
   if (forget(src)) notify();
 }
