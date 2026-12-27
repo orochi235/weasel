@@ -3,7 +3,6 @@ import { useObjectRef } from 'react-aria';
 import {
   Select as RACSelect,
   Label,
-  Button as RACButton,
   SelectValue,
   ListBox as RACListBox,
   SelectStateContext,
@@ -29,10 +28,11 @@ import type { ListOption, RowSource } from '../listOption';
 import { Caret } from '../Caret';
 import { FitSizer } from './optionLabels';
 import { CollectionRows } from './collectionRows';
-import { InTrigger, renderOption, SelectSection } from './selectItem';
+import { renderOption, SelectSection } from './selectItem';
 import { NativeCheck } from './nativeControl';
 import { useSelectKey } from './selectKey';
 import { useSelectOpen } from './selectOpen';
+import { TriggerValue, ValueButton } from './selectTrigger';
 
 export { SelectItem, SelectSection, type SelectItemProps, type SelectSectionProps } from './selectItem';
 import { MIXED_HINT } from '../Field/mixedHint';
@@ -196,7 +196,7 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
         content={tooltipContent({ tooltip, shortcut, ariaLabel: rest['aria-label'], label: ownName ? label : fieldLabel })}
         disabled={!hold.access.reachable || hold.access.reason !== undefined}
       >
-        <RACButton
+        <ValueButton
           id={triggerId}
           ref={triggerRef}
           className={`${f.frame} ${s.trigger}`}
@@ -206,7 +206,7 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
           <TriggerValue placeholder={placeholder} />
           {width === 'fit' && <FitSizer className={s.sizer} hints={fitHints(placeholderProp, mixed)} options={options} rows={options === undefined ? <CollectionRows /> : undefined}>{children}</FitSizer>}
           {indicator === 'chevron' && <Caret className={s.chevron} />}
-        </RACButton>
+        </ValueButton>
       </TriggerTooltip>
       <NativeCheck triggerRef={triggerRef} required={required} behavior={rest.validationBehavior} shut={shut} drawnKey={drawnKey} />
       <FieldFoot description={description} errorMessage={errorMessage} />
@@ -241,27 +241,6 @@ function SelectPopover<T extends OptionKey>({ popup, triggerRef, pressRef, optio
       {popup === 'over' && <AlignOverTrigger triggerRef={triggerRef} pressRef={pressRef} applied={nudge} onMeasure={setNudge} />}
       <SelectList options={options}>{children}</SelectList>
     </Popover>
-  );
-}
-
-/** The trigger's text: the selected row's label, or the placeholder. A row named apart from what it draws is read by
- *  that name here too, the drawn copy hidden from screen readers. */
-function TriggerValue({ placeholder }: { placeholder: ReactNode }) {
-  return (
-    <SelectValue className={s.value}>
-      {({ defaultChildren, isPlaceholder, state }) => {
-        if (isPlaceholder) return placeholder ?? defaultChildren;
-        const shown = <InTrigger.Provider value>{defaultChildren}</InTrigger.Provider>;
-        const named: unknown = state.selectedItems[0]?.props?.['aria-label'];
-        if (typeof named !== 'string') return shown;
-        return (
-          <>
-            <span className={s.drawn} aria-hidden="true">{shown}</span>
-            <span className={s.spoken}>{named}</span>
-          </>
-        );
-      }}
-    </SelectValue>
   );
 }
 
