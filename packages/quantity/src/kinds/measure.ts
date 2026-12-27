@@ -19,9 +19,13 @@ export function speakUnit(
   return speakAs(value, name === undefined ? undefined : catalogUnit(name), name, locale, options);
 }
 
-interface SpeakOptions {
+/** How {@link speakUnit} reads a value. */
+export interface SpeakOptions {
+  /** The most decimal places read, 2 by default. */
   places?: number;
+  /** Whether the number is grouped, as in `1,200`. */
   grouping?: boolean;
+  /** Singular and plural names to read in place of the catalog's. */
   spoken?: readonly [string, string];
 }
 
