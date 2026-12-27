@@ -22,4 +22,13 @@ describe('the box of a text no loaded face measures', () => {
       expect(two.width, sep).toBeCloseTo(one.width);
     }
   });
+
+  it('of no size of its own takes that of the first run drawn, whatever a hidden or empty one says', () => {
+    const at = (first: string) => node(`<text y="120" font-size="0">${first}<tspan font-size="20">A</tspan></text>`);
+    const shown = at('');
+    expect([shown.y, shown.height]).toEqual([100, 24]);
+    for (const first of ['<tspan display="none"><tspan font-size="100">X</tspan></tspan>', '<tspan font-size="100"></tspan>', '<title><tspan font-size="100">X</tspan></title>']) {
+      expect(at(first), first).toMatchObject({ y: 100, height: 24 });
+    }
+  });
 });

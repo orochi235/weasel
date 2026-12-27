@@ -7,7 +7,8 @@ import {
 } from '@weasel-js/text';
 import { multiply, isIdentity } from '../geometry/transform';
 import { transformOf } from '../cssAnimation/cssGeometry';
-import { leftOutOfText } from '../read/hiddenElement';
+import { nested } from '../read/nestingLimit';
+import { shownText } from './nestedTspans';
 import { ownOf } from '../cascade/own';
 import { anchorOffset } from '../text/textAnchor';
 import { placeNode } from '../geometry/placeBox';
@@ -72,14 +73,17 @@ function estimatedWidth(runs: readonly StyledRun[], node: { fontSize: number; le
   return Math.max(widest, line);
 }
 
-/** The first absolute `font-size` a descendant of `el` sets, above zero. */
+/** The first absolute `font-size`, above zero, set by a descendant of `el` that holds text SVG lays out. */
 function firstRunSize(el: Element): number | undefined {
-  for (const e of Array.from(el.getElementsByTagName('*'))) {
-    if (leftOutOfText(e)) continue;
-    const size = ownValue(e, 'font-size')?.fontSize;
-    if (size != null && size > 0) return size;
-  }
-  return undefined;
+  return nested(undefined, () => {
+    for (const e of Array.from(el.children)) {
+      if (shownText(e) === '') continue;
+      const own = ownValue(e, 'font-size')?.fontSize;
+      const size = own != null && own > 0 ? own : firstRunSize(e);
+      if (size !== undefined) return size;
+    }
+    return undefined;
+  });
 }
 
 /** A finite number attribute, or `undefined`. */
