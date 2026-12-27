@@ -1,6 +1,7 @@
 import type * as t from '@babel/types';
 import { storyId, storyNameFromExport } from '../story/ids.ts';
 import type { IndexEntry } from '../story/types.ts';
+import { RESERVED_CSF_EXPORTS } from '../csf/reservedExports.ts';
 import { messageOf } from '../messageOf.ts';
 import {
   type Bindings,
@@ -184,7 +185,7 @@ export function indexProgram(
   return inNamedExportsOrder(exported, bindings)
     .filter(({ name }) => (!include || include(name)) && (!exclude || !exclude(name)))
     // The loader takes only an object or a function from a CSF file.
-    .filter((e) => native || !isPrimitiveValue(e.node, bindings))
+    .filter((e) => native || (!RESERVED_CSF_EXPORTS.has(e.name) && !isPrimitiveValue(e.node, bindings)))
     .filter((e) => !native || (e.from ? (foreign?.reexport(e.name) ?? true) : mayBeStory(e.node, { bindings, wrappers, imports, foreign })))
     .map(({ name, local, node, doc, from }) => {
       const spec = withAssigned(objectOf(node, bindings, wrappers), from ? undefined : assigned.get(local));

@@ -94,4 +94,14 @@ export const Gone = null;
 `;
     expect(index(code).map((e) => e.exportName)).toEqual(['Primary']);
   });
+
+  it('leaves out of a CSF file the exports the loader keeps for itself', () => {
+    const code = `export default { title: 'ui/A' };
+export const Primary = {};
+export const __forgeApi = { props: [] };
+export const __forgeArgTypes = {};
+export const __esModule = {};
+`;
+    expect(index(code).map((e) => e.exportName)).toEqual(['Primary']);
+  });
 });
