@@ -31,6 +31,7 @@ const within = (p: LoupePoint, r: LoupeRect) => rectContainsPointHalfOpen(r, p.x
 function gridSurface(changed: () => void): LoupeSurface {
   return {
     lens: () => LENS,
+    inLens: (p) => within(p, LENS),
     covers: (p) => within(p, LENS),
     sample: (p) =>
       p.x >= 0 && p.x < GRID_W && p.y >= 0 && p.y < GRID_H
@@ -118,7 +119,7 @@ function LoupeStage({ loupe, picked }: { loupe: LoupeModel; picked: string | nul
         onPointerLeave={() => setPointer(null)}
         onClick={(e) => {
           const p = toSurface(e);
-          if (p && within(p, LENS)) loupe.pick(p);
+          if (p) loupe.pick(p);
         }}
       >
         <defs>

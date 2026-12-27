@@ -23,6 +23,11 @@ export interface LoupeSurface {
    */
   lens(): (LoupeRect & { shows?: LoupePoint; factor?: number }) | null;
   /**
+   * Does the lens show something at this point? True inside its real outline: not in the corners of a round lens's
+   * rectangle, nor over a frame or a title bar round the picture.
+   */
+  inLens(p: LoupePoint): boolean;
+  /**
    * Does the lens itself cover this point? A stationary lens does over its own
    * frame, which is what the freeze rule below is for; a lens that follows the
    * pointer never covers it and answers `false`.
@@ -108,11 +113,12 @@ export interface LoupeModel {
   holdPin(c: LoupePoint): void;
   /** Sample what the lens shows at `p`, a point inside it, and report that to
    *  `onPick`. Omit `p` to pick at the aim point. `null` while the lens is hidden,
-   *  for a `p` outside the lens's box,
+   *  for a `p` the surface says is not {@link LoupeSurface.inLens},
    *  and where the point sampled stands under the lens. Leaves the aim alone. */
   pick(p?: LoupePoint): string | null;
   /** The surface point whose color the surface presents at `p`: `p` itself where the lens does not cover it, the
-   *  point the lens magnifies there where it does, and `null` where that point stands under the lens too. An
+   *  point the lens magnifies there where it does, and `null` where that point stands under the lens too, or where the
+   *  lens covers `p` with something other than what it shows, such as its frame. An
    *  eyedropper over the same surface samples this rather than `p`. */
   sourceAt(p: LoupePoint): LoupePoint | null;
   /** Sample the aim again, now: the pixels under it changed without it moving.
@@ -139,15 +145,9 @@ function sampleNow(surface: LoupeSurface, p: LoupePoint): string | null {
 /** Is `p` out of sight: the lens hidden, or standing over it? */
 const blind = (surface: LoupeSurface, p: LoupePoint) => surface.hidden() || surface.covers(p);
 
-/** Whether `p` lies in the lens's box, where the lens shows something. */
-function inLens(surface: LoupeSurface, p: LoupePoint): boolean {
-  const r = surface.lens();
-  return !!r && p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
-}
-
-/** The surface point the lens shows at `p`, a point inside it, or `null` where that is under the lens itself. */
+/** The surface point the lens shows at `p`, or `null` where it shows nothing or that point is under the lens itself. */
 function throughLens(surface: LoupeSurface, p: LoupePoint, aim: LoupePoint, factor: number): LoupePoint | null {
-  const rect = surface.lens();
+  const rect = surface.inLens(p) ? surface.lens() : null;
   if (!rect) return null;
   const at = loupeSourcePoint(p, rect, rect.shows ?? aim, rect.factor ?? factor);
   // The lens is part of the picture the surface presents: sampling under it
@@ -283,7 +283,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     pick(p) {
       if (ended() || surface.hidden()) return null;
       let at: LoupePoint | null = aim.now();
-      if (p) at = inLens(surface, p) ? throughLens(surface, p, at, factor) : null;
+      if (p) at = throughLens(surface, p, at, factor);
       else if (surface.covers(at)) at = null;
       if (!at) return null;
       const hex = sampleNow(surface, at);

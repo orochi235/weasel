@@ -8,6 +8,7 @@ const red = () => '#ff0000';
 function surface(sample: (p: { x: number; y: number }) => string | null): LoupeSurface {
   return {
     lens: () => ({ x: 0, y: 0, width: 100, height: 100 }),
+    inLens: (p) => p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100,
     covers: () => false,
     sample,
     hidden: () => false,

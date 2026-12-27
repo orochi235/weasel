@@ -142,7 +142,7 @@ it('says it is moving only while a drag moves it', () => {
 it('puts a canceled pin drag back on the content the pin held, though the camera moved during it', () => {
   const camera = { pan: 0 };
   const surface: LoupeSurface = {
-    lens: () => ({ x: 0, y: 0, width: 200, height: 200 }), covers: () => false, sample: () => null,
+    lens: () => ({ x: 0, y: 0, width: 200, height: 200 }), inLens: () => true, covers: () => false, sample: () => null,
     hidden: () => false, gone: () => false, changed: () => {},
     worldAt: (p) => ({ x: p.x + camera.pan, y: p.y }), pointFor: (w) => ({ x: w.x - camera.pan, y: w.y }),
   };

@@ -6,6 +6,7 @@ function pannedSurface(over: Partial<LoupeSurface> = {}) {
   const camera = { pan: 0 };
   const surface: LoupeSurface = {
     lens: () => ({ x: 0, y: 0, width: 100, height: 100 }),
+    inLens: (p) => p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100,
     covers: () => false,
     sample: (p) => `#${String(Math.round(p.x)).padStart(6, '0')}`,
     hidden: () => false,

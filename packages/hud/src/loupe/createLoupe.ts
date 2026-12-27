@@ -140,12 +140,13 @@ const backdropOf = (ctx: HudContentCtx, color: string): DrawCommand => ({
  *  shows; `camera` is the canvas's, which a pin is held in the world of. */
 function createLensSurface(
   win: WindowWidget, sample: LoupeSurface['sample'], changed: () => void, subscribeFrame: Hud['subscribeFrame'],
-  camera: () => View,
+  camera: () => View, shape: WindowShapeKind,
 ): LoupeSurface {
   return {
     worldAt: (p) => viewScreenToWorld(camera(), p),
     pointFor: (w) => viewWorldToScreen(camera(), w),
     lens: () => win.contentRect,
+    inLens: (p) => insideLens(win.contentRect, shape, p),
     covers: (p) => win.hitTest(p.x, p.y) || (win.passes?.(p.x, p.y) ?? false),
     sample,
     hidden: () => win.hidden,
@@ -269,7 +270,7 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
   const win = lensWindow(opts, interactive, content, () => frames.changed(), (p) => { pick(p); });
 
   const surface = createLensSurface(
-    win, colors.sample, () => { frames.changed(); requestRedraw(); }, hud.subscribeFrame, opts.camera ?? (() => drewThrough),
+    win, colors.sample, () => { frames.changed(); requestRedraw(); }, hud.subscribeFrame, opts.camera ?? (() => drewThrough), shape,
   );
 
   const frames = watchLoupeFrames(hud.subscribeFrame, win, pixels, watch, () => model, surface.covers, !!opts.source, requestRedraw);
@@ -314,9 +315,9 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
   const pick = (p?: { x: number; y: number }) => {
     if (!p) return model.pick();
     if (disposed || win.disposed || win.hidden) return null;
-    const rect = win.contentRect;
-    if (!insideLens(rect, shape, p)) return null;
     if (model.mode === 'vector') return model.pick(p);
+    if (!surface.inLens(p)) return null;
+    const rect = win.contentRect;
     const hex = pixels.pick({ x: (p.x - rect.x) / rect.width, y: (p.y - rect.y) / rect.height });
     if (hex !== null) opts.onPick?.(hex);
     return hex;
@@ -328,6 +329,7 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
   });
 }
 
+/** Whether a lens of `shape` filling `rect` shows its picture at `p`. */
 function insideLens(rect: Rect, shape: WindowShapeKind, p: { x: number; y: number }): boolean {
   const x = (p.x - rect.x) / rect.width, y = (p.y - rect.y) / rect.height;
   return shape === 'round' ? Math.hypot(x - 0.5, y - 0.5) < 0.5 : x >= 0 && x <= 1 && y >= 0 && y <= 1;

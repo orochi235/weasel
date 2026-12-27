@@ -7,6 +7,7 @@ function stubSurface(over: Partial<LoupeSurface> = {}) {
   const changed = vi.fn();
   const surface: LoupeSurface = {
     lens: () => ({ x: 0, y: 0, width: 100, height: 100 }),
+    inLens: (p) => p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100,
     covers: () => false,
     sample: () => '#112233',
     hidden: () => false,
@@ -302,6 +303,23 @@ describe('loupe model: picking', () => {
     expect(loupe.pick({ x: 300, y: 50 })).toBeNull();
     expect(sample).not.toHaveBeenCalled();
     expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('picks nothing in the corners of a round lens or on its frame, and says no source point is there', () => {
+    const onPick = vi.fn();
+    const { surface } = stubSurface({
+      inLens: (p) => Math.hypot(p.x - 50, p.y - 50) <= 50,
+      covers: (p) => p.x >= -10 && p.x <= 110 && p.y >= -10 && p.y <= 110,
+    });
+    const loupe = createLoupeModel({ surface, factor: 2, onPick });
+    loupe.aimAt({ x: 300, y: 300 });
+    for (const p of [{ x: 1, y: 1 }, { x: -5, y: 50 }]) {
+      expect(loupe.pick(p)).toBeNull();
+      expect(loupe.sourceAt(p)).toBeNull();
+    }
+    expect(onPick).not.toHaveBeenCalled();
+    expect(loupe.sourceAt({ x: 60, y: 50 })).toEqual({ x: 305, y: 300 });
+    expect(loupe.pick({ x: 60, y: 50 })).toBe('#112233');
   });
 
   it('leaves the aim and the reported color alone', () => {

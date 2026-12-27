@@ -9,6 +9,13 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2195 (2026-12-27): the loupe's surface
+
+- 2026-12-27 (the ruling's direction, scour fix 2195): `LoupeSurface` has a required `inLens(p)`, whether the lens shows
+  something at `p` by its real outline, which is breaking. `pick(p)` answers `null` where it is false, in place of the
+  test against the box `lens()` gives, and so does `sourceAt(p)` where the lens covers such a point. An optional member
+  falling back to the box was the alternative, and left a round lens's corners picking what it magnifies (`loupe` D14).
+
 ## Audit scour fix 2153 (2026-12-27): Select in a form, and its list's direction
 
 - 2026-12-27 (the ruling's direction, scour fix 2153): a `Select`'s list reads in its trigger's text direction, wherever
