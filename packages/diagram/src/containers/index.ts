@@ -19,7 +19,7 @@ export type {
 export { firstLanes, regionSpecs } from './regionSpecs';
 export type { RegionOptions, RegionSpec } from './regionSpecs';
 export { diagramCanDropInto, diagramDropParentAt } from './canDropInto';
-export type { CanReparent, DropParentScene } from './canDropInto';
+export type { CanReparent } from './canDropInto';
 export {
   LANE_AFFORDANCE_KIND, LANE_LAYER_ID, createLaneAffordance, createLaneLayer, laneScratchOf, poolsOf,
 } from './laneBoundaryLayer';
