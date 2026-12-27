@@ -1,5 +1,5 @@
 import './labTestSetup';
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaletteLab } from './PaletteLab';
@@ -18,6 +18,8 @@ describe('<PaletteLab> action rail', () => {
   beforeEach(() => {
     const items = new Map<string, string>();
     vi.stubGlobal('localStorage', {
+      get length() { return items.size; },
+      key: (i: number) => [...items.keys()][i] ?? null,
       getItem: (k: string) => items.get(k) ?? null,
       setItem: (k: string, v: string) => void items.set(k, v),
       removeItem: (k: string) => void items.delete(k),
@@ -45,7 +47,7 @@ describe('<PaletteLab> action rail', () => {
     fireEvent.change(colors(), { target: { value: '7.5' } });
     fireEvent.blur(colors());
     expect(colors()).toHaveValue('8');
-    await vi.waitFor(() => expect(loadLive()?.c.count).toBe(8));
+    await waitFor(() => expect(loadLive()?.c.count).toBe(8));
     unmount();
     renderWithIcons(<PaletteLab />);
     expect(colors()).toHaveValue('8');
