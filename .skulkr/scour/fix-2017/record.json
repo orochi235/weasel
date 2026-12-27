@@ -1,0 +1,365 @@
+{
+ "run": 2017,
+ "areas": [
+  {
+   "area": "history_1",
+   "ledgerCommit": "a4e95c0c3b0f355e31ed2487eaa31832f5c977a3",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "299de7b19dfd3d7c54d3f0a4591775602c6ad288",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/recording.ts",
+        "packages/history/src/history.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/writeLog.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/saveOrder.ts",
+        "packages/history/src/writeLog.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/history.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/saveOrder.ts",
+        "packages/history/src/stackTime.ts",
+        "packages/history/src/writeLog.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/saveOrder.ts",
+        "packages/history/src/journalSlot.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/saveOrder.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journal.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/recording.ts",
+        "packages/history/src/saveOrder.ts",
+        "packages/history/src/history.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/writeLog.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/history/src/writeLog.ts",
+        "packages/history/src/saveOrder.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/historyTypes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] a push evicts a reachable branch before the undo limit strands another (scour): fixed da9c02c0ac",
+       "sha": "da9c02c0ac"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] an empty suspended journal pins every base edit (scour): fixed d1db82f4f6",
+       "sha": "d1db82f4f6"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] canceling after a clear hides newer writes from save order (scour): fixed d1db82f4f6",
+       "sha": "d1db82f4f6"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] `serialize` reads the clock with nothing to stamp (scour): fixed a4977fb05f",
+       "sha": "a4977fb05f"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] an interleaved save breaks timestamp seeking (scour): fixed a4977fb05f. My call, recorded in `docs/unruled.md`: a kept entry saved below an older one takes that one's stamp, so stamps never decrease.",
+       "sha": "a4977fb05f"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] a save reverses the order of two suspended journals' edits (scour): fixed f73fbda87c",
+       "sha": "f73fbda87c"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] a save duplicates a committed journal after its push has settled (scour): fixed d1db82f4f6",
+       "sha": "d1db82f4f6"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] an outer cancel reports a committed child's writes under the wrong entry ids (scour): fixed d1db82f4f6",
+       "sha": "d1db82f4f6"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] a save from a commit observer records the edits twice (scour): fixed d1db82f4f6",
+       "sha": "d1db82f4f6"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] a closed journal handle retains its evicted parent entry (scour): fixed d1db82f4f6. I checked this with a throwaway forced-GC script (retained before, released after), so it has no permanent test.",
+       "sha": "d1db82f4f6"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] a `recordEntry` observer serializes a duplicate entry (scour): fixed d1db82f4f6",
+       "sha": "d1db82f4f6"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] cancel observers miss writes a failed push left (scour): fixed 7c10de15d9. The devtools History tab now shows a step's top-level `applied` too. The `diagram` and `chart` listeners needed no change, since they read only the step's kind and entry labels.",
+       "sha": "7c10de15d9"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour2017-history_1-b1",
+     "verify": {
+      "ok": true,
+      "files": 52,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3938,
+       "total": 3938
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.1434039999999994,
+     "minutes": 40.90161666666667
+    },
+    {
+     "n": 2,
+     "on": "37c50e17df480f0c367e2b60bae001f84ede3e24",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/saveOrder.ts",
+        "packages/history/src/branchReachability.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/session.ts",
+        "packages/history/src/writeLog.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/history.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journal.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journalSlot.ts",
+        "packages/history/src/journal.ts",
+        "packages/history/src/projectCommits.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journal.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/history.ts",
+        "packages/history/src/writeOrder.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/writeLog.ts",
+        "packages/history/src/writeOrder.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/writeLog.ts",
+        "packages/history/src/entryOps.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "packages/history/src/history.ts",
+        "packages/history/src/recording.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] (scour): fixed e2007ea8a3 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e2007ea8a3"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed c9a20f07a3 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "c9a20f07a3"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed d44f7f9b76 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d44f7f9b76"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed d44f7f9b76 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d44f7f9b76"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 6d9576537f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "6d9576537f"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed 622db12d72 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "622db12d72"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed d05c47b910 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d05c47b910"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed d05c47b910 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d05c47b910"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 0c40f5dc11 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "0c40f5dc11"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2017-history_1-b2",
+     "verify": {
+      "ok": true,
+      "files": 52,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3938,
+       "total": 3938
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 45.469766666666665
+    }
+   ]
+  }
+ ],
+ "commit": "299de7b19dfd3d7c54d3f0a4591775602c6ad288",
+ "on": "main",
+ "started": "2026-12-26T17:28:44.352Z"
+}
