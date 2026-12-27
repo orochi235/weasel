@@ -66,6 +66,9 @@ export function routeDataOps(scene: AnyScene, routes: AvoidRoutes): Op[] {
 const touched = (s: SceneEditSummary): boolean =>
   changedDiagramIds(s).size > 0;
 
+/** Which of `scene`'s layers are locked, as one string to compare. */
+const lockedLayers = (scene: AnyScene): string => JSON.stringify(scene.layers.filter((l) => l.locked).map((l) => l.id));
+
 /** Whether `after` moves an edge of `before`'s bounds `px` or further, or turns it: anything that moves its ports. */
 function movedFrom(poseDescriptor: PoseDescriptor<unknown>, before: unknown, after: unknown, px: number): boolean {
   const a = poseDescriptor.getBounds(before);
@@ -148,13 +151,20 @@ export function installAvoidRouting<TPose>(
   const sc = scene as unknown as AnyScene;
   const router = createAvoidRouter(opts);
   router.seed(avoidSceneInput(scene, opts));
+  // A layer's lock turns with no node changed, and the wires it frees may have been disturbed while locked.
+  let locks = lockedLayers(sc);
   const dispose = scene.addEditPass((summary) => {
-    if (!touched(summary)) return null;
+    const was = locks;
+    locks = lockedLayers(sc);
+    if (!touched(summary) && was === locks) return null;
     const routes = router.update(avoidSceneInput(scene, opts));
     const ops = routeDataOps(sc, routes);
     return ops.length === 0 ? null : ops;
   }, { order: DIAGRAM_PASS_ORDER.avoid });
-  const unfollow = afterHistoryStep(sc, () => router.seed(avoidSceneInput(scene, opts)));
+  const unfollow = afterHistoryStep(sc, () => {
+    locks = lockedLayers(sc);
+    router.seed(avoidSceneInput(scene, opts));
+  });
   return {
     router,
     follower: avoidFollower(scene, router, opts),
