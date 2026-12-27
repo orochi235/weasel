@@ -79,12 +79,11 @@ export function splitPathByPolyline(
 
   pts = openClosedCut(pts, boundaries);
   const loops = interiorLoops(pts, boundaries);
-  const pieces = knife(path, pts, opts, pts.length);
-  if (loops.length === 0) return pieces;
-
-  const regions = pieces ? pieces.map((p) => orientBoundaries(parseContours(p), outRule)) : [boundaries];
-  if (!cutOutLoops(regions, loops, frameOf(path))) return pieces;
-  return regions.map((r) => toPath(r, outRule));
+  const frame = frameOf(path);
+  const chorded = knife(boundaries, pts, frame, pts.length);
+  const regions = chorded ?? [boundaries];
+  const looped = loops.length > 0 && cutOutLoops(regions, loops, frame);
+  return chorded || looped ? regions.map((r) => toPath(r, outRule)) : null;
 }
 
 const fillRuleOf = (path: Path): PathFillRule => (path.kind === 'polygon' ? path.fillRule : 'nonzero');
@@ -99,11 +98,9 @@ function resolveBoundaries(path: Path, opts: SplitBySegmentOptions): Contour[] {
   return orientBoundaries(contours, fillRuleOf(path));
 }
 
-function knife(path: Path, cut: Point[], opts: SplitBySegmentOptions, budget: number): Path[] | null {
-  const outRule = fillRuleOf(path);
-  const boundaries = resolveBoundaries(path, opts);
-  if (boundaries.length === 0) return null;
-
+/** The regions the chords of `cut` divide `boundaries` into, each with its fill on every contour's left, or null when
+ *  no chord is cut. `frame` is the point their coordinates are stored from. */
+function knife(boundaries: Contour[], cut: Point[], frame: Point, budget: number): Contour[][] | null {
   const crossings = findCrossings(boundaries, cut);
   const partner = new Map<Crossing, Crossing>();
   const chord = new Map<Crossing, Point[]>();
@@ -126,7 +123,6 @@ function knife(path: Path, cut: Point[], opts: SplitBySegmentOptions, budget: nu
 
   const { loops, untouched } = traceLoops(boundaries, partner, chord);
 
-  const frame = frameOf(path);
   const islands = untouched.filter((c) => signedArea(c) > 0);
   // A chord from a hole back to a hole traces a hole: the hole it widens.
   const outers = loops.filter((c) => signedArea(c) > 0);
@@ -139,9 +135,8 @@ function knife(path: Path, cut: Point[], opts: SplitBySegmentOptions, budget: nu
     const leftover = [...untouched, ...tracedHoles].filter((c) => !traced.some((r) => r.includes(c)));
     regions.push(leftover);
   }
-  const pieces: Path[] = regions.map((r) => toPath(r, outRule));
-  if (!deferred || budget <= 1) return pieces;
-  return pieces.flatMap((p) => knife(p, cut, opts, budget - 1) ?? [p]);
+  if (!deferred || budget <= 1) return regions;
+  return regions.flatMap((r) => knife(r, cut, frame, budget - 1) ?? [r]);
 }
 
 /**

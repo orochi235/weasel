@@ -136,3 +136,33 @@ it('cuts only the loop where the cut leaves by the point it entered at', () => {
   expect(filledBy(pieces, 4, 5)).toBe(1);
   expect(filledBy(pieces, 8, 5)).toBe(1);
 });
+
+describe('a slit the cut makes to a hole', () => {
+  const ringed = () => {
+    const b = new PathBuilder().moveTo(0, 0);
+    for (let i = 1; i < 40; i++) {
+      const side = Math.floor(i / 10), k = (i % 10) * 10;
+      b.lineTo(...([[k, 0], [100, k], [100 - k, 100], [0, 100 - k]] as const)[side]!);
+    }
+    return b.close().moveTo(45, 45).lineTo(45, 55).lineTo(55, 55).lineTo(55, 45).close().build();
+  };
+
+  it('leaves the loop the same cut closes to be cut out', () => {
+    const pieces = splitPathByPolyline(ringed(), [
+      P(-5, 50), P(20, 50), P(20, 35), P(30, 35), P(30, 45), P(20, 45), P(20, 50), P(50, 50),
+    ])!;
+    expect(pieces).toHaveLength(2);
+    expect(pieces.map((p) => pathContainsPoint(p, 25, 40))).toEqual([false, true]);
+    expect(pieces.map((p) => pathContainsPoint(p, 80, 80))).toEqual([true, false]);
+  });
+
+  it('is crossed by a later chord of the cut', () => {
+    const pieces = splitPathByPolyline(ringed(), [P(-5, 50), P(50, 50), P(50, 120), P(20, 120), P(20, -5)])!;
+    expect(pieces).toHaveLength(4);
+    const spots = [[10, 80], [35, 80], [10, 20], [80, 20]] as const;
+    for (const [x, y] of spots) expect(filledBy(pieces, x, y)).toBe(1);
+    const holding = spots.map(([x, y]) => pieces.findIndex((p) => pathContainsPoint(p, x, y)));
+    expect(new Set(holding).size).toBe(4);
+    expect(filledBy(pieces, 50, 50)).toBe(0);
+  });
+});

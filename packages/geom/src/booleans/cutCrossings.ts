@@ -42,7 +42,31 @@ export function findCrossings(boundaries: Contour[], cut: Point[]): Crossing[] {
       out.push({ contour: ci, seg: c.seg, t: c.t, pt: c.pt, s: c.s, enters: c.before > 0 && c.after < 0 });
     }
   });
-  return out.sort((x, y) => x.s - y.s);
+  return alternating(out.sort((x, y) => x.s - y.s));
+}
+
+/** `crossings` with those at one place on the cut, as at the two sides of a slit, put so that each entry is followed by
+ *  an exit. */
+function alternating(crossings: Crossing[]): Crossing[] {
+  const groups: Crossing[][] = [];
+  for (const c of crossings) {
+    const last = groups[groups.length - 1];
+    if (last && c.s - last[0].s <= 1e-9) last.push(c);
+    else groups.push([c]);
+  }
+  const net = (g: Crossing[]) => g.reduce((n, c) => n + (c.enters ? 1 : -1), 0);
+  // One that enters as often as it exits leaves the cut where it was, in or out.
+  let inside = groups.reduce((first, g) => first || net(g), 0) < 0;
+  const out: Crossing[] = [];
+  for (const g of groups) {
+    const byWay = [g.filter((c) => c.enters), g.filter((c) => !c.enters)];
+    for (let i = 0; i < g.length; i++) {
+      const c = byWay[inside ? 1 : 0].shift() ?? byWay[inside ? 0 : 1].shift()!;
+      out.push(c);
+      inside = c.enters;
+    }
+  }
+  return out;
 }
 
 interface JointCandidate extends Station {
