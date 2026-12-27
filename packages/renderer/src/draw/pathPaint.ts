@@ -11,7 +11,6 @@ import { strokeMesh } from '../cache/strokeMeshCache';
 import { resolveStrokeLengths, type StrokedPathCommand } from '../strokeLengths';
 import { alignedRibbonStroke, ribbonAligns, type StrokeSpaces } from '@weasel-js/stroke';
 import { cachedMarkerHeads } from '../cache/markerCommandCache';
-import { withCornersResolved } from './cornersResolved';
 import type { DrawContext } from './drawContext';
 import { drawTriangles } from './drawTriangles';
 import { fillMesh, meshHandle, flattenToleranceOf } from './mesh';
@@ -32,19 +31,19 @@ import {
   releaseVertexColors, tryStageVertexColors, vertexColorBase, withVertexColors,
 } from './vertexColors';
 
-export function drawPath(ctx: DrawContext, given: PathDrawCommand): void {
-  const cmd = withCornersResolved(given);
+/** Draw `cmd` as authored: its mesh and ribbon builders cut its path's shaped corners, and number what they build by
+ *  the authored anchors its colors, widths, and trims name. */
+export function drawPath(ctx: DrawContext, cmd: PathDrawCommand): void {
   // A fill or a stroke with no `paint` paints nothing, the way a node's
   // `fill: null` does. Commands arriving from a consumer painter or overlay
   // can carry one.
   if (cmd.fill?.paint) drawPathFill(ctx, cmd, cmd.fill.paint);
   if (cmd.stroke?.paint) drawPathStroke(ctx, cmd as StrokedPathCommand);
   // After the ribbon, so a head sits on top of the line it caps. SVG draws a stroke's heads whatever its line paints.
-  if (given.stroke) drawCommandHeads(ctx, { ...given, stroke: given.stroke });
+  if (cmd.stroke) drawCommandHeads(ctx, { ...cmd, stroke: cmd.stroke });
 }
 
-/** `rawCmd`'s marker heads, placed on its authored path: a mid head goes on each authored vertex, which the corner
- *  expansion the fill and ribbon are drawn from no longer tells apart from the ends of a corner's cut. */
+/** `rawCmd`'s marker heads, a mid head on each authored vertex. */
 function drawCommandHeads(ctx: DrawContext, rawCmd: PathDrawCommand & { stroke: CommandStroke }): void {
   if (!hasMarker(rawCmd.stroke)) return;
   const { cmd, spaces } = resolveStrokeLengths(ctx.state.transform, rawCmd);
