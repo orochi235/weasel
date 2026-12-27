@@ -281,6 +281,14 @@ describe('a per-glyph x list, where a loaded face measures the glyphs', () => {
     expect(spacing(node)).toEqual([['A', 8], ['B', undefined], ['\nB', 8], ['A', undefined]]);
   });
 
+  it('measures a tab at the size data-weasel-tab-size gives it', () => {
+    const tabbed = (attrs: string) => text(`<text font-family="inter" font-size="32" y="40" x="0 30 200" xml:space="preserve" ${attrs}>A&#9;B</text>`).node;
+    const saved = tabbed('tab-size="8" data-weasel-tab-size="2"');
+    expect(saved.style?.tabSize).toBe(2);
+    expect(perGlyph(saved)).toEqual(perGlyph(tabbed('tab-size="2"')));
+    expect(perGlyph(saved)).not.toEqual(perGlyph(tabbed('tab-size="8"')));
+  });
+
   it('reads an em in the lists of a text of no size as nothing', () => {
     const { node, warnings } = text('<text font-family="inter" font-size="0" x="1em 2em" y="40"><tspan font-size="32">AB</tspan></text>');
     expect(warnings).toEqual([]);

@@ -160,6 +160,13 @@ export function parseTextElement(
   if (writtenByWeasel(el) && textStyle.fontFamily === DEFAULT_TEXT_STYLE.fontFamily) delete textStyle.fontFamily;
   const lang = inheritedLang(el);
   if (lang) textStyle.lang = lang;
+  // An absent `direction` is `ltr` in SVG and the text's own in this model, so
+  // only text weasel wrote, which says `ltr` when it means it, keeps it absent.
+  if (textStyle.direction === undefined && !writtenByWeasel(el)) {
+    textStyle.direction = 'ltr';
+  }
+  const tabSize = Number(el.getAttribute('data-weasel-tab-size') ?? NaN);
+  if (Number.isFinite(tabSize)) textStyle.tabSize = tabSize;
   const textPaint = readTextPaint(el, leafStyle, gradients, onWarn, isNonScalingStroke(el, 'text'));
   const fontSize = resolveScreenLength(textStyle.fontSize ?? 16, 1);
 
@@ -192,14 +199,6 @@ export function parseTextElement(
   const pitched = laid ? stated : tracker.lineHeight(fontSize, stated);
   if (pitched !== undefined) textStyle.lineHeight = pitched;
   const lineHeight = textStyle.lineHeight ?? DEFAULT_LINE_HEIGHT;
-
-  // An absent `direction` is `ltr` in SVG and the text's own in this model, so
-  // only text weasel wrote, which says `ltr` when it means it, keeps it absent.
-  if (textStyle.direction === undefined && !writtenByWeasel(el)) {
-    textStyle.direction = 'ltr';
-  }
-  const tabSize = Number(el.getAttribute('data-weasel-tab-size') ?? NaN);
-  if (Number.isFinite(tabSize)) textStyle.tabSize = tabSize;
 
   // data-weasel-* attrs win; otherwise the box is what the text lays out to.
   const dataW = num(el.getAttribute('data-weasel-width'), NaN);
