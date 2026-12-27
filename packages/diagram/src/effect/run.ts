@@ -70,7 +70,8 @@ export function paintRun(
   /** What fills `spec`, a row of its stage's body: a wire may be given an id that reads as a row's. */
   const fillOf = (spec: DiagramSpec) => {
     const fill = fills.get(spec.id as string);
-    return fill !== undefined && spec.parent === fill.stage && (spec.data as { bodyRow?: number }).bodyRow !== undefined ? fill : undefined;
+    const { bodyRow } = spec.data as { bodyRow?: number };
+    return fill !== undefined && spec.parent === fill.stage && bodyRow !== undefined ? { ...fill, bodyRow } : undefined;
   };
 
   const thrownSecond = new Set([...stages.values()].filter((s) => {
@@ -81,9 +82,9 @@ export function paintRun(
   const out = specs.map((spec): DiagramSpec => {
     const id = spec.id as string;
     let next = spec;
-    const { text, preview } = fillOf(spec) ?? {};
+    const { text, preview, bodyRow } = fillOf(spec) ?? {};
     if (text !== undefined && (spec.data as { text?: string }).text !== text) next = { ...next, data: { ...next.data, text } };
-    if (preview !== undefined) next = { ...next, data: { image: { src: bitmapSrc(preview) } } };
+    if (preview !== undefined) next = { ...next, data: { image: { src: bitmapSrc(preview) }, bodyRow } };
     const stage = owner(spec);
     if (stage !== undefined && thrownSecond.has(stage)) next = thrown(next);
     const dependsOn = spec.dependsOn;
