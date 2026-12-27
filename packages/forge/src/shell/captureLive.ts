@@ -29,23 +29,19 @@ export function keepLive(el: Element, out: Element): void {
   }
 }
 
-/** Marks a checkbox mixed, a state only a property holds. */
-export const MIXED = 'data-fg-indeterminate';
-
 /** A checkbox or radio's `checked`, and a checkbox's mixed state, which only a property holds. */
 function keepChecked(el: HTMLInputElement, out: HTMLInputElement): void {
   out.toggleAttribute('checked', el.checked);
   if (el.type !== 'checkbox' || !el.indeterminate) return;
-  out.setAttribute(MIXED, '');
   const style = getComputedStyle(el);
-  // One the story draws itself shows its mixed state by its own rules.
+  // One the story draws itself has its mixed look restated.
   if (style.appearance !== 'none') drawMixed(style, el.matches(':disabled'), out);
 }
 
 /**
  * Draws the platform's own mixed checkbox, which no markup can ask for: a dash on a square as wide as the box's shorter
- * side, in the middle of the box the checkbox laid out. Only what the platform draws is written, so the story's
- * `:indeterminate` rules still give the rest.
+ * side, in the middle of the box the checkbox laid out. Only what the platform draws is written; the
+ * rest is restated.
  */
 function drawMixed(style: CSSStyleDeclaration, disabled: boolean, out: HTMLInputElement): void {
   const side = Math.min(parseFloat(style.width), parseFloat(style.height));

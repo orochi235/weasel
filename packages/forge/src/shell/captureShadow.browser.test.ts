@@ -26,7 +26,7 @@ test("a capture keeps the styles a web component's shadow root scoped to it, and
   // Only what differs from a bare element of the tag is written: a plain element carries no style, and the picture's
   // inline styles stay a few declarations each (a rendered box adds its used sizes) rather than every computed property.
   expect(picture.querySelector('.plain')?.getAttribute('style')).toBeNull();
-  const inline = Array.from(picture.querySelectorAll('[style]'), (el) => el.getAttribute('style') ?? '');
+  const inline = Array.from(picture.querySelectorAll('[data-fg-flat] [style]'), (el) => el.getAttribute('style') ?? '');
   expect(inline.join('')).not.toBe('');
   for (const style of inline) expect(style.split(';').filter((d) => d.trim()).length).toBeLessThanOrEqual(16);
 

@@ -162,58 +162,26 @@ test("a story pictured under the lab's root keeps the font, line height and box 
   expect(getComputedStyle(svg.querySelector('.other')!).backgroundColor).toBe('rgb(0, 0, 255)');
 });
 
-test('a capture keeps only the rules whose media hold in the live window, and follows imports', async () => {
-  sheet('.fg-media-print{color:red}').media = 'print';
-  sheet('.fg-media-never{color:red}').media = '(max-width: 1px)';
-  sheet('@media (min-width: 1px){.fg-media-wide{color:rgb(1, 2, 3)}}@media (min-width: 100000px){.fg-media-huge{color:red}}');
-  const imports = sheet(
-    '@import url("data:text/css,.fg-imported{color:rgb(4,5,6)}");' +
-      '@import url("data:text/css,.fg-imported-print{color:red}") print;' +
-      '@import url("data:text/css,.fg-layered{color:rgb(7,8,9)}") layer(fg-test);',
-  );
-  // Added in this task, so its load, which waits for the imports, has not fired yet.
-  await new Promise((resolve) => imports.addEventListener('load', resolve, { once: true }));
-  const { host } = bareHost('<p>x</p>', { width: 200 });
-  const markup = captureHost(host).markup;
-  expect(markup).not.toContain('fg-media-print');
-  expect(markup).not.toContain('fg-media-never');
-  expect(markup).toContain('fg-media-wide');
-  expect(markup).not.toContain('fg-media-huge');
-  expect(markup).not.toContain('min-width: 1px');
-  expect(markup).toContain('fg-imported');
-  expect(markup).not.toContain('fg-imported-print');
-  expect(markup).toMatch(/@layer fg-test\s*\{\s*\.fg-layered/);
-  expect(markup).not.toContain('@import');
-});
-
-test('a capture applies only the rules the live document applies, for a sheet inside the story and one it imports', async () => {
+test('a capture shows each element as the live document styles it, whatever its sheets and imports ask of the window', async () => {
   const css = (rule: string) => `url("data:text/css,${encodeURIComponent(rule)}")`;
-  const { host } = bareHost(
-    '<style class="own">@media (max-width: 1px){.own-narrow{color:red}}.own-plain{color:rgb(1, 2, 3)}</style>' +
-      '<style class="off">.p{color:red}</style><p class="p own-narrow">narrow</p><p class="own-plain">plain</p>' +
-      '<b class="on-grid">grid</b><b class="off-grid">no</b><b class="off-import">off</b>',
-  );
-  host.querySelector<HTMLStyleElement>('.off')!.sheet!.disabled = true;
+  sheet('.print{color:red}').media = 'print';
+  sheet('@media (min-width: 1px){.wide{color:rgb(1, 2, 3)}}@media (min-width: 100000px){.huge{color:red}}');
   const imports = sheet(
-    `@import ${css('.on-grid{color:rgb(4, 5, 6)}')} supports(display: grid);` +
-      `@import ${css('.off-grid{color:red}')} supports(display: nonsense);` +
-      `@import ${css('.off-import{color:red}')};`,
+    `@import ${css('.imported{color:rgb(4, 5, 6)}')} supports(display: grid);` +
+      `@import ${css('.imported-print{color:red}')} print;` +
+      `@import ${css('.layered{color:rgb(7, 8, 9)}')} layer(fg-test);`,
   );
   await new Promise((resolve) => imports.addEventListener('load', resolve, { once: true }));
-  (Array.from(imports.sheet!.cssRules).at(-1) as CSSImportRule).styleSheet!.disabled = true;
+  const names = ['print', 'wide', 'huge', 'imported', 'imported-print', 'layered', 'own', 'own-narrow', 'off'];
+  const { host } = bareHost(
+    '<style>@media (max-width: 1px){.own-narrow{color:red}}.own{color:rgb(1, 1, 1)}</style><style class="off-sheet">.off{color:red}</style>' +
+      names.map((name) => `<p class="${name}">x</p>`).join(''),
+  );
+  host.querySelector<HTMLStyleElement>('.off-sheet')!.sheet!.disabled = true;
+  const colorsIn = (root: ParentNode) => names.map((name) => getComputedStyle(root.querySelector(`.${name}`)!).color);
+  const live = colorsIn(host);
+  expect(live.filter((color) => color !== 'rgb(0, 0, 0)')).toHaveLength(4);
   const { markup } = captureHost(host);
-  expect(markup).not.toContain('@supports display');
   for (const el of added.splice(0)) el.remove();
-
-  const svg = rendered(markup);
-  const colorOf = (selector: string) => getComputedStyle(svg.querySelector(selector)!).color;
-  expect(['.own-narrow', '.own-plain', '.on-grid', '.off-grid', '.off-import'].map(colorOf)).toEqual([
-    'rgb(0, 0, 0)',
-    'rgb(1, 2, 3)',
-    'rgb(4, 5, 6)',
-    'rgb(0, 0, 0)',
-    'rgb(0, 0, 0)',
-  ]);
-  // The emptied elements stay for `:nth-child` and sibling rules.
-  expect(Array.from(svg.querySelectorAll('.fg-story__scroll > style'), (style) => style.textContent)).toEqual(['', '']);
+  expect(colorsIn(rendered(markup))).toEqual(live);
 });

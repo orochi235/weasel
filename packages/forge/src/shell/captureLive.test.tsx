@@ -43,19 +43,12 @@ describe('a story capture of live control state', () => {
     expect(picked?.getElementsByTagName('option')).toHaveLength(1);
   });
 
-  it("marks a mixed checkbox for the story's :indeterminate rules, and leaves how it looks to one the story draws", () => {
-    const sheet = document.createElement('style');
-    sheet.textContent = 'input:indeterminate { outline: 2px solid red; }';
+  it('leaves how a mixed checkbox looks to one the story draws', () => {
     const host = hostOf('<input type="checkbox" style="appearance: none"><input type="checkbox">');
-    host.append(sheet);
     host.querySelector('input')!.indeterminate = true;
-    const doc = parse(captureHost(host).markup);
-    const [mixed, plain] = Array.from(doc.getElementsByTagName('input'));
-    expect(mixed?.getAttribute('data-fg-indeterminate')).toBe('');
-    expect(mixed?.getAttribute('style')).toBe('appearance: none');
-    expect(plain?.hasAttribute('data-fg-indeterminate')).toBe(false);
-    const css = Array.from(doc.getElementsByTagName('style'), (sheet) => sheet.textContent).join('\n');
-    expect(css).toContain('input:is(:indeterminate, [data-fg-indeterminate])');
+    const [mixed] = Array.from(parse(captureHost(host).markup).getElementsByTagName('input'));
+    expect(mixed?.getAttribute('style')).toContain('appearance: none');
+    expect(mixed?.getAttribute('style')).not.toContain('linear-gradient');
   });
 
   it('embeds each decoded image by its pixels, since an SVG drawn as an image loads no URL', () => {
@@ -82,33 +75,5 @@ describe('a story capture of live control state', () => {
     expect(foreignCopy?.getAttribute('src')).toBe('https://elsewhere.test/a.png');
     expect(loading?.getAttribute('src')).toBe('/later.png');
     expect(photo!.getAttribute('src')).toBe('/photo.png');
-  });
-});
-
-describe('a story capture of the rules the live window applies', () => {
-  it('keeps a sheet or rule whose media hold, under @media all, and leaves out one whose media do not', () => {
-    const holds = new Set(['(prefers-color-scheme: dark)', '(min-width: 600px)']);
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: holds.has(query) }));
-    const sheets = [
-      ['print', '.fg-t-print{color:red}'],
-      ['(prefers-color-scheme: dark)', '.fg-t-dark{color:black}'],
-      ['', '@media (max-width: 599px){.fg-t-narrow{color:red}}@media (min-width: 600px){.fg-t-wide{color:blue}}'],
-    ].map(([media, css]) => {
-      const sheet = document.createElement('style');
-      if (media) sheet.setAttribute('media', media);
-      sheet.textContent = css!;
-      document.head.append(sheet);
-      return sheet;
-    });
-    try {
-      const markup = captureHost(hostOf('<p>x</p>')).markup;
-      expect(markup).not.toContain('fg-t-print');
-      expect(markup).toContain('fg-t-dark');
-      expect(markup).not.toContain('fg-t-narrow');
-      expect(markup).toMatch(/@media all\s*\{\s*\.fg-t-wide/);
-    } finally {
-      for (const sheet of sheets) sheet.remove();
-      vi.unstubAllGlobals();
-    }
   });
 });
