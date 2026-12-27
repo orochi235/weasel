@@ -19,7 +19,8 @@
   "packages/labkit/src/specimen/Specimen.stories.tsx",
   "packages/labkit/src/specimen/Specimen.tsx",
   "packages/labkit/src/specimen/ToolChrome.tsx",
-  "packages/labkit/src/specimen/alignItems.tsx"
+  "packages/labkit/src/specimen/alignItems.tsx",
+  "packages/labkit/src/specimen/focusHandoff.ts"
  ],
  "occasions": [
   {
@@ -87,6 +88,66 @@
    "at": "2026-12-23T23:36:15.397Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5106437,
+   "minutes": 2.218,
+   "at": "2026-12-27T13:38:02.224Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6121736999999999,
+   "minutes": 2.834433333333333,
+   "at": "2026-12-27T13:40:55.609Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4645361,
+   "minutes": 2.0866833333333332,
+   "at": "2026-12-27T13:43:04.027Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4553491,
+   "minutes": 2.3507333333333333,
+   "at": "2026-12-27T13:45:44.692Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.34618669999999996,
+   "minutes": 1.2654833333333333,
+   "at": "2026-12-27T13:47:09.740Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -360,11 +421,13 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    7
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     7
     ]
    }
   },
@@ -474,10 +537,352 @@
      6
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "Text style keeps an unbounded undo history",
+   "where": "packages/labkit/src/specimen/ButtonsAndToggles.tsx:40 (useStyleHistory)",
+   "severity": "low",
+   "scenario": "Leave the theme preview mounted and repeatedly toggle Bold or Italic. Each press retains another style object and copies the entire past array. Memory and the cost of a press keep growing for a two-toggle sample that needs only a bounded undo history.",
+   "size": "function",
+   "cause": "unbounded snapshot list",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Returning to the saved trial through undo/redo history reports it as unsaved",
+   "where": "packages/labkit/src/specimen/LabChrome.tsx:60 (useTrialEdits)",
+   "severity": "low",
+   "scenario": "Save the initial one-edit trial, Undo, then Redo. Redo restores the exact edit that was saved, but the readout says “1 edit, unsaved” and enables Save again. Undo and Redo should compare the current history position to the saved one.",
+   "fix": [
+    "packages/labkit/src/specimen/cells.test.tsx"
+   ],
+   "size": "function",
+   "cause": "saved flag loses the saved history position",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Escape leaves the Callout open immediately after keyboard activation",
+   "where": "packages/labkit/src/specimen/OverlaysAndFeedback.tsx:28 (OverlaysAndFeedback)",
+   "severity": "medium",
+   "scenario": "Tab to Callout and press Enter, then Escape without moving focus. The nonmodal callout leaves focus on the trigger, while its Escape handler listens inside the popup and the underlying Popover's Escape handler is disabled. The trigger also always sets open to true, so activating it again cannot close the popup.",
+   "size": "function",
+   "cause": "opening trigger has no dismissal path",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The sidebar docks left in RTL while demonstrating right-side chrome",
+   "where": "packages/labkit/src/specimen/PanelsAndRows.tsx:49 (PanelsAndRows)",
+   "severity": "medium",
+   "scenario": "Render the specimen under dir=\"rtl\". The flex row puts the trailing Sidebar on the physical left, but side=\"right\" still gives it a physical left border. The border ends up against the outer box edge instead of between the sidebar and the main area.",
+   "fix": [
+    "packages/labkit/src/specimen/Specimen.less"
+   ],
+   "size": "function",
+   "cause": "physical side paired with direction-dependent flex order",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Resizing the specimen pane clips it in the narrow preview",
+   "where": "packages/labkit/src/specimen/ToolChrome.tsx:96 (ToolChrome)",
+   "severity": "medium",
+   "scenario": "Use the repository's 240px-wide preview and press End on the resize separator. The handle reports 220px, but the specimen's horizontal padding alone leaves only 208px for the box. The pane does not shrink, the main area and handle also take up space, and the box clips the pane. The handle should report and stop at a size the box can actually show.",
+   "fix": [
+    "packages/labkit/src/specimen/Specimen.less"
+   ],
+   "size": "function",
+   "cause": "resize maximum ignores available width",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Keyboard focus is lost when a specimen control replaces itself inside a shadow root",
+   "where": "packages/labkit/src/specimen/focusHandoff.ts:22 (useFocusHandoff)",
+   "severity": "medium",
+   "scenario": "Mount the preview in a shadow root, as labkit supports for embedded surfaces. Focus Cancel and activate it with Enter. The document's activeElement is the shadow host, so the job box fails the containment check. Cancel unmounts and Start job never gets focus. Hide panel and Show panel use the same check.",
+   "size": "line",
+   "cause": "focus lookup uses the document instead of the control's root",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The demo toast can cover the host application's toast and its dismiss button",
+   "where": "packages/labkit/src/specimen/OverlaysAndFeedback.tsx:67 (OverlaysAndFeedback)",
+   "severity": "medium",
+   "scenario": "In a host with its own default ToastRegion, keep a host notification visible and press the specimen's Toast button. Both regions place their independent stacks at the bottom-right viewport corner. The new stack can cover the previous toast and its dismiss button even though the specimen queue has refusals disabled. Two mounted specimens can overlap in the same way.",
+   "fix": [
+    "packages/labkit/src/specimen/Specimen.less"
+   ],
+   "size": "function",
+   "cause": "independent queues use the same viewport position",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Undo and Redo can eject keyboard focus from both specimen toolbars",
+   "where": "packages/labkit/src/specimen/ButtonsAndToggles.tsx:163 (ButtonsAndToggles), packages/labkit/src/specimen/LabChrome.tsx:79 (LabChrome)",
+   "severity": "medium",
+   "scenario": "Toggle Italic once, tab into History, and activate Undo. That disables the focused button natively and enables Redo. The roving helper moves the tab stop but does not focus the new stop, so the next arrow key cannot reach Redo from the lost focus. The My Trial bar has the same transition on its last Undo or Redo and when Save disables itself.",
+   "size": "function",
+   "cause": "focused action becomes natively disabled without handing off focus",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/specimen/ButtonsAndToggles.tsx"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "The Callout trigger cannot dismiss its own open callout",
+   "where": "packages/labkit/src/specimen/OverlaysAndFeedback.tsx:28 (OverlaysAndFeedback)",
+   "severity": "medium",
+   "scenario": "Tab to Callout and press Enter to open it, then press Enter again or press Escape without moving focus. The nonmodal callout leaves focus on the trigger. The trigger only sets open to true, and Callout's Escape handler runs within the popover, so neither key dismisses it from the trigger. The plain trigger also never announces its expanded state.",
+   "size": "function",
+   "cause": "open-only trigger with no expanded state or Escape handler",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Tool palette shortcuts still act when the specimen's scope is disabled",
+   "where": "packages/labkit/src/specimen/ToolChrome.tsx:35 (useToolKeys)",
+   "severity": "medium",
+   "scenario": "Wrap Specimen in the UI library's Disabled scope with a reason, which keeps held ActionButtons focusable. Clicking Rect is refused, but pressing R while any of those buttons has focus selects Rect because the listener calls setTool directly. The shortcut should respect the same disabled state as a press.",
+   "size": "function",
+   "cause": "shortcut bypasses the control's disabled check",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The Button specimen presents enabled action buttons that do nothing when pressed",
+   "where": "packages/labkit/src/specimen/ButtonsAndToggles.tsx:79 (ButtonsAndToggles)",
+   "severity": "low",
+   "scenario": "Activate Save, Cancel, Ghost, or the icon-only Add button by mouse or keyboard. They look enabled and take focus, but dispatch no action and show no result. The specimen's working-state example should give these actions an observable effect.",
+   "size": "function",
+   "cause": "enabled specimen buttons have no handlers",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The preferences demo requires horizontal scrolling inside a normal specimen cell",
+   "where": "packages/labkit/src/specimen/PrefsCell.tsx:57 (PrefsCell)",
+   "severity": "low",
+   "scenario": "Open the gallery in a host where the responsive grid produces 260px tracks. The PrefsForm uses its default columns layout, and its single Canvas column has a fixed 300px flex basis plus the scroller's end padding. The right side of the fields extends outside the visible form and requires horizontal scrolling. The form has a list layout for a single pane.",
+   "size": "line",
+   "cause": "fixed-width form layout in a narrower responsive cell",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The resize value excludes the pane's padding on standalone mounts, so the reported width differs from the rendered one",
+   "where": "packages/labkit/src/specimen/Specimen.less:80 (.lk-specimen__pane)",
+   "severity": "low",
+   "scenario": "Render Specimen outside an lk-root, as Specimen.browser.test.tsx does. The pane reports 160px and the separator's value is 160, but the pane uses content-box sizing, so the measured pane includes 160px plus both side paddings. Under lk-root the same value measures 160px because of that wrapper's descendant reset.",
+   "size": "line",
+   "cause": "pane width depends on an enclosing box-sizing reset",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The Callout trigger button does not announce its expanded state to assistive technology",
+   "where": "packages/labkit/src/specimen/OverlaysAndFeedback.tsx:28 (OverlaysAndFeedback)",
+   "severity": "low",
+   "scenario": "Open the callout and activate Callout again. The handler sets true again, and the nonmodal outside-press handler explicitly excludes the trigger ref, so the callout stays open. The button also exposes the same accessibility state before and after activation. The documented CalloutTrigger composition provides toggle behavior and exposes the open state.",
+   "size": "function",
+   "cause": "a positional anchor is used without overlay trigger behavior",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The timeline can overlap the following section when switched to graph mode",
+   "where": "packages/labkit/src/specimen/Specimen.less:87 (.lk-specimen__timeline)",
+   "severity": "medium",
+   "scenario": "Switch the specimen timeline to Graph. Its two lanes each require at least 72px, before the ruler, transport row, borders or selected-key inspector. The 180px wrapper reserves space but leaves the Timeline root at its intrinsic height, so it can extend into the following Lab chrome section. A constrained flex wrapper would let the timeline's lane area scroll inside the allotted height.",
+   "size": "line",
+   "cause": "fixed-height wrapper does not constrain the Timeline root",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "lines": 1060,
- "reviewAt": "50ab8d4e898e982280e61b85eb8e560e70292e4e",
+ "reviewAt": "4732a4516811feb0b5097bd9f683de93003f5436",
  "fixMoves": [
   {
    "run": 700,
@@ -493,6 +898,33 @@
    "from": "92de14332088b03b97437ee38cc2de5f27dda9d8",
    "to": "50ab8d4e898e982280e61b85eb8e560e70292e4e",
    "kept": 1
+  },
+  {
+   "after": 6,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "4732a4516811feb0b5097bd9f683de93003f5436",
+   "kept": 0.998,
+   "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "50ab8d4e898e982280e61b85eb8e560e70292e4e",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": true
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 11,
+   "from": "4732a4516811feb0b5097bd9f683de93003f5436",
+   "to": "4732a4516811feb0b5097bd9f683de93003f5436",
+   "changed": false
   }
  ]
 }

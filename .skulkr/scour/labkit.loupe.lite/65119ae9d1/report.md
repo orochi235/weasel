@@ -1,11 +1,11 @@
 # labkit.loupe.lite: saturation
 
-Repeated blind reviews of the area `labkit.loupe.lite` (18 files, 1355 lines) at the frozen commit
+Repeated blind reviews of the area `labkit.loupe.lite` (19 files, 1355 lines) at the frozen commit
 `65119ae9d1`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.08. `skulkr scour report labkit.loupe.lite` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: D40 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.32. `skulkr ledger report labkit.loupe.lite` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,7 +21,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |       10 |   3 |       20 |   9 |   5 |       26.1 |    6.1 |    17.3% | $0.32 |    $0.06 |     2.2 |
 |   5 | codex  |       10 |   2 |       22 |  10 |   3 |       35.3 |   13.3 |    18.1% | $0.35 |    $0.07 |     2.2 |
 |   6 | codex  |       10 |  10 |       32 |  20 |   3 |       87.6 |   55.6 |    32.5% | $0.43 |    $0.06 |     2.2 |
-|   7 | codex  |        7 |   5 |       37 |  23 |   5 |       82.3 |   45.3 |    33.0% | $0.34 |    $0.06 |     1.7 |
+|   7 | codex  |        7 |   5 |       36 |  22 |   5 |       77.5 |   41.5 |    32.0% | $0.34 |    $0.06 |     1.7 |
+|   8 | codex  |       10 |  10 |       46 |  32 |   5 |      135.6 |   89.6 |    41.4% | $0.51 |    $0.06 |     4.4 |
+|   9 | codex  |        7 |   1 |       47 |  27 |  11 |       76.5 |   29.5 |    30.3% | $0.49 |    $0.07 |     4.6 |
+|  10 | codex  |       10 |   2 |       49 |  28 |   6 |      107.8 |   58.8 |    29.7% | $0.50 |    $0.08 |     4.3 |
+|  11 | codex  |        9 |   1 |       50 |  28 |   6 |      109.4 |   59.4 |    27.1% | $0.49 |    $0.08 |     4.3 |
+|  12 | codex  |        7 |   1 |       51 |  28 |   7 |      102.3 |   51.3 |    25.3% | $0.47 |    $0.09 |     3.0 |
 
 ## Estimates
 
@@ -30,8 +35,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         2 |       15 |       36.1 |   21.1 |    58.5% |       – |
-| all sources | Chao2     |         7 |       37 |        7.0 |   45.3 |    33.0% |       – |
+| codex       | Chao2     |         5 |       15 |       22.2 |    7.2 |    12.2% |       – |
+| all sources | Chao2     |        12 |       51 |       12.0 |   51.3 |    25.3% |       – |
 
 ## Defects
 
@@ -73,7 +78,22 @@ Each source's column counts the occasions that found the defect.
 | D32 | Programmatic picks accept points clipped out of the lens.                                                           | packages/labkit/src/loupe/lite/useLoupe.ts:282 (useLoupe)                 |     6 |     1 | low      |
 | D33 | A hollow routed loupe can keep reporting the previous region after a layout change.                                 | packages/labkit/src/loupe/lite/useHostMoves.ts:49 (useRoutedRemeasure)    |     6 |     1 | low      |
 | D34 | Scrolling moves an open hover lens away from its stationary pointer.                                                | packages/labkit/src/loupe/lite/useLitePlacement.ts:94 (useLitePlacement)  |     7 |     1 | medium   |
-| D35 | A clipped themed body can be selected again by the body fallback, so the lens is still clipped.                     | packages/labkit/src/loupe/lite/liteSeat.ts:34 (liteSeatOf)                |     7 |     1 | low      |
+| D35 | A clipped themed body can be selected again by the body fallback, so the lens is still clipped.                     | packages/labkit/src/loupe/lite/liteSeat.ts:34 (liteSeatOf)                |     7 |     2 | low      |
 | D36 | Picking from a displaced lens without a point samples the pointer position instead of the lens's aim.               | packages/labkit/src/loupe/lite/useLoupe.ts:282 (useLoupe)                 |     7 |     1 | medium   |
 | D37 | Changing the sampling callback leaves the old color under a still lens.                                             | packages/labkit/src/loupe/lite/useLoupe.ts:253 (useLoupe)                 |     7 |     1 | medium   |
 | D38 | Replacing a tracked element preserves hover state from the removed element.                                         | packages/labkit/src/loupe/lite/useLoupe.ts:247 (useLoupe)                 |     7 |     1 | medium   |
+| D39 | A still pointer can open a lens after the host has scrolled away from under it.                                     | packages/labkit/src/loupe/lite/useFollowHost.ts:37 (useFollowHost)        |     8 |     4 | medium   |
+| D40 | Scrolling inside a shadow root is not noticed, leaving the lens at its old host position.                           | packages/labkit/src/loupe/lite/useHostMoves.ts:25 (useHostMoves)          |     8 |     5 | medium   |
+| D41 | Square-lens picking uses a different corner radius from the drawn bubble.                                           | packages/labkit/src/loupe/lite/useLoupe.ts:173 (useLensPick)              |     8 |     5 | medium   |
+| D42 | A layout shift can leave the lens and its host-relative aim stale.                                                  | packages/labkit/src/loupe/lite/useFollowHost.ts:37 (useFollowHost)        |     8 |     5 | medium   |
+| D43 | Moving the lens seat out of a clipped theme drops that theme's density.                                             | packages/labkit/src/loupe/lite/liteSeat.ts:69 (liteSeatOf)                |     8 |     5 | medium   |
+| D44 | A reflected portal can display the opposite side of the patch from the one the eyedropper picks.                    | packages/labkit/src/loupe/lite/useLitePlacement.ts:81 (placementOf)       |     8 |     5 | medium   |
+| D45 | Clearing a story's pending flag can leave a still lite lens routed to the old content.                              | packages/labkit/src/loupe/lite/useHostMoves.ts:54 (useRoutedRemeasure)    |     8 |     1 | medium   |
+| D46 | Hollow-lens damage can miss the previous tiles when the host moves over a fixed surface.                            | packages/labkit/src/loupe/lite/useLensDamage.ts:37 (invalidate)           |     8 |     3 | medium   |
+| D47 | A themed canvas can be chosen as the lens's seat and swallow the lens as fallback content.                          | packages/labkit/src/loupe/lite/liteSeat.ts:67 (liteSeatOf)                |     8 |     1 | medium   |
+| D48 | A clipped portal host can cut off a lens placed outside it.                                                         | packages/labkit/src/loupe/lite/liteSeat.ts:33 (isClipped)                 |     8 |     2 | medium   |
+| D49 | A non-sampling Live region masks readable pixels in the lab eyedropper.                                             | packages/labkit/src/loupe/lite/LabLiteLoupe.tsx:30 (LabLiteLoupe)         |     9 |     1 | medium   |
+| D50 | A lite lens that falls back between Live and Pixels can keep drawing the previous region.                           | packages/labkit/src/loupe/lite/liteSource.ts:12 (liteSourcesOf)           |    10 |     1 | medium   |
+| D51 | Changing a portal ancestor's clipping can leave the visible lens in the rejected seat.                              | packages/labkit/src/loupe/lite/useLitePlacement.ts:112 (useLitePlacement) |    10 |     2 | medium   |
+| D52 | The raw-canvas story tracks blank space next to the canvas                                                          | packages/labkit/src/loupe/lite/LiteLoupe.stories.tsx:43 (RawCanvas)       |    11 |     1 | low      |
+| D53 | The lite lab's toolbar eyedropper bypasses the magnified view                                                       | packages/labkit/src/loupe/lite/LabLiteLoupe.tsx:31 (LabLiteLoupe)         |    12 |     1 | medium   |
