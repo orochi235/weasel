@@ -175,6 +175,17 @@ describe('the loupe copy', () => {
     expect(refused).toEqual(['#336699']);
   });
 
+  it.each([
+    ['answers false', () => false],
+    ['rejects', () => Promise.reject(new Error('denied'))],
+    ['throws', () => { throw new Error('no clipboard'); }],
+  ])('reports one refusal when the write %s', async (_, write) => {
+    const refused: string[] = [];
+    run(createLoupeCopyAction({ color: () => '#336699', write, refused: (hex) => refused.push(hex) }));
+    await new Promise((done) => setTimeout(done, 0));
+    expect(refused).toEqual(['#336699']);
+  });
+
   it('reports nothing when the clipboard takes the color', async () => {
     const refused: string[] = [];
     run(createLoupeCopyAction({ color: () => '#fff', write: () => true, refused: (hex) => refused.push(hex) }));
