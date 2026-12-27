@@ -3,7 +3,7 @@ import { imeKey } from '@weasel-js/ui-input';
 import { useControlAccess } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
 import type { LayerListItem, LayerListProps } from './layerListProps';
-import { soloLayer } from './layerSolo';
+import { reportToggle } from './layerSolo';
 import s from './LayerList.module.css';
 import { icon } from '../../icons.gen';
 import { Icon } from '../Icon/Icon';
@@ -103,7 +103,7 @@ export function LockToggle({ item, props }: { item: LayerListItem; props: LayerL
       aria-label={`Lock ${item.label}`}
       aria-pressed={locked}
       {...hold.attrs}
-      onClick={(e) => onLockChange(e.altKey ? soloLayer(props.items, item.id, 'locked') : { [item.id]: !locked })}
+      onClick={(e) => reportToggle(props.items, item.id, 'locked', { on: !locked, alt: e.altKey }, onLockChange)}
     >
       <Icon name={icon(locked ? 'lock' : 'unlock')} size={12} />
     </button>,

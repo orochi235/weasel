@@ -6,7 +6,7 @@ import { icon } from '../../icons.gen';
 import { Icon } from '../Icon/Icon';
 import type { LayerListItem, LayerListProps } from './layerListProps';
 import s from './LayerList.module.css';
-import { soloLayer } from './layerSolo';
+import { reportToggle } from './layerSolo';
 import { LockToggle, RowLabel } from './RowParts';
 
 /** Which row, if any, has its rename field open, and how to open or close one. */
@@ -104,9 +104,7 @@ function VisibilityCheck({ item, items, onChange }: {
       onChange={(e) => {
         // A checkbox's change comes from its click, so the event carries the click's modifiers.
         const alt = (e.nativeEvent as MouseEvent).altKey === true;
-        const changes = alt ? soloLayer(items, item.id, 'visible') : { [item.id]: e.target.checked };
-        // It receives the layers that change, so a solo that can change none reports nothing.
-        if (Object.keys(changes).length > 0) report(changes);
+        reportToggle(items, item.id, 'visible', { on: e.target.checked, alt }, report);
       }}
       aria-label={`Show ${item.label}`}
     />,

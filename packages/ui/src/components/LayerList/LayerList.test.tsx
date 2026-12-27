@@ -291,6 +291,16 @@ describe('LayerList controls', () => {
     expect(screen.queryByLabelText('Show Background')).toBeNull();
   });
 
+  it('reports nothing from an Alt-click that changes no lock or no visibility', () => {
+    const onLockChange = vi.fn();
+    const onVisibilityChange = vi.fn();
+    list({ items: [{ id: 'a', label: 'Alpha', locked: true }, BG], onLockChange, onVisibilityChange });
+    fireEvent.click(screen.getByLabelText('Lock Alpha'), { altKey: true });
+    fireEvent.click(screen.getByLabelText('Show Alpha'), { altKey: true });
+    expect(onLockChange).not.toHaveBeenCalled();
+    expect(onVisibilityChange).not.toHaveBeenCalled();
+  });
+
   it('puts the toggles after the label', () => {
     list({ items: [{ id: 'a', label: 'Alpha' }], onLockChange: vi.fn(), onVisibilityChange: vi.fn() });
     for (const name of ['Show Alpha', 'Lock Alpha']) {

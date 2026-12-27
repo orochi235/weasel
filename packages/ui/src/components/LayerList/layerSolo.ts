@@ -47,3 +47,15 @@ export function soloLayer(items: readonly LayerListItem[], id: string, column: T
   const shut = [...shown.values()].some((row) => !hasToggle(row, column) && !isOn(row, column));
   return shut ? {} : soloChanges(states, keep);
 }
+
+/**
+ * Reports a click on `id`'s toggle in `column`, turning it `on`, or with Alt what {@link soloLayer} changes. `report`
+ * receives the layers that change, so a click that can change none reports nothing.
+ */
+export function reportToggle(
+  items: readonly LayerListItem[], id: string, column: ToggleColumn, click: { on: boolean; alt: boolean },
+  report: (changes: Record<string, boolean>) => void,
+): void {
+  const changes = click.alt ? soloLayer(items, id, column) : { [id]: click.on };
+  if (Object.keys(changes).length > 0) report(changes);
+}
