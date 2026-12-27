@@ -144,7 +144,7 @@ describe('resolveColorCluster', () => {
   });
 
   it('serves none where a miss is a hard miss', () => {
-    const atlasOnly = { ...fallback(), dynamicFace: undefined, source: 'atlas' as const };
+    const atlasOnly = { resolved: fallback().resolved, synthetic: fallback().synthetic, entry: null, source: 'atlas' as const };
     setFontFallbackPolicy('none');
     expect(resolveColorCluster(atlasOnly, 'Arial', 400, 'normal', '👍')).toBeNull();
   });

@@ -3,12 +3,12 @@
  * serve nothing.
  */
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest';
-import { _resetFontRegistryForTests } from './registerFont';
+import { _resetFontRegistryForTests, registerFont } from './registerFont';
 import { resolveFontVariant } from './resolveFontVariant';
 import { faceMetricsFor } from './atlasState';
 import { faceMetricsOf } from './faceMetrics';
 import { warmFonts } from './warmFonts';
-import { _resetFallbackForTests } from './fallback';
+import { setDefaultFontFamily, _resetFallbackForTests } from './fallback';
 import { _resetDynamicFontsForTests } from './dynamic/dynamicAtlas';
 import { outlineFace, registerFontOutlines, _resetFontOutlinesForTests } from './outline/outlineRegistry';
 import type { OutlineFace } from './outline/OutlineFace';
@@ -18,6 +18,7 @@ let warn: MockInstance<typeof console.warn>;
 const warnings = (): string[] => warn.mock.calls.map((c) => c[0] as string);
 
 beforeEach(() => {
+  vi.stubGlobal('fetch', () => new Promise(() => {}));
   _resetFontRegistryForTests();
   _resetFallbackForTests();
   _resetDynamicFontsForTests();
@@ -27,6 +28,7 @@ beforeEach(() => {
 
 afterEach(() => {
   warn.mockRestore();
+  vi.unstubAllGlobals();
   _resetFontOutlinesForTests();
 });
 
@@ -43,6 +45,37 @@ describe('an outline face beside an atlas that would fake it', () => {
     expect(result.source).toBe('outline');
     expect(result.outlineFace).toBe(face);
     expect(result.synthetic).toEqual({ bold: false, italic: false });
+  });
+});
+
+describe('a pending miss', () => {
+  const idleOutline = (family: string, weight: number) => registerFontOutlines(
+    family, { weight }, new ArrayBuffer(4), { parser: () => new Promise<OutlineFace>(() => {}) },
+  );
+
+  it('awaits the face of the family that will serve it, not the variant asked for', () => {
+    void registerFont('Inter', { weight: 400 }, '/r.json', '/r.png', { lazy: true });
+    expect(resolveFontVariant('Inter', 450, 'normal')).toMatchObject({
+      entry: null, resolved: { family: 'Inter', weight: 450 }, awaiting: { family: 'Inter', weight: 400, style: 'normal' },
+    });
+  });
+
+  it('awaits the substitute\'s face that will serve it, past an idle outline for the weight asked for', () => {
+    setDefaultFontFamily('Inter');
+    void registerFont('Inter', { weight: 400 }, '/r.json', '/r.png', { lazy: true });
+    idleOutline('Inter', 450);
+    expect(resolveFontVariant('Nowhere', 450, 'normal')).toMatchObject({
+      resolved: { family: 'Nowhere', weight: 450 }, awaiting: { family: 'Inter', weight: 400, style: 'normal' },
+    });
+  });
+
+  it('awaits the variant itself while its own outline loads', () => {
+    idleOutline('Serif', 700);
+    expect(resolveFontVariant('Serif', 700, 'normal').awaiting).toEqual({ family: 'Serif', weight: 700, style: 'normal' });
+  });
+
+  it('awaits nothing where no face is on its way', () => {
+    expect(resolveFontVariant('Nowhere', 400, 'normal').awaiting).toBeUndefined();
   });
 });
 

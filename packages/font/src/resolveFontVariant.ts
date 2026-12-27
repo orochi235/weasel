@@ -11,9 +11,9 @@ import { getFontFallbackPolicy, getDefaultFontFamily } from './fallback';
 import { hasFontOutlines, listFontOutlines, outlineFace, outlineStatus } from './outline/outlineRegistry';
 import { pickFamilyAtlas, type ChainPick } from './familyFace';
 import { atlasResult, sharedExactResult } from './atlasResult';
-import type { ResolveResult } from './resolveResult';
+import type { FaceIdentity, MissedResolveResult, ResolveResult } from './resolveResult';
 import {
-  atlasPending, familyFailure, firstRegisteredFamily, fontRegistry, isFontPending, isRegisteredFamily, variantKeysOf,
+  atlasPending, familyFailure, firstRegisteredFamily, fontRegistry, isRegisteredFamily, variantKeysOf,
   wakeVariant,
 } from './registerFont';
 import {
@@ -71,11 +71,10 @@ function missResolveResult(
   }
   // Its bytes are on their way, which outranks a stand-in as a pending atlas does.
   const outline = outlineStatus(family, weight, style);
-  if (outline === 'idle' || outline === 'loading') return pendingMiss(family, weight, style);
+  if (outline === 'idle' || outline === 'loading') return pendingMiss(family, weight, style, { family, weight, style });
 
   // A family with any atlas face draws in one of its own before another family's.
   if (far) return atlasServe(family, weight, style, far);
-  if (atlasPending(family)) return pendingMiss(family, weight, style);
 
   const policy = getFontFallbackPolicy();
 
@@ -113,9 +112,7 @@ function missResolveResult(
           return { ...result, substituted: { requested: family, resolved: fallback } };
         }
         // Still loading: nothing to swap to yet, and nothing to warn about.
-        if (isFontPending(fallback, weight, style)) {
-          return { ...pendingMiss(family, weight, style), awaiting: { family: fallback, weight, style } };
-        }
+        if (result.awaiting) return pendingMiss(family, weight, style, result.awaiting);
       }
       // Substitution was supposed to happen and produced nothing: text is
       // invisible, so say which of the two families to fix.
@@ -148,16 +145,19 @@ function atlasServe(family: string, weight: number, style: FontStyle, p: ChainPi
   const entry = fontRegistry.get(family)?.get(p.key);
   if (entry) return atlasResult(entry, family, p.weight, p.style, p.bold, p.italic);
   wakeVariant(family, p.key);
-  return pendingMiss(family, weight, style);
+  return pendingMiss(family, weight, style, { family, weight: p.weight, style: p.style });
 }
 
-/** A miss that is only late: nothing substituted, nothing warned. */
-function pendingMiss(family: string, weight: number, style: FontStyle): ResolveResult {
+/** A miss that is only late, `awaiting` the face that will serve it: nothing substituted, nothing warned. */
+function pendingMiss(
+  family: string, weight: number, style: FontStyle, awaiting: FaceIdentity,
+): MissedResolveResult {
   return {
     entry: null,
     resolved: { family, weight, style },
     synthetic: { bold: false, italic: false },
     source: 'atlas',
+    awaiting,
   };
 }
 
@@ -180,7 +180,7 @@ export function resolveFontVariant(
  * match is one frozen object per face rather than a new one each call, so text
  * laid out every frame resolves its faces without allocating.
  */
-export function cachedFontVariant(family: string, weight: number, style: FontStyle): Readonly<ResolveResult> {
+export function cachedFontVariant(family: string, weight: number, style: FontStyle): ResolveResult {
   return resolveFontVariantInternal(family, weight, style, false, true);
 }
 

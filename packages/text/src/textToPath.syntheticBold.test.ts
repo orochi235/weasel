@@ -13,6 +13,9 @@ import {
   registerFontOutlines,
   loadFontOutlines,
   SYNTH_BOLD_AMOUNT,
+  type DynamicFace,
+  type FontEntry,
+  type OutlineFace,
   type ResolveResult,
 } from '@weasel-js/font';
 import { _resetFontRegistryForTests, _resetFontOutlinesForTests } from '@weasel-js/font/test-seams';
@@ -65,12 +68,10 @@ const outline = (text: string, fontWeight: number): PolygonPath =>
   textToPath({ text, style: { fontFamily: 'faux', fontSize: SIZE, fontWeight } }, POSE);
 
 function resolvedAs(source: ResolveResult['source'], bold: boolean): ResolveResult {
-  return {
-    entry: null,
-    source,
-    resolved: { family: 'faux', weight: 400, style: 'normal' },
-    synthetic: { bold, italic: false },
-  };
+  const face = { resolved: { family: 'faux', weight: 400, style: 'normal' }, synthetic: { bold, italic: false } } as const;
+  if (source === 'atlas') return { ...face, source, entry: {} as FontEntry };
+  if (source === 'canvas') return { ...face, source, entry: null, dynamicFace: {} as DynamicFace };
+  return { ...face, source, entry: null, outlineFace: {} as OutlineFace };
 }
 
 describe('textToPath — synthetic bold', () => {

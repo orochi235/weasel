@@ -5,7 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { ResolveResult } from '@weasel-js/font';
+import type { DynamicFace, FontEntry, OutlineFace, ResolveResult } from '@weasel-js/font';
 import { syntheticBoldGrowth } from '@weasel-js/font';
 import { boundsOfPath, pathFromD, pathSignedArea, pathToCubicContours, pathContainsPoint, type PolygonPath } from '@weasel-js/geom';
 import { glyphTurn } from './glyphTurn';
@@ -22,7 +22,10 @@ beforeAll(registerPropertyFont);
 const angle = fc.double({ min: -1e4, max: 1e4, noNaN: true });
 
 function resolvedAs(source: ResolveResult['source'], bold: boolean, italic: boolean): ResolveResult {
-  return { entry: null, source, resolved: { family: 'inter', weight: 400, style: 'normal' }, synthetic: { bold, italic } };
+  const face = { resolved: { family: 'inter', weight: 400, style: 'normal' }, synthetic: { bold, italic } } as const;
+  if (source === 'atlas') return { ...face, source, entry: {} as FontEntry };
+  if (source === 'canvas') return { ...face, source, entry: null, dynamicFace: {} as DynamicFace };
+  return { ...face, source, entry: null, outlineFace: {} as OutlineFace };
 }
 
 /** An em-space rectangle as outline data, y down from the baseline, on a 1000-unit em's grid as a font's

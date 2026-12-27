@@ -4,7 +4,7 @@
  * glyph's outline, and setting it where the renderer's outline tier puts it.
  */
 import { fillHasInk, paintKey, strokeKey, type Stroke, type Fill } from '@weasel-js/paint';
-import { loadFontOutlines, outlineStatus, cachedFontVariant, isFontPending, type FontStyle } from '@weasel-js/font';
+import { loadFontOutlines, outlineStatus, cachedFontVariant, type FontStyle } from '@weasel-js/font';
 import { pathFromD, pathSignedArea, reversePath, transformPath, type Affine, type PolygonPath } from '@weasel-js/geom';
 import type { PlacedGlyph } from './layout/layoutRuns';
 import { isHardLineBreak } from './layout/lineBreak/lineBreaks';
@@ -60,14 +60,9 @@ function hasMetrics(face: RunFace): boolean {
   return !!(face.entry || face.dynamicFace || face.outlineFace);
 }
 
-export function runFaceIsPending(run: ResolvedRun, face: RunFace): boolean {
-  return !hasMetrics(face) && (face.awaiting !== undefined
-    || isFontPending(run.fontFamily, run.fontWeight, run.fontStyle));
-}
-
 function assertAtlasReady(run: ResolvedRun, face: RunFace, caller: string): void {
-  if (!runFaceIsPending(run, face)) return;
-  const { family, weight, style } = face.awaiting ?? face.resolved;
+  if (!face.awaiting) return;
+  const { family, weight, style } = face.awaiting;
   const status = outlineStatus(family, weight, style);
   if (status === 'idle' || status === 'loading') {
     void loadFontOutlines(family, { weight, style });
@@ -117,8 +112,7 @@ export function assertOutlinable(run: ResolvedRun, caller: string, metricsOnly =
     fail('outlines-loading', 'its outlines have not loaded yet; await loadTextOutlines first.');
   }
   if (r.source === 'outline') return;
-  // A substitute still loading serves the run once it lands.
-  const { family, weight, style } = r.awaiting ?? r.resolved;
+  const { family, weight, style } = r.resolved;
   const status = outlineStatus(family, weight, style);
   if (status === null && requested === 'failed') {
     fail('outlines-failed', 'the outlines registered for it failed to load; the console has the reason. '

@@ -34,10 +34,10 @@ beforeAll(async () => {
       blob: () => Promise.resolve(new Blob([encoder.encode('PNG')], { type: 'image/png' })),
     });
   }) as typeof fetch;
-  global.createImageBitmap = vi.fn().mockResolvedValue({
-    width: 512, height: 256, close: vi.fn(),
-  } as unknown as ImageBitmap);
+  const bitmap = (height: number) => vi.fn().mockResolvedValue({ width: 512, height, close: vi.fn() } as unknown as ImageBitmap);
+  global.createImageBitmap = bitmap(256);
   await registerFont('inter-atlas', {}, '/inter.json', '/inter.png');
+  global.createImageBitmap = bitmap(512);
   await registerFont('no-metrics', {}, '/fixture.json', '/fixture.png');
   registerFontOutlines('inter-outline', {}, INTER_TTF);
   glyphOutline('inter-outline', 400, 'normal', 65);

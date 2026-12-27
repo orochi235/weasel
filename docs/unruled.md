@@ -34,6 +34,14 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   member typing the prop `never` (`href?: never`) is read as not having it, so the others' type decides. Offering the
   merged options, as before, was the alternative, and offered values the story's member refuses (`forge.vite.modules`
   D66).
+## Audit scour fix 2311 (2026-12-27): font's registry and glyph coverage
+
+- 2026-12-27 (the fixer's call, scour fix 2311): `registerFont` rejects an atlas image whose size is not its metrics'
+  `scaleW` × `scaleH`. Accepting one of the same proportions, which samples correctly at another resolution, was the
+  alternative, and could not tell a rescaled bake from another one (`font.registry` D41).
+- 2026-12-27 (the fixer's call, scour fix 2311): a stretched glyph's area taps take their ramp along the edge's normal too,
+  and where the field is nearly flat the band eases back to the mean of the two axes. The mean for the taps throughout was
+  the alternative, and doubled the ink of a thin stem on the stretched axis (`font.registry` D45).
 
 ## Audit scour fix 2286 (2026-12-27): core's geometry and the insert and delete ops
 

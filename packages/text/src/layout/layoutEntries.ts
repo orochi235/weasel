@@ -147,7 +147,7 @@ function measureInto(
     if (!metrics) {
       // Laying out as nothing is indistinguishable from empty text downstream,
       // so this is the only signal a consumer ever gets.
-      warnNoMetrics(run.fontFamily, run.fontWeight, run.fontStyle);
+      if (!resolved.awaiting) warnNoMetrics(run.fontFamily, run.fontWeight, run.fontStyle);
       srcIndex += run.srcMap?.length ?? run.text.length;
       drawnBase += run.text.length;
       prev = undefined;

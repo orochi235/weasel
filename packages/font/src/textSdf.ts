@@ -68,7 +68,7 @@ export function glyphNeedsArea(fieldPerUv: readonly [number, number], pxPerUv: G
 const AREA_TAPS_GLSL = /* glsl */ `
   float area = smoothstep(${GLYPH_AREA_FROM.toFixed(2)}, ${GLYPH_AREA_FULL.toFixed(2)}, fieldPerPx);
   if (area > 0.0) {
-    float band = 0.5 * aaW;
+    float band = clamp(0.25 * edgePerPx, 0.0005, 2.0 * threshold);
     float lo = threshold - 0.5 * band;
     float sum = 0.0;
     vec2 at = vec2(-0.375, -0.125);
@@ -107,10 +107,16 @@ ${area ? IN_CELL_GLSL : ''}
 float glyphCoverage(vec4 texel, float mode, float synthBold, vec2 uv, vec2 fieldPerUv${area ? ', vec2 cell' : ''}) {
   vec2 du = dFdx(uv);
   vec2 dv = dFdy(uv);${area ? CELL_MARGIN_GLSL : ''}
-  float fieldPerPx = 0.5 * (length(du * fieldPerUv) + length(dv * fieldPerUv));
+  vec2 px = du * fieldPerUv;
+  vec2 py = dv * fieldPerUv;
+  float fieldPerPx = 0.5 * (length(px) + length(py));
   float threshold = 0.5 - synthBold;
-  float aaW = clamp(0.5 * fieldPerPx, 0.0005, threshold);
   float field = glyphField(texel, mode);
+  vec2 slope = vec2(dFdx(field), dFdy(field));
+  float rise = length(vec2(py.y * slope.x - px.y * slope.y, px.x * slope.y - py.x * slope.x))
+    / max(abs(px.x * py.y - px.y * py.x), 1e-20);
+  float edgePerPx = mix(fieldPerPx, length(slope) / max(rise, 1e-6), min(2.0 * rise, 1.0));
+  float aaW = clamp(0.5 * edgePerPx, 0.0005, threshold);
   float coverage = smoothstep(threshold - aaW, threshold + aaW, field)${area ? ' * glyphInCell(cell, margin)' : ''};${area ? AREA_TAPS_GLSL : ''}
   return coverage;
 }
@@ -127,9 +133,15 @@ float glyphCoverage(vec4 texel, float mode, float synthBold, vec2 uv, vec2 field
  * The antialiasing band has to be one *screen* pixel wide: `fieldPerUv` is how
  * far the field runs per unit of texture coordinate on each axis (see
  * `glyphFieldScale`), and the screen derivatives of `uv` turn that into field
- * units per screen pixel.
+ * units per screen pixel. Text stretched along one axis has a different slope
+ * across each edge, so the band takes the one along the edge's normal, which
+ * the field's own derivatives point out. `rise` is how far the field runs per
+ * field unit that way: 1 across an edge, and near 0 where the field is flat and
+ * its direction is noise, where the band takes the mean of the two axes. Under
+ * a turn and an even scale the two agree. Point and area coverage are chosen
+ * between by the mean, which is what `glyphNeedsArea` reads.
  *
- * Not `fwidth(field)`: that is the field's slope only where the field is a
+ * Not `fwidth(field)` for the width itself: that is the field's slope only where the field is a
  * straight ramp. Across a stem narrower than a pixel the two columns of a 2x2
  * quad sample either side of the ridge at equal values, the derivative reads
  * flat, and the stem is thresholded away. The derivative of `uv` is constant
@@ -145,7 +157,10 @@ float glyphCoverage(vec4 texel, float mode, float synthBold, vec2 uv, vec2 field
  * either axis, each through a linear ramp a quarter pixel wide: a box filter
  * over the pixel, which keeps a stem's ink to its width wherever it lands. A
  * 2x2 grid would put only two taps along each axis, and a stem narrower than
- * half a pixel snaps between them. The program defines
+ * half a pixel snaps between them. The ramp is capped so that it starts at a
+ * field of 0, or the saturated exterior of a cell would ink faintly; past about
+ * 4 field units a pixel, an em of 1.5 to 2 device pixels, that leaves gaps
+ * between the taps, and a thin stem can fall in one. The program defines
  * `vec4 glyphTap(vec2 uv)` before pasting this in, returning the atlas sample
  * at `uv` with no implicit derivative (`textureLod` at level 0: an atlas has no
  * mipmaps), because it runs inside the branch.

@@ -47,9 +47,7 @@ const embeddingOf = createPart((face: OutlineFace): FaceEmbedding | null => face
  */
 export function shapingFace(resolved: ResolveResult): FaceEmbedding | null {
   const { family, weight, style } = resolved.resolved;
-  const face = resolved.outlineFace ?? (resolved.source === 'outline'
-    ? undefined
-    : outlineFace(family, weight, style));
+  const face = resolved.source === 'outline' ? resolved.outlineFace : outlineFace(family, weight, style);
   if (!face) return null;
   return embeddingOf(face);
 }

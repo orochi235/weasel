@@ -24,7 +24,7 @@ globalThis.fetch = ((url: string) => {
   });
 }) as unknown as typeof fetch;
 globalThis.createImageBitmap = (() => Promise.resolve({
-  width: 512, height: 512, close: () => {},
+  width: 512, height: 256, close: () => {},
 })) as unknown as typeof createImageBitmap;
 
 // Top-level await, not `beforeAll`: registration has to finish before the

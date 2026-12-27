@@ -26,7 +26,10 @@ beforeEach(async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   await registerTestFont('inter');
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const cp = fc.oneof(fc.constantFrom(...FIXTURE_FONT.chars.map((c) => c.id)), fc.integer({ min: 0x20, max: 0x7e }), fc.constantFrom(...BLANK), fc.integer({ min: 0x80, max: 0x2fff }));
 const policy = fc.constantFrom<FontFallbackPolicy>('substitute', 'canvas', 'none');

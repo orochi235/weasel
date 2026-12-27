@@ -158,7 +158,7 @@ it('region renders', async () => {
   vi.stubGlobal('fetch', (url: string) => Promise.resolve(url.endsWith('.json')
     ? { ok: true, json: () => Promise.resolve(atlas) }
     : { ok: true, blob: () => Promise.resolve(new Blob([new Uint8Array(4)], { type: 'image/png' })) }));
-  vi.stubGlobal('createImageBitmap', () => Promise.resolve({ width: 512, height: 512, close: () => {} }));
+  vi.stubGlobal('createImageBitmap', () => Promise.resolve({ width: 512, height: 256, close: () => {} }));
   await registerFont('inter', {}, '/fonts/inter.json', '/fonts/inter.png');
   await documents();
   for (const share of [0, 0.2, 1]) await canvas(1000, share);

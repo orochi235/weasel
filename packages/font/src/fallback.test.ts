@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { getAtlasFont, registerFont, _resetFontRegistryForTests } from './registerFont';
 import { resolveFontVariant } from './resolveFontVariant';
 import type { FontFallbackPolicy } from './fallback';
@@ -19,6 +19,8 @@ async function registerFailedFont(family: string, weight = 400, style: 'normal' 
 }
 
 const ALL_POLICIES: readonly FontFallbackPolicy[] = ['substitute', 'canvas', 'none'];
+
+afterEach(() => vi.unstubAllGlobals());
 
 beforeEach(() => {
   _resetFontRegistryForTests();

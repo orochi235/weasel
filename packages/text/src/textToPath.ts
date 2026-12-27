@@ -12,7 +12,7 @@ import {
   PATH_L, PATH_M, PATH_Z, coordsFrom, joinPaths, originFor, poseFrameOf, transformPath, type PathInWorldPose, type PolygonPath, type Rect,
 } from '@weasel-js/geom';
 import {
-  assertDrawnRunsOutlinable, assertRunsMeasurable, colorGlyphError, paintsOf, placedGlyphOutline, runFaceIsPending,
+  assertDrawnRunsOutlinable, assertRunsMeasurable, colorGlyphError, paintsOf, placedGlyphOutline,
   runHasMetrics, runMayInk,
 } from './glyphOutlines';
 import { lineDecorations } from './layout/decorationMetrics';
@@ -79,7 +79,7 @@ export interface TextToPathOptions {
   scale?: number;
 }
 
-/** The face every run is set in, before and after variant resolution, or the substitute it waits for. */
+/** The face every run is set in, before and after variant resolution, or the face it waits for. */
 function facesOf(runs: readonly ResolvedRun[]): { family: string; weight: number; style: FontStyle }[] {
   const out = new Map<string, { family: string; weight: number; style: FontStyle }>();
   const add = (family: string, weight: number, style: FontStyle) => {
@@ -88,7 +88,6 @@ function facesOf(runs: readonly ResolvedRun[]): { family: string; weight: number
   for (const r of runs) {
     add(r.fontFamily, r.fontWeight, r.fontStyle);
     const v = cachedFontVariant(r.fontFamily, r.fontWeight, r.fontStyle);
-    // A substitute still loading is the face the text waits for.
     const { family, weight, style } = v.awaiting ?? v.resolved;
     add(family, weight, style);
   }
@@ -259,7 +258,7 @@ export async function loadTextOutlines(
   const warmRun = (run: ResolvedRun) => warmFonts([requestOf(run)]).catch(() => {});
   const pendingRuns = () => measured.filter((run) => {
     const { family, weight, style } = requestOf(run);
-    return runFaceIsPending(run, cachedFontVariant(family, weight, style));
+    return cachedFontVariant(family, weight, style).awaiting !== undefined;
   });
 
   await Promise.all([loadOutlines(measured.filter(runMayInk)), ...measured.map(warmRun)]);

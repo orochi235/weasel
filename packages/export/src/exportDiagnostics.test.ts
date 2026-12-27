@@ -23,7 +23,7 @@ beforeEach(() => {
     if (url.startsWith('/broken')) throw new Error('offline');
     return { ok: true, json: async () => FIXTURE_FONT, blob: async () => new Blob(['PNG']) };
   }));
-  vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 4, height: 4, close() {} })));
+  vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 512, height: 512, close() {} })));
 });
 afterEach(() => {
   drops.splice(0).forEach((d) => d());
