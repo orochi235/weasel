@@ -152,7 +152,8 @@ function stagedTree(sc: Scene<unknown, string, unknown>) {
   const unlink = (id: string, parent: string | null) => {
     orders.set(parent, getChildren(parent).filter((child) => child !== id));
   };
-  return { staged, orders, getNode, getChildren, requireNode, update, unlink };
+  const parentOf = (id: string) => getNode(id)?.parent ?? null;
+  return { staged, orders, getNode, getChildren, requireNode, update, unlink, parentOf };
 }
 
 /** Whether an edit has met a lock, by the nodes and layers it says it touches. */
@@ -169,14 +170,13 @@ function lockWatch(gates: GateSource & Pick<Scene<unknown, string, unknown>, 'la
 }
 
 function createRecorder(sc: Scene<unknown, string, unknown>) {
-  const { staged, orders, getNode, getChildren, requireNode, update, unlink } = stagedTree(sc);
+  const { staged, orders, getNode, getChildren, requireNode, update, unlink, parentOf } = stagedTree(sc);
   const writes = new Set<string>();
   const posed = new Set<string>();
   const anchors = new Map<string, ResizeAnchor>();
   const layerAt = new Map(sc.layers.map((layer, i) => [layer.id as string, i]));
   const reads = { node: getNode, layerIndex: (layer: string) => layerAt.get(layer), children: getChildren };
   const gates = { layers: sc.layers, get: (id: NodeId) => getNode(id) };
-  const parentOf = (id: string) => getNode(id)?.parent ?? null;
   const legal = (ids: readonly string[]) => [...legalSelection(ids, (kept) => reachableIds(gates, kept), parentOf)];
   let selection = legal(sc.getSelection());
   const narrow = () => { selection = legal(selection); };
@@ -216,6 +216,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     getParent: parentOf,
     getChildren,
     getRemovalClosure,
+    getFnKeys: () => [],
     getSelection: () => selection.slice(),
     resolveLayout,
     setPose,

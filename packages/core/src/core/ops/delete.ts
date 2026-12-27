@@ -1,5 +1,6 @@
 import type { Op } from './types';
 import { createInsertOp } from './create';
+import type { NodeFnKeys } from '../scene/nodeFnFields';
 import { captureCascade, removeKeeping, treeParent, type CascadeAdapter, type PlacedNode } from './cascade';
 import { captureSlot, parentOf, serialSlot, slotFromIndex, type CapturedSiblingSlot, type SiblingSlot } from './slot';
 
@@ -30,6 +31,9 @@ export interface DeleteArgs<TNode extends { id: string }> {
    *  were there before the insert, such as a dependent that named the inserted node ahead of it. The delete throws,
    *  changing nothing, where one of them sits under a node that goes. */
   keep?: readonly string[];
+  /** The registry keys of the captured nodes' functions, which JSON drops from the nodes themselves. Written by
+   *  `apply`, where the adapter reads them. */
+  fnKeys?: NodeFnKeys[];
 }
 
 /** Adapters whose `getNode` has answered for a node a delete captured. Such an adapter answers for what it holds, so
@@ -58,7 +62,7 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
   let slot: SiblingSlot = args.slot ? serialSlot(args.slot) : slotFromIndex(args.index);
   const keep = new Set(args.keep);
   const roots = args.roots ?? [node.id];
-  const argsForSerial: DeleteArgs<TNode> = { node, label, slot, cascaded: args.cascaded, ...(args.roots ? { roots: args.roots } : {}), ...(args.keep ? { keep: args.keep } : {}) };
+  const argsForSerial: DeleteArgs<TNode> = { node, label, slot, cascaded: args.cascaded, ...(args.roots ? { roots: args.roots } : {}), ...(args.keep ? { keep: args.keep } : {}), ...(args.fnKeys ? { fnKeys: args.fnKeys } : {}) };
   let captured: PlacedNode<TNode>[] = args.cascaded ?? [];
   let gone = false;
   const self: Op = {
@@ -76,6 +80,9 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
       captured = captureCascade(a, going, keep);
       if (captured.length > 0) answeredForCaptured(a);
       argsForSerial.cascaded = captured;
+      const fnKeys = a.getFnKeys?.(captured.map((e) => e.node.id));
+      if (fnKeys?.length) argsForSerial.fnKeys = fnKeys;
+      else if (fnKeys) delete argsForSerial.fnKeys;
       // Undo puts back what was removed, not the copy the op was built from.
       const live = captured.find((e) => e.node.id === node.id)?.node;
       if (live) {
@@ -99,6 +106,7 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
       return createInsertOp<TNode>({
         node, label, slot,
         ...(captured.length > 0 ? { cascaded: captured } : {}),
+        ...(argsForSerial.fnKeys ? { fnKeys: argsForSerial.fnKeys } : {}),
       });
     },
   };

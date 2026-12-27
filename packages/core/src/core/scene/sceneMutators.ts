@@ -8,11 +8,12 @@
  * visible layers only. An adapter ops commit through answers with what the
  * document holds, which is {@link documentReads}.
  */
-import { getOwn } from '@weasel-js/registry';
+import { createPart, getOwn } from '@weasel-js/registry';
+import { dwarn } from 'debug/flag';
 import type { LayoutStrategy } from '../../layout/types';
 import { arrangedNoteOf, layoutWriterOf } from './layoutWriters';
 import { requireDocumentPose } from './scenePoseAdapter';
-import { fnFieldsOfNode } from './nodeFnFields';
+import { createNodeFnFields, insertedFns, recordedFns, type FnBearingNode, type NodeFnKeys } from './nodeFnFields';
 import { statedFields } from './statedFields';
 import { asNodeId, type Node, type Scene, type SetPoseOptions } from './types';
 
@@ -47,9 +48,15 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   /** Remove `ids` and what they take, as one edit, leaving each node of `keep` untouched. Throws, changing nothing,
    *  where one of those sits under a node that goes. */
   removeNodes(ids: readonly string[], keep?: readonly string[]): void;
-  /** Re-add `node` as it was, at sibling `index` when one is given. */
-  insertNode(node: Node<TData, TLayer, TPose>, index?: number): void;
+  /** The registry keys of the functions `ids` carry, one entry for each node that has any. */
+  getFnKeys(ids: readonly string[]): NodeFnKeys[];
+  /** Re-add `node` as it was, at sibling `index` when one is given. A function it lost to JSON is the one `fnKeys`
+   *  names in the scene's registry. */
+  insertNode(node: Node<TData, TLayer, TPose>, index?: number, fnKeys?: NodeFnKeys): void;
 }
+
+/** A scene's function fields, for reading a node's keys and resolving them. A host's partial scene may have no registry. */
+const fnFieldsIn = createPart((scene: Partial<Pick<Scene<unknown, string, unknown>, 'registry'>>) => createNodeFnFields(scene.registry ?? {}));
 
 /** The children of `current` that keep their places when it becomes `target`: every locked one, and the most
  *  unlocked ones already in `target`'s relative order around them. `null` when two locked ones would have to
@@ -141,7 +148,12 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
     setLocked: (id, locked) => scene.setLocked(asNodeId(id), locked),
     removeNode: (id) => scene.remove(asNodeId(id)),
     removeNodes: (ids, keep) => scene.removeMany(ids.map(asNodeId), keep && { keep: keep.map(asNodeId) }),
-    insertNode: (node, index) => {
+    getFnKeys: (ids) => ids.flatMap((id) => {
+      const node = scene.get(asNodeId(id));
+      const keys = node ? recordedFns(fnFieldsIn(scene as never), node as unknown as FnBearingNode) : {};
+      return Object.keys(keys).length > 0 ? [{ id, ...keys }] : [];
+    }),
+    insertNode: (node, index, fnKeys) => {
       scene.add({
         kind: node.kind,
         layer: node.layer,
@@ -154,7 +166,7 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
         // edge back as a static path that never follows its endpoints again.
         ...(node.dependsOn !== undefined ? { dependsOn: node.dependsOn } : {}),
         ...statedFields(node),
-        ...fnFieldsOfNode(node),
+        ...insertedFns(fnFieldsIn(scene as never), node, fnKeys, dwarn),
       });
     },
   };

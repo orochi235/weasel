@@ -152,7 +152,7 @@ What it answers, where that is not what the document holds:
   passes none.
 
 Beyond the slices it carries the writes each kit op applies through (`removeNode`, `removeNodes(ids, keep?)`, `setData`, `setLayout`,
-`setLayer`, `setDependsOn`, `setHidden`, `setLocked`), `getRemovalClosure(ids, keep?)`, `definesFrame(id)`,
+`setLayer`, `setDependsOn`, `setHidden`, `setLocked`), `getRemovalClosure(ids, keep?)`, `getFnKeys(ids)`, `definesFrame(id)`,
 `incarnation(id)` (the scene's own), and `pickIdOf(id)`. `composePose` is present only when the composition composes, and `childFrame` only when it
 can scroll; the render walk checks for each.
 

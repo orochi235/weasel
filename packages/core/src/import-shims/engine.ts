@@ -110,7 +110,7 @@ export type { AddLayerSpec, LayerRecord, LayerRecordBase, SceneLayerMembers, Sys
 export type { LayoutFrame, LayoutMove } from '../core/scene/layoutTypes';
 export { nodeAsShown, nodesAsShown, shownLookup } from '../core/scene/nodeAsShown';
 export type { ShownDataSource, ShownOverridesSource } from '../core/scene/nodeAsShown';
-export type { NodeFnFieldName } from '../core/scene/nodeFnFields';
+export type { NodeFnFieldName, NodeFnKeys, NodeFnOpKey, RecordedFn } from '../core/scene/nodeFnFields';
 export type { Bivariant, ClipFromPoseFn, CopiesFromPoseFn, DerivePathFn, DerivePoseFn, DerivedDep } from '../core/scene/nodeFnTypes';
 export { contentRoots, hiddenLayerIds, hidesSubtree, isNodeHidden, isNodeLocked, isPageStructure, nodeGates, withoutPageStructure } from '../core/scene/nodeGates';
 export type { GateSource, GatedLayer, GatedNode, NodeGates } from '../core/scene/nodeGates';
@@ -161,7 +161,7 @@ export type { StrategyView } from '../core/scene/strategyView';
 export { hasChildren, isLeaf } from '../core/scene/treeShape';
 export type { DefaultLayer, UseSceneTrivialOptions } from '../core/scene/trivialScene';
 export { asNodeId } from '../core/scene/types';
-export type { Scene, SceneHistory } from '../core/scene/types';
+export type { RemoveOptions, Scene, SceneHistory } from '../core/scene/types';
 export { useEditingSession } from '../core/scene/useEditingSession';
 export type { FoldsRigidly, QuantizeRule, SceneOptions, SceneQuantize, UseSceneOptions } from '../core/scene/useSceneOptions';
 export { localizeInScene, localizeWorldPoses, worldPosesOf } from '../core/scene/worldSave';

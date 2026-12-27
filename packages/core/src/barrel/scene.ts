@@ -11,6 +11,7 @@ export type { ArrangeArgs, ArrangedPose } from '../core/ops/arrange';
 export type { ReparentArgs } from '../core/ops/reparent';
 export type { InsertOp, InsertArgs } from '../core/ops/create';
 export type { DeleteArgs, PlacedNode } from '../core/ops/delete';
+export type { NodeFnKeys, NodeFnOpKey, RecordedFn } from '../core/scene/nodeFnFields';
 export type { SetSelectionArgs } from '../core/ops/select';
 export type { SetTextArgs } from '../core/ops/setText';
 export type { SetDataArgs } from '../core/ops/setData';

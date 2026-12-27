@@ -1,3 +1,4 @@
+import type { NodeFnKeys } from 'core/scene/nodeFnFields';
 import type { PoseAnimationAdapter } from '../poseHelpers';
 import { createEntrances } from './entrances';
 import { createExits } from './exits';
@@ -24,7 +25,7 @@ export interface LifecycleAnimation<TPose> {
 /** The part of an adapter `animateLifecycle` reads and wraps. The adapter `sceneToAdapter` and
  *  `useSceneAdapter` build is one. */
 export interface LifecycleAdapter<TNode extends { id: string }, TPose> extends PoseAnimationAdapter<TPose> {
-  insertNode(node: TNode, index?: number): void;
+  insertNode(node: TNode, index?: number, fnKeys?: NodeFnKeys): void;
   removeNode(id: string): void;
   /** Remove `ids` and what they take, leaving each node of `keep` untouched. Wrapped where the adapter has it. */
   removeNodes?(ids: readonly string[], keep?: readonly string[]): void;
@@ -89,11 +90,12 @@ export function animateLifecycle<
   return overlayAdapter(adapter, {
     ...reads,
     ...removals,
-    insertNode(object: TNode, index?: number): void {
+    insertNode(object: TNode, index?: number, fnKeys?: NodeFnKeys): void {
       // A node back before its exit ended replaces the one leaving, which the adapter still holds; so does one its
       // removal takes, which can be put back ahead of the leaving node itself.
       exits.hasten(exits.holder(object.id) ?? object.id);
-      adapter.insertNode(object, index);
+      if (fnKeys) adapter.insertNode(object, index, fnKeys);
+      else adapter.insertNode(object, index);
       entrances.end(object.id);
       if (opts.enterFrom) entrances.start(object.id, opts.enterFrom);
     },

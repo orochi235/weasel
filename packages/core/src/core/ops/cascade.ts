@@ -3,6 +3,7 @@
  * snapshot a delete's undo re-inserts, and the nodes a removal must leave
  * when it means to take only some of what the adapter cascades.
  */
+import type { NodeFnKeys } from '../scene/nodeFnFields';
 import { parentOf, resolveSlot, type OrderedReader } from './slot';
 
 /** The reads and writes a cascade is captured, removed and put back through. */
@@ -22,7 +23,9 @@ export interface CascadeAdapter<TNode> extends OrderedReader {
    *  has to leave some takes them and puts them back, which makes them new nodes and meets their locks. */
   removeNodes?(ids: readonly string[], keep?: readonly string[]): void;
   /** Put back a node `removeNode` took, at sibling `index` when one is given. Needed only to put nodes back. */
-  insertNode?(node: TNode, index?: number): void;
+  insertNode?(node: TNode, index?: number, fnKeys?: NodeFnKeys): void;
+  /** The registry keys of the functions `ids` carry, which `insertNode` resolves for a node read back from JSON. */
+  getFnKeys?(ids: readonly string[]): NodeFnKeys[];
 }
 
 const NONE: ReadonlySet<string> = new Set();
