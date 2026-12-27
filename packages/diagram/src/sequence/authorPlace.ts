@@ -4,7 +4,10 @@
  * the row slot nearest it. What the authoring actions read a press with.
  */
 import type { Vec2, AnyScene } from '@weasel-js/core';
-import { collectSequences, placedSequences, type PlacedSequence } from './layer';
+import { minOf } from '@weasel-js/geom';
+import { samePlace } from './edit';
+import { placedSequences, sequenceLocked, shownSequences, type PlacedSequence } from './layer';
+import type { SeqSlot } from './layout';
 import { SLOT_STEP } from './rows';
 import { sequenceRootOf } from './trait';
 import type { SequenceData, StepPlace } from './types';
@@ -16,13 +19,15 @@ export interface SequenceHit {
   local: Vec2;
 }
 
-/** The topmost unlocked, shown sequence root whose box holds `world`, or `null`. */
+/** The topmost shown sequence root whose box holds `world`, or `null` for none or one a lock holds: it covers those behind it. */
 export function sequenceAt(scene: AnyScene, world: Vec2): SequenceHit | null {
-  return sequenceUnderPointer(scene, world, false);
+  const hit = sequenceUnder(scene, world);
+  return hit === null || sequenceLocked(scene, hit.root.id) ? null : hit;
 }
 
-export function sequenceUnderPointer(scene: AnyScene, world: Vec2, includeLocked: boolean): SequenceHit | null {
-  const all = collectSequences(scene, includeLocked);
+/** The topmost shown sequence root whose box holds `world`, locked or not, or `null`. */
+export function sequenceUnder(scene: AnyScene, world: Vec2): SequenceHit | null {
+  const all = shownSequences(scene);
   for (let i = all.length - 1; i >= 0; i--) {
     const root = all[i]!;
     const local = root.toLocal(world);
@@ -58,30 +63,51 @@ export function columnNear(root: PlacedSequence, x: number): { id: string; x: nu
 export const columnIndexAt = (root: PlacedSequence, x: number): number => root.geometry.columns.filter((c) => c.x < x).length;
 
 /**
- * The row slot nearest local `y`, among those `keep` passes. Slots either side of a mark stand only `SLOT_STEP`
- * apart; such a cluster shares out the reach of the row it stands in, in order, so each one has a band a pointer can
- * find rather than a sliver.
+ * Where each of `slots`, in order down the sequence, gives way to the next. Slots either side of a mark stand only
+ * `SLOT_STEP` apart; such a cluster shares out the reach of the row it stands in, in order, so each one has a band a
+ * pointer can find rather than a sliver. One with no slot above or below it shares out all of `root` under its heads.
  */
-export function slotNear(root: PlacedSequence, y: number, keep: (place: StepPlace) => boolean = () => true): { y: number; place: StepPlace } | null {
-  const slots = root.geometry.slots.filter((s) => keep(s.place)).sort((a, b) => a.y - b.y);
-  const i = nearestIndex(slots.map((s) => s.y), y);
-  if (i < 0) return null;
-  const close = (a: number, b: number) => slots[b]!.y - slots[a]!.y <= SLOT_STEP + 1e-6;
-  let lo = i;
-  let hi = i;
-  while (lo > 0 && close(lo - 1, lo)) lo--;
-  while (hi < slots.length - 1 && close(hi, hi + 1)) hi++;
-  const tied = slots.slice(lo, hi + 1);
-  if (tied.length === 1) return tied[0]!;
-  const top = tied[0]!.y;
-  const bottom = tied.at(-1)!.y;
-  const above = lo > 0 ? slots[lo - 1]!.y : -Infinity;
-  const below = hi < slots.length - 1 ? slots[hi + 1]!.y : Infinity;
-  if (!Number.isFinite(above) && !Number.isFinite(below)) return slots[i]!;
-  const first = Number.isFinite(above) ? (above + top) / 2 : top - (below - bottom) / 2;
-  const last = Number.isFinite(below) ? (bottom + below) / 2 : bottom + (top - above) / 2;
-  if (y <= first) return tied[0]!;
-  if (y >= last) return tied.at(-1)!;
-  return tied[Math.ceil((y - first) / (last - first) * tied.length) - 1]!;
+function slotCuts(root: PlacedSequence, slots: readonly SeqSlot[]): number[] {
+  const cuts: number[] = [];
+  for (let lo = 0, hi = 0; lo < slots.length; lo = ++hi) {
+    while (hi + 1 < slots.length && slots[hi + 1]!.y - slots[hi]!.y <= SLOT_STEP + 1e-6) hi++;
+    const top = slots[lo]!.y;
+    const bottom = slots[hi]!.y;
+    const next = hi + 1 < slots.length ? (bottom + slots[hi + 1]!.y) / 2 : undefined;
+    const alone = lo === 0 && next === undefined;
+    // The heads at the top share the least foot; a created head's is lower.
+    const above = lo > 0 ? (slots[lo - 1]!.y + top) / 2 : alone ? minOf([bottom, ...root.geometry.heads.map((h) => h.box.y + h.box.height)]) : undefined;
+    const below = alone ? root.pose.height : next;
+    const first = above ?? top - ((below ?? bottom) - bottom);
+    const last = below ?? bottom + (top - (above ?? top));
+    const n = hi - lo + 1;
+    for (let k = 1; k < n; k++) cuts.push(first + (last - first) * k / n);
+    if (next !== undefined) cuts.push(next);
+  }
+  return cuts;
 }
 
+const slotsOf = (root: PlacedSequence, keep: (place: StepPlace) => boolean): SeqSlot[] =>
+  root.geometry.slots.filter((s) => keep(s.place)).sort((a, b) => a.y - b.y);
+
+/** The row slot nearest local `y`, among those `keep` passes: the one whose band holds it, its lower edge included. */
+export function slotNear(root: PlacedSequence, y: number, keep: (place: StepPlace) => boolean = () => true): SeqSlot | null {
+  const slots = slotsOf(root, keep);
+  const i = slotCuts(root, slots).findIndex((cut) => y <= cut);
+  return slots[i < 0 ? slots.length - 1 : i] ?? null;
+}
+
+/**
+ * Local `y` brought into the band {@link slotNear} answers the slot at `place` in, a little inside its edges, or `null`
+ * where `keep` passes no such slot.
+ */
+export function intoSlot(root: PlacedSequence, place: StepPlace, y: number, keep: (place: StepPlace) => boolean): number | null {
+  const slots = slotsOf(root, keep);
+  const i = slots.findIndex((s) => samePlace(s.place, place));
+  if (i < 0) return null;
+  const cuts = slotCuts(root, slots);
+  const lo = cuts[i - 1] ?? -Infinity;
+  const hi = cuts[i] ?? Infinity;
+  const inset = Math.min(SLOT_STEP, (hi - lo) / 4);
+  return Math.min(Math.max(y, lo + inset), hi - inset);
+}

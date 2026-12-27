@@ -22,6 +22,7 @@ import {
 } from '@weasel-js/core';
 import { createPart } from '@weasel-js/registry';
 import { keyedIndex } from '../keyedIndex';
+import { seqPartId } from './partId';
 import { partNodesOf } from './parts';
 import { sequenceRootOf, type SequenceGeometry } from './trait';
 import { payloadOf } from '../payload';
@@ -72,15 +73,16 @@ export const sequenceLocked = (scene: AnyScene, id: string): boolean =>
 
 /** Every sequence root in `scene` that is neither hidden nor held by a lock on it or any of its parts. */
 export function placedSequences(scene: AnyScene): PlacedSequence[] {
-  return collectSequences(scene, false);
+  return shownSequences(scene).filter((placed) => !sequenceLocked(scene, placed.id));
 }
 
-export function collectSequences(scene: AnyScene, includeLocked: boolean): PlacedSequence[] {
+/** Every sequence root in `scene` that is not hidden, bottom to top, those a lock holds included. */
+export function shownSequences(scene: AnyScene): PlacedSequence[] {
   const out: PlacedSequence[] = [];
   const worldOf = worldPoses(scene);
   for (const node of scene.renderOrderNodes()) {
     const root = sequenceRootOf(node);
-    if (root === null || scene.isHidden(node.id) || (!includeLocked && sequenceLocked(scene, node.id))) continue;
+    if (root === null || scene.isHidden(node.id)) continue;
     const pose = worldOf(node.id) as RectPose;
     const frame = targetTransformOf(pose);
     let nodes: ReadonlyMap<string, string> | undefined;
@@ -143,16 +145,16 @@ function rootRegions(placed: PlacedSequence, offset: Vec2, shown: (id: string | 
   const add = (part: SequenceScratch['part'], under: string, id: string, r: Rect, cursor: string) => {
     parts.push(region(`${root}/${under}`, r, offset, { targetId: root, root, part, id }, cursor));
   };
-  for (const h of geometry.heads) if (shows(`head:${h.id}`)) add('head', `head:${h.id}`, h.id, h.box, 'ew-resize');
+  for (const h of geometry.heads) if (shows(seqPartId('head', h.id))) add('head', seqPartId('head', h.id), h.id, h.box, 'ew-resize');
   for (const m of geometry.marks ?? []) if (shows(m.id)) add('mark', m.id, m.id, m.grip, 'default');
-  for (const b of geometry.boxes ?? []) if (shows(`box:${b.id}`)) add('box', `box:${b.id}`, b.id, b.grip, 'default');
+  for (const b of geometry.boxes ?? []) if (shows(seqPartId('box', b.id))) add('box', seqPartId('box', b.id), b.id, b.grip, 'default');
   for (const f of geometry.fragments ?? []) {
     // Held by its type tab, or where it draws none (a region) by its box.
-    if (shows(nodes.has(`frag:${f.id}/tab`) ? `frag:${f.id}/tab` : `frag:${f.id}`)) add('step', `frag:${f.id}`, f.id, f.grip, 'ns-resize');
+    if (shows(nodes.has(seqPartId('frag', f.id, '/tab')) ? seqPartId('frag', f.id, '/tab') : seqPartId('frag', f.id))) add('step', seqPartId('frag', f.id), f.id, f.grip, 'ns-resize');
   }
-  for (const n of geometry.notes) if (shows(`note:${n.id}`)) add('step', `note:${n.id}`, n.id, n.box, 'ns-resize');
+  for (const n of geometry.notes) if (shows(seqPartId('note', n.id))) add('step', seqPartId('note', n.id), n.id, n.box, 'ns-resize');
   for (const m of geometry.messages) {
-    const own = `msg:${m.id}`;
+    const own = seqPartId('msg', m.id);
     const reach = messageReach(m, (part) => shows(part === 'line' ? own : `${own}/${part}`));
     if (reach !== null) add('step', own, m.id, reach, 'ns-resize');
     if (!shows(own)) continue;

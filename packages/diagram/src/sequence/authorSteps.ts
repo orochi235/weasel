@@ -6,11 +6,11 @@
  */
 import { getOwn } from '@weasel-js/registry';
 import { freshSeqId, seqIdTaken, seqIdsOf } from './author';
-import { flatSteps } from './columns';
+import { flatSteps, idleDeactivates } from './columns';
 import { findStep, hasId, keepingCreates, mapSteps, placeOf, pruneSteps, stepListOf, withList } from './edit';
 import type { SeqFragment, SeqMark, SeqMarkRef, SeqMessage, SeqNote, SeqNoteAnchor, SeqStep, SequenceData, StepPlace } from './types';
 
-/** How a message is drawn: its line, its head, and whether it has a head at both ends or is sent without waiting. */
+/** How a message is drawn: its line, its head, and whether it has that head at both ends (nothing more with `none`) or is sent without waiting. */
 export type SeqArrow = Pick<SeqMessage, 'line' | 'head'> & Pick<Partial<SeqMessage>, 'both' | 'async'>;
 
 /** The arrows a message is commonly drawn with, by name; each one Mermaid writes. */
@@ -63,16 +63,27 @@ function idsFree(data: SequenceData, step: SeqStep): boolean {
   return true;
 }
 
+/** Whether `step`, standing in `data`, is or holds a `deactivate` that ends nothing there. */
+function endsNothing(data: SequenceData, step: SeqStep): boolean {
+  const start = [...flatSteps(data.steps)].indexOf(step);
+  const end = start + [...flatSteps([step])].length;
+  return [...idleDeactivates(data)].some((at) => at >= start && at < end);
+}
+
 /**
- * `step` inserted at `at`, whose index is clamped to its list. Nothing changes where `at` names no list, or an id
- * the step holds, its own or one inside it, is taken or used twice, or where a participant's `create` would stand
- * below a step that names it.
+ * `step` inserted at `at`, whose index is clamped to its list. Nothing changes where `at` names no list, where an id
+ * the step holds, its own or one inside it, is taken or used twice, or where a mark would draw nothing: a `create`
+ * left below a step that names its participant or below another `create` of it, whichever of them is the new one, or an
+ * inserted `deactivate` with no activation open there.
  */
 export function insertStep(data: SequenceData, step: SeqStep, at: StepPlace): SequenceData {
   const list = stepListOf(data.steps, at.parent);
   if (list === null || !idsFree(data, step)) return data;
   const index = Math.max(0, Math.min(at.index, list.length));
-  return keepingCreates(data, { ...data, steps: withList(data.steps, at.parent, (l) => [...l.slice(0, index), step, ...l.slice(index)]) });
+  // A copy, so its place can be told from that of any other holding the same object.
+  const own = { ...step };
+  const after = { ...data, steps: withList(data.steps, at.parent, (l) => [...l.slice(0, index), own, ...l.slice(index)]) };
+  return endsNothing(after, own) ? data : keepingCreates(data, after);
 }
 
 const known = (data: SequenceData, ...ids: string[]): boolean => ids.every((id) => data.participants.some((p) => p.id === id));
@@ -125,18 +136,12 @@ export function insertNote(data: SequenceData, n: NewSeqNote): SequenceData {
 /**
  * A lifeline mark inserted at `at`: an activation starting or ending, its head
  * created there (it is then not drawn at the top), or its lifeline ended.
- * Nothing changes for an unknown participant, a second `create` of one, or a
- * `create` placed below a step that already names its participant.
+ * Nothing changes for an unknown participant, or where {@link insertStep}
+ * refuses the mark as one that would draw nothing.
  */
 export function insertMark(data: SequenceData, mark: SeqMark, at: StepPlace): SequenceData {
   if (!known(data, mark.participant)) return data;
-  if (mark.kind === 'create' && hasMark(data.steps, 'create', mark.participant)) return data;
   return insertStep(data, { kind: mark.kind, participant: mark.participant }, at);
-}
-
-function hasMark(steps: readonly SeqStep[], kind: SeqMark['kind'], participant: string): boolean {
-  return steps.some((s) => (s.kind === kind && (s as SeqMark).participant === participant)
-    || (s.kind === 'fragment' && s.sections.some((sec) => hasMark(sec.steps, kind, participant))));
 }
 
 /** Step `id` removed, with all a fragment holds. */

@@ -137,6 +137,21 @@ describe('swallowRelease', () => {
     expect(heard).toHaveBeenCalledTimes(1);
   });
 
+  it('ends at a new primary press of its pointer type, and not at a second finger', () => {
+    const { box, heard, click } = mount();
+    const onDone = vi.fn();
+    const touch = (pointerId: number, isPrimary: boolean) =>
+      new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', pointerId, isPrimary, buttons: 1 });
+    swallowRelease(box, touch(4, true), { onDone });
+    document.dispatchEvent(touch(5, false));
+    expect(onDone).not.toHaveBeenCalled();
+    document.dispatchEvent(touch(6, true));
+    expect(onDone).toHaveBeenCalledOnce();
+    up();
+    click();
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
   it('swallows nothing once canceled, and reports done', () => {
     const { box, heard, click } = mount();
     const onDone = vi.fn();

@@ -8,6 +8,7 @@ import { diagramThemeOf, themeFont } from '../theme/resolve';
 import type { DiagramTheme } from '../theme/types';
 import { sequenceTextOf, setSequenceText } from './edit';
 import { sequenceLocked } from './layer';
+import { sequenceLayout, type SequenceLayout } from './layout';
 import { rebuildParts } from './rebuild';
 import { sequenceSpecs } from './specs';
 import { sequencePartOf, sequenceRootOf } from './trait';
@@ -36,6 +37,12 @@ export function sequenceFaceOf(
   const node = scene.get(id as never);
   const held = node === undefined ? undefined : sequenceRootOf(node)?.font;
   return held !== undefined ? { font: held, own: true } : { font: themeFont(theme ?? diagramThemeOf(scene)), own: false };
+}
+
+/** Where every part of `data` would stand as root `id`'s, in its frame, laid out as {@link commitSequence} would draw it with `opts`. */
+export function proposedLayout(scene: AnyScene, id: string, data: SequenceData, opts: SequenceDrawOptions): SequenceLayout {
+  const { font } = sequenceFaceOf(scene, id, opts.theme);
+  return sequenceLayout(data, { font, ...(opts.measure ? { measure: opts.measure } : {}) });
 }
 
 /** Draws root `id` again from `data`, in the caller's batch. */

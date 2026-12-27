@@ -6,16 +6,16 @@
  * commit, by default one undo entry in the scene.
  */
 import { defineAction, resolveParams, type Action, type InvocationCtx, type OngoingOverlay, type Vec2, type AnyScene } from '@weasel-js/core';
-import { maxOf, minOf } from '@weasel-js/geom';
+import type { Rect } from '@weasel-js/geom';
 import { SEQ_ARROWS, insertMessage, seqArrowNamed, insertNote, wrapSteps, type SeqArrow } from './authorSteps';
 import { columnNear, sequenceAt, sequenceHitOf, slotNear, type SequenceHit } from './authorPlace';
-import { hasId, placeOf, sameList, stepListOf } from './edit';
+import { sameList, samePlace } from './edit';
+import { slotAnchor } from './slotAnchor';
 import { noteAt } from './authorActions';
-import { sequenceCommitOf, sequenceFaceOf, type SequenceEditOptions } from './commit';
+import { proposedLayout, sequenceCommitOf, type SequenceEditOptions } from './commit';
 import { freshSeqId } from './author';
-import { sequenceLayout } from './layout';
 import { SEQ } from './metrics';
-import type { SeqFragment, SequenceData, StepPlace } from './types';
+import type { SeqFragment, SequenceData } from './types';
 import type { DrawMessageParams, WrapFragmentParams } from '../actionParamSchema';
 import { SEQUENCE_FRAGMENT_PARAMS, SEQUENCE_MESSAGE_PARAMS } from './authorParams';
 
@@ -29,25 +29,13 @@ export const WRAP_FRAGMENT_ACTION_ID = 'diagram.sequence.wrapFragment';
 /** What a drag proposes with the pointer at a point: the edit, and the chrome previewing it. */
 interface Proposal { data: SequenceData; label: string; overlay: OngoingOverlay[] }
 
-/** Builds a drag's proposal from its press, the pointer now, and its params: its binding's, its tool's options over them. */
 type Slot = NonNullable<ReturnType<typeof slotNear>>;
+/** Where the pressed slot stands now, and how far down that is from where it stood at the press. */
+interface Anchored { slot: Slot; shift: number }
+/** Builds a drag's proposal from its press, the pointer now, and its params: its binding's, its tool's options over them. */
 type Plan<P> = (
-  press: SequenceHit, now: SequenceHit, slot: Slot, source: string | undefined, params: Readonly<Partial<P>>, scene: AnyScene,
+  press: SequenceHit, now: SequenceHit, anchored: Anchored, source: string | undefined, params: Readonly<Partial<P>>, scene: AnyScene,
 ) => Proposal | null;
-
-function slotAnchor(hit: SequenceHit, place: StepPlace): (data: SequenceData) => StepPlace | null {
-  const step = stepListOf(hit.data.steps, place.parent)?.[place.index];
-  if (step !== undefined && hasId(step)) {
-    const id = step.id;
-    return (data) => placeOf(data.steps, id);
-  }
-  return (data) => {
-    const list = stepListOf(data.steps, place.parent);
-    if (list === null) return null;
-    const index = step === undefined ? list.length : list.indexOf(step);
-    return index < 0 ? null : { parent: place.parent, index };
-  };
-}
 
 /** An ongoing action over the root a press lands on, proposing `plan` as the pointer moves and committing it on release. */
 function authorDrag<P>(id: string, label: string, opts: SequenceEditOptions, plan: Plan<P>, params?: Action['params']): Action {
@@ -66,19 +54,21 @@ function authorDrag<P>(id: string, label: string, opts: SequenceEditOptions, pla
         const anchor = slotAnchor(press, slot.place);
         const source = columnNear(press.root, press.local.x)?.id;
         const rootId = press.root.id;
+        const born = scene.incarnation(rootId as never);
         let deps = ctx.deps;
         let proposal: Proposal | null = null;
         let last: Vec2 = start;
         const planAt = (at: Vec2, given: Readonly<Partial<P>>): Proposal | null => {
           const live = deps.scene as AnyScene | undefined;
-          if (live === undefined) return null;
+          // Another root that has taken the pressed one's id is not what the drag is over.
+          if (live === undefined || live.incarnation(rootId as never) !== born) return null;
           const now = sequenceHitOf(live, rootId, at);
           if (now === null) return null;
           const place = anchor(now.data);
           if (place === null) return null;
-          const currentSlot = now.root.geometry.slots.find((s) => sameList(s.place.parent, place.parent) && s.place.index === place.index);
+          const currentSlot = now.root.geometry.slots.find((s) => samePlace(s.place, place));
           if (currentSlot === undefined) return null;
-          const next = plan({ ...now, local: press.local }, now, currentSlot, source, given, live);
+          const next = plan({ ...now, local: press.local }, now, { slot: currentSlot, shift: currentSlot.y - slot.y }, source, given, live);
           return next?.data === now.data ? null : next;
         };
         const none: Partial<P> = {};
@@ -122,45 +112,53 @@ const arrowOf = (params: Readonly<DrawMessageParams>): SeqArrow =>
  * `params.arrow`. Released back on its own lifeline, it is a self-message.
  */
 export function createDrawMessageAction(opts: SequenceEditOptions = {}): Action {
-  return authorDrag<DrawMessageParams>(DRAW_MESSAGE_ACTION_ID, 'Draw message', opts, (press, now, slot, source, params) => {
+  return authorDrag<DrawMessageParams>(DRAW_MESSAGE_ACTION_ID, 'Draw message', opts, (press, now, { slot }, source, params, scene) => {
     const from = press.root.geometry.columns.find((column) => column.id === source);
     const to = columnNear(now.root, now.local.x);
     if (from === undefined || to === null) return null;
     const data = insertMessage(press.data, { from: from.id, to: to.id, at: slot.place, arrow: arrowOf(params) });
-    const y = slot.y;
-    const points = from.id === to.id
-      ? [world(press, from.x, y), world(press, from.x + SEQ.loopWidth, y), world(press, from.x + SEQ.loopWidth, y + SEQ.loopHeight), world(press, from.x, y + SEQ.loopHeight)]
-      : [world(press, from.x, y), world(press, now.local.x, y)];
+    const id = freshSeqId(press.data, 'm');
+    const m = proposedLayout(scene, press.root.id, data, opts).messages.find((message) => message.id === id);
+    if (m === undefined) return null;
+    const points = m.loopY !== undefined
+      ? [world(press, m.x1, m.y), world(press, m.x1 + SEQ.loopWidth, m.y), world(press, m.x1 + SEQ.loopWidth, m.loopY), world(press, m.x2, m.loopY)]
+      : [world(press, m.x1, m.y), world(press, m.x2, m.y)];
     return { data, label: 'Add message', overlay: [{ kind: 'polyline', points, role: 'connector' }] };
   }, SEQUENCE_MESSAGE_PARAMS);
 }
 
 /** A box's outline as a closed run of world points. */
-const outline = (hit: SequenceHit, x0: number, y0: number, x1: number, y1: number): Vec2[] =>
-  [world(hit, x0, y0), world(hit, x1, y0), world(hit, x1, y1), world(hit, x0, y1), world(hit, x0, y0)];
+const outline = (hit: SequenceHit, { x, y, width, height }: Rect): Vec2[] =>
+  [world(hit, x, y), world(hit, x + width, y), world(hit, x + width, y + height), world(hit, x, y + height), world(hit, x, y)];
+
+/** The lifelines from `from` to `to`, either way round, less any between them whose head is created below `slot`. */
+function crossed(hit: SequenceHit, from: string, to: string, slot: Slot): readonly [string, ...string[]] {
+  const { columns, heads } = hit.root.geometry;
+  const ids = columns.map((c) => c.id);
+  const [lo, hi] = [ids.indexOf(from), ids.indexOf(to)].sort((a, b) => a - b) as [number, number];
+  const later = new Set(heads.filter((h) => h.box.y > slot.y).map((h) => h.id));
+  return [ids[lo]!, ...ids.slice(lo + 1, hi).filter((id) => !later.has(id)), ids[hi]!];
+}
 
 /**
  * The Note tool's drag: a note over every lifeline from the one nearest the
- * press to the one nearest the release, on the row slot nearest the press.
+ * press to the one nearest the release, on the row slot nearest the press. A
+ * lifeline between them that starts below that row is left out.
  * Released on the lifeline it started on, it lands as a click there would.
  */
 export function createDrawNoteAction(opts: SequenceEditOptions = {}): Action {
-  return authorDrag(DRAW_NOTE_ACTION_ID, 'Draw note', opts, (press, now, slot, source, _params, scene) => {
-    const index = press.root.geometry.columns.findIndex((column) => column.id === source);
-    const column = press.root.geometry.columns[index];
-    const from = column === undefined ? undefined : { ...column, index };
+  return authorDrag(DRAW_NOTE_ACTION_ID, 'Draw note', opts, (press, now, { slot }, source, _params, scene) => {
+    const from = press.root.geometry.columns.find((column) => column.id === source);
     const to = columnNear(now.root, now.local.x);
     if (from === undefined || to === null) return null;
     const data = from.id === to.id
       ? noteAt(press, now.local.x, press.local.y, slot)
-      : insertNote(press.data, { over: from.index < to.index ? [from.id, to.id] : [to.id, from.id], at: slot.place });
+      : insertNote(press.data, { over: crossed(press, from.id, to.id, slot), at: slot.place });
     if (data === press.data) return null;
     const id = freshSeqId(press.data, 'n');
-    const { font } = sequenceFaceOf(scene, press.root.id, opts.theme);
-    const layout = sequenceLayout(data, { font, ...(opts.measure ? { measure: opts.measure } : {}) });
-    const box = layout.notes.find((note) => note.id === id)?.box;
+    const box = proposedLayout(scene, press.root.id, data, opts).notes.find((note) => note.id === id)?.box;
     if (box === undefined) return null;
-    return { data, label: 'Add note', overlay: [{ kind: 'polyline', points: outline(press, box.x, box.y, box.x + box.width, box.y + box.height), role: 'insert' }] };
+    return { data, label: 'Add note', overlay: [{ kind: 'polyline', points: outline(press, box), role: 'insert' }] };
   });
 }
 
@@ -173,13 +171,14 @@ const FRAGMENT_TYPES: ReadonlySet<string> = new Set<SeqFragment['type']>(['loop'
  * empty fragment to drag rows into.
  */
 export function createWrapFragmentAction(opts: SequenceEditOptions = {}): Action {
-  return authorDrag<WrapFragmentParams>(WRAP_FRAGMENT_ACTION_ID, 'Wrap in fragment', opts, (press, now, first, _source, params) => {
-    const last = slotNear(press.root, now.local.y, (place) => sameList(place.parent, first.place.parent)) ?? first;
+  return authorDrag<WrapFragmentParams>(WRAP_FRAGMENT_ACTION_ID, 'Wrap in fragment', opts, (press, now, { slot: first, shift }, _source, params, scene) => {
+    const last = now.local.y === press.local.y ? first
+      : slotNear(press.root, now.local.y + shift, (place) => sameList(place.parent, first.place.parent)) ?? first;
     const type = params.type !== undefined && FRAGMENT_TYPES.has(params.type) ? params.type : 'loop';
     const data = wrapSteps(press.data, first.place.parent, first.place.index, last.place.index, { type });
-    const xs = press.root.geometry.columns.map((c) => c.x);
-    const [x0, x1] = [Math.min(minOf(xs), press.local.x) - SEQ.fragmentPad, Math.max(maxOf(xs), press.local.x) + SEQ.fragmentPad];
-    const [y0, y1] = [Math.min(first.y, last.y), Math.max(first.y, last.y, Math.min(first.y, last.y) + SEQ.rowGap)];
-    return { data, label: 'Add fragment', overlay: [{ kind: 'polyline', points: outline(press, x0, y0, x1, y1), role: 'target' }] };
+    const id = freshSeqId(press.data, 'f');
+    const box = proposedLayout(scene, press.root.id, data, opts).fragments.find((fragment) => fragment.id === id)?.box;
+    if (box === undefined) return null;
+    return { data, label: 'Add fragment', overlay: [{ kind: 'polyline', points: outline(press, box), role: 'target' }] };
   }, SEQUENCE_FRAGMENT_PARAMS);
 }

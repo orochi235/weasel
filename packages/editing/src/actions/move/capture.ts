@@ -136,7 +136,7 @@ export function buildGestureContext(
   for (const [id, pose] of startPoses) origin.set(id as string, pose);
   const projection = poseDescriptorOf(ctx.deps.poseDescriptor);
   const gestureCtx: GestureContext<unknown> = {
-    draggedIds: ids as unknown as string[],
+    draggedIds: ids,
     origin,
     current: new Map(origin),
     snap: null,

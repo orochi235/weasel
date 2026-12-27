@@ -79,7 +79,7 @@ describe('SceneCanvas defaultTools selector', () => {
           selection={{ initial: ['a'] }}
           selectTool={{
             handleHitRadius: 8,
-            resize: { behaviors: [{ onStart: (ctx: { draggedIds: string[] }) => resizeStart(ctx.draggedIds[0]) }] },
+            resize: { behaviors: [{ onStart: (ctx: { draggedIds: readonly string[] }) => resizeStart(ctx.draggedIds[0]) }] },
           }}
           // With `useResizeTool` deleted, resize flows
           // through the dispatcher-side `resizeAction`, which gates on
@@ -128,7 +128,7 @@ describe('SceneCanvas defaultTools selector', () => {
           defaultTools={['select']}
           selectTool={{
             handleHitRadius: 8,
-            resize: { behaviors: [{ onStart: (ctx: { draggedIds: string[] }) => resizeStart(ctx.draggedIds[0]) }] },
+            resize: { behaviors: [{ onStart: (ctx: { draggedIds: readonly string[] }) => resizeStart(ctx.draggedIds[0]) }] },
           }}
         />
       );

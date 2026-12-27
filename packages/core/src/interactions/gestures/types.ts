@@ -151,8 +151,9 @@ export interface MovedNode<TPose = unknown> {
 
 /** A behavior on a move — shapes the proposed transform during a drag.
  *  Behaviors receive a `GroupTransform` and return a `BehaviorResult` shaping
- *  it. The `proposed` each `onMove` is handed and its context's `current`
- *  both carry the answers of the behaviors before it. */
+ *  it. The `proposed` each `onMove` is handed carries the transforms the
+ *  behaviors before it returned, and its context's `current` holds each id
+ *  where they leave it, single-id `poses` included. */
 export interface MoveBehavior<TPose> extends ActionBehavior<TPose, GroupTransform, BehaviorResult<TPose>, MoveEnd, GestureContext<TPose>> {
   /** What this behavior does on an Alt-drag clone of the selection, whose
    *  binding the select tool gives the move's behaviors through this. A

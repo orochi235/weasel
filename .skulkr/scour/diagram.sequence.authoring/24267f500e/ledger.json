@@ -44,6 +44,66 @@
    "at": "2026-12-20T03:43:10.320Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3630084,
+   "minutes": 2.77785,
+   "at": "2026-12-27T02:04:37.892Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5154539,
+   "minutes": 4.0071666666666665,
+   "at": "2026-12-27T02:09:52.413Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4209791,
+   "minutes": 3.0315499999999997,
+   "at": "2026-12-27T02:13:50.890Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3943221,
+   "minutes": 2.6487333333333334,
+   "at": "2026-12-27T02:18:26.822Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5400629,
+   "minutes": 5.284,
+   "at": "2026-12-27T02:24:43.429Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -378,6 +438,550 @@
      3
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "A multi-column note forgets the intermediate lifelines it was drawn over",
+   "where": "packages/diagram/src/sequence/authorDrags.ts:157 (createDrawNoteAction)",
+   "severity": "medium",
+   "scenario": "Drag a note from A to C across B, then delete A and C with the participant editor. The note disappears because it was stored as over only A and C. The drag promises every crossed lifeline, so the note should remain over B.",
+   "size": "line",
+   "cause": "only the span endpoints are saved",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Dropping a fragment onto its nearest internal slot silently cancels the move",
+   "where": "packages/diagram/src/sequence/actions.ts:94 (proposed)",
+   "severity": "medium",
+   "scenario": "Drag a fragment down across the following fragment while aiming near the dragged fragment's former bottom edge. With a populated last section, nearby slots inside the dragged fragment can be closer than the outer slot. The preview follows the pointer, but releasing over one of those slots leaves the fragment in place because moveStep rejects the destination. The drop should resolve against legal slots.",
+   "size": "function",
+   "cause": "self and descendant slots are ranked with legal destinations",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Activation bars stay behind when the fragment containing both ends is dragged",
+   "where": "packages/diagram/src/sequence/actions.ts:48 (carries)",
+   "severity": "medium",
+   "scenario": "Wrap a pair of messages with activation and deactivation flags inside a fragment, then drag the fragment. Both messages move in the preview while the activation bar stays at the old row. A bar wholly inside the fragment should move with its two anchors.",
+   "size": "function",
+   "cause": "activation parts carry a participant ID and mark references that the step carry predicate ignores",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/sequence/actions.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Note, Mark and authoring drags can edit a sequence behind a locked one",
+   "where": "packages/diagram/src/sequence/authorPlace.ts:21 (sequenceAt)",
+   "severity": "medium",
+   "scenario": "Overlap two visible sequences and lock a part of the front one. On their overlap Participant refuses the press, but Note and Mark clicks and message, note and fragment drags can edit the rear sequence. The front sequence still occupies the hit location and should block these presses consistently.",
+   "fix": [
+    "packages/diagram/src/sequence/authorActions.ts",
+    "packages/diagram/src/sequence/authorDrags.ts",
+    "packages/diagram/src/sequence/authorPlace.ts"
+   ],
+   "size": "function",
+   "cause": "the normal authoring hit test filters locked roots before resolving which root is in front",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A drag anchored at a section's end can land in a different branch",
+   "where": "packages/diagram/src/sequence/authorDrags.ts:45 (slotAnchor)",
+   "severity": "medium",
+   "scenario": "Start drawing a message at the end of an alt fragment's second branch. While the drag is active, use addSection to insert a new branch ahead of it. Release the message. The saved section index now names a different branch, and the message is silently inserted at that branch's end. The drag should follow the original branch or cancel if its anchor is gone.",
+   "size": "function",
+   "cause": "list-end anchors retain a mutable section ordinal",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Reconnecting a message to its other endpoint previews a collapsing line instead of a loop",
+   "where": "packages/diagram/src/sequence/actions.ts:124 (endPreview)",
+   "severity": "medium",
+   "scenario": "Drag the destination of an ordinary A-to-B message onto A. The preview becomes a nearly zero-width horizontal line, while releasing there commits an A-to-A self-message with a loop. Approaching the destination lifeline should preview the loop that will be committed.",
+   "size": "function",
+   "cause": "the preview uses pointer coordinates and only preserves existing loop geometry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/sequence/actions.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Adding an earlier lifeline mark can silently undo an existing creation",
+   "where": "packages/diagram/src/sequence/authorSteps.ts:134 (insertMark)",
+   "severity": "medium",
+   "scenario": "Create B partway down a sequence, then place an Activate mark on B above its creation. The action accepts the mark, and layout moves B's head to the top because the activation now names B first. The old create mark remains in the data and blocks another Create action on B. Inserting the earlier mark should preserve the existing creation or reject the edit.",
+   "size": "function",
+   "cause": "creation order is validated only when inserting a create mark",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Wrapping with an empty run can create a fragment after a stationary press rebases to a different slot",
+   "where": "packages/diagram/src/sequence/authorDrags.ts:178 (createWrapFragmentAction)",
+   "severity": "low",
+   "scenario": "Start a fragment gesture just before a message, then resize the text of an earlier row while the gesture is active. Release at the original pointer position. The press anchor follows the message to its new slot, but the release uses the original world coordinate against the new layout. It can wrap intervening rows even though the pointer stayed still. A still release should insert an empty fragment at the rebased anchor.",
+   "size": "function",
+   "cause": "the two ends of the drag use different anchoring rules",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Returning a dragged message to its starting point can move it across an activation",
+   "where": "packages/diagram/src/sequence/actions.ts:94 (proposed)",
+   "severity": "medium",
+   "scenario": "Start with a plain A → B message followed by two trailing activate marks. Grab the middle of the message line, move away, then release at the press point. The three slots around the marks are centered on the line y. The middle slot is after the first mark, so the message moves below it even though its preview returns to the original pose. This can change which activation bar its endpoint connects to.",
+   "fix": [
+    "packages/diagram/src/sequence/actions.ts"
+   ],
+   "size": "function",
+   "cause": "Drop picks a slot from absolute pointer y even at zero displacement.",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An existing part's scene ID can collide with a freshly authored message",
+   "where": "packages/diagram/src/sequence/author.ts:24 (freshSeqId)",
+   "severity": "medium",
+   "scenario": "Load a sequence with a message whose explicit ID is `m1/cross`. Its specs are valid. Draw the first Lost message using the Message tool. The new ID is `m1`, but its cross and the existing message both get the scene ID `<root>/msg:m1/cross`. The default commit throws while building specs. A fresh ID for authoring must account for scene part IDs as well as raw data IDs.",
+   "fix": [
+    "packages/diagram/src/sequence/author.ts",
+    "packages/diagram/src/sequence/authorSteps.ts",
+    "packages/diagram/src/sequence/specs.ts",
+    "packages/diagram/src/sequence/actions.ts",
+    "packages/diagram/src/sequence/layer.ts"
+   ],
+   "size": "design",
+   "cause": "Generated scene IDs concatenate unescaped model IDs and part suffixes.",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Adding a box treats missing members of another box as columns",
+   "where": "packages/diagram/src/sequence/author.ts:121 (outsideBoxes)",
+   "severity": "low",
+   "scenario": "A loaded sequence has columns A, B, C and an existing box with members B and a missing participant. Layout draws that box around B alone. Calling `addBox` for a new box containing A moves A after B: after removing A temporarily, `outsideBoxes` computes the old box's endpoints as -1 and 0 and treats index 0 as inside the box. The new box should stay at A's original position.",
+   "fix": [
+    "packages/diagram/src/sequence/author.ts"
+   ],
+   "size": "function",
+   "cause": "Missing member IDs are included in the span as index -1.",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A drag anchored before a reused mark inserts at the wrong occurrence",
+   "where": "packages/diagram/src/sequence/authorDrags.ts:47 (slotAnchor)",
+   "severity": "medium",
+   "scenario": "Build a sequence by calling `insertStep` twice with the same activate mark object in a row. Start the Message tool at the slot between those two marks. Even with no concurrent edits, the drag resolves the slot via `indexOf` and inserts before both marks instead. The same mark object is valid at both places because marks have no IDs.",
+   "fix": [
+    "packages/diagram/src/sequence/authorDrags.ts"
+   ],
+   "size": "function",
+   "cause": "Slot anchoring keeps object identity and drops the selected occurrence.",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Fragment drag previews a frame over unrelated lifelines",
+   "where": "packages/diagram/src/sequence/authorDrags.ts:182 (createWrapFragmentAction)",
+   "severity": "medium",
+   "scenario": "In a sequence with five lifelines, wrap a single short message between the first two. The outline spans all five lifelines, while the committed fragment spans the heads of just the first two. The preview should show the frame that the wrap will add.",
+   "fix": [
+    "packages/diagram/src/sequence/authorDrags.ts"
+   ],
+   "size": "function",
+   "cause": "Preview uses full-sequence column extrema instead of the proposed fragment's layout.",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Mark-only sequences leave interior insertion slots with only a three-unit hit band",
+   "where": "packages/diagram/src/sequence/authorPlace.ts:80 (slotNear)",
+   "severity": "medium",
+   "scenario": "Add two activate marks to a sequence with no messages or notes. The three slots form a single cluster. At 25% zoom the band for placing a message or note between the marks is under one screen pixel because the no-neighbor path uses raw nearest distance. The cluster should share the available row reach as it does when a message or note is present.",
+   "fix": [
+    "packages/diagram/src/sequence/authorPlace.ts"
+   ],
+   "size": "function",
+   "cause": "A cluster without adjacent slots bypasses band allocation.",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Custom arrows can request a second cross that rendering silently drops",
+   "where": "packages/diagram/src/sequence/authorSteps.ts:14 (SeqArrow)",
+   "severity": "low",
+   "scenario": "Call `insertMessage` with `arrow: { line: 'solid', head: 'cross', both: true }`. The helper accepts and stores the option, but the specs emit only the destination cross. The authoring API should represent only supported combinations or render the requested cross at both ends.",
+   "fix": [
+    "packages/diagram/src/sequence/authorSteps.ts",
+    "packages/diagram/src/sequence/types.ts",
+    "packages/diagram/src/sequence/specs.ts"
+   ],
+   "size": "design",
+   "cause": "The arrow type accepts the both-ends flag for heads that have no start marker.",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An active drag can edit a replacement sequence that reuses the root ID",
+   "where": "packages/diagram/src/sequence/actions.ts:153 (createSequenceDragAction), packages/diagram/src/sequence/authorDrags.ts:75 (authorDrag)",
+   "severity": "medium",
+   "scenario": "Start dragging a message endpoint on root `seq`. While the pointer is held, replace that root with a different sequence using the same root and message IDs, for example by replacing specs or loading saved scene state. Then release over another column. The handle re-reads by string ID and reconnects the replacement message. Authoring drags can similarly add a row to a replacement that has the original slot anchor IDs. Both should treat replacement of the pressed root as loss of their target.",
+   "fix": [
+    "packages/diagram/src/sequence/actions.ts",
+    "packages/diagram/src/sequence/authorDrags.ts"
+   ],
+   "size": "function",
+   "cause": "Live target lookup checks the root's ID without checking its scene incarnation.",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Dragging a message row leaves its activation boundary behind in the preview",
+   "where": "packages/diagram/src/sequence/actions.ts:48 (carries)",
+   "severity": "low",
+   "scenario": "Drag a message that starts an activation on its recipient. The message and text move, but its activation bar still starts at the old row because the bar's association is recorded in marks and the preview only checks part IDs and text targets. Applying the edit moves the activation start to the new message row.",
+   "size": "function",
+   "cause": "preview ignores message references on activation bars",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "insertStep can author duplicate creations that insertMark rejects",
+   "where": "packages/diagram/src/sequence/authorSteps.ts:70 (insertStep)",
+   "severity": "low",
+   "scenario": "Use insertMark to create a participant, then use exported insertStep to insert another create for the same participant earlier. Both insertions succeed, and the head moves to the first creation. Removing that first mark revives the second, which was previously invisible. insertMark rejects the same second edit.",
+   "size": "function",
+   "cause": "creation constraints apply only through the specialized insertion path",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Removing a participant leaves a note the README says is removed",
+   "where": "packages/diagram/src/sequence/author.ts:57 (removeParticipant)",
+   "severity": "low",
+   "scenario": "Remove A from a note over A and B. The note survives over B, although the package README says removing a participant takes every note naming it. The function's own documentation describes the narrower removal, so callers reading the two references get different answers.",
+   "fix": [
+    "packages/diagram/README.md"
+   ],
+   "size": "line",
+   "cause": "package documentation overstates note removal",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A message drag can preview an endpoint where the message cannot land",
+   "where": "packages/diagram/src/sequence/authorDrags.ts:134 (createDrawMessageAction)",
+   "severity": "medium",
+   "scenario": "With two participants, drag from the first past the second into the right margin. The preview ends at the pointer, while the edit explicitly targets the second lifeline. Releasing snaps the end back to the lifeline. The preview should show the proposed target.",
+   "size": "line",
+   "cause": "preview uses pointer x instead of the selected column",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "insertStep accepts distinct caller-supplied message IDs whose derived scene node IDs collide, producing duplicate scene node IDs",
+   "where": "packages/diagram/src/sequence/authorSteps.ts:70 (insertStep)",
+   "severity": "medium",
+   "scenario": "Use insertMessage with explicit ID \"request\" and a nonempty label, then insert a second message with ID \"request/text\". Both IDs are accepted as free. Building the result with sequenceSpecs emits the same child ID for the first message's label and the second message's line. Both messages and the label should survive conversion into a scene.",
+   "fix": [
+    "packages/diagram/src/sequence/specs.ts",
+    "packages/diagram/src/sequence/actions.ts"
+   ],
+   "size": "design",
+   "cause": "unescaped IDs share the separator used for generated child suffixes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A small vertical drag can reconnect a message endpoint on a densely activated lifeline",
+   "where": "packages/diagram/src/sequence/actions.ts:90 (proposed)",
+   "severity": "low",
+   "scenario": "Nest enough activations on one lifeline that the endpoint drawn at the innermost activation edge is nearer the neighboring column center. Drag the endpoint a few pixels vertically at its drawn x. Release picks the neighboring participant even though the endpoint did not move horizontally. The reconnect should account for the endpoint's drawn offset before choosing a column.",
+   "size": "function",
+   "cause": "absolute pointer snapping ignores activation offset",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Dragging a message can carry an unrelated participant or box that has the same ID",
+   "where": "packages/diagram/src/sequence/actions.ts:48 (carries)",
+   "severity": "medium",
+   "scenario": "Render a participant with ID `a` and a message with ID `a`. Both render with distinct scene IDs under sequenceSpecs. Drag the message body vertically. The participant's head and lifeline also get the vertical preview offset and snap back on release, while the edit moves only the message. A box sharing the step ID is similarly carried.",
+   "size": "function",
+   "cause": "step preview matches raw IDs across part kinds",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The Mark tool adds an invisible deactivation when no activation is open",
+   "where": "packages/diagram/src/sequence/authorSteps.ts:133 (insertMark)",
+   "severity": "medium",
+   "scenario": "Select Deactivate and click a lifeline in a new sequence. The action writes an undo entry containing a deactivate step. RowWalk.close has no opener to pop, so no part represents the new mark and the canvas cannot select or delete it. The click should either be refused or produce a mark that can be seen and edited.",
+   "size": "design",
+   "cause": "deactivation authoring ignores the activation stack at the insertion slot",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -401,13 +1005,20 @@
  },
  "lines": 954,
  "firstArea": "diagram.sequence_1",
- "reviewAt": "218410e53d205485b0d124498eba6f82718b2fca",
+ "reviewAt": "ea6823836aeee94e37c2714f4269a97ffa6355a0",
  "fixMoves": [
   {
    "run": 619,
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
+   "changed": true
+  },
+  {
+   "run": 859,
+   "after": 3,
+   "from": "218410e53d205485b0d124498eba6f82718b2fca",
+   "to": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
    "changed": true
   }
  ],
@@ -417,6 +1028,12 @@
    "from": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
    "to": "218410e53d205485b0d124498eba6f82718b2fca",
    "kept": 1
+  },
+  {
+   "after": 3,
+   "from": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+   "to": "ea6823836aeee94e37c2714f4269a97ffa6355a0",
+   "kept": 0.953
   }
  ]
 }

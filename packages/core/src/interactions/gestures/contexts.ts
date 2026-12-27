@@ -72,7 +72,7 @@ export interface GestureContextBase<TPose> {
  * here.
  */
 export interface GestureContext<TPose, TNode extends { id: string } = { id: string }> extends GestureContextBase<TPose> {
-  draggedIds: string[];
+  draggedIds: readonly string[];
   /**
    * Each id's pose at the start. A move's is as the node stores it, which
    * `frames.toWorld` reads in world; a clone's and a rotate's are already in
@@ -81,10 +81,11 @@ export interface GestureContext<TPose, TNode extends { id: string } = { id: stri
   origin: Map<string, TPose>;
   /**
    * Each id's pose where the gesture shows it, in the same frame as `origin`.
-   * During `onMove` that is where the behaviors before this one leave it: a
-   * move's or a clone's id at the `proposed` translation, or at the pose one
-   * of them gave it. During `onEnd` it holds each id where the shaped gesture
-   * leaves it, which is where the default commit puts it.
+   * During `onMove` that is where the behaviors before this one leave it:
+   * under the translation or turn the behavior is handed as `proposed`, or,
+   * for a move's or a clone's id, at the pose one of them gave it. During
+   * `onEnd` it holds each id where the shaped gesture leaves it, which is
+   * where the default commit puts it.
    */
   current: Map<string, TPose>;
   /**
@@ -135,7 +136,7 @@ export interface GestureContext<TPose, TNode extends { id: string } = { id: stri
  */
 export interface ResizeGestureContext<TPose extends Bounds = Bounds> extends GestureContextBase<TPose> {
   /** The selection the resize was pressed on, not the ids it writes. */
-  draggedIds: string[];
+  draggedIds: readonly string[];
   /**
    * The box the constraints rule, at the start: a lone target's bounds in the
    * frame it is drawn in, or the box around every target, either outset by the

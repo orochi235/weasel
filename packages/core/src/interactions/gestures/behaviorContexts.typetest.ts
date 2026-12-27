@@ -19,6 +19,8 @@ export const insertReads: InsertBehavior<unknown> = {
 export const resizeReads: BoundsConstraint<Bounds> = {
   onMove(ctx, { pose }) {
     const start: Bounds = ctx.startBox;
+    // @ts-expect-error the ids are the selection's own list, which a constraint only reads
+    ctx.draggedIds.sort();
     const now: Bounds = ctx.currentBox;
     // @ts-expect-error a resize has no per-id poses
     void ctx.origin.get(ctx.draggedIds[1]!);
@@ -30,6 +32,10 @@ export const resizeReads: BoundsConstraint<Bounds> = {
 export const moveReads: MoveBehavior<Bounds> = {
   onMove(ctx, proposed) {
     const id = ctx.draggedIds[0]!;
+    // @ts-expect-error the ids are borrowed, so a behavior sorts a copy
+    ctx.draggedIds.sort();
+    // @ts-expect-error nor can it add one
+    ctx.draggedIds.push(id);
     const at: Bounds | undefined = ctx.current.get(id) ?? ctx.origin.get(id);
     ctx.adapter.getChildren(null);
     return at && proposed.dx !== 0 ? { transform: proposed } : undefined;

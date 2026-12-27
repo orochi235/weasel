@@ -26,6 +26,7 @@ export type { PoseDescriptor, TranslateLead } from '../core/geometry/poseDescrip
 export { cornerResizeHandles, fixedCornerOf, hitCornerHandle } from '../interactions/gestures/resizeHandles';
 export type { CornerHandle } from '../interactions/gestures/resizeHandles';
 export { rotatedRectContainsPoint, rotatedRectCorners, rectCorners, rotatePoint, aabbCenter } from '../core/geometry/rotatedRect';
+export type { DragHookArgs, DragScratchInit } from '../interactions/gestures/shared/dragScratch';
 export { useDragRect } from '../interactions/gestures/dragRect';
 export type {
   DragRectController,

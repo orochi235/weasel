@@ -4,8 +4,9 @@
  * ids the scene minted, so they are told apart by what their traits say.
  */
 import type { AnyScene } from '@weasel-js/core';
+import { escapeSeqId } from './partId';
 import { sequenceSpecs } from './specs';
-import { sequencePartOf, sequenceRootOf } from './trait';
+import { sequencePartOf, sequenceRootOf, type SeqPartTrait } from './trait';
 
 /** What a part draws, as a key two parts share only where one step draws both (a lost message's line and its cross). */
 const drawnBy = (node: { data: unknown }): string => {
@@ -13,13 +14,33 @@ const drawnBy = (node: { data: unknown }): string => {
   return JSON.stringify([part.part, part.id, part.target]);
 };
 
+/** The participant, step, or box a part belongs to. */
+function ownerOf({ id, target }: SeqPartTrait): string | undefined {
+  if (target === undefined) return id;
+  if ('participant' in target) return target.participant;
+  if ('step' in target) return target.step;
+  return 'box' in target ? target.box : target.fragment;
+}
+
+/** Whether `key`, a part's id under its root, is the one `seqPartId` gives it: a scene saved before those ids were
+ *  escaped holds others, which may name another part now. */
+function namedNow(key: string, part: SeqPartTrait): boolean {
+  if (part.part === 'activation') return true;
+  const owner = ownerOf(part);
+  if (owner === undefined) return true;
+  const own = escapeSeqId(owner);
+  return own === owner || key.slice(key.indexOf(':') + 1).split('/')[0] === own;
+}
+
 /** The node ids of root `id`'s parts, by the id each part has under its root (`msg:m1`). */
 export function partNodesOf(scene: AnyScene, id: string): ReadonlyMap<string, string> {
   const out = new Map<string, string>();
   const copied: string[] = [];
   for (const child of scene.childrenOf(id as never) as readonly string[]) {
-    if (sequencePartOf(scene.get(child as never)!) === null) continue;
-    if (child.startsWith(`${id}/`)) out.set(child.slice(id.length + 1), child);
+    const part = sequencePartOf(scene.get(child as never)!);
+    if (part === null) continue;
+    const key = child.startsWith(`${id}/`) ? child.slice(id.length + 1) : null;
+    if (key !== null && namedNow(key, part)) out.set(key, child);
     else copied.push(child);
   }
   if (copied.length === 0) return out;
