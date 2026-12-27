@@ -43,7 +43,7 @@ const nextFrame: DevtoolsSchedule = (flush) => {
 export function createDevtoolsHook(opts: { schedule?: DevtoolsSchedule } = {}): WeaselDevtoolsHook {
   // Each registration is its own entry, so only the latest registration's removal takes a root out.
   const live = new Map<string, { root: DevtoolsRoot }>();
-  const rootEvents = createEmitter<[{ added: DevtoolsRoot } | { removed: string }]>();
+  const rootEvents = createEmitter();
   const host: SessionHost = {
     roots: () => [...live.values()].map((e) => e.root),
     root: (id) => live.get(id)?.root,
@@ -67,15 +67,15 @@ export function createDevtoolsHook(opts: { schedule?: DevtoolsSchedule } = {}): 
         // held on it.
         if (prev) {
           live.delete(root.id);
-          rootEvents.emit({ removed: root.id });
+          rootEvents.emit();
         }
         live.set(root.id, entry);
-        rootEvents.emit({ added: root });
+        rootEvents.emit();
       }
       return () => {
         if (live.get(root.id) !== entry) return;
         live.delete(root.id);
-        rootEvents.emit({ removed: root.id });
+        rootEvents.emit();
       };
     },
     connect(transport, opening) {

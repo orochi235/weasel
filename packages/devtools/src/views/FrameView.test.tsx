@@ -153,3 +153,19 @@ it('drops the shown frame when the fps switch goes off and on between two of the
   fireEvent.click(fps);
   expect(screen.queryByText(/9\.50/)).toBeNull();
 });
+
+it('reads and shows no frame while its switch is off, though the page still reports the overlay on', async () => {
+  const page = heldFrames();
+  renderWithIcons(<FrameView client={page.client} rootId="r" />);
+  await waitFor(() => expect(page.waiting()).toBe(1));
+  const held = page.client.request.bind(page.client);
+  // The page takes the write without answering, so its snapshots go on saying `fps: true`.
+  page.client.request = ((root: string, m: { type: string }) =>
+    (m.type === 'set-overlays' ? new Promise(() => {}) : held(root, m as never))) as typeof page.client.request;
+  fireEvent.click(screen.getByRole('switch', { name: 'fps overlay' }));
+  expect(screen.getByText(/measures its paints only while/)).toBeTruthy();
+  await page.answer(9.5);
+  await afterPolls(2);
+  expect(page.frameReads()).toBe(1);
+  expect(screen.queryByText(/9\.50/)).toBeNull();
+});

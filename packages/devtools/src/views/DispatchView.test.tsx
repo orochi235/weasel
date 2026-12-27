@@ -150,6 +150,92 @@ describe('<DispatchView>', () => {
     expect(screen.queryByText('unread-action')).toBeNull();
   });
 
+  describe('with Clear waiting on the canvas', () => {
+    const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    const clearButton = () => screen.getByRole('button', { name: 'Clear' });
+
+    /** A page of one record and the coord records the test pushes, whose answers to Clear the test settles by hand. */
+    function heldTail(fired: string) {
+      const ring: unknown[] = [{ ...bareDragSelect, fired }];
+      const coords: unknown[] = [];
+      const tails: { resolve(v: unknown): void; reject(e: Error): void }[] = [];
+      let gate: Promise<void> | null = null;
+      const page = fakePage((async (_root: string, m: { cursor: number; coordCursor?: number }) => {
+        if (m.cursor === Number.MAX_SAFE_INTEGER) return new Promise((resolve, reject) => { tails.push({ resolve, reject }); });
+        const answer = {
+          entries: ring.slice(m.cursor), cursor: ring.length, live: null,
+          ...(m.coordCursor !== undefined ? { coords: { entries: coords.slice(m.coordCursor), cursor: coords.length } } : {}),
+        };
+        if (gate) await gate;
+        return answer;
+      }) as () => Promise<unknown>);
+      const convert = (x: number) => coords.push({ ts: 0, clientX: x, clientY: 0, view: null, world: { x, y: 0 }, fallback: true });
+      const announce = async () => { for (const l of page.listeners) l('r', ['trace']); await settle(); };
+      const hold = () => { let open!: () => void; gate = new Promise((r) => { open = r; }); return () => { gate = null; open(); }; };
+      return { ...page, ring, tails, convert, announce, hold };
+    }
+
+    it('keeps every row and says why when the canvas refuses, a read in flight or not', async () => {
+      const page = heldTail('first-action');
+      renderWithIcons(<DispatchView client={page.client} rootId="r" />);
+      await screen.findByText('first-action');
+      page.ring.push({ ...bareDragSelect, fired: 'second-action' });
+      const release = page.hold();
+      await page.announce();
+      fireEvent.click(clearButton());
+      page.tails[0]!.reject(new Error('port closed'));
+      await settle();
+      release();
+      await settle();
+      await page.announce();
+      expect(screen.getByRole('alert').textContent).toContain('port closed');
+      expect(screen.getByText('first-action')).toBeTruthy();
+      expect(screen.getByText('second-action')).toBeTruthy();
+      fireEvent.click(clearButton());
+      expect(screen.queryByRole('alert')).toBeNull();
+      page.tails[1]!.resolve({ entries: [], cursor: 2, live: null });
+      await settle();
+      expect(screen.queryByText('first-action')).toBeNull();
+    });
+
+    it.each(['rejects', 'answers'] as const)('leaves the next root alone when the last one %s late', async (how) => {
+      const [old, next] = [heldTail('old-action'), heldTail('next-action')];
+      const view = renderWithIcons(<DispatchView client={old.client} rootId="r" />);
+      await screen.findByText('old-action');
+      fireEvent.click(clearButton());
+      view.rerender(<DispatchView client={next.client} rootId="r" />);
+      await screen.findByText('next-action');
+      if (how === 'rejects') old.tails[0]!.reject(new Error('the root r is gone'));
+      else old.tails[0]!.resolve({ entries: [], cursor: 9, live: null });
+      await settle();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByText('next-action')).toBeTruthy();
+    });
+
+    it('shows each conversion once when coords go off and on meanwhile', async () => {
+      const page = heldTail('first-action');
+      page.convert(1);
+      renderWithIcons(<DispatchView client={page.client} rootId="r" />);
+      await screen.findByText('first-action');
+      const coords = screen.getByRole('switch', { name: 'coords' });
+      fireEvent.click(coords);
+      expect(await screen.findAllByText('fallback')).toHaveLength(1);
+      fireEvent.click(clearButton());
+      page.convert(2);
+      const release = page.hold();
+      await page.announce();
+      release();
+      await settle();
+      expect(screen.getAllByText('fallback')).toHaveLength(2);
+      fireEvent.click(coords);
+      fireEvent.click(coords);
+      page.tails[0]!.resolve({ entries: [], cursor: 1, live: null, coords: { entries: [], cursor: 1 } });
+      await settle();
+      await page.announce();
+      expect(screen.getAllByText('fallback')).toHaveLength(1);
+    });
+  });
+
   it('keeps a handled record that more hidden unhandled ones arrive after than the panel keeps', async () => {
     const ring: unknown[] = [{ ...bareDragSelect, fired: 'kept-action' }];
     for (let i = 0; i < 250; i++) ring.push(nothingMatched);

@@ -58,3 +58,11 @@ it('leaves the open rows open when another is opened by its row, and gives a mod
   expect(screen.getAllByRole('button', { name: 'Hide details' })).toHaveLength(3);
   expect(screen.getByText('∅').closest('tr')).not.toHaveAttribute('tabindex');
 });
+
+it('names the modifiers an input held in its Event cell', () => {
+  const bare = { ...nothingMatched, input: { ...nothingMatched.input, modifiers: { ...nothingMatched.input.modifiers, shift: false } } };
+  renderWithIcons(
+    <TraceTable entries={sequenced([nothingMatched, bare], 2)} live={null} now={0} showHandled showUnhandled empty="none" />,
+  );
+  expect(screen.getAllByRole('cell', { name: /^key/ }).map((cell) => cell.textContent)).toEqual(['key Space', 'key ⇧ Space']);
+});

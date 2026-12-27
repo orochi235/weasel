@@ -7,7 +7,7 @@ import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid
 import { FallthroughDiagram } from './FallthroughDiagram';
 import { DecisionPath } from './DecisionPath';
 import { formatAge } from './formatAge';
-import { keyName } from './keyName';
+import { inputChord } from './inputChord';
 import type { Sequenced } from './sequenced';
 import s from './TraceTable.module.css';
 
@@ -49,8 +49,8 @@ function renderEvent(entry: TraceLogEntry): ReactNode {
   if (entry.kind === 'mode') {
     return <><code>{entry.mode}</code>{entry.detail ? <span className={s.modeDetail}> ({entry.detail})</span> : null}</>;
   }
-  const { key } = entry.input;
-  return <>{entry.input.eventKind}{key !== undefined ? <> <code>{keyName(key)}</code></> : null}</>;
+  const chord = inputChord(entry.input);
+  return <>{entry.input.eventKind}{chord ? <> <code>{chord}</code></> : null}</>;
 }
 
 function renderOutcome(entry: TraceLogEntry): ReactNode {

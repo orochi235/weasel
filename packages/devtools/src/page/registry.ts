@@ -1,17 +1,17 @@
 /** What one canvas has registered — its tools, actions, deps and node kinds — as plain data for `get-registry`. */
 import {
-  actionBindings, actionShortcuts, TOOL_OFFHAND_ID, createActionDeps, checkActive, checkEnabled, heldToolBindings, overriddenBindings,
+  actionBindings, actionShortcuts, TOOL_OFFHAND_ID, createActionDeps, checkActive, enabledFor, heldToolBindings, overriddenBindings,
   routesForSpec,
   type Action, type ActionDeps, type ActionSource, type Contribution, type DepRegistry, type GestureBinding, type ResolvedBindingOverrides,
   type ToolShortcuts,
 } from '@weasel-js/routing';
-import { routedEntries } from '@weasel-js/routing/internal';
+import { keySpecKeycaps, routedEntries } from '@weasel-js/routing/internal';
 import { formatShortcut, keyLegendFromKey } from '@weasel-js/gestures';
 import { getOwn } from '@weasel-js/registry';
 import type {
   DevtoolsActionEntry, DevtoolsBinding, DevtoolsRegistry, DevtoolsToolEntry,
 } from './protocol';
-import { describeThrown, serialize } from './serialize';
+import { describeUnknown, serialize } from './serialize';
 import { iconSpecRefs, type IconSpec } from '@weasel-js/icons';
 
 /** A spec as the text the panel shows: its refs, subject first. */
@@ -74,18 +74,19 @@ function toolOf(
 
 type ActionState = Pick<DevtoolsActionEntry, 'enabled' | 'active'>;
 
-/** Tells whether `action` is enabled and active now for given params. Reading its deps can throw, and must not cost
- *  the panel the registry; `checkEnabled` and `checkActive` catch a predicate's own throw. */
+/** Tells whether `action` is enabled, asked as a run with the given params would ask it, and active now. Reading its
+ *  deps can throw, and must not cost the panel the registry; `enabledFor` and `checkActive` catch a predicate's own
+ *  throw. */
 function stateReader(action: Action, deps: DepRegistry | null): (params?: Readonly<Record<string, unknown>>) => ActionState {
   let bag: ActionDeps | undefined;
   try {
     bag = deps ? createActionDeps(action, deps) : undefined;
   } catch (err) {
-    const enabled = `threw: ${describeThrown(err)}`;
+    const enabled = `threw: ${describeUnknown(err)}`;
     return () => ({ enabled, active: null });
   }
   return (params) => {
-    const enabled = checkEnabled(action, bag, undefined, params);
+    const enabled = enabledFor(action, bag, params);
     return { enabled: enabled.enabled ? true : (enabled.reason ?? 'disabled'), active: checkActive(action, bag, params) ?? null };
   };
 }
@@ -121,7 +122,7 @@ function heldKeysOf(actions: readonly Action[], entries: readonly Entry[], overr
   const declared = entries.flatMap((e) => overriddenBindings(e.bindings ?? [], e.id, overrides))
     .filter((b) => b.actionId === TOOL_OFFHAND_ID);
   return new Map([...heldToolBindings(offhand, declared)].map(([toolId, bindings]) => {
-    const keys = bindings.flatMap(({ spec }) => [spec.key].flat().map((key) => keyLegendFromKey(key, { legend: 'text' }).label));
+    const keys = bindings.flatMap(({ spec }) => keySpecKeycaps(spec).map((key) => keyLegendFromKey(key, { legend: 'text' }).label));
     return [toolId, [...new Set(keys)].join(' / ')];
   }));
 }
