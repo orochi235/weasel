@@ -78,11 +78,41 @@ describe('createNotices, when announcing a root removes it', () => {
     let live: DevtoolsRoot | undefined = root;
     const notices = createNotices(() => live, (f) => f(), (m) => {
       sent.push(m);
-      if (m.type === 'root-added') { live = undefined; notices.unfollow('r'); }
+      if (m.type === 'root-added') { live = undefined; notices.take([root]); }
     });
     notices.follow(root);
     root.label = 'renamed';
     root.change('scene');
     expect(sent.map((m) => m.type)).toEqual(['root-added']);
+  });
+});
+
+describe('createNotices, following a root whose source runs the app', () => {
+  /** A root whose three recording watches count what they hold, with `at` run as the last is taken. */
+  function watched(at: () => void) {
+    const root = fakeRoot();
+    let held = 0;
+    const watch = () => { held++; return () => { held--; }; };
+    Object.assign(root.source, { trace: { watch }, coords: { watch }, history: { watch: () => { at(); return watch(); } } });
+    return { root, held: () => held };
+  }
+
+  it('holds nothing when the root is let go of partway', () => {
+    const { root, held } = watched(() => { for (const release of notices.take([root])) release(); });
+    const notices = createNotices(() => root, (f) => f(), () => {});
+    notices.follow(root);
+    expect(held()).toBe(0);
+    expect(notices.roots()).toEqual([]);
+  });
+
+  it('holds nothing when following throws, and can follow the root later', () => {
+    let broken = true;
+    const { root, held } = watched(() => { if (broken) throw new Error('not ready'); });
+    const notices = createNotices(() => root, (f) => f(), () => {});
+    expect(() => notices.follow(root)).toThrow('not ready');
+    expect(held()).toBe(0);
+    broken = false;
+    notices.follow(root);
+    expect(held()).toBe(3);
   });
 });
