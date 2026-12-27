@@ -85,6 +85,44 @@ describe('createEffectRunner', () => {
     expect(runner.state.run?.stages.b?.values).toEqual({ out: '5' });
   });
 
+  /** A runner whose first evaluation waits for `release`, and the times it evaluated at. */
+  const slowFirst = () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const times: number[] = [];
+    const runner = createEffectRunner({
+      pipeline: PIPELINE,
+      evaluators: { ...EVAL, clock: async ({ time }) => { times.push(time); if (times.length === 1) await gate; return { outputs: { out: time } }; } },
+    });
+    return { runner, times, release };
+  };
+
+  it('runs a seek made after a queued run behind it, so the newest seek is the result shown', async () => {
+    const { runner, times, release } = slowFirst();
+    void runner.run();
+    runner.seek(1);
+    void runner.run();
+    runner.seek(2);
+    runner.seek(3);
+    release();
+    await runner.idle();
+    expect(times).toEqual([0, 1, 1, 3]);
+    expect(runner.state.run?.stages.t?.values).toEqual({ out: '3' });
+  });
+
+  it('runs a waiting seek at its own target, not where playback has moved the clock since', async () => {
+    const { runner, times, release } = slowFirst();
+    runner.play();
+    runner.advance(1);
+    runner.seek(10);
+    runner.advance(0.5);
+    runner.pause();
+    release();
+    await runner.idle();
+    expect(times).toEqual([1, 10]);
+    expect(runner.state.time).toBe(10.5);
+  });
+
   it('resets to no run, no play, and the clock at zero', async () => {
     const runner = createEffectRunner({ pipeline: PIPELINE, evaluators: EVAL });
     runner.play();

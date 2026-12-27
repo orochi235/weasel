@@ -35,7 +35,8 @@ export interface EffectRunner {
    *  unless one is still going. A frame source calls it once a frame. */
   advance(seconds: number): void;
   /** Moves the play clock to `seconds`, playing or not, and starts a run at
-   *  it; while one is still going, one more follows it at the latest time. Under `useEffectRunner` with a clock,
+   *  it; while one is still going, one more follows it at the target of the latest seek, wherever playing has moved
+   *  the clock since. Under `useEffectRunner` with a clock,
    *  the clock moves first and the run is at the time it accepted: clamped to its run, or, for a clock that is not
    *  seekable and cannot go there, the time it holds. */
   seek(seconds: number): void;
@@ -139,13 +140,16 @@ async function stepRun(
 type Task = (signal: AbortSignal) => Promise<void>;
 
 /** The runner's tasks, run one after another, each under the signal current when it was queued and
- *  skipped once that signal has aborted. `latest` queues a task when none is waiting, else one more
- *  that builds its task when it starts, so a burst of seeks evaluates the last of them once. */
+ *  skipped once that signal has aborted. `seek` starts a task at once when none is waiting; else it queues
+ *  one that holds its own target, which later seeks replace while nothing is queued behind it, so a
+ *  burst of them evaluates the last once. */
 function runQueue(signalOf: () => AbortSignal) {
   let tail: Promise<void> = Promise.resolve();
   let pending = 0;
-  let behind = false;
+  /** The seek last in the queue, until it starts. */
+  let waiting: { seconds: number } | null = null;
   const enqueue = (task: Task): Promise<void> => {
+    waiting = null;
     const signal = signalOf();
     pending++;
     const done = tail.then(() => (signal.aborted ? undefined : task(signal))).catch((err: unknown) => {
@@ -158,16 +162,19 @@ function runQueue(signalOf: () => AbortSignal) {
     enqueue,
     idle: () => tail,
     idleNow: () => pending === 0,
-    forget: () => { behind = false; },
-    latest(make: () => Task) {
-      if (pending === 0) void enqueue(make());
-      else if (!behind) {
-        behind = true;
-        void enqueue((signal) => {
-          behind = false;
-          return make()(signal);
-        });
+    forget: () => { waiting = null; },
+    seek(seconds: number, at: (seconds: number) => Task) {
+      if (waiting !== null) {
+        waiting.seconds = seconds;
+        return;
       }
+      const target = { seconds };
+      const queued = pending > 0;
+      void enqueue((signal) => {
+        if (waiting === target) waiting = null;
+        return at(target.seconds)(signal);
+      });
+      if (queued) waiting = target;
     },
   };
 }
@@ -222,7 +229,7 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
   };
   const seekAt = (seconds: number) => {
     state = { ...state, time: seconds };
-    queue.latest(() => wholeRun(state.time));
+    queue.seek(seconds, wholeRun);
   };
   const seam: ClockSeam = { attach: (next) => { owner = next; }, place, follow: seekAt };
 
