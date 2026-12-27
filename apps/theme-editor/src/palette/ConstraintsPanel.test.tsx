@@ -28,6 +28,21 @@ describe('<ConstraintsPanel>', () => {
     expect(shown({ minContrast: 3.25 }, 'Min contrast')).toBe('3.25');
   });
 
+  it.each([
+    ['Min contrast', '8', 'minContrast', 8],
+    ['Min contrast', '30', 'minContrast', 21],
+    ['From surface', '0.7', 'minSurfaceDistance', 0.7],
+    ['Between colors', '0.5', 'minDistance', 0.5],
+  ])('keeps a stricter %s of %s typed past the track', (name, text, key, value) => {
+    const onSet = vi.fn();
+    render(<PropertyPanel title="c"><ConstraintsPanel c={DEFAULT_CONSTRAINTS} onSet={onSet} onInput={vi.fn()} /></PropertyPanel>);
+    const readout = screen.getByRole('spinbutton', { name });
+    fireEvent.focus(readout);
+    fireEvent.change(readout, { target: { value: text } });
+    fireEvent.blur(readout);
+    expect(onSet).toHaveBeenLastCalledWith(key, value);
+  });
+
   it('reads a hue gap typed in degrees as the share of the even spacing it is', () => {
     const onSet = vi.fn();
     render(<PropertyPanel title="c"><ConstraintsPanel c={{ ...DEFAULT_CONSTRAINTS, count: 12, hueFloor: 0 }} onSet={onSet} onInput={vi.fn()} /></PropertyPanel>);

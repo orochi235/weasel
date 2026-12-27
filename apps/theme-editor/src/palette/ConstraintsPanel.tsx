@@ -90,15 +90,15 @@ export function ConstraintsPanel({ c, onSet, onInput, onCancel, fixedCount = fal
           description: `Out of the even ${even.toFixed(1)}° this many colors would get, and held as a share of it, so the floor means the same thing at any count. 0 turns it off.`,
         })}
         {slider('minContrast', 'Min contrast', {
-          min: 0, max: 7, step: 0.1,
+          min: 0, max: 7, step: 0.1, valueRange: { min: 0, max: 21 },
           description: 'WCAG, which reads lightness only. 3:1 is its floor for graphical objects. 0 turns it off.',
         })}
         {slider('minSurfaceDistance', 'From surface', {
-          min: 0, max: 0.6, step: 0.01,
+          min: 0, max: 0.6, step: 0.01, valueRange: { min: 0 },
           description: 'Perceptual distance from the surface — the gate contrast cannot express, because it counts chroma. This is what lets a yellow stay yellow on paper. 0 turns it off.',
         })}
         {slider('minDistance', 'Between colors', {
-          min: 0, max: 0.4, step: 0.01,
+          min: 0, max: 0.4, step: 0.01, valueRange: { min: 0 },
           description: 'Perceptual distance between any two swatches. Catches the pair that shares a hue gap but still reads alike. 0 turns it off.',
         })}
       </PropertyGroup>
