@@ -1,11 +1,16 @@
 /** The front page in a window shorter than its column: a phone held sideways, a short desktop window. */
+import '@weasel-js/theme/fonts.css';
 import '../canvas-kit-demo.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { FrontPage } from './FrontPage';
 
-beforeAll(async () => { await page.viewport(640, 360); });
+beforeAll(async () => {
+  await page.viewport(640, 360);
+  // The faces the site ships: a machine's own system-ui can be a quarter wider, and the page's breakpoints are Inter's.
+  await Promise.all([document.fonts.load('16px Inter'), document.fonts.load('16px Oswald')]);
+});
 afterEach(() => {
   cleanup();
   document.getElementById('root')?.remove();
