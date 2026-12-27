@@ -1,0 +1,1870 @@
+{
+ "area": "svg.stylesheets",
+ "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+ "files": [
+  "packages/svg/src/stylesheets/condition.ts",
+  "packages/svg/src/stylesheets/container.ts",
+  "packages/svg/src/stylesheets/cssScan.ts",
+  "packages/svg/src/stylesheets/cssTokens.ts",
+  "packages/svg/src/stylesheets/media.ts",
+  "packages/svg/src/stylesheets/mediaFeatures.ts",
+  "packages/svg/src/stylesheets/specificity.ts",
+  "packages/svg/src/stylesheets/stylesheet.ts",
+  "packages/svg/src/stylesheets/supports.ts",
+  "packages/svg/src/stylesheets/viewportUnits.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4233812,
+   "minutes": 3.2441666666666666,
+   "at": "2026-12-26T18:57:14.543Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 19
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3626269,
+   "minutes": 2.4308500000000004,
+   "at": "2026-12-26T18:59:54.199Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.40982090000000004,
+   "minutes": 2.5722666666666667,
+   "at": "2026-12-26T19:02:41.577Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 19
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4075848,
+   "minutes": 2.8584666666666667,
+   "at": "2026-12-26T19:05:54.173Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 20
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.37697329999999996,
+   "minutes": 2.5588,
+   "at": "2026-12-26T19:08:32.386Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Container shorthand accepts extra slash-separated fields instead of rejecting the declaration",
+   "where": "packages/svg/src/container.ts:24 (containerLonghands)",
+   "severity": "low",
+   "scenario": "A root styled with \"container: outer / size / garbage\" becomes a size container named outer, so descendant container rules fire despite the invalid declaration.",
+   "fix": [
+    "packages/svg/src/container.ts",
+    "packages/svg/src/shorthands.ts"
+   ],
+   "size": "function",
+   "cause": "destructuring discards extra shorthand fields",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "svg.animate",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D36",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Common media features (forced-colors, prefers-contrast, color-gamut, scripting) are always unknown, so their negations never match",
+   "where": "packages/svg/src/media.ts:115 (FEATURES)",
+   "severity": "low",
+   "scenario": "a stylesheet with `@media (forced-colors: none) { … }` or `@media not (prefers-contrast: more) { … }`. Both are unknown features, so `evaluateFeature` returns `null` and the rules never apply, though under the default environment (no forced colors, no contrast preference) both should match. What should happen: these features answer from the environment, defaulting to `none` / `no-preference`.",
+   "fix": [
+    "packages/svg/src/media.ts"
+   ],
+   "size": "function",
+   "cause": "feature table missing MQ5 features",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D6",
+    "sightings": [
+     1,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The media environment ignores a root font-size set in the root's style attribute",
+   "where": "packages/svg/src/media.ts:66 (mediaEnvironmentFor)",
+   "severity": "low",
+   "scenario": "`<svg width=\"20em\" height=\"10em\" style=\"font-size:20px\">` with `@media (min-width: 350px)` → `presentationAttribute` reads only the `font-size` attribute, so the `em` sides resolve at 16px (320 × 160) and the query fails; the document renders 400 × 200, where it should match. The comment's reason (the cascade reads this environment) holds for stylesheet rules, but an inline `style` declaration depends on no media query and could be read safely.",
+   "fix": [
+    "packages/svg/src/media.ts"
+   ],
+   "size": "line",
+   "cause": "inline style declaration not consulted for the root's em size",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D9",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Zero-height media viewports compare as both below and above a finite aspect ratio",
+   "where": "packages/svg/src/media.ts:171 (close)",
+   "severity": "low",
+   "scenario": "A root SVG with width=\"200\" and height=\"0\" yields an infinite aspect ratio. Both (max-aspect-ratio: 1/1) and (aspect-ratio: 1/1) match because the tolerance compares Infinity to Infinity, although the aspect ratio is above 1.",
+   "size": "line",
+   "cause": "approximate equality treats finite and infinite values as equal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D22",
+    "sightings": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Standard dynamic range matches a boolean HDR (dynamic-range) media query",
+   "where": "packages/svg/src/mediaFeatures.ts:22 (dynamicRange)",
+   "severity": "medium",
+   "scenario": "Evaluate @media (dynamic-range) for the default standard-range environment. The boolean evaluator treats a discrete value as on unless it equals off, and dynamicRange defines no off value. HDR-only styling therefore activates on standard-range output. The shared video-dynamic-range entry has the same problem.",
+   "fix": [
+    "packages/svg/src/mediaFeatures.ts"
+   ],
+   "size": "line",
+   "cause": "missing standard-range false value",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D26",
+    "sightings": [
+     12
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D6",
+   "claim": "Media queries with CSS comments are rejected by the public evaluator",
+   "where": "packages/svg/src/media.ts:261 (evaluateMediaQuery)",
+   "severity": "low",
+   "scenario": "Evaluate \"screen and /* print override */ (min-width: 200px)\" in the default 300px screen environment, or put that string in a style element's media attribute. The comment survives top-level splitting and reaches the condition parser, causing the rule to be skipped. The same CSS query with the comment replaced by whitespace matches.",
+   "size": "line",
+   "cause": "the public query entry point leaves comments in the condition",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/media.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D44",
+    "sightings": [
+     15,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Escaped functional pseudo-class names get the wrong cascade weight",
+   "where": "packages/svg/src/specificity.ts:71 (specificity)",
+   "severity": "low",
+   "scenario": "A stylesheet lists `rect { fill: blue }` followed by `:w\\\\68 ere(rect) { fill: red }`. The escaped name spells `where` and the selector matches the rect. The scorer counts it as an ordinary pseudo-class, making red win where blue should win.",
+   "size": "function",
+   "cause": "raw escaped pseudo-class name lookup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Invalid branches of forgiving selectors can win the cascade specificity",
+   "where": "packages/svg/src/specificity.ts:38 (maxSpecificity)",
+   "severity": "medium",
+   "scenario": "On a rect with class `active`, `rect.active { fill: blue } :is(rect, #unused:no-such-pseudo) { fill: red }` should paint blue. A forgiving selector discards the unknown pseudo-class's branch, leaving only the type selector. The scorer still counts that branch's ID, letting the red rule beat the class.",
+   "fix": [
+    "packages/svg/src/cascade.ts",
+    "packages/svg/src/stylesheet.ts"
+   ],
+   "size": "function",
+   "cause": "specificity includes branches discarded by selector parsing",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D14",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "CSS specificity counts part of a hex-escaped class as a type selector.",
+   "where": "packages/svg/src/specificity.ts:10 (identEnd)",
+   "severity": "low",
+   "scenario": "A rectangle has class=\"1foo item\". The selector .\\31 foo incorrectly beats a later .item rule because the parser counts foo as a type after the whitespace terminating the hexadecimal escape.",
+   "size": "function",
+   "cause": "hexadecimal CSS escape scanned as one escaped character",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D64",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D42",
+     "sightings": [],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D13",
+      "sightings": [
+       2,
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Escaped brackets in attribute selectors corrupt specificity.",
+   "where": "packages/svg/src/specificity.ts:53 (specificity)",
+   "severity": "low",
+   "scenario": "Use [data-name=a\\]b] → scanning stops at the escaped bracket and counts b as a type selector, giving an attribute-only selector excess precedence.",
+   "size": "line",
+   "cause": "attribute scan ignores escapes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D69",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_2",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D49",
+     "sightings": [],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D77",
+      "sightings": [
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A semicolon inside a selector escape causes the parser to discard the start of the rule.",
+   "where": "packages/svg/src/stylesheet.ts:127 (parseRuleList)",
+   "severity": "low",
+   "scenario": "An SVG uses CSS .a\\;b { fill: red } to style a class named a;b. The lexer treats the escaped semicolon as a statement terminator, leaving only b as the selector and the intended shape unstyled.",
+   "size": "function",
+   "cause": "rule prelude scan ignores escapes",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/cssScan.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D97",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D75",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D30",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_2",
+       "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+       "id": "D1",
+       "sightings": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "from": {
+        "area": "svg.smil",
+        "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+        "id": "D26",
+        "sightings": [
+         2,
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An invalid selector in an ordinary comma-separated selector list fails to invalidate the entire rule.",
+   "where": "packages/svg/src/stylesheet.ts:169 (parseRuleList)",
+   "severity": "medium",
+   "scenario": "A style rule uses rect, :unknown-pseudo { fill: red }. A browser discards the whole ordinary selector list. The importer makes rect an independent rule, so the rectangle turns red.",
+   "fix": [
+    "packages/svg/src/cascade.ts"
+   ],
+   "size": "function",
+   "cause": "ordinary selector lists are split before validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D98",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D76",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D31",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_2",
+       "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+       "id": "D2",
+       "sightings": [
+        1,
+        4
+       ],
+       "from": {
+        "area": "svg.smil",
+        "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+        "id": "D35",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Stylesheet parsing rewrites delimiter-like text inside strings.",
+   "where": "packages/svg/src/stylesheet.ts:92 (parseStylesheet)",
+   "severity": "low",
+   "scenario": "A rule uses [id=\"a<!--b\"] to select an element whose XML ID attribute contains the escaped less-than character. The global cleanup rewrites the selector string before parsing, and the rule no longer selects that element.",
+   "size": "function",
+   "cause": "global delimiter stripping ignores token boundaries",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/cssScan.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D99",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D77",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D32",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_2",
+       "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+       "id": "D3",
+       "sightings": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "from": {
+        "area": "svg.smil",
+        "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+        "id": "D39",
+        "sightings": [
+         3,
+         5,
+         6
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Keyframes inside an unmet container query can override active keyframes",
+   "where": "packages/svg/src/stylesheet.ts:156 (parseRuleList)",
+   "severity": "medium",
+   "scenario": "Define `@keyframes fade { to { opacity: .5 } }` followed by `@container (min-width: 10000px) { @keyframes fade { to { opacity: 0 } } }` in a small SVG whose rect uses `animation: fade 1s`. The second definition overwrites the first in the document's keyframe map even though its container condition fails. The rect should animate to .5.",
+   "fix": [
+    "packages/svg/src/cascade.ts",
+    "packages/svg/src/cssAnimation.ts",
+    "packages/svg/src/cascade/cascade.ts",
+    "packages/svg/src/cssAnimation/cssAnimation.ts"
+   ],
+   "size": "design",
+   "cause": "keyframe registration drops enclosing container queries",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D100",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D78",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D35",
+      "sightings": [
+       4
+      ],
+      "from": {
+       "area": "svg.part4_2",
+       "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+       "id": "D8",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D15",
+   "claim": "Escaped commas in class selectors split the rule",
+   "where": "packages/svg/src/stylesheet.ts:168 (parseRuleList)",
+   "severity": "low",
+   "scenario": "A rect with class `icon,large` and a stylesheet rule `.icon\\,large { fill: red }` should get the red fill. The selector list splitter treats the escaped comma as a separator, so it sends two different selectors to the matcher and the rect receives neither declaration.",
+   "fix": [
+    "packages/svg/src/cssScan.ts"
+   ],
+   "size": "function",
+   "cause": "selector splitting ignores CSS escapes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D101",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D79",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D36",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_2",
+       "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+       "id": "D9",
+       "sightings": [
+        1,
+        4
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Escaped @layer identifiers cause their whole blocks to be dropped",
+   "where": "packages/svg/src/stylesheet.ts:105 (layerNames)",
+   "severity": "low",
+   "scenario": "A stylesheet may write @layer th\\65 me { rect { fill: red } } to declare layer theme. The name regex rejects the valid escape, so the parser never visits the rule or registers its layer. Escaped and plain spellings should open the same layer.",
+   "size": "function",
+   "cause": "layer name validation operates on raw identifier spelling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D102",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D80",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D43",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_2",
+       "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+       "id": "D22",
+       "sightings": [
+        2,
+        4
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Valid layer names that start with a double hyphen cause the rules in that layer to be dropped",
+   "where": "packages/svg/src/stylesheet.ts:102 (layerNames)",
+   "severity": "low",
+   "scenario": "Import an SVG containing `@layer --theme { rect { fill:red } }`. CSS accepts the identifier `--theme`, but the layer name regex rejects it and the parser skips the whole block. Escaped layer identifiers are rejected by the same validator.",
+   "size": "function",
+   "cause": "layer regex accepts only a subset of CSS identifiers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D103",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D81",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D47",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_2",
+       "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+       "id": "D27",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An escaped dot in a layer name collides with a sublayer",
+   "where": "packages/svg/src/stylesheet.ts:48 (CascadeLayers.declare)",
+   "severity": "low",
+   "scenario": "Declare @layer ui\\.buttons, overrides, ui.buttons, then give the same selector different fills in ui\\.buttons and overrides. The single identifier with a literal dot shares a rank key with the genuine nested layer and its rank is overwritten while walking ui. The escaped layer's fill wins even though overrides was declared later than that top-level layer.",
+   "size": "design",
+   "cause": "ambiguous dotted layer keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D104",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D82",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D72",
+      "sightings": [
+       4,
+       5,
+       6,
+       7,
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A comment inside a compound selector turns it into a descendant selector",
+   "where": "packages/svg/src/stylesheet.ts:94 (parseStylesheet)",
+   "severity": "low",
+   "scenario": "An SVG contains `rect/**/.accent { fill: red }` and a standalone `<rect class=\"accent\">`. CSS comments between these tokens leave a compound selector, but the stylesheet parser substitutes a space, so matching now requires an accent descendant of a rect and the fill disappears.",
+   "fix": [
+    "packages/svg/src/cssScan.ts"
+   ],
+   "size": "function",
+   "cause": "comments converted to selector whitespace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D105",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D83",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D73",
+      "sightings": [
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A layered keyframes definition can override the unlayered definition",
+   "where": "packages/svg/src/stylesheet.ts:163 (parseRuleList)",
+   "severity": "medium",
+   "scenario": "Put an unlayered `@keyframes pulse` first, then another `pulse` inside `@layer defaults`. CSS gives the unlayered definition precedence. The importer forwards both without their layers and the map picks the second definition, so the target animates through the layered values.",
+   "fix": [
+    "packages/svg/src/cascade.ts",
+    "packages/svg/src/stylesheet.ts"
+   ],
+   "size": "design",
+   "cause": "keyframe registration drops cascade layer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D106",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D84",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D78",
+      "sightings": [
+       4,
+       5,
+       6,
+       7,
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An import URL with a semicolon prevents reporting later imports",
+   "where": "packages/svg/src/stylesheet.ts:133 (parseRuleList)",
+   "severity": "low",
+   "scenario": "Use `@import url(data:text/css;charset=utf-8,rect%7Bfill:red%7D); @import \"theme.css\";` at the top of an SVG stylesheet. The first warning truncates the URL at the inner semicolon, and the leftover URL text sets importsAllowed to false, suppressing the second import warning. Both valid imports should be reported with their full preludes.",
+   "size": "function",
+   "cause": "at-rule delimiters scanned inside function arguments",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D107",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D85",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D80",
+      "sightings": [
+       4,
+       7,
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An escaped keyframes declaration cannot be found by its plain name",
+   "where": "packages/svg/src/stylesheet.ts:192 (unquoted)",
+   "severity": "low",
+   "scenario": "Exported CSS containing `@keyframes f\\61 de { from { opacity: 0 } to { opacity: 1 } }` and `rect { animation: fade 1s }` should animate the rect. The map stores the spelling with the backslash while the animation looks up fade.",
+   "size": "function",
+   "cause": "keyframes name is never CSS-unescaped",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/cssAnimationList.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D108",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D86",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D83",
+      "sightings": [
+       5,
+       6,
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An escaped at-rule name drops its active styles",
+   "where": "packages/svg/src/stylesheet.ts:114 (AT_RULE)",
+   "severity": "low",
+   "scenario": "Import an SVG stylesheet with `@m\\65 dia all { rect { fill: red } }`. CSS decodes the at-keyword as media and the condition applies. The parser sees only m as the keyword, skips the block, and leaves the rect with its default fill.",
+   "size": "function",
+   "cause": "at-keyword recognizer consumes only unescaped word characters",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D109",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D87",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D95",
+      "sightings": [
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Valid CSS-wide resets fail @supports declaration tests",
+   "where": "packages/svg/src/supports.ts:27 (evaluateSupports)",
+   "severity": "medium",
+   "scenario": "A parent sets `fill: red` and `@supports (fill: initial) { rect { fill: initial } }` tries to reset its child rect to default black. The normal cascade implements that reset, but the support test sends `initial` to the paint reader and reports false, leaving the rect red.",
+   "fix": [
+    "packages/svg/src/properties.ts"
+   ],
+   "size": "function",
+   "cause": "support test bypasses cascade-wide keyword handling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D128",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D53",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D37",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_2",
+       "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+       "id": "D10",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An @supports condition whose outer group is never closed can be accepted as true",
+   "where": "packages/svg/src/supports.ts:24 (evaluateSupports)",
+   "severity": "low",
+   "scenario": "`@supports not ((fill:red) { rect { fill: red } }` applies its rules despite the missing outer parenthesis. The condition scanner mistakes the inner close for the outer close, falls back to a false declaration test for the truncated contents, and negates that to true.",
+   "fix": [
+    "packages/svg/src/condition.ts",
+    "packages/svg/src/cssScan.ts"
+   ],
+   "size": "function",
+   "cause": "EOF and a balanced close share a return value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D129",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D57",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_3",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D48",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_2",
+       "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+       "id": "D32",
+       "sightings": [
+        4
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Direct @supports queries reject declarations that contain CSS comments",
+   "where": "packages/svg/src/supports.ts:24 (evaluateSupports)",
+   "severity": "low",
+   "scenario": "Call the exported helper with `(fill /* brand color */: red)`. The stylesheet declaration scanner strips comments and honors this fill, while the helper passes the comment to parseDeclaration as part of the property name and answers false.",
+   "size": "line",
+   "cause": "condition input skips CSS comment removal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D130",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D63",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "An @supports declaration test accepts a value that contains a second declaration",
+   "where": "packages/svg/src/supports.ts:27 (evaluateSupports)",
+   "severity": "low",
+   "scenario": "An SVG stylesheet guards a rule with @supports (font-family: Arial; color: red). parseDeclaration treats everything after the first colon as the value, and the font-family reader accepts every nonempty value. The guarded rules apply even though the parenthesized content contains two declarations and cannot be a true declaration feature test.",
+   "size": "function",
+   "cause": "feature test passes a declaration list to a single-declaration reader",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D131",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D67",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "An @supports guard rejects the marker shorthand that the cascade honors",
+   "where": "packages/svg/src/supports.ts:27 (evaluateSupports)",
+   "severity": "medium",
+   "scenario": "An SVG stylesheet guards a rule setting marker:url(#dot) on a polyline with @supports (marker: url(#dot)). The cascade expands the same unguarded declaration into marker-start, marker-mid and marker-end and applies them. The condition tests the unexpanded name against the longhand property table and drops the guarded rule.",
+   "size": "function",
+   "cause": "declaration queries bypass shorthand expansion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D132",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D72",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A supported revert declaration fails its @supports feature query",
+   "where": "packages/svg/src/supports.ts:27 (evaluateSupports)",
+   "severity": "low",
+   "scenario": "Import a stylesheet with `@supports (fill: revert) { rect { fill: red } }`. The fill cascade implements `revert` by rolling back author declarations, but the supports leaf delegates to a reader that returns false for that keyword, so the red rule is skipped. The same mismatch applies to `revert-layer`.",
+   "fix": [
+    "packages/svg/src/properties.ts"
+   ],
+   "size": "line",
+   "cause": "feature-query keyword handling omits the cascade's rollback keywords",
+   "confidence": "sure",
+   "recurs": "D53",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_3",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D133",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_4",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D74",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An escaped of keyword loses its selector specificity",
+   "where": "packages/svg/src/specificity.ts:89 (specificityFor)",
+   "severity": "low",
+   "scenario": "Apply a blue fill to rect.active and a red fill to :nth-child(1 \\6f f #r) on the first matching rect with id r and class active in a browser that accepts nth-child selector lists. The CSS identifier escape spells of, so the second selector has ID specificity and should win. The regex only sees literal of and gives the selector one pseudo-class, leaving it blue.",
+   "size": "function",
+   "cause": "matching keyword before CSS escape decoding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_3",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D79",
+     "sightings": [
+      4,
+      5,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A dropped pseudo-element branch can still win the cascade specificity",
+   "where": "packages/svg/src/specificity.ts:38 (maxSpecificity)",
+   "severity": "medium",
+   "scenario": "With an element matching .item.hot, a rule for :is(.item, #unused::before) can override the .item.hot rule. The DOM accepts #unused::before as a standalone selector without throwing, so the branch passes isValid and contributes an ID. Inside :is() the pseudo-element branch is invalid and the rule should have only .item's specificity.",
+   "size": "function",
+   "cause": "standalone selector validation inside forgiving lists",
+   "confidence": "sure",
+   "recurs": "D52",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.properties",
+    "commit": "345114a364119b1c0d4819712569a18a2b9b2e4b",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_3",
+     "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+     "id": "D86",
+     "sightings": [
+      6,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A trailing comma makes an otherwise false container query match",
+   "where": "packages/svg/src/stylesheets/container.ts:84 (containerQueryHolds)",
+   "severity": "medium",
+   "scenario": "A 400px size container sees `@container (width > 900px), { rect { fill: red } }`. The empty branch reaches the media evaluator, where an empty list matches, so the rect becomes red despite having no matching container condition. An empty container prelude or a matching name alone likewise passes.",
+   "size": "line",
+   "cause": "media empty-list semantics reused for container branches",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Container queries accept media types and non-size media features",
+   "where": "packages/svg/src/stylesheets/container.ts:87 (oneQueryHolds)",
+   "severity": "medium",
+   "scenario": "On a size container, `@container not print { rect { fill: red } }` matches the synthetic screen media type. `@container (not (scripting: enabled))` also matches. Neither query asks a supported container size condition.",
+   "fix": [
+    "packages/svg/src/stylesheets/media.ts"
+   ],
+   "size": "design",
+   "cause": "media query grammar and feature table reused with an incomplete blacklist",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Escaped container names validate but cannot be queried by their decoded name",
+   "where": "packages/svg/src/stylesheets/container.ts:63 (queryContainerOf)",
+   "severity": "medium",
+   "scenario": "A root with `container: c\\61 rd / size` passes validation as the identifier `card`. The reader splits the raw value into two names, so `@container card (width > 1px)` fails. Even a simple escape without whitespace on the declaration side is retained literally, and the query side does not parse escapes either.",
+   "size": "function",
+   "cause": "raw name splitting after token-based validation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Adding scroll-state disables a valid size container",
+   "where": "packages/svg/src/stylesheets/container.ts:61 (queryContainerOf)",
+   "severity": "medium",
+   "scenario": "A root declaring `container-type: inline-size scroll-state` passes the longhand validator but fails `@container (inline-size > 1px)`. Adding scroll-state should leave its inline-size containment available.",
+   "size": "function",
+   "cause": "exact type string comparison rejects combined flags",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Escaped important keywords lose cascade priority",
+   "where": "packages/svg/src/stylesheets/cssScan.ts:113 (parseDeclaration)",
+   "severity": "low",
+   "scenario": "In `rect { fill: red !\\69 mportant; fill: blue }`, the escaped identifier is CSS's important keyword. The parser leaves it in the value and never flags the declaration as important, so the blue declaration wins.",
+   "size": "function",
+   "cause": "raw suffix regex instead of declaration tokens",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A newline in a bad string swallows later rules",
+   "where": "packages/svg/src/stylesheets/cssTokens.ts:53 (stringToken)",
+   "severity": "medium",
+   "scenario": "In a style sheet with `rect { font-family: \"broken` followed by a literal newline then `; fill: red } circle { fill: blue }`, the unescaped newline should end the bad string so the scanner can find the later declarations and rules. The token instead consumes through EOF, hiding all the separators and braces.",
+   "size": "function",
+   "cause": "missing bad-string newline termination",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/stylesheets/cssScan.ts"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "Container query em thresholds use the media initial font size",
+   "where": "packages/svg/src/stylesheets/container.ts:99 (oneQueryHolds)",
+   "severity": "medium",
+   "scenario": "A 400px-wide root declaring `font-size: 20px; container-type: size` matches `@container (min-width: 24em)` because the media evaluator uses 16px and compares against 384px. The container's computed font size puts the threshold at 480px.",
+   "fix": [
+    "packages/svg/src/cascade/cascade.ts",
+    "packages/svg/src/stylesheets/media.ts"
+   ],
+   "size": "design",
+   "cause": "media and container queries share the initial-font evaluation context",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Double-hyphen container names cannot be selected",
+   "where": "packages/svg/src/stylesheets/container.ts:68 (oneQueryHolds)",
+   "severity": "medium",
+   "scenario": "`container: --card / size` passes the declaration checker and records the name. `@container --card (width > 1px)` fails because the query name regex allows at most one leading hyphen before a letter and the remaining media path rejects the prelude.",
+   "size": "function",
+   "cause": "separate query identifier grammar",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Comments make an anonymous layer disappear",
+   "where": "packages/svg/src/stylesheets/stylesheet.ts:105 (layerNames)",
+   "severity": "medium",
+   "scenario": "`@layer /* vendor styles */ { rect { fill: red } }` drops the entire block. A comment-only prelude should open an anonymous layer just like a whitespace-only prelude.",
+   "size": "line",
+   "cause": "anonymous layer detection checks unprocessed text",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An import at EOF is never reported",
+   "where": "packages/svg/src/stylesheets/stylesheet.ts:139 (parseRuleList)",
+   "severity": "low",
+   "scenario": "A sheet containing only `@import \"theme.css\"` ends without the trailing semicolon. CSS ends the at-rule at EOF, but the parser never hands the pending statement to its warning path, so the caller gets no notice that the sheet was skipped.",
+   "size": "function",
+   "cause": "pending at-rule discarded at EOF",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Selector support tests accept selector lists",
+   "where": "packages/svg/src/stylesheets/supports.ts:30 (evaluateSupports)",
+   "severity": "medium",
+   "scenario": "`@supports selector(rect, circle) { rect { fill: red } }` applies in the SVG importer because its checker calls `Element.matches`, which accepts a selector list. The selector support function takes a single complex selector, so a top-level comma should make the test fail.",
+   "size": "function",
+   "cause": "list-capable selector callback used without checking function grammar",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "CSS escapes in condition keywords and function names are rejected",
+   "where": "packages/svg/src/stylesheets/condition.ts:85 (inParens)",
+   "severity": "low",
+   "scenario": "`@supports s\\65 lector(rect) { rect { fill: red } }` never calls the selector checker even though the function token decodes to `selector`. Escaped boolean keywords likewise fail the raw keyword matcher.",
+   "fix": [
+    "packages/svg/src/stylesheets/media.ts"
+   ],
+   "size": "design",
+   "cause": "raw condition grammar bypasses CSS identifier tokens",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Media feature names and units do not decode CSS escapes",
+   "where": "packages/svg/src/stylesheets/media.ts:107 (tokenize)",
+   "severity": "low",
+   "scenario": "`(min-\\77 idth: 600px)` fails for an 800px viewport despite decoding to `min-width`. The same happens with an escaped `px` unit. The condition reaches the feature parser, where a raw regex rejects the escape.",
+   "size": "function",
+   "cause": "dedicated feature lexer omits CSS escape handling",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Calculated media breakpoints never match",
+   "where": "packages/svg/src/stylesheets/media.ts:144 (rangeValue)",
+   "severity": "medium",
+   "scenario": "At 800px, `@media (min-width: calc(40em + 100px))` should match a 740px threshold under the evaluator's 16px initial font. The feature lexer rejects the calculation and the whole condition stays unknown.",
+   "fix": [
+    "packages/svg/src/properties/lengths.ts"
+   ],
+   "size": "design",
+   "cause": "range value parser only accepts literal tokens",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A decimal or exponent is accepted for an integer-only media feature",
+   "where": "packages/svg/src/stylesheets/media.ts:158 (rangeValue)",
+   "severity": "low",
+   "scenario": "`(color: 8.0)` and `(color: 8e0)` match an 8-bit color environment. These are CSS number tokens with number type, so an integer-only feature should reject them even when the resulting numeric value is integral.",
+   "size": "function",
+   "cause": "numeric conversion erases the CSS token's integer type",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "The column combinator erases the type to its left from specificity",
+   "where": "packages/svg/src/stylesheets/specificity.ts:77 (weigh)",
+   "severity": "low",
+   "scenario": "The exported `specificity('col||td')` returns `[0,0,1]`. Both `col` and `td` are type selectors and the column combinator has zero weight, so the result should be `[0,0,2]`.",
+   "size": "function",
+   "cause": "first pipe of the column combinator mistaken for a namespace separator",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "An unsupported container feature vetoes a true size branch",
+   "where": "packages/svg/src/stylesheets/container.ts:95 (oneQueryHolds)",
+   "severity": "medium",
+   "scenario": "On a 400px size container, `@container (color) or (width > 100px)` fails before the width test runs. The unsupported feature is an unknown leaf, and the true size branch should make the OR true, just as with an unrecognized name that misses the blacklist.",
+   "fix": [
+    "packages/svg/src/stylesheets/media.ts"
+   ],
+   "size": "design",
+   "cause": "whole-condition blacklist bypasses boolean evaluation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A reserved bare keyframes name can override a valid quoted name",
+   "where": "packages/svg/src/stylesheets/stylesheet.ts:187 (readBlock)",
+   "severity": "low",
+   "scenario": "Put `@keyframes \"none\"` before `@keyframes none` and set a rect's `animation-name: \"none\"`. The invalid bare name is registered under the same key and replaces the quoted animation's body. The bare name should be rejected.",
+   "size": "line",
+   "cause": "keyframes name validation ignores reserved unquoted identifiers",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Comments can make a supported selector fail its @supports selector() test",
+   "where": "packages/svg/src/stylesheets/supports.ts:28 (evaluateSupports)",
+   "severity": "medium",
+   "scenario": "Supply the stylesheet selector validator to both paths and guard a rule with `@supports selector(rect./**/active)`. Style rules normalize that selector to `rect.active`, which is valid. Supports inserts a space between the dot and the class name and the same validator rejects it.",
+   "fix": [
+    "packages/svg/src/stylesheets/stylesheet.ts",
+    "packages/svg/src/stylesheets/condition.ts"
+   ],
+   "size": "design",
+   "cause": "declaration-style comment normalization applied to selector arguments",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Media ranges accept malformed CSS dimension tokens",
+   "where": "packages/svg/src/stylesheets/media.ts:107 (tokenize)",
+   "severity": "low",
+   "scenario": "A typo in `@media (min-width: 300.px)` still applies the rule at 300px. CSS tokenizes that spelling as a number, a dot and an identifier, so the range should fail. The regex consumes it as one dimension and parseFloat produces 300.",
+   "size": "line",
+   "cause": "numeric token pattern allows a decimal point without fractional digits",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Escaped CSS-wide keywords pass container-name validation as ordinary names",
+   "where": "packages/svg/src/stylesheets/container.ts:36 (isContainerLonghandInvalid)",
+   "severity": "low",
+   "scenario": "After `container-name: main`, a declaration of `container-name: sidebar \\6e one` should be dropped because the name list contains the reserved keyword none. It passes validation and replaces main, disabling queries that target main.",
+   "size": "line",
+   "cause": "reserved-word checks use the raw spelling",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A direct @supports test succeeds for font properties that are never read",
+   "where": "packages/svg/src/stylesheets/supports.ts:52 (isHonoredDeclaration)",
+   "severity": "medium",
+   "scenario": "`@supports (line-height: normal) { rect { fill: red } }` applies even though the parser explicitly identifies line-height as unread. The allowance for resets emitted by a supported shorthand also applies to an explicit longhand test.",
+   "size": "line",
+   "cause": "shorthand reset exception applied to explicit longhands",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Escaped priority text is mistaken for an important annotation",
+   "where": "packages/svg/src/stylesheets/cssScan.ts:107 (parseDeclaration)",
+   "severity": "low",
+   "scenario": "`font-family: Rock\\!important; font-family: serif` should leave serif as the later normal declaration. The first value is a single escaped identifier, but the suffix regex strips its literal `!important` and promotes the truncated value above serif. Conversely, a genuine annotation written `!\\69 mportant` is missed.",
+   "size": "function",
+   "cause": "priority detection ignores CSS token boundaries and escapes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Slotted selector arguments add no specificity",
+   "where": "packages/svg/src/stylesheets/specificity.ts:71 (weigh)",
+   "severity": "low",
+   "scenario": "Calling the exported `specificity('::slotted(.active)')` returns `[0, 0, 1]` instead of `[0, 1, 1]`. The slotted pseudo-element contributes one type and its argument contributes its own specificity.",
+   "size": "function",
+   "cause": "functional pseudo-elements are all weighed without their arguments",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A container query with a name but no condition matches every descendant",
+   "where": "packages/svg/src/stylesheets/container.ts:88 (oneQueryHolds)",
+   "severity": "low",
+   "scenario": "With `container: card / size`, the malformed rule `@container card { rect { fill: red } }` applies because consuming the name leaves an empty string and the media evaluator matches an empty list. A named container query requires a condition.",
+   "size": "line",
+   "cause": "empty media-list semantics reused for a mandatory condition",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Layer names accept CSS-wide keywords, giving invalid rules cascade priority",
+   "where": "packages/svg/src/stylesheets/stylesheet.ts:112 (layerSegments)",
+   "severity": "low",
+   "scenario": "`@layer base { rect { fill: blue } } @layer initial { rect { fill: red } }` makes red win. The CSS-wide keyword `initial` cannot be a layer name, so the second block should be dropped.",
+   "size": "line",
+   "cause": "layer name parsing validates the token class but omits custom identifier restrictions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Uppercase media environments do not match their media types",
+   "where": "packages/svg/src/stylesheets/media.ts:253 (evaluateQuery)",
+   "severity": "low",
+   "scenario": "`parseSvg(svg, { media: { type: 'PRINT' } })` fails to apply `@media print`. The declared media type is a string and CSS media types compare case-insensitively. Query text is lowercased but the override is compared unchanged.",
+   "size": "line",
+   "cause": "case normalization is applied to only one side",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "carried": {
+  "area": "svg.part1",
+  "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+  "occasions": [],
+  "after": 0
+ },
+ "reviewAt": "a99f9502f1742b4605012297da8bfe12707b7402",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "to": "e6d7bca9fcde71131ec9c7df24bf4c1be6ed77f9",
+   "kept": 0.993
+  }
+ ],
+ "lines": 1205,
+ "spotFixes": [
+  {
+   "id": "D33",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "e6d7bca9fcde71131ec9c7df24bf4c1be6ed77f9",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": true
+  },
+  {
+   "id": "D34",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": false
+  },
+  {
+   "id": "D37",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": false
+  },
+  {
+   "id": "D44",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": false
+  },
+  {
+   "id": "D45",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": false
+  }
+ ]
+}

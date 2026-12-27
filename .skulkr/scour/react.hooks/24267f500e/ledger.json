@@ -15,6 +15,7 @@
   "packages/react/src/useListenOn.ts",
   "packages/react/src/useNearViewport.ts",
   "packages/react/src/useNotified.ts",
+  "packages/react/src/useOnRemoval.ts",
   "packages/react/src/useStableByContent.ts",
   "packages/react/src/useVisibleRaf.ts",
   "packages/react/src/useWindowEvent.ts",
@@ -249,6 +250,66 @@
    "at": "2026-12-26T16:23:35.934Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.47436069999999997,
+   "minutes": 2.8339833333333333,
+   "at": "2026-12-27T07:52:11.142Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.42203250000000003,
+   "minutes": 2.1538166666666667,
+   "at": "2026-12-27T07:54:27.385Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.4308139,
+   "minutes": 2.486683333333333,
+   "at": "2026-12-27T07:57:05.875Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.4319545,
+   "minutes": 2.4607166666666664,
+   "at": "2026-12-27T07:59:41.733Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.44682730000000004,
+   "minutes": 3.0239666666666665,
+   "at": "2026-12-27T08:02:53.106Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -315,6 +376,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D67"
    }
   },
   {
@@ -340,6 +405,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D68"
    }
   },
   {
@@ -568,6 +637,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D69"
    }
   },
   {
@@ -764,6 +837,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D70"
    }
   },
   {
@@ -985,6 +1062,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D71"
    }
   },
   {
@@ -1181,7 +1262,8 @@
    "severity": "medium",
    "scenario": "Request a one-shot frame while the document is hidden and the target getter returns null. Then the getter starts naming a host inserted into a visible popout by a child-only commit. There is no observed element, hence no intersection report or mutation watch. The frame remains pending until the original document changes visibility or the owner happens to render or request again.",
    "fix": [
-    "packages/react/src/useVisibleRaf.ts"
+    "packages/react/src/useVisibleRaf.ts",
+    "packages/react/src/elementRoots.ts"
    ],
    "size": "design",
    "cause": "suspended target tracking requires an existing offscreen target",
@@ -1189,12 +1271,22 @@
    "firstOccasion": 7,
    "sightings": [
     7,
-    9
+    9,
+    21,
+    22,
+    23,
+    24,
+    25
    ],
    "sources": {
     "codex": [
      7,
-     9
+     9,
+     21,
+     22,
+     23,
+     24,
+     25
     ]
    }
   },
@@ -1257,6 +1349,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D72"
    }
   },
   {
@@ -1276,6 +1372,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D73"
    }
   },
   {
@@ -1445,6 +1545,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D74"
    }
   },
   {
@@ -1524,6 +1628,10 @@
     "codex": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D75"
    }
   },
   {
@@ -1547,6 +1655,10 @@
      14,
      15
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D76"
    }
   },
   {
@@ -1566,6 +1678,10 @@
     "codex": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D77"
    }
   },
   {
@@ -1690,6 +1806,10 @@
      13,
      14
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D78"
    }
   },
   {
@@ -1713,6 +1833,10 @@
      13,
      15
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D79"
    }
   },
   {
@@ -1738,6 +1862,10 @@
      14,
      15
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D80"
    }
   },
   {
@@ -1905,6 +2033,10 @@
     "codex": [
      15
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D81"
    }
   },
   {
@@ -1943,6 +2075,10 @@
     "codex": [
      16
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D82"
    }
   },
   {
@@ -2091,20 +2227,25 @@
    "id": "D83",
    "claim": "useElapsed overflows the stack on a synchronous frame clock",
    "where": "packages/react/src/useElapsed.ts:48 (useElapsed)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Pass the synchronous requestFrame used by useVisibleRaf.test.tsx's immediate-clock test to useElapsed. The mount effect requests a frame, the clock calls it immediately, and the frame immediately requests again before publishing elapsed state. This repeats until the stack overflows. The shared options type accepts this clock and useVisibleRaf explicitly supports synchronous delivery.",
    "size": "design",
    "cause": "unconditional inline rearming on a clock that can deliver inline",
    "confidence": "sure",
    "firstOccasion": 16,
    "sightings": [
-    16
+    16,
+    25
    ],
    "sources": {
     "codex": [
-     16
+     16,
+     25
     ]
-   }
+   },
+   "fix": [
+    "packages/react/src/scheduledFrame.ts"
+   ]
   },
   {
    "id": "D84",
@@ -2155,6 +2296,10 @@
      17,
      18
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D83"
    }
   },
   {
@@ -2176,6 +2321,10 @@
      17,
      18
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D84"
    }
   },
   {
@@ -2284,6 +2433,10 @@
     "codex": [
      17
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D85"
    }
   },
   {
@@ -2387,6 +2540,10 @@
     "codex": [
      19
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D86"
    }
   },
   {
@@ -2406,6 +2563,10 @@
     "codex": [
      19
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D87"
    }
   },
   {
@@ -2428,6 +2589,10 @@
     "codex": [
      19
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D88"
    }
   },
   {
@@ -2447,6 +2612,10 @@
     "codex": [
      19
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D89"
    }
   },
   {
@@ -2510,6 +2679,10 @@
     "codex": [
      20
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D90"
    }
   },
   {
@@ -2529,6 +2702,10 @@
     "codex": [
      20
     ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D91"
    }
   },
   {
@@ -2547,6 +2724,366 @@
    "sources": {
     "codex": [
      20
+    ]
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "The reduced-motion stub never matches the no-preference query",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:75 (stubReducedMotion)",
+   "severity": "low",
+   "scenario": "Install `stubReducedMotion(false)` and subscribe to `matchMedia('(prefers-reduced-motion: no-preference)')`. Its initial answer is false and it never reports a change when motion reduction is enabled or disabled. The browser's complementary query starts true and changes in both directions.",
+   "size": "function",
+   "cause": "matcher only handles the reduce value",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22
+    ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D92"
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "Media preference stubs ignore query negation",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:66 (asksFor)",
+   "severity": "low",
+   "scenario": "With `stubColorScheme('dark')`, query `not all and (prefers-color-scheme: dark)`. The stub returns true, then false on switching to light, reversing the expected results. The same substring matcher also treats an AND with an unsatisfied viewport constraint as a match.",
+   "size": "design",
+   "cause": "substring match in place of query evaluation",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23,
+     24,
+     25
+    ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D93"
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "Programmatic focus can make the focus state and its getter disagree",
+   "where": "packages/react/src/useCanvasFocus.ts:117 (useCanvasFocus)",
+   "severity": "medium",
+   "scenario": "Move focus from the focusable host into an input in its open shadow root, leaving the hook watching the host with both answers false. Call the documented `setFocused(true)`. It sets `focused` true without clearing the tracked element or moving DOM focus, so `getFocused()` still reads false and the next check sets `focused` back to false. The imperative toggle should produce a consistent answer for state and per-frame readers.",
+   "size": "function",
+   "cause": "imperative setter and getter consult different focus sources",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "The removal callback is skipped for an Activity that was never visible",
+   "where": "packages/react/src/useOnRemoval.ts:25 (useOnRemoval)",
+   "severity": "medium",
+   "scenario": "Let a child commit inside an initially hidden React 19.2 Activity, then remove the Activity without revealing it. Its insertion effect ran, but its layout and passive effects never connected. The insertion cleanup sets `removed` with both `hidden` and `passiveOff` still false, so none of the cleanup paths invokes the registered callback on removal.",
+   "size": "function",
+   "cause": "never-connected effects are treated as connected",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "An Activity's window listener can still fire in the commit that hides it",
+   "where": "packages/react/src/useWindowEvent.ts:49 (useWindowEvent)",
+   "severity": "medium",
+   "scenario": "Mount a window resize listener in a visible Activity. Hide it in the same commit that a surviving parent's layout effect dispatches a synthetic resize, as layout effects do in the hook tests. The Activity has disconnected its layout effects by then, but the listener is only switched off in passive cleanup. The hidden handler consumes the resize before that cleanup runs.",
+   "size": "design",
+   "cause": "listener disconnect waits for the passive phase",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     23,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "Updates to a hidden settings provider change reads without notifying subscribers",
+   "where": "packages/react/src/useKitSetting.ts:43 (KitSettingsProvider)",
+   "severity": "medium",
+   "scenario": "Subscribe outside React to the store exposed by `useKitSettings()` in a visible Activity. Hide the Activity and let a new override commit in it. The insertion effect stages the new value, so the external reader's `get()` changes immediately, while the disconnected layout effect never flushes it. The subscriber can remain stale until reveal, including indefinitely if the provider stays hidden.",
+   "size": "design",
+   "cause": "publication depends on a visibility-scoped effect",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "React 18 Strict Mode drops async work started in a mount ref callback",
+   "where": "packages/react/src/useLatestOnly.ts:15 (useLatestOnly)",
+   "severity": "low",
+   "scenario": "On supported React 18, mount a StrictMode component whose callback ref takes a ticket and starts an asynchronous load when its node attaches. Strict Mode replays the passive effects without reattaching the ref. The fallback passive cleanup drops the ticket even though the node remains attached and no replacement request starts, so the load's result is discarded during a successful mount.",
+   "size": "design",
+   "cause": "fallback treats passive effect replay as removal",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "The media stub dispatches a plain event for changes even where the native event class is available",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:46 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "In a browser test, register a normal typed media-query change listener that guards a shared callback with `event instanceof MediaQueryListEvent`. Changing the stub's answer reaches the listener with a plain `Event` and the guard drops it, while a native media query change passes the guard.",
+   "size": "line",
+   "cause": "event properties are assigned without using the native event constructor",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D94"
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "A window listener misses events sent by a mounting descendant's layout effect",
+   "where": "packages/react/src/useWindowEvent.ts:39 (useWindowEvent)",
+   "severity": "low",
+   "scenario": "A parent calls useWindowEvent('resize', handler) with the default enabled state and its child dispatches a resize event on window from its mount layout effect. The insertion effect has created the subscription but connected is false, and the parent's layout effect runs after the child's, so the event is lost. On an already connected listener, enabling the same subscription during an update catches the corresponding child layout event.",
+   "size": "design",
+   "cause": "initial subscription waits for the owning layout effect",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "A scaled clipping root can hide movement larger than a viewport pixel",
+   "where": "packages/react/src/watchElementMove.ts:49 (marginAround)",
+   "severity": "low",
+   "scenario": "Watch a 20px-wide box inside an overflow-hidden ancestor with transform: scale(2), far from the clip edges. Start its right edge at a local coordinate ending in .2px, then move the box right by .75 local pixels. The outward-rounded frame can give the right edge .8 local pixels of room, and the inset frame can remain fully inside the box. Neither overlap ratio changes. The overlay can trail by 1.5 viewport pixels until the slow check. The ruled blind zone assumes under one viewport pixel, but the insets are rounded in the scaled root's local pixels.",
+   "size": "function",
+   "cause": "local-pixel rounding amplifies the accepted blind zone under scale",
+   "confidence": "likely",
+   "recurs": "D69",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D115",
+   "claim": "Border-box dimensions can be swapped for an SVG graphic in vertical writing mode",
+   "where": "packages/react/src/watchResize.ts:66 (borderBoxOf)",
+   "severity": "low",
+   "scenario": "Observe a 30×90 SVG graphics element with no CSS layout box inside vertical-writing content. ResizeObserver's SVG bounding-box path supplies the physical width and height as inlineSize and blockSize. borderBoxOf sees the inherited vertical writing mode and swaps them to 90×30. SVG measurement consumers such as useSvgBox need physical extents.",
+   "size": "function",
+   "cause": "logical-axis conversion is applied to SVG bounding-box measurements",
+   "confidence": "likely",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "A later media list misses a change when an earlier listener subscribes it",
+   "where": "packages/react/src/testing/stubMatchMedia.ts:36 (stubMatchMedia)",
+   "severity": "low",
+   "scenario": "Create lists A and B for the same query, in that order. Subscribe A only, with a callback that subscribes B. When the query flips, a browser dispatches A first and then reaches the already-created B, whose newly added listener hears the change. The stub builds its dispatch queue from the lists subscribed before any callback and seeds B with the new answer, so B misses the event.",
+   "size": "design",
+   "cause": "dispatch candidates are frozen from active subscriptions before delivery",
+   "confidence": "likely",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   },
+   "movedTo": {
+    "area": "react.testing",
+    "id": "D95"
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "The first empty ref is reported as a change of element or roots",
+   "where": "packages/react/src/useElementTracking.ts:35 (useElementTracking)",
+   "severity": "low",
+   "scenario": "Mount the hook with a null ref, for example while a conditional child is absent. The tracker's initial sync changes its sentinel from undefined to null and sets rootsChanged to true even though the element and its containing roots are both absent. A caller using the flag to handle placement changes gets a false positive before any element arrives.",
+   "fix": [
+    "packages/react/src/elementRoots.ts"
+   ],
+   "size": "function",
+   "cause": "initial observer setup is reported as a placement change",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D118",
+   "claim": "A clipped element stops getting immediate scroll checks after slot reassignment",
+   "where": "packages/react/src/useNearViewport.ts:38 (observeNear)",
+   "severity": "low",
+   "scenario": "Keep a light-DOM target clipped by a scrolling pane and change its slot so it is laid out in a pane inside a nested shadow root. The target stays nonintersecting and its DOM roots stay the same. Even after a slow recheck forces a new intersection report, watch(true) keeps the old scroll roots. A scroll in the new pane that moves the clipped box across the viewport margin is missed until the next periodic check, although the hook is meant to recheck on each scroll while clipped.",
+   "size": "function",
+   "cause": "scroll roots are captured only when nonintersection begins",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "A hidden claim continues winning after its owner commits a null slot",
+   "where": "packages/react/src/useClaim.ts:28 (useClaim)",
+   "severity": "medium",
+   "scenario": "Let a claim win, hide its owner with Activity, then update its claims argument to null while hidden. The old slot still publishes that claim to visible readers until the owner reveals or unmounts, although null is documented to claim nothing. Hiding alone preserves ownership by design. The stale claim here survives an explicit withdrawal.",
+   "size": "design",
+   "cause": "switching or releasing slots depends on a layout effect disconnected while hidden",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "A host already focused when focusProps attach stays reported as blurred",
+   "where": "packages/react/src/useCanvasFocus.ts:118 (useCanvasFocus)",
+   "severity": "medium",
+   "scenario": "Focus a focusable host in server markup before the client starts hydration, then hydrate it with the hook's default options and spread focusProps. Focus stays on the existing DOM node without a new focus event. The mount watcher has no element to check, so focused and getFocused() both stay false until another focus transition.",
+   "size": "design",
+   "cause": "the host identity is discovered only through a focus event",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
     ]
    }
   }
@@ -2599,9 +3136,36 @@
    "from": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
    "to": "e65faab442e3845c41148cf17970ffb6abb86295",
    "changed": true
+  },
+  {
+   "id": "D78",
+   "run": null,
+   "verdict": "fixed",
+   "after": 20,
+   "from": "6917024d216a22300321959f37b17347c44d5037",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": true
+  },
+  {
+   "id": "D84",
+   "run": null,
+   "verdict": "fixed",
+   "after": 20,
+   "from": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": false
+  },
+  {
+   "id": "D106",
+   "run": null,
+   "verdict": "moved",
+   "after": 25,
+   "from": "cbb81678fafbe2a9f87439c881b4ea2694618347",
+   "to": "cbb81678fafbe2a9f87439c881b4ea2694618347",
+   "changed": false
   }
  ],
- "reviewAt": "6917024d216a22300321959f37b17347c44d5037",
+ "reviewAt": "cbb81678fafbe2a9f87439c881b4ea2694618347",
  "fixMoves": [
   {
    "run": 748,
@@ -2637,6 +3201,13 @@
    "from": "e65faab442e3845c41148cf17970ffb6abb86295",
    "to": "6917024d216a22300321959f37b17347c44d5037",
    "kept": 0.975
+  },
+  {
+   "after": 20,
+   "from": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "to": "cbb81678fafbe2a9f87439c881b4ea2694618347",
+   "kept": 1,
+   "gained": 1
   }
  ]
 }

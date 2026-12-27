@@ -1,11 +1,11 @@
 # renderer.gpu.webgl: saturation
 
-Repeated blind reviews of the area `renderer.gpu.webgl` (10 files, 1500 lines) at the frozen commit
+Repeated blind reviews of the area `renderer.gpu.webgl` (13 files, 1500 lines) at the frozen commit
 `a23eac7745`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D33 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr scour report renderer.gpu.webgl` rewrites this file from the ledger.
+Stopped: D52 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.53. `skulkr ledger report renderer.gpu.webgl` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |        7 |   4 |       14 |   9 |   3 |       23.0 |    9.0 |    32.1% | $0.50 |    $0.10 |     2.8 |
 |   4 | codex  |        5 |   2 |       16 |  11 |   2 |       38.7 |   22.7 |    37.7% | $0.45 |    $0.12 |     2.6 |
 |   5 | codex  |        6 |   3 |       19 |  13 |   3 |       41.5 |   22.5 |    36.4% | $0.45 |    $0.12 |     2.6 |
+|   6 | codex  |        3 |   3 |       22 |  16 |   3 |       57.6 |   35.6 |    42.5% | $0.49 |    $0.13 |     3.3 |
+|   7 | codex  |        6 |   4 |       26 |  18 |   5 |       53.8 |   27.8 |    40.2% | $0.60 |    $0.13 |     4.5 |
+|   8 | codex  |        5 |   0 |       26 |  15 |   6 |       42.4 |   16.4 |    29.3% | $0.55 |    $0.15 |     3.2 |
+|   9 | codex  |        5 |   2 |       28 |  17 |   5 |       53.7 |   25.7 |    31.1% | $0.52 |    $0.16 |     2.8 |
+|  10 | codex  |        4 |   0 |       28 |  16 |   5 |       51.0 |   23.0 |    27.2% | $0.52 |    $0.18 |     3.0 |
 
 ## Estimates
 
@@ -28,9 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        12 |       42 |       73.7 |   31.7 |    23.6% |       – |
-| claude      | Chao2     |         8 |       10 |       12.7 |    2.7 |    25.4% |       – |
-| all sources | Chao2     |        20 |       51 |        5.0 |   24.7 |    22.9% |       – |
+| codex       | Chao2     |         5 |        9 |       10.8 |    1.8 |     9.8% |       – |
+| all sources | Chao2     |        25 |       60 |       10.0 |   26.9 |    21.2% |       – |
 
 ## Defects
 
@@ -89,3 +93,12 @@ Each source's column counts the occasions that found the defect.
 | D49 | Uniform type lookup reports nonexistent array elements as declared                                                                                                                               | packages/renderer/src/gpu/webgl/GlProgram.ts:293 (declaration)                                                               |     5 |     1 | low      |
 | D50 | A whole scratch resolve can bypass the Metal tile isolation                                                                                                                                      | packages/renderer/src/gpu/webgl/glTargets.ts:165 (resolve)                                                                   |     5 |     1 | medium   |
 | D51 | A failed resolve framebuffer allocation is cached and can blit into the canvas                                                                                                                   | packages/renderer/src/gpu/webgl/glTargets.ts:147 (ensureResolved)                                                            |     5 |     1 | medium   |
+| D52 | A leading shader comment disables fragment-output detection                                                                                                                                      | packages/renderer/src/gpu/webgl/fragmentOutputs.ts:19 (fragmentOutputNames)                                                  |     6 |     5 | medium   |
+| D53 | Resolving between passes clobbers another context user's scissor                                                                                                                                 | packages/renderer/src/gpu/webgl/glCache.ts:223 (suspendScissor)                                                              |     6 |     3 | medium   |
+| D54 | Single-sampled targets throw on the context-loss path meant to return an inert target                                                                                                            | packages/renderer/src/gpu/webgl/glTargets.ts:150 (createTarget)                                                              |     6 |     5 | medium   |
+| D55 | Large bitmaps can fail in the scratch canvas before a valid WebGL upload                                                                                                                         | packages/renderer/src/gpu/webgl/bitmapCanvas.ts:39 (withFlagHonoringSource)                                                  |     7 |     2 | medium   |
+| D56 | An index buffer update can write into another context user's index buffer                                                                                                                        | packages/renderer/src/gpu/webgl/glResources.ts:66 (bindBuffer)                                                               |     7 |     2 | medium   |
+| D57 | Precompiling a textured shader replaces the shared context's current program                                                                                                                     | packages/renderer/src/gpu/webgl/GlProgram.ts:353 (assignSamplerUnit)                                                         |     7 |     1 | medium   |
+| D58 | Canvas pixel readback leaves a shared context's pixel pack buffer unbound                                                                                                                        | packages/renderer/src/gpu/webgl/glTargets.ts:270 (readRgba)                                                                  |     7 |     3 | medium   |
+| D59 | Vertex attributes the geometry does not supply read the constant attribute values left by another user of a shared context                                                                       | packages/renderer/src/gpu/webgl/WebGLDevice.ts:278 (draw)                                                                    |     9 |     1 | medium   |
+| D60 | Writes to a single-member uniform through its wrapper name are silently dropped on WebGL                                                                                                         | packages/renderer/src/gpu/webgl/GlProgram.ts:329 (readLinkedUniforms)                                                        |     9 |     1 | medium   |

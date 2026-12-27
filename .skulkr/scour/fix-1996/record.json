@@ -1,0 +1,107 @@
+{
+ "run": 1996,
+ "areas": [
+  {
+   "area": "registry",
+   "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
+     "defects": [
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/testing/sweepCoverage.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/testing/sweepCoverage.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/testing/sweepCoverage.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] A warning a value takes away let a silently dropped field pass the sweep (scour): fixed 08fe35abde. svg's `preserveAspectRatio` is now swept on a marker. The fix also faulted a sample the ruling did not name: Lottie's `hasMask: false`, which only removes the masks warning. I left it out of the layer sweep and gave it a direct test (recorded in `docs/unruled.md`).",
+       "sha": "08fe35abde"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Excused samples of a lost field could change the output without a fault (scour): fixed e5beeb071d. Of the earlier fix it recurs from, D49 covered only the reported-loss branch. A `lost` rule now takes `carries` beside `unless`, and the sweep checks each for what it claims.",
+       "sha": "e5beeb071d"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] A key the base sets let a silently dropped value pass (scour): fixed 145abe06df. The ruling expected `ty`, `ind`, and `id` to pass, but one sample of each read the same as the key left out. I corrected those samples and the trim's `m`, not the rule; null layer type 3 is no longer a tried `ty` value.",
+       "sha": "145abe06df"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour1996-registry-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/loupe/lens/LensOverlay.stories.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.246282400000001,
+     "minutes": 32.35985
+    }
+   ]
+  }
+ ],
+ "commit": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
+ "on": "main",
+ "started": "2026-12-26T15:45:22.210Z",
+ "landing": "main merged 4cc9f070d5 by hand",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 13,
+   "ok": false,
+   "why": "its repair's verify failed",
+   "verify": {
+    "ok": false,
+    "why": "exited 141",
+    "files": 39,
+    "testFiles": {
+     "failed": 0,
+     "passed": 6219,
+     "total": 6219
+    },
+    "gui": true
+   },
+   "costUsd": 0.43939419999999996,
+   "at": "2026-12-26T18:26:46.532Z"
+  }
+ ],
+ "finished": "2026-12-27T01:49:30.720Z",
+ "relanded": "2026-12-26T21:45:23.247Z",
+ "stopped": true,
+ "landedAt": "2026-12-27T00:52:08.000Z"
+}

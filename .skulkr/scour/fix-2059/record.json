@@ -1,0 +1,254 @@
+{
+ "run": 2059,
+ "areas": [
+  {
+   "area": "prefs.store",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d92e71e6e1145bbf6ce28894eab0ff8a0ce9ff21",
+     "defects": [
+      {
+       "id": "D128",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/schemaModule.ts"
+       ]
+      },
+      {
+       "id": "D114",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/schemaModule.ts"
+       ]
+      },
+      {
+       "id": "D120",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/schemaModule.ts"
+       ]
+      },
+      {
+       "id": "D129",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/schemaModule.ts"
+       ]
+      },
+      {
+       "id": "D122",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D130",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts",
+        "packages/prefs-kernel/src/paths.ts"
+       ]
+      },
+      {
+       "id": "D115",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D119",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D124",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefBindings.ts"
+       ]
+      },
+      {
+       "id": "D123",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefBindings.ts"
+       ]
+      },
+      {
+       "id": "D121",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/sources/policy.ts",
+        "packages/prefs/src/sources/valuesSource.ts"
+       ]
+      },
+      {
+       "id": "D118",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/sources/policy.ts",
+        "packages/ui/src/components/Prefs/reset.tsx"
+       ]
+      },
+      {
+       "id": "D127",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/pair.ts"
+       ]
+      },
+      {
+       "id": "D126",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeWrites.ts"
+       ]
+      },
+      {
+       "id": "D116",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/leafRecord.ts"
+       ]
+      },
+      {
+       "id": "D117",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/vite.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D128",
+       "verdict": "fixed",
+       "line": "[D128] (scour): fixed e3a34036ba (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e3a34036ba"
+      },
+      {
+       "id": "D114",
+       "verdict": "fixed",
+       "line": "[D114] (scour): fixed f77f1ac403 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "f77f1ac403"
+      },
+      {
+       "id": "D120",
+       "verdict": "fixed",
+       "line": "[D120] (scour): fixed e3a34036ba (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "e3a34036ba"
+      },
+      {
+       "id": "D129",
+       "verdict": "fixed",
+       "line": "[D129] (scour): fixed fa1f24ec27 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "fa1f24ec27"
+      },
+      {
+       "id": "D122",
+       "verdict": "fixed",
+       "line": "[D122] (scour): fixed fd8b345c07 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "fd8b345c07"
+      },
+      {
+       "id": "D130",
+       "verdict": "fixed",
+       "line": "[D130] (scour): fixed 01f4c97981 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "01f4c97981"
+      },
+      {
+       "id": "D115",
+       "verdict": "fixed",
+       "line": "[D115] (scour): fixed 2a8b810c4f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2a8b810c4f"
+      },
+      {
+       "id": "D119",
+       "verdict": "fixed",
+       "line": "[D119] (scour): fixed 4dcfe36fa2 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "4dcfe36fa2"
+      },
+      {
+       "id": "D124",
+       "verdict": "fixed",
+       "line": "[D124] (scour): fixed aa7562c87b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "aa7562c87b"
+      },
+      {
+       "id": "D123",
+       "verdict": "fixed",
+       "line": "[D123] (scour): fixed 579254f852 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "579254f852"
+      },
+      {
+       "id": "D121",
+       "verdict": "fixed",
+       "line": "[D121] (scour): fixed a971575c6a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a971575c6a"
+      },
+      {
+       "id": "D118",
+       "verdict": "fixed",
+       "line": "[D118] (scour): fixed a971575c6a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a971575c6a"
+      },
+      {
+       "id": "D127",
+       "verdict": "fixed",
+       "line": "[D127] (scour): fixed 196d54f5b5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "196d54f5b5"
+      },
+      {
+       "id": "D126",
+       "verdict": "fixed",
+       "line": "[D126] (scour): fixed b9385d9684 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b9385d9684"
+      },
+      {
+       "id": "D116",
+       "verdict": "fixed",
+       "line": "[D116] (scour): fixed 73c2782962 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "73c2782962"
+      },
+      {
+       "id": "D117",
+       "verdict": "fixed",
+       "line": "[D117] (scour): fixed 0a542c7773 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "0a542c7773"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour2059-prefs.store-b1",
+     "verify": {
+      "ok": true,
+      "files": 68,
+      "testFiles": {
+       "failed": 0,
+       "passed": 7931,
+       "total": 7931
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0,
+     "minutes": 60.481683333333336
+    }
+   ]
+  }
+ ],
+ "commit": "d92e71e6e1145bbf6ce28894eab0ff8a0ce9ff21",
+ "on": "main",
+ "started": "2026-12-26T21:56:15.029Z",
+ "finished": "2026-12-27T01:49:29.554Z",
+ "stopped": true,
+ "landing": "main merged c4c863a446 by hand",
+ "landedAt": "2026-12-27T00:52:35.000Z"
+}

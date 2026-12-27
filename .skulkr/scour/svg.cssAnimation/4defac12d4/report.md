@@ -5,7 +5,7 @@ Repeated blind reviews of the area `svg.cssAnimation` (15 files, 1291 lines) at 
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D71 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr ledger report svg.cssAnimation` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.18. `skulkr ledger report svg.cssAnimation` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,16 +15,16 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |       17 |  15 |       15 |  15 |   0 |          – |      – |        – | $0.56 |    $0.04 |     3.6 |
-|   2 | codex  |       26 |  14 |       29 |  16 |  13 |       33.9 |    4.9 |    14.5% | $0.78 |    $0.05 |     5.2 |
-|   3 | codex  |       17 |   8 |       37 |  22 |   7 |       60.0 |   23.0 |    27.8% | $0.51 |    $0.05 |     2.7 |
-|   4 | codex  |       20 |   4 |       41 |  20 |   8 |       59.8 |   18.8 |    19.3% | $0.60 |    $0.06 |     3.5 |
-|   5 | codex  |       19 |   6 |       47 |  22 |  11 |       64.6 |   17.6 |    17.4% | $0.53 |    $0.06 |     3.2 |
-|   6 | codex  |        8 |   8 |       55 |  30 |  11 |       89.1 |   34.1 |    24.0% | $0.62 |    $0.07 |     3.4 |
-|   7 | codex  |       12 |   9 |       64 |  36 |  14 |      103.7 |   39.7 |    26.3% | $0.66 |    $0.07 |     3.6 |
-|   8 | codex  |       12 |   7 |       71 |  41 |  13 |      127.6 |   56.6 |    28.3% | $0.67 |    $0.07 |     3.6 |
-|   9 | codex  |       11 |   4 |       75 |  42 |  14 |      131.0 |   56.0 |    26.9% | $0.66 |    $0.07 |     3.9 |
-|  10 | codex  |       10 |   1 |       76 |  39 |  18 |      114.0 |   38.0 |    23.0% | $0.59 |    $0.08 |     2.9 |
+|   1 | codex  |       17 |  15 |       17 |  17 |   0 |          – |      – |        – | $0.56 |    $0.03 |     3.6 |
+|   2 | codex  |       26 |  14 |       31 |  18 |  13 |       37.2 |    6.2 |    16.7% | $0.78 |    $0.04 |     5.2 |
+|   3 | codex  |       17 |   8 |       39 |  24 |   7 |       66.4 |   27.4 |    30.0% | $0.51 |    $0.05 |     2.7 |
+|   4 | codex  |       20 |   4 |       43 |  22 |   8 |       65.7 |   22.7 |    21.1% | $0.60 |    $0.06 |     3.5 |
+|   5 | codex  |       19 |   6 |       49 |  24 |  11 |       69.9 |   20.9 |    19.0% | $0.53 |    $0.06 |     3.2 |
+|   6 | codex  |        8 |   8 |       57 |  32 |  11 |       95.8 |   38.8 |    25.3% | $0.62 |    $0.06 |     3.4 |
+|   7 | codex  |       12 |   9 |       66 |  38 |  14 |      110.2 |   44.2 |    27.5% | $0.66 |    $0.06 |     3.6 |
+|   8 | codex  |       12 |   7 |       73 |  43 |  13 |      135.2 |   62.2 |    29.3% | $0.67 |    $0.07 |     3.6 |
+|   9 | codex  |       11 |   4 |       77 |  44 |  14 |      138.5 |   61.5 |    27.9% | $0.66 |    $0.07 |     3.9 |
+|  10 | codex  |       10 |   1 |       78 |  41 |  18 |      120.0 |   42.0 |    23.9% | $0.59 |    $0.08 |     2.9 |
 
 ## Estimates
 
@@ -33,8 +33,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       30 |       48.5 |   18.5 |    28.4% |       – |
-| all sources | Chao2     |        10 |       76 |       10.0 |   38.0 |    23.0% |       – |
+| all sources | Chao2     |        10 |       78 |       10.0 |   42.0 |    23.9% |       – |
 
 ## Defects
 

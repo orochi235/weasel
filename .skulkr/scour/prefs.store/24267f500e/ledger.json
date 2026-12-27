@@ -8,7 +8,9 @@
   "packages/prefs/src/prefBindings.ts",
   "packages/prefs/src/react.ts",
   "packages/prefs/src/repairedOverrides.ts",
+  "packages/prefs/src/schemaModule.ts",
   "packages/prefs/src/scopedUnit.ts",
+  "packages/prefs/src/selectors.ts",
   "packages/prefs/src/snapshot.ts",
   "packages/prefs/src/sources/policy.ts",
   "packages/prefs/src/sources/prefsSource.ts",
@@ -308,6 +310,102 @@
    "at": "2026-12-26T02:57:03.914Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.7531756,
+   "minutes": 3.9295833333333334,
+   "at": "2026-12-26T16:57:31.947Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.7170661,
+   "minutes": 3.3164833333333332,
+   "at": "2026-12-26T17:00:55.915Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 1.0155072,
+   "minutes": 11.21535,
+   "at": "2026-12-26T17:12:26.463Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.8431428000000001,
+   "minutes": 4.700283333333333,
+   "at": "2026-12-27T06:57:55.099Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.7551759,
+   "minutes": 4.172783333333333,
+   "at": "2026-12-27T07:02:17.249Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.7199627,
+   "minutes": 3.7169499999999998,
+   "at": "2026-12-27T07:06:22.527Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 32,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/32-codex.md",
+   "costUsd": 0.6154617,
+   "minutes": 2.9809666666666663,
+   "at": "2026-12-27T07:09:28.831Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 33,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/33-codex.md",
+   "costUsd": 0.7376795,
+   "minutes": 3.5285833333333336,
+   "at": "2026-12-27T07:13:05.559Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -2137,7 +2235,9 @@
    "scenario": "Put a node inside a unit scope whose boundary scale is { factor: 2, offset: 10 }. The inspector's measure: 'length' width field uses that same affine conversion as its position fields, so typing a width of 3 stores a world width of 16. A span of 3 local units is 6 world units, regardless of the local origin. The built-in pose width and height and the text node's padding all use this path.",
    "fix": [
     "packages/prefs-schema/src/number.ts",
-    "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts"
+    "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts",
+    "packages/prefs-kernel/src/number.ts",
+    "packages/prefs/src/scopedUnit.ts"
    ],
    "size": "design",
    "cause": "the schema and conversion use one measure for positions and lengths",
@@ -2145,12 +2245,20 @@
    "firstOccasion": 15,
    "sightings": [
     15,
-    25
+    25,
+    26,
+    27,
+    28,
+    33
    ],
    "sources": {
     "codex": [
      15,
-     25
+     25,
+     26,
+     27,
+     28,
+     33
     ]
    }
   },
@@ -2377,12 +2485,16 @@
    "firstOccasion": 17,
    "sightings": [
     17,
-    22
+    22,
+    29,
+    31
    ],
    "sources": {
     "codex": [
      17,
-     22
+     22,
+     29,
+     31
     ]
    }
   },
@@ -2942,6 +3054,823 @@
      25
     ]
    }
+  },
+  {
+   "id": "D114",
+   "claim": "Schema imports requiring a Vite plugin fail during CSS generation",
+   "where": "packages/prefs/src/schemaModule.ts:80 (clientLikeEnvironment)",
+   "severity": "medium",
+   "scenario": "An app plugin supplies a virtual design-token module used to define a numeric preference default. The app client resolves the import through the plugin's resolveId and load hooks. The stylesheet runner creates a fresh Vite config with only its own tracking plugin, so the same import cannot resolve and loading the stylesheet fails.",
+   "size": "design",
+   "cause": "isolated runner drops app plugin hooks",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27,
+     28
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/schemaModule.ts"
+   ]
+  },
+  {
+   "id": "D115",
+   "claim": "Flushing during a hold bypasses pending persistent writes",
+   "where": "packages/prefs/src/store.ts:280 (createPrefsStore)",
+   "severity": "medium",
+   "scenario": "Set a preference with a debounced storage adapter, take hold({}) before the write sends, then await flush(). The detached cache has no queued writes and returns true while the persistent adapter still holds the old value. Flush should send and await the write queued before the hold. If the hold has its own edits, the same call can report false from the detached cache even when every persistent write succeeds.",
+   "size": "function",
+   "cause": "persistence operation follows the active read cache",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    28
+   ],
+   "sources": {
+    "codex": [
+     26,
+     28
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/store.ts"
+   ]
+  },
+  {
+   "id": "D116",
+   "claim": "Pinning an empty scoped paint loses that option on JSON reload",
+   "where": "packages/prefs/src/storeWrites.ts:155 (prefWrites)",
+   "severity": "medium",
+   "scenario": "A clearable paint starts Auto with an auto.value scoped by mode. The light option explicitly holds undefined, and the shared paint is red. setAuto('fill', false) pins the visible empty light option in memory. The pin writes undefined into the scope member because null is itself a valid no-paint value. JSON drops that member, so after reload light inherits red. The pin needs a persistable representation of the empty member that preserves its distinction from null and from an absent override.",
+   "fix": [
+    "packages/prefs/src/leafRecord.ts"
+   ],
+   "size": "design",
+   "cause": "no JSON-safe empty member for nullable kinds",
+   "confidence": "sure",
+   "recurs": "D103",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "Reusing a CSS plugin across overlapping roots serves the second root's sheet to the first",
+   "where": "packages/prefs/src/vite.ts:70 (weaselPrefsCss)",
+   "severity": "low",
+   "scenario": "Run two Vite builds with the same plugin instance and different roots. The first load awaits a schema import while the second build runs configResolved and clears the shared sheet. When the first import completes, its load sees a different sheet and retries using the second root's config or pending sheet. Each build should receive the CSS from its own schema files.",
+   "size": "design",
+   "cause": "mutable plugin state shared across build environments",
+   "confidence": "sure",
+   "recurs": "D33",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D118",
+   "claim": "Resetting an alias row can reset the target of a different alias",
+   "where": "packages/prefs/src/sources/policy.ts:32 (sourceResetPlan)",
+   "severity": "medium",
+   "scenario": "The overlay schema holds boolean leaves view.grid and view.snap. A layout alias named grid points to view.grid, and the layout also has an alias at view.grid pointing to view.snap. The grid row reads the overlay's view.grid through sourceRootAt. Its row reset requests view.grid, but sourceResetPlan finds the layout alias there and resets view.snap instead.",
+   "fix": [
+    "packages/prefs/src/sources/policy.ts",
+    "packages/ui/src/components/Prefs/reset.tsx"
+   ],
+   "size": "design",
+   "cause": "resolved target and layout alias share the same reset address",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "A held scoped value depends on where its selector appears in the input object",
+   "where": "packages/prefs/src/store.ts:287 (createPrefsStore, hold)",
+   "severity": "medium",
+   "scenario": "A store starts in dark mode and gap is split by mode. Calling hold({ gap: 10, mode: 'light' }) writes the gap under dark and then switches to light, where gap still reads its old value. Calling hold({ mode: 'light', gap: 10 }) makes both held values visible. A map of held leaf values should show the supplied gap under the supplied mode regardless of property order.",
+   "size": "function",
+   "cause": "scoped writes read the selector before all held selector values are applied",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "Rebuilding the stylesheet reuses stale CommonJS schema inputs",
+   "where": "packages/prefs/src/schemaModule.ts:104 (importSchemaModule)",
+   "severity": "medium",
+   "scenario": "A Vite dev app imports a local defaults.cjs from its preference schema. Changing the module's exported gap triggers a sheet rebuild because trackFiles recorded the path, but the rebuilt runner imports the same external file URL through Node, which still serves the first CommonJS evaluation. Reloading the page still shows the old generated CSS until the server restarts.",
+   "size": "design",
+   "cause": "external module evaluation survives disposal of the Vite schema runner",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/schemaModule.ts"
+   ]
+  },
+  {
+   "id": "D121",
+   "claim": "An alias group reset can write over a target already at its default",
+   "where": "packages/prefs/src/sources/policy.ts:22 (sourceResetPlan)",
+   "severity": "low",
+   "scenario": "A layout declares a numeric size defaulting to 20 and a separate group with an alias pointing to the overlay's size, which defaults to 10. With size absent in the values map, resetting that group compares the overlay's reset target of 10 against 20 supplied by createValuesSource from the layout, and writes an unnecessary 10. An absent overlay value already reads as its own default of 10. The path-only read loses the schema the alias resolved against.",
+   "fix": [
+    "packages/prefs/src/sources/policy.ts",
+    "packages/prefs/src/sources/valuesSource.ts"
+   ],
+   "size": "design",
+   "cause": "target schema lost when reading reset state",
+   "confidence": "likely",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D122",
+   "claim": "A write from a batch subscriber can deliver a stale value to later subscribers",
+   "where": "packages/prefs/src/store.ts:159 (createTeller)",
+   "severity": "medium",
+   "scenario": "Subscribe A and then B. Batch a write of density 100. When A hears 100, it normalizes the preference by writing 96. The nested notification reaches B with 96, then the outer notification reaches B with 100. Consumers applying change payloads end at 100 while get returns 96. The storage emitter orders reentrant writes, but the store's batch announcement starts outside that emitter.",
+   "fix": [
+    "packages/prefs/src/store.ts"
+   ],
+   "size": "function",
+   "cause": "reentrant store notification delivery",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D123",
+   "claim": "The choice binding promises option-local deselection for a shared member",
+   "where": "packages/prefs/src/prefBindings.ts:96 (usePrefChoice)",
+   "severity": "medium",
+   "scenario": "A clearable size choice is scoped by mode, with a closed override list naming only light. Dark and system share size 8. In dark, deselect size. Both become empty, as the closed-list write policy requires. The binding's documented promise to clear the selected option alone is wrong for this supported schema and can lead a caller to offer a per-option destructive action where the edit affects the shared member.",
+   "fix": [
+    "packages/prefs/src/prefBindings.ts"
+   ],
+   "size": "line",
+   "cause": "documentation omits closed-list sharing",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D124",
+   "claim": "The choice binding can type a nullable encoded selection as a string",
+   "where": "packages/prefs/src/prefBindings.ts:25 (PrefChoiceValue)",
+   "severity": "low",
+   "scenario": "Declare a reusable leaf as PrefEnum & { default: 'regular' }, with an encoding whose read returns undefined for the default's stored representation. Put it in a concretely keyed schema and open an empty store. The required default excludes undefined, and the optional encoding fails the conditional requiring that property, so a caller can call value.toUpperCase() on the inferred string. The hook returns null, as the existing encoded weight test expects for that runtime behavior.",
+   "fix": [
+    "packages/prefs/src/prefBindings.ts"
+   ],
+   "size": "design",
+   "cause": "optional encoding omitted from nullability check",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D125",
+   "claim": "Store writes mistake unscoped object values for selector scopes",
+   "where": "packages/prefs/src/storeWrites.ts:125 (prefWrites.set)",
+   "severity": "medium",
+   "scenario": "Declare an unscoped object preference with string field $by and object field $in for an app's grouping configuration. Setting { $by: 'author', $in: { name: 'Alice' } } typechecks against the object leaf. The store interprets it as a split value, warns that author is an unknown selector and keeps the preceding value. The condition reader preserves this shape as an ordinary value for an unscoped object. Persisted stamped objects of the same shape also enter the store's scope parser on read.",
+   "fix": [
+    "packages/prefs/src/storeWrites.ts",
+    "packages/prefs/src/leafRecord.ts",
+    "packages/prefs/src/stamp.ts",
+    "packages/prefs/src/snapshot.ts"
+   ],
+   "size": "design",
+   "cause": "scope dispatch ignores the leaf's value schema",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D126",
+   "claim": "Late-read replay can flatten a legacy scope under the wrong selection",
+   "where": "packages/prefs/src/storeWrites.ts:144 (prefWrites.set)",
+   "severity": "medium",
+   "scenario": "A store unable to read initially has gap now declared by mode, and backing storage will later supply an older gap split by density with compact 4 and roomy 8. With global density compact, write gap for light with explicit at { mode: 'light', density: 'compact' }. Change global density to roomy and write gap again with the same at. Both edits get the same key and storage replays only the second. It flattens the legacy scope to 8 for untouched modes, although the first edit would have established 4 as their shared value and the second would have changed only light.",
+   "fix": [
+    "packages/prefs/src/storeWrites.ts"
+   ],
+   "size": "function",
+   "cause": "replay key omits selection used for legacy conversion",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D127",
+   "claim": "One pending partner can block a different neighboring pair",
+   "where": "packages/prefs/src/pair.ts:45 (runEnd)",
+   "severity": "low",
+   "scenario": "Render siblings A, B, D, C. A names B then C as partners, and B names D. A and B join, but the next expected entry is C, so D starts a separate row and B's own neighboring pair with D is lost. Even if C cannot join because of its position, the adjacent A-to-B-to-D chain should still form one row.",
+   "fix": [
+    "packages/prefs/src/pair.ts"
+   ],
+   "size": "function",
+   "cause": "pending partner order masks another leaf's immediate neighbor",
+   "confidence": "likely",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D128",
+   "claim": "A browser ESM side-effect dependency can be sent to Node as CommonJS",
+   "where": "packages/prefs/src/schemaModule.ts:17 (isCommonJs)",
+   "severity": "low",
+   "scenario": "A Vite schema imports an installed package's browser entry for its side effects. Its package is type module and its entry initializes a registry using import.meta.env.VITE_THEME, with no static imports or exports. The AST heuristic calls it CommonJS and hands the original file to Node. Node evaluates it without Vite's env substitutions, so a schema that works in the client fails or sees a different registry while building the sheet.",
+   "fix": [
+    "packages/prefs/src/schemaModule.ts"
+   ],
+   "size": "function",
+   "cause": "module format inferred solely from import and export declarations",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D129",
+   "claim": "An earlier handled import error can be blamed for a later schema failure",
+   "where": "packages/prefs/src/schemaModule.ts:118 (importSchemaModule)",
+   "severity": "low",
+   "scenario": "A schema tries to import an optional theme module and catches its initialization error, then throws its own error while building the schema. The stylesheet error reports that the optional module threw the schema's later error message, because the evaluator keeps the first failed module for the entire import. The diagnostic should attribute the error that actually aborted the stylesheet to its source.",
+   "fix": [
+    "packages/prefs/src/schemaModule.ts"
+   ],
+   "size": "function",
+   "cause": "failure attribution is shared across unrelated errors",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D130",
+   "claim": "Store reads can return encoded leaves' defaults outside their declared value type",
+   "where": "packages/prefs/src/store.ts:243 (createPrefsStore)",
+   "severity": "medium",
+   "scenario": "Use the encoded weight enum from prefBindings.test.tsx, whose default is 'regular' and whose writer returns 400 or 700. On an empty store, store.get('weight').toFixed() typechecks because the get result is inferred from the numeric encoding, but the snapshot supplies the string 'regular' and the call throws. The read contract must account for the schema fallback as well as the encoding's stored form.",
+   "fix": [
+    "packages/prefs/src/store.ts",
+    "packages/prefs-kernel/src/paths.ts"
+   ],
+   "size": "design",
+   "cause": "read type models stored writes but excludes fallback values",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D131",
+   "claim": "Selection reset discards the leaf explicitly supplied by a row",
+   "where": "packages/prefs/src/sources/selectionSource.ts:64 (createSelectionSource)",
+   "severity": "medium",
+   "scenario": "Call the public reset API with a row target containing its path and a leaf with a different default from the source's leaf at the same path, as allowed for alias targets. The selection source turns the target into a string and plans the reset with the source leaf, so it can write the wrong default or skip the reset. The supplied row leaf should reach the reset planner.",
+   "fix": [
+    "packages/prefs/src/sources/selectionSource.ts",
+    "packages/prefs/src/sources/policy.ts",
+    "packages/prefs/src/sources/prefsSource.ts"
+   ],
+   "size": "design",
+   "cause": "reset targets reduced to paths",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     31,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D132",
+   "claim": "Reset can mistake a nondefault encoded value for the default",
+   "where": "packages/prefs/src/sources/selectionSource.ts:56 (createSelectionSource), packages/prefs/src/sources/valuesSource.ts:64 (createValuesSource)",
+   "severity": "medium",
+   "scenario": "Use a boolean toggle for visibility backed by a hidden flag. The leaf defaults to true, reads an absent flag as visible, and encodes invisible as a stored true flag. With that flag set, the selection source's default reader and the values source pass true as the value to the reset predicate. It equals the leaf's displayed default, so reset leaves the flag set and the control stays off. Reset should remove the flag.",
+   "fix": [
+    "packages/prefs/src/sources/selectionSource.ts",
+    "packages/prefs/src/sources/valuesSource.ts",
+    "packages/prefs/src/autoReset.ts"
+   ],
+   "size": "design",
+   "cause": "stored value compared to displayed default",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    31,
+    33
+   ],
+   "sources": {
+    "codex": [
+     29,
+     31,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D133",
+   "claim": "Setting a scope read from the store loses explicitly empty options",
+   "where": "packages/prefs/src/storeWrites.ts:130 (prefWrites)",
+   "severity": "medium",
+   "scenario": "A clearable paint has an explicitly empty light option and a red shared value, as in the empty-paint scope case in store.scopeStored.test.ts. Read that scope with store.scope and use it to replace the same leaf's scope. The snapshot returns an own light member whose value is undefined. The replacement encodes infinity and deletes undefined members, so light now shows red. Replacing with the scope the store just returned should preserve the empty option.",
+   "fix": [
+    "packages/prefs/src/storeWrites.ts"
+   ],
+   "size": "function",
+   "cause": "repaired empty members discarded during scope replacement",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    33
+   ],
+   "sources": {
+    "codex": [
+     29,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D134",
+   "claim": "Schema stylesheet loading sends client plugin hooks through a server environment",
+   "where": "packages/prefs/src/schemaModule.ts:86 (clientLikeEnvironment)",
+   "severity": "medium",
+   "scenario": "A Vite plugin supplies a virtual module for the client and branches in its resolveId or load hook on this.environment.name, returning the browser configuration for client and another value for a server environment. The stylesheet loader copies the hooks into an environment named inline with consumer server. A schema importing the module therefore produces different CSS defaults from the schema the app loads, or fails to load it if the hook only handles client.",
+   "fix": [
+    "packages/prefs/src/schemaModule.ts",
+    "packages/prefs/src/appPlugins.ts"
+   ],
+   "size": "design",
+   "cause": "client hooks run with server hook context",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    33
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D135",
+   "claim": "A stylesheet runner can escape cleanup when initialization fails",
+   "where": "packages/prefs/src/schemaModule.ts:122 (importSchemaModule)",
+   "severity": "medium",
+   "scenario": "An environment-specific plugin starts a resource in buildStart and another plugin rejects initialization, for example after its startup input fails to load. A plugin instance created for the stylesheet environment retains its lifecycle hooks. The init rejection occurs before the try/finally, so environment.close is skipped and the resource stays open. Further stylesheet loads can create and abandon more environments.",
+   "fix": [
+    "packages/prefs/src/schemaModule.ts"
+   ],
+   "size": "line",
+   "cause": "runner initialization outside cleanup block",
+   "confidence": "likely",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     29,
+     31,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D136",
+   "claim": "Late-read replay drops a scoped edit that a later clear depends on",
+   "where": "packages/prefs/src/storeWrites.ts:143 (prefWrites)",
+   "severity": "medium",
+   "scenario": "Storage opens unread. A clearable number's closed mode list proposes a dark value split by density, with compact 2 and roomy 4. Under dark and compact, set it to 7, then clear it with undefined. The first edit materializes the nested proposal as an override, and the second clears compact while retaining roomy 4. When the first read lands and finds no record for the leaf, both edits have the same replay key and the cache replays only the clear. There is then no own nested override to clear, so compact returns to the proposed 2. The pre-read result and its persisted replay should agree when storage adds no data.",
+   "fix": [
+    "packages/prefs/src/storeWrites.ts",
+    "packages/storage/src/localWrites.ts"
+   ],
+   "size": "design",
+   "cause": "replay coalesces a set and a state-dependent clear",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D137",
+   "claim": "A selector name that also names an option makes axis selection throw",
+   "where": "packages/prefs/src/weightAxes.ts:27 (createWeightAxes)",
+   "severity": "low",
+   "scenario": "A host admits two selectors, layout and layout.mode. Layout has an option named mode, and layout.mode has an option named compact. Pass those option lists to createWeightAxes and animate the axes for the selector \"layout.mode\". Animator sees both the full axis name for layout's mode option and the path prefix for layout.mode's compact option, and throws for the ambiguity. The helper promises that naming a selector reaches its own axes even with dots in the names.",
+   "fix": [
+    "packages/prefs/src/weightAxes.ts",
+    "packages/animator/src/axisNames.ts"
+   ],
+   "size": "design",
+   "cause": "selector prefixes and full axis names share an ambiguous spelling",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D138",
+   "claim": "Unreadable override proposals read differently before and after an edit",
+   "where": "packages/prefs/src/repairedOverrides.ts:47 (lookupsFor)",
+   "severity": "low",
+   "scenario": "A numeric pref defaults to 10 and declares scopes by palette and then mode. It still has an older stored mode scope with no explicit dark member. The mode override list proposes a retired density split for dark, with a shared member of 30. Reading under dark follows the proposal to 30. Setting a value for one palette option reshapes the old mode scope, and the write-side lookup rejects the proposal and copies 10 into the shared member. Another palette option now reads 10. Both lookups should agree on the proposal before the first write.",
+   "fix": [
+    "packages/prefs/src/snapshot.ts",
+    "packages/prefs/src/storeWrites.ts"
+   ],
+   "size": "function",
+   "cause": "only the write-side proposal lookup checks selector readability",
+   "confidence": "sure",
+   "recurs": "D93",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    32
+   ],
+   "sources": {
+    "codex": [
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D139",
+   "claim": "Plain and explicit reads disagree after an override list is replaced",
+   "where": "packages/prefs/src/snapshot.ts:162 (createSnapshots.current)",
+   "severity": "low",
+   "scenario": "Read a scoped gap whose dark proposal is 8, replace the mode scope's `overrides` with a new list proposing 12 for dark, and read again with dark still selected. The scope lookup explicitly supports giving a leaf a new list after a read. `get('gap', { at: { mode: 'dark' } })` sees 12 while `get('gap')` and `values()` return the cached 8. Reading at the current option and reading with no override should agree.",
+   "fix": [
+    "packages/prefs/src/repairedOverrides.ts"
+   ],
+   "size": "design",
+   "cause": "snapshot invalidation tracks record revisions alone",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D140",
+   "claim": "Unpinning before a late read can leave the stored value pinned",
+   "where": "packages/prefs/src/storeWrites.ts:174 (autoWrite)",
+   "severity": "medium",
+   "scenario": "A number starts Auto at 40 and storage contains a pin at 20. Opening while the adapter is temporarily unavailable shows Auto at 40. A caller applying an Auto setting calls `setAuto('size', true)` while unread. The local default makes the method return before it queues a deletion. When the read succeeds, 20 comes back pinned. The store promises to persist edits made while unread after storage returns.",
+   "fix": [
+    "packages/prefs/src/store.ts"
+   ],
+   "size": "function",
+   "cause": "the setter treats provisional Auto state as authoritative",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D141",
+   "claim": "Two defaults for one path can make a group reset alternate values",
+   "where": "packages/prefs/src/sources/policy.ts:37 (sourceResetPlan)",
+   "severity": "medium",
+   "scenario": "Extend the tested overlay collision setup so a single group contains both the layout leaf at `size` (default 20) and an alias into the overlay's `size` (default 10). Start with 20. A group reset skips the layout leaf as already reset and writes 10 through the alias. A second reset skips the alias and writes 20 through the layout leaf. The group never settles at reset. The plan needs to resolve competing targets for the same storage path before testing whether a write is due.",
+   "fix": [
+    "packages/prefs/src/sources/policy.ts"
+   ],
+   "size": "design",
+   "cause": "shared paths are deduplicated after comparing different defaults",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D142",
+   "claim": "A scoped encoding loses a valid null value",
+   "where": "packages/prefs/src/snapshot.ts:55 (readStored)",
+   "severity": "medium",
+   "scenario": "Use a non-clearable encoded enum that defaults to no selection. Its encoding maps the explicit System option to stored `null`, and reads absent storage as no selection. This satisfies the absent-value contract. In an unscoped leaf, `usePrefChoice` can select System and the store passes `null` back to the decoder. Under a mode scope, the same selection is stored, but the scope member repair mistakes `null` for the empty marker and sends `undefined` to the decoder. The control immediately shows no selection.",
+   "fix": [
+    "packages/prefs/src/leafRecord.ts",
+    "packages/prefs/src/storeWrites.ts"
+   ],
+   "size": "function",
+   "cause": "scope repair reserves null for empty even when the encoding uses it as a value",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    32
+   ],
+   "sources": {
+    "codex": [
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D143",
+   "claim": "Ordering a preference group cannot move its numeric keys",
+   "where": "packages/prefs/src/order.ts:22 (orderPrefGroup)",
+   "severity": "low",
+   "scenario": "A group has children keyed by `1` and `2`, both supported preference path keys. Passing `{ '': ['2', '1'] }` computes that order and inserts the children in it, but ordinary object enumeration still yields `1` then `2`, so consumers walking the group's children draw the original order.",
+   "fix": [
+    "packages/prefs-kernel/src/groups.ts",
+    "packages/prefs-kernel/src/helpers.ts"
+   ],
+   "size": "design",
+   "cause": "child order represented by ordinary object property order",
+   "confidence": "sure",
+   "recurs": "D92",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     31,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D144",
+   "claim": "A relative edit can start from a different value than its alias row shows",
+   "where": "packages/prefs/src/sources/valuesSource.ts:75 (createValuesSource)",
+   "severity": "medium",
+   "scenario": "A form has a local number at `size` defaulting to 10 and an alias whose overlay target is also `size` but defaults to 20. With no stored size, the alias row shows 20 using its target leaf. A relative update adding 2 uses the local leaf selected by `leafAt(path)` and writes 12. The update should start from the displayed 20 and write 22.",
+   "fix": [
+    "packages/prefs/src/sources/prefsSource.ts",
+    "packages/ui/src/components/Prefs/PrefsRow.tsx"
+   ],
+   "size": "design",
+   "cause": "the update path loses the alias row's leaf",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D145",
+   "claim": "Renaming a named preference type leaves the old name in its return type",
+   "where": "packages/prefs/src/type.ts:11 (namedPrefType)",
+   "severity": "low",
+   "scenario": "Given a reusable number leaf declared with `type: 'Length' as const`, `namedPrefType('Width', leaf)` returns a value with the runtime name `'Width'` whose `type` is still statically `'Length'`. The return type must replace the field that the implementation overwrites.",
+   "size": "line",
+   "cause": "intersecting the old property type with string",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D146",
+   "claim": "Edits to a virtual schema dependency can be missed during stylesheet generation",
+   "where": "packages/prefs/src/schemaModule.ts:133 (importSchemaModule)",
+   "severity": "low",
+   "scenario": "A Vite plugin loads a virtual dependency from a data file using `addWatchFile`, reads that data, then completes its load asynchronously. Save the data file between the read and completion. Even if Vite reports the change, the stylesheet plugin cannot match it to the pending sheet because the runner copies the plugin's watch files into `read` only during teardown. The stale CSS can then be cached until a second edit.",
+   "fix": [
+    "packages/prefs/src/vite.ts"
+   ],
+   "size": "function",
+   "cause": "plugin watch dependencies collected after evaluation",
+   "confidence": "likely",
+   "recurs": "D65",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D147",
+   "claim": "Selection readings ignore the leaf supplied by an alias row",
+   "where": "packages/prefs/src/sources/selectionSource.ts:47 (createSelectionSource)",
+   "severity": "medium",
+   "scenario": "A surface reads an alias row via `source.valueAt(path, aliasTargetLeaf)` while the source's schema holds a different leaf at that path. If the target holds nothing and the two leaves have different defaults, the default `shown` derives the reading from the source's leaf. The documented second argument should determine how that row's value is read.",
+   "size": "function",
+   "cause": "valueAt discards the supplied leaf",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D148",
+   "claim": "The stylesheet runner can take a schema's server branch",
+   "where": "packages/prefs/src/schemaModule.ts:87 (clientLikeEnvironment)",
+   "severity": "medium",
+   "scenario": "A shared schema module uses `import.meta.env.SSR ? 24 : 12` for a pref default. Vite supplies `SSR` from the environment's consumer. The inline runner is configured as a server and appDefines only copies entries from the top-level config's env and define objects, so the schema takes the server branch in the runner and the client branch in the app. The generated CSS should carry the client default of 12.",
+   "size": "line",
+   "cause": "client SSR flag is not supplied to the server runner",
+   "confidence": "likely",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -3054,9 +3983,36 @@
    "from": "4bb7ff6d69d901c064bf6fa4dfc6bce8dd5ee6ed",
    "to": "4bb7ff6d69d901c064bf6fa4dfc6bce8dd5ee6ed",
    "changed": false
+  },
+  {
+   "id": "D93",
+   "run": null,
+   "verdict": "fixed",
+   "after": 25,
+   "from": "9df388188fd8e06f12ca1a44ebb78da02ad38a95",
+   "to": "9df388188fd8e06f12ca1a44ebb78da02ad38a95",
+   "changed": false
+  },
+  {
+   "id": "D77",
+   "run": null,
+   "verdict": "filed",
+   "after": 28,
+   "from": "6fdd73bcebe5e2a0a8f0b10426a02f44088cceb6",
+   "to": "6fdd73bcebe5e2a0a8f0b10426a02f44088cceb6",
+   "changed": false
+  },
+  {
+   "id": "D77",
+   "run": null,
+   "verdict": "filed",
+   "after": 28,
+   "from": "6fdd73bcebe5e2a0a8f0b10426a02f44088cceb6",
+   "to": "6fdd73bcebe5e2a0a8f0b10426a02f44088cceb6",
+   "changed": false
   }
  ],
- "reviewAt": "67e4112a41d3d6f1ca2bea1b3b0b9ced183ea0d3",
+ "reviewAt": "30fe97ac75299e273663fe0d0d0f5d101264a75e",
  "firstArea": "prefs_2",
  "fixMoves": [
   {
@@ -3079,6 +4035,20 @@
    "from": "6c2811db3e0a09ff6fd28d13863896d8084d1f1d",
    "to": "67e4112a41d3d6f1ca2bea1b3b0b9ced183ea0d3",
    "changed": true
+  },
+  {
+   "run": 1975,
+   "after": 25,
+   "from": "67e4112a41d3d6f1ca2bea1b3b0b9ced183ea0d3",
+   "to": "9df388188fd8e06f12ca1a44ebb78da02ad38a95",
+   "changed": true
+  },
+  {
+   "run": 2059,
+   "after": 28,
+   "from": "6fdd73bcebe5e2a0a8f0b10426a02f44088cceb6",
+   "to": "30fe97ac75299e273663fe0d0d0f5d101264a75e",
+   "changed": true
   }
  ],
  "drifts": [
@@ -3094,6 +4064,12 @@
    "from": "4bb7ff6d69d901c064bf6fa4dfc6bce8dd5ee6ed",
    "to": "6c2811db3e0a09ff6fd28d13863896d8084d1f1d",
    "kept": 0.999
+  },
+  {
+   "after": 25,
+   "from": "9df388188fd8e06f12ca1a44ebb78da02ad38a95",
+   "to": "6fdd73bcebe5e2a0a8f0b10426a02f44088cceb6",
+   "kept": 0.993
   }
  ]
 }

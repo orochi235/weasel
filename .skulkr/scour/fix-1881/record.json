@@ -1,0 +1,361 @@
+{
+ "run": 1881,
+ "areas": [
+  {
+   "area": "ui.components.Tree",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dd6c5426e72df62daf7a61420f740811b0742ed4",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/useTreeDrag.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Tree/useTreeDrag.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/useTreeDrag.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/useTreeDrag.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/useTreeDrag.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/useRowTip.ts",
+        "packages/ui/src/components/Tree/treeRowPointer.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/RowTip.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Tree/useRowTip.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/useTreeSelection.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/useTreeSelection.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/useTreeSelection.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/Tree.stories.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/Tree.stories.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/treeGridKeys.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/rowControls.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/Tree.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] a disabled branch enabled under a resting drag never opens (scour): fixed 148c35f401",
+       "sha": "148c35f401"
+      },
+      {
+       "id": "D37",
+       "verdict": "question",
+       "line": "- [D37] a replaced outside-drop callback strands the old target's highlight (scour): question (is a changed `onDragOutside` function a new recipient?). 022f6b0218 fixes only removal: the callback that was asked now gets its `null`. A replaced callback still isn't told, because the tree can't tell a new shelf from an inline function remade each render. Sending `null` on every change would make `prefs-editor`'s inline callback restore its selection and cancel its page-opening timer mid-drag. A full fix needs callers to keep the callback stable, or a target identity in the API. That commit has no `Defect:` trailer.",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] a press on a removed selected row drags the other rows (scour): fixed 4606f22727",
+       "sha": "4606f22727"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "- [D56] a press drags after its source row becomes immovable (scour): fixed 4606f22727",
+       "sha": "4606f22727"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] a ghost shows for a drop the tree will refuse (scour): fixed 9ca5b6c911",
+       "sha": "9ca5b6c911"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] a removed tooltip warms the next one indefinitely (scour): fixed 2ddfc337ae",
+       "sha": "2ddfc337ae"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] Escape does not dismiss a row tooltip (scour): fixed 2ddfc337ae. This departs from the ruling's `onOpenChange` route: in a throwaway test, Escape never fired it for a row tooltip and scrolling did. `useRowTip` now listens for Escape itself, which covers `Tree` and `RowTip`.",
+       "sha": "2ddfc337ae"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] pointer leave closes the tooltip of a row that still has focus (scour): fixed 2ddfc337ae",
+       "sha": "2ddfc337ae"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] Shift+arrow onto an excluded row leaves the range stale (scour): fixed 3b29237d81. My call, in `docs/unruled.md`: a range with no selectable row selects nothing.",
+       "sha": "3b29237d81"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] single-selection trees show several rows selected (scour): fixed 7d0e12aca3",
+       "sha": "7d0e12aca3"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] a modified selection keeps disabled rows in folded branches (scour): fixed 0761533446",
+       "sha": "0761533446"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] a secondary-button drag from the story shelf inserts a file (scour): fixed cc72b7ba97. Reproduced and checked with a throwaway test, since deleted.",
+       "sha": "cc72b7ba97"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] the outside-drop story keeps listening after unmount (scour): fixed cc72b7ba97. Checked with the same throwaway test.",
+       "sha": "cc72b7ba97"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] Up and Down in a control cell consume modified arrows (scour): fixed 363934d544",
+       "sha": "363934d544"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] a hidden first control blocks keyboard entry to the visible ones (scour): fixed 0d2835cd87. It is fixed in `walkControls`, so `ItemList` gets it too.",
+       "sha": "0d2835cd87"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "- [D58] a keyboard indent lands after its row is folded out of view (scour): fixed c1b9404d7f",
+       "sha": "c1b9404d7f"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1881-ui.components.Tree-b1",
+     "verify": {
+      "ok": true,
+      "files": 56,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "apps/chart/src/pipeline/audio.browser.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.1804146,
+     "minutes": 27.993833333333335
+    },
+    {
+     "n": 2,
+     "on": "310d14f5f95c5ed55082fb4ba82b6ffa0801d6dc",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/treeMoves.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/TreeRow.tsx"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/TreeRowLead.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/treeUtils.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/useOutsideDrop.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Tree/treeDropAt.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] Alt+arrows on an unselected child move it out of its selected parent (scour): fixed bf275d90e4. It is not a recurrence of D34's exact case, but the same rule. `nudgedIdsFor` now decides from the selection's travelers alone, and a property over random trees, selections, and immovable rows covers it.",
+       "sha": "bf275d90e4"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] The keyboard context-menu command reaches treegrid rows only (scour): fixed bf374408bf",
+       "sha": "bf374408bf"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] A middle click on a linked branch's fold mark opens the link (scour): fixed 29710e2f20. Covers both `foldBy` values.",
+       "sha": "29710e2f20"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] A conditional `false` control turns a plain tree into a treegrid (scour): fixed dcb103653c. One `drawsNothing` predicate, lifted from `withIcon`, now decides for every slot. It also reads through arrays and fragments of nothing. Recorded in `docs/unruled.md`.",
+       "sha": "dcb103653c"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] External drop marks stay on the old target when the tree scrolls (scour): fixed cdec04beb3. Scrolls inside shadow roots are heard too.",
+       "sha": "cdec04beb3"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] A clipped tree accepts drops on rows hidden behind adjacent UI (scour): fixed c99369b5a4. An ancestor that an absolute or fixed box escapes does not count as clipping it. Recorded in `docs/unruled.md`.",
+       "sha": "c99369b5a4"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour1881-ui.components.Tree-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 56,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "apps/chart/src/pipeline/audio.browser.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 3.1293028,
+     "minutes": 30.617133333333335
+    }
+   ]
+  }
+ ],
+ "commit": "dd6c5426e72df62daf7a61420f740811b0742ed4",
+ "on": "main",
+ "started": "2026-12-26T02:21:29.238Z",
+ "finished": "2026-12-27T02:41:33.482Z",
+ "relanded": "2026-12-26T21:42:20.126Z",
+ "stopped": true,
+ "landing": "main merged 690b1091ee by hand",
+ "landedAt": "2026-12-27T00:51:59.000Z"
+}

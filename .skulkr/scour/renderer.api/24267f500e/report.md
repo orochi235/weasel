@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.api` (3 files, 921 lines) at the fr
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D42 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.29. `skulkr scour report renderer.api` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: D9 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.37. `skulkr ledger report renderer.api` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,26 +16,30 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.14 |    $0.14 |     0.1 |
-|   2 | codex  |        7 |   7 |        7 |   7 |   0 |       17.5 |   10.5 |    75.0% | $0.44 |    $0.08 |     1.9 |
-|   3 | codex  |        5 |   2 |        9 |   7 |   2 |       17.2 |    8.2 |    49.5% | $0.32 |    $0.10 |     1.2 |
-|   4 | codex  |        8 |   4 |       13 |   8 |   3 |       21.0 |    8.0 |    32.0% | $0.38 |    $0.10 |     1.3 |
-|   5 | codex  |        6 |   0 |       13 |   7 |   2 |       22.8 |    9.8 |    24.5% | $0.36 |    $0.13 |     1.6 |
-|   6 | codex  |       11 |   4 |       17 |  10 |   1 |       35.8 |   18.8 |    27.5% | $0.48 |    $0.12 |     2.3 |
-|   7 | codex  |        4 |   4 |       21 |  14 |   1 |       60.0 |   39.0 |    35.1% | $0.43 |    $0.12 |     1.8 |
-|   8 | codex  |        3 |   2 |       23 |  15 |   2 |       72.2 |   49.2 |    34.4% | $0.48 |    $0.13 |     2.3 |
-|   9 | codex  |        5 |   2 |       25 |  16 |   2 |       81.9 |   56.9 |    33.7% | $0.35 |    $0.13 |     1.2 |
-|  10 | codex  |        4 |   1 |       26 |  16 |   2 |       83.6 |   57.6 |    31.1% | $0.41 |    $0.15 |     1.6 |
-|  11 | codex  |        5 |   2 |       28 |  17 |   3 |       71.8 |   43.8 |    29.9% | $0.42 |    $0.15 |     1.6 |
-|  12 | codex  |        5 |   5 |       33 |  22 |   3 |      106.9 |   73.9 |    35.8% | $0.49 |    $0.14 |     2.3 |
-|  13 | codex  |        2 |   2 |       35 |  24 |   3 |      123.6 |   88.6 |    37.9% | $0.65 |    $0.15 |     2.9 |
-|  14 | codex  |        2 |   1 |       36 |  24 |   4 |      102.9 |   66.9 |    36.6% | $0.41 |    $0.16 |     1.6 |
-|  15 | codex  |        3 |   1 |       37 |  23 |   6 |       78.1 |   41.1 |    33.1% | $0.49 |    $0.17 |     2.3 |
-|  16 | codex  |        3 |   3 |       40 |  26 |   6 |       92.8 |   52.8 |    36.0% | $0.61 |    $0.17 |     3.3 |
-|  17 | codex  |        5 |   4 |       44 |  29 |   7 |      100.5 |   56.5 |    37.5% | $0.55 |    $0.17 |     3.2 |
-|  18 | codex  |        2 |   1 |       45 |  30 |   6 |      115.8 |   70.8 |    38.1% | $0.41 |    $0.17 |     2.1 |
-|  19 | codex  |        5 |   4 |       49 |  33 |   7 |      122.7 |   73.7 |    39.3% | $0.65 |    $0.17 |     3.0 |
-|  20 | codex  |        4 |   2 |       51 |  35 |   6 |      148.0 |   97.0 |    40.0% | $0.63 |    $0.18 |     2.9 |
-|  21 | codex  |        4 |   1 |       52 |  35 |   7 |      135.3 |   83.3 |    38.1% | $0.65 |    $0.19 |     3.4 |
+|   2 | codex  |        7 |   7 |        8 |   8 |   0 |       22.0 |   14.0 |    77.8% | $0.44 |    $0.07 |     1.9 |
+|   3 | codex  |        5 |   2 |       10 |   7 |   3 |       15.4 |    5.4 |    37.7% | $0.32 |    $0.09 |     1.2 |
+|   4 | codex  |        8 |   4 |       14 |   8 |   4 |       20.0 |    6.0 |    27.3% | $0.38 |    $0.09 |     1.3 |
+|   5 | codex  |        6 |   0 |       14 |   7 |   2 |       23.8 |    9.8 |    21.9% | $0.36 |    $0.12 |     1.6 |
+|   6 | codex  |       11 |   4 |       18 |  10 |   1 |       36.8 |   18.8 |    24.7% | $0.48 |    $0.12 |     2.3 |
+|   7 | codex  |        4 |   4 |       22 |  14 |   1 |       61.0 |   39.0 |    31.8% | $0.43 |    $0.12 |     1.8 |
+|   8 | codex  |        3 |   2 |       24 |  15 |   2 |       73.2 |   49.2 |    31.4% | $0.48 |    $0.13 |     2.3 |
+|   9 | codex  |        5 |   2 |       26 |  16 |   2 |       82.9 |   56.9 |    30.4% | $0.35 |    $0.13 |     1.2 |
+|  10 | codex  |        4 |   1 |       27 |  16 |   2 |       84.6 |   57.6 |    28.3% | $0.41 |    $0.14 |     1.6 |
+|  11 | codex  |        5 |   2 |       29 |  17 |   3 |       72.8 |   43.8 |    27.4% | $0.42 |    $0.14 |     1.6 |
+|  12 | codex  |        5 |   5 |       34 |  22 |   3 |      107.9 |   73.9 |    33.0% | $0.49 |    $0.14 |     2.3 |
+|  13 | codex  |        2 |   2 |       36 |  24 |   3 |      124.6 |   88.6 |    35.1% | $0.65 |    $0.15 |     2.9 |
+|  14 | codex  |        2 |   1 |       37 |  24 |   4 |      103.9 |   66.9 |    33.9% | $0.41 |    $0.16 |     1.6 |
+|  15 | codex  |        3 |   1 |       38 |  23 |   6 |       79.1 |   41.1 |    30.8% | $0.49 |    $0.16 |     2.3 |
+|  16 | codex  |        3 |   3 |       41 |  26 |   6 |       93.8 |   52.8 |    33.6% | $0.61 |    $0.17 |     3.3 |
+|  17 | codex  |        5 |   4 |       45 |  29 |   7 |      101.5 |   56.5 |    35.2% | $0.55 |    $0.16 |     3.2 |
+|  18 | codex  |        2 |   1 |       46 |  30 |   6 |      116.8 |   70.8 |    35.7% | $0.41 |    $0.17 |     2.1 |
+|  19 | codex  |        5 |   4 |       50 |  33 |   7 |      123.7 |   73.7 |    37.1% | $0.65 |    $0.17 |     3.0 |
+|  20 | codex  |        4 |   2 |       52 |  35 |   6 |      149.0 |   97.0 |    37.8% | $0.63 |    $0.18 |     2.9 |
+|  21 | codex  |        4 |   1 |       53 |  35 |   7 |      136.3 |   83.3 |    36.1% | $0.65 |    $0.18 |     3.4 |
+|  22 | codex  |        2 |   2 |       55 |  37 |   7 |      148.3 |   93.3 |    37.5% | $0.54 |    $0.19 |     2.7 |
+|  23 | codex  |        3 |   3 |       58 |  40 |   7 |      167.3 |  109.3 |    39.4% | $0.55 |    $0.19 |     2.3 |
+|  24 | codex  |        3 |   1 |       59 |  39 |   9 |      140.0 |   81.0 |    37.1% | $0.58 |    $0.19 |     2.5 |
+|  25 | codex  |        3 |   0 |       59 |  37 |  10 |      124.7 |   65.7 |    34.1% | $0.54 |    $0.20 |     2.1 |
 
 ## Estimates
 
@@ -44,8 +48,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       15 |       42.5 |   27.5 |    50.5% |       – |
-| all sources | Chao2     |        22 |       53 |       21.0 |   88.4 |    38.8% |       – |
+| codex       | Chao2     |         4 |        6 |        6.5 |    0.5 |     9.1% |       – |
+| all sources | Chao2     |        26 |       60 |       25.0 |   69.4 |    34.8% |       – |
 
 ## Defects
 
@@ -107,3 +111,9 @@ Each source's column counts the occasions that found the defect.
 | D52 | A pick can use a shader replacement before the canvas draws it                                                                                                                                                                                 | packages/renderer/src/WeaselRenderer.ts:311 (idFrame)                           |    20 |     1 | medium   |
 | D53 | A GLSL shader with a macro-named output can silently disappear from picks                                                                                                                                                                      | packages/renderer/src/DrawCommand.ts:163 (GroupDrawCommand.pickId)              |    20 |     1 | low      |
 | D54 | Lost devices leave baked tiles counted as live                                                                                                                                                                                                 | packages/renderer/src/WeaselRenderer.ts:123 (constructor)                       |    21 |     1 | medium   |
+| D55 | An offscreen id frame changes the shader version used to pick the visible frame                                                                                                                                                                | packages/renderer/src/WeaselRenderer.ts:335 (idFrame)                           |    22 |     2 | medium   |
+| D56 | TextDrawCommand documents a false default for justified alignment                                                                                                                                                                              | packages/renderer/src/DrawCommand.ts:199 (TextDrawCommand.justify)              |    22 |     1 | low      |
+| D57 | Picking can use a replacement shader before it appears on the canvas                                                                                                                                                                           | packages/renderer/src/WeaselRenderer.ts:335 (idFrame)                           |    23 |     2 | medium   |
+| D58 | The shader command contract promises overrides that picking replaces                                                                                                                                                                           | packages/renderer/src/DrawCommand.ts:331 (ShaderDrawCommand)                    |    23 |     3 | low      |
+| D59 | WebGPU target documentation says moving a target erases pixels it leaves behind                                                                                                                                                                | packages/renderer/src/WeaselRenderer.ts:180 (setTarget)                         |    23 |     1 | low      |
+| D60 | programsReady can report ready while a WebGPU draw pipeline is still awaiting validation                                                                                                                                                       | packages/renderer/src/WeaselRenderer.ts:415 (programsReady)                     |    24 |     2 | medium   |

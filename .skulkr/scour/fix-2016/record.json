@@ -337,5 +337,29 @@
  ],
  "commit": "299de7b19dfd3d7c54d3f0a4591775602c6ad288",
  "on": "main",
- "started": "2026-12-26T17:27:50.145Z"
+ "started": "2026-12-26T17:27:50.145Z",
+ "landing": "main merged 3170461561 by hand",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 2,
+   "ok": true,
+   "commits": 0,
+   "verify": {
+    "ok": true,
+    "files": 34,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4128,
+     "total": 4128
+    },
+    "gui": true
+   },
+   "costUsd": 0.6984618,
+   "at": "2026-12-27T01:15:47.833Z"
+  }
+ ],
+ "finished": "2026-12-27T01:49:35.379Z",
+ "stopped": true,
+ "landedAt": "2026-12-26T18:12:59.000Z"
 }

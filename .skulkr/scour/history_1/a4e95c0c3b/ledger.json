@@ -3,6 +3,7 @@
  "commit": "a4e95c0c3b0f355e31ed2487eaa31832f5c977a3",
  "files": [
   "packages/history/src/branchReachability.ts",
+  "packages/history/src/cancelSteps.ts",
   "packages/history/src/createSwapOp.ts",
   "packages/history/src/entryOps.ts",
   "packages/history/src/forks.ts",
@@ -11,6 +12,7 @@
   "packages/history/src/historyTypes.ts",
   "packages/history/src/index.ts",
   "packages/history/src/journal.ts",
+  "packages/history/src/journalEntries.ts",
   "packages/history/src/journalSlot.ts",
   "packages/history/src/op.ts",
   "packages/history/src/projectCommits.ts",
@@ -76,6 +78,78 @@
    "at": "2026-12-26T16:40:52.589Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6278128000000001,
+   "minutes": 4.014033333333333,
+   "at": "2026-12-27T08:05:24.024Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5132819,
+   "minutes": 2.7325500000000003,
+   "at": "2026-12-27T08:08:13.834Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5113373999999999,
+   "minutes": 3.0443333333333333,
+   "at": "2026-12-27T08:11:25.376Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5628364,
+   "minutes": 3.2605833333333334,
+   "at": "2026-12-27T08:14:43.824Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5056276,
+   "minutes": 2.334016666666667,
+   "at": "2026-12-27T08:17:08.551Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5677051,
+   "minutes": 3.1621833333333336,
+   "at": "2026-12-27T08:20:24.520Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -1449,6 +1523,452 @@
      5
     ]
    }
+  },
+  {
+   "id": "D58",
+   "claim": "Saving a journal without interleaved writes timestamps its edits at save time",
+   "where": "packages/history/src/projectCommits.ts:57 (projectCommits)",
+   "severity": "medium",
+   "scenario": "Make a journal edit at t=10, leave it open, and save at t=100. With no intervening write, serialize supplies no step timestamp. The saved entry is stamped 100, so seeking the restored history to t=10 misses the edit. Repeated saves can move the timestamp again. The public serialize contract puts the journal entry at its last edit, constrained by its neighbors.",
+   "fix": [
+    "packages/history/src/history.ts",
+    "packages/history/src/journal.ts",
+    "packages/history/src/writeLog.ts",
+    "packages/history/src/saveOrder.ts",
+    "packages/history/src/projectCommits.ts"
+   ],
+   "size": "design",
+   "cause": "projection loses edit timestamps",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A selection listener can cancel the same journal twice and undo its edits twice",
+   "where": "packages/history/src/journal.ts:332 (cancel)",
+   "severity": "medium",
+   "scenario": "Open a journal with selection A, apply an increment with a decrement inverse, and select B. Have the selection setter notify a listener that calls cancel once when A returns. The first cancel has applied the decrement but has yet to remove its write or mark the journal closed. The second cancel takes back the same write, leaving the counter one below its opening value. Reentrant cancellation should leave the first cancellation in charge.",
+   "size": "function",
+   "cause": "journal stays writable during take-back",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Committing nested scene journals bypasses the scene batch guard",
+   "where": "packages/history/src/journal.ts:82 (commitJournalsWithin)",
+   "severity": "medium",
+   "scenario": "Open an outer scene journal and an edited inner scene journal. Inside a scene batch, pass the wrapped outer journal to commitJournalsWithin. The helper unwraps the handle and commits the raw child. Calling the child's own commit on its scene handle in that batch would throw via refuseInBatch. The helper changes the target for the open batch and closes the child despite that guard.",
+   "fix": [
+    "packages/core/src/core/scene/sceneJournals.ts"
+   ],
+   "size": "design",
+   "cause": "nested commit invokes raw lifecycle methods",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A nested commit can throw for a sibling already closed by a commit listener",
+   "where": "packages/history/src/journal.ts:80 (commitJournalsWithin)",
+   "severity": "medium",
+   "scenario": "Outer has suspended child A and active edited child B. Register an outer push observer that calls commitJournalsWithin(outer) once. Call the helper on outer. B commits and the observer resumes and commits A. The original loop then treats A as suspended and throws while trying to resume its closed handle, although every child committed successfully.",
+   "size": "function",
+   "cause": "iteration uses a stale snapshot of open children",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   },
+   "fix": [
+    "packages/history/src/journal.ts"
+   ]
+  },
+  {
+   "id": "D62",
+   "claim": "Session discard restores a redo future the host explicitly dropped",
+   "where": "packages/history/src/history.ts:112 (retentionActions.dropRedo)",
+   "severity": "medium",
+   "scenario": "Enable branching, push A and B, undo B, and begin a session. Call dropRedo, which sets B aside as a kept branch. Apply an edit and discard the session. B returns as the current redo even though the session contract says host-dropped redo stays dropped. The same sequence without branching keeps redo empty.",
+   "fix": [
+    "packages/history/src/session.ts",
+    "packages/history/src/forks.ts"
+   ],
+   "size": "design",
+   "cause": "host-drop tracking sees only evictions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A suspended journal defeats the base history's retention cap",
+   "where": "packages/history/src/history.ts:202 (currentWrites)",
+   "severity": "medium",
+   "scenario": "Set historyLimit to 20, make one journal edit, suspend it, and continue editing the document through the parent. Each parent push is logged behind that journal write. Eviction removes the entry from the stack, but the shared log still holds the op payload and its entry. The parent retains every edit for as long as the journal stays suspended, even when no session can discard the parent edits.",
+   "fix": [
+    "packages/history/src/writeLog.ts",
+    "packages/history/src/saveOrder.ts",
+    "packages/history/src/recording.ts"
+   ],
+   "size": "design",
+   "cause": "eviction does not bound the base write log",
+   "confidence": "sure",
+   "recurs": "D52",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "The default commit label can differ from the label saved for the same journal",
+   "where": "packages/history/src/journal.ts:305 (commit)",
+   "severity": "low",
+   "scenario": "Pass a reusable options object with label A to beginJournal, make an edit, then set the object's label to B for the next journal. Serializing the open journal still saves A, while committing it with no label records B. The options contract gives the journal the label it was opened with.",
+   "size": "line",
+   "cause": "commit rereads the caller's mutable options",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/history/src/journal.ts"
+   ]
+  },
+  {
+   "id": "D65",
+   "claim": "A failed session open modifies the write log before a session exists",
+   "where": "packages/history/src/history.ts:289 (beginSession)",
+   "severity": "low",
+   "scenario": "Suspend a journal that has written an edit, then call beginSession with a selection getter that throws. openSessionScope has already marked the journal's writes as predating the session and installed base.recording. No session handle is assigned, so no end or discard clears those changes. A later journal commit while another journal is still open can transfer its new writes into the abandoned session scope. A failed open should leave the existing journals and write log alone.",
+   "fix": [
+    "packages/history/src/session.ts",
+    "packages/history/src/writeLog.ts",
+    "packages/history/src/history.ts"
+   ],
+   "size": "function",
+   "cause": "session scope installed before fallible selection capture",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Cancel rebuilds inverses after the journal has already closed",
+   "where": "packages/history/src/cancelSteps.ts:16 (cancelSteps)",
+   "severity": "medium",
+   "scenario": "Use an op whose inverse factory validates that its edit is still present before building the undo. Cancel builds and applies the inverse successfully, removing the edit. It then closes the journal and calls steppedOps, which calls the same inverse factory against the now-rewound document. Cancel throws after closing and skips the version bump and cancel notification. It should report the inverse that actually ran.",
+   "fix": [
+    "packages/history/src/writeLog.ts",
+    "packages/history/src/journal.ts"
+   ],
+   "size": "design",
+   "cause": "cancellation notifications reconstruct executed ops",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A journal with an empty undo stack can hide interleaved writes from a save",
+   "where": "packages/history/src/history.ts:270 (serialize)",
+   "severity": "medium",
+   "scenario": "Start at 0. Open a journal and apply a named swap from 0 to 1. Suspend it, apply a parent swap from 1 to 2, resume it, and undo its swap. The value is now 0. Saving writes only the parent's swap from 1 to 2 because the journal has no pending commit. Restoring the snapshot with the saved value, then undoing and redoing, leaves 2. The documented interleaved save should record the journal undo after the parent swap so replay returns to 0.",
+   "fix": [
+    "packages/history/src/journalSlot.ts",
+    "packages/history/src/saveOrder.ts"
+   ],
+   "size": "design",
+   "cause": "interleaved save detection requires a nonempty pending commit",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Committing sibling journals can put the earliest edit on top of the undo stack",
+   "where": "packages/history/src/journal.ts:80 (commitJournalsWithin)",
+   "severity": "medium",
+   "scenario": "In an outer journal, child A swaps a value from 0 to 1 and suspends. Child B then swaps it from 1 to 2. Call commitJournalsWithin(outer). B commits first and A commits second. The outer journal is still active, and its next undo restores 0. Undoing the latest edit should restore 1. The log can still reorder writes at the eventual outer commit, but outer.undo walks the live commit order.",
+   "fix": [
+    "packages/history/src/journalSlot.ts",
+    "packages/history/src/recording.ts",
+    "packages/history/src/history.ts"
+   ],
+   "size": "design",
+   "cause": "children are flushed in active-first order directly onto the live stack",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Cancel observers can publish a new edit between reports of already-completed inverse writes",
+   "where": "packages/history/src/journal.ts:338 (cancel)",
+   "severity": "medium",
+   "scenario": "An outer journal swaps x from 0 to 1 and its child swaps x from 1 to 2. An observer of the child's cancel step applies a new parent swap from 0 to 3. Both cancellations have already run and all journals are closed when the observer runs, so the live value is 3. A mirror replaying the reported applied ops in delivery order sees 2 to 1, then 0 to 3, then 1 to 0, and ends at 0.",
+   "fix": [
+    "packages/history/src/history.ts",
+    "packages/history/src/versionClock.ts"
+   ],
+   "size": "design",
+   "cause": "cancellation reports drain separately after a single mutation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Restoring an evicted branch after session discard changes which branch counts as oldest",
+   "where": "packages/history/src/forks.ts:40 (evictBranchesPast)",
+   "severity": "low",
+   "scenario": "With branching, a limit of two, and onEvict, create one-entry floor branches A and B in that order with C applied. In a session, undo C and push D, retiring C and evicting A. Discard restores A with a fresh id as required. Undo C and push E. The cap now evicts B because A has a higher id, although A is still the oldest branch.",
+   "fix": [
+    "packages/history/src/session.ts",
+    "packages/history/src/serialized.ts"
+   ],
+   "size": "design",
+   "cause": "branch age is inferred from a reassignable entry id",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Canceling a large coalesced edit can throw after it has rolled back and closed",
+   "where": "packages/history/src/cancelSteps.ts:19 (cancelSteps)",
+   "severity": "low",
+   "scenario": "Record an already-applied bulk edit in a journal with an explicit coalesceKey, then record a smaller follow-up with the same key. The first recorded batch can be a movement of a selection large enough to exceed the engine's call-argument limit, as anticipated by moveNodes.ts. Cancel replays both writes and closes the journal, then tries to append that first batch to the existing report group using a spread into push. The call throws and the journal's listeners miss the cancellation.",
+   "size": "line",
+   "cause": "bulk report grouped through variadic push",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/history/src/cancelSteps.ts"
+   ]
+  },
+  {
+   "id": "D72",
+   "claim": "A bulk mutation followed by a no-op can change the document without recording an undo entry",
+   "where": "packages/history/src/entryOps.ts:69 (recordedOps)",
+   "severity": "low",
+   "scenario": "Submit a scene batch containing an outer op that moves a selection large enough to exceed the engine's call-argument limit, followed by a pose write that reports no-op. The scene's outerOps.ts wrapper exposes the per-node writes through caused(). History applies the batch, then the partial-movement arm spreads all of the first op's writes into push and throws before the recorder can publish the entry. The all-changed arm uses flatMap and can record the same bulk mutation.",
+   "size": "line",
+   "cause": "variadic push in partial-movement recording",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/history/src/entryOps.ts"
+   ]
+  },
+  {
+   "id": "D73",
+   "claim": "Ending a session before its journal closes leaves a stale write scope in the log",
+   "where": "packages/history/src/history.ts:202 (_createHistoryInternal, currentWrites)",
+   "severity": "medium",
+   "scenario": "Keep one suspended journal open, begin a history session, and open a second journal. Edit through the second journal, end the session, then commit the journal. The journal was opened under the former session scope, so its commit moves its writes into that closed scope. The write log's cleanup only considers writes in the outermost scope settled, so a stale write can pin the entire following log. Repeating this sequence while the first journal stays open retains the committed ops even with a small history limit. Closing the second journal should hand its writes to the live base history or session.",
+   "fix": [
+    "packages/history/src/history.ts",
+    "packages/history/src/writeLog.ts"
+   ],
+   "size": "design",
+   "cause": "journal scope permanently parented to a session that can end first",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Undoing a folded entry leaves its canceled writes pinned in a journal",
+   "where": "packages/history/src/recording.ts:145 (recordRan)",
+   "severity": "medium",
+   "scenario": "In a long-lived journal, record two already-applied edits under the same explicit coalesceKey, undo the folded entry, and repeat. Each fold stores its writes separately. Undo compares the entry's combined batch with the last partial write and appends an inverse record instead of dropping the canceled suffix. The next edit drops the old redo entry, but the log retains its ops and snapshots, growing with each cycle while the journal stays open.",
+   "fix": [
+    "packages/history/src/writeLog.ts"
+   ],
+   "size": "function",
+   "cause": "keyed folds log separate batches that undo cannot match as one entry",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A cancel report can include an inverse that reported a no-op",
+   "where": "packages/history/src/cancelSteps.ts:16 (cancelSteps)",
+   "severity": "medium",
+   "scenario": "Coalesce two batches in a journal, each with two absolute ops sharing a key and indistinguishable by name and touched IDs. When cancel runs, one base inverse changes a value and the other reports a no-op, for example a guarded inverse whose target is no longer present. The run's pairing is marked repeated. movedRun keeps both base ops conservatively, and cancelSteps turns both into reported applied ops. The observer should receive only the inverse that actually changed something, as it would on an ordinary undo.",
+   "fix": [
+    "packages/history/src/writeLog.ts"
+   ],
+   "size": "function",
+   "cause": "cancel reconstructs applied ops from the replay run instead of using the execution trace",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1694,7 +2214,7 @@
   "after": 16,
   "lines": 2087
  },
- "reviewAt": "108423fbedd29c564b86df657972aae353df0aa6",
+ "reviewAt": "cbb81678fafbe2a9f87439c881b4ea2694618347",
  "fixMoves": [
   {
    "run": 1917,
@@ -1704,5 +2224,34 @@
    "changed": true
   }
  ],
- "lines": 1696
+ "lines": 1696,
+ "spotFixes": [
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "108423fbedd29c564b86df657972aae353df0aa6",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": true
+  },
+  {
+   "id": "D37",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "to": "cbb81678fafbe2a9f87439c881b4ea2694618347",
+   "kept": 1,
+   "gained": 2
+  }
+ ]
 }

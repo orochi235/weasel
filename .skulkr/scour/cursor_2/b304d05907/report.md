@@ -5,7 +5,7 @@ Repeated blind reviews of the area `cursor_2` (10 files, 1103 lines) at the froz
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.32. `skulkr scour report cursor_2` rewrites this file from the ledger.
+Stopped: the next defect would cost about $0.41, over the limit of $0.36 (4× the $0.09 going rate). The next defect should cost about $0.41. `skulkr ledger report cursor_2` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,11 +15,14 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        3 |   2 |        2 |   2 |   0 |          – |      – |        – | $0.41 |    $0.21 |     1.5 |
-|   2 | codex  |        3 |   2 |        4 |   3 |   1 |        4.8 |    0.8 |    36.0% | $0.38 |    $0.20 |     1.6 |
-|   3 | codex  |        4 |   1 |        5 |   2 |   2 |        5.7 |    0.7 |    11.1% | $0.39 |    $0.24 |     1.7 |
-|   4 | codex  |        4 |   2 |        7 |   3 |   3 |        8.1 |    1.1 |    13.8% | $0.42 |    $0.23 |     1.7 |
-|   5 | codex  |        2 |   0 |        7 |   3 |   2 |        8.8 |    1.8 |    15.0% | $0.37 |    $0.28 |     1.5 |
+|   1 | codex  |        3 |   2 |        3 |   3 |   0 |          – |      – |        – | $0.41 |    $0.14 |     1.5 |
+|   2 | codex  |        3 |   2 |        5 |   4 |   1 |        6.5 |    1.5 |    44.4% | $0.38 |    $0.16 |     1.6 |
+|   3 | codex  |        4 |   1 |        6 |   3 |   2 |        7.5 |    1.5 |    18.0% | $0.39 |    $0.20 |     1.7 |
+|   4 | codex  |        4 |   2 |        8 |   4 |   3 |       10.0 |    2.0 |    19.0% | $0.42 |    $0.20 |     1.7 |
+|   5 | codex  |        2 |   0 |        8 |   4 |   2 |       11.2 |    3.2 |    20.0% | $0.37 |    $0.25 |     1.5 |
+|   6 | codex  |        2 |   0 |        8 |   4 |   1 |       10.5 |    2.5 |    20.2% | $0.39 |    $0.30 |     2.5 |
+|   7 | codex  |        1 |   1 |        9 |   5 |   1 |       13.3 |    4.3 |    24.7% | $0.39 |    $0.31 |     2.2 |
+|   8 | codex  |        2 |   1 |       10 |   5 |   2 |       15.5 |    5.5 |    21.4% | $0.44 |    $0.32 |     2.5 |
 
 ## Estimates
 
@@ -28,9 +31,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        27 |       24 |       33.9 |    9.9 |    26.1% |       – |
-| claude      | Chao2     |        11 |        7 |        7.5 |    0.5 |    11.0% |       – |
-| all sources | Chao2     |        38 |       30 |        5.0 |    8.2 |    21.9% |       – |
+| codex       | Chao2     |         3 |        4 |        5.0 |    1.0 |    45.0% |       – |
+| all sources | Chao2     |        41 |       34 |        8.0 |    9.6 |    19.6% |       – |
 
 ## Defects
 
@@ -64,9 +66,11 @@ Each source's column counts the occasions that found the defect.
 | D24 | A zero-width detail, which paints nothing, still counts in the fit checks and can force padding or reject a rotation                                                                              | packages/cursor/src/types.ts:188 (cursorOverflow), packages/cursor/src/types.ts:218 (rotationFitsInBox) |     – |     0 | low      |
 | D25 | A form feed in an authored path is accepted and written into the baked SVG, making it unreadable                                                                                                  | packages/cursor/src/path.ts:23 (readCursorPath), packages/cursor/src/bake.ts:108 (renderOp)             |     – |     0 | low      |
 | D26 | The documented bake cache limit cannot be imported from the cursor package                                                                                                                        | packages/cursor/src/index.ts:3 (registry exports)                                                       |     1 |     2 | low      |
-| D27 | Editing an authored path in place leaves its old geometry in the paint                                                                                                                            | packages/cursor/src/paint.ts:65 (drawn)                                                                 |     1 |     5 | medium   |
-| D28 | Form-feed whitespace in an authored path reaches the painted path unnormalized                                                                                                                    | packages/cursor/src/path.ts:84 (drawnCursorPath)                                                        |     2 |     2 | low      |
+| D27 | Editing an authored path in place leaves its old geometry in the paint                                                                                                                            | packages/cursor/src/paint.ts:65 (drawn)                                                                 |     1 |     6 | medium   |
+| D28 | Form-feed whitespace in an authored path reaches the painted path unnormalized                                                                                                                    | packages/cursor/src/path.ts:84 (drawnCursorPath)                                                        |     2 |     3 | low      |
 | D29 | A property-test run count below the baseline disables reproducible seeding                                                                                                                        | packages/cursor/src/pbt.fixture.ts:11 (runs)                                                            |     2 |     1 | low      |
 | D30 | Mark placement can erase a nearly full circular arc                                                                                                                                               | packages/cursor/src/mark.ts:29 (placeCursorPath)                                                        |     3 |     3 | low      |
 | D31 | The default cursor options types reject marks for glyphs that support them                                                                                                                        | packages/cursor/src/registry.ts:18 (CursorGlyphOptions)                                                 |     4 |     1 | low      |
 | D32 | Reusing a painted cursor object edited in place can leave the canvas showing its previous size                                                                                                    | packages/cursor/src/paintedCursorState.ts:115 (createPaintedCursorState)                                |     4 |     1 | medium   |
+| D33 | A lazy pointer read in current() can return a frame for a cursor that was cleared during the read                                                                                                 | packages/cursor/src/paintedCursorState.ts:153 (current)                                                 |     7 |     2 | low      |
+| D34 | The subscribe contract promises a notification for fallback changes, but the state deliberately skips notifying on a fallback-only change                                                         | packages/cursor/src/paintedCursorState.ts:65 (PaintedCursorState.subscribe)                             |     8 |     1 | low      |

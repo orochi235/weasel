@@ -5,7 +5,7 @@ Repeated blind reviews of the area `cursor_1` (7 files, 968 lines) at the frozen
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D40 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.50. `skulkr scour report cursor_1` rewrites this file from the ledger.
+Stopped: the next defect would cost about $0.40, over the limit of $0.36 (4× the $0.09 going rate). The next defect should cost about $0.40. `skulkr ledger report cursor_1` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |        4 |   1 |        8 |   2 |   3 |        8.5 |    0.5 |     5.9% | $0.42 |    $0.20 |     2.1 |
 |   5 | codex  |        3 |   0 |        8 |   2 |   2 |        8.8 |    0.8 |     6.7% | $0.38 |    $0.25 |     2.0 |
 |   6 | codex  |        3 |   0 |        8 |   2 |   1 |        8.4 |    0.4 |     7.2% | $0.32 |    $0.29 |     1.4 |
+|   7 | codex  |        1 |   1 |        9 |   3 |   1 |       10.3 |    1.3 |    11.3% | $0.41 |    $0.30 |     2.5 |
+|   8 | codex  |        2 |   1 |       11 |   5 |   1 |       15.4 |    4.4 |    18.2% | $0.41 |    $0.29 |     2.7 |
+|   9 | codex  |        1 |   0 |       11 |   4 |   2 |       14.6 |    3.6 |    13.2% | $0.38 |    $0.32 |     2.2 |
 
 ## Estimates
 
@@ -29,9 +32,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        28 |       40 |       53.7 |   13.7 |    16.5% |       – |
-| claude      | Chao2     |        11 |        7 |        7.9 |    0.9 |     9.3% |       – |
-| all sources | Chao2     |        39 |       46 |        6.0 |   15.8 |    15.8% |       – |
+| codex       | Chao2     |         3 |        3 |        3.3 |    0.3 |    33.3% |       – |
+| all sources | Chao2     |        42 |       49 |        9.0 |   12.2 |    14.9% |       – |
 
 ## Defects
 
@@ -74,7 +76,7 @@ Each source's column counts the occasions that found the defect.
 | D33 | A replacement element inherits the old element's CSS acceptance verdict                                                              | packages/cursor/src/cursorSink.ts:170 (takes)                          |     – |     0 | medium   |
 | D34 | A CSS override can erase a newer painted-state override                                                                              | packages/cursor/src/cursorSink.ts:69 (clearOverride)                   |     – |     0 | medium   |
 | D35 | CSS clamp() with a single open (none) bound is rejected as a fallback hotspot                                                        | packages/cursor/src/cssMath.ts:73 (mathFunction)                       |     – |     0 | low      |
-| D36 | Fallback hotspots using custom properties are refused before CSS can resolve them                                                    | packages/cursor/src/cssMath.ts:147 (readCssValue)                      |     – |     0 | low      |
+| D36 | Fallback hotspots using custom properties are refused before CSS can resolve them                                                    | packages/cursor/src/cssMath.ts:147 (readCssValue)                      |     8 |     1 | medium   |
 | D37 | Clearing an override can leave its native cursor visible when the rest value is refused                                              | packages/cursor/src/cursorSink.ts:195 (write)                          |     – |     0 | medium   |
 | D38 | A style change callback that runs during a sink write can cause the older write to replace a newer override                          | packages/cursor/src/cursorSink.ts:168 (takes)                          |     – |     0 | low      |
 | D39 | CSS math rejects a numeric fallback hotspot calculated by dividing percentages                                                       | packages/cursor/src/cssMath.ts:17 (unitType)                           |     – |     0 | low      |
@@ -86,3 +88,5 @@ Each source's column counts the occasions that found the defect.
 | D45 | Releasing the sink overwrites a cursor set by a synchronous style observer                                                           | packages/cursor/src/cursorSink.ts:215 (elementWriter.show)             |     3 |     2 | medium   |
 | D46 | A synchronous target callback can move painted state back to an obsolete target                                                      | packages/cursor/src/cursorSink.ts:242 (createCursorSink.write)         |     3 |     1 | low      |
 | D47 | Changing a sink's base moves its existing override ahead of newer overrides                                                          | packages/cursor/src/cursorSink.ts:104 (paintedWriter)                  |     4 |     1 | medium   |
+| D48 | Escaped percent units pass fallback math validation, so an invalid hotspot expression is accepted                                    | packages/cursor/src/cssTokens.ts:61 (scan)                             |     7 |     2 | low      |
+| D49 | A target adapter can expose an inline cursor priority that the sink has no way to restore, so the priority is lost on release        | packages/cursor/src/cursorSink.ts:159 (restore)                        |     8 |     1 | low      |
