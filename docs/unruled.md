@@ -11065,3 +11065,13 @@ Calls the lanes made without a ruling:
   the caller has no use for the ring (`tiles` D92).
 - 2026-12-27 (the fixer's call, scour fix 2306): a stream whose scheme can name neither the level the view's scale asks
   for nor a coarser one takes a finer one, up to the stream's own level, before throwing (`tiles` D90).
+## Audit scour fix 2315 (2026-12-27): devtools' session roots and the Dispatch tab
+
+- 2026-12-27 (the fixer's call, scour fix 2315): a canvas that throws as a greeted devtools panel starts to follow it is
+  reported to `console.error`, left out of the panel's list, and not tried again until it is unregistered. Trying it
+  again on each later root event was the alternative (`devtools.page.transport` D46).
+- 2026-12-27 (the ruling's direction, scour fix 2315): the Dispatch tab's Clear leaves its rows until the canvas answers
+  with the boundary, and leaves them for good, with the reason shown, when it refuses. Emptying the tables at the press
+  was what it did (`devtools.views.dispatch` D17).
+- 2026-12-27 (the fixer's call, scour fix 2315): an input that is a modifier key's own press reads as that key alone
+  (`key Shift`) in the trace and the decision path, not as a chord with itself (`devtools.views.dispatch` D29).
