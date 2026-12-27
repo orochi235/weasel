@@ -181,7 +181,7 @@ export function keyframeMarks(given: KeyframeLayerState, ctx: LayerRenderCtx, lo
   const state = resolvedDrag(given);
   const preview = state.drag?.kind === 'key' ? { ...state, ...applyKeyframeDrag(state) } : state;
   const shown = preview.keys;
-  const segments = keyframeSegments(state.drag, shown, ctx);
+  const segments = keyframeSegments(state.drag, shown, ctx, looks.clip);
   const curve = segments.flatMap((pts, i) => (i === 0 ? pts : pts.slice(1)));
   const seg = preview.selectedSegment;
   const bezier = activeBezier(preview);

@@ -49,8 +49,10 @@ export interface LayerHost {
   base: Omit<LayerCtx, 'modifiers'>;
   /** The layer whose gesture is in flight. */
   active: LayerEntry | null;
-  /** A layer has written the state it rendered with to its entry. */
-  arrived(): void;
+  /** A render commit holding a layer has begun, ahead of every {@link arrived} in it. */
+  committing(): void;
+  /** A layer has written the state it rendered with to its entry, over `prev`. */
+  arrived(entry: LayerEntry, prev: unknown): void;
 }
 
 export const LayerHostContext = createContext<LayerHost | null>(null);

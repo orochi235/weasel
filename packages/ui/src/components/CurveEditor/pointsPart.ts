@@ -9,6 +9,8 @@ type Points = readonly ControlPoint[];
 export interface PointsPart extends EditPart<Points, Points> {
   of(points: Points, activeIndex: number | null): Points;
   overlay(whole: Points, part: Points): FunctionLayerState;
+  /** `whole`, as the last write made it, is going to the owner, whose next list may answer it. */
+  sent?(whole: Points): void;
 }
 
 function placePoint(whole: Points, point: ControlPoint | undefined, index: number | null, insert: boolean): FunctionLayerState {
@@ -57,59 +59,99 @@ function movedPoint(from: Points, index: number): PointsPart {
   };
 }
 
+/** An insertion, or a later move of the inserted point, written into `from` as `to`, with the point at `index`. */
+interface Proposal {
+  from: Points;
+  to: Points;
+  index: number;
+  point: ControlPoint;
+}
+
+/** An accepted insertion: the owner's own object for it, in the list it was last found in. */
+interface Accepted {
+  point: ControlPoint;
+  index: number;
+  list: Points;
+  /** The owner keeps an object of its own for the point rather than the one it was handed. */
+  copies: boolean;
+}
+
+/** Where the inserted point sits in a list; or that the owner has yet to take it, or that it can no longer be placed. */
+type Whereabouts = { index: number; copies: boolean; answers: boolean } | 'waiting' | 'gone';
+
+const beside = (points: Points, i: number): Points => points.filter((_, j) => j !== i);
+
+/** Whether an owner that copies its points holds in `points` what it held as `was`, or left everything around it. */
+function sameWhenCopied(points: Points, was: Accepted): boolean {
+  if (points.length !== was.list.length) return false;
+  return deepEqual(points[was.index], was.point) || deepEqual(beside(points, was.index), beside(was.list, was.index));
+}
+
 /**
- * A point added at `index` to a list of `count`: no point at all until the list holds it, which is what a cancel goes
- * back to. It waits until a read finds the point written, by identity, or in a list of the length written whose other
- * points are, by content, the ones written beside it, for an owner that copies or normalizes its points; it is then
- * held, and found the same way after. While waiting, the point is drawn where it was added, and a cancel removes
- * nothing. Once held, a list no longer holding it ends the edit: the owner removed it, or replaced it with a point it
- * cannot be told apart from, and the owner's list is left alone either way.
+ * Finds the inserted point in the owner's list `points`, by its id, by identity, or, for an owner that makes the point
+ * its own, by its place: a list of the length proposed is the answer to an open proposal, whatever else the owner did to
+ * it. With no proposal open, an owner that copies is followed by content, and any other that swapped the point out has
+ * replaced it.
+ */
+function whereabouts(points: Points, open: Proposal | null, held: Accepted | null): Whereabouts {
+  const id = held?.point.id ?? open?.point.id;
+  const named = id === undefined ? -1 : points.findIndex((p) => p.id === id);
+  if (named !== -1) return { index: named, copies: true, answers: points !== open?.from };
+  const taken = open ? points.indexOf(open.point) : -1;
+  if (taken !== -1) return { index: taken, copies: false, answers: true };
+  const kept = held ? points.indexOf(held.point) : -1;
+  if (kept !== -1) return { index: kept, copies: held!.copies, answers: false };
+  if (open && points !== open.from && points.length === open.to.length) return { index: open.index, copies: true, answers: true };
+  if (held) return held.copies && id === undefined && sameWhenCopied(points, held) ? { index: held.index, copies: true, answers: false } : 'gone';
+  return open && points.length > open.from.length ? 'gone' : 'waiting';
+}
+
+/**
+ * A point added at `index` to a list of `count`: no point at all until the owner takes it, which is what a cancel goes
+ * back to. Only an insertion sent to the owner can be taken; until then the point is drawn where it was added, and a
+ * cancel removes nothing. Once taken, it is the owner's object that is followed, and a list no longer holding it ends the
+ * edit: the owner removed it, or replaced it with a point it cannot be told apart from. So does a list that grew with no
+ * telling where the point went. The owner's list is left alone either way.
  */
 function addedPoint(index: number, count: number): PointsPart {
-  let last: { point: ControlPoint; index: number; count: number; beside: Points } | null = null;
-  let held: 'identity' | 'content' | null = null;
-  const beside = (points: Points, i: number): Points => points.filter((_, j) => j !== i);
-  const find = (points: Points): { i: number; by: 'identity' | 'content' } | null => {
-    if (!last) return null;
-    const i = points.indexOf(last.point);
-    if (i !== -1) return { i, by: 'identity' };
-    // An owner that kept the object it was handed would keep it again, so one held by identity is never matched by content.
-    if (held !== 'identity' && points.length === last.count && deepEqual(beside(points, last.index), last.beside)) {
-      return { i: last.index, by: 'content' };
-    }
-    return null;
-  };
+  let written: Proposal | null = null;
+  let open: Proposal | null = null;
+  let held: Accepted | null = null;
+  const find = (points: Points): Whereabouts => whereabouts(points, open, held);
   const home = (points: Points): number => Math.min(index, points.length);
   return {
     of: (points, activeIndex) => (activeIndex !== null ? [points[activeIndex]!] : points.length > count ? [points[index]!] : []),
     overlay: (whole, [point]) => {
-      const found = find(whole);
-      if (found) return placePoint(whole, point, found.i, false);
-      return held ? { points: whole, activeIndex: null } : placePoint(whole, point, home(whole), true);
+      const at = find(whole);
+      if (at === 'gone') return { points: whole, activeIndex: null };
+      return at === 'waiting' ? placePoint(whole, point, home(whole), true) : placePoint(whole, point, at.index, false);
     },
     read: (whole) => {
-      const found = find(whole);
-      if (!found) return held ? undefined : [];
-      held = found.by;
-      return [whole[found.i]!];
+      const at = find(whole);
+      if (at === 'gone') return undefined;
+      if (at === 'waiting') return [];
+      const point = whole[at.index]!;
+      held = { point, index: at.index, list: whole, copies: at.copies };
+      if (at.answers) open = null;
+      return [point];
     },
     write: (whole, [point]) => {
-      const found = find(whole);
+      const at = find(whole);
       if (!point) {
-        last = null;
-        held = null;
-        if (!found) return whole;
-        const next = whole.slice();
-        next.splice(found.i, 1);
-        return next;
+        open = held = null;
+        return typeof at === 'string' ? whole : beside(whole, at.index);
       }
-      if (!found && held) return whole;
-      const to = found ? found.i : home(whole);
+      if (at === 'gone') return whole;
+      const to = at === 'waiting' ? home(whole) : at.index;
       const next = whole.slice();
-      next.splice(to, found ? 1 : 0, point);
-      last = { point, index: to, count: next.length, beside: beside(next, to) };
+      // The point drawn is the pointer's, which has never heard the id the owner gave it.
+      const id = at === 'waiting' ? undefined : whole[to]!.id;
+      const placed = id === undefined || point.id !== undefined ? point : { ...point, id };
+      next.splice(to, at === 'waiting' ? 0 : 1, placed);
+      written = { from: whole, to: next, index: to, point: placed };
       return next;
     },
+    sent: (whole) => { if (written?.to === whole) open = written; },
   };
 }
 

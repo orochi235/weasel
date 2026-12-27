@@ -17,11 +17,11 @@ export interface LayerPoint {
  * Runs a layer's handler over `edit`, with the `commit` it is handed. A commit is an input of the edit as it is made,
  * so a layer drawing a one-shot edit and a gesture's first frame alike show it at once.
  */
-function offer<R>(edit: Edit<unknown>, handler: (commit: (next: unknown) => void) => R): { answer: R; made: { next: unknown } | null } {
-  let made: { next: unknown } | null = null;
+function offer<R>(edit: Edit<unknown>, handler: (commit: (next: unknown) => void) => R): { answer: R; made: boolean } {
+  let made = false;
   try {
     const answer = handler((next) => {
-      made = { next };
+      made = true;
       edit.input(next);
     });
     return { answer, made };
@@ -100,7 +100,7 @@ export function dispatchPress(
     const { answer, made } = offer(edit, handler);
     if (answer) return { entry, drag: { gesture: answer, edit } };
     edit.commit();
-    return made && { entry, drag: null };
+    return made ? { entry, drag: null } : null;
   };
   for (let i = layers.length - 1; i >= 0; i--) {
     const entry = layers[i];
@@ -118,26 +118,33 @@ export function dispatchPress(
   return null;
 }
 
+/** What {@link dispatchKey} reads from the editor, live, since one layer's edit may change it for the next. */
+export interface KeyDispatch {
+  /** The layers a key reaches now, bottom to top. */
+  layers(): readonly LayerEntry[];
+  ctx(): LayerCtx;
+  open: OpenEdit;
+  /** Brings in what consumers made of the edits so far, before the next layer is asked. */
+  answered(): void;
+}
+
 /**
- * Offer a key to each layer, top to bottom, until one prevents its default, each as an edit of its own that ends
- * before the next layer is asked. `open` is handed the states the key has already committed, which a consumer does not
- * show until it renders again.
+ * Offer a key to each layer, top to bottom, until one prevents its default, each as an edit of its own that ends, and
+ * is answered, before the next layer is asked: that one reads the state its consumer holds, and is skipped if it left.
  */
-export function dispatchKey(
-  layers: readonly LayerEntry[],
-  e: KeyboardEvent,
-  ctx: LayerCtx,
-  open: (entry: LayerEntry, made: ReadonlyMap<LayerEntry, unknown>) => Edit<unknown> | null,
-): void {
-  const all = new Map<LayerEntry, unknown>();
-  for (let i = layers.length - 1; i >= 0; i--) {
-    const entry = layers[i];
+export function dispatchKey(e: KeyboardEvent, { layers, ctx, open, answered }: KeyDispatch): void {
+  let waiting = false;
+  for (const entry of [...layers()].reverse()) {
     if (!entry.layer.onKeyDown) continue;
-    const edit = open(entry, all);
+    if (waiting) answered();
+    waiting = false;
+    if (!layers().includes(entry)) continue;
+    const { layer, state } = entry;
+    const edit = open(entry);
     if (!edit) continue;
-    const { made } = offer(edit, (commit) => entry.layer.onKeyDown!(entry.state, e, ctx, { commit, group: entry.el }));
+    const { made } = offer(edit, (commit) => layer.onKeyDown?.(state, e, ctx(), { commit, group: entry.el }));
     edit.commit();
-    if (made) all.set(entry, made.next);
+    waiting = made;
     if (e.defaultPrevented) return;
   }
 }

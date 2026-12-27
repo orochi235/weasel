@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { FamilyCards } from './fontFamilies.story';
 import { Colors, Lines } from './Foundations.stories';
+import { SizeScale } from './sizeScale.story';
 import s from './Foundations.module.css';
 
 // Whether a specimen fits its pane is layout, which jsdom does not do.
@@ -58,4 +59,14 @@ it('gives every line sample a visible length in a 320px pane', () => {
   const lines = rectsOf(container, s.lineSample);
   expect(lines).toHaveLength(3);
   for (const line of lines) expect(line.width).toBeGreaterThanOrEqual(48);
+});
+
+it('reads a viewport-relative step again as the pane resizes', async () => {
+  const { container } = render(<div style={{ ['--wzl-font-size-md' as string]: '5vw' }}><SizeScale /></div>);
+  const sample = [...container.querySelectorAll<HTMLElement>(`.${s.sizeSample}`)].find((el) => el.textContent!.endsWith('-md'))!;
+  const label = sample.previousElementSibling!;
+  await expect.poll(() => label.textContent).toBe('md 16px');
+  await page.viewport(640, 640);
+  await expect.poll(() => label.textContent).toBe('md 32px');
+  expect(getComputedStyle(sample).fontSize).toBe('32px');
 });

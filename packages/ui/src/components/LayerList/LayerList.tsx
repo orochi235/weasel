@@ -8,7 +8,7 @@ import s from './LayerList.module.css';
 import type { LayerListItem, LayerListProps, LayerMove } from './layerListProps';
 import { layerNodes } from './layerNodes';
 import { ancestorIds, branchIds, collectCollapsed, crossesWall, findLayer, moveOf, underLock } from './layerTree';
-import { canRename } from './RowParts';
+import { canRename, type RenameSession, type Renaming } from './RowParts';
 export type { LayerListItem, LayerListProps, LayerMove };
 export { moveLayers } from './layerTree';
 
@@ -29,7 +29,7 @@ function HeldLayerList(props: LayerListProps) {
   // Only the user's own toggles are state; everything else reads the layer's
   // `defaultCollapsed`, so a layer added later starts the way it asks to.
   const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map());
-  const [renaming, setRenaming] = useState<string | null>(null);
+  const [session, setSession] = useState<RenameSession | null>(null);
   const collapsed = collapsedIds
     ? new Set(collapsedIds)
     : collectCollapsed(items, (item) => toggled.get(item.id) ?? item.defaultCollapsed === true);
@@ -62,15 +62,21 @@ function HeldLayerList(props: LayerListProps) {
   const held = access.state !== 'enabled';
   // A field that unmounts because its row stopped being renamable, or was folded away, never blurs, so its rename
   // closes here.
-  const open = renaming === null ? undefined : findLayer(items, renaming);
+  const open = session ? findLayer(items, session.id) : undefined;
   const shut =
     !open || !canRename(props, open, underLock(items, open.id)) || ancestorIds(items, open.id).some((id) => collapsed.has(id));
-  if (renaming !== null && (held || shut)) setRenaming(null);
+  if (session && (held || shut)) setSession(null);
+  const renaming: Renaming = {
+    session,
+    open: ({ id, label }) => setSession({ id, draft: label, opened: label, selection: { current: null } }),
+    edit: (draft) => setSession((now) => now && { ...now, draft }),
+    close: () => setSession(null),
+  };
   const onRowKeyDown = (id: string, e: KeyboardEvent<HTMLElement>) => {
     const item = findLayer(items, id);
     if (e.key !== 'F2' || held || !item || !canRename(props, item, underLock(items, id))) return;
     e.preventDefault();
-    setRenaming(id);
+    renaming.open(item);
   };
 
   const palette = onAdd ? (addKinds ?? []) : [];
@@ -86,7 +92,7 @@ function HeldLayerList(props: LayerListProps) {
         </div>
       )}
       <Tree
-        nodes={layerNodes(items, props, { id: renaming, set: setRenaming })}
+        nodes={layerNodes(items, props, renaming)}
         aria-label={props['aria-label'] ?? title ?? 'Layers'}
         empty={empty ?? (palette.length > 0 ? 'No layers — add one above.' : 'No layers.')}
         expandedIds={branches.filter((id) => !collapsed.has(id))}

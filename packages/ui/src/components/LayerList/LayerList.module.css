@@ -9,7 +9,8 @@
   gap: var(--wzl-space-4);
 }
 
-/* Both wrap, so in a narrow panel the palette drops under the title and then wraps its own buttons. */
+/* Both wrap, so in a narrow panel the palette drops under the title and then wraps its own buttons; a word wider than
+   the panel breaks. */
 .head {
   display: flex;
   flex-wrap: wrap;
@@ -24,6 +25,8 @@
   font-weight: var(--wzl-font-weight-light);
   font-size: var(--wzl-font-size-lg);
   color: var(--wzl-fg);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .palette {
@@ -35,7 +38,11 @@
 
 .add {
   font: inherit;
-  height: var(--wzl-control-h);
+  /* A kind too long for the panel breaks onto more lines rather than leave it. */
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--wzl-control-h);
+  overflow-wrap: anywhere;
   background: transparent;
   border: 1px dashed var(--wzl-border);
   border-radius: var(--wzl-radius-sm);
@@ -108,6 +115,20 @@
   .lockToggle:focus-visible {
     opacity: 1;
   }
+}
+
+/* A titled row's name, out of sight and still read. */
+.label {
+  position: relative;
+}
+
+.name {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* The field a rename opens in place of the label. */

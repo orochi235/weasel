@@ -10969,3 +10969,21 @@ Calls the lanes made without a ruling:
   `abortSignal` when its run ends without waiting for the play (`forge` D66, D84).
 - 2026-12-27 (the fixer's call, scour fix 2268): `f.schema(nodes).defaults()` leaves out a leaf with an `encoding`, as
   `f.prefs` does. Holding the option its row shows was the alternative (`forge` D79).
+## Audit scour fix 2283 (2026-12-27): curve editor, layer list, and foundations
+
+- 2026-12-27 (the ruling's direction, scour fix 2283): a keyframe layer samples each segment in every pixel column of the
+  plot, whatever its easing, so drawing and hit testing follow what plays to one plot pixel along x, and a peak narrower
+  than that can be missed. Two keys at one time are joined by a straight riser. Reading an easing's own breakpoints was
+  the alternative, which blits does not export (`ui.components.CurveEditor.keyframes` D28, D34, D36, D39, D40).
+- 2026-12-27 (the ruling's direction, scour fix 2283): the layered curve editor's undo step holds the edited layer and
+  the layers that changed in the same render commits as it did. A layer that changes in a commit of its own while a drag
+  runs is in no step; an independent change landing in the very commit that answers the edit cannot be told from the
+  consumer's own and stays in its step (`ui.components.CurveEditor.keyframes` D31, D32, D37).
+- 2026-12-27 (the ruling's direction, scour fix 2283): the first list of the proposed length a `CurveEditor`'s owner
+  holds after an insertion is sent to it is its answer, and the point at the proposed place is the inserted one, whatever
+  the owner did to it or to the others. A list that grew otherwise ends the edit and is left alone, rather than given a
+  second point. A point the owner names keeps that id through the drag
+  (`ui.components.CurveEditor.keyframes` D35, D41).
+- 2026-12-27 (the ruling's direction, scour fix 2283): showing one layer of a `LayerList` alone keeps the containers of
+  the rows it depends on, where a test held that they switch off. A row that only a layer inside the soloed one needs,
+  hidden with no toggle, does not stop the solo (`ui.components.LayerList` D14, D15, D17).

@@ -269,6 +269,28 @@ describe('LayerList rename', () => {
     }
   });
 
+  it('carries an open rename through a move of its row to another open parent', () => {
+    const parents = (from: LayerListItem[], to: LayerListItem[]): LayerListItem[] => [
+      { id: 'g', label: 'From', children: from }, { id: 'h', label: 'To', children: to },
+    ];
+    const kid = { id: 'a', label: 'Alpha' };
+    for (const [end, renames] of [['Enter', [['a', 'Draft']]], ['Escape', []]] as const) {
+      const onRename = vi.fn();
+      const { rerender, unmount } = list({ items: parents([kid], []), onRename });
+      fireEvent.doubleClick(screen.getByText('Alpha'));
+      fireEvent.change(screen.getByLabelText('Rename Alpha'), { target: { value: 'Draft' } });
+      rerender(<LayerList items={parents([], [kid])} onRename={onRename} />);
+      const field = screen.getByLabelText<HTMLInputElement>('Rename Alpha');
+      expect(field.value).toBe('Draft');
+      expect(document.activeElement).toBe(field);
+      expect(onRename).not.toHaveBeenCalled();
+      fireEvent.keyDown(field, { key: end });
+      expect(onRename.mock.calls, end).toEqual(renames);
+      expect(screen.queryByLabelText('Rename Alpha')).toBeNull();
+      unmount();
+    }
+  });
+
   it('closes a rename whose row is folded away under any layer around it', () => {
     const items: LayerListItem[] = [
       { id: 'g', label: 'Group', children: [{ id: 'h', label: 'Inner', children: [{ id: 'a', label: 'Alpha' }] }] },

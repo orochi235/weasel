@@ -1,7 +1,7 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '../../testing/withIcons';
 import { Profiler } from 'react';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { LayerList, type LayerListItem } from './LayerList';
 
 const ITEMS: LayerListItem[] = [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }];
@@ -45,4 +45,23 @@ it('keeps the remove column in a row that cannot be removed, beside one that can
   const tails = screen.getAllByRole('checkbox').map((box) => box.parentElement!.lastElementChild!);
   expect(tails[0]).toBe(screen.getByRole('button', { name: 'Remove Alpha' }));
   expect(tails[1]!.className).toMatch(/removeSlot/);
+});
+
+describe('a titled layer', () => {
+  it('is named by its label, whatever its title draws, with its marks after', () => {
+    const items = [
+      { id: 'icon', label: 'Background', title: <svg aria-hidden="true" />, nonPrinting: true },
+      { id: 'text', label: 'Foreground', title: 'fg' },
+    ];
+    renderWithIcons(<LayerList items={items} />);
+    expect(screen.getByRole('treeitem', { name: 'Background Not printed' })).toBeInTheDocument();
+    expect(screen.getByRole('treeitem', { name: 'Foreground' })).toBeInTheDocument();
+    expect(screen.getByText('fg')).toBeInTheDocument();
+  });
+
+  it('opens its rename from a double-click on the title', () => {
+    renderWithIcons(<LayerList items={[{ id: 'text', label: 'Foreground', title: 'fg' }]} onRename={() => {}} />);
+    fireEvent.doubleClick(screen.getByText('fg'));
+    expect(screen.getByRole('textbox', { name: 'Rename Foreground' })).toBeInTheDocument();
+  });
 });

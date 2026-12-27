@@ -6,14 +6,8 @@ import { icon } from '../../icons.gen';
 import { Icon } from '../Icon/Icon';
 import type { LayerListItem, LayerListProps } from './layerListProps';
 import s from './LayerList.module.css';
-import { soloLayer } from './layerSolo';
-import { LockToggle, RowLabel } from './RowParts';
-
-/** Which row, if any, has its rename field open, and how to open or close one. */
-export interface Renaming {
-  id: string | null;
-  set(id: string | null): void;
-}
+import { reportToggle } from './layerSolo';
+import { LockToggle, RowLabel, type Renaming } from './RowParts';
 
 /**
  * The tree `LayerList` draws for `items`: a node per layer, its toggles as the row's controls. A list that renames
@@ -26,12 +20,7 @@ export function layerNodes(items: readonly LayerListItem[], props: LayerListProp
     const locked = inLocked || item.locked === true;
     return {
       id: item.id,
-      label: (
-        <RowLabel
-          item={item} props={props} locked={locked} renaming={renaming.id === item.id}
-          setRenaming={(on) => renaming.set(on ? item.id : null)}
-        />
-      ),
+      label: <RowLabel item={item} props={props} locked={locked} renaming={renaming} />,
       textValue: item.label,
       leading: item.leading,
       trailing: item.nonPrinting || item.fixed ? <Marks item={item} /> : undefined,
@@ -104,9 +93,7 @@ function VisibilityCheck({ item, items, onChange }: {
       onChange={(e) => {
         // A checkbox's change comes from its click, so the event carries the click's modifiers.
         const alt = (e.nativeEvent as MouseEvent).altKey === true;
-        const changes = alt ? soloLayer(items, item.id, 'visible') : { [item.id]: e.target.checked };
-        // It receives the layers that change, so a solo that can change none reports nothing.
-        if (Object.keys(changes).length > 0) report(changes);
+        reportToggle(items, item.id, 'visible', { on: e.target.checked, alt }, report);
       }}
       aria-label={`Show ${item.label}`}
     />,
