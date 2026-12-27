@@ -80,16 +80,18 @@
 .lk-specimen__pane {
   .numeric();
   flex: none;
+  // The width is the resize handle's value, which counts the padding.
+  box-sizing: border-box;
   width: var(--lk-specimen-pane-w);
   padding: var(--wzl-space-sm);
 }
 
 .lk-specimen__timeline {
-  height: 180px;
-}
   // A flex column, so the timeline shrinks to the height and scrolls its lanes.
   display: flex;
   flex-direction: column;
+  height: 180px;
+}
 
 .lk-specimen__floating-host {
   position: relative;
