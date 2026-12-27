@@ -19,6 +19,7 @@ import type { Polyline } from '@weasel-js/geom/tessellate';
 import { createPart } from '@weasel-js/registry';
 import { strokeTrimKey, type CommandPaint, type MarkerDrawing, type MarkerRef, type CommandStroke } from '@weasel-js/paint';
 import { shapeDrawsFor, type ShapeDraw } from '../markerCommands';
+import { paintDrawKindRegistry } from '../paintKinds';
 import {
   markerFlattening, markerPlacementMap, markerPlacements, markerPolylines, markerReadsKey, markerShape, withResolvedWidth, type MarkerPlacement,
 } from '@weasel-js/stroke';
@@ -39,6 +40,8 @@ interface Entry {
   readonly polylines: Polyline[];
   readonly shapes: Map<Role, PolygonPath>;
   paint: CommandPaint | undefined;
+  /** The paint kinds' registry version `draws` was converted under. */
+  paintKinds: number;
   draws: Map<Role, ShapeDraw[]>;
   trimKey: string | null;
   placements: { at: MarkerPlacement; transform: GlMat3 }[];
@@ -121,16 +124,18 @@ export function cachedMarkerHeads(
     screenSpaceKey(spaces.mid),
     screenSpaceKey(spaces.end),
   ]);
+  const paintKinds = paintDrawKindRegistry.getVersion();
   let entry = map.get(key);
   if (entry === undefined) {
     entry = {
       polylines: markerPolylines(path, stroke, strokeWidth, flattenTolerance, spaces.ribbon?.metric),
-      shapes: new Map(), paint: stroke.paint, draws: new Map(), trimKey: null, placements: [],
+      shapes: new Map(), paint: stroke.paint, paintKinds, draws: new Map(), trimKey: null, placements: [],
     };
     if (map.size >= STROKE_CONFIGS_PER_PATH) map.clear();
     map.set(key, entry);
-  } else if (entry.paint !== stroke.paint) {
+  } else if (entry.paint !== stroke.paint || entry.paintKinds !== paintKinds) {
     entry.paint = stroke.paint;
+    entry.paintKinds = paintKinds;
     entry.draws = new Map();
   }
   const trimKey = strokeTrimKey(stroke.trim);

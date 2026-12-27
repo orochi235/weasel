@@ -3,6 +3,7 @@ import * as fc from 'fast-check';
 import type { CommandStroke } from '@weasel-js/paint';
 import { PATH_M, PATH_L, PATH_C, PATH_Z, mat3, type PolygonPath } from '@weasel-js/geom';
 import { registerMarker, getMarker, markerPlacementMap, markerPlacements, markerReach, type MarkerEntry } from '@weasel-js/stroke';
+import { registerPaintDrawKind, type PaintDrawKind } from '../paintKinds';
 import { cachedMarkerHeads, _markerShapesBuiltForTests, _resetMarkerCommandCacheForTests, type PlacedHead } from './markerCommandCache';
 import { installFakeOffscreenCanvas, uninstallFakeOffscreenCanvas } from '../patterns/test-utils/fakeOffscreenCanvas';
 
@@ -225,5 +226,30 @@ describe('cachedMarkerHeads', () => {
         }
       },
     ), { numRuns: 40 });
+  });
+
+  it('converts a head\'s own paint again when its kind is overridden or the override is dropped, keeping the shape', () => {
+    const kind = (by: number) => ({
+      id: 'marker-test-moved',
+      toLocalUnits: (fill: object) => ({ ...fill, by, units: 'local' }),
+      toBoundsUnits: (fill: object) => fill,
+    }) as unknown as PaintDrawKind;
+    const releases = [
+      registerPaintDrawKind(kind(1)),
+      registerMarker({ ...getMarker('arrow')!, id: 'moved', fill: { kind: 'marker-test-moved', units: 'bounds' } as never }),
+    ];
+    try {
+      const stroke: CommandStroke = { ...STROKE, markerEnd: 'moved' };
+      const paint = () => cmdOf(cachedMarkerHeads(LINE, stroke, stroke, 2, undefined)).fill?.paint;
+      expect(paint()).toMatchObject({ by: 1 });
+      const built = _markerShapesBuiltForTests();
+      const drop = registerPaintDrawKind(kind(2));
+      expect(paint()).toMatchObject({ by: 2 });
+      drop();
+      expect(paint()).toMatchObject({ by: 1 });
+      expect(_markerShapesBuiltForTests()).toBe(built);
+    } finally {
+      for (const release of releases.reverse()) release();
+    }
   });
 });
