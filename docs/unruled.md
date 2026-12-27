@@ -10950,3 +10950,17 @@ Calls the lanes made without a ruling:
   `abortSignal` when its run ends without waiting for the play (`forge` D66, D84).
 - 2026-12-27 (the fixer's call, scour fix 2268): `f.schema(nodes).defaults()` leaves out a leaf with an `encoding`, as
   `f.prefs` does. Holding the option its row shows was the alternative (`forge` D79).
+
+## Audit scour fix 2296 (2026-12-27): diagram containers
+
+- 2026-12-27 (the ruling's direction, scour fix 2296): an insert goes in the container painted on top at the point, by
+  layer before nesting, where it is drawn, and `diagramDropParentAt` takes a whole `Scene`; `DropParentScene` is gone.
+  Tolerating an adapter that only composes was the alternative (`diagram.containers~b1` D25, D27, D32, D40).
+- 2026-12-27 (the ruling's direction, scour fix 2296): `ContainerStencil` is a union on `role`, and `axis` and `lanes`
+  are a pool's alone. Documenting them as ignored on a container was the alternative (`diagram.containers~b1` D39).
+- 2026-12-27 (the ruling's direction, scour fix 2296): a pool whose frame is singular takes no new lane, at the end or
+  before another, and shows no add-lane button (`diagram.containers~b1` D23, D42). By the fixer's call, it offers no
+  lane boundary either, since a drag on one cannot be measured (`diagram.containers~b1` D29).
+- 2026-12-27 (the fixer's call, scour fix 2296): lane boundaries, the add-lane button, and a region's header hit test
+  read poses as drawn, scrolled and mid-gesture, so a boundary follows its own drag. Leaving them at the document's
+  poses was the alternative (`diagram.containers~b1`).
