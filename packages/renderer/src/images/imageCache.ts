@@ -20,6 +20,7 @@ import {
 import {
   _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, noteReleasedPicture, retireBitmapName,
 } from './bitmapNames';
+import { _resetFailedImagesForTests, addFailure, forgetFailure, noteFailedRead } from './failedImages';
 import { isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
 import { openImage } from './openImage';
 import { forgetMissedScales, landVectorRaster, rasterTarget, vectorRasterSize, type VectorRaster } from './vectorRaster';
@@ -50,8 +51,6 @@ let budgetPass = 0;
 /** Decoded RGBA the cache holds before it starts dropping images: 256MB. */
 const DEFAULT_BUDGET_BYTES = 256 * 1024 * 1024;
 
-const MAX_FAILED_IMAGES = 256;
-const failedImages = new Set<string>();
 const cache = new Map<string, Entry>();
 let budgetBytes = DEFAULT_BUDGET_BYTES;
 let reads = 0;
@@ -152,15 +151,8 @@ function startLoad(src: string): void {
     () => {
       // Cache the error so a broken `src` doesn't reload-storm.
       if (cache.get(src) !== entry) return;
-      cache.set(src, { status: 'error', readAt: entry.readAt });
-      failedImages.add(src);
-      if (failedImages.size > MAX_FAILED_IMAGES) {
-        let oldest = src;
-        for (const failed of failedImages) {
-          if (cache.get(failed)!.readAt < cache.get(oldest)!.readAt) oldest = failed;
-        }
-        releaseImage(oldest);
-      }
+      cache.set(src, { status: 'error', readAt: ++reads });
+      for (const unread of addFailure(src, reads)) forget(unread);
       notify();
     },
   ).finally(inFlight.settle);
@@ -222,6 +214,7 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
   if (!entry) startLoad(src);
   else {
     entry.readAt = ++reads;
+    if (entry.status === 'error') noteFailedRead(src, reads);
     if (drawnAt && entry.vector) maybeReraster(src, entry, entry.vector, drawnAt);
   }
   // Looked up again: a loader may release `src`, or adopt a bitmap for it, before it returns.
@@ -239,7 +232,7 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
 export function adoptBitmapSrc(src: string, bitmap: ImageBitmap): void {
   if (!isBitmapSrc(src)) throw new Error(`weasel imageCache: ${src.slice(0, 80)} is not a bitmapSrc name; it loads through the loader`);
   if (mintedHere(src)) throw new Error(`weasel imageCache: ${src} was minted here; there is nothing to adopt`);
-  failedImages.delete(src);
+  forgetFailure(src);
   const replaced = cache.get(src);
   const old = replaced?.bitmap;
   if (old !== bitmap) owned(bitmap);
@@ -343,7 +336,7 @@ function forget(src: string): boolean {
   if (bitmap !== undefined) releaseImageSource(bitmap);
   const entry = cache.get(src);
   cache.delete(src);
-  failedImages.delete(src);
+  forgetFailure(src);
   // An image pattern's registry entry would otherwise keep the closed bitmap, and each renderer its texture.
   const id = imagePatternTextureId(src);
   const tracked = trackedImagePatterns.delete(id);
@@ -357,7 +350,7 @@ function forget(src: string): boolean {
 /** Load a `src` whose last load failed again, or let the next draw of a loaded vector source ask again for the
  *  sizes its re-raster failed at. Does nothing otherwise. Failed sources stay cached until released or evicted. */
 export function retryImage(src: string): void {
-  if (failedImages.delete(src)) startLoad(src);
+  if (forgetFailure(src)) startLoad(src);
   else {
     const vector = cache.get(src)?.vector;
     if (!vector || !forgetMissedScales(vector)) return;
@@ -383,7 +376,7 @@ export function _resetImageCacheForTests(): void {
   _endBitmapHoldsForTests();
   for (const src of [...cache.keys()]) forget(src);
   cache.clear();
-  failedImages.clear();
+  _resetFailedImagesForTests();
   _resetBitmapNamesForTests();
   trackedImagePatterns.clear();
   ready = createEmitter();

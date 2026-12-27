@@ -807,6 +807,52 @@ describe('the image cache byte budget', () => {
   });
 });
 
+describe('the failed loads the image cache remembers', () => {
+  beforeEach(() => _resetImageCacheForTests());
+
+  const broken = (n: number) => Array.from({ length: n }, (_, i) => `broken-${i}.png`);
+
+  it('keeps every one a scene goes on drawing, and comes back down to 256 once nothing reads them', async () => {
+    const asked: string[] = [];
+    // Each load fails some frames after it was asked for, a few at a time.
+    const failures: (() => void)[] = [];
+    __setImageLoaderForTests((src) => {
+      asked.push(src);
+      return new Promise((_, reject) => { failures.push(() => reject(new Error('unavailable'))); });
+    });
+    const renderer = new GLImageCache(webglDevice(createGLRecorder().gl));
+    const srcs = broken(300);
+    for (let frame = 0; frame < 40; frame++) {
+      for (const src of srcs) getImageBitmap(src);
+      renderer.beginFrame();
+      for (const fail of failures.splice(0, 10)) fail();
+      await flush();
+    }
+    expect(asked).toHaveLength(300);
+    expect(srcs.every((src) => imageStatus(src) === 'error')).toBe(true);
+
+    for (let frame = 0; frame < 3; frame++) renderer.beginFrame();
+    getImageBitmap('one more.png');
+    failures.shift()!();
+    await flush();
+    renderer.dispose();
+    expect(srcs.filter((src) => imageStatus(src) === 'error')).toHaveLength(255);
+    expect(imageStatus('one more.png')).toBe('error');
+  });
+
+  it('with no renderer live, keeps those read since the last failure', async () => {
+    let asked = 0;
+    __setImageLoaderForTests(async () => { asked++; throw new Error('unavailable'); });
+    const srcs = broken(300);
+    const readAll = () => { for (const src of srcs) getImageBitmap(src); };
+    subscribeImageReady(readAll);
+    readAll();
+    await flush();
+    await flush();
+    expect(asked).toBe(300);
+  });
+});
+
 describe('bitmapSrc', () => {
   beforeEach(() => _resetImageCacheForTests());
 

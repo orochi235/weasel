@@ -1,6 +1,6 @@
 # images
 
-The kit's per-`src` image loader and cache: `imageCache`, with how a `src` decodes (`imageLoader`, `openImage`), an SVG's rasters (`vectorRaster`), what goes to fit the budget (`imageBudget`), names for bitmaps made at runtime (`bitmapNames`), and when a dropped bitmap closes (`bitmapHolds`, `deferredCloses`).
+The kit's per-`src` image loader and cache: `imageCache`, with how a `src` decodes (`imageLoader`, `openImage`), an SVG's rasters (`vectorRaster`), what goes to fit the budget (`imageBudget`), which failed loads are remembered (`failedImages`), names for bitmaps made at runtime (`bitmapNames`), and when a dropped bitmap closes (`bitmapHolds`, `deferredCloses`).
 
 ## The problem it solves
 
@@ -69,7 +69,8 @@ that, the least recently read images are dropped, sparing any a live renderer
 drew in its latest frame and any read since the previous bitmap landed. A
 scene showing more than the budget therefore stays over it rather than
 reloading on every paint. `releaseImage(src)` drops one entry and its GL
-textures at once. Either way a later read loads it again. A failed load stays `'error'` until `retryImage(src)`.
+textures at once. Either way a later read loads it again. A failed load stays `'error'` until `retryImage(src)`,
+or until 256 others have failed since anything read it.
 An SVG size whose re-raster failed is not asked for again until another raster lands or `retryImage(src)`.
 One answered at another size is not asked for again until a raster that large lands or `retryImage(src)`, and its
 answer replaces the raster held only if it serves that size better: one that covers it beats one that falls short, the
