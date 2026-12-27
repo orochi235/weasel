@@ -7,6 +7,7 @@
  * bounds cannot decide.
  */
 import {
+  boundsOfPaths,
   boxContainsBox,
   polygonContainsPoint,
   polygonContainsPath,
@@ -82,13 +83,14 @@ export function polygonRegion(polygon: ReadonlyArray<Vec2>): SelectRegion | null
 /**
  * The box a region fast-rejects a node against: a polygon pose's own bounds,
  * else the pose's visual bounds — which for a rotated pose is the box of its
- * rotated ink, reaching past the pose box. `g` is the node's descriptor.
+ * rotated ink, reaching past the pose box. `null` for a polygon that draws
+ * nothing. `g` is the node's descriptor.
  */
-export function regionBoundsOf(node: object, pose: unknown, g: PoseDescriptor<unknown>): Bounds {
+export function regionBoundsOf(node: object, pose: unknown, g: PoseDescriptor<unknown>): Bounds | null {
   // Memo is for polygons only: a rect pose's bounds are the pose itself, and
   // memoizing it costs more than it saves. The result may be shared; never mutate it.
   return isPolygonPathPose(pose)
-    ? nodeMemo(node, 'aabb', pose, () => g.getBounds(pose), g)
+    ? nodeMemo(node, 'aabb', pose, () => (boundsOfPaths([pose]) === null ? null : g.getBounds(pose)), g)
     : visualBoundsViaDescriptor(pose, g);
 }
 

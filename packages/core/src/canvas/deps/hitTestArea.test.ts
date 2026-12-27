@@ -10,6 +10,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { PATH_M, PATH_L, PATH_C, PATH_Z, type Path, type PolygonPath } from '@weasel-js/geom';
+import { pathIntersect } from '@weasel-js/geom/booleans';
 import { hitTestRect, hitTestLassoPolygon } from './hitTestArea';
 import { registerNodeShape } from 'canvas/NodeShape';
 import { nodeOutline } from 'domains/paths/strokeOutline';
@@ -567,6 +568,22 @@ describe('a polygon-tagged pose is read as its painter draws it', () => {
     const scene = sceneOf({ pose: square, data: { fill }, dependsOn: ['dep'], derivePath }, dep);
     expect(hitTestLassoPolygon(scene, rightHalf, 'intersect')).toEqual([]);
     expect(hitTestLassoPolygon(scene, leftHalf, 'intersect')).toEqual(['n']);
+  });
+
+  it('takes no path that draws nothing, though its box reads as a point at the origin', () => {
+    const dep = { id: 'dep', kind: 'mark', layer: 'default', pose: { x: 900, y: 0, width: 1, height: 1 }, data: {} };
+    const apart = pathIntersect({ kind: 'rect', x: 10, y: 10, width: 5, height: 5 }, { kind: 'rect', x: 50, y: 50, width: 5, height: 5 });
+    const atOrigin = [{ x: -5, y: -5 }, { x: 5, y: -5 }, { x: 5, y: 5 }, { x: -5, y: 5 }];
+    const dot = { ...square, commands: Uint8Array.of(PATH_M, PATH_L), coords: Float32Array.of(0, 0, 0, 0) };
+    const box = { x: 0, y: 0, width: 0, height: 0 };
+    const derivedNode = (path: Path) => sceneOf({ pose: box, dependsOn: ['dep'], derivePath: () => path }, dep);
+    for (const [scene, taken] of [
+      [derivedNode(apart), []], [sceneOf({ pose: apart }), []],
+      [derivedNode(dot), ['n']], [sceneOf({ pose: dot }), ['n']],
+    ] as const) {
+      expect(hitTestRect(scene, { x: -5, y: -5, width: 10, height: 10 })).toEqual(taken);
+      expect(hitTestLassoPolygon(scene, atOrigin, 'centers')).toEqual(taken);
+    }
   });
 
   it('centers on the box the asking descriptor answers, whichever asked before', () => {

@@ -7,7 +7,7 @@
  * a polygon itself, or its rect, rotated if the pose is.
  */
 import type { Scene, NodeId } from 'core/scene/types';
-import { transformPoint, boundsOfPath, meanScale, pathIntersectsRect, type Affine, type Path, type Rect } from '@weasel-js/geom';
+import { transformPoint, boundsOfPaths, meanScale, pathIntersectsRect, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import type { LassoHitMode } from 'core/adapters/types';
 import {
   framedBounds,
@@ -148,13 +148,14 @@ export function regionPickQuery(
   descriptor: PoseDescriptor<unknown>,
   query: RegionQueryOptions,
 ): PickQuery<unknown> {
+  // Null for a node that draws nothing, which has no box to test: `boundsOfPath` would put one at the origin.
   const extentOf = (node: PickCandidate<unknown>, pose: unknown, derived: Path | null | undefined, shapes: NodeShapes | undefined, includeOverflow: boolean) => {
     const g = poseDescriptorForNode(descriptor, node);
-    const box = derived ? boundsOfPath(derived) : regionBoundsOf(node, pose, g);
+    const box = derived ? boundsOfPaths([derived]) : regionBoundsOf(node, pose, g);
     const overflow = includeOverflow
       ? findShapeOverflow(node as never, pose, { derivedPath: derived, shapes, ...(query.scale !== undefined ? { scale: query.scale } : {}) })
       : null;
-    return overflow ? unionBounds([box, overflow])! : box;
+    return overflow ? (box === null ? overflow : unionBounds([box, overflow])!) : box;
   };
   return {
     includeGroups: query.includeGroups === true,
@@ -168,6 +169,7 @@ export function regionPickQuery(
     hits: (node, pose, derived, inherited, shapes) => {
       const g = poseDescriptorForNode(descriptor, node);
       const b = extentOf(node, pose, derived, shapes, mode !== 'centers');
+      if (b === null) return false;
       const decided = regionTakesByBounds(r, mode, b);
       if (decided !== undefined) return decided;
       let ink: boolean | undefined;

@@ -90,7 +90,8 @@ export function nodeBroadBox(
       // Both reads come to the pose rect itself.
       grow(out, pose, outset);
     } else {
-      grow(out, regionBoundsOf(node, pose, own), outset);
+      const region = regionBoundsOf(node, pose, own);
+      if (region !== null) grow(out, region, outset);
       framedBox(out, pose, descriptor, outset);
     }
   }
