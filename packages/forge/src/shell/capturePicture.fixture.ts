@@ -1,4 +1,4 @@
-import { captureHost } from '@weasel-js/forge/testing/shell';
+import { captureHost, storyBox } from '@weasel-js/forge/testing/shell';
 
 /** A story host of `width × height` at the body's end, holding `html` as its content. The caller removes it. */
 export function storyHost(html: string, width = 400, height = 200): HTMLElement {
@@ -25,10 +25,11 @@ export async function pictureOf(host: HTMLElement): Promise<Picture> {
   canvas.height = image.naturalHeight;
   const context = canvas.getContext('2d')!;
   context.drawImage(image, 0, 0);
+  const { shown } = storyBox(host);
   return {
     at(el, x, y) {
       const [box, from] = [el.getBoundingClientRect(), host.getBoundingClientRect()];
-      const [r, g, b] = context.getImageData(Math.round(box.left - from.left + x), Math.round(box.top - from.top + y), 1, 1).data;
+      const [r, g, b] = context.getImageData(Math.round(box.left - from.left + shown.x + x), Math.round(box.top - from.top + shown.y + y), 1, 1).data;
       return `${r},${g},${b}`;
     },
   };

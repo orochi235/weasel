@@ -17,11 +17,13 @@ export interface StoryBox {
   shown: ContentWindow;
 }
 
-/** A story host's box, and its scroller's raw scroll offset and client size, which the capture lays the copy out by. */
+/** A story host's box, and where in it its scroller's content starts and the size it is laid out in, which the capture lays the copy out by. */
 interface StoryGeometry {
   box: StoryBox;
-  scroll: { left: number; top: number };
-  client: { width: number; height: number };
+  /** The scroller's area less its scrollbars, at its raw scroll offset back from where the host shows it. */
+  laid: { x: number; y: number; width: number; height: number };
+  /** The width the host has for its scroller. */
+  room: number;
 }
 
 /**
@@ -44,8 +46,8 @@ function measureStory(host: HTMLElement | null): StoryGeometry {
       content: { width: Math.max(w, scrollWidth), height: Math.max(h, scroller?.scrollHeight ?? 0) },
       shown: { x: left - (scroller?.clientLeft ?? 0), y: scroll.top - (scroller?.clientTop ?? 0), width: w, height: h },
     },
-    scroll,
-    client,
+    laid: { x: (scroller?.clientLeft ?? 0) - scroll.left, y: (scroller?.clientTop ?? 0) - scroll.top, ...client },
+    room: host?.clientWidth || w,
   };
 }
 
@@ -122,7 +124,7 @@ function backdropCss(host: HTMLElement): string {
 }
 
 /** Lays the copies of `host` and its scroller out for a picture of all the content, over what they compute live. */
-function layOut(copy: HTMLElement, scroller: Element | undefined, { box: { shown }, scroll, client }: StoryGeometry): void {
+function layOut(copy: HTMLElement, scroller: Element | undefined, { box: { shown }, laid, room }: StoryGeometry): void {
   const sized = (width: number, height: number) => ({
     'box-sizing': 'border-box',
     width: `${width}px`,
@@ -131,13 +133,15 @@ function layOut(copy: HTMLElement, scroller: Element | undefined, { box: { shown
     'min-height': '0',
     'max-width': 'none',
     'max-height': 'none',
-    margin: '0',
     overflow: 'visible',
   });
   // The host is the size container cells sized in `cqb` read: its copy keeps the host's size, where the host's window
   // was, for the overlays it holds beside the scroller to stay where they were drawn over the content.
   writeAll(copy, {
     ...sized(shown.width, shown.height),
+    // Keeps the scroller's margins in.
+    display: 'flow-root',
+    margin: '0',
     position: 'relative',
     inset: 'auto',
     transform: 'none',
@@ -150,9 +154,14 @@ function layOut(copy: HTMLElement, scroller: Element | undefined, { box: { shown
     opacity: '1',
   });
   if (!scroller) return;
-  // The scroller lays its content out in the area it showed it in, less any scrollbar, and moves back by its scroll
-  // offset, so the content's left and top edges are the picture's, at the offsets the marks were placed at.
-  writeAll(scroller as HTMLElement, { ...sized(client.width, client.height), translate: `${-scroll.left}px ${-scroll.top}px` });
+  // The scroller lays its content out in the area it showed it in, less any scrollbar, back by its scroll offset, so the
+  // content's left and top edges are the picture's, at the offsets the marks were placed at. Margins do it, since a
+  // transform or a position would hold the overlays that stood still over the content. They add up to the room there is,
+  // which leaves none to be dropped, in either direction of text, and what follows the scroller in place.
+  writeAll(scroller as HTMLElement, {
+    ...sized(laid.width, laid.height),
+    margin: `${laid.y}px ${room - laid.width - laid.x}px ${-laid.y}px ${laid.x}px`,
+  });
 }
 
 /**

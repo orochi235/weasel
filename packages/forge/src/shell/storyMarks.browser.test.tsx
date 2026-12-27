@@ -3,6 +3,7 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { captureHost, storyBox } from '@weasel-js/forge/testing/shell';
 import { TrialHost } from '@weasel-js/forge/shell';
+import { pictureOf } from './capturePicture.fixture';
 
 afterEach(cleanup);
 
@@ -128,6 +129,41 @@ test('an overlay open over a scrolled story is pictured where it covered the con
   expect(liveInContent(overlay, host)).toEqual({ x: 20, y: 480 });
   const svg = rendered(captureHost(host).markup);
   expect(inPicture(svg.querySelector('.overlay')!, svg)).toEqual({ x: 20, y: 480 });
+});
+
+const STUCK = '<div class="stuck" style="position:sticky;top:10px;height:20px"><i class="fixed-in" style="position:fixed;right:5px;top:5px;width:10px;height:10px"></i></div>';
+
+test.each([0, 450])('boxes that stood still over a story scrolled by %i are pictured where they stood', (top) => {
+  const box = (name: string, style: string) => `<i class="${name}" style="width:30px;height:30px;${style}"></i>`;
+  const { host, scroller } = bareHost(
+    `<div style="height:700px">${box('fixed', 'position:fixed;right:20px;bottom:10px')}${box('cover', 'position:fixed;inset:0;width:auto;height:auto')}` +
+      `${box('absolute', 'position:absolute;left:25%;top:40px')}${box('flowed', 'display:block')}</div>` +
+      `<div style="display:flex;align-items:start"><div style="width:100px;height:900px"></div>${STUCK.replace('height:20px', 'height:20px;width:80px')}</div>` +
+      '<div class="foot" style="position:sticky;bottom:0;height:15px"></div>',
+  );
+  host.style.contain = 'paint';
+  scroller.scrollTop = top * 2;
+  const names = ['.fixed', '.cover', '.absolute', '.flowed', '.stuck', '.fixed-in', '.foot'];
+  const live = names.map((name) => {
+    const el = host.querySelector<HTMLElement>(name)!;
+    return { name, ...liveInContent(el, host), width: el.offsetWidth, height: el.offsetHeight };
+  });
+  const svg = rendered(captureHost(host).markup);
+  const pictured = names.map((name) => {
+    const el = svg.querySelector<HTMLElement>(name)!;
+    return { name, ...inPicture(el, svg), width: el.offsetWidth, height: el.offsetHeight };
+  });
+  expect(pictured).toEqual(live);
+});
+
+test('a dialog open in a scrolled story is pictured over the content after it', async () => {
+  const { host, scroller } = bareHost(
+    '<div style="height:200px"><div class="over" style="position:fixed;left:0;top:0;width:100px;height:100px;background:red;z-index:9"></div></div>' +
+      '<div style="height:900px;background:blue"></div>',
+  );
+  host.style.contain = 'paint';
+  scroller.scrollTop = 250;
+  expect((await pictureOf(host)).at(host.querySelector('.over')!, 50, 50)).toBe('255,0,0');
 });
 
 test('an element scrolled inside the story is pictured at its scrolled place', () => {

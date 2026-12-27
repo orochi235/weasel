@@ -5,7 +5,7 @@ import { meta, story } from '../story/define';
 import { loadNativeModule } from '../story/native';
 import { documentInstrument } from './documentInstrument';
 import { createStoryHosts, StoryHostsContext } from './storyHosts';
-import { captureHost, storyMarks } from './storyMarks';
+import { captureHost, storyBox, storyMarks } from './storyMarks';
 import { storyInstrument } from './storyInstrument';
 import { createAnswerBook } from './answers';
 import { TrialHost } from './TrialHost';
@@ -210,6 +210,20 @@ describe('captureHost', () => {
     const doc = parse(captureHost(host).markup);
     expect(doc.querySelector('.fg-story')?.getAttribute('style')).toContain('width: 400px !important; height: 300px !important;');
     expect(doc.querySelector('.fg-story__scroll')?.getAttribute('style')).toContain('width: 385px !important; height: 300px !important;');
+  });
+
+  it('lays content beside a scrollbar on the left where it was measured', () => {
+    const host = scrolled(400, 300, { width: 385, height: 1200, top: 450 });
+    const scroller = host.querySelector<HTMLElement>('.fg-story__scroll')!;
+    host.style.direction = 'rtl';
+    for (const [name, value] of [['clientWidth', 385], ['clientHeight', 300], ['clientLeft', 15]] as const) {
+      Object.defineProperty(scroller, name, { configurable: true, value });
+    }
+    document.body.append(host);
+    cleanups.push(() => host.remove());
+    expect(storyBox(host).shown.x).toBe(-15);
+    const style = parse(captureHost(host).markup).querySelector('.fg-story__scroll')?.getAttribute('style');
+    expect(style).toContain('margin: -450px 0px 450px 15px !important');
   });
 });
 

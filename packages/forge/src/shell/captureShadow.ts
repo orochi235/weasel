@@ -4,7 +4,7 @@ import { followingColor, heldStyle, writeAll } from './captureMeasure';
 import { restatePseudos } from './capturePseudos';
 import { controlStandIn, fillStandIn, isScrolledControl, scrollbarsOf } from './captureControls';
 import { keepLive } from './captureLive';
-import { keepScroll, type ScrolledContent } from './captureScroll';
+import { keepScroll, keepStuck, type ScrolledContent } from './captureScroll';
 import { inTopLayer, topLayerOrder } from './captureTopLayer';
 
 /** What a copy is made with, and the rules it needs beside its inlined styles: each pseudo-element an element showed. */
@@ -14,7 +14,7 @@ interface Capture {
   baselines: Baselines;
   /** The document the copies are made in: one with no window, where a custom element's tag runs none of its code. */
   inert: Document;
-  /** An element whose scroll offset the caller accounts for itself, so its copy is left unscrolled. */
+  /** An element whose copy the caller lays out unscrolled, with all its content showing. */
   unscrolled: Element | null;
   scrolled: ScrolledContent;
   /** The copy of each element copied. */
@@ -90,7 +90,8 @@ function copyElement(el: Element, out: Element, parent: Element, capture: Captur
     copyElement(element, clone, el, capture);
   }
   capture.scrolled.shownBy.set(el, pairs);
-  if (el !== capture.unscrolled) keepScroll(el, out, capture.scrolled);
+  if (el === capture.unscrolled) keepStuck(el, out, capture.scrolled);
+  else keepScroll(el, out, capture.scrolled);
   keepLive(el, out);
 }
 

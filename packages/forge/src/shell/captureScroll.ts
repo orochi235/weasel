@@ -166,6 +166,13 @@ function applyMove(move: Move, scroller: Element, content: ScrolledContent): voi
   }
 }
 
+/** Applies every move of the content of `el`, copied as `out`, that starts moved `by`. */
+function moveContent(el: Element, out: Element, content: ScrolledContent, by: Offset | null): void {
+  const style = getComputedStyle(el);
+  const start: Place = { by, absolute: holdsAbsolute(el, style), fixed: holdsFixed(el, style), sticks: true, anchor: null };
+  for (const move of [...movesIn(el, out, start, el, content)]) applyMove(move, el, content);
+}
+
 /**
  * Shows `out`'s content, a copy of `el`'s, where `el`'s scroll offset left it, which markup cannot hold. A box is
  * translated back by the offset, on top of its own translate, a run of a line is offset the same way, and one stuck to
@@ -174,13 +181,13 @@ function applyMove(move: Move, scroller: Element, content: ScrolledContent): voi
  */
 export function keepScroll(el: Element, out: Element, content: ScrolledContent): void {
   if (!el.scrollLeft && !el.scrollTop) return;
-  const style = getComputedStyle(el);
-  const start: Place = {
-    by: { x: -el.scrollLeft, y: -el.scrollTop },
-    absolute: holdsAbsolute(el, style),
-    fixed: holdsFixed(el, style),
-    sticks: true,
-    anchor: null,
-  };
-  for (const move of [...movesIn(el, out, start, el, content)]) applyMove(move, el, content);
+  moveContent(el, out, content, { x: -el.scrollLeft, y: -el.scrollTop });
+}
+
+/**
+ * Holds each box stuck to `el` where it stands in the content, for a copy `out` that is no scroller and has nothing for
+ * one to stick to. The caller lays the content itself out where it was scrolled to.
+ */
+export function keepStuck(el: Element, out: Element, content: ScrolledContent): void {
+  moveContent(el, out, content, null);
 }
