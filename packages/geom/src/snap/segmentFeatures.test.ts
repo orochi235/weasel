@@ -23,3 +23,10 @@ test('identifies two nearby perpendicular feet on a cubic', () => {
   expect(roots[1]).toBeCloseTo(0.509293, 6);
   expect(roots[2]).toBeCloseTo(0.510705, 6);
 });
+
+test('finds a perpendicular foot at a double root', () => {
+  const over = (x: number, y: number) => ({ x: x / 256, y: y / 256 });
+  const roots = perpendicularTsFrom([over(0, 0), over(12167, 0), over(24334, 24334)], over(-17576, 35489));
+  expect(roots).toHaveLength(1);
+  expect(roots[0]).toBeCloseTo(13 / 23, 7);
+});
