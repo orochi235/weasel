@@ -17,6 +17,18 @@ function scaleOf(el: Element): Point {
   return { x: offsetWidth && width ? width / offsetWidth : 1, y: offsetHeight && height ? height / offsetHeight : 1 };
 }
 
+const PROBE = 'rgb(1, 254, 3)';
+
+/** Which of `names`, colors of `el`'s, are `currentcolor`, which computes as a color: those that move with `color`. */
+export function followingColor(el: Element, names: readonly string[]): string[] {
+  const held = el.animate([{ color: PROBE }, { color: PROBE }], { duration: 1, fill: 'both' });
+  held.pause();
+  const style = getComputedStyle(el);
+  const following = names.filter((name) => style.getPropertyValue(name) === PROBE);
+  held.cancel();
+  return following;
+}
+
 /**
  * Where `el` would be with `values` in effect. They are set by a paused animation, which starts no transition and
  * leaves its attributes alone, and inline only where the story's own `!important` beats that.

@@ -3,7 +3,7 @@ import type { StyleSample } from './captureBaseline';
 /** Marks an element a story capture restated by hand, which takes no rule of the document's. */
 export const FLAT = 'data-fg-flat';
 
-const CONTENT = (shown: StyleSample) => !['', 'none', 'normal'].includes(shown.get('content') ?? '');
+const CONTENT = ({ content }: CSSStyleDeclaration) => !['', 'none', 'normal'].includes(content ?? '');
 /** A block container, the one box that has a first line and a first letter to style. */
 const LINES = /^(?:block|inline-block|flow-root|table-cell|table-caption)$|\bflow-root\b|\blist-item\b/;
 
@@ -20,7 +20,7 @@ export interface FlatPseudo {
   /** Whether `el`, computing `live`, can have one. */
   on: (el: Element, live: StyleSample) => boolean;
   /** Whether one computing `shown` paints anything. Default always. */
-  paints?: (shown: StyleSample) => boolean;
+  paints?: (shown: CSSStyleDeclaration) => boolean;
 }
 
 const onLines = (_: Element, live: StyleSample) => LINES.test(live.get('display') ?? '');

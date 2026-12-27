@@ -8,7 +8,7 @@ import type { ShellConfig } from '../config';
 import { parseRoute } from '../route/url';
 import { describeSchema } from '../protocol/schema';
 import { connectFrame, flush, installResizeObserver } from './labHarness';
-import { dropRouteParams } from './useRoute';
+import { dropRouteParams, readRouteParams } from './useRoute';
 import { Workshop } from './Workshop';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -283,6 +283,25 @@ describe('knobs in the URL', () => {
     await waitFor(() => expect(location.hash).toBe('#/x--a?label=Save'));
     expect(labelOf(first)).toBe('Save');
     expect(labelOf(second)).toBe('Other');
+  });
+});
+
+describe('a knob changed just before Back', () => {
+  it('is in the URL and the trial once Forward returns to its entry, and never in the entry Back went to', async () => {
+    mount('#/x--b');
+    await shows('B1');
+    act(() => { location.hash = '#/x--a'; });
+    await shows('hi/4/false');
+    await waitFor(() => expect(location.hash).toBe('#/x--a'));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Label' }), { target: { value: 'Save' } });
+    await waitFor(() => expect(readRouteParams()).toEqual({ label: 'Save' }));
+    expect(location.hash).toBe('#/x--a');
+    act(() => history.back());
+    await shows('B1');
+    expect(location.hash).toBe('#/x--b');
+    act(() => history.forward());
+    await shows('Save/4/false');
+    expect(location.hash).toBe('#/x--a?label=Save');
   });
 });
 

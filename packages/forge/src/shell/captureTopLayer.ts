@@ -1,12 +1,11 @@
-/** Marks the copy of a dialog shown as a modal, and of an open popover: states only the top layer holds. */
-export const MODAL = 'data-fg-modal';
-export const POPOVER = 'data-fg-popover-open';
+/** Whether `el` is a dialog shown as a modal. */
+const isModal = (el: Element): boolean =>
+  el.localName === 'dialog' && el.hasAttribute('open') && typeof (el as HTMLDialogElement).showModal === 'function' && el.matches(':modal');
 
-/** The mark for what `el` is in the top layer as; undefined where it is not in it. */
-export function topLayerMark(el: Element): string | undefined {
-  if (el.localName === 'dialog' && el.hasAttribute('open') && typeof (el as HTMLDialogElement).showModal === 'function' && el.matches(':modal')) return MODAL;
-  if (el.hasAttribute('popover') && typeof (el as HTMLElement).showPopover === 'function' && el.matches(':popover-open')) return POPOVER;
-  return undefined;
+/** Whether `el` is in the top layer, as a modal or an open popover. */
+export function inTopLayer(el: Element): boolean {
+  if (isModal(el)) return true;
+  return el.hasAttribute('popover') && typeof (el as HTMLElement).showPopover === 'function' && el.matches(':popover-open');
 }
 
 let opened = 0;
@@ -34,7 +33,7 @@ function isReached(el: Element): boolean {
  * ones that were not, among which only the topmost modal can be told.
  */
 export function topLayerOrder(elements: readonly Element[]): Element[] {
-  const last = (el: Element) => topLayerMark(el) === MODAL && isReached(el);
+  const last = (el: Element) => isModal(el) && isReached(el);
   const at = new Map(elements.map((el) => [el, openedAt.get(el) ?? (last(el) ? Number.MAX_SAFE_INTEGER : 0)]));
   return [...elements].sort((a, b) => at.get(a)! - at.get(b)!);
 }

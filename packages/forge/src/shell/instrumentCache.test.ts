@@ -21,7 +21,7 @@ const states = (generation: number): EntryStates => ({
 });
 
 describe('buildInstruments', () => {
-  it('keeps an isolated story’s answers while its frame stays, and starts afresh for a new frame URL or a reload', () => {
+  it('keeps an isolated story’s answers while its frame stays, and starts afresh for a new frame URL, a reload, or a stay in the document', () => {
     const first = buildInstruments(EMPTY_CACHE, [entry], states(0), inputs('/frame.html'));
     const book = first.books.get(entry.id)!;
     book.record({ configKey: stableStringify({}), hidden: ['size'], errors: {} });
@@ -37,5 +37,10 @@ describe('buildInstruments', () => {
     moved.books.get(entry.id)!.record({ configKey: stableStringify({}), hidden: ['size'], errors: {} });
     const reloaded = buildInstruments(moved, [entry], states(1), inputs('/other.html'));
     expect(reloaded.books.get(entry.id)!.hidden('size', {})).toBe(false);
+
+    const inDocument = buildInstruments(reloaded, [entry], states(1), { ...inputs('/other.html'), inDocument: true });
+    const framed = buildInstruments(inDocument, [entry], states(1), inputs('/other.html'));
+    expect(framed.books.get(entry.id)).not.toBe(reloaded.books.get(entry.id));
+    expect(framed.books.get(entry.id)).not.toBe(inDocument.books.get(entry.id));
   });
 });

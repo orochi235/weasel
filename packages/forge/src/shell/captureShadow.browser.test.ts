@@ -14,19 +14,19 @@ function attached<E extends Element>(el: E): E {
 }
 
 // Only a real browser cascades a shadow root's scoped rules, which the capture has to restate.
-test("a capture keeps the styles a web component's shadow root scoped to it, and leaks none of them", () => {
+test("a capture keeps the styles a web component's shadow root scoped to it, and leaks none of them", async () => {
   const host = attached(document.createElement('div'));
   host.innerHTML = '<x-badge><b>slotted</b></x-badge><span class="label">outside</span>';
   host.querySelector('x-badge')!.attachShadow({ mode: 'open' }).innerHTML =
     '<style>:host{display:block;padding:7px}.label{color:rgb(1, 2, 3)}.label::before{content:"*";color:rgb(7, 8, 9)}' +
     '::slotted(b){color:rgb(4, 5, 6)}</style><span class="label">inside</span><span class="plain">plain</span><slot></slot>';
 
-  const markup = captureHost(host).markup;
+  const markup = (await captureHost(host)).markup;
   const picture = new DOMParser().parseFromString(markup, 'image/svg+xml');
   // Only what differs from a bare element of the tag is written: a plain element carries no style, and the picture's
   // inline styles stay a few declarations each (a rendered box adds its used sizes) rather than every computed property.
   expect(picture.querySelector('.plain')?.getAttribute('style')).toBeNull();
-  const inline = Array.from(picture.querySelectorAll('[style]'), (el) => el.getAttribute('style') ?? '');
+  const inline = Array.from(picture.querySelectorAll('[data-fg-flat] [style]'), (el) => el.getAttribute('style') ?? '');
   expect(inline.join('')).not.toBe('');
   for (const style of inline) expect(style.split(';').filter((d) => d.trim()).length).toBeLessThanOrEqual(16);
 
@@ -52,7 +52,7 @@ function computedOf(el: Element): Record<string, string> {
   return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)]));
 }
 
-test('each element a capture flattens computes the style it has live, whatever set it', () => {
+test('each element a capture flattens computes the style it has live, whatever set it', async () => {
   // Rules of the document's, which reach no shadow root but would reach the flattened copy.
   attached(document.createElement('style')).textContent =
     'p,span,li,bdo{direction:rtl !important;unicode-bidi:bidi-override}summary{display:block}q::before{content:"!"}';
@@ -71,7 +71,7 @@ test('each element a capture flattens computes the style it has live, whatever s
     '<input type="text"><input type="checkbox"><input type="button" value="b"><input type="range">' +
     '<fieldset disabled><button>off</button><input type="text"></fieldset><select multiple><option>o</option></select><table><tr><td>t</td></tr></table>';
   const live = Array.from(shadow.querySelectorAll(':not(style)'));
-  const picture = new DOMParser().parseFromString(captureHost(host).markup, 'image/svg+xml');
+  const picture = new DOMParser().parseFromString((await captureHost(host)).markup, 'image/svg+xml');
   const root = attached(document.importNode(picture.querySelector('[data-fg-capture]')!, true));
   const copies = Array.from(root.querySelectorAll('x-all *'));
   expect(copies.map((el) => el.localName)).toEqual(live.map((el) => el.localName));
@@ -79,7 +79,7 @@ test('each element a capture flattens computes the style it has live, whatever s
   expect(getComputedStyle(root.querySelector('q')!, '::before').content).toBe('none');
 });
 
-test('a capture reads live styles before it adds anything a structural selector could count', () => {
+test('a capture reads live styles before it adds anything a structural selector could count', async () => {
   const sheet = attached(document.createElement('style'));
   sheet.textContent =
     'x-where{color:rgb(1, 2, 3)}html > div ~ body x-where, html:has(> div) x-where{color:red}' +
@@ -88,7 +88,7 @@ test('a capture reads live styles before it adds anything a structural selector 
   host.innerHTML = '<x-where></x-where>';
   host.querySelector('x-where')!.attachShadow({ mode: 'open' }).innerHTML = '<p>inside</p>';
   const page = Array.from(document.documentElement.children);
-  const picture = new DOMParser().parseFromString(captureHost(host).markup, 'image/svg+xml');
+  const picture = new DOMParser().parseFromString((await captureHost(host)).markup, 'image/svg+xml');
   const style = (picture.querySelector('x-where') as unknown as HTMLElement).style;
   expect([style.color, style.paddingTop]).toEqual(['rgb(1, 2, 3)', '7px']);
   expect(Array.from(document.documentElement.children)).toEqual(page);

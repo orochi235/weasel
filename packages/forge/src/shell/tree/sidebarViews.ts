@@ -48,21 +48,30 @@ export function viewNodesFor(index: readonly IndexEntry[], table: Libraries, hid
   return (v) => (v === 'tree' ? buildTree(rest, facts) : componentNodes(buildComponents(v === 'gallery' ? galleries : rest, table, facts)));
 }
 
+/** The stories under `path` that the story or index page `from` is, or lists. */
+function storiesOf(from: string, path: string, index: readonly IndexEntry[]): IndexEntry[] {
+  const facts = titleFacts(index);
+  return index.filter(({ id, title }) => (title === path || title.startsWith(`${path}/`)) && (id === from || facts.get(title)?.page.id === from));
+}
+
 /**
  * The packages to turn back on to show the folder at `path`, each mapped to `false` for `hidden`: when the component
  * titled `path` has stories and every one is hidden, theirs, though another package's stories below it are shown;
- * else, when every story under `path` is hidden, theirs; else none.
+ * else, when every story under `path` is hidden, theirs. When the story or index page `from`, whose row a reveal
+ * prefers, is hidden, its own too, whatever else is shown. Undefined when there are none.
  */
 export function unhiddenFor(
   path: string,
   index: readonly IndexEntry[],
   table: Libraries,
   hidden: Readonly<Record<string, boolean>>,
+  from?: string,
 ): Record<string, false> | undefined {
   const own = index.filter((entry) => entry.title === path);
   const under = own.length > 0 ? own : index.filter((entry) => entry.title.startsWith(`${path}/`));
-  if (under.length === 0 || under.some((entry) => !getOwn(hidden, table.of(entry)))) return undefined;
-  return Object.fromEntries(under.map((entry) => [table.of(entry), false]));
+  const allHidden = (entries: readonly IndexEntry[]) => entries.every((entry) => getOwn(hidden, table.of(entry)));
+  const back = [under, from === undefined ? [] : storiesOf(from, path, index)].filter(allHidden).flat();
+  return back.length === 0 ? undefined : Object.fromEntries(back.map((entry) => [table.of(entry), false]));
 }
 
 /** The sidebar's views of `index`, less the packages `hidden` turns off, with `chosen` shown when it can be. */

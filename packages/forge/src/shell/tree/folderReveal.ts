@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import type { TreeNode as StoryNode } from './buildTree';
-import type { StoryFolder } from './treeRows';
+import { foldKeyOf, type StoryFolder } from './treeRows';
 
 /** The path of every folder down to `path`'s, its own last: `a/b` gives `a` and `a/b`. */
 export function folderPathsOf(path: string): string[] {
@@ -17,29 +17,33 @@ const standsFor = (node: StoryNode, path: string): boolean =>
 const showsStory = (node: StoryNode, id: string): boolean =>
   node.kind === 'folder' ? node.index?.id === id : node.entry.id === id;
 
-/** The first node in `list` or below it that `match` takes, after the folders it sits in, outermost first. */
-function chainTo(list: readonly StoryNode[], match: (node: StoryNode) => boolean): [...StoryFolder[], StoryNode] | undefined {
+type Chain = [...StoryFolder[], StoryNode];
+
+/** Each node in `list` or below it that `match` takes, after the folders it sits in, outermost first. */
+function* chainsTo(list: readonly StoryNode[], match: (node: StoryNode) => boolean): Generator<Chain> {
   for (const node of list) {
-    if (match(node)) return [node];
+    if (match(node)) yield [node];
     if (node.kind !== 'folder') continue;
-    const inner = chainTo(node.children, match);
-    if (inner) return [node, ...inner];
+    for (const inner of chainsTo(node.children, match)) yield [node, ...inner];
+  }
+}
+
+/** The first row standing for `path` in `list`. */
+const rowAt = (list: readonly StoryNode[], path: string): Chain | undefined => chainsTo(list, (node) => standsFor(node, path)).next().value ?? undefined;
+
+/** The row standing for `path` in `list` that the story `from` is, or sits in. */
+function rowToward(list: readonly StoryNode[], path: string, from: string): Chain | undefined {
+  for (const chain of chainsTo(list, (node) => showsStory(node, from))) {
+    const at = chain.findIndex((node) => standsFor(node, path));
+    if (at >= 0) return chain.slice(0, at + 1) as Chain;
   }
   return undefined;
 }
 
-/** The row for `path` in `list`: the one on the way to the story `from` when that way passes one, else the first. */
-function rowAt(list: readonly StoryNode[], path: string, from: string | undefined): [...StoryFolder[], StoryNode] | undefined {
-  const toStory = from === undefined ? undefined : chainTo(list, (node) => showsStory(node, from));
-  const at = toStory?.findIndex((node) => standsFor(node, path)) ?? -1;
-  if (toStory && at >= 0) return toStory.slice(0, at + 1) as [...StoryFolder[], StoryNode];
-  return chainTo(list, (node) => standsFor(node, path));
-}
-
 /**
  * The row a reveal of `path` shows (its folder, or the story hoisted in its place), the folders it sits in (outermost
- * first), and the view it is in: the first of `order` holding the path, failing all of them the nearest folder above it.
- * Where several rows stand for one path, the one the story `from` sits in wins.
+ * first), and the view it is in: the one the story `from` sits in, in whichever view of `order` has it, else the first
+ * of `order` holding the path; failing all of them the nearest folder above it.
  */
 export function revealedRowIn<V>(
   path: string,
@@ -47,13 +51,30 @@ export function revealedRowIn<V>(
   nodesOf: (view: V) => readonly StoryNode[],
   from?: string,
 ): { node: StoryNode; ancestors: StoryFolder[]; view: V } | undefined {
+  const lists = order.map((view) => [view, nodesOf(view)] as const);
   for (const at of folderPathsOf(path).reverse()) {
-    for (const view of order) {
-      const chain = rowAt(nodesOf(view), at, from);
-      if (chain) return { node: chain.at(-1)!, ancestors: chain.slice(0, -1) as StoryFolder[], view };
+    for (const row of [...(from === undefined ? [] : [(list: readonly StoryNode[]) => rowToward(list, at, from)]), (list: readonly StoryNode[]) => rowAt(list, at)]) {
+      for (const [view, list] of lists) {
+        const chain = row(list);
+        if (chain) return { node: chain.at(-1)!, ancestors: chain.slice(0, -1) as StoryFolder[], view };
+      }
     }
   }
   return undefined;
+}
+
+/**
+ * The fold keys of the folders in `nodes` open for the story or index page `id`: those it sits in, on every row
+ * showing it, and each component whose index page it is. Undefined when no row shows it.
+ */
+export function foldKeysToward(id: string, nodes: readonly StoryNode[]): ReadonlySet<string> | undefined {
+  const keys = new Set<string>();
+  let shown = false;
+  for (const chain of chainsTo(nodes, (node) => showsStory(node, id))) {
+    shown = true;
+    for (const node of chain) if (node.kind === 'folder') keys.add(foldKeyOf(node));
+  }
+  return shown ? keys : undefined;
 }
 
 /** Asks for a row of a tree by id, scrolled into view once it has rendered, or drops the request. */

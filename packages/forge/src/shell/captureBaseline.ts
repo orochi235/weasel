@@ -18,6 +18,9 @@ const ORIGIN_OF = new Map([
   ['perspective-origin', ['perspective']],
 ]);
 
+/** Colors a shape can take from `color`, which one drawn by a `<use>` takes from there rather than from where it is defined. */
+export const SHAPE_COLORS = new Set(['fill', 'stroke', 'stop-color', 'flood-color', 'lighting-color']);
+
 /** A computed style copied out of the live document: each property it lists, by name. */
 export type StyleSample = ReadonlyMap<string, string>;
 
@@ -74,8 +77,18 @@ export interface Baselines {
   settle(): void;
 }
 
+/**
+ * `computed`, copied out. A color that is `color`'s own value is written as following it, as a `::first-letter` needs,
+ * which takes `color` but not `-webkit-text-fill-color`; a child whose own `color` differs is seen to differ.
+ */
 function sampleOf(computed: CSSStyleDeclaration): StyleSample {
-  return new Map(Array.from(computed, (name) => [name, computed.getPropertyValue(name)]));
+  const color = computed.getPropertyValue('color');
+  return new Map(
+    Array.from(computed, (name) => {
+      const value = computed.getPropertyValue(name);
+      return [name, value === color && name.endsWith('-color') && !SHAPE_COLORS.has(name) ? 'currentcolor' : value];
+    }),
+  );
 }
 
 /** Somewhere unrendered in `doc` to compute styles in, which no rule of the document's reaches. */

@@ -9,6 +9,26 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2323 (2026-12-27): forge's sidebar and story captures
+
+- 2026-12-27 (the ruling's direction, scour fix 2323): a breadcrumb's reveal goes to the row its own story sits in,
+  even where that switches the sidebar's view or turns a package back on while the current view has another row at the
+  same path. Staying in the current view was the alternative (`forge.shell.tree~b1` D99, D79, D80).
+- 2026-12-27 (the ruling's direction, scour fix 2323): opening an index page that several titles share opens each of
+  their folders in the sidebar, as each of their rows is already marked current. Opening only the one clicked was the
+  alternative, and would have needed the title in the URL (`forge.shell.tree~b1` D87, D92, D81).
+- 2026-12-27 (the ruling's direction, scour fix 2323): a story capture writes on every element what it computes live,
+  where it wrote the document's stylesheets beside a copy of the story and its ancestors' tags. Of the rules it keeps
+  only those for parts no script can read (slider thumbs, scrollbars), each naming the elements it matches live, and
+  the ones computed values name (fonts, counter styles). The markup grows with the story in place of with the page's
+  stylesheets, and 876 elements took 1.6 s to capture. Patching the copied rules (the root, sibling stubs) was the
+  alternative. By the fixer's call `@keyframes` are left out, since an animation would start over in the picture, so an
+  animated part of a control is pictured without its animation (`forge.shell.tree~b1` D94, D77).
+- 2026-12-27 (the ruling's direction, scour fix 2323): a story capture fetches again the images, fonts, and sprites the
+  story names by URL and writes them into the picture, so exporting marks makes requests, and waits up to 15 s for one
+  that does not answer. One that cannot be read keeps its URL and does not show. Only fonts the page has loaded are
+  written in, and one a script added with no `@font-face` rule is not, since nothing says where it came from
+  (`forge.shell.tree~b1` D97, D93, D100).
 ## Audit scour fix 2309 (2026-12-27): an imported SVG's CSS animation
 
 - 2026-12-27 (the fixer's call, scour fix 2309): a query's calculation and a property's share one reader, which knows every CSS
@@ -11012,8 +11032,7 @@ Calls the lanes made without a ruling:
   with no source draws them disabled, over a black panel that hides the frame (`forge.shell.frames~b1` D41).
 - 2026-12-27 (the ruling's direction, scour fix 2244): a story capture pictures a text field or a textarea scrolled off
   its start as a stand-in, an `fg-control` element with the control's computed style and attributes, its text moved by
-  the scroll offset. An unscrolled one stays itself. So a story rule that counts sibling `input`s or `textarea`s by
-  type misses the scrolled one, and the stand-in draws no scrollbar. A scrolled password field stays blank, as an
+  the scroll offset. An unscrolled one stays itself. The stand-in draws no scrollbar. A scrolled password field stays blank, as an
   unscrolled one is. Showing every control from its first line was the alternative (`forge.shell.frames~b1` D38).
 - 2026-12-27 (the ruling's direction, scour fix 2244): a trial whose story's `initialState` throws holds plain data
   saying so in place of the story's state, saved and copied with the trial, and the story and a lens's capture are given
@@ -11027,8 +11046,7 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the ruling's direction, scour fix 2244): a story capture paints a modal dialog or an open popover over the
   story, and a modal's `::backdrop` over the part of the content the host shows, so content scrolled out of the host is
   left clear. They stack in the order they opened, which the workshop hears for those outside a shadow root; one inside
-  a shadow root is taken as opened before every one heard, unless it is the modal a press reaches. An empty copy stays
-  hidden in the element's own place, for the story's sibling and `:has()` rules. Covering all of the content was the
+  a shadow root is taken as opened before every one heard, unless it is the modal a press reaches. Covering all of the content was the
   alternative (`forge.shell.frames~b2` D52).
 
 ## Audit scour fix 2244 (2026-12-27): an isolated story's frame link
