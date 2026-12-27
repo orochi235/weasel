@@ -96,6 +96,25 @@ describe('tessellate — colors along a rebuilt boundary', () => {
     expect(areaOf(mesh)).toBeCloseTo(50, 6);
   });
 
+  it.each(['nonzero', 'evenodd'] as const)('ends the closing edge on the color of a last point that repeats the first, %s', (rule) => {
+    const mesh = tessellate(poly(
+      [PATH_M, PATH_L, PATH_L, PATH_L, PATH_L, PATH_Z], [0, 0, 10, 0, 10, 10, 0, 10, 0, 0], rule,
+    ));
+    const values = valuesOf(mesh, [0, 1, 2, 3, 8]);
+    for (const t of [0.1, 0.5, 0.9]) {
+      expect(drawnAt(mesh, values, 10 * t, 0)).toBeCloseTo(lerp(0, 1, t), 6);
+      expect(drawnAt(mesh, values, 0, 10 - 10 * t)).toBeCloseTo(lerp(3, 8, t), 6);
+    }
+    expect(areaOf(mesh)).toBeCloseTo(100, 6);
+  });
+
+  it('keeps both colors of a point repeated midway', () => {
+    const mesh = tessellate(poly([PATH_M, PATH_L, PATH_L, PATH_L, PATH_L, PATH_Z], [0, 0, 10, 0, 10, 0, 10, 10, 0, 10]));
+    const values = valuesOf(mesh, [0, 1, 5, 3, 2]);
+    expect(drawnAt(mesh, values, 5, 0)).toBeCloseTo(0.5, 6);
+    expect(drawnAt(mesh, values, 10, 5)).toBeCloseTo(4, 6);
+  });
+
   it('gives an outline no two edges of which meet one vertex a corner', () => {
     const mesh = tessellate(poly([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z], [0, 0, 10, 0, 10, 10, 0, 10]));
     expect(mesh.vertices).toHaveLength(8);

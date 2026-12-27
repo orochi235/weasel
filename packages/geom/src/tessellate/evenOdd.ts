@@ -2,11 +2,12 @@
 
 import type { FlattenedContours } from './crossings';
 import { nestRings, type Ring } from './nesting';
+import { mergeRepeats } from './repeats';
 import { pointSegmentDistance } from '../points2';
 import { nearPairs, segmentBoxes } from './nearPairs';
 
 /**
- * The rings of an even-odd fill with each `winding` set to 1 where the fill
+ * The contours of an even-odd fill, their repeated points merged, and their rings with each `winding` set to 1 where the fill
  * lies just inside it and 0 where a hole does, or `null` when two edges touch
  * anywhere but the vertex two neighbors share. Without contact, each ring is
  * filled or empty by how many rings enclose it, so the fill is the even-depth
@@ -14,16 +15,17 @@ import { nearPairs, segmentBoxes } from './nearPairs';
  * edges either, or they would meet; it fills nothing and keeps winding 0.
  * Contact is judged with a tolerance, so a near miss reads as a touch.
  */
-export function evenOddRings(flat: FlattenedContours): Ring[] | null {
+export function evenOddContours(flat: FlattenedContours): { contours: FlattenedContours; rings: Ring[] } | null {
   if (anyContact(flat)) return null;
-  const rings = nestRings(flat);
+  const contours = mergeRepeats(flat);
+  const rings = nestRings(contours);
   for (const r of rings) {
     if (r.area === 0) continue;
     let depth = 0;
     for (let p = r.parent; p >= 0; p = rings[p].parent) depth++;
     r.winding = depth % 2 === 0 ? 1 : 0;
   }
-  return rings;
+  return { contours, rings };
 }
 
 /** Segments as `x0, y0, x1, y1`, with each one's contour and position in it. */

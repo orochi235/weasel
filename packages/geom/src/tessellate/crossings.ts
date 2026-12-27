@@ -3,6 +3,7 @@
 import { boundaryPieces, chainLoops, loopsToContours, outlinePieces } from './boundary';
 import { anyContact } from './evenOdd';
 import { nestRings, type Ring } from './nesting';
+import { mergeRepeats } from './repeats';
 import { cutWhereMet, edgesOf, weld, type Edge } from './outlineEdges';
 
 /** Flattened contours with each vertex's anchor parameterization. */
@@ -13,7 +14,7 @@ export interface FlattenedContours {
   anchorB: number[];
   anchorT: number[];
   /** By vertex, the anchors the edge arriving there ends on, where they are not the vertex's own: at a corner
-   *  between two outlines' edges, the vertex's are the leaving edge's. */
+   *  between two outlines' edges, or where a contour repeats a point, the vertex's are the leaving edge's. */
   arriving?: Map<number, AnchorSample>;
 }
 
@@ -26,17 +27,18 @@ export interface AnchorSample {
 
 /**
  * Contours drawing `flat`'s nonzero fill that triangulate ring by ring, with
- * their rings: `flat` itself when no two edges meet and nothing winds past 1,
- * else the fill's boundary as loops that neither cross nor overlap. `flat`
- * too, unresolved, when that boundary would not close into loops.
+ * their rings: `flat`'s own, repeated points merged, when no two edges meet and
+ * nothing winds past 1, else the fill's boundary as loops that neither cross nor
+ * overlap. Its own too, unresolved, when that boundary would not close into loops.
  */
 export function nonzeroContours(flat: FlattenedContours): { contours: FlattenedContours; rings: Ring[] } {
   if (!anyContact(flat)) {
-    const rings = nestRings(flat);
-    if (rings.every((r) => Math.abs(r.winding) <= 1)) return { contours: flat, rings };
+    const contours = mergeRepeats(flat);
+    const rings = nestRings(contours);
+    if (rings.every((r) => Math.abs(r.winding) <= 1)) return { contours, rings };
   }
   const out = resolve(edgesOf(flat), (w) => w !== 0)!;
-  const contours = out.complete ? out.contours : flat;
+  const contours = out.complete ? out.contours : mergeRepeats(flat);
   return { contours, rings: nestRings(contours) };
 }
 

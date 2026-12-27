@@ -1,4 +1,4 @@
-/** Coloring a triangulated fill along its outline where two outlines' edges meet. */
+/** Coloring a triangulated fill along its outline where two outlines' edges meet, or one repeats a point. */
 
 import type { AnchorSample, FlattenedContours } from './crossings';
 
