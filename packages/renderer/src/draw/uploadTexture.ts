@@ -7,7 +7,7 @@ import type { DrawContext } from './drawContext';
 /** Upload `bitmap` for a draw that shows it at `size`, or at one it cannot say. */
 export function uploadBitmap(ctx: DrawContext, bitmap: ImageBitmap, size?: DrawnSize): void {
   ctx.imageCache.upload(bitmap, bitmap, size);
-  ctx.retainedSources?.addBitmap(bitmap);
+  ctx.retainedSources?.addBitmap(bitmap, size);
 }
 
 /** Upload `source`, registered under `id`, to the texture cache. */
