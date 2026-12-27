@@ -1,0 +1,383 @@
+{
+ "run": 2254,
+ "areas": [
+  {
+   "area": "forge.frame.indexPage",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0dfe9e602d84b2472a7f7a9b21177c82f605b1c1",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/IndexPage.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/index.css"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/frame/index/IndexPage.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/IndexPage.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/IndexPage.tsx",
+        "packages/forge/src/frame/index/index.css"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/IndexPage.tsx",
+        "packages/forge/src/frame/index/index.css"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/IndexPage.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/IndexPage.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/globalAnswers.ts",
+        "packages/forge/src/frame/index/variants.ts",
+        "packages/forge/src/frame/index/IndexPage.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/variants.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/variants.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/variants.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/variants.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/TypeText.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/TypeText.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/TypeText.tsx",
+        "packages/forge/src/vite/typeDefs.ts",
+        "packages/forge/src/story/api.ts",
+        "packages/forge/src/frame/index/IndexApi.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] padded specimens all mount on the first viewport pass (scour): fixed 4604e1b20c. I applied the reserved height to centered cells too: 18 of 43 centered variants mounted at once before the fix (43 of 43 padded).",
+       "sha": "4604e1b20c"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] fixed-position content escapes its fullscreen cell (scour): fixed 6cbbfdd95e. Only fullscreen cells and cells with a `viewport` contain it. Other cells take their height from their content, so containing a dialog there would clip it to nothing.",
+       "sha": "6cbbfdd95e"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] custom index pages can embed stories tagged `lab` (scour): fixed 2a60a0c868",
+       "sha": "2a60a0c868"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] `Variants` hides the isolation link for a story with no variant rows (scour): fixed 2a60a0c868",
+       "sha": "2a60a0c868"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] scrolling a wide centered specimen away moves the stories below (scour): fixed 945a19513e. Padded cells in variant rows had the same fault and are covered.",
+       "sha": "945a19513e"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] index specimens discard a story's configured viewport (scour): fixed 17d539687f",
+       "sha": "17d539687f"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] offscreen cells initialize story state before they are needed (scour): fixed ea83899697",
+       "sha": "ea83899697"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] a specimen that throws stays broken after its globals are corrected (scour): fixed 7ae3f2abf8. It also retries on a config or state change.",
+       "sha": "7ae3f2abf8"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] variant visibility ignores the active globals (scour): fixed a66651ab64",
+       "sha": "a66651ab64"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] a visibility predicate error removes the whole generated index (scour): fixed 0cc3d40f6b",
+       "sha": "0cc3d40f6b"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] inferred boolean controls get no variants (scour): fixed c314131fea",
+       "sha": "c314131fea"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] specimen reset writes a field named empty string (scour): fixed 8875cffe9a, including the copy in ui's `composeStory.tsx`",
+       "sha": "8875cffe9a"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] editing a list entry turns the list into an object (scour): fixed 8875cffe9a, including the copy in ui's `composeStory.tsx`",
+       "sha": "8875cffe9a"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] API tooltips miss declared types with non-ASCII names (scour): fixed 8c29f2c289",
+       "sha": "8c29f2c289"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] references inside template literal types get no tooltip (scour): fixed 8c29f2c289",
+       "sha": "8c29f2c289"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] tooltips attach to identifiers that are not references (scour): fixed 8c29f2c289. A name that is a project type in one place and a class or type parameter in another now shows no definition.",
+       "sha": "8c29f2c289"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour2254-forge.frame.indexPage-b1",
+     "verify": {
+      "ok": true,
+      "files": 71,
+      "testFiles": {
+       "failed": 0,
+       "passed": 251,
+       "total": 251
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.7707936000000006,
+     "minutes": 28.80665
+    },
+    {
+     "n": 2,
+     "on": "8376cfa61e322883748c3450462fedfdf698ddfc",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/safeOverride.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/safeOverride.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVars.ts",
+        "packages/forge/src/shell/cssVars/overrides.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/api.css"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/frame/index/startIndex.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/useFullscreenFit.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/mountFrame.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/storySession.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] CSS overrides reject non-ASCII custom property names (scour): fixed deb42631f1. The panel's `var()` and declaration patterns now find those names too.",
+       "sha": "deb42631f1"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] CSS overrides reject punctuation inside quoted values (scour): fixed deb42631f1. An unquoted `url()` is now read as one token, as CSS reads it. On 60,006 mostly random values, Chromium kept every value the check accepts intact.",
+       "sha": "deb42631f1"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] `red !important` is marked in force while the browser drops it (scour): fixed deb42631f1. A `!` inside brackets still passes, as CSS's grammar allows; that call is in `docs/unruled.md`.",
+       "sha": "deb42631f1"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] A standalone `Api` stays a nested scroller on a narrow custom index page (scour): fixed 9f09b7e86c. Above 560px it is still a sticky pane capped at the trial's height, which an existing test pins; that call is in `docs/unruled.md`.",
+       "sha": "9f09b7e86c"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] A throwing globals cleanup leaves a stopped index mounted (scour): fixed 01b70db029. `startFrame`, `startIndex`, and the globals target now share one `releaseAll` helper.",
+       "sha": "01b70db029"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] Fullscreen fitting misses responsive changes to scroll overflow (scour, recurs from D16): fixed ca6b9c3cb3. It fits again when the stage, the trial, or the window resizes. The test that an 800px story holds its height still passes.",
+       "sha": "ca6b9c3cb3"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] A hash-selected frame cannot load a non-ASCII story or index ID (scour): fixed 257b8c04e6.",
+       "sha": "257b8c04e6"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] New story input clears a globals fault while the document stays stale (scour): fixed 110e14b03e. Follow-up 7b01c2ec55 moves the globals handling into its own function, which brings `createStorySession` back under 120 lines.",
+       "sha": "110e14b03e"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour2254-forge.frame.indexPage-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 71,
+      "testFiles": {
+       "failed": 0,
+       "passed": 251,
+       "total": 251
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.9975074,
+     "minutes": 13.7655
+    }
+   ]
+  }
+ ],
+ "commit": "0dfe9e602d84b2472a7f7a9b21177c82f605b1c1",
+ "on": "main",
+ "started": "2026-12-27T16:58:04.981Z"
+}
