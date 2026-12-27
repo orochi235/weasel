@@ -1,0 +1,221 @@
+{
+ "run": 2306,
+ "areas": [
+  {
+   "area": "tiles",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "aaecab1db33bec1b346bc31c45c508dc27d840ff",
+     "defects": [
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/pyramid.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/pyramid.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/pyramid.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/pyramid.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/pyramid.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/pyramid.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/cache.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/cache.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/cache.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/stream.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/stream.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/stream.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/pyramidPicture.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/tiles/src/scheme.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "- [D83] live drawing holds an old tile allocation after the budget shrinks (scour): fixed 18e18681aa",
+       "sha": "18e18681aa"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "- [D91] an edit inside one bake skips the quiet period of the next rebake (scour): fixed e597fae878",
+       "sha": "e597fae878"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "- [D80] a trim callback leaves the pyramid blank with no next frame requested (scour): fixed 03dc772434",
+       "sha": "03dc772434"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "- [D84] trim makes the stale list disagree with the draws (scour): fixed 03dc772434",
+       "sha": "03dc772434"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "- [D88] a tile put by a release during the trim is missing from the picture (scour): fixed 03dc772434",
+       "sha": "03dc772434"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "- [D89] a full zero-byte cache refuses prefetches that cost nothing (scour): fixed 8189b73ee2. A frame that evicts a prefetch it just baked now counts no other prefetches as pending. Without that, one tile with bytes among empty ones would keep an idle canvas asking for frames forever.",
+       "sha": "8189b73ee2"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "- [D86] putting the same payload again loses its protection from eviction this frame (scour): fixed f7a0be1b05",
+       "sha": "f7a0be1b05"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "- [D85] a baked payload leaks when it cannot be sized (scour): fixed 593b4d89bb",
+       "sha": "593b4d89bb"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "- [D81] turning fades back on dims a fully visible tile (scour): fixed 61fb783b06",
+       "sha": "61fb783b06"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "- [D93] custom ring priorities are ignored by loading and baking (scour): fixed 47b0963ce4",
+       "sha": "47b0963ce4"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "- [D90] the stream throws at its starting level though a coarser one fits (scour): fixed 23f2821421",
+       "sha": "23f2821421"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "- [D82] an over-cap stream changes level only because the view's scale changed (scour): fixed 23f2821421 and b385e5b4ff. The ledger's own example had a second cause, listed below as an extra.",
+       "sha": "23f2821421"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "- [D87] a level fade suppresses the fades of stand-ins (scour): fixed 61fb783b06",
+       "sha": "61fb783b06"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "- [D92] look-ahead streaming builds a ring it then discards (scour): fixed f67b71971e",
+       "sha": "f67b71971e"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour2306-tiles-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3356,
+       "total": 3356
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.256092,
+     "minutes": 27.6387
+    }
+   ]
+  }
+ ],
+ "commit": "aaecab1db33bec1b346bc31c45c508dc27d840ff",
+ "on": "main",
+ "started": "2026-12-27T20:28:44.497Z"
+}
