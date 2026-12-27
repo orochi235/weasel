@@ -59,7 +59,7 @@ it.each<[string, Partial<BarProps>, string]>([
   );
   const { rerender } = render(at(HOSTS[0]!));
   let wrapped = 0;
-  for (const size of [...HOSTS, ...HOSTS.toReversed()]) {
+  for (const size of [...HOSTS, ...[...HOSTS].reverse()]) {
     rerender(at(size));
     await frames();
     const drawn = lines(down, visible);
