@@ -113,8 +113,15 @@ const EDGE = 0.5;
 
 interface Grapheme { start: number; end: number; x: number; half: number }
 
-/** Each grapheme of `line` that has a box, with its center and half its advance on the copy's inline axis. */
-function graphemesOf(node: Text, line: TextLine, range: Range, linePoint: LinePoint): Grapheme[] {
+/** The advance of a stretch of text in the label's font, in px. */
+type Advance = (text: string) => number;
+
+/**
+ * Each grapheme of `line` that has a box, with its center and half its advance on the copy's inline axis. A turned box
+ * tells its center but not its width, so the gap between two centers is split by how much wider the one is than the
+ * other. What the gap has over or under their advances, kerning or letter spacing, falls evenly on both.
+ */
+function graphemesOf(node: Text, line: TextLine, range: Range, linePoint: LinePoint, advance: Advance): Grapheme[] {
   const text = node.data.slice(line.from, line.from + line.kept);
   const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
   const pieces = Segmenter
@@ -130,7 +137,9 @@ function graphemesOf(node: Text, line: TextLine, range: Range, linePoint: LinePo
   }
   out.forEach((g, i) => {
     const near = out[i + 1] ?? out[i - 1];
-    g.half = near === undefined ? 0 : Math.abs(near.x - g.x) / 2;
+    if (near === undefined) return;
+    const [own, other] = [g, near].map((p) => advance(text.slice(p.start, p.end))) as [number, number];
+    g.half = Math.max(0, Math.abs(near.x - g.x) / 2 + (own - other) / 4);
   });
   return out;
 }
@@ -138,15 +147,15 @@ function graphemesOf(node: Text, line: TextLine, range: Range, linePoint: LinePo
 /**
  * `line` as its clipping box shows it: unchanged where it fits; else cut at its inline end (the left in right-to-left
  * text) to the longest run of whole graphemes that fits, with `…` after it under `text-overflow: ellipsis`, and
- * centered on what it draws rather than on the whole text. `ellipsisWidth` is the `…`'s advance in the copy's px.
+ * centered on what it draws rather than on the whole text.
  */
 export function truncated(
-  node: Text, line: TextLine, clip: Clip, range: Range, linePoint: LinePoint, ellipsisWidth: number,
+  node: Text, line: TextLine, clip: Clip, range: Range, linePoint: LinePoint, advance: Advance,
 ): TextLine | null {
-  const glyphs = graphemesOf(node, line, range, linePoint);
+  const glyphs = graphemesOf(node, line, range, linePoint, advance);
   if (glyphs.length === 0) return line;
   if (glyphs.every((g) => g.x - g.half >= clip.left - EDGE && g.x + g.half <= clip.right + EDGE)) return line;
-  const room = clip.ellipsis ? ellipsisWidth : 0;
+  const room = clip.ellipsis ? advance(ELLIPSIS) : 0;
   const fits = (g: Grapheme) => (clip.rtl ? g.x - g.half >= clip.left + room - EDGE : g.x + g.half <= clip.right - room + EDGE);
   let k = -1;
   while (k + 1 < glyphs.length && fits(glyphs[k + 1]!)) k++;

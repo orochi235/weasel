@@ -191,6 +191,17 @@ test('copies an ellipsized label that fits as it is', async () => {
   expect(textsOf(getByTestId('label'))[0]!.textContent).toBe('Short');
 });
 
+test.each(['Wi', 'iW', 'WWl'])('copies %s whole in a clipping box of its own width, upright and turned', async (word) => {
+  for (const transform of ['none', 'rotate(20deg)']) {
+    const { getByTestId, unmount } = render(
+      <Straight item={{ transform, fontSize: 40 }}><span data-testid="label" style={{ ...ELLIPSIZED, width: 'max-content' }}>{word}</span></Straight>,
+    );
+    await settle();
+    expect(textsOf(getByTestId('label'))[0]!.textContent, transform).toBe(word);
+    unmount();
+  }
+});
+
 test('truncates a right-to-left label at its own end', async () => {
   const words = 'שלום עולם רחב מאוד';
   const { getByTestId } = render(<Straight><span data-testid="label" dir="rtl" style={ELLIPSIZED}>{words}</span></Straight>);

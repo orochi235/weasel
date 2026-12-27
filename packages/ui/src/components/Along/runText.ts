@@ -193,8 +193,8 @@ function shownLines(node: Text, item: HTMLElement, span: HTMLElement, range: Ran
   const lines = linesIn(node, range, whole, linePoint);
   const clip = clipOf(node.parentElement!, item, span);
   if (clip === null) return lines;
-  const ellipsis = clip.ellipsis ? metricsOf(node.parentElement!, '…').width : 0;
-  return lines.flatMap((line) => truncated(node, line, clip, range, linePoint, ellipsis) ?? []);
+  const advance = (text: string) => metricsOf(node.parentElement!, text).width;
+  return lines.flatMap((line) => truncated(node, line, clip, range, linePoint, advance) ?? []);
 }
 
 /** The text nodes under `item` that show: not blank, not one of the copies, and not under an item of its own. */
