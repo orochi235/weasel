@@ -10,7 +10,7 @@ import { flatSteps } from './columns';
 import { findStep, hasId, keepingCreates, mapSteps, placeOf, pruneSteps, stepListOf, withList } from './edit';
 import type { SeqFragment, SeqMark, SeqMarkRef, SeqMessage, SeqNote, SeqNoteAnchor, SeqStep, SequenceData, StepPlace } from './types';
 
-/** How a message is drawn: its line, its head, and whether it has a head at both ends or is sent without waiting. */
+/** How a message is drawn: its line, its head, and whether it has that head at both ends (nothing more with `none`) or is sent without waiting. */
 export type SeqArrow = Pick<SeqMessage, 'line' | 'head'> & Pick<Partial<SeqMessage>, 'both' | 'async'>;
 
 /** The arrows a message is commonly drawn with, by name; each one Mermaid writes. */

@@ -154,7 +154,7 @@ function previewOf(p: Press, { pose, edges }: Carried, at: Vec2): RectPose {
   return { ...pose, y, height: pose.y + pose.height - y };
 }
 
-/** Where releasing an end drag at `at` would draw its message's line, loop, and cross. */
+/** Where releasing an end drag at `at` would draw its message's line, loop, and crosses. */
 function endPreview(p: Press, at: Vec2, opts: SequenceDrawOptions): ReadonlyMap<string, { pose: RectPose; data: DiagramSceneData }> {
   const result = new Map<string, { pose: RectPose; data: DiagramSceneData }>();
   if (p.scratch.part !== 'end') return result;
@@ -164,10 +164,9 @@ function endPreview(p: Press, at: Vec2, opts: SequenceDrawOptions): ReadonlyMap<
   const { data: sequence } = proposed(p, at);
   const lands = sequence === p.data ? geometry
     : proposedLayout(p.scene, p.scratch.root, sequence, opts).messages.find((m) => m.id === message.id) ?? geometry;
-  const lost = message.head === 'cross';
   const nodes = partNodesOf(p.scene, p.scratch.root);
-  const original = messagePaths(geometry, lost);
-  const next = messagePaths(lands, lost);
+  const original = messagePaths(geometry, message);
+  const next = messagePaths(lands, message);
   for (const [index, part] of next.entries()) {
     const id = nodes.get(seqPartId('msg', message.id, part.suffix));
     const pose = id === undefined ? undefined : p.carried.get(id)?.pose;

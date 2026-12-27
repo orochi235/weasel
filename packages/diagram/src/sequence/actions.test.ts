@@ -171,6 +171,8 @@ describe('createSequenceDragAction', () => {
       const seq = { ...data, steps: [message('m1', 'b', 'a'), message('m5', 'b', 'c', { head: 'cross' })] };
       reconnected(seq, 'm1', 'c', ['msg:m1']);
       reconnected(seq, 'm5', 'a', ['msg:m5', 'msg:m5/cross']);
+      const both = { ...data, steps: [message('m5', 'b', 'c', { head: 'cross', both: true })] };
+      for (const to of ['a', 'b']) reconnected(both, 'm5', to, ['msg:m5', 'msg:m5/cross', 'msg:m5/cross:from']);
     });
 
     it('draws a loop where the drop closes one, and a line where it opens one', () => {

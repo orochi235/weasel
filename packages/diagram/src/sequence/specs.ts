@@ -17,7 +17,7 @@ import { sequenceLayout, type SequenceLayout } from './layout';
 import { SEQ } from './metrics';
 import { seqPartId } from './partId';
 import type { SeqPartKind, SeqPartTrait, SequenceGeometry } from './trait';
-import type { SeqMarkRef, SeqStep, SeqTextTarget, SequenceData } from './types';
+import type { SeqMarkRef, SeqMessage, SeqStep, SeqTextTarget, SequenceData } from './types';
 import { flatSteps } from './columns';
 import type { Rect } from '@weasel-js/geom';
 
@@ -126,18 +126,20 @@ function headSpecs(out: PartSpecs, data: SequenceData, layout: SequenceLayout, t
   }
 }
 
-export function messagePaths(at: SequenceLayout['messages'][number], lost: boolean): { suffix: string; box: Rect; path: string }[] {
+/** What draws message `msg` placed at `at`: its line, and a cross at each end it has one. */
+export function messagePaths(at: SequenceLayout['messages'][number], msg: Pick<SeqMessage, 'head' | 'both'>): { suffix: string; box: Rect; path: string }[] {
   const line = at.loopY !== undefined
     ? { box: { x: at.x1, y: at.y, width: SEQ.loopWidth, height: at.loopY - at.y }, path: `M0 0H1V1H${(at.x2 - at.x1) / SEQ.loopWidth}` }
     : { box: { x: Math.min(at.x1, at.x2), y: at.y, width: Math.abs(at.x2 - at.x1), height: 0 },
       path: at.x2 >= at.x1 ? 'M0 0H1' : 'M1 0H0' };
   const parts = [{ suffix: '', ...line }];
-  if (lost) {
+  const cross = (suffix: string, x: number, y: number) => {
     const c = SEQ.cross * 0.8;
-    parts.push({
-      suffix: '/cross', box: { x: at.x2 - c / 2, y: (at.loopY ?? at.y) - c / 2, width: c, height: c },
-      path: 'M0 0L1 1M1 0L0 1',
-    });
+    parts.push({ suffix, box: { x: x - c / 2, y: y - c / 2, width: c, height: c }, path: 'M0 0L1 1M1 0L0 1' });
+  };
+  if (msg.head === 'cross') {
+    cross('/cross', at.x2, at.loopY ?? at.y);
+    if (msg.both) cross('/cross:from', at.x1, at.y);
   }
   return parts;
 }
@@ -155,7 +157,7 @@ function messageSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: Sequenc
       paint: { color: edge.stroke }, width, ...(msg.line === 'dashed' ? { dash: DASH } : {}),
       ...(marker !== null ? { markerEnd: marker } : {}), ...(marker !== null && msg.both ? { markerStart: marker } : {}),
     };
-    for (const part of messagePaths(at, msg.head === 'cross')) {
+    for (const part of messagePaths(at, msg)) {
       out.line(seqPartId('msg', s.id, part.suffix), 'message', s.id, part.box, part.path,
         part.suffix === '' ? stroke : { paint: { color: edge.stroke }, width });
     }

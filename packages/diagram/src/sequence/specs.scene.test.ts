@@ -90,6 +90,18 @@ describe('sequenceSpecs', () => {
     expect(line.stroke.markerEnd).toBe('arrow-open');
   });
 
+  it('draws a cross at each end of a message lost both ways, straight or looped', () => {
+    const lost = (id: string, to: string) => ({ kind: 'message' as const, id, from: 'a', to, line: 'solid' as const, head: 'cross' as const, both: true });
+    const drawn = sequenceSpecs({ ...data, steps: [lost('m1', 'b'), lost('m2', 'a')] }, { id: 'seq' });
+    const { geometry } = sequenceRootOf(drawn[0]!)!;
+    for (const m of geometry.messages) {
+      for (const [part, x, y] of [['cross:from', m.x1, m.y], ['cross', m.x2, m.loopY ?? m.y]] as const) {
+        const pose = drawn.find((s) => s.id === `seq/msg:${m.id}/${part}`)!.pose as RectPose;
+        expect([pose.x + pose.width / 2, pose.y + pose.height / 2]).toEqual([expect.closeTo(x), expect.closeTo(y)]);
+      }
+    }
+  });
+
   it('keeps every part out of the connectors a diagram\'s ports offer', () => {
     expect(specs.every((s) => dataKeyReader({ id: s.id as string, kind: s.kind, data: s.data }) === null)).toBe(true);
   });

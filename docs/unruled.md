@@ -4749,6 +4749,12 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the ruling's direction, scour fix 2225): `sequenceSpecs` escapes `/` and `%` in a participant's, step's, or
   box's id when it names the part drawn for it (`msg:m1%2Ftext`), so ids that spell another part's all draw. Refusing
   such ids, as it did from 2026-11-15, was the alternative (`diagram.sequence.authoring~b1` D26, D37).
+- 2026-12-27 (the ruling's direction, scour fix 2225): a sequence message with a `cross` head and `both` draws a cross at
+  each end. Narrowing `SeqArrow` to the heads that double, which would leave a loaded message still dropping one, was
+  the alternative (`diagram.sequence.authoring~b2` D31).
+- 2026-12-27 (the fixer's call, scour fix 2225): a note dragged across sequence lifelines names every one between its
+  ends but those whose head is created further down, since naming one would undo its creation. Refusing such a note was
+  the alternative (`diagram.sequence.authoring~b2` D17).
 - Ruled 2026-11-15: `Transport` takes `timeReadout` (`'absolute'`, the default, or `'elapsed'`) and `formatTime`.
 - Open: whether an octant-spline badge's end-anchor weights do anything now that its ends are flat, which decides whether
   ui-lab's spline editor keeps a weight control there (`Badge/bases/OctantSpline.tsx`).
