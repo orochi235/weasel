@@ -552,13 +552,64 @@ describe('writeText', () => {
     expect(content).not.toMatch(/\nS\n/);
   });
 
-  it('fills a glyph as text when its stroke needs an outline the face has none of', async () => {
-    const inner = { paint: { color: '#ff0000' }, width: 2, align: 'inner' as const };
-    const { content, skipped } = await render(textCmd([run('H', { stroke: inner })]), { ...registryFontSource, outline: () => null });
-    expect(content).not.toContain('\n3 Tr\n');
-    expect(content).toContain('0.2 0.4 0.6 rg\n');
-    expect(tjOf(content)).toHaveLength(1);
-    expect(skipped.map((k) => k.detail)).toEqual([expect.stringContaining('U+0048')]);
+  describe('in an embedded face whose font source gives no outlines', () => {
+    const NO_OUTLINES: PdfFontSource = { ...registryFontSource, outline: () => null };
+    const RED = { paint: { color: '#ff0000' }, width: 2 };
+    /** The page as written with no outlines, which must be the page written with them. */
+    const same = async (cmd: () => TextDrawCommand): Promise<string> => {
+      const given = await render(cmd());
+      _resetLayoutCacheForTests();
+      const none = await render(cmd(), NO_OUTLINES);
+      expect(none.skipped).toEqual([]);
+      expect(none.content).toBe(given.content);
+      return none.content;
+    };
+
+    it('strokes a gradient fill', async () => {
+      const content = await same(() => textCmd([run('Hi', { fill: { paint: GRADIENT }, stroke: RED })]));
+      expect(tjOf(content)).toHaveLength(1);
+      const after = content.slice(content.indexOf(' sh\n'));
+      expect(after).toContain('1 0 0 RG');
+      expect(after).toMatch(/\nS\n/);
+    });
+
+    it('paints translucent faked bold', async () => {
+      await registerAtlas('faux');
+      const over = { fontFamily: 'faux', fontWeight: 700, fill: { paint: { color: '#336699', opacity: 0.5 } } };
+      expectOutlinedInk(await same(() => textCmd([run('Hi \u00e9', over)], { style: { fontFamily: 'faux', fontSize: SIZE } })));
+    });
+
+    it('holds a dash to the renderer\'s cap, by the length of each glyph as embedded', async () => {
+      const d = registryFontSource.outline('sans-serif', 400, 'normal', 'H'.charCodeAt(0))!;
+      const length = dashRunLength(transformPath(pathFromD(d), [SIZE, 0, 0, SIZE, 0, 0]));
+      const dashed = (text: string, v: number) => same(() => textCmd([run(text, { stroke: { ...RED, dash: [v, v] } })]));
+      const fine = await dashed('H', length / (1.5 * MAX_DASH_RUNS));
+      expect(fine).toContain('\n2 Tr\n');
+      expect(fine).not.toMatch(/ d\n/);
+      expect(await dashed('H', length / (0.6 * MAX_DASH_RUNS))).toMatch(/\] 0 d\n/);
+      // One glyph over the cap beside one under it: the two are stroked apart.
+      expect(await dashed('H.', length / (1.5 * MAX_DASH_RUNS))).toContain('\n3 Tr\n');
+    });
+
+    it('strokes inside its edge, turned, leaning, or on several lines', async () => {
+      await registerAtlas('faux');
+      const inner = { ...RED, align: 'inner' as const };
+      const faux = { fontFamily: 'faux', stroke: inner };
+      expectOutlinedInk(await same(() => textCmd([run('H', { stroke: inner })])));
+      await same(() => textCmd([run('Hi', { ...faux, fontStyle: 'italic' }), run('\nyo', { ...faux, rotate: 40 })]));
+    });
+
+    it('shades a gradient over the whole of a glyph', async () => {
+      await same(() => textCmd([run('Hi there', { fill: { paint: GRADIENT } })]));
+    });
+
+    it('strokes when the source throws, too', async () => {
+      const throws: PdfFontSource = { ...registryFontSource, outline: () => { throw new Error('broken source'); } };
+      const inner = { ...RED, align: 'inner' as const };
+      const { content, skipped } = await render(textCmd([run('H', { stroke: inner })]), throws);
+      expectOutlinedInk(content);
+      expect(skipped).toEqual([]);
+    });
   });
 
   it('reports no skip for a space when the text is drawn from outlines', async () => {

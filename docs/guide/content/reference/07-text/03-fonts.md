@@ -19,7 +19,7 @@ text set in a face registered with the other copy lays out as nothing.
 |---|---|---|
 | `@weasel-js/font` | Everything on this page. | `@weasel-js/registry`, and `opentype.js` 2, imported on first use by the outline tier. Faces load through `fetch`, `createImageBitmap`, a canvas, and `document.fonts`. |
 | `@weasel-js/font/metrics` | `parseBmFont`, `FIXTURE_FONT`, the face-metric readers, `cssFamilyName`, and their types. | Nothing from a browser: for a server or worker measuring text. |
-| `@weasel-js/font/sfnt` | `isFontCollection`, `isDataForkFont`, `sfntFromCollection`, and `postScriptNameOf`. | Nothing from a browser, and no parser. |
+| `@weasel-js/font/sfnt` | `isFontCollection`, `isDataForkFont`, `sfntFromCollection`, `postScriptNameOf`, `readGlyphs`, and `glyphPathData`. | Nothing from a browser, and no parser. |
 | `@weasel-js/font/test-seams` | The reset hooks and rasterizer injection under "Test seams" below. | As the root. |
 
 Nothing here needs React. `@weasel-js/core/renderer` re-exports the registration calls most apps use.

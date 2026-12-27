@@ -10,14 +10,14 @@ import {
 } from '@weasel-js/paint';
 import type { DrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import { dashRunLength } from '@weasel-js/stroke';
-import { glyphTurn, type PlacedGlyph, SYNTHETIC_ITALIC_RADIANS, syntheticBoldOffset } from '@weasel-js/text';
-import { solidColor } from './color';
+import { glyphOutlineAt, glyphTurn, type PlacedGlyph, SYNTHETIC_ITALIC_RADIANS, syntheticBoldOffset } from '@weasel-js/text';
+import { type SolidColor, solidColor } from './color';
 import { utf16Hex } from './fonts/toUnicode';
 import { type DrawState, type PageCtx, writeCommands } from './drawCommands';
 import type { EmbeddedFont } from './fonts/embedFont';
 import { num } from './num';
 import { isNative, lineWidthOp, resolveStroke, strokeStyleOps } from './strokeOps';
-import { hasOutline, isSpace, outlineCommand, placedOutline, skipNoOutline } from './textOutlines';
+import { isSpace, type NoOutline, outlineCommand, skipNoOutline, sourceOutline } from './textOutlines';
 
 /** What one placed code point draws in a text object. */
 export interface SegmentGlyph {
@@ -73,14 +73,35 @@ function inkBox(seg: TextSegment, dx: number, dy: number): RectPath {
   return { kind: 'rect', x: x0 + dx - s, y: baselineY + dy - 1.5 * s, width: x1 - x0 + 2 * s, height: 2.5 * s };
 }
 
+/** A glyph of a segment that puts ink down, and its em-space path data. */
+interface InkOutline {
+  g: PlacedGlyph;
+  d: string | NoOutline;
+}
+
+/**
+ * The outline of every glyph of the segment that has ink: the font source's, or where it gives none, the contours in
+ * the embedded program, which are what the text object draws. Only a damaged glyph has neither.
+ */
+function inkOutlines(ctx: PageCtx, seg: TextSegment): InkOutline[] {
+  const out: InkOutline[] = [];
+  for (const { g, glyphs } of seg.glyphs) {
+    if (isSpace(g.cp)) continue;
+    const given = sourceOutline(ctx, g);
+    // A shaped cluster with no outline has no contours.
+    const d = typeof given === 'string' ? given : g.shaped ? '' : seg.font.outlineOf(glyphs[0].code) ?? given;
+    if (d !== '') out.push({ g, d });
+  }
+  return out;
+}
+
 /** `inkBox` grown over each glyph outline that reaches past it, as a swash can. */
-function outlinedInkBox(ctx: PageCtx, seg: TextSegment, dx: number, dy: number): RectPath {
+function outlinedInkBox(seg: TextSegment, outlines: readonly InkOutline[], dx: number, dy: number): RectPath {
   const box = inkBox(seg, dx, dy);
   let [x0, y0, x1, y1] = [box.x, box.y, box.x + box.width, box.y + box.height];
-  for (const { g } of seg.glyphs) {
-    const outline = isSpace(g.cp) ? null : placedOutline(ctx, g, dx, dy);
-    if (!outline || !hasOutline(outline)) continue;
-    const b = boundsOfPath(outline);
+  for (const { g, d } of outlines) {
+    if (typeof d !== 'string') continue;
+    const b = boundsOfPath(glyphOutlineAt(d, g, dx, dy));
     [x0, y0] = [Math.min(x0, b.x), Math.min(y0, b.y)];
     [x1, y1] = [Math.max(x1, b.x + b.width), Math.max(y1, b.y + b.height)];
   }
@@ -220,27 +241,21 @@ function textObject(ctx: PageCtx, seg: TextSegment, mode: number, dx: number, dy
  * renderer caps each glyph on its own, so this is null when the cap turns some glyphs solid and
  * leaves others dashed, which one text object cannot draw.
  */
-function dashLength(ctx: PageCtx, seg: TextSegment, dx: number, dy: number, dash: readonly number[]): number | null {
+function dashLength(outlines: readonly InkOutline[], dx: number, dy: number, dash: readonly number[]): number | null {
   let [shortest, longest] = [Infinity, 0];
-  for (const { g } of seg.glyphs) {
-    const outline = isSpace(g.cp) ? null : placedOutline(ctx, g, dx, dy);
-    if (!outline || !hasOutline(outline)) continue;
-    const length = dashRunLength(outline);
+  for (const { g, d } of outlines) {
+    if (typeof d !== 'string') continue;
+    const length = dashRunLength(glyphOutlineAt(d, g, dx, dy));
     [shortest, longest] = [Math.min(shortest, length), Math.max(longest, length)];
   }
   if (longest === 0) return 0;
   return (dashPattern(dash, longest) === 'solid') === (dashPattern(dash, shortest) === 'solid') ? longest : null;
 }
 
-/** Whether every glyph of the segment that is not a space has an outline. */
-function everyOutline(ctx: PageCtx, seg: TextSegment, dx: number, dy: number): boolean {
-  return seg.glyphs.every(({ g }) => isSpace(g.cp) || hasOutline(placedOutline(ctx, g, dx, dy)));
-}
-
-/** Paints the segment's glyphs from their outlines: all of the run's paint, or only its stroke. */
+/** Paints a segment's glyphs from their outlines: all of the run's paint, or only its stroke. */
 async function paintOutlines(
   ctx: PageCtx,
-  seg: TextSegment,
+  outlines: readonly InkOutline[],
   cmd: TextDrawCommand,
   dx: number,
   dy: number,
@@ -249,12 +264,13 @@ async function paintOutlines(
 ): Promise<void> {
   const fills: DrawCommand[] = [];
   const strokes: DrawCommand[] = [];
-  for (const { g } of seg.glyphs) {
-    if (isSpace(g.cp)) continue;
-    const outline = outlineCommand(ctx, g, cmd, dx, dy, state, paint);
-    if (!('kind' in outline)) {
-      skipNoOutline(ctx, g, outline, 'has no outline to paint its ink with');
-    } else if (outline.kind === 'group') {
+  for (const { g, d } of outlines) {
+    if (typeof d !== 'string') {
+      skipNoOutline(ctx, g, d, 'has no outline to paint its ink with');
+      continue;
+    }
+    const outline = outlineCommand(d, g, cmd, dx, dy, state, paint);
+    if (outline.kind === 'group') {
       const [fill, stroke] = outline.children;
       fills.push(fill);
       strokes.push(stroke);
@@ -269,12 +285,53 @@ async function paintOutlines(
   await writeCommands(ctx, strokes, state);
 }
 
-/** Selectable text that paints nothing, under ink drawn from the glyphs' outlines. */
-async function writeOutlinedInk(ctx: PageCtx, seg: TextSegment, cmd: TextDrawCommand, dx: number, dy: number, state: DrawState) {
-  ctx.out.op('q');
-  textObject(ctx, seg, INVISIBLE, dx, dy);
-  ctx.out.op('Q');
-  await paintOutlines(ctx, seg, cmd, dx, dy, state, 'all');
+/** How a segment's ink is painted. */
+type InkMode =
+  | { mode: 'none' }
+  /** All of it from the glyphs' outlines, over selectable text that paints nothing. */
+  | { mode: 'outlines' }
+  /** A fill clipped to the text, and the stroke, when there is one, from the glyphs' outlines. */
+  | { mode: 'clip'; fill: CommandPaint; stroked: boolean }
+  /** By the text object itself. `bold` is the synthetic growth it strokes on in the fill's color. */
+  | {
+    mode: 'text';
+    fill?: SolidColor;
+    stroke?: ReturnType<typeof resolveStroke> & { color: SolidColor; length: number | undefined };
+    bold?: ReturnType<typeof syntheticBoldOffset>;
+  };
+
+/** The one decision of how the segment is painted, from what its run asks for and what a text object can draw. */
+function inkMode(
+  seg: TextSegment, cmd: TextDrawCommand, dx: number, dy: number, state: DrawState, outlines: () => readonly InkOutline[],
+): InkMode {
+  const first = seg.glyphs[0].g;
+  const run = cmd.runs[first.run];
+  const fill = fillHasInk(run.fill) ? (run.fill!.paint as CommandPaint) : undefined;
+  // A glyph carries no heads, so a dash that draws no line draws nothing.
+  const rawStroke = strokeHasInk(run.stroke) && dashPattern(run.stroke.dash) !== 'non-finite'
+    ? (run.stroke as CommandStroke & { paint: CommandPaint }) : undefined;
+  const bold = syntheticBoldOffset(first.resolved);
+  if (rawStroke) {
+    const stroke = resolveStroke(inkBox(seg, dx, dy), rawStroke, state);
+    const { paint, dash, trim } = stroke.stroke;
+    const length = dash ? dashLength(outlines(), dx, dy, dash) : undefined;
+    // A text render mode strokes every glyph whole, and as the face draws it; a trim's window is cut from the outlines.
+    const native = !bold && !first.resolved.synthetic.italic && isNative(stroke.stroke) && isSolidPaint(paint)
+      && trim === undefined && !stroke.spaces.ribbon && length !== null;
+    if (!native) return { mode: 'outlines' };
+    if (fill && !isSolidPaint(fill)) return { mode: 'clip', fill, stroked: true };
+    return {
+      mode: 'text',
+      ...(fill ? { fill: solidColor(fill, state) } : {}),
+      stroke: { ...stroke, color: solidColor(paint as SolidPaint, state), length },
+    };
+  }
+  if (!fill) return { mode: 'none' };
+  // A text object paints a fill-and-stroke glyph twice, which only matches a grown outline when opaque.
+  if (!isSolidPaint(fill)) return bold ? { mode: 'outlines' } : { mode: 'clip', fill, stroked: false };
+  const color = solidColor(fill, state);
+  if (bold && color.alpha < 1) return { mode: 'outlines' };
+  return { mode: 'text', fill: color, bold };
 }
 
 /** Writes one segment as text, painted the way its run paints it. */
@@ -286,58 +343,40 @@ export async function writeSegment(
   dy: number,
   state: DrawState,
 ): Promise<void> {
-  const first = seg.glyphs[0].g;
-  const run = cmd.runs[first.run];
-  const fill = fillHasInk(run.fill) ? (run.fill!.paint as CommandPaint) : undefined;
-  const box = inkBox(seg, dx, dy);
-  // A glyph carries no heads, so a dash that draws no line draws nothing.
-  const rawStroke = strokeHasInk(run.stroke) && dashPattern(run.stroke.dash) !== 'non-finite'
-    ? (run.stroke as CommandStroke & { paint: CommandPaint }) : undefined;
-  const stroke = rawStroke && resolveStroke(box, rawStroke, state);
-  const length = stroke?.stroke.dash ? dashLength(ctx, seg, dx, dy, stroke.stroke.dash) : undefined;
-  // A text render mode strokes every glyph whole; a trim's window is cut from the outlines.
-  const nativeStroke = stroke && isNative(stroke.stroke) && isSolidPaint(stroke.stroke.paint) && stroke.stroke.trim === undefined
-    && !first.resolved.synthetic.italic && !stroke.spaces.ribbon && length !== null;
-  const solidFill = !fill || isSolidPaint(fill);
-  const bold = syntheticBoldOffset(first.resolved);
-  const fillColor = fill && isSolidPaint(fill) ? solidColor(fill, state) : undefined;
-  // A text object paints a fill-and-stroke glyph twice, which only matches a grown outline when opaque.
-  const boldInText = bold && !stroke && solidFill && (!fillColor || fillColor.alpha >= 1);
-  const strokeFromOutlines = stroke && !nativeStroke;
-  // Where a glyph has no outline its fill is still drawn as text, under the strokes the outlines give.
-  if ((strokeFromOutlines && (!fill || everyOutline(ctx, seg, dx, dy))) || (bold && !boldInText)) {
-    return writeOutlinedInk(ctx, seg, cmd, dx, dy, state);
-  }
-
+  let read: InkOutline[] | undefined;
+  const outlines = () => (read ??= inkOutlines(ctx, seg));
+  const ink = inkMode(seg, cmd, dx, dy, state, outlines);
+  if (ink.mode === 'none') return;
   const { out } = ctx;
-  if (!solidFill) {
-    out.op('q');
+  out.op('q');
+  if (ink.mode === 'outlines') {
+    textObject(ctx, seg, INVISIBLE, dx, dy);
+    out.op('Q');
+    return paintOutlines(ctx, outlines(), cmd, dx, dy, state, 'all');
+  }
+  if (ink.mode === 'clip') {
     textObject(ctx, seg, CLIP, dx, dy);
-    await writeCommands(ctx, [{ kind: 'path', path: outlinedInkBox(ctx, seg, dx, dy), fill: { paint: fill } }], state);
+    await writeCommands(ctx, [{ kind: 'path', path: outlinedInkBox(seg, outlines(), dx, dy), fill: { paint: ink.fill } }], state);
     out.op('Q');
     // A second text object would be extracted as a second copy of the text.
-    if (stroke) await paintOutlines(ctx, seg, cmd, dx, dy, state, 'stroke');
+    if (ink.stroked) await paintOutlines(ctx, outlines(), cmd, dx, dy, state, 'stroke');
     return;
   }
-  const strokeColor = nativeStroke ? solidColor(stroke.stroke.paint as SolidPaint, state) : undefined;
-  const paintsFill = fillColor;
-  if (!paintsFill && !strokeColor) return;
-  out.op('q');
-  out.op('gs', `/${ctx.resources.extGState(paintsFill ? fillColor.alpha : 1, strokeColor?.alpha ?? fillColor?.alpha ?? 1)}`);
-  if (paintsFill) out.op('rg', ...fillColor.rgb);
-  if (stroke && strokeColor) {
-    out.op('RG', ...strokeColor.rgb);
-    strokeStyleOps(ctx, stroke.stroke, stroke.width, length ?? undefined);
-  } else if (bold && fillColor) {
-    out.op('RG', ...fillColor.rgb);
+  const { fill, stroke, bold } = ink;
+  out.op('gs', `/${ctx.resources.extGState(fill?.alpha ?? 1, stroke?.color.alpha ?? fill?.alpha ?? 1)}`);
+  if (fill) out.op('rg', ...fill.rgb);
+  if (stroke) {
+    out.op('RG', ...stroke.color.rgb);
+    strokeStyleOps(ctx, stroke.stroke, stroke.width, stroke.length);
+  } else if (bold && fill) {
+    out.op('RG', ...fill.rgb);
     // The growth is per side and a stroke straddles the outline, so the line is twice it.
-    lineWidthOp(ctx, 2 * bold.growth * first.fontSize);
+    lineWidthOp(ctx, 2 * bold.growth * seg.glyphs[0].g.fontSize);
     out.op('j', JOINS[bold.join]);
     out.op('M', BOLD_MITER_LIMIT);
   }
-  textObject(ctx, seg, paintsFill ? (strokeColor || bold ? FILL_STROKE : FILL) : STROKE, dx, dy);
+  textObject(ctx, seg, fill ? (stroke || bold ? FILL_STROKE : FILL) : STROKE, dx, dy);
   out.op('Q');
-  if (strokeFromOutlines) await paintOutlines(ctx, seg, cmd, dx, dy, state, 'stroke');
 }
 
 type Placed = { code: number; gid?: number; to: number; y: number };

@@ -5,7 +5,7 @@ import { cachedPaintRuns, inkCellsOf, inksCell, type LaidOutLineBox, type Placed
 import { type DrawState, type PageCtx, writeParts } from './drawCommands';
 import { rasterCommand } from './groupOps';
 import { asOne, drop, leftOfParts } from './replay';
-import { isSilentBlank, isSpace, outlineCommand, skipGlyph, skipNoOutline } from './textOutlines';
+import { isSilentBlank, isSpace, outlineCommand, skipGlyph, skipNoOutline, sourceOutline } from './textOutlines';
 import { text as pdfText, writeDict } from './objects';
 import type { EmbeddedFont } from './fonts/embedFont';
 import { type SegmentGlyph, type TextSegment, writeSegment } from './textSegment';
@@ -181,10 +181,10 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
         continue;
       }
       if (space) continue;
-      const outline = outlineCommand(ctx, g, cmd, dx, dy, state);
+      const outline = sourceOutline(ctx, g);
       // The glyphs after it paint over it, so they cannot join the text drawn before it.
-      if ('kind' in outline) {
-        items.push({ command: outline, lang: run.lang, cells: [cell] });
+      if (typeof outline === 'string') {
+        items.push({ command: outlineCommand(outline, g, cmd, dx, dy, state), lang: run.lang, cells: [cell] });
         open = undefined;
       } else if (ctx.opts.rasterize) raster(outline.threw);
       else {

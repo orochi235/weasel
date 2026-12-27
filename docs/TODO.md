@@ -1173,13 +1173,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   `layoutchange`, the US table as fallback) that `matchKeyEvent` uses to read a key's unshifted character by its
   `code`, and drop text-dom's UNSHIFT table. Closes when a test with an AZERTY layout map matches Ctrl+Shift+Digit6 to
   subscript.
-- **(P2) [agent] `writeSegment` (`packages/pdf/src/textSegment.ts`) picks outline painting from fill, stroke, bold and
-  dash checks without asking whether the face supplies outlines, so with an embeddable face whose outline callback
-  returns null a gradient fill drops a stroke the embedded font can draw, translucent synthetic bold turns the text
-  invisible, and `dashLength` reads missing contours as length 0 and lets a dash past the renderer's cap through.**
-  Decide the painting mode once per segment with outline availability as an input, painting from the embedded font
-  where outlines are missing, and settle what the dash cap measures then. Closes when tests cover all three cases with
-  a null outline callback.
 - **(P3) [agent] The mesh swatch from `paintPreviewCss` (`meshPreview` in `packages/paint/src/paintPreview.ts`, shown
   by `MeshEditor`'s `previewOf`) fades each of its five layers by the paint's opacity, so they stack past it, and
   blends in sRGB whatever `interpolate` says.** Interpolate its gradients in the paint's space (`in oklab` / `in
