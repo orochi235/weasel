@@ -58,5 +58,5 @@ function controlPointsEqual(
   a: readonly ControlPoint[],
   b: readonly ControlPoint[],
 ): boolean {
-  return sameList(a, b, (p, q) => p.x === q.x && p.y === q.y && !p.locked === !q.locked);
+  return sameList(a, b, (p, q) => p.x === q.x && p.y === q.y && !p.locked === !q.locked && p.id === q.id);
 }
