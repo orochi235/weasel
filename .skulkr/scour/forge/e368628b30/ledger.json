@@ -7,8 +7,10 @@
   "packages/forge/src/cli/parse.ts",
   "packages/forge/src/cli/policy.ts",
   "packages/forge/src/config.ts",
+  "packages/forge/src/configSegment.ts",
   "packages/forge/src/csf/argsContext.ts",
   "packages/forge/src/csf/argsToSchema.ts",
+  "packages/forge/src/csf/choiceArgs.ts",
   "packages/forge/src/csf/globalAnswers.ts",
   "packages/forge/src/csf/loadCsfModule.tsx",
   "packages/forge/src/csf/portSafe.ts",
@@ -25,7 +27,9 @@
   "packages/forge/src/protocol/messages.ts",
   "packages/forge/src/protocol/schema.ts",
   "packages/forge/src/route/encodeKnob.ts",
+  "packages/forge/src/route/knobJson.ts",
   "packages/forge/src/route/url.ts",
+  "packages/forge/src/standAt.ts",
   "packages/forge/src/test/index.ts",
   "packages/forge/src/test/play.ts",
   "packages/forge/src/test/runStory.tsx",
@@ -33,7 +37,8 @@
   "packages/forge/src/testing/loupe.ts",
   "packages/forge/src/testing/shell.ts",
   "packages/forge/src/testing/stalledCommand.ts",
-  "packages/forge/src/title.ts"
+  "packages/forge/src/title.ts",
+  "packages/forge/src/watchContent.ts"
  ],
  "occasions": [
   {
@@ -121,6 +126,66 @@
    "costUsd": 0.4310845,
    "minutes": 2.05655,
    "at": "2026-12-22T14:42:53.292Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5961208,
+   "minutes": 3.246766666666667,
+   "at": "2026-12-27T13:56:12.642Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6012908,
+   "minutes": 3.34105,
+   "at": "2026-12-27T13:59:37.412Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.6358921000000001,
+   "minutes": 3.941533333333333,
+   "at": "2026-12-27T14:03:55.301Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.6076938,
+   "minutes": 3.8275333333333332,
+   "at": "2026-12-27T14:08:11.562Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5273449,
+   "minutes": 2.97365,
+   "at": "2026-12-27T14:11:16.213Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
   }
@@ -227,6 +292,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D1"
    }
   },
   {
@@ -250,6 +319,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D2"
    }
   },
   {
@@ -269,6 +342,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D3"
    }
   },
   {
@@ -288,6 +365,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D4"
    }
   },
   {
@@ -311,6 +392,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D5"
    }
   },
   {
@@ -330,6 +415,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D6"
    }
   },
   {
@@ -353,6 +442,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D7"
    }
   },
   {
@@ -372,6 +465,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D8"
    }
   },
   {
@@ -505,6 +602,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D9"
    }
   },
   {
@@ -573,7 +674,11 @@
    },
    "fix": [
     "packages/forge/src/csf/argsToSchema.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D10"
+   }
   },
   {
    "id": "D24",
@@ -595,6 +700,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D11"
    }
   },
   {
@@ -617,6 +726,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D12"
    }
   },
   {
@@ -639,6 +752,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D13"
    }
   },
   {
@@ -658,6 +775,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D14"
    }
   },
   {
@@ -682,7 +803,11 @@
    },
    "fix": [
     "packages/forge/src/csf/portSafe.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D15"
+   }
   },
   {
    "id": "D29",
@@ -845,6 +970,10 @@
      5,
      8
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D16"
    }
   },
   {
@@ -864,6 +993,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D17"
    }
   },
   {
@@ -883,6 +1016,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D18"
    }
   },
   {
@@ -906,6 +1043,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D19"
    }
   },
   {
@@ -1009,6 +1150,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D20"
    }
   },
   {
@@ -1091,6 +1236,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D21"
    }
   },
   {
@@ -1158,6 +1307,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D22"
    }
   },
   {
@@ -1183,6 +1336,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D23"
    }
   },
   {
@@ -1202,6 +1359,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D24"
    }
   },
   {
@@ -1221,6 +1382,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D25"
    }
   },
   {
@@ -1240,11 +1405,719 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Editing a projected arg breaks shared object references",
+   "where": "packages/forge/src/csf/portSafe.ts:113 (restore)",
+   "severity": "medium",
+   "scenario": "A story passes `{left: shared, right: shared}` as an arg, where `shared` contains a number and a callback. Even restoring the unchanged projection allocates two distinct objects, so a component that uses reference equality to identify the shared model sees two models.",
+   "size": "design",
+   "cause": "split projection tracks ancestors only",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     12,
+     13
+    ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Appending a row can remove callbacks from existing rows",
+   "where": "packages/forge/src/csf/portSafe.ts:156 (matchRows)",
+   "severity": "medium",
+   "scenario": "A list arg starts with two rows both labeled `Edit`, each with a different callback. Append a third row at the end in the panel. Both unchanged rows have ambiguous projected matches and neither is paired, so the first two buttons lose their callbacks even though the edit left both rows in place.",
+   "size": "design",
+   "cause": "list restoration loses row identity on structural edits",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A native union with a nested tag cannot restore its own knob link",
+   "where": "packages/forge/src/route/url.ts:133 (holds)",
+   "severity": "medium",
+   "scenario": "A native story uses `f.union('paint.type', ...)` and selects a non-default variant whose value contains `{paint: {type: 'radial'}}`. Forge writes that object to the URL, then rejects it on reload because it looks for a literal own property called `paint.type`. The user reopens the default variant. The clamp path makes the same literal lookup.",
+   "size": "function",
+   "cause": "union codec reads a tag path as a literal key",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A flat dotted discriminator sends CSF controls to the wrong field",
+   "where": "packages/forge/src/csf/argsToSchema.ts:130 (variantsOf)",
+   "severity": "low",
+   "scenario": "A component accepts a discriminated union whose variants pin the property `'paint.type'` to `'linear'` or `'radial'`. Forge selects that flat property as the discriminator and gives it to `f.union`, which treats it as a nested path. The current flat value fails to select its variant in labkit, and switching variants writes `paint.type` inside an object instead of updating the literal property the component reads.",
+   "size": "function",
+   "cause": "flat CSF keys reused as union tag paths",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A story-side enum write produces a link that drops the written value",
+   "where": "packages/forge/src/route/url.ts:224 (parsedKnob)",
+   "severity": "medium",
+   "scenario": "A string arg offers `['small', 'large']` in its select but its story uses `updateArgs({size: 'auto'})` as an additional state. The shim accepts the value and the story renders it. The generated `?size=auto` link is rejected by `parsedKnob` because it is outside the enum choices, so opening the link restores the default. Escaped choice values written to distinguish a literal string from a numeric option are rejected for the same reason.",
+   "fix": [
+    "packages/forge/src/csf/choiceArgs.ts",
+    "packages/forge/src/route/url.ts"
+   ],
+   "size": "design",
+   "cause": "URL decoder accepts only control choices while story writes accept more",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Config keys equate views that expose different buffer layouts",
+   "where": "packages/forge/src/protocol/messages.ts:212 (taggedClone)",
+   "severity": "low",
+   "scenario": "A binary-data story switches from a DataView of an entire two-byte buffer to a two-byte view at offset two in a four-byte packet. If both selected byte ranges contain the same bytes, Forge keys the two configs identically even though a predicate can distinguish them by `byteOffset` or `buffer.byteLength`. An isolated frame can reuse the old visibility answer after the view changes.",
+   "fix": [
+    "packages/forge/src/route/url.ts"
+   ],
+   "size": "design",
+   "cause": "buffer views keyed only by selected bytes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Stalled-command teardown leaves PATH set if it started unset",
+   "where": "packages/forge/src/testing/stalledCommand.ts:14 (withStalledCommand)",
+   "severity": "low",
+   "scenario": "Run a Forge command-runner test with PATH absent from the inherited environment. After the helper completes, assigning the saved undefined value to Node's process.env sets PATH to the string `undefined`, so subsequent child processes get a bogus search path rather than the original absent variable.",
+   "size": "line",
+   "cause": "environment variable absence restored by assignment",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Clearing a numeric list item produces a link that drops the entire list",
+   "where": "packages/forge/src/route/url.ts:145 (nestedHolds)",
+   "severity": "medium",
+   "scenario": "A native story declares `f.list([12, 24], f.number(12).clearable())`. Clearing the first item gives `[undefined, 24]` and Forge's tagged JSON encoder preserves the unset entry. On reopen the decoder refuses the entire list because `nestedHolds` requires that item to be a number, so both items revert to defaults.",
+   "size": "line",
+   "cause": "nested type check ignores a leaf's clearable flag",
+   "confidence": "sure",
+   "recurs": "D34",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A list edit can discard a row's frame-only callback after another row moves",
+   "where": "packages/forge/src/csf/portSafe.ts:145 (matchRows)",
+   "severity": "medium",
+   "scenario": "A story's list has rows A and B, each with its own onClick. Apply a single config override with B first and A second with an edited label. B is matched to original index 1. The edited A at index 1 can only fall back to original index 1, already used by B, so A reaches the story without its onClick even though A is the sole unmatched original row.",
+   "size": "design",
+   "cause": "edited rows only fall back to the same index",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A discriminant with a literal dot can make a CSF story fail to load",
+   "where": "packages/forge/src/csf/argsToSchema.ts:189 (shaped)",
+   "severity": "medium",
+   "scenario": "A component's arg shape is a union with variants containing a literal \"paint.type\" field set to \"linear\" or \"radial\", and both variants also have a string paint field. Forge selects \"paint.type\" as the discriminant, then f.union parses it as a nested path through paint and throws because paint is a string. Literal dotted fields elsewhere are skipped by fieldsOf.",
+   "size": "line",
+   "cause": "union tag selection admits keys that require path interpretation",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Repeated writes of the current arg grow an unbounded pending queue",
+   "where": "packages/forge/src/csf/shims/preview-api.ts:31 (useArgs)",
+   "severity": "medium",
+   "scenario": "A story's control repeatedly emits the currently selected value, such as a slider reporting the same rounded value during a drag. Every call appends an acknowledgment to pending. Labkit's useConfigWrites exits through changesNothing for an unchanged value, so no new config arrives. The pruning effect depends on config identity and never drains these entries while the value stays the same.",
+   "fix": [
+    "packages/forge/src/csf/loadCsfModule.tsx",
+    "packages/forge/src/csf/shims/preview-api.ts"
+   ],
+   "size": "function",
+   "cause": "no-op writes are queued as though each must receive a config update",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A play interrupted by a new run can still act on the new story",
+   "where": "packages/forge/src/test/runStory.tsx:108 (phase)",
+   "severity": "medium",
+   "scenario": "A story's play awaits a delayed step and then uses the public screen helper. Start another run while that step is pending, as when a timed-out test is followed by another. The first run rejects and unmounts, but its play promise keeps executing. Once the delayed step finishes, it can find and click elements in the second story's document.",
+   "fix": [
+    "packages/forge/src/story/types.ts",
+    "packages/forge/src/csf/types.ts",
+    "packages/forge/src/csf/loadCsfModule.tsx"
+   ],
+   "size": "design",
+   "cause": "interrupting the race leaves the active play running without a cancellation mechanism",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Scroll followers miss content growth inside a shadow root",
+   "where": "packages/forge/src/watchContent.ts:5 (elementsIn)",
+   "severity": "medium",
+   "scenario": "A story uses an open-shadow-root component like the components in Forge's capture fixtures. A fixed-height host contains overflowing content that grows after an image loads. The document's scroll extent grows, but the host's border box and light DOM remain the same. The watcher never registers the image, so the frame or copy can remain clamped short of the requested scroll position.",
+   "size": "function",
+   "cause": "resize and mutation observation stop at shadow boundaries",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A CSF arg can create a workshop control that cannot change the story",
+   "where": "packages/forge/src/csf/argsToSchema.ts:358 (argsToSchema)",
+   "severity": "low",
+   "scenario": "A CSF story declares a string arg named `$globals`, which is supported as a frame-local arg by the preview shim. Forge also builds a string config row for it. In a workshop with no toolbar globals, editing that row writes a Forge-owned path that storyConfig strips before rendering, so the panel and story show different values.",
+   "size": "line",
+   "cause": "schema construction admits paths reserved by the preview shim and trial",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Story tests lose their timeline clock at the lab boundary",
+   "where": "packages/forge/src/test/runStory.tsx:53 (TestTrial)",
+   "severity": "high",
+   "scenario": "A story declares a timeline and calls `usePlayhead()` in its render, as in the forge timeline stories. The test wraps StoryTrial in HeldClock, but TrialHost mounts the story through LabBoundary, which resets HeldClockContext. StoryTrial reads the trial clock before the boundary, but the test is outside any registered trial. The story throws that it has no timeline instead of rendering paused at the start of its span.",
+   "fix": [
+    "packages/forge/src/shell/StoryTrial.tsx"
+   ],
+   "size": "function",
+   "cause": "test clock provider is outside the boundary that clears it",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Conditional equality ignores explicitly undefined fields in object args",
+   "where": "packages/forge/src/csf/argsToSchema.ts:314 (conditionOf)",
+   "severity": "low",
+   "scenario": "A story uses `if: { arg: 'mode', eq: { detail: undefined } }` to distinguish an explicit nested field from an absent field. The condition uses sameKnob's URL-oriented default equality and also accepts `{}`, even though the render can distinguish the two with Object.hasOwn and JSON knob encoding preserves that distinction.",
+   "size": "line",
+   "cause": "conditional equality omits own undefined fields",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Isolated stories lose the base schema and admitted selectors",
+   "where": "packages/forge/src/protocol/schema.ts:186 (describeSchema)",
+   "severity": "medium",
+   "scenario": "A native story declares its panel with `f.schema(nodes, { over: base })` and sets isolate because its layout depends on the frame window. The descriptor sends only nodes. The panel rebuilt in the workshop has no base schema, so rows and aliases that rely on the base resolve differently from the same story rendered in the workshop document. The descriptor also drops selectors declared through `.admits()`.",
+   "size": "design",
+   "cause": "schema description only represents nodes",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A conditional auto resolver runs for pinned values in isolated stories",
+   "where": "packages/forge/src/protocol/schema.ts:269 (answerSchema)",
+   "severity": "medium",
+   "scenario": "A story has an auto leaf whose resolver reads a second auto leaf to compute its result. Labkit's resolveAutoConfig only calls the resolver when that path is auto and supplies a config that resolves dependencies on demand. The frame invokes it even when pinned and passes the raw config, so the resolver reads a pinned or missing dependency where the workshop resolution supplies the computed value.",
+   "fix": [
+    "packages/forge/src/frame/storySession.tsx"
+   ],
+   "size": "design",
+   "cause": "frame bypasses labkit auto resolution when computing answers",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Scroll watchers miss border and padding changes on the watched element",
+   "where": "packages/forge/src/watchContent.ts:14 (watchContent)",
+   "severity": "low",
+   "scenario": "An observed story element has fixed content dimensions and gains padding through a stylesheet change outside its subtree. Its content box stays the same while its border box grows. The mutation observer sees no change and the element itself is watched only for content-box size, so changed never runs.",
+   "size": "function",
+   "cause": "border-box observation is applied only to descendants",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Overlapping stalled-command fixtures leave a deleted directory on PATH",
+   "where": "packages/forge/src/testing/stalledCommand.ts:14 (withStalledCommand)",
+   "severity": "low",
+   "scenario": "A test starts two stalled-command fixtures concurrently and the first one exits first. It restores the original PATH while the second fixture is still running, so the second loses its command override. When the second finishes it restores the first fixture's directory, which has already been deleted. A caller that starts with PATH unset also gets the literal string \"undefined\" back because assigning undefined to process.env does not delete a key.",
+   "size": "design",
+   "cause": "an async fixture restores a snapshot of shared process state",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Repeated queued values can erase a later frame-local arg update",
+   "where": "packages/forge/src/csf/loadCsfModule.tsx:170 (Scoped)",
+   "severity": "medium",
+   "scenario": "An isolated story calls updateArgs four times in one handler, setting an arg to A, B, A, then to a callback. The three serializable writes travel through the port, and the callback stays local over all three queued values. If the frame receives the three echoed values in order, the first A is mistaken for the final A, so reconciliation prunes B from the callback's covers. The B echo drops the callback and the last A leaves the story with A even though the callback was the last update.",
+   "fix": [
+    "packages/forge/src/csf/shims/preview-api.ts"
+   ],
+   "size": "design",
+   "cause": "acknowledgments identify queued writes by value instead of order",
+   "confidence": "likely",
+   "recurs": "D38",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D35"
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Resetting an object from the panel can leave its original callback missing",
+   "where": "packages/forge/src/csf/loadCsfModule.tsx:183 (Scoped)",
+   "severity": "medium",
+   "scenario": "Start a CSF story with a controlled item arg `{ label: 'Open', onClick }`. Call useArgs to replace it with the cloneable `{ label: 'Close' }`, then reset the item in the panel or undo the config write. The config goes back to the projected default `{ label: 'Open' }`, but the retained replacement base prevents the original onClick from being restored. The same default config renders differently before and after the operation.",
+   "fix": [
+    "packages/forge/src/csf/shims/preview-api.ts",
+    "packages/forge/src/csf/argsContext.ts"
+   ],
+   "size": "design",
+   "cause": "replacement base has no lifetime tied to the write it describes",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D36"
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A batched update back to the current value leaves stale overlay coverage",
+   "where": "packages/forge/src/csf/loadCsfModule.tsx:166 (Scoped)",
+   "severity": "medium",
+   "scenario": "In one event, call useArgs updates on count to send 2, send the starting value 1 again, then clear count locally with undefined. In the workshop StoryTrial preserves the original config object when the net committed scalar values match. Scoped's pruning effect therefore misses the acknowledgment at 1. The next panel edit to 2 matches a stale pending cover and leaves count cleared even after that edit.",
+   "fix": [
+    "packages/forge/src/csf/shims/preview-api.ts"
+   ],
+   "size": "design",
+   "cause": "pending writes are retired only when the config dependency changes",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D37"
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A list URL can supply too few entries for a declared tuple",
+   "where": "packages/forge/src/route/url.ts:123 (holds)",
+   "severity": "medium",
+   "scenario": "A CSF component takes a two-number tuple whose generated list control fixes both minimum and maximum counts to two. Open the story with `?point=%5B5%5D`. The reader checks the one member's type and accepts the list, so the component receives an undefined second coordinate. The panel's list editor enforces the count.",
+   "size": "function",
+   "cause": "list decoding checks element types without checking count bounds",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Encoded boolean knobs generate URLs that reject their stored values",
+   "where": "packages/forge/src/route/url.ts:90 (codecOf)",
+   "severity": "medium",
+   "scenario": "Build a config with configFromPrefs and a boolean encoding like the documented italic toggle, which writes the string 'italic' into the config. Toggling it on produces a URL param of 'italic', but reopening the URL runs the boolean parser and discards it, leaving the toggle off. The URL should preserve the value the control actually stores.",
+   "size": "function",
+   "cause": "top-level codec selection uses the display kind for encoded values",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Story tests can stall when their browser document is hidden",
+   "where": "packages/forge/src/test/runStory.tsx:23 (settle)",
+   "severity": "medium",
+   "scenario": "Run a story test in a background browser tab. TrialHost's afterPaint explicitly finishes while hidden, so the runner can receive the rendered signal, but settle then waits for a requestAnimationFrame that the browser suspends while the tab is hidden. A play that hides the document before it returns can also leave the second settle pending.",
+   "size": "function",
+   "cause": "test settlement waits for an animation frame without a visibility fallback",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "The content watcher misses font-driven overflow in fixed-size content",
+   "where": "packages/forge/src/watchContent.ts:17 (watchContent)",
+   "severity": "low",
+   "scenario": "A fixed-width, single-line story scroller has text in an inline span. A web font loads and the text becomes wider than the scroller. The scroller's box and the span's observed size stay unchanged, and font loading performs no DOM mutation. A caller such as useOverflowing can keep its old answer until some unrelated change.",
+   "size": "function",
+   "cause": "overflow can change without a DOM mutation or an observed box resize",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "CSF play steps discard their reporting labels",
+   "where": "packages/forge/src/csf/loadCsfModule.tsx:318 (loadCsfModule)",
+   "severity": "low",
+   "scenario": "A play calls step('Open menu', ...) and then step('Choose a row', ...), which throws. CsfStep promises to group steps for reporting, but the loader discards both labels, so runStory can only report a generic play fault with no failed step name.",
+   "fix": [
+    "packages/forge/src/test/runStory.tsx"
+   ],
+   "size": "function",
+   "cause": "the CSF step adapter executes the callback without recording the step",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D38"
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Editing a list row to match its neighbor transfers the neighbor's callback to the edited row",
+   "where": "packages/forge/src/csf/portSafe.ts:145 (matchRows)",
+   "severity": "medium",
+   "scenario": "A story has rows [{ label: 'A', onClick: first }, { label: 'B', onClick: second }]. Edit the first label to 'B' in the config control. Matching consumes the second row's projection for the first row, then finds no available original for the second row. The first row calls second and the second loses its callback. Editing a label should preserve each row's callback.",
+   "size": "design",
+   "cause": "projected equality takes precedence over the unchanged row's position",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   },
+   "movedTo": {
+    "area": "forge.csf",
+    "id": "D39"
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Story tests run isolated stories in the workshop-style host instead of an isolated one",
+   "where": "packages/forge/src/test/runStory.tsx:50 (TestTrial)",
+   "severity": "medium",
+   "scenario": "Use the README's isolation example for a story asserting placement against the window edge. The workshop mounts that story in a frame document, but runStory always uses StoryTrial, whose host contains fixed-position descendants and redirects overlays into the host. The generated play test can measure different positioning or document scope from the workshop behavior it is meant to verify.",
+   "size": "design",
+   "cause": "test mounting ignores the loaded story's isolation setting",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
    }
   }
  ],
  "lines": 2478,
- "reviewAt": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+ "reviewAt": "833fc5cb905b45a92bd1ed0cd784f4447f359cbf",
  "fixMoves": [
   {
    "run": 640,
@@ -1258,6 +2131,13 @@
    "after": 3,
    "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
    "to": "c25f0454170b1d314109b131e1f42c7d40f5ab8f",
+   "changed": true
+  },
+  {
+   "run": 943,
+   "after": 8,
+   "from": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+   "to": "1494d881b4114bda53999b3d6ca836de4a5407cf",
    "changed": true
   }
  ],
@@ -1273,6 +2153,24 @@
    "from": "c25f0454170b1d314109b131e1f42c7d40f5ab8f",
    "to": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
    "kept": 1
+  },
+  {
+   "after": 8,
+   "from": "1494d881b4114bda53999b3d6ca836de4a5407cf",
+   "to": "833fc5cb905b45a92bd1ed0cd784f4447f359cbf",
+   "kept": 0.972,
+   "gained": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "1494d881b4114bda53999b3d6ca836de4a5407cf",
+   "to": "1494d881b4114bda53999b3d6ca836de4a5407cf",
+   "changed": false
   }
  ]
 }

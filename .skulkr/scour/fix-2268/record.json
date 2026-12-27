@@ -1,0 +1,414 @@
+{
+ "run": 2268,
+ "areas": [
+  {
+   "area": "forge",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4b6236916b16a21ab0f236ba189e1492d3d977d5",
+     "defects": [
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/route/url.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/route/url.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/route/url.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/route/url.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/route/url.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/csf/choiceArgs.ts",
+        "packages/forge/src/route/url.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/watchContent.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/watchContent.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/watchContent.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/test/runStory.tsx"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/test/runStory.tsx"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/testing/stalledCommand.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/testing/stalledCommand.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/protocol/schema.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/story/types.ts",
+        "packages/forge/src/csf/types.ts",
+        "packages/forge/src/csf/loadCsfModule.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "`[D60]` config keys ignore a view's place in its buffer (scour): fixed 25b9056729",
+       "sha": "25b9056729"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "`[D79]` an encoded boolean's link rejects its own stored value (scour): fixed e721be1897",
+       "sha": "e721be1897"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "`[D78]` a list link with too few or too many entries is accepted (scour): fixed e721be1897",
+       "sha": "e721be1897"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "`[D57]` a union with a dotted tag cannot read its own link (scour): fixed e721be1897",
+       "sha": "e721be1897"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "`[D62]` a cleared list item drops the whole list from a link (scour): fixed e721be1897",
+       "sha": "e721be1897"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "`[D59]` an enum value the story wrote but its options don't list is lost from the link (scour): fixed c60b0151f8",
+       "sha": "c60b0151f8"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "`[D67]` scroll followers miss growth inside a shadow root (scour): fixed 65eeb9cc56; its new browser test has not been run",
+       "sha": "65eeb9cc56"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "`[D73]` scroll followers miss the element's own padding and border changes (scour): fixed 65eeb9cc56; its new browser test has not been run",
+       "sha": "65eeb9cc56"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "`[D81]` scroll followers miss overflow caused by a font load (scour): fixed 65eeb9cc56; its new browser test has not been run",
+       "sha": "65eeb9cc56"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "`[D80]` story tests stall in a hidden document (scour): fixed ce5aed200a",
+       "sha": "ce5aed200a"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "`[D84]` `runStory` runs isolated stories in the page (scour): fixed 9c09189de2",
+       "sha": "9c09189de2"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "`[D61]` stalled-command teardown leaves PATH set when it started unset (scour): fixed c16566246f",
+       "sha": "c16566246f"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "`[D74]` overlapping stalled-command fixtures leave a deleted directory on PATH (scour): fixed c16566246f",
+       "sha": "c16566246f"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "`[D71]` an isolated story loses its base schema and admitted selectors (scour): fixed f7fd83a608",
+       "sha": "f7fd83a608"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "`[D66]` an interrupted play can still act on the next story (scour): fixed d546368fce. This is cooperative: a play that ignores `abortSignal` can still act, and the docs say so.",
+       "sha": "d546368fce"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour2268-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 65,
+      "testFiles": {
+       "failed": 0,
+       "passed": 814,
+       "total": 814
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.6328566923076924,
+     "minutes": 29.34880769230769
+    }
+   ]
+  },
+  {
+   "area": "forge.csf",
+   "ledgerCommit": "8dcabc76ff27923c96e9db2908ae79cd3a2b1891",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4b6236916b16a21ab0f236ba189e1492d3d977d5",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/argsToSchema.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/argsToSchema.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/argsToSchema.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/argsToSchema.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/portSafe.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/shims/preview-api.ts",
+        "packages/forge/src/csf/argsContext.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/csf/loadCsfModule.tsx",
+        "packages/forge/src/csf/shims/preview-api.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/test/runStory.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "`[D29]` a dotted discriminator sends controls to the wrong field (scour): fixed 1d718deebb",
+       "sha": "1d718deebb"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "`[D31]` a dotted discriminator makes a story fail to load (scour): fixed 1d718deebb",
+       "sha": "1d718deebb"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "`[D34]` `eq` and `neq` ignore fields set to `undefined` (scour): fixed 5bb201d0b4",
+       "sha": "5bb201d0b4"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "`[D33]` an arg named for a forge key gets a control that does nothing (scour): fixed 458eaf03b3",
+       "sha": "458eaf03b3"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "`[D27]` a projected arg loses shared object references (scour): fixed c3338c3835",
+       "sha": "c3338c3835"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "`[D30]` an edited row that moved loses its callback (scour): fixed c3338c3835",
+       "sha": "c3338c3835"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "`[D39]` a row edited to match its neighbor takes the neighbor's callback (scour): fixed c3338c3835",
+       "sha": "c3338c3835"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "`[D28]` appending a row strips callbacks from matching rows (scour): fixed c3338c3835",
+       "sha": "c3338c3835"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "`[D36]` a panel reset leaves the original callback missing (scour): fixed e53879e032",
+       "sha": "e53879e032"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "`[D32]` repeated writes of the current arg grow the pending queue (scour): fixed 10c92b2cd1",
+       "sha": "10c92b2cd1"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "`[D38]` CSF play steps discard their labels (scour): fixed fddab28400",
+       "sha": "fddab28400"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour2268-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 65,
+      "testFiles": {
+       "failed": 0,
+       "passed": 814,
+       "total": 814
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.6640949076923075,
+     "minutes": 21.522458974358972
+    }
+   ]
+  }
+ ],
+ "commit": "4b6236916b16a21ab0f236ba189e1492d3d977d5",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-27T17:55:12.301Z"
+}
