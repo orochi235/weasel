@@ -2,18 +2,16 @@ import { getOwn, setOwn } from './ownKeys.ts';
 import type * as t from '@babel/types';
 import { objectOf, parseFile, prop, stringOf, uncast, type Wrappers } from './ast.ts';
 import { indexProgram, scan } from './indexFile.ts';
-import { type Foreign, type ForeignSpec, type ForeignStories, mayBeStory, mayCallStory, type Scope } from './nativeExports.ts';
+import { type Foreign, type ForeignAnswer, type ForeignSpec, type ForeignStories, mayBeStory, mayCallStory, type Scope } from './nativeExports.ts';
 import { isolateOf, tagsOf, viewportOf } from './storySpec.ts';
 import type { Trace } from './trace.ts';
 import type { ForgeKind } from './wrappers.ts';
 
 type Kind = Exclude<keyof ForeignStories, 'specs'>;
-/** What following one name found: whether it is a story, or returns one, and what its declaration's spec sets. */
-type Answer = { story: boolean; spec?: ForeignSpec } | undefined;
+type Answer = (ForeignAnswer & { spec?: ForeignSpec }) | undefined;
 type Ask = (kind: Kind, name: string) => Promise<Answer>;
 
 const MAX_DEPTH = 8;
-const WRAPPERS = ['meta', 'story'] as const;
 
 /**
  * Runs `read` until it asks about no import it has not asked about before, answering each through `ask`. Reading
@@ -38,8 +36,10 @@ async function settled<T>(read: (foreign: Foreign) => T, ask: Ask): Promise<{ re
     for (const [kind, name] of fresh) {
       asked.add(`${kind}:${name}`);
       const found = await ask(kind, name);
-      if (found !== undefined) setOwn(known[kind], name, found.story);
-      if (found?.spec) setOwn(known.specs, name, found.spec);
+      if (!found) continue;
+      const { spec, ...what } = found;
+      setOwn(known[kind], name, what);
+      if (spec) setOwn(known.specs, name, spec);
     }
   }
 }
@@ -63,7 +63,7 @@ export async function foreignStories(
     const key = await trace.declaring(at, name);
     if (!key) return undefined;
     const kind = await kindOf(key);
-    if (kind) return { story: called && kind === 'story' };
+    if (kind) return called ? { story: kind === 'story', wraps: kind } : { story: false };
     if (depth > MAX_DEPTH) return undefined;
     // Keyed by depth too: a walk asks only deeper, so it never waits on its own answer, and what the depth limit cut
     // short at one depth is not reused at a shallower one.
@@ -77,7 +77,7 @@ export async function foreignStories(
     const local = key.slice(at.length + 1);
     let scope: Scope;
     try {
-      scope = scan(parseFile(read(at), at), await wrappersIn(at, local));
+      scope = scan(parseFile(read(at), at), new Map());
     } catch {
       return undefined;
     }
@@ -91,42 +91,17 @@ export async function foreignStories(
     return { story: result, ...(spec ? { spec } : {}) };
   };
 
-  /** The imports `local` in `at` reaches through the file's own bindings that are forge's `meta` or `story`. */
-  const wrappersIn = async (at: string, local: string): Promise<Map<string, 'meta' | 'story'>> => {
-    const found = new Map<string, 'meta' | 'story'>();
-    const mod = trace.info(at);
-    if (!mod) return found;
-    const reached = new Set<string>();
-    const visit = (name: string): void => {
-      if (reached.has(name)) return;
-      reached.add(name);
-      for (const ref of mod.refs.get(name) ?? []) visit(ref);
-    };
-    visit(local);
-    for (const name of reached) {
-      const imp = mod.imports.get(name);
-      if (!imp || imp.spec === '@weasel-js/forge') continue;
-      const target = await trace.target(imp.spec, at);
-      if (!target) continue;
-      const callees = imp.imported === '*' ? WRAPPERS.map((wrapper) => [`${name}.${wrapper}`, wrapper] as const) : [[name, imp.imported] as const];
-      for (const [callee, imported] of callees) {
-        const key = await trace.declaring(target, imported);
-        const kind = key ? await kindOf(key) : undefined;
-        if (kind) found.set(callee, kind);
-      }
-    }
-    return found;
-  };
-
   const asking =
     (at: string, depth: number): Ask =>
     async (kind, name) => {
       const mod = trace.info(at);
       const exp = mod?.exports.get(name);
-      const from = kind === 'reexports' ? (exp?.kind === 'from' ? exp : undefined) : mod?.imports.get(name);
-      if (!from || from.imported === '*') return undefined;
+      const [root = '', member] = kind === 'reexports' ? [name] : name.split('.');
+      const from = kind === 'reexports' ? (exp?.kind === 'from' ? exp : undefined) : mod?.imports.get(root);
+      // A member is an export of its own only of a namespace import, and a namespace is no story itself.
+      if (!from || (from.imported === '*') !== (member !== undefined)) return undefined;
       const target = await trace.target(from.spec, at);
-      return target ? exported(target, from.imported, kind === 'calls', depth) : undefined;
+      return target ? exported(target, member ?? from.imported, kind === 'calls', depth) : undefined;
     };
 
   // Indexing the file is what asks: it reads exactly the exports a native file's index depends on.

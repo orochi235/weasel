@@ -1,5 +1,5 @@
 import type * as t from '@babel/types';
-import { type Bindings, isTransparent, isUndefined, keyOf, objectOf, prop, valueOf, type Wrappers } from './ast.ts';
+import { type Bindings, isTransparent, isUndefined, keyOf, objectOf, prop, targetOf, valueOf, type Wrappers } from './ast.ts';
 
 /** The local a default export that names no binding of its own is declared as. */
 export const DEFAULT_LOCAL = '*default*';
@@ -41,12 +41,24 @@ export function bindingsOf(program: t.Program, wrappers: Wrappers = new Map()): 
     }
   }
   for (const d of destructured) {
-    for (const [name, value] of takenOut(d.id, d.init ?? undefined, bindings, wrappers)) {
+    const taken = [...takenOut(d.id, d.init ?? undefined, bindings, wrappers), ...membersTakenOut(d, bindings)];
+    for (const [name, value] of taken) {
       // A `var` declared again since is bound to that.
       if (bindings.get(name) === d) bindings.set(name, value);
     }
   }
   return bindings;
+}
+
+/** Each name `d` takes off a name the file does not bind itself, such as a namespace import, as the member it reads. */
+function membersTakenOut(d: t.VariableDeclarator, bindings: Bindings): [string, t.Node][] {
+  const from = targetOf(d.init ?? undefined, bindings);
+  if (from.name === undefined || from.node?.type !== 'Identifier' || d.id.type !== 'ObjectPattern') return [];
+  const object = from.node;
+  return d.id.properties.flatMap((p): [string, t.Node][] => {
+    if (p.type !== 'ObjectProperty' || p.value.type !== 'Identifier') return [];
+    return [[p.value.name, { type: 'MemberExpression', object, property: p.key, computed: p.computed || p.key.type !== 'Identifier' } as t.MemberExpression]];
+  });
 }
 
 /** Each name `pattern` binds out of `value`, with the expression written for it, where the object or array is written out. */

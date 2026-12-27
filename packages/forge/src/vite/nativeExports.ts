@@ -1,7 +1,7 @@
 import type * as t from '@babel/types';
 import type { StoryViewport } from '../protocol/messages.ts';
 import { getOwn } from './ownKeys.ts';
-import { type Bindings, calleeName, calleeOf, isLiteralValue, isTransparent, prop, stringLiteral, uncast, valueOf as boundValue, type Wrappers } from './ast.ts';
+import { type Bindings, isLiteralValue, isTransparent, prop, stringLiteral, type Target, targetOf, type Wrappers } from './ast.ts';
 import { patternNames } from './topLevel.ts';
 
 type Fn = t.ArrowFunctionExpression | t.FunctionExpression | t.FunctionDeclaration | t.ObjectMethod;
@@ -9,14 +9,22 @@ type Fn = t.ArrowFunctionExpression | t.FunctionExpression | t.FunctionDeclarati
 export const isFn = (node: t.Node | undefined): node is Fn =>
   node?.type === 'ArrowFunctionExpression' || node?.type === 'FunctionExpression' || node?.type === 'FunctionDeclaration';
 
-/** What following a file's imports found, by local name; a name it could not decide is absent. */
+/** What following one import found it to be. */
+export interface ForeignAnswer {
+  /** Whether it is a story, or, called, returns one. */
+  story: boolean;
+  /** Which of forge's functions it is, where it was asked about as one that is called. */
+  wraps?: 'meta' | 'story';
+}
+
+/** What following a file's imports found, by local name, or `ns.member`; a name it could not decide is absent. */
 export interface ForeignStories {
-  /** Whether the import is a story. */
-  values: Record<string, boolean>;
-  /** Whether calling the import returns a story. */
-  calls: Record<string, boolean>;
-  /** Whether a name re-exported from another module is a story, by exported name. */
-  reexports: Record<string, boolean>;
+  /** Each import read as a value. */
+  values: Record<string, ForeignAnswer>;
+  /** Each import called. */
+  calls: Record<string, ForeignAnswer>;
+  /** Each name re-exported from another module, by exported name. */
+  reexports: Record<string, ForeignAnswer>;
   /** What the declaration of an imported or re-exported story sets, by the name `values` or `reexports` asks it by. */
   specs: Record<string, ForeignSpec>;
 }
@@ -31,9 +39,9 @@ export interface ForeignSpec {
 
 /** `ForeignStories` as it is asked; `undefined` is "not known". */
 export interface Foreign {
-  value(name: string): boolean | undefined;
-  call(name: string): boolean | undefined;
-  reexport(name: string): boolean | undefined;
+  value(name: string): ForeignAnswer | undefined;
+  call(name: string): ForeignAnswer | undefined;
+  reexport(name: string): ForeignAnswer | undefined;
   spec(name: string): ForeignSpec | undefined;
 }
 
@@ -58,6 +66,21 @@ export interface Scope {
 
 /** The scope `scope`'s file reads its top-level bindings in. */
 const fileScope = (scope: Scope): Scope => scope.file ?? scope;
+
+/** Where `node` leads from `scope`, and the scope that is read in. */
+export function reach(node: t.Node | undefined, scope: Scope): Target & { at: Scope } {
+  const file = fileScope(scope);
+  const target = targetOf(node, scope.bindings, file.bindings);
+  return { ...target, at: target.followed ? file : scope };
+}
+
+const rootOf = (name: string): string => name.split('.')[0] ?? name;
+
+/** Which of forge's functions `name`, a callee's `Target` read in `at`, is. */
+export function wrapperNamed({ name, at }: { name?: string; at: Scope }): 'meta' | 'story' | undefined {
+  if (name === undefined || at.locals?.has(rootOf(name))) return undefined;
+  return at.wrappers.get(name) ?? (at.imports.has(rootOf(name)) ? at.foreign?.call(name)?.wraps : undefined);
+}
 
 /** A block a statement runs, as the statements it holds, a loop's head declaration among them, and the names its
  *  `catch` binds. */
@@ -124,7 +147,7 @@ function shadowed(scope: Scope, names: readonly string[]): Scope {
   if (names.length === 0) return scope;
   const locals = new Set([...(scope.locals ?? []), ...names]);
   const bindings: Bindings = new Map([...scope.bindings].filter(([name]) => !locals.has(name)));
-  const wrappers = new Map([...scope.wrappers].filter(([name]) => !locals.has(name.split('.')[0] ?? name)));
+  const wrappers = new Map([...scope.wrappers].filter(([name]) => !locals.has(rootOf(name))));
   return { ...scope, bindings, wrappers, locals, file: fileScope(scope) };
 }
 
@@ -167,7 +190,8 @@ function objectCallSources(node: t.CallExpression, scope: Scope): readonly t.Nod
  */
 function copyMayBeStory(sources: readonly t.Node[], scope: Scope, depth: number): boolean {
   for (const source of [...sources].reverse()) {
-    if (scope.wrappers.get(calleeOf(source, scope.bindings) ?? '') === 'meta') return false;
+    const { node, at } = reach(source, scope);
+    if (node?.type === 'CallExpression' && wrapperNamed(reach(node.callee, at)) === 'meta') return false;
     if (mayBeStory(source, scope, depth + 1)) return true;
   }
   return false;
@@ -180,31 +204,43 @@ export function mayReturnStory(fn: Fn, outer: Scope, depth = 0): boolean {
   return fn.body.type === 'BlockStatement' ? returnsStory(fn.body.body, scope, depth + 1) : mayBeStory(fn.body, scope, depth + 1);
 }
 
+/** What the object literal `callee` is a member of holds there, and the scope it is written in. */
+function literalMember(callee: t.MemberExpression, scope: Scope): { held: t.Node; at: Scope } | undefined {
+  const { node: object, at } = reach(callee.object, scope);
+  const name = memberName(callee);
+  if (object?.type !== 'ObjectExpression' || name === undefined) return undefined;
+  const held = prop(object, name, at.bindings, at.wrappers);
+  return held && { held, at };
+}
+
 /**
  * Whether calling `callee`, a member access, may hand back a story. A method an object literal declares is read by what
  * it returns; any other method of a literal or a global's never; anything else may.
  */
 function methodMayCallStory(callee: t.MemberExpression, scope: Scope, depth: number): boolean {
-  const own = uncast(callee.object);
-  const object = own?.type === 'ObjectExpression' ? own : boundValue(own, scope.bindings);
-  const name = memberName(callee);
-  if (object?.type === 'ObjectExpression' && name !== undefined) {
-    // A literal a binding holds is written at the top level.
-    const at = object === own ? scope : fileScope(scope);
-    const method = prop(object, name, at.bindings, at.wrappers);
-    if (method?.type === 'ObjectMethod') return method.kind !== 'method' || mayReturnStory(method, at, depth);
-    if (method) return mayCallStory(method, at, depth + 1);
-  }
+  const own = literalMember(callee, scope);
+  if (own?.held.type === 'ObjectMethod') return own.held.kind !== 'method' || mayReturnStory(own.held, own.at, depth);
+  if (own) return mayCallStory(own.held, own.at, depth + 1);
   return !isLiteralValue(callee.object, scope.bindings) && !isGlobal(callee.object, scope);
 }
 
-/** Whether calling `node`, the value a callee is bound to, may hand back a story: a function by what it returns, else by whether a call made it. */
-export function mayCallStory(node: t.Node | undefined, scope: Scope, depth = 0): boolean {
-  const bare = uncast(node);
-  if (bare?.type === 'Identifier' && scope.bindings.has(bare.name)) {
-    return depth > 16 || mayCallStory(scope.bindings.get(bare.name), fileScope(scope), depth + 1);
+/**
+ * Whether calling `callee` may hand back a story: a function by what it returns, an import by what following it found,
+ * and anything else unless it is written out as a value.
+ */
+export function mayCallStory(callee: t.Node | undefined, scope: Scope, depth = 0): boolean {
+  if (depth > 16) return true;
+  const target = reach(callee, scope);
+  const { name, node, at } = target;
+  const wrapper = wrapperNamed(target);
+  if (wrapper) return wrapper === 'story';
+  if (name !== undefined) {
+    if (at.locals?.has(rootOf(name))) return true;
+    if (at.imports.has(rootOf(name))) return at.foreign?.call(name)?.story ?? true;
+    return !name.includes('.');
   }
-  return isFn(bare) ? mayReturnStory(bare, scope, depth) : !isLiteralValue(bare, scope.bindings);
+  if (isFn(node)) return mayReturnStory(node, at, depth);
+  return node?.type === 'MemberExpression' ? methodMayCallStory(node, at, depth) : !isLiteralValue(node, at.bindings);
 }
 
 /**
@@ -222,21 +258,21 @@ export function mayBeStory(node: t.Node | undefined, scope: Scope, depth = 0): b
     case 'Identifier':
       if (scope.locals?.has(node.name)) return true;
       if (scope.bindings.has(node.name)) return mayBeStory(scope.bindings.get(node.name), fileScope(scope), depth + 1);
-      return scope.imports.has(node.name) && (scope.foreign?.value(node.name) ?? true);
+      return scope.imports.has(node.name) && (scope.foreign?.value(node.name)?.story ?? true);
+    case 'MemberExpression': {
+      const { name, node: held, at } = reach(node, scope);
+      if (name === undefined) return held === node || mayBeStory(held, at, depth + 1);
+      if (at.locals?.has(rootOf(name))) return true;
+      return at.imports.has(rootOf(name)) && (at.foreign?.value(name)?.story ?? true);
+    }
     case 'NewExpression':
       // A constructor can hand back an object of its own, and no global one hands back a story but a `Proxy`, which
       // forwards every read, the brand among them, to its target.
       if (!isGlobal(node.callee, scope)) return true;
       return node.callee.type === 'Identifier' && node.callee.name === 'Proxy' && mayBeStory(node.arguments[0], scope, depth + 1);
     case 'CallExpression': {
-      const callee = uncast(node.callee) ?? node.callee;
       const sources = objectCallSources(node, scope);
-      if (sources) return copyMayBeStory(sources, scope, depth);
-      const wrapper = scope.wrappers.get(calleeName(callee) ?? '');
-      if (wrapper) return wrapper === 'story';
-      if (callee.type === 'MemberExpression') return methodMayCallStory(callee, scope, depth);
-      if (callee.type !== 'Identifier' || scope.bindings.has(callee.name)) return mayCallStory(callee, scope, depth);
-      return scope.locals?.has(callee.name) || (scope.foreign?.call(callee.name) ?? true);
+      return sources ? copyMayBeStory(sources, scope, depth) : mayCallStory(node.callee, scope, depth);
     }
     case 'ConditionalExpression':
       return mayBeStory(node.consequent, scope, depth + 1) || mayBeStory(node.alternate, scope, depth + 1);

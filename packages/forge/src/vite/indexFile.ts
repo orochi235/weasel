@@ -57,7 +57,7 @@ export function indexFile(
 
 /** An import that a story file's default export or a named export is a call to. */
 export interface ForeignCallee {
-  /** The callee as written: the import's local, or `ns.name` for a member of a namespace import. */
+  /** What the callee leads to: the import's local, or `ns.name` for a member of a namespace import. */
   local: string;
   spec: string;
   imported: string;
@@ -189,7 +189,7 @@ export function indexProgram(
     .filter(({ name }) => (!include || include(name)) && (!exclude || !exclude(name)))
     // The loader takes only an object or a function from a CSF file.
     .filter((e) => native || (!RESERVED_CSF_EXPORTS.has(e.name) && !isPrimitiveValue(e.node, bindings)))
-    .filter((e) => !native || (e.from ? (foreign?.reexport(e.name) ?? true) : mayBeStory(e.node, { bindings, wrappers, imports, foreign })))
+    .filter((e) => !native || (e.from ? (foreign?.reexport(e.name)?.story ?? true) : mayBeStory(e.node, { bindings, wrappers, imports, foreign })))
     .map(({ name, local, node, doc, from }) => {
       const spec = withAssigned(objectOf(node, bindings, wrappers), from ? undefined : assigned.get(local));
       // A story imported or re-exported has its spec where it is declared, which following it read.

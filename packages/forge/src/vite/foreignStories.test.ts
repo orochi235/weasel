@@ -81,4 +81,47 @@ describe('foreignStories', () => {
     };
     expect((await entriesOf(files)).map((e) => e.name)).toEqual(['Custom demo']);
   });
+
+  it('reads a callee by the binding it stands for: an alias, a member of a namespace, or one destructured off it', async () => {
+    const files = {
+      [STORY]: `import { meta } from '@weasel-js/forge';
+import * as Fixtures from './h';
+import { makeRows, make, settings, viaMember, viaPick } from './h';
+const makeMeta = meta;
+const rowsForDemo = makeRows;
+const Kit = Fixtures;
+const { makeRows: picked, make: pickedMake } = Fixtures;
+export default makeMeta({ title: 'ui/Aliased' });
+export const fixture = { a: 1 };
+export const Named = make();
+export const aliasedRows = rowsForDemo();
+export const namespaceRows = Fixtures.makeRows();
+export const kitRows = Kit.makeRows();
+export const pickedRows = picked();
+export const Picked = pickedMake();
+export const Off = Fixtures.make();
+export const Value = Fixtures.Demo;
+export const table = Fixtures.table;
+export const Settings = settings();
+export const SettingsMember = viaMember();
+export const SettingsPick = viaPick();
+`,
+      [`${ROOT}/src/h.ts`]: `import { story } from '@weasel-js/forge';
+import * as barrel from './barrel';
+const { settings: pick } = barrel;
+const declare = barrel.settings;
+export const makeRows = () => [1, 2];
+export const make = () => story({});
+export const Demo = story({});
+export const table = [1, 2];
+export const settings = () => barrel.settings({});
+export const viaMember = () => declare({});
+export const viaPick = () => pick({});
+`,
+      [`${ROOT}/src/barrel.ts`]: `export { meta as settings } from '@weasel-js/forge';\n`,
+    };
+    const entries = await entriesOf(files);
+    expect(entries.map((e) => e.exportName)).toEqual(['Named', 'Picked', 'Off', 'Value']);
+    expect(entries[0]?.title).toBe('ui/Aliased');
+  });
 });

@@ -17,6 +17,7 @@ export const Button = (_props: ButtonProps) => null;
     'define.ts': `import { meta } from '@weasel-js/forge';\nexport const define = meta;\nexport const defineCast = meta as typeof meta;\n`,
     'alias.stories.ts': `import { define } from './define';\nimport { Button } from './Button';\nconst spec = { title: 'ui/Overview', component: Button };\nexport default define(spec);\n`,
     'aliasCast.stories.ts': `import { defineCast } from './define';\nimport { Button } from './Button';\nexport default defineCast({ title: 'ui/Overview', component: Button });\n`,
+    'localAlias.stories.ts': `import * as kit from './define';\nimport { Button } from './Button';\nconst makeMeta = kit.define;\nexport default makeMeta({ title: 'ui/Overview', component: Button });\n`,
     'cast.stories.ts': `import type { ComponentType } from './types';\nimport { Button } from './Button';\nexport default { title: 'Inputs/Text Field', component: Button as ComponentType };\n`,
     'Flagged.ts': `declare const flag: boolean;
 const Plain = (_props: { label: string }) => null;
@@ -57,6 +58,7 @@ export const Resized = (_props: { kind: 'c' } | { kind: 'b'; size: string } | { 
   it("reads forge's meta through a const alias of it in a project helper", () => {
     expect(api('alias', 'Overview')?.component?.name).toBe('Button');
     expect(api('aliasCast', 'Overview')?.component?.name).toBe('Button');
+    expect(api('localAlias', 'Overview')?.component?.name).toBe('Button');
   });
 
   it("reads a meta's component written through a cast", () => {
