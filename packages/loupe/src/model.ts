@@ -198,35 +198,40 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
   let color: string | null = null;
   let aimUnsampled = false;
 
-  /** Samples the aim, unless nothing can see it or the lens stands over it. Whether it did. */
-  const sampleColor = (): boolean => {
+  /** Samples the aim, which is then owed nothing, unless nothing can see it or the lens stands over it. The callback
+   *  comes last: it can aim again, or dispose the model. */
+  const sampleColor = () => {
     const at = aim.now();
-    if (blind(surface, at)) return false;
+    if (blind(surface, at)) return;
     const hex = sampleNow(surface, at);
+    aimUnsampled = false;
     if (hex !== color) { color = hex; opts.onColorChange?.(hex); }
-    return true;
   };
   /** Takes a sample the aim is owed, if the lens now lets it be seen. */
-  const settle = () => {
-    if (aimUnsampled && sampleColor()) aimUnsampled = false;
-  };
+  const settle = () => { if (aimUnsampled) sampleColor(); };
 
   const framed = !!surface.subscribeFrame;
   const life = createLoupeLife(surface, settle, opts.onDispose);
+  /** Owes the aim a sample, taken now or on the frame that shows it. */
+  const oweSample = () => {
+    aimUnsampled = true;
+    if (!framed) sampleColor();
+  };
   // A model made pinned is aimed at its pin from the start, with no aimAt or pinAt to sample it.
-  if (aim.mode === 'pinned' && !life.ended()) aimUnsampled = framed || !sampleColor();
+  if (aim.mode === 'pinned' && !life.ended()) oweSample();
 
-  /** The aim moved: sample it, now or on the frame that shows it. */
+  /** What the aim reads changed. */
   const aimed = () => {
-    aimUnsampled = framed || !sampleColor();
-    surface.changed();
+    oweSample();
+    if (!life.ended()) surface.changed();
   };
   /** Whether the model has ended. With no frames to say when the lens shows again, each call that finds it live
    *  takes the sample an aim is owed. */
   const ended = (): boolean => {
     if (life.ended()) return true;
-    if (!framed) settle();
-    return false;
+    if (framed) return false;
+    settle();
+    return life.ended();
   };
   const refuses = (p: LoupePoint) => life.ended() || blind(surface, p);
 
@@ -297,7 +302,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
         if (color !== null) { color = null; opts.onColorChange?.(null); }
         return;
       }
-      if (sampleColor()) aimUnsampled = false;
+      sampleColor();
     },
 
     dispose: life.dispose,

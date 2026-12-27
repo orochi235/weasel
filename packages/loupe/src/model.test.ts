@@ -430,3 +430,78 @@ describe('loupe model: a lens taken away or out of sight', () => {
     expect(onColorChange).toHaveBeenLastCalledWith('#000020');
   });
 });
+
+describe('loupe model: a color callback that calls back into it', () => {
+  const byX = (p: { x: number }) => `#${String(p.x).padStart(6, '0')}`;
+
+  /** Pins at 60, out of sight, from the first color reported. */
+  function nestedPin(framed: boolean, block: 'hide' | 'cover' | 'none') {
+    const frames = new Set<() => void>();
+    let blocked = false;
+    const { surface } = stubSurface({
+      sample: byX,
+      hidden: () => blocked && block === 'hide',
+      covers: (p) => blocked && block === 'cover' && p.x === 60,
+      ...(framed ? { subscribeFrame: (fn: () => void) => { frames.add(fn); return () => frames.delete(fn); } } : {}),
+    });
+    const colors: (string | null)[] = [];
+    const loupe = createLoupeModel({
+      surface,
+      onColorChange: (hex) => {
+        colors.push(hex);
+        if (colors.length > 1) return;
+        blocked = true;
+        loupe.holdPin({ x: 60, y: 0 });
+      },
+    });
+    const land = () => frames.forEach((fn) => fn());
+    return { loupe, colors, land, unblock: () => { blocked = false; } };
+  }
+
+  it.each(['none', 'hide', 'cover'] as const)('still owes a pin it put back a sample on the next frame (%s)', (block) => {
+    const { loupe, colors, land, unblock } = nestedPin(true, block);
+    loupe.aimAt({ x: 10, y: 0 });
+    land();
+    expect(colors).toEqual(['#000010']);
+    unblock();
+    land();
+    expect(colors).toEqual(['#000010', '#000060']);
+  });
+
+  it.each(['hide', 'cover'] as const)('still owes a pin it put back out of sight a sample, without frames (%s)', (block) => {
+    const { loupe, colors, unblock } = nestedPin(false, block);
+    loupe.aimAt({ x: 10, y: 0 });
+    expect(colors).toEqual(['#000010']);
+    unblock();
+    loupe.setFactor(3);
+    expect(colors).toEqual(['#000010', '#000060']);
+  });
+
+  it('samples a pin it put back in sight at once, without frames', () => {
+    const { loupe, colors } = nestedPin(false, 'none');
+    loupe.aimAt({ x: 10, y: 0 });
+    expect(colors).toEqual(['#000010', '#000060']);
+    expect(loupe.color).toBe('#000060');
+  });
+
+  it('picks nothing once the callback has disposed the model', () => {
+    let hidden = true;
+    const onPick = vi.fn();
+    const sample = vi.fn(byX);
+    const { surface, changed } = stubSurface({ sample, hidden: () => hidden });
+    const loupe = createLoupeModel({ surface, onPick, onColorChange: () => loupe.dispose() });
+    loupe.holdPin({ x: 60, y: 0 });
+    changed.mockClear();
+    hidden = false;
+    expect(loupe.pick()).toBeNull();
+    expect(sample).toHaveBeenCalledTimes(1);
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('asks for no redraw from an aim whose callback disposed the model', () => {
+    const { surface, changed } = stubSurface();
+    const loupe = createLoupeModel({ surface, onColorChange: () => loupe.dispose() });
+    loupe.aimAt({ x: 10, y: 0 });
+    expect(changed).not.toHaveBeenCalled();
+  });
+});
