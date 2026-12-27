@@ -20,11 +20,11 @@ import { createPart } from '@weasel-js/registry';
 import { strokeTrimKey, type CommandPaint, type MarkerDrawing, type MarkerRef, type CommandStroke } from '@weasel-js/paint';
 import { shapeDrawsFor, type ShapeDraw } from '../markerCommands';
 import {
-  markerPlacementMap, markerPlacements, markerPolylines, ribbonAligns, markerReadsKey, markerShape, withResolvedWidth, type MarkerPlacement,
+  markerFlattening, markerPlacementMap, markerPlacements, markerPolylines, markerReadsKey, markerShape, withResolvedWidth, type MarkerPlacement,
 } from '@weasel-js/stroke';
 import { markerGeneration, markerOf } from '@weasel-js/stroke';
 import { STROKE_CONFIGS_PER_PATH } from './strokeMeshCache';
-import { screenSpaceKey, widestStrokeWidth, type StrokeSpaces } from '@weasel-js/stroke';
+import { screenSpaceKey, type StrokeSpaces } from '@weasel-js/stroke';
 
 type Role = MarkerPlacement['role'];
 
@@ -108,16 +108,14 @@ export function cachedMarkerHeads(
   // Marker keys are any string, so the fields are JSON-encoded rather than joined.
   const key = JSON.stringify([
     strokeWidth,
-    // How finely the path is flattened, which is where a head sits on a curve.
-    widestStrokeWidth(strokeWidth, stroke.vertexWidths),
-    ribbonAligns(path, stroke, spaces.ribbon?.metric),
+    // How the path is flattened, which is where a head sits on a curve.
+    markerFlattening(path, stroke, strokeWidth, flattenTolerance, spaces.ribbon?.metric),
     flattenTolerance ?? '',
     markerGeneration(),
     refKey(stroke.markerStart),
     refKey(stroke.markerMid),
     refKey(stroke.markerEnd),
     reads ?? [stroke.dash, stroke.dashOffset],
-    // The ribbon's space, whose metric the flattening judges its edges through.
     screenSpaceKey(spaces.ribbon),
     screenSpaceKey(spaces.start),
     screenSpaceKey(spaces.mid),

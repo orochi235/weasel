@@ -47,7 +47,7 @@ export {
   markerHeads, markerPlacementMap, markerPlacements, markerPolylines, markerReadsKey, markerShape, paintedMarkerParts,
 } from './markerHeads';
 /** @internal */
-export { withResolvedWidth } from './markerHeads';
+export { markerFlattening, withResolvedWidth } from './markerHeads';
 export { markerReach } from './markerReach';
 export { drawnPxAt, PX_WIDTH_TOLERANCE, quantizeStrokeScale } from './quantizeStrokeScale';
 export type { MarkerHead, MarkerPlacement, PaintedMarkerParts } from './markerHeads';

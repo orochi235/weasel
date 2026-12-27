@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import * as fc from 'fast-check';
 import type { CommandStroke } from '@weasel-js/paint';
-import { PATH_M, PATH_L, PATH_C, PATH_Z, type PolygonPath } from '@weasel-js/geom';
-import { registerMarker, getMarker, markerReach, type MarkerEntry } from '@weasel-js/stroke';
+import { PATH_M, PATH_L, PATH_C, PATH_Z, mat3, type PolygonPath } from '@weasel-js/geom';
+import { registerMarker, getMarker, markerPlacementMap, markerPlacements, markerReach, type MarkerEntry } from '@weasel-js/stroke';
 import { cachedMarkerHeads, _markerShapesBuiltForTests, _resetMarkerCommandCacheForTests, type PlacedHead } from './markerCommandCache';
 import { installFakeOffscreenCanvas, uninstallFakeOffscreenCanvas } from '../patterns/test-utils/fakeOffscreenCanvas';
 
@@ -201,5 +202,28 @@ describe('cachedMarkerHeads', () => {
     } finally {
       dispose();
     }
+  });
+
+  it('places heads where an uncached stroke does, whatever vertex widths and metric came before', () => {
+    const curve: PolygonPath = {
+      kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_C]),
+      coords: new Float32Array([0, 0, 40, 90, 60, -90, 100, 10]), fillRule: 'nonzero',
+    };
+    const length = fc.double({ min: 0.5, max: 30, noNaN: true });
+    fc.assert(fc.property(
+      length, fc.array(length, { minLength: 1, maxLength: 3 }), fc.double({ min: 1, max: 12, noNaN: true }),
+      (width, widths, stretch) => {
+        _resetMarkerCommandCacheForTests();
+        const ribbon = { metric: { p: stretch, q: 0, r: 1 / stretch }, pxPerUnit: 1 };
+        const head = { ...STROKE, width, markerMid: 'arrow', markerStart: 'arrow' };
+        for (const vertexWidths of [undefined, [width, width], widths, undefined]) {
+          const s: CommandStroke = { ...head, vertexWidths };
+          const cached = cachedMarkerHeads(curve, s, s, width, 0.25, { ribbon }).map((h) => Array.from(h.transform));
+          const fresh = markerPlacements(curve, s, width, 0.25, { ribbon })
+            .map((at) => Array.from(mat3.fromAffine(markerPlacementMap(at))));
+          expect(cached).toEqual(fresh);
+        }
+      },
+    ), { numRuns: 40 });
   });
 });
