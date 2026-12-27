@@ -63,6 +63,25 @@ test('draws its plots at their own size in a wide host', async () => {
   expect(getComputedStyle(grid).gridTemplateColumns.split(' ').length).toBeGreaterThan(1);
 });
 
+test("faces the sidebar's border toward the main area in either direction", () => {
+  for (const dir of ['ltr', 'rtl']) {
+    renderWithIcons(
+      <div dir={dir} className="lk-specimen-test-wide">
+        <Specimen />
+      </div>,
+    );
+    const sidebar = screen.getByRole('complementary', { name: 'Specimen sidebar' });
+    const main = sidebar.previousElementSibling as HTMLElement;
+    const css = getComputedStyle(sidebar);
+    const mainIsLeft = main.getBoundingClientRect().left < sidebar.getBoundingClientRect().left;
+    expect(mainIsLeft, dir).toBe(dir === 'ltr');
+    expect([css.borderLeftWidth, css.borderRightWidth], dir).toEqual(
+      mainIsLeft ? ['1px', '0px'] : ['0px', '1px'],
+    );
+    cleanup();
+  }
+});
+
 /** Whether two elements' boxes share any area. */
 function overlap(a: Element, b: Element): boolean {
   const p = a.getBoundingClientRect();
