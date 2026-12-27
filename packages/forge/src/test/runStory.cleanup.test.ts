@@ -96,6 +96,39 @@ describe('runStory faults outside the story', () => {
   });
 });
 
+describe('a story run in a document that runs no frames', () => {
+  const show = (state: DocumentVisibilityState) => {
+    Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete (document as { fonts?: unknown }).fonts;
+    delete (document as { visibilityState?: unknown }).visibilityState;
+  });
+
+  it('settles while its document is hidden', async () => {
+    Object.defineProperty(document, 'fonts', { value: Object.assign(new EventTarget(), { ready: Promise.resolve() }), configurable: true });
+    vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+    show('hidden');
+    await expect(runStory(mod, 'Plain', FILE, 'Auto')).resolves.toBeUndefined();
+  });
+
+  it('settles once its own play has hidden the document', async () => {
+    Object.defineProperty(document, 'fonts', { value: Object.assign(new EventTarget(), { ready: Promise.resolve() }), configurable: true });
+    const frames = vi.spyOn(window, 'requestAnimationFrame');
+    const Hides = story({
+      render: () => null,
+      play: () => {
+        frames.mockReturnValue(1);
+        show('hidden');
+      },
+    });
+    await expect(runStory({ ...mod, Hides }, 'Hides', FILE, 'Auto')).resolves.toBeUndefined();
+  });
+});
+
 it('rejects a superseded play without running its check', async () => {
   let finishPlay = () => {};
   let signalPlaying = () => {};

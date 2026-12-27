@@ -2,6 +2,7 @@ import { HeldClock } from '@weasel-js/labkit';
 import { clockSpecOf } from '../timeline/clockSpec';
 import { withConfigValueAt } from '@weasel-js/labkit/config';
 import { type RefObject, useEffect, useState } from 'react';
+import { afterPaint } from '../frame/afterPaint';
 import type { FrameSetup } from '../frame/FrameController';
 import { createKitRoot } from '../kitIcons';
 import type { StoryGlobals } from '../protocol/messages';
@@ -20,9 +21,18 @@ function phased(phase: string, error: unknown): Error {
   return out;
 }
 
-const settle = () =>
+/** Resolves once `host` has painted; never, where `signal` aborts first. */
+const settle = (host: HTMLElement, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
-    requestAnimationFrame(() => setTimeout(resolve, 0));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // A hidden document paints at once, before React has run the updates a play left queued.
+    const cancel = afterPaint(host, () => {
+      timer = setTimeout(resolve, 0);
+    });
+    signal.addEventListener('abort', () => {
+      cancel();
+      clearTimeout(timer);
+    }, { once: true });
   });
 
 interface TestTrialProps {
@@ -97,20 +107,17 @@ export async function runStory(
   container.style.height = story.viewport ? `${story.viewport.height}px` : '100vh';
   document.body.append(container);
   let root: ReturnType<typeof createKitRoot> | undefined;
-  let interrupt: (error: Error) => void = () => {};
-  let interruption: Error | undefined;
+  const run = new AbortController();
+  const { signal } = run;
   const interrupted = new Promise<never>((_, reject) => {
-    interrupt = (error) => {
-      interruption ??= error;
-      reject(interruption);
-    };
+    signal.addEventListener('abort', () => reject(signal.reason as Error), { once: true });
   });
   const phase = <T,>(perform: () => T, label?: string): Promise<Awaited<T>> => {
     const work = (async () => {
-      if (interruption) throw interruption;
+      signal.throwIfAborted();
       return perform();
     })().catch((error: unknown) => {
-      throw label && error !== interruption ? phased(label, error) : error;
+      throw label && !(signal.aborted && error === signal.reason) ? phased(label, error) : error;
     });
     return Promise.race([interrupted, work]);
   };
@@ -122,6 +129,7 @@ export async function runStory(
   const cleanup = (): { error: unknown } | null => {
     if (leftover === stop) leftover = null;
     let thrown: { error: unknown } | null = null;
+    run.abort(new Error('the story run ended'));
     try {
       root?.unmount();
     } catch (error) {
@@ -133,14 +141,14 @@ export async function runStory(
     return thrown;
   };
   const stop = () => {
-    interrupt(new Error('another story run started'));
+    run.abort(new Error('another story run started'));
     cleanup();
   };
   leftover = stop;
 
   const hostRef: RefObject<HTMLElement | null> = { current: null };
   let config: unknown;
-  const fail = (error: unknown) => interrupt(phased('render', error));
+  const fail = (error: unknown) => run.abort(phased('render', error));
 
   let failure: { error: unknown } | null = null;
   try {
@@ -163,13 +171,13 @@ export async function runStory(
       );
     }, 'mount');
     await phase(() => rendered);
-    await phase(settle);
+    await phase(() => settle(container, signal));
     const host = hostRef.current;
     if (!host) throw new Error('render fault: the story host never mounted');
     if (story.play) {
       const play = story.play;
       await phase(() => play({ canvasElement: host, config, globals }), 'play');
-      await phase(settle);
+      await phase(() => settle(container, signal));
     }
     if (check) await phase(() => check(host), 'check');
   } catch (error) {
