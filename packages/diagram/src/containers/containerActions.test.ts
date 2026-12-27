@@ -5,7 +5,7 @@ import {
 } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { withDiagramRegistry } from '../edge';
-import { CONTAINER_STENCILS, addLane, containerBuild, lanesOf, releaseMembers } from './containerStencils';
+import { CONTAINER_STENCILS, addLane, canReleaseMembers, containerBuild, lanesOf, releaseMembers } from './containerStencils';
 import { commitLaneResizeToScene, createAddLaneAction, createLaneResizeAction, createReleaseMembersAction, createDiagramContainersContribution } from './containerActions';
 import { diagramCanDropInto } from './canDropInto';
 import { createLaneAffordance, LANE_AFFORDANCE_KIND, LANE_LAYER_ID, laneScratchOf, type LaneScratch } from './laneBoundaryLayer';
@@ -356,6 +356,19 @@ describe('the release members command', () => {
     (action.invoker as ImmediateInvoker).run({ scene: h.scene, canDropInto } as never, undefined);
     expect(h.scene.get(h.poolId as NodeId)).toBeDefined();
     expect(action.enabled!({} as never)).toBe(true);
+  });
+
+  it('counts the released region out of a capacity, and not a pool whose lane is released', () => {
+    const h = pool();
+    const outer = containerBuild(CONTAINER_STENCILS[0]!, { x: -100, y: -100, width: 800, height: 500 }, { layer: 'main', newId: () => 'outer' });
+    commitOps({ scene: h.scene } as unknown as ActionDeps, outer.ops.slice(0, 1), 'Insert');
+    h.scene.move(h.poolId as NodeId, 'outer' as NodeId);
+    const canDropInto = diagramCanDropInto(h.scene as never, (ids, into, leaving = []) =>
+      h.scene.childrenOf(into as NodeId).filter((id) => !leaving.includes(id)).length + ids.length <= 1);
+    expect(canReleaseMembers(h.scene as never, h.second, canDropInto)).toBe(false);
+    expect(canReleaseMembers(h.scene as never, h.poolId, canDropInto)).toBe(true);
+    releaseMembers(h.scene as never, h.poolId, canDropInto);
+    expect(h.scene.childrenOf('outer' as NodeId)).toEqual(['m']);
   });
 
   it('runs on the deps a registry builds from what it requires', () => {

@@ -227,15 +227,17 @@ function releasedFrom(scene: AnyScene, id: NodeId): NodeId {
   return lane && around !== undefined && diagramContainerOf(around)?.role === 'pool' ? around.id : id;
 }
 
-/** Whether `canDropInto` lets `members` land in `parent`. Edges and labels are drawn from what they are attached to
+/** Whether `canDropInto` lets `members` land in `parent` while `leaving`, when given, leave it. Edges and labels are drawn from what they are attached to
  *  and never asked about; the top level takes anything. */
-function landsIn(scene: AnyScene, parent: NodeId | null, members: readonly NodeId[], canDropInto: CanDropIntoDep | undefined): boolean {
+function landsIn(
+  scene: AnyScene, parent: NodeId | null, members: readonly NodeId[], canDropInto: CanDropIntoDep | undefined, leaving?: readonly string[],
+): boolean {
   if (canDropInto === undefined || parent === null) return true;
   const moving = members.filter((m) => {
     const node = scene.get(m)!;
     return diagramEdgeOf(node) === null && diagramLabelOf(node) === null;
   });
-  return moving.length === 0 || canDropInto(parent as string, moving) === true;
+  return moving.length === 0 || canDropInto(parent as string, moving, leaving) === true;
 }
 
 /** What releasing container `id` writes: each member, moved to `parent` at `index` on, stored at its `locals`.
@@ -257,7 +259,8 @@ function releasePlan(scene: AnyScene, id: string, canDropInto?: CanDropIntoDep) 
     if (restackLocked(scene, beside, lanes.slice(0, at), lanes.slice(at + 1))) return null;
   }
   const parent = scene.get(beside)!.parent;
-  if (!landsIn(scene, parent, members, canDropInto)) return null;
+  // A lane's pool stays, so only a region released beside itself leaves its parent.
+  if (!landsIn(scene, parent, members, canDropInto, beside === node.id ? [node.id] : undefined)) return null;
   // A lane's members go just past the pool, which stays and would draw over them; a container's take its place.
   const index = (parent === null ? scene.roots : scene.childrenOf(parent)).indexOf(beside) + (beside === node.id ? 0 : 1);
   // Read where each draws before the first move: it is stored in a frame that is about to go.
