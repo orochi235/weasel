@@ -244,7 +244,7 @@ describe('route-conflict reporting sees binding overrides', () => {
     id, eligibility: { always: true }, bindings: [{ spec: { kind: 'key', key }, actionId: `${id}.run` }],
   });
 
-  it('checks again when an override moves a binding onto a taken key', () => {
+  it('checks again when an override moves a binding onto a taken key', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { result } = renderHook(
       () => {
@@ -255,7 +255,7 @@ describe('route-conflict reporting sees binding overrides', () => {
     );
     const conflicts = () => warn.mock.calls.map((args) => String(args[0])).filter((m) => m.includes('route conflict'));
     expect(conflicts()).toEqual([]);
-    act(() => { result.current.overrideBindings({ 'b#0': { kind: 'key', key: 'L' } }); });
+    await act(async () => { result.current.overrideBindings({ 'b#0': { kind: 'key', key: 'L' } }); });
     const said = conflicts();
     warn.mockRestore();
     expect(said).toHaveLength(1);
@@ -330,6 +330,44 @@ describe('route-conflict reporting checks again when what it compares changes', 
     warn.mockRestore();
     expect(said).toHaveLength(1);
     expect(said[0]).toContain('late.action');
+  });
+
+  it('does not report a conflict again when the registry changes in nothing the check reads', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const clash = { id: 'clash.action', kind: 'immediate', deps: [], defaultBinding: { kind: 'key', key: 'L' }, run: () => {} } as unknown as Action;
+    const { result } = renderHook(
+      () => {
+        useAction(clash);
+        useContributions({ entries: [keyed('a', 'L')], focused: null });
+        return useActionsRegistry()!;
+      },
+      { wrapper: providers },
+    );
+    expect(conflicts(warn)).toHaveLength(1);
+    // A params tuning changes the registry, and every action object it lists, but no binding.
+    for (let i = 0; i < 3; i++) await act(async () => { result.current.tune('clash.action', { params: { step: i } }); });
+    const said = conflicts(warn);
+    warn.mockRestore();
+    expect(said).toHaveLength(1);
+  });
+
+  it('checks a burst of registry changes once, when it is over', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { result } = renderHook(
+      () => {
+        useContributions({ entries: [keyed('a', 'L')], focused: null });
+        return useActionsRegistry()!;
+      },
+      { wrapper: providers },
+    );
+    const clash = (i: number) => ({ id: `clash.${i}`, kind: 'immediate', deps: [], defaultBinding: { kind: 'key', key: 'L' }, run: () => {} }) as unknown as Action;
+    // Each registration alone changes what collides with 'a', as a remount's do; the check sees only where they end.
+    await act(async () => { for (let i = 0; i < 3; i++) result.current.register(clash(i)); });
+    const said = conflicts(warn);
+    warn.mockRestore();
+    expect(said).toHaveLength(1);
+    expect(said[0]).toContain('clash.0');
+    expect(said[0]).toContain('clash.2');
   });
 });
 

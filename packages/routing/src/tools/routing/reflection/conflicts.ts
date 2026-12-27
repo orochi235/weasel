@@ -166,6 +166,13 @@ function eligibleRule(action: Action): Rule | undefined {
   return typeof eligible === 'function' ? eligible.rule : eligible;
 }
 
+/** What the check reads of `action`, and nothing else: equal for two actions it would treat alike. The registry hands
+ *  out a fresh wrapper for every action on each change, so a caller deduping its reports keys them on this. */
+export function conflictInputsOf(action: Action): readonly unknown[] {
+  const gate = action.eligible === undefined ? undefined : eligibleRule(action) ?? 'gated';
+  return [action.id, action.scope, actionBindings(action), action.modifierRoles, gate];
+}
+
 /** The entries of `scopes` as the dispatcher reads them, by the pass each is compared in, with their rules. */
 function scopeGroups(scopes: ToolScopes) {
   const actions = scopes.actions ?? [];
