@@ -88,7 +88,7 @@ export function createFollowOffPageAction(opts: FollowOffPageOptions = {}): Acti
     invoker: {
       timing: 'immediate',
       run(deps, params) {
-        const world = params?.world;
+        const world = params?.press ?? params?.world;
         if (!world) return;
         const target = tagUnder(deps, world);
         if (target === null) return;

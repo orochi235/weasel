@@ -25,11 +25,11 @@ export function createRenameClusterContribution(now: () => ReorderSource, rename
       group: 'diagram',
       // An edit to the document. Ungated, it lost this double-click to any gated action it tied with.
       eligible: { capability: 'scene.edit' },
-      enabled: (_, at, _carried, params) => (under(at ?? params?.world) !== undefined ? true : ActionDisabledReason.NotApplicable),
+      enabled: (_, at, _carried, params) => (under(at ?? params?.press ?? params?.world) !== undefined ? true : ActionDisabledReason.NotApplicable),
       invoker: {
         timing: 'immediate',
         run(_, params) {
-          const cluster = under(params?.world);
+          const cluster = under(params?.press ?? params?.world);
           if (cluster !== undefined) rename(cluster);
         },
       },

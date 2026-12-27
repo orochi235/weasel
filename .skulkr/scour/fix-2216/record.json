@@ -1,0 +1,314 @@
+{
+ "run": 2216,
+ "areas": [
+  {
+   "area": "diagram.effect.runner",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "90a188c17f734698a4a985fd860b46f1745c62d7",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/effect/runner/pass.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/order.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/effect/runner/pass.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/pass.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/pass.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/pass.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/pass.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/effect/runner/runner.ts",
+        "packages/diagram/src/effect/runner/useEffectRunner.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/runner.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/runner.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/runner.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/run.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/run.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/run.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/EffectChart.tsx",
+        "packages/diagram/src/effect/EffectEditor.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/actionParamSchema.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] A wire on a missing port put working stages on a false cycle (scour): fixed ea3d8a724f. `carryingWires` in `order.ts` now decides which wires count for `runOrder`, the pass, and `livePlan`.",
+       "sha": "ea3d8a724f"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] A wire to a deleted input made its target run (scour): fixed ea3d8a724f",
+       "sha": "ea3d8a724f"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] An abandoned evaluator still started show and preview work (scour): fixed 39a5e7d294",
+       "sha": "39a5e7d294"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] Dropping a finished step pass aborted its evaluators' signal (scour): fixed 13b33e8b3e. A follow-up commit with no behavior change, ca28d082aa, moves the abandonment state into a helper to keep `createOwnedPass` under 120 lines.",
+       "sha": "13b33e8b3e"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] A queued step reported completion when its pass was disposed (scour): fixed 00bfa87090. A step asked for after an abandoned pass is disposed now rejects too; one existing assertion expected `undefined` there and was changed.",
+       "sha": "00bfa87090"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] A stale `many` on an output broke the display of its value (scour): fixed 3a95952ced",
+       "sha": "3a95952ced"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] A borrowed alias suppressed disposal of an owned value (scour): fixed 515334f0bf",
+       "sha": "515334f0bf"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] Resets coalesced into one render left a skipped run's bitmaps open (scour): fixed de24e346aa. This is a breaking change: `EffectRunner.drawn` takes the `runner.state` object that was drawn, not its run. The changeset is `major`, and the 2026-12-22 line in `docs/unruled.md` is replaced.",
+       "sha": "de24e346aa"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] A queued seek could publish an older result after the newest seek (scour): fixed 0d36658760",
+       "sha": "0d36658760"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] A playback tick replaced a pending seek's target (scour): fixed 0d36658760",
+       "sha": "0d36658760"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] A seek or played frame changed the time without telling subscribers (scour): fixed 7d06a55efd",
+       "sha": "7d06a55efd"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] A wire could turn into a preview image or take a value's text (scour): fixed 6864caf124",
+       "sha": "6864caf124"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] Stepping onto a bypassed stage removed its dashed outline (scour): fixed 60ca0a4113",
+       "sha": "60ca0a4113"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] A faded off-page wire left its tag's background opaque (scour): fixed f6cbae7399",
+       "sha": "f6cbae7399"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] Hiding previews left their GPU textures allocated (scour): fixed c55ba516dc",
+       "sha": "c55ba516dc"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] A double-click claimed a cluster rename and then did nothing (scour): fixed 4d4e560e28, along with the edge label, off-page follow, and container title actions. 5075a35c6a shortens its changeset title.",
+       "sha": "4d4e560e28"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour2216-diagram.effect.runner-b1",
+     "verify": {
+      "ok": true,
+      "files": 52,
+      "testFiles": {
+       "failed": 0,
+       "passed": 449,
+       "total": 449
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.5466032000000007,
+     "minutes": 13.389616666666667
+    },
+    {
+     "n": 2,
+     "on": "682fc51d9376ed800d5546534094b630dbe18053",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/previews.test.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/types.ts",
+        "packages/diagram/src/effect/check.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/runner/previews.ts",
+        "packages/diagram/src/effect/runner/types.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] a filled preview loses its body row (scour): fixed ea54c667c8. `paintRun` now carries the slot's `bodyRow` onto the image. A stage body with preview slots is restacked only by `bodyFollower` on a resize (`relayoutBodies` skips such bodies), so the new test resizes a stage rather than editing its title.",
+       "sha": "ea54c667c8"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] two params with one key collapse to the last value (scour): fixed 9dff9c5a43. `checkPipeline` reports `duplicate-param`, with a new `param` field naming the key. `paramValues` keeps the first, `setParam` behaves as before, and the README and `docs/unruled.md` record it.",
+       "sha": "9dff9c5a43"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] a bitmap that is both output and preview is closed before it is drawn (scour): fixed 04ffbb8f1a.",
+       "sha": "04ffbb8f1a"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour2216-diagram.effect.runner-b2",
+     "verify": {
+      "ok": true,
+      "files": 52,
+      "testFiles": {
+       "failed": 0,
+       "passed": 449,
+       "total": 449
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.3851898,
+     "minutes": 10.899333333333333
+    }
+   ]
+  }
+ ],
+ "commit": "90a188c17f734698a4a985fd860b46f1745c62d7",
+ "on": "main",
+ "started": "2026-12-27T13:41:15.141Z"
+}

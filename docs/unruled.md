@@ -3046,9 +3046,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   and `part: 'header'`. Authored ids may have any suffix or prefix, so a derived string id cannot reserve
   a namespace. `headerIdOf` is removed.
 
-- Ruled 2026-12-22 (fixer's call): an effect runner acknowledges the oldest pending reset on
-  `drawn(undefined)`. Callers acknowledge displayed states in order, once each. A skipped clear can keep
-  previews alive until a later draw or disposal. A reset token would identify skipped clears but change the API.
+- 2026-12-27 (the ruling's direction, scour fix 2216): an effect runner's `drawn` takes the `runner.state` that was
+  drawn instead of its run, a breaking change, and releases every run published before what that state shows. States may
+  be skipped, repeated, or told late. A state the runner did not hand out, such as a copy, is ignored. Counting
+  `drawn(undefined)` calls against resets was the alternative; two resets seen in one render left a run's previews open.
 
 - 2026-12-16 (my call, format coverage stage 2): a container, pool or lane whose size somebody set warns on every DOT and
   Mermaid export, since the size is gone. One built at a size its data did not give records it as `laidOut` and stays
@@ -10763,3 +10764,16 @@ Calls the lanes made without a ruling:
   length. A font that understates that length, which other readers may open, is refused too; none of the 884 `cmap` tables
   in one Mac's system fonts and this repo is (`font.outline.tables~b1` D21, D23, D26, D30).
 - 2026-12-27 (the fixer's call, scour fix 2200): a format 0 `cmap` subtable is held to its declared length the same way.
+
+## Audit scour fix 2216 (2026-12-27): effect params with one key, and previews that are the value
+
+- 2026-12-27 (the ruling's direction, scour fix 2216): two params of an effect stage with one key, its `id` or else its
+  `label`, are a `duplicate-param` problem in `checkPipeline`, whose `EffectProblem` gains a `param` field, and a run
+  reads the first, where it read the last. `setParam` still reaches every param with the key
+  (`diagram.effect.runner~b2` D32).
+- 2026-12-27 (the ruling's direction, scour fix 2216): a bitmap that is both a value an effect run made and its preview
+  is freed once, by its kind's `dispose` in place of `close`, when an effect runner's last hold on it goes. The caller of
+  `runPipeline` or `createPass` closes it, and `dispose` is not called (`diagram.effect.runner~b2` D22).
+- 2026-12-27 (the fixer's call, scour fix 2216): a value handed to an effect runner as a source while it still holds it
+  as an earlier run's output or preview becomes the caller's to free. Closing it with the last run that shows it was
+  the alternative (`diagram.effect.runner~b2` D22).

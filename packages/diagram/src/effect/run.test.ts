@@ -5,7 +5,7 @@ import { NO_VALUE, PROBLEM_COLOR, previewRowId, valueRowId } from './draw';
 import { editorScene } from './editorMapping';
 import { nodeGraph } from './nodeGraph';
 import { rack } from './rack';
-import { AT_COLOR, costText, paintRun, unreachedStages } from './run';
+import { AT_COLOR, DIM, costText, paintRun, unreachedStages } from './run';
 import type { EffectPipeline, EffectRun } from './types';
 
 /** `src` into a decision that sends the signal to `soft` or `hard`. */
@@ -211,6 +211,17 @@ describe('paintRun over a run taken a step at a time, or one that failed', () =>
     expect(stroke('src')).toEqual((byId(specs, 'src').data as { stroke: unknown }).stroke);
   });
 
+  it('keeps the dash of a bypassed stage the run is `at`', () => {
+    const P: EffectPipeline = { stages: [{ ...PIPELINE.stages[0]!, bypassed: true }], wires: [] };
+    const drawn = nodeGraph(P);
+    const specs = diagramScene(drawn.data, drawn.scene);
+    const stroke = (from: readonly DiagramSpec[]) => (byId(from, 'src').data as { stroke: { dash?: unknown; paint: { color: string } } }).stroke;
+    expect(stroke(specs).dash).toBeDefined();
+    const at = stroke(paintRun(P, specs, { at: 'src', stages: { src: {} } }));
+    expect(at.paint.color).toBe(AT_COLOR);
+    expect(at.dash).toEqual(stroke(specs).dash);
+  });
+
   it('writes a failed stage\'s error where its cost goes, in the problem color', () => {
     const painted = paintRun(PIPELINE, built(), { stages: { ...RUN.stages, soft: { cost: 2, error: 'no mask' } } });
     const note = byId(painted, 'soft/cost').data as { text: string; fill: { paint: { color: string } } };
@@ -296,4 +307,28 @@ it('positions an error over a stage in a translated cluster', () => {
   const label = painted.find((spec) => String(spec.id) === 'load/cost');
   expect(label?.pose.y).toBeGreaterThan(300);
   expect(label?.pose.y).toBeLessThan(400);
+});
+
+it('fills only the rows of a stage, not a wire whose id reads as one', () => {
+  for (const id of [`src/${previewRowId('out')}`, `src/${valueRowId('out')}`]) {
+    const P: EffectPipeline = { ...PIPELINE, wires: [{ ...PIPELINE.wires[0]!, id }] };
+    const drawn = nodeGraph(P);
+    const specs = diagramScene(drawn.data, drawn.scene);
+    const run: EffectRun = { stages: { src: { values: { out: '1' }, previews: { out: {} as ImageBitmap } }, pick: {} } };
+    expect(byId(paintRun(P, specs, run), id).data).toEqual(byId(specs, id).data);
+  }
+});
+
+it('fades the text and the box of an off-page tag whose wire the run passed by', () => {
+  const pages = [{ id: 'p1', width: 400, height: 300 }, { id: 'p2', width: 400, height: 300 }];
+  const places = { src: { x: 20, y: 20 }, pick: { x: 200, y: 20 }, soft: { x: 200, y: 160 }, hard: { x: 460, y: 20 } };
+  const drawn = editorScene({ pipeline: PIPELINE, places, pages });
+  const specs = diagramScene(drawn.data, drawn.scene);
+  const painted = paintRun(PIPELINE, specs, RUN, drawn.exits);
+  const tags = painted.filter((s) => (s.data as { background?: unknown }).background !== undefined);
+  expect(tags).toHaveLength(2);
+  for (const tag of tags) {
+    const { fill, background } = tag.data as Record<'fill' | 'background', { paint: { opacity?: number } }>;
+    expect([fill.paint.opacity, background.paint.opacity]).toEqual([DIM, DIM]);
+  }
 });

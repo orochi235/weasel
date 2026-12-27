@@ -8,7 +8,8 @@ export interface EffectEvalContext {
    *  wire's value, in the pipeline's wire order, for the evaluator to combine. */
   inputs: Readonly<Record<string, unknown>>;
   /** Each param's control value (its display string when it has no
-   *  control), by param id, or by label for a param without one. */
+   *  control), by param id, or by label for a param without one. Of two
+   *  params with one key, the first's. */
   params: Readonly<Record<string, unknown>>;
   /** The values the run was handed (`RunPipelineOptions.sources`), for a
    *  source stage to read. */
@@ -41,10 +42,12 @@ export interface EffectValueKind {
   /** The value as text for a value row. Default `String(value)` for a
    *  number, string, or boolean, and nothing for anything else. */
   show?(value: unknown): string;
-  /** The value as a picture of `size`, for a preview slot. The runner closes the bitmap once
-   * no run holds it. A kind may return the same bitmap again while a run still holds it. */
+  /** The value as a picture of `size`, for a preview slot. A runner closes the bitmap once
+   * no run holds it. A kind may return the same bitmap again while a run still holds it, or the value itself: a runner
+   * then frees it with `dispose`, when the kind has one, instead of closing it, and one that is a source stays open. */
   preview?(value: unknown, size: { width: number; height: number }): ImageBitmap | Promise<ImageBitmap> | undefined;
-  /** Frees what the value holds, once nothing reads it again. */
+  /** Frees what the value holds, once nothing reads it again. Not called for a value that `runPipeline` or `createPass`
+   *  hands its caller as a preview, which the caller closes. */
   dispose?(value: unknown): void;
 }
 

@@ -1,13 +1,16 @@
+import { paramKey } from './runner/params';
 import type { EffectCluster, EffectPipeline, EffectStage } from './types';
 
 /** One thing wrong with a pipeline, and where. */
 export interface EffectProblem {
   kind: 'missing-stage' | 'missing-port' | 'wrong-direction' | 'type-mismatch'
-    | 'duplicate-stage' | 'duplicate-port' | 'duplicate-wire' | 'duplicate-cluster' | 'missing-member' | 'duplicate-member' | 'cluster-loop' | 'bad-split'
+    | 'duplicate-stage' | 'duplicate-port' | 'duplicate-param' | 'duplicate-wire' | 'duplicate-cluster' | 'missing-member' | 'duplicate-member' | 'cluster-loop' | 'bad-split'
     | 'reserved-id' | 'crowded-input' | 'self-wire';
   message: string;
   stage?: string;
   port?: string;
+  /** What the param is addressed by: its `id`, or its `label` when it has none. */
+  param?: string;
   /** Index into `pipeline.wires`. */
   wire?: number;
   cluster?: string;
@@ -65,6 +68,35 @@ export function sceneIdsOf(pipeline: EffectPipeline): Set<string> {
   return ids;
 }
 
+/** Each port of `stage` with a reserved id, or an id an earlier port has. */
+function portProblems(stage: EffectStage): EffectProblem[] {
+  const out: EffectProblem[] = [];
+  const seen = new Set<string>();
+  for (const port of [...(stage.inputs ?? []), ...(stage.outputs ?? [])]) {
+    if (port.id.startsWith(RESERVED_ID_PREFIX)) {
+      out.push({ kind: 'reserved-id', stage: stage.id, port: port.id, message: `Port "${stage.id}.${port.id}" starts with "${RESERVED_ID_PREFIX}", which is kept for the ids looks make.` });
+    }
+    if (seen.has(port.id)) {
+      out.push({ kind: 'duplicate-port', stage: stage.id, port: port.id, message: `Stage "${stage.id}" has two ports called "${port.id}".` });
+    }
+    seen.add(port.id);
+  }
+  return out;
+}
+
+/** Each param of `stage` addressed by the key an earlier one is. */
+function paramProblems(stage: EffectStage): EffectProblem[] {
+  const seen = new Set<string>();
+  return (stage.params ?? []).flatMap((p): EffectProblem[] => {
+    const key = paramKey(p);
+    if (!seen.has(key)) {
+      seen.add(key);
+      return [];
+    }
+    return [{ kind: 'duplicate-param', stage: stage.id, param: key, message: `Stage "${stage.id}" has two params called "${key}".` }];
+  });
+}
+
 /** Everything wrong with `pipeline`. Never throws. */
 export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
   const out: EffectProblem[] = [];
@@ -78,16 +110,7 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
     if (stage.id.startsWith(RESERVED_ID_PREFIX)) {
       out.push({ kind: 'reserved-id', stage: stage.id, message: `Stage "${stage.id}" starts with "${RESERVED_ID_PREFIX}", which is kept for the ids looks make.` });
     }
-    const seen = new Set<string>();
-    for (const port of [...(stage.inputs ?? []), ...(stage.outputs ?? [])]) {
-      if (port.id.startsWith(RESERVED_ID_PREFIX)) {
-        out.push({ kind: 'reserved-id', stage: stage.id, port: port.id, message: `Port "${stage.id}.${port.id}" starts with "${RESERVED_ID_PREFIX}", which is kept for the ids looks make.` });
-      }
-      if (seen.has(port.id)) {
-        out.push({ kind: 'duplicate-port', stage: stage.id, port: port.id, message: `Stage "${stage.id}" has two ports called "${port.id}".` });
-      }
-      seen.add(port.id);
-    }
+    out.push(...portProblems(stage), ...paramProblems(stage));
     const split = splitProblem(stage);
     if (split !== null) out.push({ kind: 'bad-split', stage: stage.id, message: `Stage "${stage.id}" ${split}.` });
   }

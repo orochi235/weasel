@@ -2,7 +2,7 @@ import { MINUS_SIGN } from '@weasel-js/quantity';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { previewBoxFor, shownPorts, uniqueStages, type PreviewSize } from '../draw';
 import type { EffectInputPort, EffectPipeline, EffectRun, EffectStage, EffectStageRun } from '../types';
-import { runOrder } from './order';
+import { carryingWires, runOrder } from './order';
 import { paramValues } from './params';
 import { createPreviewLedger } from './previews';
 import type { EffectEvaluator, EffectEvaluators, EffectValueKind, EffectValueKinds } from './types';
@@ -28,13 +28,14 @@ export interface RunPipelineOptions {
 /** A run taken a stage at a time. */
 export interface EffectPass {
   /** Evaluates the next stage the run reaches, passing over those it does
-   *  not, and returns its id; `undefined` once none is left. */
+   *  not, and returns its id; `undefined` once none is left. Rejects once the pass is abandoned. */
   step(): Promise<string | undefined>;
   /** The run so far: a new object after each step. */
   readonly run: EffectRun;
-  /** Disposes every value the pass made. Its previews are the caller's. A disposer that throws is
-   *  reported as an uncaught error, and the rest still run. A pass with stages left is abandoned: the signal its
-   *  evaluators were handed aborts, and a step under way rejects; what that step made is disposed once it settles. */
+  /** Disposes every value the pass made, except one that is itself a preview in the run. Its previews are the
+   *  caller's. A disposer that throws is reported as an uncaught error, and the rest still run. A pass with stages
+   *  left is abandoned: the signal its evaluators were handed aborts, and a step under way, queued, or asked for later
+   *  rejects; what the one under way made is disposed once it settles. */
   dispose(): void;
 }
 
@@ -47,31 +48,27 @@ export function createOwnedPass(
   pipeline: EffectPipeline, opts: RunPipelineOptions, ledger: ReturnType<typeof createPreviewLedger>, releasePreviews = true,
 ): EffectPass {
   const held = ledger.hold();
+  // The sources, and every stage's outputs, shown or not. Apart from `held`, so a preview let go is still an output.
+  const values = ledger.hold();
   const stages = new Map(uniqueStages(pipeline).map((s) => [s.id, s]));
   const queue = runOrder(pipeline).order;
+  const wires = carryingWires(pipeline).map((w) => w.wire);
   // The outputs of each stage that ran, which feed the stages after it.
   const made = new Map<string, Readonly<Record<string, unknown>>>();
-  // Every stage's outputs, shown or not, for `dispose`.
-  const owned: Array<[EffectStage, Readonly<Record<string, unknown>>]> = [];
   const sources = opts.sources ?? {};
+  for (const source of Object.values(sources)) values.borrow(source);
   const size = previewBoxFor(opts.previewSize);
-  // The pass's own abandonment: it follows `opts.signal`, and `dispose` aborts it while the pass has stages left.
-  const abandon = new AbortController();
-  const signal = abandon.signal;
-  const outer = opts.signal;
-  const follow = () => abandon.abort(outer?.reason);
-  if (outer?.aborted === true) follow();
-  else outer?.addEventListener('abort', follow, { once: true });
-  const unfollow = () => outer?.removeEventListener('abort', follow);
-  // Set once no stage is left to evaluate: a pass that ran to its end is not abandoned by its disposal.
-  let finished = false;
-  const end = () => {
-    finished = true;
-    unfollow();
-  };
+  const { signal, end, abandon } = abandonment(opts.signal);
   let run: EffectRun = { stages: {} };
 
   const kindOf = (type: string) => (opts.kinds ? getOwn(opts.kinds, type) : undefined);
+  const own = (stage: EffectStage, outputs: Readonly<Record<string, unknown>>) => {
+    for (const port of stage.outputs ?? []) {
+      const value = getOwn(outputs, port.id);
+      const kind = kindOf(port.type);
+      if (value !== undefined) values.own(value, kind?.dispose && (() => kind.dispose!(value)));
+    }
+  };
 
   // A stage's outputs are owned (and disposed), and feed the stages after it, from the moment it hands them back; a
   // show or preview that fails marks the stage's entry but takes nothing from what it made.
@@ -88,11 +85,12 @@ export function createOwnedPass(
         outputs = result.outputs;
         entry = { cost: performance.now() - start, ...(result.taken !== undefined ? { taken: result.taken } : {}) };
       }
-      owned.push([stage, outputs]);
+      own(stage, outputs);
+      signal.throwIfAborted();
       made.set(stage.id, outputs);
       let full: EffectStageRun;
       try {
-        full = { ...entry, ...(await shown(stage, inputs, outputs, kindOf, size, opts.previews !== false, held)) };
+        full = { ...entry, ...(await shown(stage, inputs, outputs, kindOf, size, opts.previews !== false, held, signal)) };
       } catch (err) {
         signal.throwIfAborted();
         full = { ...entry, cost: entry.cost ?? performance.now() - start, error: messageOf(err) };
@@ -105,19 +103,26 @@ export function createOwnedPass(
     }
   };
 
-  const advance = async (): Promise<string | undefined> => {
-    signal.throwIfAborted();
+  // The next stage a value reaches, or that asks for none. Everything that could feed the head of the queue has run or
+  // been passed over, so once this finds nothing the pass is at its end.
+  const reach = () => {
     while (queue.length > 0) {
       const stage = stages.get(queue.shift()!)!;
-      const inputs = inputsOf(stage, pipeline.wires, made);
-      if ((stage.inputs?.length ?? 0) > 0 && Object.keys(inputs).length === 0) continue;
-      await evaluate(stage, inputs);
-      signal.throwIfAborted();
-      if (queue.length === 0) end();
-      return stage.id;
+      const inputs = inputsOf(stage, wires, made);
+      if ((stage.inputs?.length ?? 0) === 0 || Object.keys(inputs).length > 0) return { stage, inputs };
     }
     end();
     return undefined;
+  };
+  let next: ReturnType<typeof reach>;
+  const advance = async (): Promise<string | undefined> => {
+    signal.throwIfAborted();
+    const at = next ?? reach();
+    if (at === undefined) return undefined;
+    await evaluate(at.stage, at.inputs);
+    signal.throwIfAborted();
+    next = reach();
+    return at.stage.id;
   };
   let tail = Promise.resolve();
   let active = false;
@@ -125,16 +130,14 @@ export function createOwnedPass(
 
   const release = () => {
     if (releasePreviews) held.release();
-    disposeOutputs(owned, sources, kindOf);
+    values.release();
     made.clear();
-    owned.length = 0;
   };
 
   return {
     get run() { return run; },
     step() {
-      const next = tail.then(async () => {
-        if (disposed) return undefined;
+      const stepped = tail.then(async () => {
         active = true;
         try {
           return await advance();
@@ -143,16 +146,36 @@ export function createOwnedPass(
           if (disposed) release();
         }
       });
-      tail = next.then(() => {}, () => {});
-      return next;
+      tail = stepped.then(() => {}, () => {});
+      return stepped;
     },
     dispose() {
       if (disposed) return;
       disposed = true;
-      unfollow();
-      // Abandoned with stages left: the evaluator under way hears it, and the step rejects.
-      if (!finished) abandon.abort();
+      abandon();
       if (!active) release();
+    },
+  };
+}
+
+/** A pass's own signal. It follows `outer` until `end`, called once no stage is left to evaluate, or `abandon`, which
+ *  aborts it unless the pass had ended: one that ran to its end is not abandoned by its disposal. */
+function abandonment(outer: AbortSignal | undefined) {
+  const own = new AbortController();
+  let ended = false;
+  const follow = () => own.abort(outer?.reason);
+  if (outer?.aborted === true) follow();
+  else outer?.addEventListener('abort', follow, { once: true });
+  const unfollow = () => outer?.removeEventListener('abort', follow);
+  return {
+    signal: own.signal,
+    end() {
+      ended = true;
+      unfollow();
+    },
+    abandon() {
+      unfollow();
+      if (!ended) own.abort();
     },
   };
 }
@@ -160,16 +183,17 @@ export function createOwnedPass(
 async function shown(
   stage: EffectStage, inputs: Readonly<Record<string, unknown>>, outputs: Readonly<Record<string, unknown>>,
   kindOf: (type: string) => EffectValueKind | undefined, size: ReturnType<typeof previewBoxFor>,
-  enabled: boolean, held: ReturnType<ReturnType<typeof createPreviewLedger>['hold']>,
+  enabled: boolean, held: ReturnType<ReturnType<typeof createPreviewLedger>['hold']>, signal: AbortSignal,
 ) {
   const values: Record<string, string> = {};
   const previews: Record<string, ImageBitmap> = {};
   const added: ImageBitmap[] = [];
+  const given = (stage.outputs?.length ?? 0) === 0;
   try {
     for (const port of shownPorts(stage)) {
-      const value = getOwn((stage.outputs?.length ?? 0) > 0 ? outputs : inputs, port.id);
+      const value = getOwn(given ? inputs : outputs, port.id);
       if (value === undefined) continue;
-      const items = 'many' in port && port.many === true ? value as readonly unknown[] : [value];
+      const items = given && 'many' in port && port.many === true ? value as readonly unknown[] : [value];
       const kind = kindOf(port.type);
       const texts = items.map((item) => kind?.show !== undefined ? kind.show(item) : plainText(item))
         .filter((text) => text !== undefined);
@@ -179,6 +203,7 @@ async function shown(
         if (held.add(preview)) added.push(preview);
         setOwn(previews, port.id, preview);
       }
+      signal.throwIfAborted();
     }
   } catch (err) {
     for (const bitmap of added) held.remove(bitmap);
@@ -210,28 +235,6 @@ function inputsOf(
     }
   }
   return Object.fromEntries(inputs);
-}
-
-function disposeOutputs(
-  owned: ReadonlyArray<[EffectStage, Readonly<Record<string, unknown>>]>,
-  sources: Readonly<Record<string, unknown>>,
-  kindOf: (type: string) => EffectValueKind | undefined,
-): void {
-  const given = new Set(Object.values(sources));
-  const done = new Set<unknown>();
-  for (const [stage, outputs] of owned) {
-    for (const port of stage.outputs ?? []) {
-      const value = getOwn(outputs, port.id);
-      if (value === undefined || given.has(value) || done.has(value)) continue;
-      done.add(value);
-      try {
-        kindOf(port.type)?.dispose?.(value);
-      } catch (err) {
-        // Reported as an uncaught error would be, so one bad disposer neither strands the rest nor the run.
-        queueMicrotask(() => { throw err; });
-      }
-    }
-  }
 }
 
 /** Each output's value for a bypassed stage: its first input of the same type

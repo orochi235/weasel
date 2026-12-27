@@ -127,7 +127,7 @@ export function EffectChart<TOptions = never>({
 
   // Keyed by the layout alone: a run edits the scene in place.
   const painted = useMemo(() => built === undefined ? [] : paintRun(pipeline, built.specs, run, built.exits), [pipeline, built, run]);
-  useReleaseReplaced(run);
+  useReleaseReplaced(run, painted);
   if (failure !== undefined && (onProblems === undefined || reportedFailure === failure)) throw failure.error;
   if (built === undefined) return null;
 

@@ -33,6 +33,20 @@ describe('runOrder', () => {
     const p: EffectPipeline = { stages: [stage('a'), stage('a'), stage('b')], wires: [wire('ghost', 'a'), wire('a', 'b')] };
     expect(runOrder(p).order).toEqual(['a', 'b']);
   });
+
+  it('orders by the wires that carry a value: from a declared output to a declared input', () => {
+    const p: EffectPipeline = {
+      stages: [stage('a'), stage('b')],
+      wires: [
+        wire('a', 'b'),
+        { from: { stage: 'b', port: 'gone' }, to: { stage: 'a', port: 'in' } },
+        { from: { stage: 'b', port: 'out' }, to: { stage: 'a', port: 'gone' } },
+        { from: { stage: 'b', port: 'in' }, to: { stage: 'a', port: 'out' } },
+      ],
+    };
+    expect(runOrder(p)).toEqual({ order: ['a', 'b'], cyclic: [] });
+    expect(runOrder({ ...p, stages: [stage('b'), stage('a')], wires: p.wires.slice(1) })).toEqual({ order: ['b', 'a'], cyclic: [] });
+  });
 });
 
 it('orders a pipeline deeper than the JavaScript call stack', () => {

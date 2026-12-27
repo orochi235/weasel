@@ -40,6 +40,19 @@ describe('EffectChart previews', () => {
     expect(released).toEqual([first]);
   });
 
+  it('frees the textures of a run still shown once its previews are turned off', () => {
+    const out = bitmap();
+    const run = runOf({ out });
+    const chart = (options: object) => <EffectChart pipeline={pipeline} options={options} run={run} width={100} height={100} />;
+    const { rerender } = render(chart(OPTIONS));
+    expect(released).toEqual([]);
+    rerender(chart({ showPreviews: false }));
+    expect(released).toEqual([out]);
+    rerender(chart(OPTIONS));
+    rerender(chart({ showPreviews: false }));
+    expect(released).toEqual([out, out]);
+  });
+
   it('frees every preview it shows when it unmounts', async () => {
     const out = bitmap();
     const { unmount } = render(<EffectChart pipeline={pipeline} options={OPTIONS} run={runOf({ out })} width={100} height={100} />);

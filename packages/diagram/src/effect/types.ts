@@ -123,7 +123,8 @@ export type EffectParamControl =
 /** One setting a stage shows. `value` is the display string; `control`, when
  *  present, is what an editor changes and `value` is its formatted form. */
 export interface EffectParam {
-  /** Addresses the param when labels repeat; the label stands in when absent. */
+  /** Addresses the param when labels repeat; the label stands in when absent. Two params of a stage that answer to
+   *  one key are a `duplicate-param` problem, and a run reads the first. */
   id?: string;
   label: string;
   value: string;

@@ -39,6 +39,14 @@ describe('checkPipeline', () => {
     expect(kinds({ stages: [twice], wires: [] })).toEqual(['duplicate-port']);
   });
 
+  it('names a param whose id, or label without one, an earlier param of its stage answers to', () => {
+    const withParams = (...params: { id?: string; label: string }[]): EffectPipeline =>
+      ({ stages: [{ id: 's', title: 'S', params: params.map((p) => ({ ...p, value: '' })) }], wires: [] });
+    expect(checkPipeline(withParams({ label: 'gain' }, { label: 'gain' }))).toMatchObject([{ kind: 'duplicate-param', stage: 's', param: 'gain' }]);
+    expect(checkPipeline(withParams({ id: 'mix', label: 'Mix' }, { label: 'mix' }))).toMatchObject([{ kind: 'duplicate-param', stage: 's', param: 'mix' }]);
+    expect(checkPipeline(withParams({ id: 'a', label: 'gain' }, { id: 'b', label: 'gain' }, { label: 'gain' }))).toEqual([]);
+  });
+
   it('names a cluster member that does not exist', () => {
     expect(kinds({ ...OK, clusters: [{ id: 'g', members: ['blur', 'ghost'] }] })).toEqual(['missing-member']);
   });

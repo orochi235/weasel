@@ -9,8 +9,8 @@ import { createPreviewLedger, previewsOf } from './previews';
  * stage's `error` and leaves what it feeds unreached, while a value kind whose
  * `show` or `preview` throws sets the `error` and still feeds what the stage
  * made to the stages after it; stages on a cycle never
- * run. Every value the run made is disposed before it resolves; the previews
- * in the run are the caller's to close. Rejects once `signal` aborts, closing
+ * run. Every value the run made is disposed before it resolves, except one
+ * that is itself a preview in the run; the previews are the caller's to close. Rejects once `signal` aborts, closing
  * the previews it made.
  */
 export async function runPipeline(pipeline: EffectPipeline, opts: RunPipelineOptions): Promise<EffectRun> {
