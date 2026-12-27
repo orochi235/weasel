@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { installFakeOffscreenCanvas, uninstallFakeOffscreenCanvas } from './test-utils/fakeOffscreenCanvas';
 import {
   resolvePatternSpec, resolvePaintPattern, _resetPatternSpecCacheForTests,
-  PATTERN_TILE_CACHE_LIMIT,
+  PATTERN_TILE_CACHE_LIMIT, subscribeTileReady,
 } from './resolveSpec';
 import { _resetTextureRegistryForTests, getTexture, textureRegistry, unregisterTexture } from '../textures/registerTexture';
 import type { Paint, TexturePaint, TilePaint, TilePatternSpec } from '@weasel-js/paint';
@@ -343,5 +343,48 @@ describe('a command built while no 2D context can be had', () => {
   it('still drops a paint whose tile can never rasterize', () => {
     expect(resolvePaintPattern({ kind: 'hatch', color: '#0a0' })).toBeNull();
     expect(commandFill({ paint: { kind: 'hatch', color: '#0a0' } }, { x: 0, y: 0, width: 1, height: 1 })).toBeNull();
+  });
+});
+
+describe('a refused tile with no frame drawn since', () => {
+  let ready: ReturnType<typeof vi.fn<() => void>>;
+  let stop = (): void => {};
+  beforeEach(() => {
+    vi.useFakeTimers();
+    installFakeOffscreenCanvas();
+    _resetPatternSpecCacheForTests();
+    _resetTextureRegistryForTests();
+    ready = vi.fn<() => void>();
+    stop = subscribeTileReady(ready);
+  });
+  afterEach(() => {
+    stop();
+    vi.restoreAllMocks();
+    _resetPatternSpecCacheForTests();
+    uninstallFakeOffscreenCanvas();
+    vi.useRealTimers();
+  });
+
+  it('is tried again by itself, and says so once it rasterizes and not before', () => {
+    const refused = vi.spyOn(OffscreenCanvas.prototype, 'getContext').mockReturnValue(null);
+    const handle = resolvePatternSpec(HATCH)!;
+    vi.advanceTimersByTime(10_000);
+    expect(refused.mock.calls.length).toBeGreaterThan(4);
+    expect(ready).not.toHaveBeenCalled();
+    refused.mockRestore();
+    vi.advanceTimersByTime(2_000);
+    expect(ready).toHaveBeenCalledTimes(1);
+    expect(textureRegistry.has(handle.id)).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('holds one timer for any number of them, and none for a tile that can never rasterize', () => {
+    resolvePatternSpec({ ...HATCH, size: 0 });
+    expect(vi.getTimerCount()).toBe(0);
+    vi.spyOn(OffscreenCanvas.prototype, 'getContext').mockReturnValue(null);
+    for (let i = 0; i < 5; i++) resolvePatternSpec({ ...HATCH, size: 10 + i });
+    expect(vi.getTimerCount()).toBe(1);
+    _resetPatternSpecCacheForTests();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

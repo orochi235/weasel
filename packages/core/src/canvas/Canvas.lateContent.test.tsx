@@ -9,12 +9,16 @@ import { Canvas } from '@weasel-js/core/testing/BareCanvas';
 import type { RenderLayer } from '../core/layers/render';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 
-const imageReady = vi.hoisted(() => new Set<() => void>());
+const { imageReady, tileReady } = vi.hoisted(() => ({ imageReady: new Set<() => void>(), tileReady: new Set<() => void>() }));
 vi.mock('@weasel-js/renderer', async (original) => ({
   ...(await original<typeof import('@weasel-js/renderer')>()),
   subscribeImageReady: (cb: () => void) => {
     imageReady.add(cb);
     return () => { imageReady.delete(cb); };
+  },
+  subscribeTileReady: (cb: () => void) => {
+    tileReady.add(cb);
+    return () => { tileReady.delete(cb); };
   },
 }));
 
@@ -27,18 +31,21 @@ beforeAll(() => {
 const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
 describe('<Canvas> late content', () => {
-  it('repaints when an image finishes decoding, and stops listening on unmount', async () => {
+  it.each([
+    ['an image finishes decoding', imageReady],
+    ['a refused pattern tile rasterizes', tileReady],
+  ])('repaints when %s, and stops listening on unmount', async (_, listeners) => {
     const draw = vi.fn(() => []);
     const probe: RenderLayer<unknown> = { id: 'probe', label: 'Probe', draw };
     const { unmount } = render(<Canvas width={100} height={80} layers={{ probe: { layer: probe } }} />);
     await frame();
     expect(draw).toHaveBeenCalledTimes(1);
 
-    act(() => { for (const cb of [...imageReady]) cb(); });
+    act(() => { for (const cb of [...listeners]) cb(); });
     await frame();
     expect(draw).toHaveBeenCalledTimes(2);
 
     unmount();
-    expect(imageReady.size).toBe(0);
+    expect(listeners.size).toBe(0);
   });
 });

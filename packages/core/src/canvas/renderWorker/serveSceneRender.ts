@@ -5,7 +5,7 @@
  * it as the message arrives.
  */
 import {
-  DEFAULT_FLATTEN_TOLERANCE_PX, WeaselRenderer, subscribeGlyphReady, subscribeImageReady,
+  DEFAULT_FLATTEN_TOLERANCE_PX, WeaselRenderer, subscribeGlyphReady, subscribeImageReady, subscribeTileReady,
   type FlattenTolerance, type ImageMinification, type ShaderProgramHandle,
 } from '@weasel-js/renderer';
 import type { AnyNode } from '../../core/scene/anyScene';
@@ -200,7 +200,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   const report = (e: unknown) => post({ type: 'error', message: e instanceof Error ? e.message : String(e) });
   const animations = createWorkerAnimations(options.animations ?? {}, dirty);
   const images = loadFromPage(post);
-  const offs = [subscribeImageReady(dirty), subscribeGlyphReady(dirty), subscribeNodeShapes(dirty)];
+  const offs = [subscribeImageReady(dirty), subscribeTileReady(dirty), subscribeGlyphReady(dirty), subscribeNodeShapes(dirty)];
   let painting: Painting | null = null;
   const alphas = new Map<string, number>();
   const alphaFor = (id: string): number => alphas.get(id) ?? 1;

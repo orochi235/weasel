@@ -10527,3 +10527,8 @@ Calls the lanes made without a ruling:
 - 2026-12-26 (the ruling's direction, scour fix 2105): the pattern tile cache goes past its limit while a texture
   registry subscriber asks for every tile again as it is evicted: each pass spares the tiles built or revived during
   it. Holding the limit, and answering such a lookup with nothing, was the alternative (`renderer.patterns` D40, D51).
+- 2026-12-26 (the ruling's direction, scour fix 2105): a refused pattern tile is retried on a timer of its own, one for
+  the whole cache at the earliest backoff (2 s at most), not only while something draws. A landing emits
+  `subscribeTileReady`, new API of the renderer and core, which every canvas and render worker redraws on; a failed
+  try wakes nothing. Documenting that an idle canvas stays without the tile was the alternative
+  (`renderer.patterns` D55).

@@ -14,7 +14,7 @@ import {
   TILE_SPEC_FIELDS, isImagePatternPaint, isTileKind, isTilePaint, patternPlacementOf, tileSpecOf,
   type CommandPaint, type Paint, type PosedPaint, type TilePaint, type TilePatternSpec,
 } from '@weasel-js/paint';
-import { getOwn, setOwn } from '@weasel-js/registry';
+import { after, createEmitter, getOwn, setOwn } from '@weasel-js/registry';
 import {
   ownTextureIds, registerTextureAs, unregisterTexture,
   type TextureHandle,
@@ -42,6 +42,17 @@ let publishing = false;
  *  that may pass (a finite `retryAt`) keeps the `handle` handed out for it, which the tile takes once it builds, and
  *  stays until then: a retained surface drawn without the tile never asks for it again. The rest are bounded. */
 const failed = new Map<string, { retryAt: number; delay: number; under: unknown; handle: TextureHandle }>();
+
+/** The one wakeup held for the refused tile due soonest. */
+let retryTimer: { at: number; cancel: () => void } | undefined;
+
+const ready = createEmitter();
+
+/** Subscribe to pattern tiles that were refused and have now rasterized, which a canvas that draws on demand has to
+ *  draw again for. Returns an unsubscribe. */
+export function subscribeTileReady(cb: () => void): () => void {
+  return ready.subscribe(cb);
+}
 
 function canvasNow(): unknown {
   return (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas;
@@ -80,16 +91,17 @@ function specOfId(id: string): unknown {
 export function _resetPatternSpecCacheForTests(): void {
   for (const id of [...cache.keys()]) evict(id);
   failed.clear();
+  settleRetryTimer();
 }
 
 /**
  * Build (or fetch) the texture for a spec. Returns `null` when the tile can
  * never be rasterized: an unknown kind, a size holding no whole pixel, or no
  * `OffscreenCanvas`, same as `createTilePattern`. A tile refused for now (no
- * 2D context to be had yet) still gives its handle: the texture registry tries
- * it again after a backoff, and until then a draw of it paints nothing, as a
- * picture still loading does, so a command built meanwhile draws the tile once
- * it can.
+ * 2D context to be had yet) still gives its handle: it is tried again after a
+ * backoff, and until then a draw of it paints nothing, as a picture still
+ * loading does, so a command built meanwhile draws the tile once it can.
+ * {@link subscribeTileReady} says when.
  */
 export function resolvePatternSpec(spec: TilePatternSpec): TextureHandle | null {
   // A whole tile paint is a valid argument, and its placement is no part of
@@ -123,6 +135,32 @@ function retryFailedTiles(): void {
   for (const id of [...failed.keys()]) if (!failedHere(id)) revive(id);
 }
 
+/** Wake to retry at `at`, unless already waking sooner. */
+function retryBy(at: number): void {
+  if (retryTimer !== undefined) {
+    if (retryTimer.at <= at) return;
+    retryTimer.cancel();
+  }
+  retryTimer = {
+    at,
+    cancel: after(Math.max(0, at - performance.now()), () => {
+      retryTimer = undefined;
+      retryFailedTiles();
+      let soonest = Infinity;
+      for (const { retryAt } of failed.values()) soonest = Math.min(soonest, retryAt);
+      if (soonest !== Infinity) retryBy(soonest);
+    }),
+  };
+}
+
+/** Drop the wakeup once no failure left may pass. */
+function settleRetryTimer(): void {
+  if (retryTimer === undefined) return;
+  for (const { retryAt } of failed.values()) if (retryAt !== Infinity) return;
+  retryTimer.cancel();
+  retryTimer = undefined;
+}
+
 function markUsed(id: string): void {
   const hit = cache.get(id);
   if (hit === undefined) return;
@@ -143,13 +181,19 @@ function build(id: string, spec: TilePatternSpec): TextureHandle | null {
     const delay = Math.min((previous && previous.under === under ? previous.delay : 50) * 2, 2000);
     const handle = previous?.handle ?? { id };
     failed.delete(id);
-    failed.set(id, { delay, retryAt: bitmap === null ? Infinity : performance.now() + delay, under, handle });
-    if (bitmap === null) boundPermanentFailures();
+    const retryAt = bitmap === null ? Infinity : performance.now() + delay;
+    failed.set(id, { delay, retryAt, under, handle });
+    if (bitmap === null) {
+      boundPermanentFailures();
+      settleRetryTimer();
+    } else retryBy(retryAt);
     return retryHandle(id);
   }
   const handle: TextureHandle = failed.get(id)?.handle ?? { id };
-  failed.delete(id);
+  const wasRefused = failed.delete(id);
+  if (wasRefused) settleRetryTimer();
   publish(id, { handle, bitmap });
+  if (wasRefused) ready.emit();
   return handle;
 }
 
