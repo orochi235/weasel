@@ -1839,6 +1839,7 @@
     "ViewPoseAdapter": "type",
     "ViewRect": "type",
     "ViewResolver": "type",
+    "ViewShape": "type",
     "ViewTarget": "type",
     "ViewTransform": "type",
     "ViewportDims": "type",
