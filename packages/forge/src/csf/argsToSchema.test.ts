@@ -40,7 +40,7 @@ describe('argsToSchema', () => {
     it('gives an object or array arg holding a function a json leaf of the part that crosses the port', () => {
       const schema = argsToSchema({ job: { done: 1, cancel: () => {} }, instruments: [{ id: 'a', defaults: () => ({}) }] }, {});
       expect(shape(schema.nodes.job as ConfigNode<unknown>)).toEqual({ kind: 'json', default: { done: 1 } });
-      expect(shape(schema.nodes.instruments as ConfigNode<unknown>)).toEqual({ kind: 'json', default: [{ id: 'a' }] });
+      expect(shape(schema.nodes.instruments as ConfigNode<unknown>)).toEqual({ kind: 'json', default: [{ id: 'a', $unsent: ['0'] }] });
       expect(shape(leaf({ job: { done: 1, cancel: () => {} } }, { job: { control: 'object' } }, 'job'))).toEqual({
         kind: 'json',
         default: { done: 1 },
@@ -245,6 +245,21 @@ describe('argsToSchema', () => {
       expect(leaf({ display: { kind: 'roman' } }, { display: { type: display } }, 'display')?.default).toEqual({ kind: 'fraction' });
     });
 
+    it('never tags a union by a key holding a dot, which would read as a path', () => {
+      const typed = (extra: Record<string, unknown>) => ({
+        name: 'union',
+        value: ['linear', 'radial'].map((kind) => ({
+          name: 'object',
+          value: { 'paint.type': { name: 'enum', value: [kind] }, paint: { name: 'string' }, ...extra },
+        })),
+      }) as never;
+      const fill = { 'paint.type': 'radial', paint: 'red' };
+      expect(shape(leaf({ fill }, { fill: { type: typed({}) } }, 'fill'))).toEqual({ kind: 'json', default: fill });
+      const two = typed({}) as { value: { value: Record<string, unknown> }[] };
+      two.value.forEach((member, i) => { member.value.kind = { name: 'enum', value: ['ab'[i]] }; });
+      expect(variants(leaf({ fill: { ...fill, kind: 'b' } }, { fill: { type: two as never } }, 'fill')).tag).toBe('kind');
+    });
+
     it('falls back to a json leaf for a shape no control edits', () => {
       const loose = { name: 'union', value: [{ name: 'number' }, { name: 'string' }] } as const;
       expect(shape(leaf({ box: { w: 1 } }, { box: { control: 'object', type: loose } }, 'box'))).toEqual({ kind: 'json', default: { w: 1 } });
@@ -416,6 +431,11 @@ describe('argsToSchema', () => {
       expect(at({ eq: { a: 1 } }, { mode: { a: 1 } })).toBe(true);
       expect(at({ neq: [1, 2] }, { mode: [1, 2] })).toBe(false);
       expect(at({ eq: [1, 2] }, { mode: [2, 1] })).toBe(false);
+      const [own, absent] = [{ in: { detail: undefined } }, { in: {} }];
+      for (const [test, mode, same] of [[own, own, true], [own, absent, false], [absent, own, false], [absent, absent, true]] as const) {
+        expect(at({ eq: test }, { mode })).toBe(same);
+        expect(at({ neq: test }, { mode })).toBe(!same);
+      }
     });
 
     it("reads an arg with no control, or one config holds nothing for, as the story's own", () => {

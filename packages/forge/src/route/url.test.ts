@@ -139,6 +139,37 @@ describe('decodeKnob', () => {
     expect(decodeKnob('{"b":"2"}', sizes)).toBeUndefined();
   });
 
+  it('reads a union by a dotted tag, holding the fields beside the tag to their leaves and their ranges', () => {
+    const paint = f.union('paint.type', {
+      linear: f.object({ angle: f.number(0).range(0, 90) }),
+      radial: f.object({ paint: f.object({ radius: f.number(1) }) }),
+    });
+    expect(decodeKnob('{"paint":{"type":"radial","radius":3}}', paint)).toEqual({ value: { paint: { type: 'radial', radius: 3 } } });
+    expect(decodeKnob('{"paint":{"type":"radial","radius":"x"}}', paint)).toBeUndefined();
+    expect(decodeKnob('{"paint":{"type":"linear"},"angle":200}', paint)).toEqual({ value: { paint: { type: 'linear' }, angle: 90 } });
+    expect(decodeKnob('{"paint.type":"radial"}', paint)).toBeUndefined();
+  });
+
+  it('refuses a list shorter or longer than its leaf allows, nested ones included', () => {
+    const point = f.list([0, 0], f.number(0)).count(2, 2);
+    expect(decodeKnob('[5]', point)).toBeUndefined();
+    expect(decodeKnob('[5,6,7]', point)).toBeUndefined();
+    expect(decodeKnob('[5,6]', point)).toEqual({ value: [5, 6] });
+    expect(decodeKnob('{"at":[5]}', f.object({ at: point }))).toBeUndefined();
+  });
+
+  it('reads a list entry the story keeps in its frame, whatever its leaf holds', () => {
+    expect(decodeKnob('["x",{"$unsent":["1"]}]', f.list(['a']))).toEqual({ value: ['x', { $unsent: ['1'] }] });
+    expect(decodeKnob('["x",{"other":["1"]}]', f.list(['a']))).toBeUndefined();
+  });
+
+  it('reads an unset entry of a list or map only where its leaf is clearable', () => {
+    const raw = '~[{"$type":"undefined","value":null},24]';
+    expect(decodeKnob(raw, f.list([12, 24], f.number(12).clearable()))).toEqual({ value: [undefined, 24] });
+    expect(decodeKnob(raw, f.list([12, 24], f.number(12)))).toBeUndefined();
+    expect(decodeKnob('~{"a":{"$type":"undefined","value":null}}', f.map({ a: 1 }, f.number(12).clearable()))).toEqual({ value: { a: undefined } });
+  });
+
   it('falls back to the type of the default for a leaf with no declared kind, or a custom one', () => {
     expect(decodeKnob('7', leaf(null, 3))).toEqual({ value: 7 });
     expect(decodeKnob('false', leaf('my-toggle', true))).toEqual({ value: false });
@@ -236,6 +267,17 @@ describe('paramsToKnobs', () => {
     expect(knobs).toEqual({ label: 'a=b&c', ink: '#ff0000', 'look.px': 0 });
   });
 
+  it('marks an enum value its options do not list, and reads it back as it was, type and all', () => {
+    const csf = argsToSchema({ size: 'small' }, { size: { control: 'select', options: ['small', 'large', '~odd', '~"x"', 2] } });
+    const link = (size: unknown) => knobsToParams(csf, { size });
+    expect(link('large')).toEqual({ size: 'large' });
+    expect(link('~odd')).toEqual({ size: '~odd' });
+    expect(link('auto')).toEqual({ size: '~"auto"' });
+    for (const size of ['large', '~odd', '~"x"', 'x', 'auto', '~~2', 3, null, true]) expect(paramsToKnobs(csf, link(size))).toEqual({ size });
+    expect(paramsToKnobs(csf, { size: 'auto' })).toEqual({});
+    expect(paramsToKnobs(csf, { size: '~auto' })).toEqual({});
+  });
+
   it('reads a CSF story’s args by their control types', () => {
     const csf = argsToSchema(
       { variant: 'primary', count: 1, open: false },
@@ -274,7 +316,7 @@ describe('pins in the URL', () => {
 
   it('reads back only a pin the schema declares, at a value it offers', () => {
     expect(paramsToPins(pinned, { '$globals.mode': 'dark', '$globals.font': 'serif', label: 'Go' })).toEqual({ '$globals.mode': 'dark' });
-    expect(paramsToPins(pinned, { '$globals.mode': 'sepia' })).toEqual({});
+    for (const mode of ['sepia', '~"sepia"']) expect(paramsToPins(pinned, { '$globals.mode': mode })).toEqual({});
     expect(paramsToPins(schema, { '$globals.mode': 'dark' })).toEqual({});
   });
 });

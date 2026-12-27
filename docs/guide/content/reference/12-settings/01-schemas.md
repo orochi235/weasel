@@ -196,7 +196,9 @@ that declares a pair of its own adds its partners to that row.
 
 `prefValueAbsent(leaf, held)` is true for `undefined`, and for `null` except on a `paint`, where `null` is no paint.
 `prefValueOrDefault(leaf, held, { unset? })` is what a surface shows: the held value, else nothing for a clearable
-leaf or with `unset`, else the default.
+leaf or with `unset`, else the default. `prefIsClearable(leaf)` and `prefIsEncoded(leaf)` tell a leaf that may hold
+nothing and one that stores what its `encoding` writes. `prefListHeld(leaf, stored)` is the entries a list reads as
+under its `minItems` and `maxItems`: `stored` itself where its length is allowed.
 
 ### Numbers
 

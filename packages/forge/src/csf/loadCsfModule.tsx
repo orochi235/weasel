@@ -20,6 +20,7 @@ import {
   appliedLocal,
   coverOf,
   createLocalsHolder,
+  type LocalArg,
   type LocalArgs,
   type LocalsHolder,
   StoryRoleContext,
@@ -29,8 +30,10 @@ import { isPlainObject } from '@weasel-js/core';
 import { createGlobalAnswers } from './globalAnswers';
 import { choiceLabel, restoreArg } from './choiceArgs';
 import { getOwn, setOwn } from '@weasel-js/registry';
+import { stepUnder } from './playSteps';
 import { PROP_ARG_TYPES_EXPORT } from './propArgTypes';
 import { RESERVED_CSF_EXPORTS } from './reservedExports';
+import type { CsfPlayContext } from './types';
 import { timelineOf } from '../timeline/declare';
 
 type Args = Record<string, unknown>;
@@ -45,8 +48,7 @@ type CsfContext = {
 };
 type CsfRender = (args: Args, context: CsfContext) => ReactNode;
 type CsfDecorator = (Story: ComponentType, context: CsfContext) => ReactNode;
-type CsfPlay = (context: CsfContext & { canvasElement: HTMLElement; step: CsfStep }) => void | Promise<void>;
-type CsfStep = (label: string, fn: () => void | Promise<void>) => Promise<void>;
+type CsfPlay = (context: CsfPlayContext) => void | Promise<void>;
 
 interface Annotations {
   title?: string;
@@ -129,6 +131,7 @@ interface StoryLocals {
   story: string;
   local: LocalArgs;
   pending: Map<string, string[]>;
+  committed: ArgsScope['committed'];
   setLocal: Dispatch<SetStateAction<LocalArgs>>;
 }
 
@@ -137,11 +140,14 @@ const LocalArgsContext = createContext<StoryLocals | null>(null);
 /** The outermost scope of a story holds its frame-local args, so its decorators and render share them. */
 function Scoped({
   id,
+  config,
   build,
   fn,
   holder,
 }: {
   id: string;
+  /** The trial's config, as `build`'s scope holds it. */
+  config: Args;
   build: (local: StoryLocals) => [ArgsScope, CsfContext];
   fn: (context: CsfContext) => ReactNode;
   holder: LocalsHolder;
@@ -150,7 +156,8 @@ function Scoped({
   const [local, setLocal] = useState<LocalArgs>({});
   const [pending] = useState(() => new Map<string, string[]>());
   const owns = outer?.story !== id;
-  const shared = owns ? { story: id, local, pending, setLocal } : outer;
+  const previous = useRef(config);
+  const shared = owns ? { story: id, local, pending, committed: previous, setLocal } : outer;
   const role = useContext(StoryRoleContext);
   const reports = owns && role !== 'copy';
   const trialId = role === 'copy' ? null : role.trialId;
@@ -160,25 +167,35 @@ function Scoped({
   }, [reports, trialId, render, local, holder]);
   useLayoutEffect(() => (reports ? () => holder.drop(trialId, render) : undefined), [reports, trialId, render, holder]);
   const [scope, context] = build(shared);
-  const { config } = scope;
-  const previous = useRef(config);
+  const { defaults } = scope;
   const prune = shared.setLocal;
   useLayoutEffect(() => {
     if (!owns) return;
+    const echoed = new Set<string>();
     for (const [key, writes] of pending) {
       const current = coverOf(getOwn(config, key));
       const at = writes.lastIndexOf(current);
+      if (at >= 0) echoed.add(key);
       if (at === writes.length - 1 || (at < 0 && current !== coverOf(getOwn(previous.current, key)))) {
         pending.delete(key);
       }
       else if (at >= 0) pending.set(key, writes.slice(at + 1));
     }
+    const before = previous.current;
+    const unsettled = new Set([...echoed, ...pending.keys()]);
     previous.current = config;
+    // The default, once the panel puts it back, stands for the story's own arg, not the object the story last wrote.
+    const restarts = (key: string, current: string): boolean =>
+      !unsettled.has(key) && Object.hasOwn(defaults, key) && current === coverOf(getOwn(defaults, key)) && current !== coverOf(getOwn(before, key));
     prune((prev) => {
       let changed = false;
       const next: LocalArgs = {};
-      for (const [key, entry] of Object.entries(prev)) {
+      for (const [key, held] of Object.entries(prev)) {
         const current = coverOf(getOwn(config, key));
+        const { base, ...rest } = held;
+        const entry: LocalArg = base && restarts(key, current) ? rest : held;
+        if (entry !== held) changed = true;
+        if (!entry.base && !entry.overlay) continue;
         const reset = entry.overlay?.resetTo === current && !pending.has(key);
         const at = reset ? -1 : entry.overlay?.covers.lastIndexOf(current) ?? 0;
         if (at === 0) setOwn(next, key, entry);
@@ -191,7 +208,7 @@ function Scoped({
       }
       return changed ? next : prev;
     });
-  }, [config, owns, pending, prune]);
+  }, [config, defaults, owns, pending, prune]);
   return createElement(
     LocalArgsContext.Provider,
     { value: shared },
@@ -264,8 +281,9 @@ export function loadCsfModule(
     const scoped = (ctx: StoryContext, fn: (context: CsfContext) => ReactNode): ReactNode =>
       createElement(Scoped, {
         id,
+        config: ctx.config as Args,
         holder,
-        build: ({ local, pending, setLocal }: StoryLocals): [ArgsScope, CsfContext] => {
+        build: ({ local, pending, committed, setLocal }: StoryLocals): [ArgsScope, CsfContext] => {
           const context = csfContext(ctx.config, ctx.globals, local);
           const scope: ArgsScope = {
             args: context.args,
@@ -273,6 +291,7 @@ export function loadCsfModule(
             defaults,
             original: args,
             pending,
+            committed,
             encode: (key, value) => choiceLabel(getOwn(choices, key), value),
             setConfig: ctx.setConfig,
             setLocal,
@@ -313,8 +332,8 @@ export function loadCsfModule(
       globals: storyGlobals,
       isolate: typeof isolate === 'string' ? isolate : null,
       play: play
-        ? ({ canvasElement, config, globals }: PlayContext) =>
-            play({ ...csfContext(config, globals, holder.current(null)), canvasElement, step: async (_label, fn) => fn() })
+        ? ({ canvasElement, config, globals, abortSignal }: PlayContext) =>
+            play({ ...csfContext(config, globals, holder.current(null)), canvasElement, step: stepUnder(abortSignal), abortSignal })
         : null,
       timeline: timelineOf(forgeParams?.timeline, (config, trialId) => csfContext(config, {}, holder.current(trialId)).args),
       answers: globalAnswers,

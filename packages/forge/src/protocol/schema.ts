@@ -14,7 +14,7 @@ import {
   type ConfigShape,
   type NodeOptions,
 } from '@weasel-js/labkit/config';
-import { isPrefLeaf } from '@weasel-js/prefs-schema';
+import { isPrefLeaf, type PrefGroup, type PrefSection } from '@weasel-js/prefs-schema';
 import { isPlainObject } from '@weasel-js/core';
 import { setOwn } from '@weasel-js/registry';
 import { isPortSafe, portSafePart } from '../csf/portSafe';
@@ -66,6 +66,10 @@ export type DescribedShape = { [key: string]: DescribedEntry };
 /** A story's `f.schema` as structured-clone data. */
 export interface SchemaDescription {
   nodes: DescribedShape;
+  /** The schema it is drawn over, without its functions. */
+  over?: PrefGroup | PrefSection;
+  /** The selectors it admits (`.admits()`). */
+  admitted?: readonly string[];
 }
 
 /** Answers the workshop has for the rebuilt schema's predicates, each for the trial asking. */
@@ -106,9 +110,8 @@ const DROPPED = Symbol('dropped');
 
 /**
  * `value` as structured-clone data: a function is left out, and so is any other object holding one, which is code (a
- * scale's pair, a function unit, a motif) rather than data. An object carrying a `kind` or `members` is a nested leaf
- * or section, and like the bag at the top (`keepsKeys`) loses only its function-valued keys; a nested leaf's
- * `encoding` stays as `null`, so a URL reader still knows the leaf stores something other than its kind. Any other
+ * scale's pair, a function unit, a motif) rather than data. An object carrying a `kind`, `members`, or a name and
+ * `children` is a nested leaf, section, or group, and like the bag at the top (`keepsKeys`) loses only its function-valued keys; a leaf's `encoding` stays as `null`, so a URL reader still knows the leaf stores something other than its kind. Any other
  * object a port would not deliver as itself, a class instance or a Map holding a function, is left out too.
  */
 function dataOf(value: unknown, keepsKeys = false, copies = new WeakMap<object, object>()): unknown {
@@ -125,7 +128,8 @@ function dataOf(value: unknown, keepsKeys = false, copies = new WeakMap<object, 
     return out;
   }
   if (!isPlainObject(value)) return value === null || typeof value !== 'object' || isPortSafe(value) ? value : DROPPED;
-  const described = keepsKeys || typeof value.kind === 'string' || 'members' in value;
+  const described =
+    keepsKeys || typeof value.kind === 'string' || 'members' in value || (typeof value.name === 'string' && isPlainObject(value.children));
   if (!described && Object.values(value).some((member) => typeof member === 'function')) return DROPPED;
   const copy = copies.get(value);
   if (copy) return copy;
@@ -134,7 +138,7 @@ function dataOf(value: unknown, keepsKeys = false, copies = new WeakMap<object, 
   for (const [key, member] of Object.entries(value)) {
     const data = dataOf(member, false, copies);
     if (data !== DROPPED) setOwn(out, key, data);
-    else if (key === 'encoding' && typeof value.kind === 'string') setOwn(out, key, null);
+    else if (key === 'encoding' && described) setOwn(out, key, null);
   }
   return out;
 }
@@ -184,7 +188,11 @@ function describeShape(shape: ConfigShape): DescribedShape {
 }
 
 export function describeSchema(schema: ConfigSchema<unknown>): SchemaDescription {
-  return { nodes: describeShape(schema.nodes) };
+  return {
+    nodes: describeShape(schema.nodes),
+    ...(schema.over === undefined ? {} : { over: dataOf(schema.over, true) as PrefGroup | PrefSection }),
+    ...(schema.admitted === undefined ? {} : { admitted: [...schema.admitted] }),
+  };
 }
 
 function rebuildShape(shape: DescribedShape, at: string, answers: SchemaAnswers): ConfigShape {
@@ -227,7 +235,8 @@ export function schemaFromDescription(
   description: SchemaDescription,
   answers: SchemaAnswers,
 ): ConfigSchema<unknown> {
-  return f.schema(rebuildShape(description.nodes, '', answers)) as ConfigSchema<unknown>;
+  const { nodes, over, admitted = [] } = description;
+  return f.schema(rebuildShape(nodes, '', answers), { over }).admits(...admitted) as ConfigSchema<unknown>;
 }
 
 /** The `run` of the action leaf at `path` in `schema`, or undefined where none is. */

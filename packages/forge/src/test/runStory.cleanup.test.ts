@@ -1,6 +1,7 @@
 import { createElement, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { CsfPlayContext } from '../csf/types';
 import { meta, story } from '../story/define';
 import { runStory } from './runStory';
 
@@ -96,6 +97,39 @@ describe('runStory faults outside the story', () => {
   });
 });
 
+describe('a story run in a document that runs no frames', () => {
+  const show = (state: DocumentVisibilityState) => {
+    Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete (document as { fonts?: unknown }).fonts;
+    delete (document as { visibilityState?: unknown }).visibilityState;
+  });
+
+  it('settles while its document is hidden', async () => {
+    Object.defineProperty(document, 'fonts', { value: Object.assign(new EventTarget(), { ready: Promise.resolve() }), configurable: true });
+    vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+    show('hidden');
+    await expect(runStory(mod, 'Plain', FILE, 'Auto')).resolves.toBeUndefined();
+  });
+
+  it('settles once its own play has hidden the document', async () => {
+    Object.defineProperty(document, 'fonts', { value: Object.assign(new EventTarget(), { ready: Promise.resolve() }), configurable: true });
+    const frames = vi.spyOn(window, 'requestAnimationFrame');
+    const Hides = story({
+      render: () => null,
+      play: () => {
+        frames.mockReturnValue(1);
+        show('hidden');
+      },
+    });
+    await expect(runStory({ ...mod, Hides }, 'Hides', FILE, 'Auto')).resolves.toBeUndefined();
+  });
+});
+
 it('rejects a superseded play without running its check', async () => {
   let finishPlay = () => {};
   let signalPlaying = () => {};
@@ -115,6 +149,41 @@ it('rejects a superseded play without running its check', async () => {
   finishPlay();
   await stopped;
   expect(check).not.toHaveBeenCalled();
+});
+
+it('aborts a superseded play, whose next step does not run', async () => {
+  let go = () => {};
+  let signalPlaying = () => {};
+  const playing = new Promise<void>((resolve) => { signalPlaying = resolve; });
+  const next = vi.fn();
+  let ended: Promise<unknown> = Promise.resolve();
+  let signal: AbortSignal | undefined;
+  const csf = {
+    default: { title: 'Test/Steps' },
+    Slow: {
+      render: () => null,
+      play: ({ step, abortSignal }: CsfPlayContext) => {
+        signal = abortSignal;
+        const play = (async () => {
+          await new Promise<void>((resolve) => {
+            go = resolve;
+            signalPlaying();
+          });
+          await step('Click', next);
+        })();
+        ended = play.catch((error: unknown) => error);
+        return play;
+      },
+    },
+  };
+  const stopped = expect(runStory(csf, 'Slow', FILE, 'Auto')).rejects.toThrow('another story run started');
+  await playing;
+  expect(signal!.aborted).toBe(false);
+  await runStory(mod, 'Plain', FILE, 'Auto');
+  go();
+  await stopped;
+  expect(await ended).toBe(signal!.reason);
+  expect(next).not.toHaveBeenCalled();
 });
 
 it('reports a render fault while play is still pending', async () => {

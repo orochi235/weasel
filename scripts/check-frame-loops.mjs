@@ -18,7 +18,6 @@ import { cli } from './lib/help.mjs';
 /** Paths that may name `requestAnimationFrame` or `setInterval`, and why. `[why, uses]` covers more than one use. */
 const ALLOWED = new Map([
   ['packages/react/src/scheduledFrame.ts', ['the gate itself: `useVisibleRaf` schedules each loop\'s frame here, on its target\'s window', 2]],
-  ['packages/forge/src/test/runStory.tsx', 'not a loop: a story test waits for one painted frame before checking faults'],
   ['packages/forge/src/frame/afterPaint.ts', 'not a loop: a story waits for one painted frame after its fonts settle before announcing it rendered'],
   ['packages/forge/src/frame/a11yHighlight.ts', 'not a loop, and not React-owned: a layout change re-places the accessibility outlines one frame later, so a burst of changes measures once'],
   ['packages/text-dom/src/testing/overlayReady.ts', 'test helper, not a loop: waits a bounded number of frames for the edit overlay to mount and settle'],

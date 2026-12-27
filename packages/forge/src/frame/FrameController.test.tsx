@@ -178,7 +178,7 @@ describe('startFrame', () => {
     const ready = new Promise<void>((resolve) => {
       fontsReady = resolve;
     });
-    Object.defineProperty(document, 'fonts', { value: { ready }, configurable: true });
+    Object.defineProperty(document, 'fonts', { value: Object.assign(new EventTarget(), { ready }), configurable: true });
     try {
       const { shell, of, stop } = start(counter);
       shell.send(init);

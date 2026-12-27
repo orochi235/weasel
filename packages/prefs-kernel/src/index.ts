@@ -89,7 +89,7 @@ export {
   type PrefStatusAtOptions,
 } from './status';
 export { prefShownReader, prefDecodedValue } from './shown';
-export { prefValueOrDefault, prefValueAbsent } from './leafValue';
+export { prefIsClearable, prefIsEncoded, prefValueOrDefault, prefValueAbsent } from './leafValue';
 export {
   isPrefScope,
   prefStoredSelectors,
@@ -112,7 +112,7 @@ export { prefChildrenOf, prefLeafLacks, prefVariantsOf } from './lacks';
 export { prefAliasedLeaf, prefAliasName, prefAliasTarget, type PrefAlias } from './alias';
 export type { PrefLabel, PrefSeparator } from './label';
 export { prefObjectBase, prefObjectField, prefObjectOf, prefObjectWithField } from './object';
-export type { PrefList, PrefListControl } from './list';
+export { prefListHeld, type PrefList, type PrefListControl } from './list';
 export type { PrefMap } from './map';
 export { prefTaggedAs, prefTagLeafOf, prefVariantDefault, prefVariantOf, type PrefUnion } from './union';
 export { prefDrawsAsBox, prefGroupIsPage } from './groups';

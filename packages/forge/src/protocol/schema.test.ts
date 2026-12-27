@@ -1,6 +1,8 @@
 import { f, resolveAutoConfig, resolveConfigSchema } from '@weasel-js/labkit/config';
 import { createAnswerBook } from '../shell/answers';
-import { paramsToKnobs } from '../route/url';
+import { readyKey } from '../shell/readyKey';
+import { pref, prefLeafAt } from '@weasel-js/prefs-schema';
+import { knobsToParams, paramsToKnobs } from '../route/url';
 import { stableStringify } from './messages';
 import { describe, expect, it, vi } from 'vitest';
 import { answerSchema, describeSchema, schemaActionAt, schemaFromDescription } from './schema';
@@ -123,6 +125,40 @@ describe('schema descriptions', () => {
     expect(structuredClone(description)).toEqual(description);
     const rebuilt = schemaFromDescription(description, { hidden: () => false, errors: () => [] });
     expect(paramsToKnobs(rebuilt, { styles: '["normal","italic"]' })).toEqual({ styles: ['normal', 'italic'] });
+  });
+
+  it('keeps a top-level leaf’s encoding as a marker, so its link carries what it stores and its default is nothing', () => {
+    const italic = { read: (stored: unknown) => stored === 'italic', write: (on: boolean) => (on ? 'italic' : 'normal') };
+    const schema = f.prefs(pref.section('Text', { slant: pref.boolean('Italic', false, { encoding: italic }) }));
+    const description = describeSchema(schema);
+    expect(structuredClone(description)).toEqual(description);
+    const rebuilt = schemaFromDescription(description, noAnswers);
+    expect(rebuilt.defaults()).toEqual({});
+    for (const at of [schema, rebuilt]) {
+      const params = knobsToParams(at, { slant: 'italic' });
+      expect(paramsToKnobs(at, params)).toEqual({ slant: 'italic' });
+      expect(knobsToParams(at, at.defaults())).toEqual({});
+    }
+  });
+
+  it('keeps the schema it is drawn over and the selectors it admits, so what points into either still resolves', () => {
+    const base = (max: number) => pref.section('Base', {
+      theme: pref.enum('Theme', 'light', ['light', 'dark']),
+      grid: pref.section('Grid', { gap: { ...pref.number('Gap', 4, { max }), display: () => 'px' } as never }, { showIf: () => true } as never),
+    });
+    const schemaOver = (max: number) => f
+      .schema({ theme: f.alias('theme'), glow: f.number(1).showIf({ path: 'theme', is: 'dark' }), ink: f.string('black').per('mode') }, { over: base(max) });
+    const schema = schemaOver(8).admits('mode');
+    const description = describeSchema(schema);
+    expect(structuredClone(description)).toEqual(description);
+    const rebuilt = schemaFromDescription(structuredClone(description), noAnswers);
+    const [was, now] = [schema, rebuilt].map((s) => resolveConfigSchema(s, []));
+    expect(now!.group).toEqual(was!.group);
+    expect(prefLeafAt(now!.over!, 'gap')).toMatchObject({ kind: 'number', max: 8 });
+    const key = (s: Parameters<typeof describeSchema>[0]) => readyKey({ type: 'ready', schema: describeSchema(s), layout: 'centered', viewport: null });
+    expect(key(schemaOver(8).admits('mode'))).toBe(key(schema));
+    expect(key(schemaOver(9).admits('mode'))).not.toBe(key(schema));
+    expect(key(schemaOver(8).admits('mode', 'size'))).not.toBe(key(schema));
   });
 
   it('preserves cyclic defaults in nested list items across the port', () => {

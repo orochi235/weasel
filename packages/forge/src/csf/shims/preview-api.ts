@@ -1,13 +1,10 @@
-import { isConfigSegment } from '../../configSegment';
 import { useContext } from 'react';
 import { ArgsContext, coverOf, type LocalArgs } from '../argsContext';
-import { isPortSafe } from '../portSafe';
-import { isForgePath } from '../../shell/globals';
+import { isConfigArg } from '../configArg';
+import { isPortSafe, sentPart } from '../portSafe';
 import { getOwn, setOwn } from '@weasel-js/registry';
 
 type Args = Record<string, unknown>;
-
-const isConfigArg = (key: string): boolean => isConfigSegment(key) && !isForgePath(key);
 
 const without = (local: LocalArgs, keys: string[]): LocalArgs =>
   Object.fromEntries(Object.entries(local).filter(([key]) => !keys.includes(key)));
@@ -25,10 +22,15 @@ export function useArgs(): [
 ] {
   const scope = useContext(ArgsContext);
   if (!scope) throw new Error('useArgs must be called inside a CSF story loaded by forge');
-  const { args, config, defaults, original, pending, encode, setConfig, setLocal } = scope;
+  const { args, config, defaults, original, pending, committed, encode, setConfig, setLocal } = scope;
   const cover = (key: string) => [coverOf(getOwn(config, key)), ...(pending.get(key) ?? [])];
   const send = (key: string, value: unknown) => {
-    pending.set(key, [...(pending.get(key) ?? []), coverOf(value)]);
+    const writes = pending.get(key) ?? [];
+    const next = coverOf(value);
+    // The trial drops a write of the value it holds, so no config would come back to answer it. Either config can be the
+    // newer: this one in a layout effect, the committed one in a callback kept from an earlier render.
+    const holds = writes.length > 0 ? writes.slice(-1) : [config, committed.current].map((at) => coverOf(getOwn(at, key)));
+    if (holds.some((held) => held !== next)) pending.set(key, [...writes, next]);
     setConfig(key, value);
   };
   const updateArgs = (patch: Args) => {
@@ -36,7 +38,7 @@ export function useArgs(): [
       const encoded = encode(key, value);
       if (encoded !== undefined && isConfigArg(key) && isPortSafe(encoded)) {
         setLocal((prev) => ({ ...prev, [key]: { base: { value } } }));
-        send(key, encoded);
+        send(key, sentPart(encoded)?.value);
       } else {
         const overlay = { value, covers: cover(key) };
         setLocal((prev) => ({ ...prev, [key]: { ...getOwn(prev, key), overlay } }));

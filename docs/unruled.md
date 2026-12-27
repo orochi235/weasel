@@ -10936,3 +10936,17 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (scour fix 2244): a reload of an isolated story's frame whose hello comes after its `load` shows "The frame
   left its story" until the reloaded story is ready, and drops the presses held for it: nothing tells it from a page
   that is no story until it says hello (`forge.shell.frames~b3` D51).
+
+## Audit scour fix 2268 (2026-12-27): forge story links, callbacks in list args, and story tests
+
+- 2026-12-27 (the ruling's direction, scour fix 2268): a list row in a CSF arg that keeps something in the frame carries
+  a `$unsent` key naming its original, visible in JSON controls and links, and a row without one is new and gets no
+  callback, one from an older link or saved trial included (`forge.csf` D27, D28, D30, D39). By the fixer's call, a row
+  whose original is gone reads as what was sent, or `null` where nothing was, and Get Info prints values without marks.
+- 2026-12-27 (the ruling's direction, scour fix 2268): a story link marks an enum value its options do not list with `~`
+  and JSON, still refuses a bare one, and refuses a list outside its count (`forge` D59, D78). By the fixer's call, a
+  global's pin in a link takes only a listed option.
+- 2026-12-27 (the ruling's direction, scour fix 2268): `runStory` refuses an isolated story, and aborts a play's
+  `abortSignal` when its run ends without waiting for the play (`forge` D66, D84).
+- 2026-12-27 (the fixer's call, scour fix 2268): `f.schema(nodes).defaults()` leaves out a leaf with an `encoding`, as
+  `f.prefs` does. Holding the option its row shows was the alternative (`forge` D79).

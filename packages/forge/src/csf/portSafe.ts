@@ -1,6 +1,7 @@
 import { isPlainObject } from '@weasel-js/core';
 import { getOwn, isPlainPrototype, setOwn } from '@weasel-js/registry';
-import { configKey, isCloneBuiltin, isDataView, isMap, isRegExp, isSet } from '../protocol/messages';
+import { isCloneBuiltin, isDataView, isMap, isRegExp, isSet } from '../protocol/messages';
+import { escaped, escapeKey, holdsReservedKey, isBranch, isOmissionMark, markOf, unescapeKey, UNSENT } from './unsentMark';
 
 function hasBuiltinPrototype(value: object, proto: object): boolean {
   const parent = Object.getPrototypeOf(proto);
@@ -74,119 +75,123 @@ const splittable = (v: unknown): v is Record<string, unknown> | unknown[] =>
   hasOnlyClonedKeys(v as object) &&
   !(Object.values(v as object).every(isPortSafe) && !clones(v));
 
-type Projection =
-  | { kind: 'whole'; value: unknown }
-  | { kind: 'omitted'; original: unknown }
-  | { kind: 'split'; value: object; original: object; children: Map<string, Projection> };
+interface Split {
+  kind: 'split';
+  value: object;
+  original: object;
+  /** By the key each was sent under. */
+  children: Map<string, Projection>;
+}
+
+type Projection = { kind: 'whole'; value: unknown } | { kind: 'omitted'; original: unknown } | Split;
 
 const arrayIndex = (key: string): boolean => /^(0|[1-9]\d*)$/.test(key) && Number(key) < 0xffffffff;
 
-function project(value: unknown, walking = new Set<object>()): Projection {
-  if (isPortSafe(value)) return { kind: 'whole', value };
-  if (!splittable(value) || walking.has(value)) return { kind: 'omitted', original: value };
-  walking.add(value);
-  const out = Array.isArray(value) ? new Array<unknown>(value.length) : {};
-  const children = new Map<string, Projection>();
-  try {
-    for (const [key, member] of Object.entries(value)) {
-      const child = project(member, walking);
-      children.set(key, child);
-      if (child.kind !== 'omitted') setOwn(out as Record<string, unknown>, key, child.value);
-      else if (Array.isArray(out) && arrayIndex(key)) setOwn(out as unknown as Record<string, unknown>, key, null);
+/**
+ * What of `value` a port carries, and what it leaves behind. An object met twice is projected once, so what it shares
+ * stays shared. With `marks`, a list row that leaves something behind names its original ({@link UNSENT}).
+ */
+function project(value: unknown, marks: boolean): Projection {
+  const walking = new Set<object>();
+  const done = new Map<object, Split>();
+  const copies = new Map<object, object>();
+  const visit = (v: unknown, path: readonly string[]): Projection => {
+    if (isPortSafe(v)) return { kind: 'whole', value: marks ? escaped(v, copies) : v };
+    if (!splittable(v) || walking.has(v)) return { kind: 'omitted', original: v };
+    const held = done.get(v);
+    if (held) return held;
+    walking.add(v);
+    const out = (Array.isArray(v) ? new Array<unknown>(v.length) : {}) as Record<string, unknown>;
+    const children = new Map<string, Projection>();
+    try {
+      for (const [own, member] of Object.entries(v)) {
+        const key = marks ? escapeKey(own) : own;
+        const at = [...path, key];
+        const child = visit(member, at);
+        children.set(key, child);
+        const row = Array.isArray(v) && arrayIndex(own);
+        if (marks && row && child.kind === 'split' && !Object.hasOwn(child.value, UNSENT)) setOwn(child.value as Record<string, unknown>, UNSENT, at);
+        if (child.kind !== 'omitted') setOwn(out, key, child.value);
+        else if (row) setOwn(out, key, marks ? { [UNSENT]: at } : null);
+      }
+    } finally {
+      walking.delete(v);
     }
-  } finally {
-    walking.delete(value);
-  }
-  return { kind: 'split', value: out, original: value, children };
+    const plan: Split = { kind: 'split', value: out, original: v, children };
+    done.set(v, plan);
+    return plan;
+  };
+  return visit(value, []);
 }
 
-/** The part a port delivers intact, with null placeholders for unsent array entries. */
-export function portSafePart(value: unknown): { value: unknown } | null {
+function partOf(value: unknown, marks: boolean): { value: unknown } | null {
   try {
-    const plan = project(value);
+    const plan = project(value, marks);
     return plan.kind === 'omitted' ? null : { value: plan.value };
   } catch {
     return null;
   }
 }
 
-function restore(sent: unknown, plan: Projection, rebuilt: Map<unknown, object>): unknown {
-  if (plan.kind === 'omitted') return sent === null ? rebuilt.get(plan.original) ?? plan.original : sent;
-  if (plan.kind === 'whole') return sent;
-  const list = Array.isArray(sent) && Array.isArray(plan.value);
-  if (!list && (Array.isArray(plan.value) || !isPlainObject(sent))) return sent;
-  const out = (list ? new Array<unknown>(sent.length) : {}) as Record<string, unknown>;
-  rebuilt.set(plan.original, out);
-  try {
-    const pairs = list ? matchRows(sent, plan.value as unknown[]) : undefined;
-    const keys = new Set([...plan.children.keys(), ...Object.keys(sent as object)]);
-    for (const key of keys) {
-      const index = list && arrayIndex(key);
-      const originalKey = index ? pairs?.get(Number(key)) : key;
-      const child = originalKey === undefined ? undefined : plan.children.get(originalKey);
-      if (Object.hasOwn(sent as object, key)) {
-        const member = getOwn(sent as Record<string, unknown>, key);
-        setOwn(out, key, child && (index || child.kind !== 'omitted') ? restore(member, child, rebuilt) : member);
-      } else if (!index && child?.kind === 'omitted') {
-        setOwn(out, key, rebuilt.get(child.original) ?? child.original);
-      }
-    }
-  } finally {
-    rebuilt.delete(plan.original);
-  }
-  return out;
+/** The part a port delivers intact, with null placeholders for unsent array entries. */
+export const portSafePart = (value: unknown): { value: unknown } | null => partOf(value, false);
+
+/** {@link portSafePart} of a story's arg as its config holds it, which {@link withUnsent} makes the arg again: each
+ *  list row that left something behind is marked with where its original is. */
+export const sentPart = (value: unknown): { value: unknown } | null => partOf(value, true);
+
+/** The projection at `path` under `plan`. */
+function planAt(plan: Projection, path: readonly string[]): Projection | undefined {
+  let at: Projection | undefined = plan;
+  for (const key of path) at = at?.kind === 'split' ? at.children.get(key) : undefined;
+  return at;
 }
 
-/** Restore the fields that the original projection left behind. */
+/**
+ * `sent`, a config value once {@link sentPart} of `original`, with what stayed in the frame put back: a marked row's
+ * from the original it names, and any other object's by the key it sits under. A row with no mark is new and gets
+ * nothing. An object `sent` holds in two places comes back as one.
+ */
 export function withUnsent(sent: unknown, original: unknown): unknown {
-  return restore(sent, project(original), new Map());
+  const root = project(original, true);
+  if (root.kind === 'omitted') return sent === null ? original : unmarked(sent);
+  return restoring(root, sent);
 }
 
-function matchRows(sent: unknown[], original: unknown[]): Map<number, string> {
-  const keys = Object.keys(original).filter(arrayIndex);
-  const parts = new Map(keys.map((key) => [key, configKey(getOwn(original as unknown as Record<string, unknown>, key))]));
-  const pairs = new Map<number, string>();
-  const used = new Set<string>();
-  const edited: number[] = [];
-  const ambiguous: number[] = [];
-  sent.forEach((member, i) => {
-    const key = configKey(member);
-    const matches = keys.filter((j) => !used.has(j) && parts.get(j) === key);
-    if (!matches.length) edited.push(i);
-    const match = sent.length === original.length && matches.includes(String(i)) ? String(i) : matches.length === 1 ? matches[0] : undefined;
-    if (match !== undefined) {
-      used.add(match);
-      pairs.set(i, match);
-    } else if (matches.length > 1) ambiguous.push(i);
-  });
-  if (sent.length === original.length) {
-    for (const i of edited) if (parts.has(String(i)) && !used.has(String(i))) pairs.set(i, String(i));
-  } else {
-    matchGaps(sent.length > original.length, keys, edited, ambiguous, pairs);
-  }
-  return pairs;
-}
+/** `sent`, a config value, as data alone: its marks taken off, and null for an entry that is only a mark. */
+export const unmarked = (sent: unknown): unknown => restoring(undefined, sent);
 
-function matchGaps(
-  added: boolean,
-  keys: string[],
-  edited: number[],
-  ambiguous: number[],
-  pairs: Map<number, string>,
-): void {
-  let previousSent = -1;
-  let previousOriginal = -1;
-  const anchors = [...pairs].sort(([a], [b]) => a - b);
-  if (anchors.some(([, key], i) => i > 0 && Number(key) < Number(anchors[i - 1]?.[1]))) return;
-  for (const [endSent, endOriginal] of [...anchors, [Infinity, 'Infinity'] as const]) {
-    const start = edited.filter((i) => i > previousSent && i < endSent);
-    const from = keys.filter((key) => Number(key) > previousOriginal && Number(key) < Number(endOriginal));
-    const uncertain = ambiguous.some((i) => i > previousSent && i < endSent);
-    const trailingAddition = added && previousSent >= 0 && endSent === Infinity && start.length > from.length;
-    if (!uncertain && (start.length === from.length || trailingAddition)) {
-      from.forEach((key, i) => pairs.set(start[i]!, key));
+function restoring(root: Projection | undefined, value: unknown): unknown {
+  const reserved = holdsReservedKey(value);
+  /** What each sent object came back as, by the projection it was restored under. */
+  const done = new Map<object, Map<Split | undefined, object>>();
+  /** What each original came back as: the one being restored where a link leads back up to it, else the first. */
+  const rebuilt = new Map<unknown, object>();
+  const left = (plan: { original: unknown }): unknown => rebuilt.get(plan.original) ?? plan.original;
+  const restore = (sent: unknown, keyed: Projection | undefined): unknown => {
+    if (!isBranch(sent)) return sent;
+    const mark = markOf(sent);
+    const plan = mark && root ? planAt(root, mark) : keyed;
+    if (plan?.kind !== 'split' && isOmissionMark(sent)) return plan?.kind === 'omitted' ? left(plan) : null;
+    const split = plan?.kind === 'split' && Array.isArray(plan.value) === Array.isArray(sent) ? plan : undefined;
+    if (!split && !reserved) return sent;
+    const held = done.get(sent)?.get(split);
+    if (held) return held;
+    const out = (Array.isArray(sent) ? new Array<unknown>(sent.length) : {}) as Record<string, unknown>;
+    done.set(sent, (done.get(sent) ?? new Map<Split | undefined, object>()).set(split, out));
+    const outer = split && rebuilt.get(split.original);
+    if (split) rebuilt.set(split.original, out);
+    for (const key of new Set([...(split?.children.keys() ?? []), ...Object.keys(sent)])) {
+      if (mark && key === UNSENT) continue;
+      const row = Array.isArray(sent) && arrayIndex(key);
+      const child = row ? undefined : split?.children.get(key);
+      if (Object.hasOwn(sent, key)) {
+        const member = getOwn(sent as Record<string, unknown>, key);
+        setOwn(out, unescapeKey(key), restore(member, child?.kind === 'omitted' ? undefined : child));
+      } else if (child?.kind === 'omitted') setOwn(out, unescapeKey(key), left(child));
     }
-    previousSent = endSent;
-    previousOriginal = Number(endOriginal);
-  }
+    if (outer) rebuilt.set(split!.original, outer);
+    return out;
+  };
+  return restore(value, root);
 }

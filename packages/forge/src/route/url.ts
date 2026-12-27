@@ -1,9 +1,8 @@
 import { isConfigSegment } from '../configSegment';
 import { encodeKnob } from './encodeKnob';
-import { decodeJson, encodeJson } from './knobJson';
+import { codecOf, decodeKnob, encodeLeafValue, isListedOption, knobDefault, type KnobLeaf } from './knobCodec';
 import { type ConfigSchema, type ConfigShape, isConfigBranch, configValueAt, hasConfigPath } from '@weasel-js/labkit/config';
 import { isPlainObject } from '@weasel-js/core';
-import { type PrefLeaf, type PrefNumber, type PrefObject, prefClampNumber, prefSectionLeaves } from '@weasel-js/prefs-schema';
 import { isCloneBuiltin, type StoryGlobals, taggedClone } from '../protocol/messages';
 import { setOwn, getOwn } from '@weasel-js/registry';
 import { GLOBALS_KEY, isForgePath } from '../shell/globals';
@@ -66,177 +65,6 @@ export function reservedParams(params: Readonly<Record<string, string>>): Record
   return Object.fromEntries(Object.entries(params).filter(([name]) => !isKnobParam(name)));
 }
 
-/** What a knob's value is decoded against: its schema leaf's declared kind, its default, and below its kind an
- *  enum's choices and the leaves a list, a map, an object or a union holds. */
-export interface KnobLeaf {
-  kind: string | null;
-  default: unknown;
-  annotations?: {
-    options?: readonly { value: string }[];
-    item?: PrefLeaf;
-    children?: PrefObject['children'];
-    tag?: string;
-    variants?: Readonly<Record<string, PrefObject>>;
-    /** The leaf may be unset; an empty param carries it so. */
-    clearable?: boolean;
-  };
-}
-
-type KnobParts = NonNullable<KnobLeaf['annotations']>;
-
-type Codec = 'number' | 'boolean' | 'string' | 'enum' | 'json';
-
-/** How a leaf's value travels: by its declared kind first, then by the type of its default. */
-function codecOf(leaf: KnobLeaf): Codec | null {
-  switch (leaf.kind) {
-    case 'number':
-    case 'boolean':
-    case 'string':
-    case 'enum':
-      return leaf.kind;
-    case 'color':
-      return 'string';
-    case 'list':
-    case 'map':
-    case 'object':
-    case 'union':
-    case 'json':
-      return 'json';
-  }
-  const d = leaf.default;
-  if (typeof d === 'number' || typeof d === 'boolean' || typeof d === 'string') return typeof d as Codec;
-  return Array.isArray(d) || isPlainObject(d) ? 'json' : null;
-}
-
-/** Whether `value` is something a leaf of kind `kind` holding `parts` could hold. A leaf of a kind it does not know
- *  holds anything; an object's or a union's field left out is at its default. */
-function holds(kind: unknown, parts: KnobParts, value: unknown): boolean {
-  switch (kind) {
-    case 'number':
-    case 'boolean':
-      return typeof value === kind;
-    case 'string':
-    case 'color':
-      return typeof value === 'string';
-    case 'enum':
-      return typeof value === 'string' && (!parts.options || parts.options.some((o) => o.value === value));
-    case 'list':
-      // A list given no item holds strings, as `f.list` makes one.
-      return Array.isArray(value) && value.every((entry) => (parts.item ? nestedHolds(parts.item, entry) : typeof entry === 'string'));
-    case 'map':
-      return isPlainObject(value) && (!parts.item || Object.values(value).every((entry) => nestedHolds(parts.item!, entry)));
-    case 'object':
-      return isPlainObject(value) && fieldsHold(parts.children, value);
-    case 'union': {
-      if (!isPlainObject(value)) return false;
-      if (parts.tag === undefined || !parts.variants) return true;
-      const name = getOwn(value, parts.tag);
-      const variant = typeof name === 'string' ? getOwn(parts.variants, name) : undefined;
-      return variant !== undefined && fieldsHold(variant.children, value, parts.tag);
-    }
-    default:
-      return true;
-  }
-}
-
-/** A nested leaf with an `encoding` stores whatever its encoding writes, so only its own reader can judge it. */
-const nestedHolds = (leaf: PrefLeaf, value: unknown): boolean =>
-  'encoding' in leaf || holds(leaf.kind, leaf as KnobParts, value);
-
-function fieldsHold(children: KnobParts['children'], value: Record<string, unknown>, tag?: string): boolean {
-  if (!children) return true;
-  return prefSectionLeaves(children).every(
-    ([key, child]) => key === tag || getOwn(value, key) === undefined || nestedHolds(child, getOwn(value, key)),
-  );
-}
-
-/** Whether `value` is something a leaf of codec `codec` could hold, so a well-formed param of the wrong type is refused. */
-function fits(codec: Codec, value: unknown, leaf: KnobLeaf): boolean {
-  if (codec !== 'json') return true;
-  if (leaf.kind === 'list' || leaf.kind === 'map' || leaf.kind === 'object' || leaf.kind === 'union') {
-    return holds(leaf.kind, leaf.annotations ?? {}, value);
-  }
-  if (leaf.kind === 'json') return true;
-  const d = leaf.default;
-  if (Array.isArray(d)) return Array.isArray(value);
-  if (isPlainObject(d)) return isPlainObject(value);
-  return true;
-}
-
-/**
- * One param read as `leaf`'s type: `{ value }`, or undefined for a param that does not parse as one — a number that
- * is not a number, an option the enum does not list, malformed JSON. A bare boolean param (`?dark`) reads as true.
- * A number is held to its leaf's range, nested ones included, as a stored trial's is.
- */
-export function decodeKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined {
-  const decoded = parsedKnob(raw, leaf);
-  return decoded && { value: clamped(leaf.kind, leaf.annotations ?? {}, decoded.value) };
-}
-
-/** `value`, which `holds` for its leaf, with each number in it held to its own leaf's range. */
-function clamped(kind: unknown, parts: KnobParts, value: unknown): unknown {
-  const nested = (leaf: PrefLeaf, v: unknown) => ('encoding' in leaf ? v : clamped(leaf.kind, leaf as KnobParts, v));
-  const fields = (children: KnobParts['children'], v: Record<string, unknown>) => {
-    if (!children) return v;
-    const out = { ...v };
-    for (const [key, child] of prefSectionLeaves(children)) {
-      if (getOwn(v, key) !== undefined) setOwn(out, key, nested(child, getOwn(v, key)));
-    }
-    return out;
-  };
-  switch (kind) {
-    case 'number':
-      return typeof value === 'number' ? prefClampNumber(parts as PrefNumber, value) : value;
-    case 'list':
-      return Array.isArray(value) && parts.item ? value.map((entry) => nested(parts.item!, entry)) : value;
-    case 'map':
-      return isPlainObject(value) && parts.item
-        ? Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, nested(parts.item!, entry)]))
-        : value;
-    case 'object':
-      return isPlainObject(value) ? fields(parts.children, value) : value;
-    case 'union': {
-      if (!isPlainObject(value) || parts.tag === undefined || !parts.variants) return value;
-      const name = getOwn(value, parts.tag);
-      const variant = typeof name === 'string' ? getOwn(parts.variants, name) : undefined;
-      return variant ? fields(variant.children, value) : value;
-    }
-    default:
-      return value;
-  }
-}
-
-function parsedKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined {
-  const codec = codecOf(leaf);
-  if (raw === '' && leaf.annotations?.clearable && (codec === 'number' || codec === 'enum')) return { value: undefined };
-  switch (codec) {
-    case 'number': {
-      const n = raw.trim() === '' ? Number.NaN : Number(raw);
-      return Number.isNaN(n) ? undefined : { value: n };
-    }
-    case 'boolean':
-      if (raw === '' || raw === 'true' || raw === '1') return { value: true };
-      if (raw === 'false' || raw === '0') return { value: false };
-      return undefined;
-    case 'string':
-      return { value: raw };
-    case 'enum': {
-      const options = leaf.annotations?.options;
-      return !options || options.some((o) => o.value === raw) ? { value: raw } : undefined;
-    }
-    case 'json': {
-      try {
-        const value: unknown = decodeJson(raw);
-        return fits(codec, value, leaf) ? { value } : undefined;
-      } catch {
-        return undefined;
-      }
-    }
-    default:
-      return undefined;
-  }
-}
-
 /** One leaf a URL can address: its dotted path, and what its value decodes against. */
 export interface KnobPath {
   path: string;
@@ -292,7 +120,7 @@ export function sameKnob(a: unknown, b: unknown, keepUndefinedFields = false): b
 
 /** Whether `config` holds `leaf` at `path` cleared: a clearable leaf set to `undefined`, which its default is not. */
 export function isClearedKnob(config: unknown, path: string, leaf: KnobLeaf): boolean {
-  return leaf.annotations?.clearable === true && leaf.default !== undefined && hasConfigPath(config, path) && configValueAt(config, path) === undefined;
+  return leaf.annotations?.clearable === true && knobDefault(leaf) !== undefined && hasConfigPath(config, path) && configValueAt(config, path) === undefined;
 }
 
 /** Whether `a` and `b` are the same value of `leaf` as its param carries it: a JSON leaf tells an own `undefined` field
@@ -311,9 +139,8 @@ export function knobsToParams(schema: Pick<ConfigSchema<unknown>, 'nodes'>, conf
       continue;
     }
     const value = configValueAt(config, path);
-    const json = codecOf(leaf) === 'json';
-    if (value === undefined || sameLeafValue(leaf, value, leaf.default)) continue;
-    const encoded = json ? encodeJson(value) : encodeKnob(value);
+    if (value === undefined || sameLeafValue(leaf, value, knobDefault(leaf))) continue;
+    const encoded = encodeLeafValue(leaf, value);
     if (encoded !== undefined) setOwn(params, path, encoded);
   }
   return params;
@@ -379,7 +206,7 @@ export function paramsToPins(
   const pins: Record<string, string> = {};
   for (const [key, leaf] of Object.entries(group.children)) {
     const raw = params[`${PIN_PREFIX}${key}`];
-    if (raw === undefined || isConfigBranch(leaf)) continue;
+    if (raw === undefined || isConfigBranch(leaf) || !isListedOption(leaf, raw)) continue;
     const decoded = decodeKnob(raw, leaf);
     if (typeof decoded?.value === 'string') pins[`${PIN_PREFIX}${key}`] = decoded.value;
   }
@@ -387,3 +214,4 @@ export function paramsToPins(
 }
 
 export { encodeKnob } from './encodeKnob';
+export { decodeKnob, knobDefault, type KnobLeaf } from './knobCodec';

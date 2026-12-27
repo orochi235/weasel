@@ -72,7 +72,10 @@ export interface ArgsScope {
   defaults: Args;
   /** The story's own args, before config and the frame-local ones. */
   original: Args;
+  /** What each key was sent that `config` has yet to answer, oldest first, as {@link coverOf} records it. */
   pending: Map<string, string[]>;
+  /** The config last committed, which a callback kept from an earlier render reads in place of its own `config`. */
+  committed: { readonly current: Args };
   encode: (key: string, value: unknown) => unknown;
   setConfig: (path: string, value: unknown) => void;
   /** Args a MessagePort would not deliver intact, kept in the frame because config crosses one. */

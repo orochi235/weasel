@@ -20,6 +20,9 @@ export interface PlayContext<C = unknown> {
   canvasElement: HTMLElement;
   config: C;
   globals: StoryGlobals;
+  /** Aborts once the run is over: another story run started, the story threw while rendering, or the test ended. A
+   *  play that ignores it runs on, and one that queries the whole document can then act on the next story. */
+  abortSignal: AbortSignal;
 }
 
 /** Wraps a story: `story()` renders what it wraps, and the decorator returns that inside whatever it adds. */

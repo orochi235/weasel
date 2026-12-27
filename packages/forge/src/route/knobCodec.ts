@@ -1,0 +1,230 @@
+import { isPlainObject } from '@weasel-js/core';
+import {
+  type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject, type PrefUnion, prefChildrenOf, prefClampNumber,
+  prefIsClearable, prefIsEncoded, prefLeafLacks, prefListHeld, prefObjectField, prefObjectWithField, prefSectionLeaves, prefVariantOf,
+} from '@weasel-js/prefs-schema';
+import { decodeJson, encodeJson, isMarkedJson } from './knobJson';
+import { encodeKnob } from './encodeKnob';
+import { isOmissionMark } from '../csf/unsentMark';
+
+/** What a knob's value is decoded against: its schema leaf's declared kind, its default, and below its kind an
+ *  enum's choices and the leaves a list, a map, an object or a union holds. */
+export interface KnobLeaf {
+  kind: string | null;
+  default: unknown;
+  annotations?: {
+    options?: readonly { value: string }[];
+    item?: PrefLeaf;
+    /** The fewest and the most entries a list may hold: a param with fewer or more is refused. */
+    minItems?: number;
+    maxItems?: number;
+    children?: PrefObject['children'];
+    tag?: string;
+    variants?: Readonly<Record<string, PrefObject>>;
+    /** The leaf may be unset; an empty param carries it so. */
+    clearable?: boolean;
+    /** Set on a leaf that stores something other than its kind's own value, `null` where what reads it back is out of
+     *  reach. Its param carries the stored value as JSON. */
+    encoding?: unknown;
+  };
+}
+
+type Codec = 'number' | 'boolean' | 'string' | 'enum' | 'json';
+
+/** `leaf` as the leaf of a settings schema, which is what says what a value of it is. */
+const prefOf = (leaf: KnobLeaf): PrefLeaf => ({ ...leaf.annotations, kind: leaf.kind, default: leaf.default }) as unknown as PrefLeaf;
+
+/** What a config holds for `leaf` at its default: nothing for one with an `encoding`, whose `default` is what its
+ *  control shows. */
+export const knobDefault = (leaf: KnobLeaf): unknown => (prefIsEncoded(prefOf(leaf)) ? undefined : leaf.default);
+
+/** How a leaf's value travels: by its declared kind first, then by the type of its default. */
+export function codecOf(leaf: KnobLeaf): Codec | null {
+  if (prefIsEncoded(prefOf(leaf))) return 'json';
+  switch (leaf.kind) {
+    case 'number':
+    case 'boolean':
+    case 'string':
+    case 'enum':
+      return leaf.kind;
+    case 'color':
+      return 'string';
+    case 'list':
+    case 'map':
+    case 'object':
+    case 'union':
+    case 'json':
+      return 'json';
+  }
+  const d = leaf.default;
+  if (typeof d === 'number' || typeof d === 'boolean' || typeof d === 'string') return typeof d as Codec;
+  return Array.isArray(d) || isPlainObject(d) ? 'json' : null;
+}
+
+/** Whether `value` is something `leaf` could hold. A leaf with an `encoding` holds whatever that writes, and one of a
+ *  kind not known here holds anything; an object's or a union's field left out is at its default. */
+function holds(leaf: PrefLeaf, value: unknown): boolean {
+  if (prefIsEncoded(leaf) || (value === undefined && prefIsClearable(leaf))) return true;
+  switch (leaf.kind) {
+    case 'number':
+    case 'boolean':
+      return typeof value === leaf.kind;
+    case 'string':
+    case 'color':
+      return typeof value === 'string';
+    case 'enum': {
+      const { options } = leaf as { options?: readonly { value: string }[] };
+      return typeof value === 'string' && (!options || options.some((o) => o.value === value));
+    }
+    case 'list': {
+      if (!Array.isArray(value) || prefListHeld(leaf as PrefList, value) !== value) return false;
+      const { item } = leaf as Partial<PrefList>;
+      // A list given no item holds strings, as `f.list` makes one; an entry kept in the frame stands in any list.
+      return value.every((entry) => isOmissionMark(entry) || (item ? holds(item, entry) : typeof entry === 'string'));
+    }
+    case 'map': {
+      const { item } = leaf as Partial<PrefMap>;
+      return isPlainObject(value) && (!item || Object.values(value).every((entry) => holds(item, entry)));
+    }
+    case 'object':
+      return isPlainObject(value) && fieldsHold(leaf as PrefObject, value);
+    case 'union': {
+      if (!isPlainObject(value)) return false;
+      if (prefLeafLacks(leaf) !== undefined) return true;
+      const variant = prefVariantOf(leaf as PrefUnion, value);
+      return variant !== undefined && fieldsHold(variant[1], value, (leaf as PrefUnion).tag);
+    }
+    default:
+      return true;
+  }
+}
+
+/** Whether each field `leaf` describes holds what `value` has there, but for the one at `tag`, which named the variant. */
+function fieldsHold(leaf: PrefObject, value: Record<string, unknown>, tag?: string): boolean {
+  return prefSectionLeaves(prefChildrenOf(leaf)).every(([key, child]) => {
+    const held = prefObjectField(value, key);
+    if (key === tag || held === undefined) return true;
+    if (tag?.startsWith(`${key}.`) && child.kind === 'object') {
+      return isPlainObject(held) && fieldsHold(child as PrefObject, held, tag.slice(key.length + 1));
+    }
+    return holds(child, held);
+  });
+}
+
+/** Whether `value` is something a JSON `leaf` could hold, so a well-formed param of the wrong type is refused. */
+function fits(value: unknown, leaf: KnobLeaf): boolean {
+  switch (leaf.kind) {
+    case 'boolean':
+    case 'enum':
+    case 'list':
+    case 'map':
+    case 'object':
+    case 'union':
+      return holds(prefOf(leaf), value);
+    case 'json':
+      return true;
+  }
+  const d = leaf.default;
+  if (Array.isArray(d)) return Array.isArray(value);
+  if (isPlainObject(d)) return isPlainObject(value);
+  return true;
+}
+
+/**
+ * One param read as `leaf`'s type: `{ value }`, or undefined for a param that does not parse as one — a number that
+ * is not a number, an option the enum does not list, malformed JSON. A bare boolean param (`?dark`) reads as true.
+ * A number is held to its leaf's range, nested ones included, as a stored trial's is. An enum's param is one of its
+ * options, else `~` and JSON: a value the story wrote that its control does not offer, which {@link encodeLeafValue}
+ * marks so, since a bare string no option lists is a stale or mistyped one.
+ */
+export function decodeKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined {
+  const decoded = parsedKnob(raw, leaf);
+  return decoded && { value: clamped(prefOf(leaf), decoded.value) };
+}
+
+/** `value`, which `leaf` {@link holds}, with each number in it held to its own leaf's range. */
+function clamped(leaf: PrefLeaf, value: unknown): unknown {
+  if (prefIsEncoded(leaf)) return value;
+  switch (leaf.kind) {
+    case 'number':
+      return typeof value === 'number' ? prefClampNumber(leaf as PrefNumber, value) : value;
+    case 'list': {
+      const { item } = leaf as Partial<PrefList>;
+      return Array.isArray(value) && item ? value.map((entry) => clamped(item, entry)) : value;
+    }
+    case 'map': {
+      const { item } = leaf as Partial<PrefMap>;
+      return isPlainObject(value) && item
+        ? Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, clamped(item, entry)]))
+        : value;
+    }
+    case 'object':
+      return isPlainObject(value) ? clampedFields(leaf as PrefObject, value) : value;
+    case 'union': {
+      const variant = prefVariantOf(leaf as PrefUnion, value);
+      return variant ? clampedFields(variant[1], value as Record<string, unknown>) : value;
+    }
+    default:
+      return value;
+  }
+}
+
+function clampedFields(leaf: PrefObject, value: Record<string, unknown>): Record<string, unknown> {
+  let out = value;
+  for (const [key, child] of prefSectionLeaves(prefChildrenOf(leaf))) {
+    const held = prefObjectField(value, key);
+    if (held === undefined) continue;
+    const read = clamped(child, held);
+    if (!Object.is(read, held)) out = prefObjectWithField(leaf, out, key, read);
+  }
+  return out;
+}
+
+/** Whether `raw` is one of the options `leaf` lists; true of any where it lists none. */
+export const isListedOption = (leaf: KnobLeaf, raw: unknown): boolean =>
+  !leaf.annotations?.options || leaf.annotations.options.some((o) => o.value === raw);
+
+/** The param carrying `value` of `leaf`, which {@link decodeKnob} reads back; undefined for a value none can carry. */
+export function encodeLeafValue(leaf: KnobLeaf, value: unknown): string | undefined {
+  const codec = codecOf(leaf);
+  if (codec === 'json') return encodeJson(value);
+  if (codec !== 'enum' || isListedOption(leaf, value)) return encodeKnob(value);
+  let raw = encodeJson(value, true);
+  // An option may itself be labeled as this reads; JSON allows a space anywhere.
+  while (raw !== undefined && isListedOption(leaf, raw)) raw = `~ ${raw.slice(1)}`;
+  return raw;
+}
+
+function parsedKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined {
+  const codec = codecOf(leaf);
+  if (raw === '' && leaf.annotations?.clearable && (codec === 'number' || codec === 'enum')) return { value: undefined };
+  switch (codec) {
+    case 'number': {
+      const n = raw.trim() === '' ? Number.NaN : Number(raw);
+      return Number.isNaN(n) ? undefined : { value: n };
+    }
+    case 'boolean':
+      if (raw === '' || raw === 'true' || raw === '1') return { value: true };
+      if (raw === 'false' || raw === '0') return { value: false };
+      return undefined;
+    case 'string':
+      return { value: raw };
+    case 'enum':
+      if (isListedOption(leaf, raw)) return { value: raw };
+      return isMarkedJson(raw) ? parsedJson(raw) : undefined;
+    case 'json': {
+      const parsed = parsedJson(raw);
+      return parsed && fits(parsed.value, leaf) ? parsed : undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+function parsedJson(raw: string): { value: unknown } | undefined {
+  try {
+    return { value: decodeJson(raw) };
+  } catch {
+    return undefined;
+  }
+}

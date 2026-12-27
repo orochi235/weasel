@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sameKnob } from '../route/url';
 import { configKey } from './messages';
 
 describe('configKey', () => {
@@ -33,6 +34,19 @@ describe('configKey', () => {
     ];
     for (const [a, b] of apart) expect(configKey({ m: a })).not.toBe(configKey({ m: b }));
     expect(configKey({ m: new Map([['a', 1]]) })).toBe(configKey({ m: new Map([['a', 1]]) }));
+  });
+
+  it('tells views of the same members apart by where each sits in its buffer, and by which share one', () => {
+    const packet = new Uint8Array([0, 0, 7, 8]).buffer;
+    const tight = new Uint8Array([7, 8]);
+    expect(configKey(new DataView(packet, 2, 2))).not.toBe(configKey(new DataView(tight.buffer)));
+    expect(configKey(new Uint8Array(packet, 2))).not.toBe(configKey(tight));
+    expect(configKey(new Uint8Array(packet, 2))).toBe(configKey(structuredClone(new Uint8Array(packet, 2))));
+    const shared = { a: new Uint8Array(packet, 0, 2), b: new Uint8Array(packet, 2) };
+    const separate = { a: new Uint8Array(packet.slice(0), 0, 2), b: new Uint8Array(packet.slice(0), 2) };
+    expect(configKey(shared)).not.toBe(configKey(separate));
+    expect(configKey(shared)).toBe(configKey(structuredClone(shared)));
+    expect(sameKnob(new Uint8Array(packet, 2), tight)).toBe(true);
   });
 
   it('keeps an object with a `$type` key apart from a tag', () => {

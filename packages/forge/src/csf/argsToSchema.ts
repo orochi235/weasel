@@ -4,7 +4,9 @@ import { isPlainObject } from '@weasel-js/core';
 import { iconFromData } from '@weasel-js/ui/components/Icon';
 import { sameKnob } from '../route/url';
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { portSafePart } from './portSafe';
+import { sentPart } from './portSafe';
+import { isConfigArg } from './configArg';
+import { isOmissionMark } from './unsentMark';
 import { CHOICE_META, choiceLabel, type OptionChoice, restoreArg } from './choiceArgs';
 
 /** Storybook's conditional control: shown only while an arg, or a global, meets the test. */
@@ -117,7 +119,8 @@ function inferred(value: unknown): Leaf | null {
 type ObjectShape = Extract<ArgShape, { name: 'object' }>;
 
 /**
- * A union's members by the string each pins one field to, with that field: the first field every member pins.
+ * A union's members by the string each pins one field to, with that field: the one telling the most apart, of those
+ * every member pins. A key holding a dot is no such field, since `f.union` reads its tag as a path.
  * Members pinning the same string are one variant, holding the fields of each.
  */
 function variantsOf(members: readonly ArgShape[]): { tag: string; variants: Map<string, ObjectShape> } | null {
@@ -127,7 +130,7 @@ function variantsOf(members: readonly ArgShape[]): { tag: string; variants: Map<
     const field = getOwn(m.value, key);
     return field?.name === 'enum' && field.value.length === 1 ? field.value[0] : undefined;
   };
-  const candidates = Object.keys(objects[0]!.value).flatMap((key) => {
+  const candidates = Object.keys(objects[0]!.value).filter(isConfigSegment).flatMap((key) => {
     const values = new Set(objects.map((member) => pinned(member, key)));
     return values.has(undefined) || values.size < 2 ? [] : [{ key, count: values.size }];
   });
@@ -156,7 +159,8 @@ function fieldsOf(shape: ObjectShape, value: unknown, omit?: string): Record<str
 }
 
 /** A leaf editing a value of `shape`, starting at `value`; null for a shape no control can edit. */
-function shaped(shape: ArgShape, value: unknown): Leaf | null {
+function shaped(shape: ArgShape, given: unknown): Leaf | null {
+  const value = isOmissionMark(given) ? undefined : given;
   switch (shape.name) {
     case 'boolean':
       return f.boolean(value as boolean);
@@ -311,9 +315,10 @@ function conditionOf(condition: ArgCondition, read: ArgReader, readGlobal?: ArgR
       ? read(config, condition.arg, trialId)
       : readGlobal?.(config, condition.global, trialId);
     if (condition.exists !== undefined) return (value !== undefined) === condition.exists;
-    // As Storybook's `testValue`: an `eq` or `neq` given as `undefined` is no test at all.
-    if (condition.eq !== undefined) return sameKnob(value, condition.eq);
-    if (condition.neq !== undefined) return !sameKnob(value, condition.neq);
+    // As Storybook's `testValue`: an `eq` or `neq` given as `undefined` is no test at all. The render tells an own
+    // `undefined` field from an absent one, so these do too.
+    if (condition.eq !== undefined) return sameKnob(value, condition.eq, true);
+    if (condition.neq !== undefined) return !sameKnob(value, condition.neq, true);
     return Boolean(value) === (condition.truthy ?? true);
   };
 }
@@ -355,10 +360,10 @@ export function argsToSchema(
     return restoreArg(held, getOwn(choices, arg), original, restoreBase?.(arg, trialId));
   };
   for (const key of new Set([...Object.keys(args), ...Object.keys(argTypes)])) {
-    if (!isConfigSegment(key)) continue;
+    if (!isConfigArg(key)) continue;
     const hasArg = Object.hasOwn(args, key);
     // A control carries only what crosses the port; the frame puts the rest back from `args` (`withUnsent`).
-    const part = hasArg ? portSafePart(getOwn(args, key)) : null;
+    const part = hasArg ? sentPart(getOwn(args, key)) : null;
     if (hasArg && !part && !getOwn(choices, key)) continue;
     const has = hasArg && part !== null;
     const value = part?.value;

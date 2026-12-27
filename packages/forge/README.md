@@ -121,8 +121,9 @@ story applies them.
 A knob inside a group is named by its dotted path (`look.px`). Each value is
 read as its control's type, or its default's when the control declares none:
 a number, `true`/`false` (`1`/`0`, or a bare `?disabled`, also work), one of an
-enum's options, a string, or JSON for a list or object. A value that does not
-read as its type, or names no knob, is ignored. `t` is reserved for the
+enum's options, a string, or JSON for a list or object. A value a story writes
+that its enum does not list is written as `~` and JSON (`?size=~"auto"`). A
+value that does not read as its type, or names no knob, is ignored. `t` is reserved for the
 workshop and is never a knob.
 
 The functions behind this are exported from `@weasel-js/forge`, for a host
@@ -374,7 +375,9 @@ carry a Lab badge, so a reader knows opening one opens a screen.
 
 `forgeTest` from `@weasel-js/forge/vite` runs every story as a vitest browser
 test: each story renders in the test page through the same host the workshop
-uses, with its defaults, plays, and fails on any fault. Pass it the same `frameConfig`. It needs vitest 4 or 5 in browser mode with a provider, such as
+uses, with its defaults, plays, and fails on any fault. An isolated story is
+skipped, since the test page is no document of its own, and `runStory` refuses
+one. Pass it the same `frameConfig`. It needs vitest 4 or 5 in browser mode with a provider, such as
 `@vitest/browser-playwright`. This repo runs it with
 the `forge-stories` vitest project: `npm run test:stories:forge` alone, and as
 part of `npm test` and CI.
