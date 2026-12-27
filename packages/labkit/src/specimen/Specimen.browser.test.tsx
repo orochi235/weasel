@@ -63,6 +63,18 @@ test('draws its plots at their own size in a wide host', async () => {
   expect(getComputedStyle(grid).gridTemplateColumns.split(' ').length).toBeGreaterThan(1);
 });
 
+test('fits the PrefsForm in a cell narrower than its column', async () => {
+  const { container } = renderWithIcons(
+    <div className="lk-specimen-test-track">
+      <Specimen />
+    </div>,
+  );
+  await frame();
+  const form = container.querySelector('[data-pref-scroll]') as HTMLElement;
+  expect(form.clientWidth).toBeLessThan(300);
+  expect(form.scrollWidth).toBeLessThanOrEqual(form.clientWidth);
+});
+
 test("faces the sidebar's border toward the main area in either direction", () => {
   for (const dir of ['ltr', 'rtl']) {
     renderWithIcons(
