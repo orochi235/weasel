@@ -1,6 +1,7 @@
 import { ActionButton } from '@weasel-js/ui/components/ActionButton';
 import { Button } from '@weasel-js/ui/components/Button';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
+import { useDisabled } from '@weasel-js/ui/components/Disabled';
 import { ToolGroup } from '@weasel-js/ui/components/ToolGroup';
 import { ToolOptionsBar } from '@weasel-js/ui/components/ToolOptionsBar';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
@@ -18,15 +19,16 @@ const TOOLS = [
 /**
  * Selects a tool by its key while focus is inside `scope`. Not page-wide: a `Specimen` can sit in a host app, or appear
  * more than once, and a bare R must neither take the host's key nor switch every copy. A key with a modifier, a
- * repeat, or one already taken passes.
+ * repeat, or one already taken passes, as does any while `held`.
  */
 function useToolKeys(
   scope: { readonly current: HTMLElement | null },
   select: (id: string) => void,
+  held: boolean,
 ) {
   useEffect(() => {
     const el = scope.current;
-    if (!el) return;
+    if (!el || held) return;
     const onKey = (e: KeyboardEvent): void => {
       if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
         return;
@@ -37,13 +39,13 @@ function useToolKeys(
     };
     el.addEventListener('keydown', onKey);
     return () => el.removeEventListener('keydown', onKey);
-  }, [scope, select]);
+  }, [scope, select, held]);
 }
 
 export function ToolChrome() {
   const [tool, setTool] = useState('select');
   const palette = useRef<HTMLDivElement>(null);
-  useToolKeys(palette, setTool);
+  useToolKeys(palette, setTool, useDisabled().disabled);
   const [bold, setBold] = useState(false);
   const [italic, setItalic] = useState(false);
   const [paneWidth, setPaneWidth] = useState(160);

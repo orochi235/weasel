@@ -9,6 +9,7 @@ import {
   useCommand,
   useGestureDispatcher,
 } from '@weasel-js/routing/react';
+import { Disabled } from '@weasel-js/ui/components/Disabled';
 import { createToastQueue, ToastRegion } from '@weasel-js/ui/components/Toast';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -290,6 +291,23 @@ describe('the tool palette', () => {
     fireEvent.keyDown(tool('select'), { key: 'r', metaKey: true });
     fireEvent.keyDown(tool('select'), { key: 'r', repeat: true });
     expect(isActive(tool('select'))).toBe(true);
+  });
+
+  it('leaves a key alone while a scope around it is disabled, from when that turns on', () => {
+    const page = (when: boolean) => (
+      <Disabled when={when} reason="Locked">
+        <ToolChrome />
+      </Disabled>
+    );
+    const { rerender } = renderWithIcons(page(false));
+    tool('select').focus();
+    rerender(page(true));
+    expect(tool('select')).toHaveFocus();
+    expect(fireEvent.keyDown(tool('select'), { key: 'r' })).toBe(true);
+    expect(isActive(tool('select'))).toBe(true);
+    rerender(page(false));
+    fireEvent.keyDown(tool('select'), { key: 'r' });
+    expect(isActive(tool('rect'))).toBe(true);
   });
 });
 
