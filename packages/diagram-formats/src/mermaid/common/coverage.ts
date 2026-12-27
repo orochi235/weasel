@@ -16,12 +16,13 @@ const NO_PORTS = { lost: 'Mermaid has no ports; connectors\' ports were dropped.
 /** A field of a thing the kind leaves out whole, or a row it does, which its writer warns of once. */
 export const GONE = { inert: 'left out with the whole of what it is on, which the writer says' } as const;
 
-/** A page `kind` writes: `'class diagram'`. `layout` says which layouts its text makes anyway. */
-export const mermaidPage = (kind: string, layout?: (layout: PageLayout) => boolean) => {
+/** A page `kind` writes: `'class diagram'`. `layout` says which layouts its text makes anyway, and
+ *  `carries` which it writes out. */
+export const mermaidPage = (kind: string, layout?: (layout: PageLayout) => boolean, carries: (layout: PageLayout) => boolean = () => false) => {
   const page = textGraphPage(FORMAT, kind);
   return {
     ...page,
-    layout: { lost: page.layout.lost, unless: (v: PageLayout) => page.layout.unless(v) || (layout?.(v) ?? false) },
+    layout: { lost: page.layout.lost, unless: (v: PageLayout) => page.layout.unless(v) || (layout?.(v) ?? false), carries },
     width: { inert: 'a page is as big as what is laid out on it when it is read' },
     height: { inert: 'a page is as big as what is laid out on it when it is read' },
     notation: { inert: 'names the kind of diagram the text is' },
@@ -50,10 +51,11 @@ export const WRITTEN_OPEN = {
   unless: (v: boolean, n: DataNode) => !v || n.rows?.[0]?.kind !== 'header' || n.rows.length < 2,
 };
 
-/** A shape's outline in a kind that draws `what` (`'class'`) one way, `plain` naming it. */
-export const oneOutline = (what: string, ...plain: readonly string[]) => ({
+/** A shape's outline in a kind that draws `what` (`'class'`) one way, `own` naming others it does draw. */
+export const oneOutline = (what: string, ...own: readonly string[]) => ({
   lost: `Mermaid draws every ${what} alike; their outlines were dropped.`,
-  unless: (v: NonNullable<DataNode['outline']>) => v === 'rect' || plain.includes(v as string),
+  unless: (v: NonNullable<DataNode['outline']>) => v === 'rect',
+  carries: (v: NonNullable<DataNode['outline']>) => own.includes(v as string),
 });
 
 export const MERMAID_ROWS = textGraphRows(FORMAT);

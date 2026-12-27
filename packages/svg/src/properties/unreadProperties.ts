@@ -10,11 +10,11 @@ import { readPaint } from './propertyPaint';
 export type LeafKind = 'shape' | 'image' | 'text' | 'tspan' | 'gradient';
 
 type Lost = Extract<KeyRule, { lost: string }>;
-/** A rule's `unless`, told too whether the element has an area to fill, which a line has not. */
-type Unless = (...args: [...Parameters<NonNullable<Lost['unless']>>, fillable?: boolean]) => boolean;
+/** A rule's `unless` or `carries`, told too whether the element has an area to fill, which a line has not. */
+type Excuse = (...args: [...Parameters<NonNullable<Lost['unless']>>, fillable?: boolean]) => boolean;
 
 /** An inherited property no element reads: what is lost where one of `on` draws under it, or why nothing is. */
-export type InheritedRule = { readonly inert: string; readonly lost?: never; readonly on?: never; readonly unless?: never } | (Omit<Lost, 'unless'> & { readonly on: readonly LeafKind[]; readonly unless?: Unless });
+export type InheritedRule = { readonly inert: string; readonly lost?: never; readonly on?: never; readonly unless?: never; readonly carries?: never } | (Omit<Lost, 'unless' | 'carries'> & { readonly on: readonly LeafKind[]; readonly unless?: Excuse; readonly carries?: Excuse });
 
 const TEXT = ['text', 'tspan'] as const;
 
@@ -62,7 +62,7 @@ const face = (what: string) => ({ on: TEXT, lost: `${what} is not read; text is 
 /** The properties that inherit and are not read. */
 export const UNREAD_INHERITED = {
   'paint-order': { on: ['shape', ...TEXT], lost: 'paint-order is not read; every fill is painted under its stroke, and every stroke under its markers', unless: paintsInOrder },
-  'color-interpolation': { on: ['gradient'], lost: 'color-interpolation is read as sRGB or linearRGB only; gradients blend in sRGB', unless: oneOf('srgb', 'linearrgb') },
+  'color-interpolation': { on: ['gradient'], lost: 'color-interpolation is read as sRGB or linearRGB only; gradients blend in sRGB', unless: oneOf('srgb'), carries: oneOf('linearrgb') },
   'image-rendering': {
     on: ['image'], lost: 'image-rendering is not read; pictures are drawn smoothed', unless: oneOf('optimizequality', 'smooth', 'high-quality'),
   },

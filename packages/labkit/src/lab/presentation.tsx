@@ -6,6 +6,7 @@ import {
   useContext,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -225,10 +226,12 @@ export function usePresentedTransport(trialId: string): PresentedTransportOption
 /** Whether the trial `trialId` is the one its lab is presenting, and a ref for
  *  its root: while presented, the lab's shared surface is scoped to it, so the
  *  tiles hidden behind it stop painting. The ref also publishes the root as
- *  the trial's, which its clock registers as the element showing it. */
+ *  the trial's, which its clock registers as the element showing it. A
+ *  `<PresentedStageMount>` in the stage calls `onStageMount`. */
 export function usePresentedTrial(trialId: string): {
   presented: boolean;
   ref: (el: HTMLElement | null) => void;
+  onStageMount: () => void;
 } {
   const presented = useIsPresented(trialId);
   const surface = useSurfaceOptional();
@@ -246,9 +249,17 @@ export function usePresentedTrial(trialId: string): {
     surface.scope(el);
     return () => surface.scope(null);
   }, [presented, el, surface]);
+  // The stage's pane mounts once its strip is measured, which can be after the trial's own last commit.
+  const [, onStageMount] = useReducer((n: number) => n + 1, 0);
   // Every commit: a tile the grid re-creates around the trial comes back unmarked.
   useLayoutEffect(() => (presented && el ? markPresentedPath(el) : undefined));
-  return { presented, ref };
+  return { presented, ref, onStageMount };
+}
+
+/** Rendered in a presented trial's stage, calls `onMount` as the stage mounts, before it paints. */
+export function PresentedStageMount({ onMount }: { onMount: () => void }): null {
+  useLayoutEffect(() => onMount(), [onMount]);
+  return null;
 }
 
 const PATH_ATTR = 'data-lk-present-path';

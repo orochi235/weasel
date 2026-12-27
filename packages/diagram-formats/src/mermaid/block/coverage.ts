@@ -8,16 +8,19 @@ import { BLOCK_GAPS } from './read';
 const UNTITLED = { lost: 'Mermaid block groups have no titles; container titles were dropped.' };
 const UNCOLORED = { lost: 'Mermaid block diagram links have no styles; their colors were dropped.' };
 
-/** Whether `layout` is a grid as a block diagram writes one: its own gaps, whose cells the diagram spells out. */
-function holdsLayout(layout: PageLayout): boolean {
+/** Whether `layout` is a grid as a block diagram lays one out: its own gaps, and nothing set but where the cells go. */
+function isBlockGrid(layout: PageLayout): boolean {
   if (layout.name !== 'grid') return false;
   const { nodeGap = BLOCK_GAPS.nodeGap, rankGap = BLOCK_GAPS.rankGap, ...rest } = layout.options ?? {};
   return nodeGap === BLOCK_GAPS.nodeGap && rankGap === BLOCK_GAPS.rankGap && Object.keys(rest).every((k) => k === 'grid');
 }
 
+/** Whether `layout` says where the cells of its grid go, which the diagram spells out. */
+const setsCells = (layout: PageLayout): boolean => Object.keys(layout.options?.grid ?? {}).length > 0;
+
 export const BLOCK_COVERAGE: GraphCoverage = {
   page: {
-    ...mermaidPage('block diagram', holdsLayout), name: 'kept', data: 'kept',
+    ...mermaidPage('block diagram', (v) => isBlockGrid(v) && !setsCells(v), (v) => isBlockGrid(v) && setsCells(v)), name: 'kept', data: 'kept',
     direction: runsOneWay('Mermaid block diagrams have no direction; they read back as a grid.', 'down'),
   },
   node: { ...mermaidNode(), id: 'kept', lines: 'kept', rows: 'kept', outline: 'kept', collapsed: 'kept', style: 'kept', colors: 'kept' },
