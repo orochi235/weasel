@@ -258,6 +258,15 @@ describe('the Message and Note actions', () => {
     expect(dataOf(scene).steps.map((step) => step.kind)).toEqual(['message', 'activate', 'activate', 'message']);
   });
 
+  it('gives each slot of a sequence holding only marks an equal band from the heads to the foot', () => {
+    const scene = sceneOf({ ...data, steps: [{ kind: 'activate', participant: 'a' }, { kind: 'activate', participant: 'b' }] });
+    const root = placedSequences(scene as never)[0]!;
+    const foot = root.geometry.heads[0]!.box.y + root.geometry.heads[0]!.box.height;
+    const band = (root.pose.height - foot) / 3;
+    const near = (y: number) => slotNear(root, y)!.place.index;
+    expect([0.01, 0.99, 1.01, 1.99, 2.01, 2.99].map((n) => near(foot + band * n))).toEqual([0, 0, 1, 1, 2, 2]);
+  });
+
   it.each([
     ['a theme set in a larger face', (scene: Scene) => {
       const night = DIAGRAM_THEMES.night!;
