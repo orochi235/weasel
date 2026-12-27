@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SceneArrivalRefused } from './arrivals';
 import { createScene } from './scene';
+import { commitAdapter } from './testing/commitAdapter';
 import { createReparentOp } from 'core/ops/reparent';
 import type { Op } from 'core/ops/types';
 import { asNodeId, type NodeId, type SceneArrivalHandler } from './types';
@@ -161,5 +162,42 @@ describe('arrival window', () => {
     });
     expect(handler).toHaveBeenCalledTimes(1);
     expect(handler.mock.calls[0]![3].get(X)).toEqual(wide);
+  });
+});
+
+describe('a layout that would move a locked child', () => {
+  const setupLocked = () => {
+    const scene = setup();
+    scene.move(asNodeId('a'), asNodeId('box'));
+    scene.setLocked(asNodeId('a'), true);
+    scene.setArrivalHandler((_joined, touched) => new Map([...touched].flatMap((id) => scene.childrenOf(id).map((c) => [c, PLACED] as const))));
+    const join = () => createReparentOp({ id: 'b', fromParentId: null, toParentId: 'box' });
+    return { scene, join };
+  };
+
+  it('refuses an op batch whole without throwing', () => {
+    const { scene, join } = setupLocked();
+    expect(scene.applyBatch([join()], 'Move', commitAdapter(scene))).toBe(false);
+    expect(scene.get(asNodeId('b'))?.parent).toBeNull();
+    expect(scene.get(asNodeId('a'))?.pose).toEqual(POSE);
+  });
+
+  it('throws a refusal naming the node out of a bare edit', () => {
+    const { scene } = setupLocked();
+    let thrown: unknown;
+    try {
+      scene.move(asNodeId('b'), asNodeId('box'));
+    } catch (err) {
+      thrown = err;
+    }
+    expect(thrown).toBeInstanceOf(SceneArrivalRefused);
+    expect((thrown as SceneArrivalRefused).message).toContain('"a"');
+    expect(scene.get(asNodeId('b'))?.parent).toBeNull();
+  });
+
+  it('moves it inside scene.unlocked', () => {
+    const { scene, join } = setupLocked();
+    expect(scene.unlocked(() => scene.applyBatch([join()], 'Move', commitAdapter(scene)))).toBe(true);
+    expect(scene.get(asNodeId('a'))?.pose).toEqual(PLACED);
   });
 });

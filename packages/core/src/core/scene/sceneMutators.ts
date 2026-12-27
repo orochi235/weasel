@@ -10,7 +10,7 @@
  */
 import { getOwn } from '@weasel-js/registry';
 import type { LayoutStrategy } from '../../layout/types';
-import { layoutWriterOf } from './layoutWriters';
+import { arrangedNoteOf, layoutWriterOf } from './layoutWriters';
 import { requireDocumentPose } from './scenePoseAdapter';
 import { fnFieldsOfNode } from './nodeFnFields';
 import { statedFields } from './statedFields';
@@ -27,6 +27,8 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   setPose(id: string, pose: TPose, options?: SetPoseOptions): void;
   /** What an arrange op writes through: `setPose`, reported as a layout write. */
   setLayoutPose(id: string, pose: TPose): void;
+  /** What an arrange op tells of the containers it settled: the open edit's layouts leave them as they are. */
+  noteArranged(ids: readonly string[]): void;
   setParent(id: string, parentId: string | null): void;
   /** One undo step when called bare; inside a batch it joins that batch. */
   setChildOrder(parentId: string | null, ids: string[]): void;
@@ -49,7 +51,7 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
 /** The children of `current` that keep their places when it becomes `target`: every locked one, and the most
  *  unlocked ones already in `target`'s relative order around them. `null` when two locked ones would have to
  *  trade places. */
-function stayingChildren(current: readonly string[], target: readonly string[], locked: (id: string) => boolean): Set<string> | null {
+export function stayingChildren(current: readonly string[], target: readonly string[], locked: (id: string) => boolean): Set<string> | null {
   const at = new Map(target.map((id, i) => [id, i]));
   const rank = current.map((id) => at.get(id)!);
   // The heaviest run of `current` whose target places rise, a locked child outweighing every unlocked one together.
@@ -122,6 +124,7 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
     getRemovalClosure: (ids) => [...scene.removalClosure(ids.map(asNodeId))],
     setPose: (id, pose, options) => scene.setPose(asNodeId(id), pose, options),
     setLayoutPose: (id, pose) => layoutWriterOf(scene)(id, pose),
+    noteArranged: arrangedNoteOf(scene),
     setParent: (id, parentId) => scene.move(asNodeId(id), parentId == null ? null : asNodeId(parentId)),
     setChildOrder: (parentId, ids) => setChildOrder(scene, parentId, ids, getChildren),
     setData: (id, data) => scene.update(asNodeId(id), { data }),

@@ -1,7 +1,7 @@
 import type { NodeId } from '@weasel-js/core';
 import { isFollower, rehomedFollowers } from '@weasel-js/core';
 import { isPaged, pageAt, pageIdOf, placedPagesOf } from '@weasel-js/core/engine';
-import type { MoveSession } from '../session';
+import type { MoveDelta, MoveSession } from '../session';
 import type { MoveRefusal } from '../refusal';
 import { pagePlaces, type AskDrop, type PagePlace } from './pageRule';
 import { nodeUnder, resolveDrop, type DropTarget } from './reparent';
@@ -100,7 +100,7 @@ function landFollowers(
  * release sends it at once. `{ refused }` when a container one of them would land in refuses with a reason.
  */
 export function planLandings(
-  session: MoveSession, at: { x: number; y: number }, delta: { dx: number; dy: number }, decided: LayoutDecided = NOTHING_DECIDED,
+  session: MoveSession, at: { x: number; y: number }, delta: MoveDelta, decided: LayoutDecided = NOTHING_DECIDED,
 ): LandingPlan | { refused: MoveRefusal } {
   const { scene, landing } = session;
   const landings = new Map(decided.exits);

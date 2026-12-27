@@ -2,8 +2,7 @@ import { carryPose, planeOf } from '@weasel-js/core';
 import { isPageStructure, planeToPlane, rebaseLocalPose, sceneViewPoseAdapter, refusalOf } from '@weasel-js/core/engine';
 import type { Op, NodeId } from '@weasel-js/core';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
-import type { MoveSession } from '../session';
-import { translateOps } from '../translate';
+import type { MoveDelta, MoveSession } from '../session';
 import { worldBoundsOf, type MoveRefusal } from '../refusal';
 import type { AskDrop } from './pageRule';
 import * as coreOps from '@weasel-js/core/ops';
@@ -93,7 +92,7 @@ export function landedLocalPose(
   id: NodeId,
   newParent: NodeId | null,
   newLayer: string,
-  delta: { dx: number; dy: number },
+  delta: MoveDelta,
 ): object | null {
   const { scene, pc, view } = session;
   const adapter = sceneViewPoseAdapter(scene);
@@ -104,28 +103,6 @@ export function landedLocalPose(
     layer !== newLayer ? planeToPlane(planeOf(view, layer), planeOf(view, newLayer)) : null,
   );
   return rebaseLocalPose(adapter, world, newParent as string | null, pc.compose, pc.decompose) as object | null;
-}
-
-/** The ops for `ids`, descendants of a root moved into `newParent`: each one stored in the frame it is
- *  moved into, on `newLayer` when given, at the world pose the drag `delta` gives, turn included. One a
- *  moving frame carries keeps only what it caught mid-glide, as in a translate. `null` when one cannot keep
- *  its place. */
-export function landedCascadeOps(
-  session: MoveSession,
-  ids: readonly NodeId[],
-  newParent: NodeId | null,
-  delta: { dx: number; dy: number },
-  newLayer?: string,
-): Op[] | null {
-  const ops: Op[] = [];
-  for (const id of ids) {
-    const node = session.scene.get(id);
-    if (!session.startPoses.has(id) || session.carried.has(id) || !node) continue;
-    const to = landedLocalPose(session, id, newParent, newLayer ?? node.layer, delta);
-    if (to === null) return null;
-    ops.push(coreOps.setPose<unknown>({ id: id as string, from: node.pose, to, label: session.lifecycle.label }));
-  }
-  return [...translateOps(session, ids.filter((id) => session.carried.has(id)), delta), ...ops];
 }
 
 /** The ops that move `id`, under `from` on `fromLayer`, into `to` at `toIndex`, onto `layer` first when it
