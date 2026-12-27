@@ -12,25 +12,8 @@
 import { resolveScreenLength } from '@weasel-js/core';
 import { holdsRtl, layoutRuns, resolveRuns, resolveTextStyle, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { resolveLength } from '../properties/lengths';
-import { hasFoldedSpace, preservesSpace } from './textWhitespace';
-import { leftOutOfText } from '../read/hiddenElement';
 import { tagOf } from '../read/svgTag';
-import { nested } from '../read/nestingLimit';
 import { advancesOf, anchorChunks, anchorShare, anchorsAtStart, extentOf, lastListed, lineCompensation } from './textChunks';
-
-/** Whether `text`, `el`'s own by default, has white space SVG's default
- *  handling would drop or fold, which moves every glyph after it to another
- *  place in a list. `xml:space="preserve"` keeps every character a glyph. */
-export const collapses = (el: Element, text?: string): boolean =>
-  text !== undefined ? hasFoldedSpace(text) && !preservesSpace(el) : collapsesWithin(el);
-
-/** Whether any text in `el` has white space SVG collapses, each read in the `xml:space` of the element it sits in. */
-function collapsesWithin(el: Element): boolean {
-  return nested(undefined, () => Array.from(el.childNodes).some((child) =>
-    child.nodeType === 1
-      ? !leftOutOfText(child as Element) && collapsesWithin(child as Element)
-      : (child.nodeType === 3 || child.nodeType === 4) && hasFoldedSpace(child.textContent ?? '') && !preservesSpace(el))) ?? false;
-}
 
 /** A glyph positioning list: `x`, `dx`, `y` or `dy`, an `em` in it of `fontSize` where given, else of `el`'s ancestors'. */
 export function readList(el: Element, name: 'x' | 'dx' | 'y' | 'dy', onWarn: (m: string) => void, fontSize?: number): number[] {
@@ -42,8 +25,6 @@ export function readList(el: Element, name: 'x' | 'dx' | 'y' | 'dy', onWarn: (m:
 
 /** The lists one run is placed by, and where they were written. */
 interface Lists {
-  /** The element the run is read from, whose `xml:space` applies. */
-  el: Element;
   tag: string;
   dx: readonly number[];
   x: readonly number[];
@@ -157,16 +138,8 @@ function placeRun(
   // A list names this run's glyphs and no more: a value past its last glyph moves nothing.
   const glyphs = Array.from(run.text).length;
   if (lists.dx.length > glyphs || lists.x.length > glyphs) lists = { ...lists, dx: lists.dx.slice(0, glyphs), x: lists.x.slice(0, glyphs) };
-  const namesIn = (l: Lists) => (['dx', 'x'] as const).filter((n) => (n === 'dx' ? l.dx.some((v) => v !== 0) : l.x.length > 1));
-  const named = `<${lists.tag} ${namesIn(lists).map((n) => `${n}="${lists.raw[n]}"`).join(' ')}>`;
-  // Collapsing white space moves the glyphs after the first, never the first, so a list keeps its first value.
-  if (collapses(lists.el, run.text)) {
-    if (lists.dx.slice(1).some((v) => v !== 0) || lists.x.length > 1) {
-      onWarn(`${named} is read only to its first value: its text has white space SVG collapses, which moves the glyphs the list names`);
-    }
-    lists = { ...lists, dx: lists.dx.slice(0, 1), x: lists.x.slice(0, 1) };
-  }
-  const names = namesIn(lists);
+  const names = (['dx', 'x'] as const).filter((n) => (n === 'dx' ? lists.dx.some((v) => v !== 0) : lists.x.length > 1));
+  const named = `<${lists.tag} ${names.map((n) => `${n}="${lists.raw[n]}"`).join(' ')}>`;
   const rtl = style.direction === 'rtl';
   const shifts = names.length > 0 ? foldPositions(lists, run, style, rtl, onWarn) : null;
   if (!shifts) {
@@ -228,7 +201,6 @@ export function placeTspanRun(
   // Name the text in a message about a list that is all the text's.
   const theirs = borrows && own.length === 0;
   return placeRun({
-    el: tspan,
     tag: theirs ? 'text' : tagOf(tspan),
     dx: borrows ? [...own, ...inherited.dx.slice(own.length)] : own,
     x: inherited.merged ? [] : readList(tspan, 'x', onWarn, fontSize),
@@ -348,34 +320,27 @@ function foldTextPositions(
  * measured over `pieces`, the text's runs, in `style`.
  */
 export class TextShifts {
-  private readonly dx: number[];
+  private readonly dx: readonly number[];
   private readonly raw: string | null;
   private at = 0;
   /** How many glyphs the text's `x` list was merged over with their tspans' own lists. */
   private merged = 0;
 
   constructor(
-    private readonly text: Element, private readonly onWarn: (m: string) => void,
+    text: Element, private readonly onWarn: (m: string) => void,
     pieces: readonly Piece[] = [], style: TextStyle = {}, opens: readonly boolean[] = [],
   ) {
     this.raw = text.getAttribute('dx');
     // The text's own size, which a `<use>` may set where its ancestors do not.
     const fontSize = style.fontSize === undefined ? undefined : resolveScreenLength(style.fontSize, 1);
-    const dx = readList(text, 'dx', onWarn, fontSize);
+    this.dx = readList(text, 'dx', onWarn, fontSize);
     const x = readList(text, 'x', onWarn, fontSize);
-    const collapsible = collapses(text);
-    if (collapsible && dx.slice(1).some((v) => v !== 0)) {
-      onWarn(`<text dx="${this.raw}"> is read only to its first value: its text has white space SVG collapses, which moves the glyphs the list names`);
-    }
-    this.dx = collapsible ? dx.slice(0, 1) : dx;
     const placedThrough = lastPlacedOnLine(pieces, opens, onWarn);
     // An anchored chunk a tspan's own list starts runs on past the tspan, so its list is read with the text's.
     const rtl = style.direction === 'rtl';
     const through = anchorsAtStart(anchorShare(style, rtl), rtl) ? placedThrough : Math.max(placedThrough, lastListed(pieces));
     if (x.length < 2 && through < 0) return;
-    const folded = collapsible
-      ? 'its text has white space SVG collapses, which moves the glyphs the list names'
-      : foldTextPositions(x.length > 0 ? x : [0], this.dx, pieces, opens, through, style, onWarn);
+    const folded = foldTextPositions(x.length > 0 ? x : [0], this.dx, pieces, opens, through, style, onWarn);
     if (typeof folded === 'string') {
       if (x.length >= 2) onWarn(`<text x="${text.getAttribute('x')?.trim()}"> positions each glyph; only the first value is read: ${folded}`);
       else if (placedThrough >= 0) {
@@ -404,6 +369,6 @@ export class TextShifts {
       lines[lines.length - 1].push(run);
       return 0;
     }
-    return placeRun({ el: this.text, tag: 'text', dx, x: [], raw: { dx: this.raw, x: null } }, run, lines, style, this.onWarn);
+    return placeRun({ tag: 'text', dx, x: [], raw: { dx: this.raw, x: null } }, run, lines, style, this.onWarn);
   }
 }

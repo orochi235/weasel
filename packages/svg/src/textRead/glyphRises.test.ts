@@ -68,11 +68,11 @@ describe('glyphs moved off their line, read as baseline shift', () => {
     expect(script.node.runs?.[1].baselineShift).toBeCloseTo(SCRIPT_METRICS.super.shift + 0.5);
   });
 
-  it('reads a list only to its first value, and says so, where collapsing white space would move its glyphs', () => {
-    const { node, warnings } = text('<text y="20" font-size="10"><tspan dy="-1 3">a  b</tspan></text>');
-    expect(warnings).toEqual([expect.stringMatching(/<tspan dy="-1 3"> is read only to its first value/)]);
+  it('counts a list by the characters collapsing white space keeps', () => {
+    const { node, warnings } = text('<text y="20" font-size="10"><tspan dy="-1 0 3">a  b</tspan></text>');
+    expect(warnings).toEqual([]);
+    expect(shifts(node)).toEqual([['a ', undefined], ['b', -0.3]]);
     // The first value moves every glyph, so it moves the box instead.
-    expect(shifts(node)).toBeUndefined();
     expect(node.y).toBeCloseTo(20 - 1 - 10);
   });
 

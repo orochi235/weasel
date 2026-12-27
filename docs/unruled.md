@@ -11128,3 +11128,12 @@ Calls the lanes made without a ruling:
   was what it did (`devtools.views.dispatch` D17).
 - 2026-12-27 (the fixer's call, scour fix 2315): an input that is a modifier key's own press reads as that key alone
   (`key Shift`) in the trace and the decision path, not as a chord with itself (`devtools.views.dispatch` D29).
+
+## Audit scour fix 2344 (2026-12-27): white space in an imported SVG's text
+
+- 2026-12-27 (the ruling's direction, scour fix 2344): `parseSvg` collapses a text's white space over the whole `<text>`,
+  so a space that opens a later line, with none before it in the file, stays in the node's text, as browsers draw it.
+  It was dropped (`svg.textRead~b1` D46).
+- 2026-12-27 (the fixer's call, scour fix 2344): the collapsed space a line ends in, before a `<tspan>` that opens the
+  next, is still left out of the node's text, though a positioning list counts it. It draws nothing, and keeping it
+  would end each line of an indented file in a space (`svg.textRead~b1` D46).

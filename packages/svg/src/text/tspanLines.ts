@@ -9,7 +9,6 @@ import { readFirstLength } from '../properties/lengths';
 import { trimNumber } from '../geometry/transform';
 import { deepEqual, escapeText } from '@weasel-js/registry';
 import { breaksAttrs, splitAtBreaks } from './hardBreaks';
-import { holdsGlyphs } from '../textRead/textWhitespace';
 import { runFromOf } from '../textRead/runOpacityFrom';
 
 /**
@@ -152,11 +151,10 @@ export class LineTracker {
   /** Move the pen to `y`, when given, and then down by `dy`. */
   move(y: number | undefined, dy: number): void { this.at = (y ?? this.at) + dy; }
 
-  /** Say that `glyph` sits at the pen. The first glyph that is not white
-   *  space SVG folds settles the first line where it sits, wherever the text's `y` was:
+  /** Say that a glyph sits at the pen. The first settles the first line where it sits, wherever the text's `y` was:
    *  a line is placed by its glyphs. */
-  land(glyph: string): void {
-    if (this.first !== undefined || !holdsGlyphs(glyph)) return;
+  land(): void {
+    if (this.first !== undefined) return;
     if (!this.keepsTop) this.lineY = this.at;
     this.first = this.lineY;
   }

@@ -100,10 +100,10 @@ describe('a tspan dx list read as letter spacing', () => {
     expect(own.node).toMatchObject({ x: text('<text x="0" y="20" dx="10">Label</text>').node.x });
   });
 
-  it('leaves a list unread, and says so, where collapsing white space would move its glyphs', () => {
-    const { node, warnings } = text('<text><tspan dx="0 2 2"> a  b</tspan></text>');
-    expect(node.text).toBe('a b');
-    expect(warnings).toEqual([expect.stringMatching(/dx="0 2 2"/)]);
+  it('counts a list by the characters collapsing white space keeps', () => {
+    const { node, warnings } = text('<text><tspan dx="0 2 3"> a  b</tspan></text>');
+    expect(warnings).toEqual([]);
+    expect(spacing(node)).toEqual([['a', 2], [' ', 3], ['b', undefined]]);
   });
 
   it('reads a list over white space xml:space="preserve" keeps, on a tspan or the text', () => {
@@ -280,6 +280,25 @@ describe('a per-glyph x list, where a loaded face measures the glyphs', () => {
     expect(node.text).toBe('AB\nBA');
     expect(spacing(node)).toEqual([['A', 8], ['B', undefined], ['\nB', 8], ['A', undefined]]);
   });
+
+  it.each([
+    ['opening', '  A<tspan>B</tspan>', 'A<tspan>B</tspan>'],
+    ['closing', 'A<tspan>B</tspan>\n', 'A<tspan>B</tspan>'],
+    ['doubled', 'A  <tspan>B</tspan>', 'A <tspan>B</tspan>'],
+    ['lone, between tspans', '<tspan>A</tspan> <tspan>B</tspan>', 'A <tspan>B</tspan>'],
+  ])('places the same glyphs over %s white space as over what it collapses to', (_, body, kept) => {
+    const read = (on: string, space: string, inner: string) => {
+      const list = 'x="0 30 70"';
+      return text(`<text font-family="inter" font-size="32" y="40"${space} ${on === 'text' ? list : ''}>`
+        + `${on === 'text' ? inner : `<tspan ${list}>${inner}</tspan>`}</text>`);
+    };
+    for (const on of ['text', 'tspan']) {
+      const { node, warnings } = read(on, '', body);
+      expect(warnings).toEqual([]);
+      expect(perGlyph(node)?.[0]).toBeGreaterThan(0);
+      expect(perGlyph(node)).toEqual(perGlyph(read(on, ' xml:space="preserve"', kept).node));
+    }
+  });
 });
 
 describe('a per-glyph x list with no face loaded', () => {
@@ -314,11 +333,10 @@ describe('a dx list on a text holding tspans', () => {
     expect(spacing(node)).toEqual([['a', 1], ['b', 5], ['c', 1], ['d', undefined]]);
   });
 
-  it('leaves the list unread, and says so, where collapsing white space would move its glyphs', () => {
+  it('counts the list by the characters collapsing white space keeps', () => {
     const { node, warnings } = text('<text dx="0 1">\n  <tspan>ab</tspan>\n</text>');
-    expect(node.text).toBe('ab');
-    expect(warnings).toEqual([expect.stringMatching(/<text dx="0 1"> is read only to its first value/)]);
-    expect(node.runs).toBeUndefined();
+    expect(warnings).toEqual([]);
+    expect(spacing(node)).toEqual([['a', 1], ['b', undefined]]);
   });
 });
 
