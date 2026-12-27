@@ -414,7 +414,7 @@ describe('pools in a scene', () => {
   it('resize and add lanes past a header on the stack\'s own axis', () => {
     const scene = makeScene();
     const pool = build(scene, 'pool-columns', { x: 0, y: 0, width: 432, height: 300 });
-    const { data } = scene.get(pool as NodeId)! as { data: { diagram: { container: object } } };
+    const { data } = scene.get(pool as NodeId)! as unknown as { data: { diagram: { container: object } } };
     const container = { ...data.diagram.container, header: { side: 'left', size: 32 } };
     scene.update(pool as NodeId, { data: { ...data, diagram: { ...data.diagram, container } } });
     scene.setPose(pool as NodeId, { ...pose(scene, pool), width: 440 });
