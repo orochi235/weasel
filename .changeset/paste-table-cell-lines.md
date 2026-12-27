@@ -2,6 +2,6 @@
 "@weasel-js/text-dom": patch
 ---
 
-Pasted table cells keep the blank lines before their text, and keep their columns around empty nested tables and cells that hold only a line break.
+Pasted table cells keep the blank lines before their text. Columns also hold around empty nested tables and cells with only a line break.
 
 <!-- entry: fix -->
