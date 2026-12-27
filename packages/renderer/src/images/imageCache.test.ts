@@ -702,6 +702,23 @@ describe('the image cache byte budget', () => {
     expect(imageStatus('b')).toBe('ready');
   });
 
+  it('drops an image two sources share only when neither was just read, and then from both', async () => {
+    setImageCacheBudget(BUDGET_FOR_ONE);
+    const shared = fakeBitmap();
+    __setImageLoaderForTests(async (src) => (src.startsWith('shared') ? shared : fakeBitmap()));
+    const read = async (...srcs: string[]) => {
+      for (const src of srcs) getImageBitmap(src);
+      await flush();
+    };
+    const statuses = () => ['shared-1', 'shared-2'].map(imageStatus);
+    await read('shared-1', 'shared-2');
+    await read('shared-2');
+    await read('first');
+    expect(statuses()).toEqual(['ready', 'ready']);
+    await read('second');
+    expect(statuses()).toEqual(['idle', 'idle']);
+  });
+
   it('keeps everything under the default budget', async () => {
     await load('a');
     await load('b');
