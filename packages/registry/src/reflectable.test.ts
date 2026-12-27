@@ -262,6 +262,21 @@ describe('createReflectable', () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
+  it('tells a listener that writes of its write before the write returns, so a derived cache reads it back', () => {
+    const r = createReflectable<number>();
+    let derived: number | undefined;
+    r.subscribe(() => { derived = r.get('a'); });
+    const read: unknown[] = [];
+    r.subscribe(() => {
+      if (r.get('a') !== 1) return;
+      const before = r.getVersion();
+      r.set('a', 2);
+      read.push(derived, r.getVersion() > before);
+    });
+    r.set('a', 1);
+    expect(read).toEqual([2, true]);
+  });
+
   it('batch still announces when its callback throws', () => {
     const r = createReflectable<number>();
     const listener = vi.fn();

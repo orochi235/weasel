@@ -1,10 +1,11 @@
 // Imports a schema module in Node as the app's client loads it, for the stylesheet plugin.
 
-import { readFile } from 'node:fs/promises';
-import { isAbsolute } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { createRunnableDevEnvironment, parseAst, resolveConfig, type Plugin, type ResolvedConfig, type RunnableDevEnvironment } from 'vite';
+import { isAbsolute, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRunnableDevEnvironment, resolveConfig, type Plugin, type ResolvedConfig, type RunnableDevEnvironment } from 'vite';
 import { ESModulesEvaluator, type EvaluatedModuleNode, type ModuleRunnerContext } from 'vite/module-runner';
+import { clientPlugins } from './appPlugins';
+import { CommonJsGraph, isCommonJs } from './commonJs';
 
 /** What `config` substitutes in the app's modules: its `define`, and every `import.meta.env` variable. The runner reads
  *  no env files and is always a dev server, so it would work these out differently. */
@@ -12,18 +13,6 @@ const appDefines = (config: ResolvedConfig): Record<string, unknown> => ({
   ...Object.fromEntries(Object.entries(config.env).map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)])),
   ...config.define,
 });
-
-/** Whether an installed package's file is CommonJS, which the runner cannot evaluate itself. */
-async function isCommonJs(file: string): Promise<boolean> {
-  if (file.endsWith('.cjs')) return true;
-  if (!file.endsWith('.js') || !file.includes('/node_modules/')) return false;
-  try {
-    return !parseAst(await readFile(file, 'utf8')).body.some((node) => /^(Import|Export)/.test(node.type));
-  } catch {
-    // CommonJS may hold what a module may not, such as a top-level `return`.
-    return true;
-  }
-}
 
 /** Adds each file loaded to `read`, and each CommonJS one to `commonJs`, whose code it leaves to Node. */
 const trackFiles = (read: Set<string>, commonJs: Set<string>): Plugin => ({
@@ -39,36 +28,51 @@ const trackFiles = (read: Set<string>, commonJs: Set<string>): Plugin => ({
   },
 });
 
-/** Remembers the module whose own code threw first; those importing it reject after it, with the same error. */
+/** Evaluates each CommonJS file through `graph`, and remembers by error the module whose own code threw it: those
+ *  importing it reject after it, with the same error. */
 class BlamingEvaluator extends ESModulesEvaluator {
-  threw: string | undefined;
+  /** The module each error came from. */
+  readonly threw = new Map<unknown, string>();
+
+  constructor(private readonly commonJs: ReadonlySet<string>, private readonly graph: CommonJsGraph) {
+    super();
+  }
+
+  private blame(error: unknown, module: string): void {
+    if (!this.threw.has(error)) this.threw.set(error, module);
+  }
 
   override async runInlinedModule(context: ModuleRunnerContext, code: string, module?: Readonly<EvaluatedModuleNode>): Promise<unknown> {
     try {
       return await super.runInlinedModule(context, code);
     } catch (error) {
-      this.threw ??= module?.file ?? context.__vite_ssr_import_meta__.url;
+      this.blame(error, module?.file ?? context.__vite_ssr_import_meta__.url);
       throw error;
     }
   }
 
-  override async runExternalModule(file: string): Promise<unknown> {
+  override async runExternalModule(url: string): Promise<unknown> {
+    const file = url.startsWith('file:') ? fileURLToPath(url) : url;
     try {
-      return await super.runExternalModule(file);
+      return this.commonJs.has(file) ? this.graph.evaluate(file) : await super.runExternalModule(url);
     } catch (error) {
-      this.threw ??= file;
+      this.blame(error, file);
       throw error;
     }
   }
 }
 
+/** Where the app's plugins of each `enforce` go among those Vite adds. */
+const slot = (enforce: Plugin['enforce']): Plugin => ({ name: `weasel-prefs-css-app-${enforce ?? 'normal'}`, enforce });
+
 /**
- * An environment resolving exactly as the app's client does. Vite's `runnerImport` always adds the `node` condition, so
- * a package listing it before `browser` would give its server file. Every package is inlined, since Node would resolve
- * the imports of one left to it under its own conditions.
+ * An environment resolving and loading exactly as the app's client does, through the app's plugins, `own` of `config`'s.
+ * Vite's `runnerImport` always adds the `node` condition, so a package listing it before `browser` would give its server
+ * file. Every package is inlined, since Node would resolve the imports of one left to it under its own conditions.
  */
-async function clientLikeEnvironment(config: ResolvedConfig, plugin: Plugin, evaluator: BlamingEvaluator): Promise<RunnableDevEnvironment> {
+async function clientLikeEnvironment(config: ResolvedConfig, own: WeakSet<Plugin>, tracker: Plugin, evaluator: BlamingEvaluator): Promise<RunnableDevEnvironment> {
   const { preserveSymlinks, builtins: _, ...client } = config.environments.client!.resolve;
+  const slots = [slot('pre'), slot(undefined), slot('post')];
   const resolved = await resolveConfig({
     configFile: false,
     envDir: false,
@@ -77,7 +81,7 @@ async function clientLikeEnvironment(config: ResolvedConfig, plugin: Plugin, eva
     mode: config.mode,
     define: appDefines(config),
     logLevel: 'error',
-    plugins: [plugin],
+    plugins: [tracker, ...slots],
     resolve: { alias: config.resolve.alias, preserveSymlinks },
     environments: {
       inline: {
@@ -87,16 +91,24 @@ async function clientLikeEnvironment(config: ResolvedConfig, plugin: Plugin, eva
       },
     },
   }, 'serve');
+  // Put in once the config is resolved: passed to `resolveConfig`, each would be configured a second time.
+  const app = await clientPlugins(config, own);
+  const inline = resolved.environments.inline as { plugins: readonly Plugin[] };
+  inline.plugins = inline.plugins.flatMap((plugin) =>
+    slots.includes(plugin) ? app.filter(({ enforce }) => enforce === plugin.enforce).map((each) => each.plugin) : [plugin]);
   return createRunnableDevEnvironment('inline', resolved, { runnerOptions: { evaluator, hmr: { logger: false } }, hot: false });
 }
 
-/** What the module at `file` exports, loaded as `config`'s client loads it. Adds each file it reads to `read` as it goes. */
-export async function importSchemaModule(config: ResolvedConfig, file: string, read: Set<string>): Promise<Record<string, unknown>> {
+/** The mark of an error Vite threw loading a module, kept by the copy of it the runner throws. */
+const UNLOADABLE = 'weaselPrefsUnloadable';
+
+/** What the module at `file` exports, loaded as `config`'s client loads it, through `own` of its plugins. Adds each file
+ *  it reads to `read` as it goes. */
+export async function importSchemaModule(config: ResolvedConfig, own: WeakSet<Plugin>, file: string, read: Set<string>): Promise<Record<string, unknown>> {
   const commonJs = new Set<string>();
-  const evaluator = new BlamingEvaluator();
-  const environment = await clientLikeEnvironment(config, trackFiles(read, commonJs), evaluator);
+  const evaluator = new BlamingEvaluator(commonJs, new CommonJsGraph(read));
+  const environment = await clientLikeEnvironment(config, own, trackFiles(read, commonJs), evaluator);
   const fetchModule = environment.fetchModule.bind(environment);
-  let unloadable = false;
   environment.fetchModule = async (...args) => {
     try {
       const fetched = await fetchModule(...args);
@@ -104,19 +116,21 @@ export async function importSchemaModule(config: ResolvedConfig, file: string, r
         ? { externalize: pathToFileURL(fetched.file).href, type: 'commonjs' }
         : fetched;
     } catch (error) {
-      unloadable = true;
-      throw error;
+      throw Object.assign(error as Error, { [UNLOADABLE]: true });
     }
   };
   await environment.init();
   try {
     return await environment.runner.import(file);
   } catch (error) {
+    const threw = evaluator.threw.get(error);
     // Vite's own error says where a module it could not load is at fault.
-    if (unloadable || !evaluator.threw) throw error;
+    if (threw === undefined || (error instanceof Error && Object.hasOwn(error, UNLOADABLE))) throw error;
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`[weasel-prefs] ${file} could not be evaluated in Node to write its stylesheet: ${evaluator.threw} threw "${reason}"`, { cause: error });
+    throw new Error(`[weasel-prefs] ${file} could not be evaluated in Node to write its stylesheet: ${threw} threw "${reason}"`, { cause: error });
   } finally {
+    // What a plugin watches for a module it makes up, as the file it makes a virtual one from.
+    for (const watched of environment.pluginContainer.watchFiles) read.add(resolve(config.root, watched));
     await environment.close();
   }
 }

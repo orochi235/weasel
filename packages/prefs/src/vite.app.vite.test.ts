@@ -1,0 +1,156 @@
+// @vitest-environment node
+/** `weaselPrefsCss` loading a schema as the app does: through its plugins, and its packages. */
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { build, createServer, type Plugin, type Rolldown } from 'vite';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { weaselPrefsCss } from './vite';
+
+const BUILD = join(import.meta.dirname, '../../prefs-kernel/src/build.ts');
+const SHEET = '\0virtual:weasel-prefs.css';
+
+describe('weaselPrefsCss in an app', () => {
+  let root: string;
+  let made = 0;
+
+  beforeAll(() => {
+    root = realpathSync(mkdtempSync(join(tmpdir(), 'weasel-prefs-app-')));
+    writeFileSync(join(root, 'main.js'), `import 'virtual:weasel-prefs.css';\n`);
+  });
+  afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 3 }));
+
+  const write = (files: Record<string, string>) => {
+    for (const [file, code] of Object.entries(files)) {
+      mkdirSync(join(root, file, '..'), { recursive: true });
+      writeFileSync(join(root, file), code);
+    }
+  };
+  /** The config of an app whose schema holds one pref, `gap`, defaulting to `value` after `imports`. */
+  const appWith = (imports: string, value: string, plugins: Plugin[] = []) => {
+    const file = `prefs${made++}.ts`;
+    write({ [file]: `import { pref } from ${JSON.stringify(BUILD)};\n${imports}\nexport const SCHEMA = pref.group('Prefs', { gap: pref.number('Gap', ${value}) });\n` });
+    return { root, configFile: false as const, plugins: [...plugins, weaselPrefsCss({ schemas: { [`./${file}`]: 'SCHEMA' } })], logLevel: 'silent' as const };
+  };
+  type App = ReturnType<typeof appWith>;
+  const built = async (app: App): Promise<string> => {
+    const { output } = (await build({ ...app, build: { write: false, rolldownOptions: { input: join(root, 'main.js') } } })) as Rolldown.RolldownOutput;
+    return String((output.find((asset) => asset.fileName.endsWith('.css')) as Rolldown.OutputAsset).source);
+  };
+  /** Runs `body` with `load`, which serves the sheet in dev, and `change`, which reports a file saved. */
+  const inDev = async (app: App, body: (load: () => Promise<string>, change: (file: string) => Promise<void>) => Promise<void>) => {
+    const server = await createServer({ ...app, server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true } });
+    const { client } = server.environments;
+    try {
+      await body(async () => (await client.transformRequest(SHEET))?.code ?? '', async (file) => {
+        await client.pluginContainer.watchChange(join(root, file), { event: 'update' });
+        client.moduleGraph.invalidateAll();
+      });
+    } finally {
+      await server.close();
+    }
+  };
+
+  /** A plugin serving `virtual:tokens` from what it was configured with, and turning a `.gap` file into a module. */
+  const tokens = () => {
+    const calls: string[] = [];
+    let gap = 0;
+    const plugin: Plugin = {
+      name: 'app-tokens',
+      configResolved: () => { calls.push('configResolved'); gap = 21; },
+      buildStart: () => { calls.push('buildStart'); },
+      buildEnd: () => { calls.push('buildEnd'); },
+      resolveId: (id) => (id === 'virtual:tokens' ? '\0tokens' : undefined),
+      load(id) {
+        if (id !== '\0tokens') return undefined;
+        this.addWatchFile(join(root, 'tokens.json'));
+        return `export const GAP = ${gap};`;
+      },
+      transform: (code, id) => (id.endsWith('.gap') ? `export const PAD = ${code.trim()};` : undefined),
+    };
+    return { calls, plugin };
+  };
+  const TOKENS = `import { GAP } from 'virtual:tokens';\nimport { PAD } from './pad.gap';`;
+
+  it('loads what a schema imports through the app\'s plugins, each configured and started once', async () => {
+    write({ 'pad.gap': '300\n', 'tokens.json': '{}' });
+    const forBuild = tokens();
+    expect(await built(appWith(TOKENS, 'GAP + PAD', [forBuild.plugin]))).toContain('--gap:321');
+    expect(forBuild.calls).toEqual(['configResolved', 'buildStart', 'buildEnd']);
+
+    const forDev = tokens();
+    let loads = 0;
+    const counted: Plugin = { name: 'app-count', load: (id) => { if (id === '\0tokens') loads++; return undefined; } };
+    await inDev(appWith(TOKENS, 'GAP + PAD', [counted, forDev.plugin]), async (load, change) => {
+      expect(await load()).toContain('--gap: 321;');
+      expect(forDev.calls.filter((call) => call === 'configResolved')).toHaveLength(1);
+      expect(forDev.calls).not.toContain('buildEnd');
+      // A file a plugin watches for the module it makes rewrites the sheet too.
+      await change('tokens.json');
+      await load();
+      expect(loads).toBe(2);
+    });
+  });
+
+  it('runs a plugin where it applies to the client, and not one of another environment', async () => {
+    write({ 'pad.gap': '300\n' });
+    const only = (name: string, gap: number): Plugin => ({
+      name: `app-${name}`,
+      applyToEnvironment: (environment) => environment.name === name,
+      resolveId: (id) => (id === 'virtual:gap' ? '\0gap' : undefined),
+      load: (id) => (id === '\0gap' ? `export const GAP = ${gap};` : undefined),
+    });
+    const perClient: Plugin = {
+      name: 'app-per-environment',
+      applyToEnvironment: (environment) => ({ name: 'made', transform: (code, id) => (id === '\0gap' ? code.replace('7', environment.name === 'client' ? '8' : '9') : undefined) }),
+    };
+    expect(await built(appWith(`import { GAP } from 'virtual:gap';`, 'GAP', [only('ssr', 5), only('client', 7), perClient]))).toContain('--gap:8');
+  });
+
+  it('evaluates CommonJS afresh for each sheet, a file it requires and one that threw included', async () => {
+    write({ 'defaults.cjs': `exports.GAP = require('./inner.cjs').GAP;`, 'inner.cjs': 'exports.GAP = 1;' });
+    await inDev(appWith(`import { GAP } from './defaults.cjs';`, 'GAP'), async (load, change) => {
+      expect(await load()).toContain('--gap: 1;');
+      write({ 'inner.cjs': 'exports.GAP = 2;' });
+      await change('inner.cjs');
+      expect(await load()).toContain('--gap: 2;');
+      write({ 'defaults.cjs': `exports.GAP = require('./inner.cjs').GAP * 10;` });
+      await change('defaults.cjs');
+      expect(await load()).toContain('--gap: 20;');
+      write({ 'inner.cjs': `throw new Error('broken');` });
+      await change('inner.cjs');
+      await expect(load()).rejects.toThrow(/broken/);
+      write({ 'inner.cjs': 'exports.GAP = 3;' });
+      await change('inner.cjs');
+      expect(await load()).toContain('--gap: 30;');
+    });
+  });
+
+  it('gives CommonJS files that require one module the same one', async () => {
+    write({
+      'shared.cjs': 'exports.values = [];',
+      'first.cjs': `require('./shared.cjs').values.push(5);`,
+      'second.cjs': `exports.GAP = require('./shared.cjs').values[0];`,
+    });
+    expect(await built(appWith(`import './first.cjs';\nimport { GAP } from './second.cjs';`, 'GAP'))).toContain('--gap:5');
+  });
+
+  it('loads a module package\'s file with no import or export as the app\'s client does', async () => {
+    write({
+      'node_modules/register/package.json': JSON.stringify({ name: 'register', type: 'module', main: './index.js' }),
+      'node_modules/register/index.js': 'globalThis.registeredGap = import.meta.env.MODE === undefined ? 1 : 6;',
+      'node_modules/untyped/package.json': JSON.stringify({ name: 'untyped', main: './index.js' }),
+      'node_modules/untyped/index.js': 'globalThis.registeredPad = import.meta.env.MODE === undefined ? 1 : 30;',
+    });
+    expect(await built(appWith(`import 'register';\nimport 'untyped';`, 'globalThis.registeredGap + globalThis.registeredPad'))).toContain('--gap:36');
+  });
+
+  it('names the module whose error stopped the sheet, not one the schema caught', async () => {
+    write({ 'optional.js': `throw new Error('no theme');` });
+    const caught = (from: string) => appWith(`await import('${from}').catch(() => {});\nthrow new Error('no gap');`, '1');
+    await expect(built(caught('./optional.js'))).rejects.toThrow(/prefs\d+\.ts threw "no gap"/);
+    await expect(built(caught('./missing.js'))).rejects.toThrow(/prefs\d+\.ts threw "no gap"/);
+    await expect(built(appWith(`import './optional.js';`, '1'))).rejects.toThrow(/optional\.js threw "no theme"/);
+    await expect(built(appWith(`import './missing.js';`, '1'))).rejects.toThrow(/missing\.js/);
+  });
+});

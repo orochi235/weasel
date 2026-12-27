@@ -118,5 +118,5 @@ export function rowReset({
   const input = { resolved, config, shown, setConfig, auto, setRowAuto, over };
   const source = createLabConfigSource(input);
   if (sourceLeafIsAtReset(source, path, leaf) || resetCloses(input, [path])) return undefined;
-  return () => source.reset([path]);
+  return () => source.reset([{ path, leaf }]);
 }

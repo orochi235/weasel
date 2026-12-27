@@ -199,8 +199,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 1975): an option of a scoped pref that Auto, a default, or an empty pin
   held empty is stored as `null` once a write or a pin copies it into the record, so it stays empty after a reload
   (`prefs.store` D97, D103). Writing one option of a pref pinned empty now leaves its others empty, where they took the
-  default (the fixer's call). A kind that counts `null` as a value, a paint, has no stored form for an empty option, so
-  one its schema gives as `undefined` is still lost on reload. `null` in an option of an unclearable pref whose default
+  default (the fixer's call). A kind that counts `null` as a value, a paint, stores one as `{ $empty: true }` instead
+  (scour fix 2059, `prefs.store` D116). `null` in an option of an unclearable pref whose default
   is `undefined` now reads as empty, whatever its kind or `encoding`.
 - 2026-12-26 (the fixer's call, scour fix 1975): `PrefsStore.set` given a whole `PrefScope` split by a selector the schema
   does not have, or by one twice, warns and ignores the write. Storing it, as before, lost the value held for one that
@@ -219,6 +219,19 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   packages are inlined and give their `browser` export, and one that cannot be evaluated in Node fails the build. Node
   itself loads a CommonJS package, so what that package requires still resolves under Node's conditions (the fixer's
   call: `prefs.store` D102).
+
+## Audit scour fix 2059 (2026-12-26): the prefs store
+
+- 2026-12-26 (the ruling's direction, scour fix 2059): a prefs store reads a leaf with an `encoding` that holds nothing as
+  `undefined`, its stored form at its default, where it handed out the `default` its control shows. `PrefValueOf` of one
+  includes `undefined`, and writing `undefined` to one pins it empty. Typing the raw default instead, and storing
+  `encoding.write(default)`, were the alternatives; both disagree with what a reset writes (`prefs.store` D130).
+- 2026-12-26 (the ruling's direction, scour fix 2059): `weaselPrefsCss` loads schemas through the app's own Vite plugins,
+  those that apply to its client, where it ran none. Only their `resolveId`, `load`, and `transform` run, on the app's
+  own instances, so nothing is configured, started, or ended twice; a plugin still sees an environment named `inline`
+  with a `server` consumer there (the fixer's call), since the schema is evaluated in Node. Documenting that a schema
+  cannot import what a plugin serves was the alternative (`prefs.store` D114).
+
 ## Audit scour fix 1979 (2026-12-26): replay records pastes
 
 - 2026-12-26 (the ruling's direction, scour fix 1979): a recording keeps a `paste` the canvas's dispatcher took, with

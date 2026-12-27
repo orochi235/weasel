@@ -5,7 +5,7 @@
 import { getOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import { blendPref, type PrefBlend } from './blend';
-import { assignPrefValueAt, setOwnPrefValue, mapScopeValues, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
+import { assignPrefValueAt, setOwnPrefValue, mapScopeValues, prefStoredDefault, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
 import { prefScopedDefault, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { leafRecordOf, readableScope, repairMember } from './leafRecord';
 import { prefStartsAuto } from './autoReset';
@@ -48,7 +48,7 @@ export function readStored(
   source: Pick<SnapshotSource, 'selectors' | 'readSelectors' | 'admitted' | 'validators'>,
   leaf: PrefLeaf,
   stored: unknown,
-  unreadable: () => unknown = () => leaf.default,
+  unreadable: () => unknown = () => prefStoredDefault(leaf),
 ): unknown {
   if (!isPrefScope(stored)) return repairPrefValue(leaf, stored, source.validators);
   const read = readableScope(source, leaf, stored);
@@ -60,7 +60,7 @@ export function resolveHeld(source: Partial<Pick<SnapshotSource, 'blends' | 'sel
   if (!isPrefScope(held)) return held;
   const selectors = source.selectors ? { ...source, selectors: source.selectors } : undefined;
   const order = selectors && ((path: string) => optionsOf(selectors, path));
-  return blendPref(leaf, weighScope(held, weights, leaf.default, repairedOverridesOf(leaf, source.validators), order), source.blends);
+  return blendPref(leaf, weighScope(held, weights, prefStoredDefault(leaf), repairedOverridesOf(leaf, source.validators), order), source.blends);
 }
 
 /** What the leaf at `path`, holding `held`, reads under `selection`. A selector reads the option `selection` settled
@@ -69,10 +69,10 @@ export function valueUnder(source: SnapshotSource, path: string, leaf: PrefLeaf,
   return readSelectorsOf(source).has(path) ? getOwn(selection, path) : resolveHeld(source, leaf, held, weights);
 }
 
-/** What a pinned leaf holding nothing holds: its split default, repaired, where it has one; else its default. */
+/** What a pinned leaf holding nothing holds: its split default, repaired, where it has one; else what it stores at its default. */
 function pinnedUnsetHeld(source: Pick<SnapshotSource, 'selectors' | 'readSelectors' | 'admitted' | 'validators'>, leaf: PrefLeaf): unknown {
   const scope = prefScopedDefault(leaf);
-  return scope === undefined ? leaf.default : readStored(source, leaf, scope);
+  return scope === undefined ? prefStoredDefault(leaf) : readStored(source, leaf, scope);
 }
 
 /** What an auto leaf holds: its `auto.value`, repaired. A store computes nothing else, so else `undefined`. */

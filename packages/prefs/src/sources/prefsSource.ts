@@ -1,6 +1,6 @@
 import { deepEqual } from '@weasel-js/registry';
 import type { LeafReading } from '../autoReset';
-import { ROOT_PREF_STATUS, type PrefGroup, type PrefSection, type PrefStatus } from '@weasel-js/prefs-schema';
+import { ROOT_PREF_STATUS, type PrefGroup, type PrefLeaf, type PrefSection, type PrefStatus } from '@weasel-js/prefs-schema';
 
 /** What the conditions over a path leave it: its {@link PrefStatus}, and whether an `activeIf` holds. */
 export interface PrefLeafStatus extends PrefStatus {
@@ -16,6 +16,13 @@ export interface SourceWriteOptions {
   draft?: boolean;
 }
 
+/** What a reset is asked for: the leaf or group at a path, or a path with the leaf a row draws there, which an alias's
+ *  row names since the form's own schema may hold another leaf at its target's path. */
+export type PrefResetTarget = string | { path: string; leaf: PrefLeaf };
+
+/** The path `target` is at. */
+export const resetPathOf = (target: PrefResetTarget): string => (typeof target === 'string' ? target : target.path);
+
 /**
  * Where a params surface reads and writes its leaves: a form's values map, the selected nodes, a lab's config.
  * Every surface draws its leaves and resets them through one of these, so what a reading, a write, an auto state
@@ -26,8 +33,9 @@ export interface PrefsSource {
   schema: PrefGroup | PrefSection;
   /** The schema a form's aliases point into, where a path `schema` lacks is found, for a read and a reset alike. */
   over?: PrefGroup | PrefSection;
-  /** What the surface reads at `path`: a leaf's value as it is shown, and its auto state. */
-  valueAt(path: string): LeafReading;
+  /** What the surface reads at `path`: a leaf's value as it is shown, and its auto state. Given `leaf`, an alias's
+   *  target, it reads as that leaf shows it, where `schema` may hold another at the same path. */
+  valueAt(path: string, leaf?: PrefLeaf): LeafReading;
   /** Write `value` at `path` into every target; `AUTO` unpins a leaf that can be auto. */
   write(path: string, value: unknown, options?: SourceWriteOptions): void;
   /** Write into every target what `fn` derives from the value that target holds at `path`, and from the object
@@ -43,8 +51,8 @@ export interface PrefsSource {
   /** Whether the leaf at `path` already is as a reset leaves it, where the owner holds more than `valueAt` shows (a
    *  store's scoped value under another selection). Absent, the value shown decides. */
   isAtReset?(path: string): boolean;
-  /** Put each leaf or group at `paths` back as its schema starts it, as one step (`resetPlans`). */
-  reset(paths: readonly string[]): void;
+  /** Put each leaf or group `targets` names back as its schema starts it, as one step (`resetPlans`). */
+  reset(targets: readonly PrefResetTarget[]): void;
 }
 
 /** Whether two targets' values are one value: equal in structure, a field holding `undefined` read as absent. */

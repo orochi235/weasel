@@ -11,6 +11,7 @@ import {
   prefDecodedValue,
   prefLeafAt,
   prefValueOrDefault,
+  resetPathOf,
   sourceResetPlan,
   sourceRootAt,
 } from '@weasel-js/prefs';
@@ -82,14 +83,14 @@ function labReading(input: LabReadInput) {
   const rootOf = (path: string): PrefGroup | PrefSection =>
     sourceRootAt(resolved.group, over, path);
   const leafOf = (path: string): PrefLeaf | undefined => prefLeafAt(rootOf(path), path);
-  const autoAt = (path: string): boolean | undefined => {
-    const leaf = leafOf(path);
+  const autoAt = (path: string, leaf = leafOf(path)): boolean | undefined => {
     if (!leaf || setRowAuto === undefined || !prefCanAuto(leaf)) return undefined;
     return auto?.has(path) ?? false;
   };
-  const valueAt = (path: string): LeafReading => {
-    const leaf = leafOf(path);
-    const unpinned = autoAt(path);
+  const valueAt = (path: string, asked?: PrefLeaf): LeafReading => {
+    const own = leafOf(path);
+    const leaf = own && (asked ?? own);
+    const unpinned = autoAt(path, leaf);
     const at = unpinned === undefined ? {} : { auto: unpinned };
     if (!leaf) {
       const value = configValueAt(config, path);
@@ -98,7 +99,7 @@ function labReading(input: LabReadInput) {
     const value = unpinned ? autoShownAt(shown, path, leaf) : shownAt(config, path, leaf);
     return { value, mixed: false, each: [value], ...at };
   };
-  return { over, rootOf, leafOf, autoAt, valueAt };
+  return { over, leafOf, autoAt, valueAt };
 }
 
 /** What a lab's panel shows at a path, as its source's `valueAt` reads it: what an action's `read` is told there. */
@@ -112,7 +113,7 @@ export function labReader(input: LabReadInput): (path: string) => unknown {
  *  of its aliases shows is reset by a write of its own. */
 export function createLabConfigSource(input: LabConfigInput): PrefsSource {
   const { resolved, config, shown, setConfig, draftConfig, auto, setRowAuto } = input;
-  const { over, rootOf, leafOf, autoAt, valueAt } = labReading(input);
+  const { over, leafOf, autoAt, valueAt } = labReading(input);
   const write = (path: string, value: unknown, options?: { draft?: boolean }): void =>
     (options?.draft === true && draftConfig ? draftConfig : setConfig)(path, value);
   const source: PrefsSource = {
@@ -122,7 +123,7 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
     write,
     update: (path, fn, options) =>
       write(path, fn(configValueAt(config, path), siblingsAt(config, path)), options),
-    autoAt,
+    autoAt: (path) => autoAt(path),
     // What the row's own toggle hands setRowAuto: the value it draws in stored form, which an encoded leaf's
     // decoded reading is not.
     setAuto: (path, next) => {
@@ -141,12 +142,13 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
       shown: isRowVisible(resolved, path, shown, true, over),
       active: isRowActive(resolved, path, shown, over),
     }),
-    reset: (paths) => {
+    reset: (targets) => {
+      const paths = targets.map(resetPathOf);
       // Targets outside every requested path, each written once however many aliases show it.
       const outside = new Map<string, unknown>();
-      for (const path of paths) {
-        const root = rootOf(path);
-        const plan = sourceResetPlan({ ...source, schema: root }, [path]);
+      for (const target of targets) {
+        const path = resetPathOf(target);
+        const plan = sourceResetPlan(source, [target]);
         const under = plan.filter((w) => isConfigPathUnder(w.path, path));
         for (const w of plan) {
           if (!paths.some((p) => isConfigPathUnder(w.path, p)) && !outside.has(w.path))

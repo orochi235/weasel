@@ -3,7 +3,7 @@
 
 import { compositeKey, setOwn } from '@weasel-js/registry';
 import { prefChildrenOf, prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefSelection, type PrefMap, type PrefOverridesLookup, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
-import { dropUnlisted, mapScopeValues, writeDeclared, prefOverridesLookup } from '@weasel-js/prefs-schema/internal';
+import { dropUnlisted, mapScopeValues, prefStoredDefault, writeDeclared, prefOverridesLookup } from '@weasel-js/prefs-schema/internal';
 import { autoHeldOf, type Snapshot, type SnapshotSource } from './snapshot';
 import { prefCanAuto, prefStartsAuto } from './autoReset';
 import { canPinEmpty, emptyMemberOf, isEmptyMember, leafRecordOf, readableScope, type LeafRecord } from './leafRecord';
@@ -90,7 +90,7 @@ export function prefWrites({ source, version, migrations, selection, warnIfClose
     dropCleared(held, prefOverridesLookup(leaf), (member) => member === undefined || isEmptyMember(leaf, member)) === undefined;
   /** The record of a leaf left holding nothing: an empty pin where having no record would read as something else. */
   const nothingOf = (leaf: PrefLeaf): unknown => {
-    const unsetReadsEmpty = !prefStartsAuto(leaf) && leaf.default === undefined && holdsNothing(leaf, unsetScope(leaf));
+    const unsetReadsEmpty = !prefStartsAuto(leaf) && prefStoredDefault(leaf) === undefined && holdsNothing(leaf, unsetScope(leaf));
     return canPinEmpty(leaf) && !unsetReadsEmpty ? emptyRecord(version) : undefined;
   };
   /** The record of `held` with its cleared members left out. */
@@ -111,7 +111,7 @@ export function prefWrites({ source, version, migrations, selection, warnIfClose
   /** The record of a split leaf stored as `record` once the value `under` names is `value`, already encoded. */
   const editedRecordOf = (leaf: PrefLeaf, record: LeafRecord, value: unknown, under: PrefSelection, now: PrefSelection): unknown => {
     const had = baseOf(leaf, record);
-    const next = writeDeclared(had, writtenSelectorsOf(source, leaf), under, now, value, encodeMember(leaf, leaf.default), storedOverridesOf(leaf), had !== undefined);
+    const next = writeDeclared(had, writtenSelectorsOf(source, leaf), under, now, value, encodeMember(leaf, prefStoredDefault(leaf)), storedOverridesOf(leaf), had !== undefined);
     if (value !== undefined) return recordOf(next);
     return holdsNothing(leaf, next) ? nothingOf(leaf) : clearedRecordOf(leaf, next);
   };
@@ -141,7 +141,8 @@ export function prefWrites({ source, version, migrations, selection, warnIfClose
     const edited = (record: unknown): unknown => editedRecordOf(leaf, leafRecordOf(source, leaf, record), stored, under, now);
     const record = edited(cache.get(path));
     cache.edit(path, record, {
-      key: compositeKey(Object.entries(under).flat()),
+      // `now` too: the first edit made again settles what a value split some other way becomes, by what was read then.
+      key: compositeKey([under, now].map((selection) => compositeKey(Object.entries(selection).flat()))),
       onto: (records) => {
         const read = migratedRecords(records, migrations);
         return read ? edited(read.get(path)) : record;
@@ -173,7 +174,7 @@ export function autoWrite({ source: { leaves, cache }, version, current, pin, wa
     if (now.auto.has(path) === next) return;
     if (!next) {
       const held = now.held.get(path);
-      pin(path, leaf, held === undefined && !canPinEmpty(leaf) ? leaf.default : held);
+      pin(path, leaf, held === undefined && !canPinEmpty(leaf) ? prefStoredDefault(leaf) : held);
     }
     else if (prefStartsAuto(leaf)) cache.delete(path);
     else cache.set(path, autoRecord(version));

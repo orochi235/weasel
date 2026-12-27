@@ -126,7 +126,7 @@ them hold one, or children of one.
 | Export | What it is |
 |---|---|
 | `createEmitter<TArgs>()` | A subscribe and notify pair for a store to build on. `subscribe(listener)` returns that subscription's own unsubscribe: a listener subscribed twice is called once per emit, and stays until both subscriptions end. `emit(...args)` calls every listener held when the call began, in subscription order. `size` is how many are held. |
-| `createChangeBatch(announce)` | The batching half of a store. `changed()` calls `announce`, or waits inside a `batch(fn)`, whose outermost call announces once when it ends. |
+| `createChangeBatch(announce, options?)` | The batching half of a store. `changed()` calls `announce`, or waits inside a `batch(fn)`, whose outermost call announces once when it ends. A change made while `announce` runs is announced after it returns, or inside it with `nested: true`. |
 | `createKeyedEmitter<K, TArgs>()` | The same semantics for listeners filed by key: `subscribe(key, listener)`, `emit(key, ...args)`, `clear(key)`, `size(key)`. A key is held only while it has listeners. |
 | `createValueStore(initial, same?)` | A store of one value (`get`, `set`, `subscribe`) that notifies only when a write changes it. `same` decides what a change is and defaults to `Object.is`. |
 

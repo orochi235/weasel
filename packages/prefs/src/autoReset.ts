@@ -3,6 +3,7 @@
 
 import { deepEqual } from '@weasel-js/registry';
 import { type PrefGroup, type PrefSection, isPrefLeaf, isPrefSection, prefHoldsValue, type PrefLeaf, prefValueOrDefault } from '@weasel-js/prefs-schema';
+import { prefStoredDefault } from '@weasel-js/prefs-schema/internal';
 
 /** Whether a leaf can be auto: one holding a value that opts in by declaring `auto`. A leaf without it never is. */
 export function prefCanAuto(leaf: PrefLeaf): boolean {
@@ -39,7 +40,7 @@ export function prefResetOf(leaf: PrefLeaf): PrefReset {
 /** What a holder that keeps a leaf's stored form and no auto state writes to reset it: nothing for a leaf with
  *  an `encoding`, which reads holding nothing as its default; else its default. */
 export function prefStoredReset(leaf: PrefLeaf): unknown {
-  return (leaf as { encoding?: unknown }).encoding !== undefined ? undefined : leaf.default;
+  return prefStoredDefault(leaf);
 }
 
 /**
@@ -123,8 +124,8 @@ export interface ResetWrite {
 
 /**
  * The writes that put `node`, a leaf or every leaf under a group or a section, back as its schema starts it.
- * `read` answers for a path the surface reads, or `undefined` for a leaf it does not let a reset reach (one an
- * `enableIf` disables). A leaf already at its reset is left out; one that starts auto is unpinned where the
+ * `read` answers for a path the surface reads, holding `leaf`, or `undefined` for a leaf it does not let a reset reach
+ * (one an `enableIf` disables). A leaf already at its reset is left out; one that starts auto is unpinned where the
  * surface keeps its auto state, and pinned at its default where it does not. `isAtReset`, given, says whether a leaf
  * is at its reset in place of the value `read` shows: an owner that holds more than it shows (a scoped value's other
  * members) answers it.
@@ -132,12 +133,12 @@ export interface ResetWrite {
 export function resetPlan(
   node: PrefLeaf | PrefGroup | PrefSection,
   path: string,
-  read: (path: string) => LeafReading | undefined,
+  read: (path: string, leaf: PrefLeaf) => LeafReading | undefined,
   isAtReset?: (path: string) => boolean,
   alias?: (leaf: PrefLeaf, path: string) => Pick<PrefResetEntry, 'path' | 'leaf'> | undefined,
 ): ResetWrite[] {
   return prefResets(node, path, alias).flatMap((r) => {
-    const reading = read(r.path);
+    const reading = read(r.path, r.leaf);
     if (reading === undefined || (isAtReset ? isAtReset(r.path) : readingIsAtReset(r.leaf, reading))) return [];
     return [{ path: r.path, leaf: r.leaf, value: r.auto && reading.auto !== undefined ? AUTO : prefStoredReset(r.leaf) }];
   });

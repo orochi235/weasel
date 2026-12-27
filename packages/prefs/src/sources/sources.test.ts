@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AUTO, type ResetWrite } from '../autoReset';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs-schema';
-import { sourceLeafIsAtReset, sourceResetPlan } from './policy';
+import { sourceIsAtReset, sourceLeafIsAtReset, sourceResetPlan } from './policy';
 import { createSelectionSource, type SelectionSourceInput } from './selectionSource';
 import { createRecordSource, createValuesSource } from './valuesSource';
 
@@ -233,6 +233,36 @@ describe('an alias whose target shares its path with a layout leaf', () => {
     const source = createValuesSource(LAYOUT, () => ({ size: 20 }), vi.fn(), { over: OVER });
     expect(sourceResetPlan(source, ['sizeControl'])).toMatchObject([{ path: 'size', value: 10 }]);
     expect(sourceResetPlan(source, ['size'])).toEqual([]);
+  });
+
+  const number = (value: number) => ({ kind: 'number', name: 'Size', description: '', default: value });
+  const flag = { kind: 'boolean', name: 'Flag', description: '', default: true };
+  const alias = (of: string) => ({ kind: 'alias', name: '', description: '', default: undefined, of });
+
+  it("reads the target at its own default, in a group's reset and in its row's", () => {
+    const LAYOUT = { name: 'Layout', children: { size: number(20), more: { name: 'More', children: { sizeControl: alias('size') } } } } as unknown as PrefGroup;
+    const OVER = { name: 'Settings', children: { size: number(10) } } as unknown as PrefGroup;
+    const target = OVER.children.size as PrefLeaf;
+    const onChange = vi.fn();
+    const empty = createValuesSource(LAYOUT, () => ({}), onChange, { over: OVER });
+    expect([sourceIsAtReset(empty, 'more'), sourceLeafIsAtReset(empty, 'size', target)]).toEqual([true, true]);
+    empty.reset(['more']);
+    expect(onChange).not.toHaveBeenCalled();
+    const held = createValuesSource(LAYOUT, () => ({ size: 20 }), onChange, { over: OVER });
+    expect([sourceIsAtReset(held, 'more'), sourceLeafIsAtReset(held, 'size', target)]).toEqual([false, false]);
+    held.reset([{ path: 'size', leaf: target }]);
+    held.reset(['more']);
+    expect(onChange.mock.calls).toEqual([['size', 10], ['size', 10]]);
+  });
+
+  it('resets the target of the path asked for, not that of another alias sitting there', () => {
+    const LAYOUT = { name: 'Layout', children: { grid: alias('view.grid'), view: { name: 'View', children: { grid: alias('view.snap') } } } } as unknown as PrefGroup;
+    const OVER = { name: 'Settings', children: { view: { name: 'View', children: { grid: flag, snap: flag } } } } as unknown as PrefGroup;
+    const onChange = vi.fn();
+    const source = createValuesSource(LAYOUT, () => ({ view: { grid: false, snap: false } }), onChange, { over: OVER });
+    source.reset(['view.grid']);
+    source.reset(['grid']);
+    expect(onChange.mock.calls).toEqual([['view.grid', true], ['view.grid', true]]);
   });
 });
 

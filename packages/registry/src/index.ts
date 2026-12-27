@@ -2,7 +2,7 @@ export { createReflectable, createValuesReader } from './reflectable';
 export { createExtensionRegistry, ExtensionConflictError } from './extensionRegistry';
 export type { ExtensionRegistry, ExtensionRegistryOptions, ExtensionRegisterOptions, OwnedExtensionRegistry } from './extensionRegistry';
 export { createEmitter, createKeyedEmitter, type Emitter, type KeyedEmitter } from './emitter';
-export { createChangeBatch, type ChangeBatch } from './changeBatch';
+export { createChangeBatch, type ChangeBatch, type ChangeBatchOptions } from './changeBatch';
 export { createValueStore, type ValueStore } from './valueStore';
 export { isDev } from './isDev';
 export { createWarnOnce } from './warnOnce';

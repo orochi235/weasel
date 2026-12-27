@@ -53,4 +53,55 @@ describe('createChangeBatch', () => {
     logged.mockRestore();
     expect(() => changes.batch(() => changes.changed())).toThrow('announce');
   });
+
+  it('announces a change a listener makes, bare or in a batch, after the announcement it was made in', () => {
+    const order: string[] = [];
+    let value = 1;
+    const changes = createChangeBatch(() => {
+      const told = value;
+      order.push(`start ${told}`);
+      if (told === 1) {
+        value = 2;
+        changes.changed();
+      } else if (told === 2) {
+        changes.batch(() => {
+          value = 3;
+          changes.changed();
+        });
+      }
+      order.push(`end ${told}`);
+    });
+    changes.changed();
+    expect(order).toEqual(['start 1', 'end 1', 'start 2', 'end 2', 'start 3', 'end 3']);
+  });
+
+  it('announces a change a listener makes inside the announcement it was made in, when nested', () => {
+    const order: string[] = [];
+    let value = 1;
+    const changes = createChangeBatch(() => {
+      const told = value;
+      order.push(`start ${told}`);
+      if (told === 1) {
+        value = 2;
+        changes.batch(() => changes.changed());
+      }
+      order.push(`end ${told}`);
+    }, { nested: true });
+    changes.changed();
+    expect(order).toEqual(['start 1', 'start 2', 'end 2', 'end 1']);
+  });
+
+  it('announces what is pending, then throws, when an announcement throws, and announces again after', () => {
+    let calls = 0;
+    const changes = createChangeBatch(() => {
+      calls++;
+      if (calls > 1) return;
+      changes.changed();
+      throw new Error('first');
+    });
+    expect(() => changes.changed()).toThrow('first');
+    expect(calls).toBe(2);
+    changes.changed();
+    expect(calls).toBe(3);
+  });
 });

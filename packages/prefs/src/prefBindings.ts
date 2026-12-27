@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { prefDecodedValue, prefLeafAt, prefValueOrDefault, type PrefAtPath, type PrefGroup, type PrefLeaf, type PrefPath, type PrefValueAt } from '@weasel-js/prefs-schema';
-import { prefIsClearable } from '@weasel-js/prefs-schema/internal';
+import { prefIsClearable, prefIsEncoded } from '@weasel-js/prefs-schema/internal';
 import { emptyMemberOf } from './leafRecord';
 import type { PrefsStore } from './store';
 
@@ -26,7 +26,7 @@ export type PrefChoiceValue<L> =
   | PrefControlValue<L>
   | (L extends { clearable: true } ? null : never)
   | (L extends { default: infer D } ? undefined extends D ? null : never : never)
-  | (L extends { encoding: { read: (...args: never[]) => infer V } } ? undefined extends V ? null : never : never);
+  | (L extends { encoding?: infer E } ? E extends { read: (...args: never[]) => infer V } ? undefined extends V ? null : never : never : never);
 
 /** A boolean leaf's props for an on/off control: spread onto a `Checkbox` or a `Switch`. */
 export interface PrefToggleBinding {
@@ -36,23 +36,25 @@ export interface PrefToggleBinding {
 
 /** A choice leaf's props for a pick-one control: spread onto a `SegmentedBar`, a `RadioGroup` or a
  *  `CycleButton`. A `null` value means no selection. Deselecting clears a clearable leaf, a
- *  scoped one for the option its selectors are at alone. */
+ *  scoped one for the option its selectors are at, and with it every option that shares a value with it, as each one a
+ *  closed `overrides` list leaves out does. */
 export interface PrefChoiceBinding<V> {
   value: V;
   onChange(next: NonNullable<V>): void;
   onChange(next: V | null): void;
 }
 
-/** What the control over the leaf at `path` shows: what the store holds read through the leaf's `encoding`, and
- *  its default where the store reads nothing, as an auto leaf with no `auto.value` does, so the control is never
- *  handed `undefined`. */
+/** What the control over the leaf at `path` shows: what the store holds read through the leaf's `encoding`;
+ *  without one, its default where the store reads nothing, as an auto leaf with no `auto.value` does, so the
+ *  control is never handed `undefined`. */
 function useShown<S extends PrefGroup, P extends PrefPath<S>>(store: PrefsStore<S>, path: P): unknown {
   const subscribe = useCallback((onChange: () => void) => store.subscribe(onChange), [store]);
   const getSnapshot = () => store.get(path);
   const held = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const leaf = prefLeafAt(store.schema, path);
   if (!leaf) return held;
-  return prefDecodedValue(leaf, prefValueOrDefault(leaf, held));
+  // An encoding reads holding nothing as the leaf's default, which is no stored form to hand it.
+  return prefIsEncoded(leaf) ? prefDecodedValue(leaf, held) : prefValueOrDefault(leaf, held);
 }
 
 /** What the store holds for a control's `value` at the leaf at `path`: the leaf's `encoding` of it, where it has one.

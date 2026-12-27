@@ -17,7 +17,7 @@ const byMode = (own: Record<string, unknown>) => ({ $by: 'mode', $in: own });
 const at = (mode: string) => ({ at: { mode } });
 
 /** A store whose first read of `backing` failed, and what reads it and reopens it. */
-const openUnread = (records: [string, unknown][], migrations?: readonly PrefsMigration[]) => {
+const openUnread = (records: [string, unknown][], migrations?: readonly PrefsMigration[], schema: PrefGroup = SCHEMA) => {
   const backing = new Map(records.map(([name, value]) => [`p.${name}`, value]));
   const memory = createMemoryAdapter(backing);
   let fail = true;
@@ -28,7 +28,7 @@ const openUnread = (records: [string, unknown][], migrations?: readonly PrefsMig
       return memory.listSync(prefix);
     },
   };
-  const store = openPrefsSync(SCHEMA, { storage, prefix: 'p.', migrations });
+  const store = openPrefsSync(schema, { storage, prefix: 'p.', migrations });
   const land = async () => {
     fail = false;
     expect(await store.read()).toBe(true);
@@ -64,6 +64,17 @@ describe('one option of a scoped pref written before a late first read', () => {
     store.set('gap', 20);
     expect(await land()).toEqual(byMode({ dark: 20, light: 12 }));
     expect(store.isSet('space' as never)).toBe(false);
+  });
+
+  it('keeps what an older split read when it was first written, though its selector changed before the last write', async () => {
+    const density = { kind: 'enum', name: 'Density', description: '', default: 'compact', options: [{ value: 'compact', label: 'C' }, { value: 'roomy', label: 'R' }] };
+    const schema = { ...SCHEMA, children: { ...SCHEMA.children, density } } as unknown as PrefGroup;
+    const { store, land } = openUnread([['gap', { $by: 'density', $in: { compact: 4, roomy: 8 } }]], undefined, schema);
+    const under = { at: { mode: 'light', density: 'compact' } };
+    store.set('gap', 20, under);
+    store.set('density', 'roomy');
+    store.set('gap', 21, under);
+    expect(await land()).toEqual({ ...byMode({ light: 21 }), [PREF_ELSE]: 4 });
   });
 
   it('is dropped by a later reset or whole write', async () => {
