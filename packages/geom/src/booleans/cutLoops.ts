@@ -1,36 +1,40 @@
 /** Tracing the loops a cut divides a path's contours into. */
 
-import type { Point } from '../paths/cubicMath';
 import { type Seg, type Contour, type Station, subSeg } from './contourSegments';
+import type { Link } from './chordContacts';
 import type { Crossing } from './cutCrossings';
 
 /**
- * Walk the boundary arcs between cut points and the chords that join them.
- * With the fill on every contour's left, each arc ending at a cut point
- * continues along that point's chord and then along the arc leaving the
- * chord's other end.
+ * Walk the boundary arcs between the places chords meet them and the chords
+ * that join those. With the fill on every contour's left, each arc ends where
+ * a link starts, and goes on along that link's run and then along the arc
+ * leaving its far end.
  */
 export function traceLoops(
   boundaries: Contour[],
-  partner: Map<Crossing, Crossing>,
-  chord: Map<Crossing, Point[]>,
+  links: ReadonlyMap<Crossing, Link>,
 ): { loops: Contour[]; untouched: Contour[] } {
-  const byContour = new Map<number, Crossing[]>();
-  for (const c of partner.keys()) {
-    const list = byContour.get(c.contour) ?? [];
-    list.push(c);
-    byContour.set(c.contour, list);
+  const leaving = new Set<Crossing>();
+  const byContour = new Map<number, Set<Crossing>>();
+  for (const [from, { to }] of links) {
+    leaving.add(to);
+    for (const c of [from, to]) {
+      const list = byContour.get(c.contour) ?? new Set();
+      list.add(c);
+      byContour.set(c.contour, list);
+    }
   }
 
   const arcFrom = new Map<Crossing, { segs: Seg[]; end: Crossing }>();
   const untouched: Contour[] = [];
   boundaries.forEach((contour, ci) => {
-    const cuts = byContour.get(ci);
-    if (!cuts) { untouched.push(contour); return; }
-    cuts.sort((x, y) => x.seg - y.seg || x.t - y.t);
+    const list = byContour.get(ci);
+    if (!list) { untouched.push(contour); return; }
+    const cuts = [...list].sort((x, y) => x.seg - y.seg || x.t - y.t);
     for (let k = 0; k < cuts.length; k++) {
       const from = cuts[k], to = cuts[(k + 1) % cuts.length];
-      arcFrom.set(from, { segs: arcBetween(contour, from, to, cuts.length === 1), end: to });
+      // A stretch along a chord bounds nothing on the chord's side, and the arc after it starts at its end.
+      if (leaving.has(from)) arcFrom.set(from, { segs: arcBetween(contour, from, to, cuts.length === 1), end: to });
     }
   });
 
@@ -44,9 +48,9 @@ export function traceLoops(
       seen.add(at);
       const arc = arcFrom.get(at)!;
       for (const s of arc.segs) loop.push(s);
-      const run = chord.get(arc.end)!;
+      const { to, run } = links.get(arc.end)!;
       for (let i = 0; i + 1 < run.length; i++) loop.push([run[i], run[i + 1]]);
-      at = partner.get(arc.end)!;
+      at = to;
     }
     loops.push(loop);
   }

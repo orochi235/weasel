@@ -141,8 +141,9 @@ describe('a slit the cut makes to a hole', () => {
   const ringed = () => {
     const b = new PathBuilder().moveTo(0, 0);
     for (let i = 1; i < 40; i++) {
-      const side = Math.floor(i / 10), k = (i % 10) * 10;
-      b.lineTo(...([[k, 0], [100, k], [100 - k, 100], [0, 100 - k]] as const)[side]!);
+      const k = (i % 10) * 10;
+      const [x, y] = [[k, 0], [100, k], [100 - k, 100], [0, 100 - k]][Math.floor(i / 10)]!;
+      b.lineTo(x!, y!);
     }
     return b.close().moveTo(45, 45).lineTo(45, 55).lineTo(55, 55).lineTo(55, 45).close().build();
   };
@@ -164,5 +165,50 @@ describe('a slit the cut makes to a hole', () => {
     const holding = spots.map(([x, y]) => pieces.findIndex((p) => pathContainsPoint(p, x, y)));
     expect(new Set(holding).size).toBe(4);
     expect(filledBy(pieces, 50, 50)).toBe(0);
+  });
+});
+
+describe('a chord the outline touches', () => {
+  const across = [P(-1, 10), P(21, 10)];
+  const shape = (...at: number[]) => {
+    const b = new PathBuilder().moveTo(at[0]!, at[1]!);
+    for (let i = 2; i < at.length; i += 2) b.lineTo(at[i]!, at[i + 1]!);
+    return b.close();
+  };
+  /** Every spot is in one piece, and no two in the same. */
+  const apart = (pieces: Path[], spots: [number, number][]) => {
+    expect(pieces).toHaveLength(spots.length);
+    for (const [x, y] of spots) expect(filledBy(pieces, x, y)).toBe(1);
+    expect(new Set(spots.map(([x, y]) => pieces.findIndex((p) => pathContainsPoint(p, x, y)))).size).toBe(spots.length);
+  };
+
+  it("divides the side a notch's tip reaches it from", () => {
+    apart(splitPathByPolyline(shape(0, 0, 20, 0, 20, 20, 10, 10, 0, 20).build(), across)!, [[10, 5], [2, 15], [18, 15]]);
+  });
+
+  it("divides the side a notch's flat bottom lies on it from", () => {
+    apart(
+      splitPathByPolyline(shape(0, 0, 20, 0, 20, 20, 15, 20, 15, 10, 5, 10, 5, 20, 0, 20).build(), across)!,
+      [[10, 5], [2, 15], [18, 15]],
+    );
+  });
+
+  it('divides each side where both are touched', () => {
+    const both = shape(0, 0, 7, 0, 8, 10, 9, 0, 20, 0, 20, 20, 13, 20, 12, 10, 11, 20, 0, 20).build();
+    apart(splitPathByPolyline(both, across)!, [[2, 5], [15, 5], [5, 15], [18, 15]]);
+  });
+
+  it('divides the side it bends down to an edge on', () => {
+    const box = shape(0, 0, 10, 0, 10, 10, 0, 10).build();
+    apart(splitPathByPolyline(box, [P(-1, 3), P(5, 0), P(11, 3)])!, [[1, 1], [9, 1], [5, 5]]);
+  });
+
+  it('leaves the side whole round a hole that touches it once, and divides it at one that touches twice', () => {
+    const box = () => shape(0, 0, 20, 0, 20, 20, 0, 20);
+    const once = splitPathByPolyline(box().moveTo(10, 10).lineTo(8, 14).lineTo(12, 14).close().build(), across)!;
+    apart(once, [[10, 5], [10, 18]]);
+    expect(filledBy(once, 10, 13)).toBe(0);
+    const twice = box().moveTo(6, 10).lineTo(6, 14).lineTo(14, 14).lineTo(14, 10).lineTo(10, 13).close().build();
+    apart(splitPathByPolyline(twice, across)!, [[10, 5], [10, 18], [10, 11]]);
   });
 });

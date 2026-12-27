@@ -10,6 +10,7 @@ import {
 import {
   parseContours, type Subpath, parseSubpaths, contoursIntersect, isRounding, orientBoundaries,
 } from './contours';
+import { chordLinks, type Link } from './chordContacts';
 import { traceLoops, arcBetween } from './cutLoops';
 import { assembleRegions, toPath, writePath } from './cutRegions';
 
@@ -102,8 +103,7 @@ function resolveBoundaries(path: Path, opts: SplitBySegmentOptions): Contour[] {
  *  no chord is cut. `frame` is the point their coordinates are stored from. */
 function knife(boundaries: Contour[], cut: Point[], frame: Point, budget: number): Contour[][] | null {
   const crossings = findCrossings(boundaries, cut);
-  const partner = new Map<Crossing, Crossing>();
-  const chord = new Map<Crossing, Point[]>();
+  const links = new Map<Crossing, Link>();
   const accepted: Point[][] = [];
   let deferred = false;
   for (let k = 0; k + 1 < crossings.length; k++) {
@@ -114,14 +114,11 @@ function knife(boundaries: Contour[], cut: Point[], frame: Point, budget: number
     if (run.length < 2) continue;
     if (accepted.some((other) => polylinesMeet(run, other))) { deferred = true; continue; }
     accepted.push(run);
-    partner.set(c0, c1);
-    partner.set(c1, c0);
-    chord.set(c0, run);
-    chord.set(c1, run.slice().reverse());
+    for (const [from, link] of chordLinks(boundaries, c0, c1, run)) links.set(from, link);
   }
-  if (partner.size === 0) return null;
+  if (links.size === 0) return null;
 
-  const { loops, untouched } = traceLoops(boundaries, partner, chord);
+  const { loops, untouched } = traceLoops(boundaries, links);
 
   const islands = untouched.filter((c) => signedArea(c) > 0);
   // A chord from a hole back to a hole traces a hole: the hole it widens.

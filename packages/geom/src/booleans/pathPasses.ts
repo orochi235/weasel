@@ -5,17 +5,17 @@ import type { Path } from '../path';
 import type { Point } from '../paths/cubicMath';
 import { pathCrossings, type PathStop } from '../intersect/pathCrossings';
 import { derivSeg, evalSeg, nearestOnSeg, type Seg, type Station } from './contourSegments';
-import { parseSubpaths, type ParsedSubpath } from './contours';
+import { parseSubpaths, type Subpath } from './contours';
 
 /** Two places this share of their coordinates apart are one, whichever curves they were computed on. */
 const ONE_PLACE = 4e-12;
 /** Halvings of the way to the next contact a branch is looked along, nearest the contact first. */
 const LOOKS = 40;
 /** Two stations this near along a path are one. */
-const SAME_AT = 1e-9;
+export const SAME_AT = 1e-9;
 
 /** Where two subpaths meet: how far along each, in segments, and the point. */
-interface Contact {
+export interface Contact {
   a: number;
   b: number;
   pt: Point;
@@ -48,13 +48,15 @@ export function passStations(paths: readonly Path[]): Map<number, Station[]>[] {
   };
   for (const { a, b, contacts } of pairs.values()) {
     const sa = subs[a.path]!.get(a.sub)!, sb = subs[b.path]!.get(b.sub)!;
-    for (const { to } of passes(sa, sb, contacts)) {
+    for (const { to, before, after } of passes(sa, sb, contacts)) {
+      if (before === after) continue;
       cut(a, to.a, to.pt);
       cut(b, to.b, to.pt);
     }
     // Where the first path ends on the second it never leaves it again, so only the second's own way past says.
     const swapped = contacts.map(({ a: x, b: y, pt }) => ({ a: y, b: x, pt }));
-    for (const { from, to } of passes(sb, sa, swapped)) {
+    for (const { from, to, before, after } of passes(sb, sa, swapped)) {
+      if (before === after) continue;
       if (atOpenEnd(sa.segs, sa.closed, from.b) || atOpenEnd(sa.segs, sa.closed, to.b)) cut(b, to.a, to.pt);
     }
   }
@@ -82,9 +84,18 @@ function joinPlaces(crossings: ReturnType<typeof pathCrossings>): { a: PathStop;
 
 const placeSlack = (p: Point): number => ONE_PLACE * Math.max(Math.abs(p.x), Math.abs(p.y));
 
-/** Each time `one` passes through `other`: the contact it reaches it at and the one it leaves it at, the same but where
- *  they share a stretch. `contacts` are placed on `one` by `a` and on `other` by `b`. */
-function passes(one: ParsedSubpath, other: ParsedSubpath, contacts: readonly Contact[]): { from: Contact; to: Contact }[] {
+/** One path meeting another: the contact it reaches it at and the one it leaves it at, the same but where they share a
+ *  stretch, and the side of it that it comes from and goes to. */
+export interface Pass {
+  from: Contact;
+  to: Contact;
+  before: -1 | 1;
+  after: -1 | 1;
+}
+
+/** Each time `one` meets `other`, passing through it or only touching. `contacts` are placed on `one` by `a` and on
+ *  `other` by `b`. */
+export function passes(one: Subpath, other: Subpath, contacts: readonly Contact[]): Pass[] {
   const n = one.segs.length;
   /** The contacts by where they are on `one`, in order along it. */
   const places: Contact[][] = [];
@@ -107,11 +118,11 @@ function passes(one: ParsedSubpath, other: ParsedSubpath, contacts: readonly Con
     }
     return null;
   };
-  const out: { from: Contact; to: Contact }[] = [];
+  const out: Pass[] = [];
   for (const [at, here] of places.entries()) {
     for (const to of here) {
       const after = branch(at, to, 1);
-      if (typeof after !== 'number') continue;
+      if (!isSide(after)) continue;
       let from: Contact | undefined = to;
       let before = branch(at, to, -1);
       for (let i = at, left = places.length; before === 'along' && left > 0; left--) {
@@ -119,13 +130,15 @@ function passes(one: ParsedSubpath, other: ParsedSubpath, contacts: readonly Con
         from = places[i]?.find((c) => branch(i, c, 1) === 'along');
         before = from ? branch(i, from, -1) : null;
       }
-      if (from && typeof before === 'number' && before * after < 0) out.push({ from, to });
+      if (from && isSide(before)) out.push({ from, to, before, after });
     }
   }
   return out;
 }
 
-function pointAt({ segs, closed }: ParsedSubpath, at: number): Point {
+const isSide = (b: Branch | null): b is -1 | 1 => b === 1 || b === -1;
+
+function pointAt({ segs, closed }: Subpath, at: number): Point {
   const n = segs.length;
   const u = closed ? ((at % n) + n) % n : Math.min(n, Math.max(0, at));
   const seg = Math.min(Math.floor(u), n - 1);
@@ -134,7 +147,7 @@ function pointAt({ segs, closed }: ParsedSubpath, at: number): Point {
 
 /** The side of `sub` that `p` lies on, where it passes `at`, or null for a point on it. Only the segment there counts,
  *  and past its end the next: the rest may run back over it. */
-function sideOf({ segs, closed }: ParsedSubpath, at: number, p: Point): -1 | 0 | 1 | null {
+function sideOf({ segs, closed }: Subpath, at: number, p: Point): -1 | 0 | 1 | null {
   const n = segs.length;
   const mid = Math.min(Math.floor(at), n - 1);
   const wrap = (i: number): number => (closed ? (i + n) % n : i);
@@ -177,7 +190,7 @@ function sideOfCorner(d0: Point, d1: Point, v: Point): -1 | 1 {
 }
 
 /** The unit direction `seg` runs in where it reaches `t` (`dir` -1) or leaves it, or null for no segment. */
-function heading(seg: Seg | undefined, t: number, dir: 1 | -1): Point | null {
+export function heading(seg: Seg | undefined, t: number, dir: 1 | -1): Point | null {
   if (!seg) return null;
   let d = derivSeg(seg, t);
   let most = 0;
