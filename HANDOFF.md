@@ -213,10 +213,10 @@ Mike, word for word, in order:
 **How:** superpowers:subagent-driven-development, one builder at a time, a fresh reviewer after each. The ledger is the state: `.superpowers/sdd/2026-12-24-prefs-lineage/progress.md` in the
 worktree (git-ignored, so never `git clean` there), with `rules.md` beside it, which every agent's brief names first, and a brief and a report per task.
 
-**State, 2026-12-26 evening:** Tasks 1 to 6 are done and reviewed clean: lineage (`9b406ed879..42871466ea`), a store that reads several layers (`..cbc79c4c92`), writes, resets, and locks in one layer
+**State, 2026-12-26 night:** Tasks 1 to 6 are done and reviewed clean: lineage (`9b406ed879..42871466ea`), a store that reads several layers (`..cbc79c4c92`), writes, resets, and locks in one layer
 (`..2031122281`), and opening a store over layers with `store.setLayer` (`..630b092bc2`, four fix rounds). Task 7 (a layer kept in a JSON file, `prefsFile` from `@weasel-js/prefs/node`, and the four
-hand-rolled setups as tests) is built, base `630b092bc2`, head `e9a75ced84`, with no review yet. **Next: its review** by a fresh reviewer, the diff already packaged in the workspace; then a fix round that also carries
-the two fixes the ledger's last `Ruling:` lines ask for; then Task 8 (the form binding), whose brief and `task-8-decisions.md` are written.
+hand-rolled setups as tests) is built (`630b092bc2..e9a75ced84`), reviewed once (3 Important, 9 Minor), and fixed in round 1 (`e9a75ced84..a4477413c0`). **Next: the scoped re-review of that round**, its diff already packaged in the
+workspace, beside a 20,000-run pass of the hand-edit property on the committed tree; then Task 8 (the form binding) and Task 9 (the form), whose briefs and `task-N-decisions.md` are written.
 No agent is running and the tree is clean. Builders and reviewers can't be resumed from another session: give a fresh one the brief, the decisions, the report, and the findings.
 Before each brief, read the ledger for lines marked `CARRY TO TASK N` and copy the ones for that task into it. In `rules.md`, change the scratchpad path and the `Claude-Session` line to your own session's.
 Where the brief is loose, the pattern that worked is a `task-N-decisions.md` beside it, which binds as the brief does.
@@ -237,6 +237,9 @@ Not run yet: any benchmark (Task 10), and no changeset, README, or guide text is
 - **Told to Mike 2026-12-26 evening, not answered:** the store never writes a settings file because a person edited it, so values under an older `$version` are converted in memory until the app next saves; a reset under way when
   `setLayer` replaces its storage finishes in the old storage; a write made by a subscriber hearing a `batch` is now told after the batch in one-layer stores too; `setLayer` may leave the layer `writes` names fixed or
   empty, its writes then refused; an empty settings file counts as one that doesn't parse, so writes wait; a watched file is also read every 2 seconds, since macOS missed 3 of 30 changes on a busy node.
+- **To tell Mike with the stories, not told yet:** in a settings file a mistyped or newer `$version` stops saving only until the file is right again, where other storage stops for good; a command-line tool with a write waiting on
+  a file nobody mends runs until `close()`; a settings file made read-only refuses writes; `check:timers` is red on `main` for `apps/guide-stoat`'s `30-kit` and `31-themes` `Stoat.fixture.tsx`, which isn't this work and will show in a
+  batch's gate.
 - Outside this work, seen failing in a stray run on 2026-12-26 and not looked into: the property tests `kernel3d/src/screen.pbt.test.ts`, `kernel3d/src/deps.pbt.test.ts`, and `diagram/src/layout.pbt.test.ts` (told to Mike).
 - Converting skulkr, kouhai, and transom is a change of its own in each, after a release.
 - kouhai: t-1470 #build-prefs-lineage and t-1514 #build-prefs-layers. Settle both when it lands.
