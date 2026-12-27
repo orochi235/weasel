@@ -411,6 +411,25 @@ describe('pools in a scene', () => {
       expect(pose(scene, lane)).toMatchObject({ [key]: filled, ...(key === 'height' ? { x: 42, y: 20 } : { x: 10, y: 52 }) });
     });
 
+  it('resize and add lanes past a header on the stack\'s own axis', () => {
+    const scene = makeScene();
+    const pool = build(scene, 'pool-columns', { x: 0, y: 0, width: 432, height: 300 });
+    const { data } = scene.get(pool as NodeId)! as { data: { diagram: { container: object } } };
+    const container = { ...data.diagram.container, header: { side: 'left', size: 32 } };
+    scene.update(pool as NodeId, { data: { ...data, diagram: { ...data.diagram, container } } });
+    scene.setPose(pool as NodeId, { ...pose(scene, pool), width: 440 });
+    const [first, second] = lanesOf(scene as never, pool);
+    expect(pose(scene, first!)).toMatchObject({ x: 32, width: 216 });
+    expect(pose(scene, second!)).toMatchObject({ x: 248, width: 192 });
+    const frame = laneResizeFrame(scene as never, poolLanesOf(scene as never, pool)!, 0, 250);
+    for (const [id, p] of frame) scene.setPose(id as NodeId, p);
+    for (const [id, p] of frame) expect(scene.get(id as NodeId)!.pose).toMatchObject(p);
+    expect(pose(scene, pool)).toMatchObject({ width: 474 });
+    const lane = addLane(scene as never, pool)!;
+    expect(pose(scene, lane)).toMatchObject({ x: 474, width: 120 });
+    expect(pose(scene, pool)).toMatchObject({ width: 594 });
+  });
+
   it('add a lane where the pool draws, where poses do not compose', () => {
     const scene = makeScene(IDENTITY_POSE_COMPOSITION as never);
     const pool = build(scene, 'pool-rows', { x: 300, y: 500, width: 480, height: 240 });
