@@ -5,6 +5,7 @@ import { iconFromData } from '@weasel-js/ui/components/Icon';
 import { sameKnob } from '../route/url';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { portSafePart } from './portSafe';
+import { isConfigArg } from './configArg';
 import { CHOICE_META, choiceLabel, type OptionChoice, restoreArg } from './choiceArgs';
 
 /** Storybook's conditional control: shown only while an arg, or a global, meets the test. */
@@ -357,7 +358,7 @@ export function argsToSchema(
     return restoreArg(held, getOwn(choices, arg), original, restoreBase?.(arg, trialId));
   };
   for (const key of new Set([...Object.keys(args), ...Object.keys(argTypes)])) {
-    if (!isConfigSegment(key)) continue;
+    if (!isConfigArg(key)) continue;
     const hasArg = Object.hasOwn(args, key);
     // A control carries only what crosses the port; the frame puts the rest back from `args` (`withUnsent`).
     const part = hasArg ? portSafePart(getOwn(args, key)) : null;

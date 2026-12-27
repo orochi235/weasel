@@ -109,6 +109,17 @@ describe('useArgs with values that cannot cross the port', () => {
     expect(screen.getByText('mine')).toBeInTheDocument();
   });
 
+  it('gives an arg named for a key forge owns no control, and renders the story with it', () => {
+    const owned = { $globals: 'mine', $playhead: 3 };
+    for (const annotations of [{ args: owned }, { argTypes: { $globals: { control: 'text' }, $playhead: { control: 'number' } } }]) {
+      const { config } = load({ ...annotations, render: () => null });
+      expect(Object.keys(config.nodes)).toEqual(['n', 'label']);
+      expect(config.defaults()).toEqual({ n: 1, label: 'x' });
+    }
+    mount(load({ args: owned, render: (args: Args) => <p>{`${args.$globals} ${args.$playhead}`}</p> }));
+    expect(screen.getByText('mine 3')).toBeInTheDocument();
+  });
+
   it("hands play the args the render sees, frame-local ones included", async () => {
     let captured: ReturnType<typeof useArgs> | undefined;
     let played: Args | undefined;

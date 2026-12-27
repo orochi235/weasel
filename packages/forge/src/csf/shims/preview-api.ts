@@ -1,13 +1,10 @@
-import { isConfigSegment } from '../../configSegment';
 import { useContext } from 'react';
 import { ArgsContext, coverOf, type LocalArgs } from '../argsContext';
+import { isConfigArg } from '../configArg';
 import { isPortSafe } from '../portSafe';
-import { isForgePath } from '../../shell/globals';
 import { getOwn, setOwn } from '@weasel-js/registry';
 
 type Args = Record<string, unknown>;
-
-const isConfigArg = (key: string): boolean => isConfigSegment(key) && !isForgePath(key);
 
 const without = (local: LocalArgs, keys: string[]): LocalArgs =>
   Object.fromEntries(Object.entries(local).filter(([key]) => !keys.includes(key)));
