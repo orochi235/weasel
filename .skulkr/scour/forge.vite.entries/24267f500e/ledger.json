@@ -11,6 +11,7 @@
   "packages/forge/src/vite/foreignStories.ts",
   "packages/forge/src/vite/forgeTest.ts",
   "packages/forge/src/vite/freeNames.ts",
+  "packages/forge/src/vite/gitRefs.ts",
   "packages/forge/src/vite/history.ts",
   "packages/forge/src/vite/html.ts",
   "packages/forge/src/vite/index.ts",
@@ -18,7 +19,8 @@
   "packages/forge/src/vite/indexStory.ts",
   "packages/forge/src/vite/isolateReport.ts",
   "packages/forge/src/vite/issues/answer.ts",
-  "packages/forge/src/vite/issues/endpoint.ts"
+  "packages/forge/src/vite/issues/endpoint.ts",
+  "packages/forge/src/vite/jsonModule.ts"
  ],
  "occasions": [
   {
@@ -76,6 +78,66 @@
    "at": "2026-12-06T04:41:09.446Z",
    "matcher": "gpt-6.2-sol",
    "findings": 25
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5686556,
+   "minutes": 3.399383333333333,
+   "at": "2026-12-27T03:33:23.324Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5806922999999999,
+   "minutes": 3.9792666666666667,
+   "at": "2026-12-27T03:37:49.554Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.606422,
+   "minutes": 4.045366666666667,
+   "at": "2026-12-27T03:42:29.522Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.515343,
+   "minutes": 3.122983333333333,
+   "at": "2026-12-27T03:46:17.253Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4719872,
+   "minutes": 3.5067166666666667,
+   "at": "2026-12-27T03:49:59.518Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -980,6 +1042,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "forge.vite.modules",
+    "id": "D44"
    }
   },
   {
@@ -1000,6 +1066,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "forge.vite.modules",
+    "id": "D45"
    }
   },
   {
@@ -1025,6 +1095,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "forge.vite.modules",
+    "id": "D46"
    }
   },
   {
@@ -1045,6 +1119,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "forge.vite.modules",
+    "id": "D47"
    }
   },
   {
@@ -1065,6 +1143,10 @@
     "sightings": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "forge.vite.modules",
+    "id": "D48"
    }
   },
   {
@@ -1086,6 +1168,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "forge.vite.modules",
+    "id": "D49"
    }
   },
   {
@@ -1106,6 +1192,10 @@
     "sightings": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "forge.vite.modules",
+    "id": "D50"
    }
   },
   {
@@ -1466,6 +1556,10 @@
      9,
      22
     ]
+   },
+   "movedTo": {
+    "area": "forge.vite.modules",
+    "id": "D51"
    }
   },
   {
@@ -1488,6 +1582,10 @@
      23,
      24
     ]
+   },
+   "movedTo": {
+    "area": "forge.vite.modules",
+    "id": "D52"
    }
   },
   {
@@ -1509,6 +1607,698 @@
     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
     "id": "D26",
     "sightings": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "forge.vite.modules",
+    "id": "D53"
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A local alias chain drops the metadata of an imported story",
+   "where": "packages/forge/src/vite/indexFile.ts:220 (foreignSpec)",
+   "severity": "medium",
+   "scenario": "A native story file imports a story named `Shared` with an explicit name and viewport, then declares `const Alias = Shared; export const Example = Alias`. The classifier follows the chain to `Shared`, but the metadata lookup asks for `Alias`, so the index falls back to the export name and omits the viewport while the loaded story retains both.",
+   "fix": [
+    "packages/forge/src/vite/foreignStories.ts"
+   ],
+   "size": "function",
+   "cause": "spec lookup stops before the imported binding",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Import and re-export metadata can overwrite each other",
+   "where": "packages/forge/src/vite/foreignStories.ts:42 (settled)",
+   "severity": "medium",
+   "scenario": "A native file imports `Shared` from one module, exports it as `First`, then re-exports `Shared` from another module that sets a different display name or viewport. Both classification answers can coexist, but their specs are stored under the same `Shared` key, so at least one index entry gets the other story's metadata.",
+   "fix": [
+    "packages/forge/src/vite/nativeExports.ts",
+    "packages/forge/src/vite/indexFile.ts"
+   ],
+   "size": "design",
+   "cause": "local and exported names share a spec namespace",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A re-exported destructured story loses its metadata",
+   "where": "packages/forge/src/vite/foreignStories.ts:84 (declared)",
+   "severity": "low",
+   "scenario": "A helper exports `const { Demo } = { Demo: story({ name: 'Custom demo', render: () => null }) }` and a native story file re-exports `Demo`. Following the declaration reads the raw top-level binding rather than the property value that `indexProgram` reads for the same declaration, so the story's explicit name disappears from the index.",
+   "fix": [
+    "packages/forge/src/vite/indexFile.ts"
+   ],
+   "size": "function",
+   "cause": "different readers for destructured exports",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Serving a fresh dependency graph can leave existing workshop tabs stale",
+   "where": "packages/forge/src/vite/depsFeed.ts:103 (module)",
+   "severity": "medium",
+   "scenario": "Tab A holds a graph, an edit starts a rebuild, and a second graph request builds and returns the changed graph before the rebuild finishes. The request updates the shared `depsSent` and `sentBuild` without notifying Tab A, then the original rebuild is discarded. Even a later rebuild with identical data suppresses the push to Tab A.",
+   "fix": [
+    "packages/forge/src/vite/plugin.ts"
+   ],
+   "size": "design",
+   "cause": "HTTP responses and broadcasts share one delivery watermark",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A namespace destructure hides component dependencies when the namespace also has a direct member read",
+   "where": "packages/forge/src/vite/componentReach.ts:100 (walkFile)",
+   "severity": "medium",
+   "scenario": "A component imports a local namespace as `Parts`, destructures `const { Button } = Parts` inside its render, and renders both `<Button />` and `<Parts.Icon />`. The walk sees the explicit `Parts.Icon` use and visits only that member, so the component graph omits Button.",
+   "fix": [
+    "packages/forge/src/vite/freeNames.ts",
+    "packages/forge/src/vite/moduleInfo.ts"
+   ],
+   "size": "function",
+   "cause": "explicit member reads suppress other uses of the same namespace",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "String-key component access resolves in the story graph but loses its API",
+   "where": "packages/forge/src/vite/componentOf.ts:121 (nodeAt)",
+   "severity": "medium",
+   "scenario": "A story declares `component: Parts['Button']` with a namespace import from a project module. The static index and binding graph interpret the literal member, but the TypeScript source lookup accepts only identifiers and dot accesses. With a title whose last segment is not an imported component, the TypeScript component lookup returns null and the component API is omitted.",
+   "size": "function",
+   "cause": "Babel and TypeScript readers accept different member expressions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A merge can replace a file's original creation date",
+   "where": "packages/forge/src/vite/history.ts:88 (fileDates)",
+   "severity": "medium",
+   "scenario": "A feature branch adds a component, main never had that path, and the integrator edits the component before completing a non-fast-forward merge. The merge has an `AM` record for that path, added relative to main and modified relative to the feature branch. Treating its first letter as a standalone add stops tracing at the merge and loses the original creation commit.",
+   "size": "design",
+   "cause": "combined status reduced to the first parent",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Git ref polling misses commits and tags stored in a reftable",
+   "where": "packages/forge/src/vite/gitRefs.ts:27 (refsStampOf)",
+   "severity": "low",
+   "scenario": "Run the workshop from a Git repository initialized with `--ref-format=reftable`. A commit on the current branch or a new tag changes the reftable, with the HEAD symref and loose-ref stamps unchanged. The poll and watcher never report the move, so connected pages retain old component history until another change rebuilds it.",
+   "size": "function",
+   "cause": "ref changes observed through files-backend paths only",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Literal isolation on a factory-returned story does not reach the index",
+   "where": "packages/forge/src/vite/indexFile.ts:190 (indexProgram)",
+   "severity": "medium",
+   "scenario": "A native story file defines `const makeDemo = () => story({ isolate: 'needs its own document', render: () => null }); export const Demo = makeDemo()`. The classifier recognizes the documented factory pattern, but the spec reader only unwraps direct wrapper calls, so the workshop embeds the story and forgeTest registers it to run on the shared page.",
+   "fix": [
+    "packages/forge/src/vite/foreignStories.ts",
+    "packages/forge/src/vite/indexFile.ts",
+    "packages/forge/src/vite/nativeExports.ts"
+   ],
+   "size": "design",
+   "cause": "classification follows function returns but metadata extraction does not",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A property assignment erases unrelated metadata from an imported story",
+   "where": "packages/forge/src/vite/indexFile.ts:192 (indexProgram)",
+   "severity": "medium",
+   "scenario": "A native file imports a story with a name and isolate reason, sets its viewport with `Shared.viewport = { width: 800, height: 600 }`, and exports it. The runtime story retains all three properties, but the index treats the assignment-only spec as complete, so it drops the name and isolate reason.",
+   "size": "function",
+   "cause": "local annotations replace the borrowed spec wholesale",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Aliasing the native meta function makes the index treat native exports as CSF",
+   "where": "packages/forge/src/vite/indexFile.ts:182 (indexProgram)",
+   "severity": "medium",
+   "scenario": "A file imports forge's `meta`, declares `const makeMeta = meta`, and default-exports `makeMeta({ title: 'Buttons' })`. It also exports a plain fixture object and a real story. The runtime brands the meta and skips the fixture, but the index cannot associate the local callee with the imported wrapper, so it uses the automatic title and lists the fixture as a story.",
+   "fix": [
+    "packages/forge/src/vite/ast.ts",
+    "packages/forge/src/vite/nativeExports.ts"
+   ],
+   "size": "function",
+   "cause": "wrapper lookup uses the callee spelling instead of its binding",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Aliasing an imported factory bypasses foreign story classification",
+   "where": "packages/forge/src/vite/indexFile.ts:188 (indexProgram)",
+   "severity": "medium",
+   "scenario": "A native file imports `makeRows`, which returns a plain array, declares `const rowsForDemo = makeRows`, and exports `const rows = rowsForDemo()`. A direct call to `makeRows()` is classified and excluded. For the local alias, the classifier arrives at the imported identifier via its local-call path and never asks the foreign resolver, so the index registers a story the runtime skips.",
+   "fix": [
+    "packages/forge/src/vite/nativeExports.ts"
+   ],
+   "size": "function",
+   "cause": "imported calls are only classified when written directly",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Named imports of re-exported namespaces lose component dependency edges",
+   "where": "packages/forge/src/vite/componentReach.ts:100 (walkFile)",
+   "severity": "medium",
+   "scenario": "A barrel uses `export * as Parts from './parts'`, then a component imports `{ Parts }` from the barrel and renders `<Parts.Button />`. The walk only examines member reads for syntactic namespace imports. Binding resolution cannot produce a component key for the namespace itself, so Button is omitted, including when the barrel lives outside the component's helper directory.",
+   "fix": [
+    "packages/forge/src/vite/bindings.ts",
+    "packages/forge/src/vite/freeNames.ts"
+   ],
+   "size": "design",
+   "cause": "member tracking checks import syntax instead of the resolved namespace",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "An ordinary comma in a component title prevents its issues from loading",
+   "where": "packages/forge/src/vite/issues/endpoint.ts:169 (serveIssues)",
+   "severity": "medium",
+   "scenario": "A story author titles a component `Controls/Copy, Cut and Paste`. The issue filing link generates the label from that title, but listing for the same component rejects the request before looking up the label. The panel cannot show an existing issue carrying the generated label.",
+   "fix": [
+    "packages/forge/src/vite/issues/answer.ts",
+    "packages/forge/src/shell/issues/tracker.ts"
+   ],
+   "size": "design",
+   "cause": "filing and listing accept different component titles",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Exporting an existing destructured binding bypasses story spec extraction",
+   "where": "packages/forge/src/vite/indexFile.ts:161 (indexProgram)",
+   "severity": "medium",
+   "scenario": "In CSF, write const { Basic } = { Basic: { name: 'First step', render: renderBasic } }; export { Basic }. The loader names the story First step, while the index calls it Basic. Changing the statement to export const { Basic } makes the index read the name correctly.",
+   "size": "function",
+   "cause": "named export specifiers bypass declarator-level property extraction",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Namespace imports bypass foreign export classification",
+   "where": "packages/forge/src/vite/foreignStories.ts:127 (asking)",
+   "severity": "medium",
+   "scenario": "A native story module imports its fixture module as Fixtures and exports const Rows = Fixtures.makeRows(). The helper returns an array. Exporting the same call through a named import is correctly excluded. With the namespace import, no foreign call is asked about and the index lists Rows, which the runtime discards.",
+   "fix": [
+    "packages/forge/src/vite/nativeExports.ts"
+   ],
+   "size": "design",
+   "cause": "foreign call questions only represent bare imported identifiers",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "The graph misses documented components reached through compound members",
+   "where": "packages/forge/src/vite/componentReach.ts:100 (componentsReachedFrom)",
+   "severity": "medium",
+   "scenario": "Export Tabs as Object.assign(TabsRoot, { Panel: TabsPanel }), document TabsPanel with component: Tabs.Panel, and render <Tabs.Panel /> in another listed component that imports Tabs by name. The documented Panel resolves to TabsPanel, but the edge walk follows the base import alone, so Panel is missing from the dependency list.",
+   "fix": [
+    "packages/forge/src/vite/bindings.ts"
+   ],
+   "size": "function",
+   "cause": "recorded member accesses are used only for namespace imports",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "CSF files index ambient variable declarations as stories",
+   "where": "packages/forge/src/vite/indexFile.ts:150 (indexProgram)",
+   "severity": "low",
+   "scenario": "A TypeScript CSF module exports a regular story and uses export declare const FixtureVersion: string to describe an ambient export. The variable has no emitted binding. The index reads the declarator as an unknown runtime value, so the workshop or forgeTest gets an entry the runtime cannot load.",
+   "size": "line",
+   "cause": "the named export scan does not check the declaration's ambient flag",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Renamed namespace wrappers in helpers are classified differently from direct imports",
+   "where": "packages/forge/src/vite/foreignStories.ts:111 (wrappersIn)",
+   "severity": "medium",
+   "scenario": "A barrel exports forge's meta as settings. A helper imports the barrel as a namespace and returns barrel.settings({}), and a native story file exports the helper's result alongside valid stories. The index lists the meta result as a story because the helper only checks namespace members literally named meta and story. The runtime skips it.",
+   "size": "function",
+   "cause": "namespace member lookup uses fixed names instead of referenced members",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "CSF2 annotations disappear when the story is exported through a local alias",
+   "where": "packages/forge/src/vite/indexFile.ts:190 (indexProgram)",
+   "severity": "medium",
+   "scenario": "Declare const Primary = () => null, set Primary.storyName = 'Default button', then export const Preview = Primary. Both names reference the same function at runtime. The index reads only annotations directly assigned to Preview, so the navigation and generated test are named Preview.",
+   "size": "function",
+   "cause": "annotations are attached to the export spelling instead of the aliased value",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "The component graph loses a dependency when a namespace import is aliased locally",
+   "where": "packages/forge/src/vite/componentReach.ts:100 (walkFile)",
+   "severity": "medium",
+   "scenario": "A component module imports * as Parts from './components', aliases it as const UI = Parts, then renders <UI.Button />. If that barrel re-exports listed components by name, the reach walk attempts a whole-file scan instead of following Button. It can report every named re-export, including components the declaration never reads. If the barrel uses export * it reports none.",
+   "size": "function",
+   "cause": "member references are matched against the import spelling without resolving local aliases",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Explicit generic component specialization is lost in the inferred controls",
+   "where": "packages/forge/src/vite/componentOf.ts:109 (assigned)",
+   "severity": "medium",
+   "scenario": "For an imported Picker<T> with props { value: T }, a story names component: Picker<'small' | 'large'>. The component expression type supplies those two values, but the reader strips its type arguments and inspects the original generic symbol. The value control loses the two choices.",
+   "size": "design",
+   "cause": "declaration identity is used in place of the instantiated expression type",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "A merged side-branch deletion can erase the retained file's history",
+   "where": "packages/forge/src/vite/history.ts:93 (fileDates)",
+   "severity": "medium",
+   "scenario": "A base commit adds Button.tsx. A feature branch deletes it, and a later merge keeps the main branch's copy. The dense combined log omits the retained path at the merge because it matches one parent, then the side branch's D entry removes Button.tsx from the names being followed before the base addition is read. The component remains committed at HEAD but has no creation history.",
+   "size": "design",
+   "cause": "one mutable path map for a log traversing multiple parents",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "An indirect default re-export loses the warning about unread story metadata",
+   "where": "packages/forge/src/vite/indexFile.ts:168 (indexProgram)",
+   "severity": "low",
+   "scenario": "Change export { default } from './settings' to import settings from './settings'; export { settings as default }. The index still cannot read the exported title or filters, but only the first spelling triggers the unread-meta warning documented for this case.",
+   "size": "function",
+   "cause": "unread detection checks the export statement for a source and misses imported locals",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Version lookup treats ordinary non-release tag suffixes as versions",
+   "where": "packages/forge/src/vite/history.ts:112 (versionOf)",
+   "severity": "low",
+   "scenario": "A maintainer marks a checkout with the Git tag v1.2.3_backup. The tag passes versionOf despite failing the release version format, is admitted to name-rev, and can win over the release tag and appear as a component's version.",
+   "size": "line",
+   "cause": "the version suffix accepts arbitrary word characters without a semver separator",
+   "confidence": "sure",
+   "recurs": "D36",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "The CSF index lists Forge's reserved metadata exports as stories",
+   "where": "packages/forge/src/vite/indexFile.ts:184 (indexProgram)",
+   "severity": "medium",
+   "scenario": "A CSF file exports an object as __forgeApi or __forgeArgTypes alongside its stories. The object passes the index's value filter and produces a sidebar row and a forgeTest case. The CSF loader explicitly skips both names, so loading the indexed entry fails.",
+   "size": "line",
+   "cause": "index and loader use different reserved export filters",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "A package rename during a history read can cache the previous package's versions",
+   "where": "packages/forge/src/vite/history.ts:226 (createHistoryReader)",
+   "severity": "low",
+   "scenario": "Edit package.json to rename a package while a history read awaits git name-rev for the old name. The versions come from the old tag set, but the completed cache entry reads the new package name from disk for its key. A subsequent read with unchanged HEAD, tags and sources keeps returning the old versions.",
+   "size": "function",
+   "cause": "package names for the cache key and the queries are sampled at different times",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A local alias of a namespace component has no API component declaration",
+   "where": "packages/forge/src/vite/componentOf.ts:185 (constAliasOf)",
+   "severity": "medium",
+   "scenario": "In a CSF story file import `* as Parts`, set `const Demo = Parts.Button`, and declare the meta component as Demo. The props reader can get the props from Demo's inferred type, but the API reader rejects Demo as local and falls back to a title-based import. For a title such as `Controls/Button` with only Parts imported, the API component declaration is missing.",
+   "size": "function",
+   "cause": "component alias resolution drops property access initializers",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "The issues answer loses the current branch before the first commit",
+   "where": "packages/forge/src/vite/issues/endpoint.ts:118 (serveIssues)",
+   "severity": "low",
+   "scenario": "Initialize a checkout on main and configure a GitHub origin before making the first commit. The branch exists as HEAD's symbolic target, but rev-parse --abbrev-ref HEAD fails without a commit. The issues endpoint reports a null branch, which its answer contract uses for detached HEAD.",
+   "size": "line",
+   "cause": "branch discovery requires a resolvable commit",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Isolation validation is skipped for a re-exported story in a helper module",
+   "where": "packages/forge/src/vite/foreignStories.ts:154 (specOf)",
+   "severity": "medium",
+   "scenario": "Place a story in a shared helper outside the configured story globs, using a computed string such as `isolate: reasonFor('window bounds')`. Re-export it by name from a native story file. The helper's story is recognized, but specOf suppresses the documented literal-only validation error on the assumption that the declaring file will be indexed separately. The re-export gets an inline index entry even though the loaded story requires a separate document.",
+   "size": "function",
+   "cause": "validation assumes every declaring module is indexed directly",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
      10
     ]
    }
@@ -1798,7 +2588,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 3196
  },
  "lines": 1658,
  "firstArea": "forge.vite.part1_2",
@@ -1813,5 +2604,23 @@
    "changed": true
   }
  ],
- "reviewAt": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e"
+ "reviewAt": "fcbe42138e2ccbede199abec75b2951e19dace8f",
+ "fixMoves": [
+  {
+   "run": 676,
+   "after": 5,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "b47950166f3d30f54a3e38a2c96761678b8074ec",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "b47950166f3d30f54a3e38a2c96761678b8074ec",
+   "to": "fcbe42138e2ccbede199abec75b2951e19dace8f",
+   "kept": 0.927,
+   "gained": 2
+  }
+ ]
 }
