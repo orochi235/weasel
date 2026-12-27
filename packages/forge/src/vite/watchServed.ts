@@ -2,51 +2,68 @@ import { statSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 const STALE_READ_MS = 60_000;
-// Longer than a healthy watcher takes to report a write: fsevents runs ~100 ms late, `settledWatch` holds one 50 ms.
-export const WATCH_LATENCY_MS = 500;
 
-/** A file's modification time; `gone` when it no longer exists, `unknown` when it exists but cannot be read. */
-export type FileTime = number | 'gone' | 'unknown';
+/**
+ * A file's modification time, which tells its texts apart, and when that state landed: a copy or a rename can carry an
+ * old modification time in, but neither can set when the file's entry last changed.
+ */
+interface FileState {
+  mtime: number;
+  landed: number;
+}
 
-export const fileTimeOf = (file: string): FileTime => {
+/** `gone` when a file no longer exists, `unknown` when it exists but cannot be read. */
+const fileStateOf = (file: string): FileState | 'gone' | 'unknown' => {
   try {
-    return statSync(file).mtimeMs;
+    const { mtimeMs, ctimeMs } = statSync(file);
+    return { mtime: mtimeMs, landed: Math.max(mtimeMs, ctimeMs) };
   } catch (err) {
     const code = (err as NodeJS.ErrnoException).code;
     return code === 'ENOENT' || code === 'ENOTDIR' ? 'gone' : 'unknown';
   }
 };
 
+/** A file's modification time, or that it is `gone` or `unknown`. */
+export type FileTime = number | 'gone' | 'unknown';
+
+export const fileTimeOf = (file: string): FileTime => {
+  const state = fileStateOf(file);
+  return typeof state === 'string' ? state : state.mtime;
+};
+
 export const withoutQuery = (url: string) => url.replace(/[?#].*$/s, '');
 
-/** Each module read but not yet transformed, in the order read: its file's modification time, and when. */
+/** Each module read but not yet transformed: its file's modification time, and when it was read. */
 export function pendingReads() {
-  const read = new Map<string, { mtime: number; at: number }>();
+  const read = new Map<string, { mtime: number; at: number; expiry: ReturnType<typeof setTimeout> }>();
+  const take = (key: string): { mtime: number; at: number } | undefined => {
+    const entry = read.get(key);
+    clearTimeout(entry?.expiry);
+    read.delete(key);
+    return entry;
+  };
   return {
     set(key: string, mtime: FileTime) {
-      const at = Date.now();
-      // A load another plugin fails never reaches transform, so its entry goes once it is a minute old.
-      for (const [old, entry] of read) {
-        if (at - entry.at < STALE_READ_MS) break;
-        read.delete(old);
-      }
-      read.delete(key);
-      if (typeof mtime === 'number') read.set(key, { mtime, at });
+      take(key);
+      if (typeof mtime !== 'number') return;
+      // A load another plugin fails never reaches transform.
+      const expiry = setTimeout(() => read.delete(key), STALE_READ_MS);
+      expiry.unref();
+      read.set(key, { mtime, at: Date.now(), expiry });
     },
     /** The read of module `key`, once: its file's modification time then, and when it was read. */
-    take(key: string): { mtime: number; at: number } | undefined {
-      const entry = read.get(key);
-      read.delete(key);
-      return entry;
+    take,
+    clear() {
+      for (const { expiry } of read.values()) clearTimeout(expiry);
+      read.clear();
     },
-    clear: () => read.clear(),
   };
 }
 
 export type MissedEvent = 'add' | 'change' | 'unlink';
 
-/** What the watcher owes for a served file, with the file's modification time where it exists. */
-export type Missed = { event: 'add' | 'change'; mtime: number } | { event: 'unlink' };
+/** What the watcher owes for a served file, with when the file's state landed where it exists. */
+export type Missed = { event: 'add' | 'change'; landed: number } | { event: 'unlink' };
 
 /** What the watcher owes for a file, and whether it is past the time the watcher's own event could still arrive. */
 export interface Owed {
@@ -54,183 +71,182 @@ export interface Owed {
   due: boolean;
 }
 
-/** The modification time of the nearest directory above `file` that exists, which a deletion in it moved. */
-const parentTimeOf = (file: string): number | undefined => {
+/** When the nearest directory above `file` that exists last changed, which a deletion in it did. */
+const parentChangedAt = (file: string): number | undefined => {
   for (let dir = dirname(file); ; dir = dirname(dir)) {
-    const time = fileTimeOf(dir);
-    if (typeof time === 'number') return time;
-    if (time === 'unknown' || dirname(dir) === dir) return undefined;
+    const state = fileStateOf(dir);
+    if (typeof state !== 'string') return state.landed;
+    if (state === 'unknown' || dirname(dir) === dir) return undefined;
   }
 };
 
 /** Whether `owed`'s file shows by its own clock that the change is older than the watcher's latency. */
-const provesAge = (file: string, owed: Missed, now: number) => {
-  const time = owed.event === 'unlink' ? parentTimeOf(file) : owed.mtime;
-  return time !== undefined && time <= now && now - time >= WATCH_LATENCY_MS;
+const provesAge = (file: string, owed: Missed, now: number, latency: number) => {
+  const landed = owed.event === 'unlink' ? parentChangedAt(file) : owed.landed;
+  return landed !== undefined && landed <= now && now - landed >= latency;
 };
 
+/** What a module holds of a file: the modification time of the text it has, or `gone` once the deletion is handled. */
+type Stamp = number | 'gone';
+
 /**
- * The event the watcher owes for a served file stamped `modules`: `change` when it was modified since read, `unlink`
- * when gone, and `add` when it is back after its deletion was handled.
+ * The event the watcher owes for a file by the stamps of the modules that hold it: `change` when it was modified since
+ * one read it, `unlink` when gone, and `add` when it is back after its deletion was handled.
  */
-function missedBy(file: string, modules: Map<string, number> | 'gone' | undefined): Missed | undefined {
-  if (!modules) return undefined;
-  const now = fileTimeOf(file);
-  if (modules === 'gone') return typeof now === 'number' ? { event: 'add', mtime: now } : undefined;
-  if (now === 'gone') return { event: 'unlink' };
+function missedBy(file: string, holders: ReadonlyMap<string, Stamp> | undefined): Missed | undefined {
+  if (!holders) return undefined;
+  const now = fileStateOf(file);
   if (now === 'unknown') return undefined;
-  for (const stamp of modules.values()) if (stamp !== now) return { event: 'change', mtime: now };
-  return undefined;
+  const stamps = [...holders.values()];
+  if (now === 'gone') return stamps.some((stamp) => stamp !== 'gone') ? { event: 'unlink' } : undefined;
+  if (stamps.includes('gone')) return { event: 'add', landed: now.landed };
+  return stamps.some((stamp) => stamp !== now.mtime) ? { event: 'change', landed: now.landed } : undefined;
 }
 
 /**
- * A dependency's first stamp, found after its importer was read at `at`: as changed when it was modified since, since
- * vite read it then, unseen, and as owing its deletion when it is already gone.
+ * The stamp of a dependency for an importer read at `at`: as changed when its state landed since, since vite may
+ * have read it before that, unseen, and as owing its deletion when it is gone with none handled.
  */
-function depStampOf(dep: string, at: number): number | undefined {
-  const now = fileTimeOf(dep);
+function depStampOf(dep: string, at: number, holders: ReadonlyMap<string, Stamp> | undefined): Stamp | undefined {
+  const now = fileStateOf(dep);
   if (now === 'unknown') return undefined;
-  return now === 'gone' || now > at ? at : now;
-}
-
-/** The files each served file pulled in that vite never loaded on their own, as a stylesheet's `@import`s. */
-function pulls() {
-  const deps = new Map<string, Set<string>>();
-  return {
-    /** Takes `current` as everything `importer` pulls in, and returns the files nothing pulls in any more. */
-    set(importer: string, current: ReadonlySet<string>): string[] {
-      const before = deps.get(importer) ?? [];
-      if (current.size > 0) deps.set(importer, new Set(current));
-      else deps.delete(importer);
-      return [...before].filter((dep) => !current.has(dep) && ![...deps.values()].some((pulled) => pulled.has(dep)));
-    },
-    of: (importer: string): ReadonlySet<string> => deps.get(importer) ?? new Set(),
-    clear: () => deps.clear(),
-  };
+  if (now === 'gone') return holders && [...holders.values()].includes('gone') ? 'gone' : at;
+  return now.landed > at ? at : now.mtime;
 }
 
 /** Each file found owing an event: the state found, and when that state was first found. */
-function suspicions() {
+function suspicions(latency: number) {
   const seen = new Map<string, { state: number | 'gone'; since: number }>();
   return {
-    /** Whether `found` has stood `WATCH_LATENCY_MS` since a look first found that state; a new state starts over. */
+    /** Whether `found` has stood `latency` since a look first found that state; a new state starts over. */
     due(file: string, found: Missed, now: number): boolean {
-      const state = found.event === 'unlink' ? 'gone' : found.mtime;
+      const state = found.event === 'unlink' ? 'gone' : found.landed;
       let entry = seen.get(file);
       if (entry?.state !== state) {
         entry = { state, since: now };
         seen.set(file, entry);
       }
-      return now - entry.since >= WATCH_LATENCY_MS;
+      return now - entry.since >= latency;
     },
     delete: (file: string) => seen.delete(file),
     clear: () => seen.clear(),
   };
 }
 
+/** One module vite read from a file: when, and the files its last finished transform inlined, as `@import`s are. */
+interface ServedModule {
+  at: number;
+  deps: ReadonlySet<string>;
+}
+
+/** The key a file is held under by module `importer`, which inlined it, apart from the file's own modules' keys. */
+const inlinedIn = (importer: string) => `inlined\0${importer}`;
+
 /**
- * The files vite has served, each module stamped with its file's modification time when vite read it, or `gone` once
- * its deletion has been handled.
+ * The files vite has served, each stamped once for every module that holds its text, since one file's modules are read
+ * at different times: its own, one for each query and environment, and each that inlined it. `latency` is how long after
+ * a change the watcher may still report it, in milliseconds.
  */
-export function servedFiles() {
-  const stamps = new Map<string, Map<string, number> | 'gone'>();
-  const fileOfUrl = new Map<string, string>();
-  /** When each file's module was last read, which dates a dependency found only after the read. */
-  const readAt = new Map<string, number>();
-  const deps = pulls();
-  const suspects = suspicions();
+export function servedFiles(latency: number) {
+  const held = new Map<string, Map<string, Stamp>>();
+  const modules = new Map<string, ServedModule>();
+  const suspects = suspicions(latency);
+  /** The files a module outside the client was read from, which no request names by its URL. */
+  const serverFiles = new Set<string>();
 
   /**
-   * What the watcher owes `file`, due once the state found has stood `WATCH_LATENCY_MS` unreported, or at once,
+   * What the watcher owes `file`, due once the state found has stood `latency` unreported, or at once,
    * `byAge`, when the file's own clock shows the change is older than that.
    */
   const owed = (file: string, now: number, byAge: boolean): Owed | undefined => {
-    const found = missedBy(file, stamps.get(file));
+    const found = missedBy(file, held.get(file));
     if (!found) {
       suspects.delete(file);
       return undefined;
     }
-    return { event: found.event, due: suspects.due(file, found, now) || (byAge && provesAge(file, found, now)) };
+    return { event: found.event, due: suspects.due(file, found, now) || (byAge && provesAge(file, found, now, latency)) };
+  };
+
+  const hold = (file: string, key: string, stamp: Stamp) => {
+    const holders = held.get(file);
+    if (holders) holders.set(key, stamp);
+    else held.set(file, new Map([[key, stamp]]));
   };
 
   /** Stops tracking `file` at all. */
-  const drop = (file: string) => {
+  const forget = (file: string) => {
     suspects.delete(file);
-    stamps.delete(file);
-    readAt.delete(file);
-    setDeps(file, new Set());
-    for (const [url, served] of fileOfUrl) if (served === file) fileOfUrl.delete(url);
+    serverFiles.delete(file);
+    held.delete(file);
   };
 
-  /** Takes `current` as what `importer` pulls in, letting go of each file nothing does unless vite served it itself. */
-  const setDeps = (importer: string, current: ReadonlySet<string>) => {
-    for (const dep of deps.set(importer, current)) {
-      const modules = stamps.get(dep);
-      if (modules instanceof Map) modules.delete('dep');
-      if (!(modules instanceof Map) || modules.size === 0) drop(dep);
+  /** Takes `current` as what module `key` inlines, letting go of each file no module holds any more. */
+  const setDeps = (key: string, module: ServedModule, current: ReadonlySet<string>) => {
+    for (const dep of module.deps) {
+      const holders = current.has(dep) ? undefined : held.get(dep);
+      if (holders?.delete(inlinedIn(key)) && holders.size === 0) forget(dep);
     }
+    module.deps = new Set(current);
   };
+
+  /** The modules read from `file` itself, by key. */
+  const modulesOf = (file: string): [string, ServedModule][] =>
+    [...(held.get(file)?.keys() ?? [])].flatMap((key) => {
+      const module = modules.get(key);
+      return module ? [[key, module]] : [];
+    });
 
   return {
     owed,
-    fileAt: (url: string) => fileOfUrl.get(url),
-    /**
-     * Stamps module `key` of `file`, read at `at`; `url` is how a request names it, for a module the client is
-     * served.
-     */
-    stamp(file: string, key: string, mtime: number, at: number, url?: string) {
-      readAt.set(file, at);
-      const modules = stamps.get(file);
-      if (modules instanceof Map) modules.set(key, mtime);
-      else stamps.set(file, new Map([[key, mtime]]));
-      if (url !== undefined) fileOfUrl.set(url, file);
+    /** Stamps module `key` of `file`, read at `at`, by the client or a server environment. */
+    stamp(file: string, key: string, mtime: number, at: number, client: boolean) {
+      if (!client) serverFiles.add(file);
+      hold(file, key, mtime);
+      modules.set(key, { at, deps: modules.get(key)?.deps ?? new Set() });
     },
-    /**
-     * Takes `current` as everything `importer` pulls in now, letting go of a file it no longer does, and stamps each
-     * the first time, as vite names them only once every transform has run.
-     */
-    pulledIn(importer: string, current: ReadonlySet<string>) {
-      setDeps(importer, current);
-      const at = readAt.get(importer);
-      if (at === undefined) return;
+    serverFiles: () => [...serverFiles],
+    /** Takes `current` as everything module `key` inlined in the transform it just finished, each stamped for it. */
+    pulledIn(key: string, current: ReadonlySet<string>) {
+      const module = modules.get(key);
+      if (!module) return;
+      setDeps(key, module, current);
       for (const dep of current) {
-        const stamp = stamps.has(dep) ? undefined : depStampOf(dep, at);
-        if (stamp !== undefined) stamps.set(dep, new Map([['dep', stamp]]));
+        const stamp = depStampOf(dep, module.at, held.get(dep));
+        if (stamp !== undefined) hold(dep, inlinedIn(key), stamp);
       }
     },
-    /** The files `importer` pulled in that vite never loaded on their own. */
-    depsOf: (importer: string): ReadonlySet<string> => deps.of(importer),
-    /** Every file stamped, whether served or pulled in by one that was. */
-    files: () => [...stamps.keys()],
-    /** Names `file` by another URL a request used for it, as an extensionless entry script's is. */
-    alias(url: string, file: string) {
-      if (stamps.get(file) instanceof Map) fileOfUrl.set(url, file);
-    },
-    /** Takes `file` as the watcher now has it, after its `add` or `change`; one back after its deletion is let go. */
+    /** The files any module of `importer` inlined. */
+    depsOf: (importer: string): ReadonlySet<string> => new Set(modulesOf(importer).flatMap(([, { deps }]) => [...deps])),
+    /** Takes `file` as the watcher now has it, after its `add` or `change`, for every module that holds it. */
     restamp(file: string) {
       suspects.delete(file);
-      const modules = stamps.get(file);
-      if (modules === 'gone') return drop(file);
+      const holders = held.get(file);
       const now = fileTimeOf(file);
-      if (!modules || typeof now !== 'number') return;
-      for (const key of modules.keys()) modules.set(key, now);
+      if (!holders || typeof now !== 'number') return;
+      for (const key of holders.keys()) holders.set(key, now);
     },
     /** Marks `file`'s deletion handled: nothing is owed while it stays gone, and an `add` once it is back. */
     gone(file: string) {
-      if (!stamps.has(file)) return;
+      const holders = held.get(file);
+      if (!holders) return;
       suspects.delete(file);
-      stamps.set(file, 'gone');
-      readAt.delete(file);
-      setDeps(file, new Set());
+      for (const key of holders.keys()) holders.set(key, 'gone');
+      for (const [key, module] of modulesOf(file)) setDeps(key, module, new Set());
     },
     /** The files whose deletion has been handled and that have not come back. */
-    goneFiles: () => [...stamps].flatMap(([file, modules]) => (modules === 'gone' ? [file] : [])),
-    drop,
+    goneFiles: () => [...held].flatMap(([file, holders]) => ([...holders.values()].includes('gone') ? [file] : [])),
+    drop(file: string) {
+      for (const [key, module] of modulesOf(file)) {
+        setDeps(key, module, new Set());
+        modules.delete(key);
+      }
+      forget(file);
+    },
     /** Each file owing an event that is due, by when it was found, and whether any found are not due yet. */
     sweep(now: number): { due: [string, MissedEvent][]; waiting: boolean } {
       const due: [string, MissedEvent][] = [];
       let waiting = false;
-      for (const file of stamps.keys()) {
+      for (const file of held.keys()) {
         const found = owed(file, now, false);
         if (found?.due) due.push([file, found.event]);
         else if (found) waiting = true;
@@ -238,10 +254,9 @@ export function servedFiles() {
       return { due, waiting };
     },
     clear() {
-      stamps.clear();
-      fileOfUrl.clear();
-      readAt.clear();
-      deps.clear();
+      held.clear();
+      modules.clear();
+      serverFiles.clear();
       suspects.clear();
     },
   };

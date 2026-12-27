@@ -1,92 +1,15 @@
 // @vitest-environment node
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
-import { createServer as createHttpServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { chmodSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { createLogger, createServer, type HotPayload, type Plugin, type ViteDevServer } from 'vite';
+import { join } from 'node:path';
+import { createServer, type Plugin, type WatchOptions } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanUp, cleanups, edit, outwait, PUSHED, QUIET_MS, save, start } from './watchRecovery.fixture';
 import { createFallbackWatchRecovery, recoveryIn, watchRecovery } from './watchRecovery';
-import { WATCH_LATENCY_MS } from './watchServed';
+import { pendingReads } from './watchServed';
+import { WATCH_LATENCY_MS, watchLatencyOf } from './watchSettle';
 
-/** The quiet check waits for silence, then runs every `QUIET_MS`; a loaded machine still gets there well inside this. */
-const PUSHED = { timeout: 10_000, interval: 20 };
-const QUIET_MS = 50;
-
-interface Started {
-  root: string;
-  server: ViteDevServer;
-  get: (url: string) => Promise<string>;
-  warnings: string[];
-  pushed: HotPayload[];
-}
-
-/**
- * A dev server whose watcher ignores every `unreported` file under a fresh root (every `.ts` file unless a test names
- * others), so a write to one is a missed event every time rather than on a bad day.
- */
-async function start(plugins: Plugin[], files: Record<string, string>, hmr?: false, unreported = ['**/*.ts']): Promise<Started> {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'forge-recovery-')));
-  for (const [name, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(root, name)), { recursive: true });
-    writeFileSync(join(root, name), text);
-  }
-  const warnings: string[] = [];
-  const logger = createLogger('warn');
-  logger.warn = (msg) => void warnings.push(msg);
-  const server = await createServer({
-    root,
-    configFile: false,
-    plugins,
-    server: { middlewareMode: true, watch: { ignored: unreported }, ...(hmr === false ? { hmr } : {}) },
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true },
-    customLogger: logger,
-  });
-  const http: Server = createHttpServer(server.middlewares);
-  // One address on both sides: `localhost` lets fetch try `::1` for 250 ms and then a family nothing listens on.
-  await new Promise<void>((done) => http.listen(0, '127.0.0.1', done));
-  const { port } = http.address() as AddressInfo;
-  const pushed: HotPayload[] = [];
-  vi.spyOn(server.environments.client.hot, 'send').mockImplementation((payload: unknown) => {
-    if (typeof payload === 'object' && payload !== null) pushed.push(payload as HotPayload);
-  });
-  cleanups.push(async () => {
-    await new Promise((done) => http.close(done));
-    await server.close();
-    rmSync(root, { recursive: true, force: true, maxRetries: 3 });
-  });
-  const get = async (url: string) => (await fetch(`http://127.0.0.1:${port}${url}`)).text();
-  return { root, server, get, warnings, pushed };
-}
-
-const cleanups: (() => Promise<void>)[] = [];
-afterEach(async () => {
-  vi.restoreAllMocks();
-  for (const cleanup of cleanups.splice(0)) await cleanup();
-});
-
-/**
- * Rewrites `file` and moves its modification time a minute back, so the change shows on any filesystem's clock and is
- * past the wait a request gives the watcher's own event.
- */
-const edit = (file: string, text: string) => {
-  const { mtime } = statSync(file);
-  writeFileSync(file, text);
-  const earlier = new Date(mtime.getTime() - 60_000);
-  utimesSync(file, earlier, earlier);
-};
-
-/**
- * Rewrites `file` once a request would leave its change to the watcher no longer, dated after anything read before
- * the call: as an editor saves a file another one pulls in, whose modification time recovery compares with the read.
- */
-const editAfterReads = async (file: string, text: string) => {
-  await new Promise((done) => setTimeout(done, WATCH_LATENCY_MS + 100));
-  writeFileSync(file, text);
-  const after = new Date(Date.now() - WATCH_LATENCY_MS - 50);
-  utimesSync(file, after, after);
-};
+afterEach(cleanUp);
 
 describe('watchRecovery', () => {
   it('refuses a quietMs that is not above 0, which would check every served file each millisecond', () => {
@@ -98,14 +21,14 @@ describe('watchRecovery', () => {
     const { root, get } = await start([watchRecovery({ quietMs: Infinity })], { 'part.ts': 'export const part = 0;\n' });
     expect(interval).not.toHaveBeenCalledWith(expect.anything(), Infinity);
     expect(await get('/part.ts')).toContain('part = 0');
-    edit(join(root, 'part.ts'), 'export const part = 1;\n');
+    await edit(join(root, 'part.ts'), 'export const part = 1;\n');
     expect(await get('/part.ts')).toContain('part = 1');
   });
 
   it('serves an edit the watcher never reported on the next request, and says which file it was', async () => {
     const { root, get, warnings } = await start([watchRecovery({ quietMs: 60_000 })], { 'part.ts': 'export const part = 0;\n' });
     expect(await get('/part.ts')).toContain('part = 0');
-    edit(join(root, 'part.ts'), 'export const part = 1;\n');
+    await edit(join(root, 'part.ts'), 'export const part = 1;\n');
     expect(await get('/part.ts')).toContain('part = 1');
     expect(warnings).toEqual([expect.stringContaining('[watch] part.ts changed with no file event; serving the new text')]);
     expect(await get('/part.ts')).toContain('part = 1');
@@ -117,7 +40,7 @@ describe('watchRecovery', () => {
       'part.ts': 'export const part = 0;\n',
     });
     expect(await get('/part.ts')).toContain('part = 0');
-    edit(join(root, 'part.ts'), 'export const part = 1;\n');
+    await edit(join(root, 'part.ts'), 'export const part = 1;\n');
     await expect.poll(() => pushed.map((p) => p.type), PUSHED).toContain('full-reload');
     expect(warnings).toEqual([expect.stringContaining('[watch] part.ts changed with no file event; pushing it to the page')]);
     expect(await get('/part.ts')).toContain('part = 1');
@@ -127,7 +50,7 @@ describe('watchRecovery', () => {
     const files = { 'sheet.css': "@import './part.css';\n", 'part.css': '.part { top: 0px; }\n' };
     const { root, get, warnings, pushed } = await start([watchRecovery({ quietMs: QUIET_MS })], files, undefined, ['**/*.css']);
     expect(await get('/sheet.css')).toContain('top: 0px');
-    await editAfterReads(join(root, 'part.css'), '.part { top: 1px; }\n');
+    await edit(join(root, 'part.css'), '.part { top: 1px; }\n');
     await expect.poll(() => pushed.length, PUSHED).toBeGreaterThan(0);
     expect(warnings).toEqual([expect.stringContaining('[watch] part.css changed with no file event; pushing it to the page')]);
     expect(await get('/sheet.css')).toContain('top: 1px');
@@ -137,7 +60,7 @@ describe('watchRecovery', () => {
     const files = { 'sheet.css': "@import './part.css';\n", 'part.css': '.part { top: 0px; }\n' };
     const { root, get, warnings } = await start([watchRecovery({ quietMs: 60_000 })], files, undefined, ['**/*.css']);
     expect(await get('/sheet.css')).toContain('top: 0px');
-    await editAfterReads(join(root, 'part.css'), '.part { top: 1px; }\n');
+    await edit(join(root, 'part.css'), '.part { top: 1px; }\n');
     expect(await get('/sheet.css')).toContain('top: 1px');
     expect(warnings).toEqual([expect.stringContaining('[watch] part.css changed with no file event; serving the new text')]);
   });
@@ -147,10 +70,10 @@ describe('watchRecovery', () => {
     const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], files, undefined, ['**/*.css']);
     await get('/sheet.css');
     await get('/sheet.css');
-    edit(join(root, 'sheet.css'), "@import './keep.css';\n.sheet { left: 0px; }\n");
+    await edit(join(root, 'sheet.css'), "@import './keep.css';\n.sheet { left: 0px; }\n");
     expect(await get('/sheet.css')).toContain('left: 0px');
     await get('/sheet.css');
-    await editAfterReads(join(root, 'part.css'), '.part { top: 1px; }\n');
+    await edit(join(root, 'part.css'), '.part { top: 1px; }\n');
     await get('/sheet.css');
     expect(warnings).toEqual([expect.stringContaining('[watch] sheet.css changed with no file event')]);
   });
@@ -160,10 +83,10 @@ describe('watchRecovery', () => {
     const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], files, undefined, ['**/*.css']);
     await get('/sheet.css');
     await get('/sheet.css');
-    edit(join(root, 'sheet.css'), '.sheet { left: 0px; }\n');
+    await edit(join(root, 'sheet.css'), '.sheet { left: 0px; }\n');
     expect(await get('/sheet.css')).toContain('left: 0px');
     await get('/sheet.css');
-    await editAfterReads(join(root, 'part.css'), '.part { top: 1px; }\n');
+    await edit(join(root, 'part.css'), '.part { top: 1px; }\n');
     await get('/sheet.css');
     expect(warnings).toEqual([expect.stringContaining('[watch] sheet.css changed with no file event')]);
   });
@@ -177,10 +100,10 @@ describe('watchRecovery', () => {
     };
     const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], files, undefined, ['**/*.css']);
     for (const url of ['/sheet.css', '/other.css', '/sheet.css', '/other.css']) await get(url);
-    edit(join(root, 'sheet.css'), "@import './keep.css';\n.sheet { left: 0px; }\n");
+    await edit(join(root, 'sheet.css'), "@import './keep.css';\n.sheet { left: 0px; }\n");
     await get('/sheet.css');
     await get('/sheet.css');
-    await editAfterReads(join(root, 'part.css'), '.part { top: 1px; }\n');
+    await edit(join(root, 'part.css'), '.part { top: 1px; }\n');
     expect(await get('/other.css')).toContain('top: 1px');
     expect(warnings).toEqual([expect.stringContaining('sheet.css changed'), expect.stringContaining('[watch] part.css changed with no file event')]);
   });
@@ -190,7 +113,7 @@ describe('watchRecovery', () => {
       'part.ts': 'export const part = 0;\n',
     });
     expect(await get('/part.ts')).toContain('part = 0');
-    edit(join(root, 'part.ts'), 'export const part = 1;\n');
+    save(join(root, 'part.ts'), 'export const part = 1;\n');
     await new Promise((done) => setTimeout(done, QUIET_MS * 3));
     server.watcher.emit('change', join(root, 'part.ts'));
     await new Promise((done) => setTimeout(done, 1000));
@@ -221,7 +144,7 @@ describe('watchRecovery', () => {
     const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], files, undefined, ['**/*.css']);
     expect(await get('/sheet.css')).toContain('top: 0px');
     rmSync(join(root, 'part.css'));
-    await new Promise((done) => setTimeout(done, WATCH_LATENCY_MS + 100));
+    await outwait();
     expect(await get('/sheet.css')).not.toContain('top: 0px');
     await get('/sheet.css');
     expect(warnings).toEqual([expect.stringContaining('[watch] part.css was deleted with no file event')]);
@@ -234,7 +157,7 @@ describe('watchRecovery', () => {
     });
     await get('/main.ts');
     await get('/part.ts');
-    edit(join(root, 'part.ts'), 'export const part = 1;\n');
+    await edit(join(root, 'part.ts'), 'export const part = 1;\n');
     await expect.poll(() => pushed.flatMap((p) => (p.type === 'update' ? p.updates.map((u) => u.path) : [])), PUSHED).toContain('/main.ts');
     expect(pushed.map((p) => p.type)).not.toContain('full-reload');
   });
@@ -246,7 +169,7 @@ describe('watchRecovery', () => {
     await server.restart();
     expect(await get('/part.ts')).toContain('part = 0');
     await server.close();
-    edit(join(root, 'part.ts'), 'export const part = 1;\n');
+    await edit(join(root, 'part.ts'), 'export const part = 1;\n');
     await new Promise((done) => setTimeout(done, 1000));
     expect(warnings).toEqual([]);
   });
@@ -257,10 +180,10 @@ describe('watchRecovery', () => {
     const b = await start(plugins, { 'part.ts': 'export const part = 0;\n' });
     expect(await a.get('/part.ts')).toContain('part = 0');
     expect(await b.get('/part.ts')).toContain('part = 0');
-    edit(join(a.root, 'part.ts'), 'export const part = 1;\n');
+    await edit(join(a.root, 'part.ts'), 'export const part = 1;\n');
     expect(await a.get('/part.ts')).toContain('part = 1');
     expect(b.warnings).toEqual([]);
-    edit(join(b.root, 'part.ts'), 'export const part = 2;\n');
+    await edit(join(b.root, 'part.ts'), 'export const part = 2;\n');
     a.server.watcher.emit('change', join(b.root, 'part.ts'));
     expect(await b.get('/part.ts')).toContain('part = 2');
   });
@@ -279,25 +202,89 @@ describe('watchRecovery', () => {
   it('serves an edit to a module its page asked for by another URL', async () => {
     const { root, get } = await start([watchRecovery({ quietMs: Infinity })], { 'entry.ts': 'export const entry = 0;\n' });
     expect(await get('/entry')).toContain('entry = 0');
-    await new Promise((done) => setTimeout(done, 20));
-    edit(join(root, 'entry.ts'), 'export const entry = 1;\n');
+    await edit(join(root, 'entry.ts'), 'export const entry = 1;\n');
     expect(await get('/entry')).toContain('entry = 1');
   });
 
   it("learns a module's other URL once it serves, after a request for it that failed", async () => {
     const { root, get } = await start([watchRecovery({ quietMs: Infinity })], { 'entry.ts': 'export const entry = ;\n' });
     await get('/entry');
-    edit(join(root, 'entry.ts'), 'export const entry = 0;\n');
+    await edit(join(root, 'entry.ts'), 'export const entry = 0;\n');
     expect(await get('/entry')).toContain('entry = 0');
-    await new Promise((done) => setTimeout(done, 20));
-    edit(join(root, 'entry.ts'), 'export const entry = 1;\n');
+    await edit(join(root, 'entry.ts'), 'export const entry = 1;\n');
     expect(await get('/entry')).toContain('entry = 1');
+  });
+
+  it('serves an edit on the first request to name its module by another URL, plain, by path, by id, or as a stylesheet link', async () => {
+    const { root, get } = await start([watchRecovery({ quietMs: Infinity })], { 'entry.ts': 'export const entry = 0;\n', 'sheet.css': '.a { top: 0px; }\n' }, undefined, ['**/*']);
+    const file = join(root, 'entry.ts');
+    await get('/entry.ts');
+    for (const [i, url] of ['/entry', `/@fs${file}`, `/@id/${file}`].entries()) {
+      await edit(file, `export const entry = ${i + 1};\n`);
+      expect(await get(url)).toContain(`entry = ${i + 1}`);
+    }
+    const link = { accept: 'text/css,*/*;q=0.1' };
+    expect(await get('/sheet.css', link)).toContain('top: 0px');
+    await edit(join(root, 'sheet.css'), '.a { top: 1px; }\n');
+    expect(await get('/sheet.css', link)).toContain('top: 1px');
+  });
+
+  it("serves an edit to one of two files a resolver tells apart by a URL's query", async () => {
+    const themes: Plugin = {
+      name: 'themes',
+      resolveId: { order: 'pre', handler: (id) => (id.startsWith('/theme.ts?theme=') ? join(root, `${id.slice(id.indexOf('=') + 1)}.ts`) : undefined) },
+    };
+    const { root, get } = await start([themes, watchRecovery({ quietMs: Infinity })], { 'light.ts': 'export const light = 0;\n', 'dark.ts': 'export const dark = 0;\n' });
+    expect(await get('/theme.ts?theme=light')).toContain('light = 0');
+    expect(await get('/theme.ts?theme=dark')).toContain('dark = 0');
+    await edit(join(root, 'light.ts'), 'export const light = 1;\n');
+    expect(await get('/theme.ts?theme=light')).toContain('light = 1');
+    expect(await get('/theme.ts?theme=dark')).toContain('dark = 0');
+  });
+
+  it('serves an edit to a module that a plugin listed ahead of it loads', async () => {
+    const loader: Plugin = {
+      name: 'loader',
+      enforce: 'pre',
+      load: { order: 'pre', handler: (id) => (id.endsWith('.md') ? `export default ${JSON.stringify(readFileSync(id, 'utf8'))};` : undefined) },
+    };
+    const { root, get } = await start([loader, watchRecovery({ quietMs: Infinity })], { 'doc.md': 'one' }, undefined, ['**/*.md']);
+    expect(await get('/doc.md?import')).toContain('one');
+    await edit(join(root, 'doc.md'), 'two');
+    expect(await get('/doc.md?import')).toContain('two');
+  });
+
+  it('serves an edit under a base other than the root', async () => {
+    const based: Plugin = { name: 'based', config: () => ({ base: '/app/' }) };
+    const { root, get } = await start([based, watchRecovery({ quietMs: Infinity })], { 'part.ts': 'export const part = 0;\n' });
+    expect(await get('/app/part.ts')).toContain('part = 0');
+    await edit(join(root, 'part.ts'), 'export const part = 1;\n');
+    expect(await get('/app/part.ts')).toContain('part = 1');
+  });
+
+  it('renders a page from an unreported edit to a module the server loads, alone or as the client does too', async () => {
+    const page: Plugin = {
+      name: 'page',
+      configureServer: (server) => () => {
+        server.middlewares.use('/render', (_req, res, next) => {
+          server.ssrLoadModule('/page.ts').then(({ html }) => res.end(html), next);
+        });
+      },
+    };
+    const files = { 'page.ts': "import { own } from './own.ts';\nimport { both } from './both.ts';\nexport const html = `own ${own}, both ${both}`;\n", 'own.ts': 'export const own = 0;\n', 'both.ts': 'export const both = 0;\n' };
+    const { root, get } = await start([page, watchRecovery({ quietMs: Infinity })], files);
+    expect(await get('/render')).toBe('own 0, both 0');
+    await get('/both.ts');
+    save(join(root, 'own.ts'), 'export const own = 1;\n');
+    await edit(join(root, 'both.ts'), 'export const both = 1;\n');
+    expect(await get('/render')).toBe('own 1, both 1');
+    expect(await get('/both.ts')).toContain('both = 1');
   });
 
   it('pushes an unreported edit to a module only the server renders', async () => {
     const { root, server, warnings } = await start([watchRecovery({ quietMs: QUIET_MS })], { 'data.ts': 'export const data = 0;\n' });
     expect((await server.ssrLoadModule('/data.ts')).data).toBe(0);
-    edit(join(root, 'data.ts'), 'export const data = 1;\n');
+    await edit(join(root, 'data.ts'), 'export const data = 1;\n');
     await expect.poll(() => warnings, PUSHED).toEqual([expect.stringContaining('[watch] data.ts changed with no file event')]);
     expect((await server.ssrLoadModule('/data.ts')).data).toBe(1);
   });
@@ -310,7 +297,7 @@ describe('watchRecovery', () => {
     await new Promise((done) => setTimeout(done, QUIET_MS * 3 + 600));
     expect(warnings).toEqual([]);
     chmodSync(join(root, 'lib'), 0o700);
-    edit(join(root, 'lib/part.ts'), 'export const part = 1;\n');
+    await edit(join(root, 'lib/part.ts'), 'export const part = 1;\n');
     await expect.poll(() => warnings, PUSHED).toEqual([expect.stringContaining('changed with no file event')]);
   });
 
@@ -318,7 +305,7 @@ describe('watchRecovery', () => {
     const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], { 'part.ts': 'export const part = 0;\n' }, false);
     expect(await get('/part.ts')).toContain('part = 0');
     rmSync(join(root, 'part.ts'));
-    await new Promise((done) => setTimeout(done, WATCH_LATENCY_MS + 100));
+    await outwait();
     expect(await get('/part.ts')).not.toContain('part = 0');
     expect(warnings).toEqual([expect.stringContaining('[watch] part.ts was deleted with no file event')]);
   });
@@ -330,9 +317,21 @@ describe('watchRecovery', () => {
     await get('/part.ts');
     expect(warnings).toEqual([]);
     writeFileSync(join(root, 'part.ts'), 'export const part = 1;\n');
-    await new Promise((done) => setTimeout(done, WATCH_LATENCY_MS + 100));
+    await outwait();
     expect(await get('/part.ts')).toContain('part = 1');
     expect(warnings).toEqual([expect.stringContaining('[watch] part.ts changed with no file event')]);
+  });
+
+  it("leaves a file replaced by an older-dated copy to the watcher for the same half second, and then serves it", async () => {
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], { 'part.ts': 'export const part = 0;\n', 'old.ts': 'export const part = 1;\n' });
+    utimesSync(join(root, 'old.ts'), 1000, 1000);
+    expect(await get('/part.ts')).toContain('part = 0');
+    renameSync(join(root, 'old.ts'), join(root, 'part.ts'));
+    await get('/part.ts');
+    expect(warnings).toEqual([]);
+    await outwait();
+    expect(await get('/part.ts')).toContain('part = 1');
+    expect(warnings).toHaveLength(1);
   });
 
   it("serves an edit dated ahead of the server's clock half a second after a request first finds it", async () => {
@@ -342,7 +341,7 @@ describe('watchRecovery', () => {
     const later = new Date(Date.now() + 60_000);
     utimesSync(join(root, 'part.ts'), later, later);
     expect(await get('/part.ts')).toContain('part = 0');
-    await new Promise((done) => setTimeout(done, WATCH_LATENCY_MS + 100));
+    await outwait();
     expect(await get('/part.ts')).toContain('part = 1');
     expect(warnings).toHaveLength(1);
   });
@@ -360,7 +359,7 @@ describe('watchRecovery', () => {
       'part.ts': 'export const part = 0;\n',
     });
     await get('/part.ts');
-    edit(join(root, 'part.ts'), 'export const part = 1;\n');
+    await edit(join(root, 'part.ts'), 'export const part = 1;\n');
     expect(await get('/part.ts')).toContain('part = 1');
     expect(warnings).toHaveLength(1);
   });
@@ -374,7 +373,7 @@ describe('watchRecovery copies', () => {
   const serves = (plugin: Plugin, plugins: Plugin[]) => {
     const use = vi.fn();
     hook(plugin.configureServer).call(undefined, {
-      watcher: { on() {} },
+      watcher: { on() {}, options: {} },
       middlewares: { use },
       config: { base: '/', plugins, server: { watch: {} }, cacheDir: '/cache' },
       environments: {},
@@ -388,6 +387,21 @@ describe('watchRecovery copies', () => {
     const plugins = [fallback, own];
     expect([serves(fallback, plugins), serves(own, plugins)]).toEqual([false, true]);
     expect(recoveryIn(plugins)).toBe(own);
+    expect(fallback.enforce).toBe(own.enforce);
+  });
+
+  it('starts once for a server whose config lists one copy twice', () => {
+    const plugin = watchRecovery({ quietMs: Infinity });
+    const use = vi.fn();
+    const server = {
+      watcher: { on() {}, options: {} },
+      middlewares: { use },
+      config: { base: '/', plugins: [plugin, plugin], server: { watch: {} }, cacheDir: '/cache' },
+      environments: { client: { moduleGraph: {} } },
+    };
+    hook(plugin.configureServer).call(undefined, server);
+    hook(plugin.configureServer).call(undefined, server);
+    expect(use).toHaveBeenCalledTimes(1);
   });
 
   it("runs forge's copy when the config names none", () => {
@@ -401,7 +415,7 @@ describe('watchRecovery stamps', () => {
   const hook = (h: unknown) => (typeof h === 'function' ? h : (h as { handler: unknown }).handler) as Hook;
 
   /** The plugin's hooks driven by hand, so a load can go without its transform. */
-  function drive(quietMs = Infinity) {
+  function drive(quietMs = Infinity, options: WatchOptions = {}) {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'forge-stamps-')));
     cleanups.push(async () => rmSync(root, { recursive: true, force: true }));
     const file = join(root, 'part.ts');
@@ -409,16 +423,15 @@ describe('watchRecovery stamps', () => {
     const plugin = watchRecovery({ quietMs });
     const warnings: string[] = [];
     let middleware: Hook = () => {};
-    const url = (id: string) => `/${id.slice(root.length + 1)}`;
     const environment = (name: string) => ({
       name,
       mode: 'dev',
-      moduleGraph: { getModuleById: (id: string) => ({ file, url: url(id) }), getModulesByFile: () => undefined, onFileChange() {} },
+      moduleGraph: { resolveUrl: async (url: string) => [url, join(root, url)], getModuleById: (id: string) => ({ id, file }), getModulesByFile: () => undefined, onFileChange() {} },
     });
     const environments = { client: environment('client'), ssr: environment('ssr') };
     const listeners = new Set<unknown>();
     hook(plugin.configureServer).call(undefined, {
-      watcher: { on: (_event: string, fn: unknown) => listeners.add(fn), off: (_event: string, fn: unknown) => listeners.delete(fn), emit() {} },
+      watcher: { options, on: (_event: string, fn: unknown) => listeners.add(fn), off: (_event: string, fn: unknown) => listeners.delete(fn), emit() {} },
       middlewares: {
         use: (fn: Hook) => {
           middleware = fn;
@@ -432,33 +445,33 @@ describe('watchRecovery stamps', () => {
       file,
       load: (id: string, name?: string) => hook(plugin.load).call(on(name), id),
       transform: (id: string, name?: string) => hook(plugin.transform).call(on(name), '', id),
-      request: () => middleware({ url: '/part.ts', method: 'GET' }, { once() {} }, () => {}),
+      request: () => new Promise((next) => middleware({ url: '/part.ts', method: 'GET', headers: {} }, {}, next)),
       close: () => hook(plugin.buildEnd).call(on()),
       warnings,
       listeners,
     };
   }
 
-  it('drops a read whose transform never came once a minute has passed', () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
+  it('drops a read whose transform never came once a minute has passed, with no other load', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     cleanups.push(async () => void vi.useRealTimers());
-    const { file, load, transform, request, warnings } = drive();
-    load(file);
-    vi.setSystemTime(Date.now() + 61_000);
-    load(`${file}?other`);
-    transform(file);
-    edit(file, 'export const part = 1;\n');
-    request();
-    expect(warnings).toEqual([]);
+    const reads = pendingReads();
+    reads.set('part', 1);
+    vi.advanceTimersByTime(59_000);
+    reads.set('other', 1);
+    vi.advanceTimersByTime(1000);
+    expect(vi.getTimerCount()).toBe(1);
+    expect([reads.take('part'), reads.take('other')?.mtime]).toEqual([undefined, 1]);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("keeps the client's read for the client's transform when another environment transforms the module first", () => {
+  it("keeps the client's read for the client's transform when another environment transforms the module first", async () => {
     const { file, load, transform, request, warnings } = drive();
     load(file);
     transform(file, 'ssr');
     transform(file);
-    edit(file, 'export const part = 1;\n');
-    request();
+    await edit(file, 'export const part = 1;\n');
+    await request();
     expect(warnings).toEqual([expect.stringContaining('part.ts changed with no file event')]);
   });
 
@@ -468,11 +481,32 @@ describe('watchRecovery stamps', () => {
     const { file, load, transform, warnings } = drive(30_000);
     load(file);
     transform(file);
-    edit(file, 'export const part = 1;\n');
+    save(file, 'export const part = 1;\n');
     vi.advanceTimersByTime(30_000);
     expect(warnings).toEqual([]);
     vi.advanceTimersByTime(500);
     expect(warnings).toEqual([expect.stringContaining('part.ts changed with no file event; pushing it to the page')]);
+  });
+
+  it.each<[string, WatchOptions]>([
+    ['a write to settle', { awaitWriteFinish: { stabilityThreshold: 1900, pollInterval: 100 } }],
+    ['its next poll', { usePolling: true, interval: 2000, binaryInterval: 300 }],
+  ])('leaves a change to a watcher still waiting for %s, on a request and in a quiet check', async (_wait, options) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+    cleanups.push(async () => void vi.useRealTimers());
+    const requested = drive(Infinity, options);
+    const checked = drive(1000, options);
+    for (const { file, load, transform } of [requested, checked]) {
+      load(file);
+      transform(file);
+      save(file, 'export const part = 1;\n');
+    }
+    vi.advanceTimersByTime(2300);
+    await requested.request();
+    expect([...requested.warnings, ...checked.warnings]).toEqual([]);
+    vi.advanceTimersByTime(1800);
+    await requested.request();
+    expect([requested.warnings.length, checked.warnings.length]).toEqual([1, 1]);
   });
 
   it('gives a file saved again before its recheck the full wait from that save', () => {
@@ -481,16 +515,16 @@ describe('watchRecovery stamps', () => {
     const { file, load, transform, warnings } = drive(30_000);
     load(file);
     transform(file);
-    edit(file, 'export const part = 1;\n');
+    save(file, 'export const part = 1;\n');
     vi.advanceTimersByTime(30_400);
-    edit(file, 'export const part = 2;\n');
+    save(file, 'export const part = 2;\n');
     vi.advanceTimersByTime(100);
     expect(warnings).toEqual([]);
     vi.advanceTimersByTime(500);
     expect(warnings).toEqual([expect.stringContaining('part.ts changed with no file event; pushing it to the page')]);
   });
 
-  it('stops checking, and lets go of what it served, once its server closes', () => {
+  it('stops checking, and lets go of what it served, once its server closes', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
     cleanups.push(async () => void vi.useRealTimers());
     const { file, load, transform, close, request, warnings, listeners } = drive(1000);
@@ -499,9 +533,26 @@ describe('watchRecovery stamps', () => {
     expect(listeners.size).toBe(3);
     close();
     expect(listeners.size).toBe(0);
-    edit(file, 'export const part = 1;\n');
-    request();
+    save(file, 'export const part = 1;\n');
+    await request();
     vi.advanceTimersByTime(5000);
     expect(warnings).toEqual([]);
+  });
+});
+
+describe('watchLatencyOf', () => {
+  const latency = async (options: WatchOptions) => {
+    const server = await createServer({ configFile: false, logLevel: 'silent', root: import.meta.dirname, server: { middlewareMode: true, watch: { ignored: ['**'], ...options } }, optimizeDeps: { noDiscovery: true } });
+    try {
+      return watchLatencyOf(server.watcher.options) - WATCH_LATENCY_MS;
+    } finally {
+      await server.close();
+    }
+  };
+
+  it("reads chokidar's own defaults off a running server's watcher", async () => {
+    expect(await latency({ awaitWriteFinish: true, useFsEvents: false, usePolling: false })).toBe(2100);
+    expect(await latency({ usePolling: true, interval: 1000 })).toBe(1000);
+    expect(await latency({ usePolling: true })).toBe(300);
   });
 });

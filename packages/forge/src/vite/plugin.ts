@@ -67,18 +67,20 @@ interface SourceWatch {
   reindex: (server: ViteDevServer, file: string, event: 'add' | 'change' | 'unlink') => Promise<boolean>;
   redeps: (server: ViteDevServer) => void;
   logError: (err: unknown) => void;
+  /** Aborts when the server closes. */
+  closed: AbortSignal;
 }
 
 /** Whether `path` is outside `root`, where vite's own watcher does not reach. */
 const isOutside = (root: string, path: string): boolean => /^\.\.(\/|$)/.test(posixRelative(root, path));
 
 /** Watches the story files and everything they import, reindexing a changed story and pushing new deps. */
-function watchSources(server: ViteDevServer, { files, stories, componentGraph, reindex, redeps, logError }: SourceWatch): void {
+function watchSources(server: ViteDevServer, { files, stories, componentGraph, reindex, redeps, logError, closed }: SourceWatch): void {
   // vite watches only its root, and a story added under a glob's directory outside it must still be reported.
   const { root } = server.config;
   const outside = stories.flatMap((pattern) => globBases(pattern).map((dir) => resolve(root, dir))).filter((dir) => isOutside(root, dir));
   server.watcher.add([...files, ...outside]);
-  if (!server.config.plugins.some((p) => p.name === WATCH_PROBE)) void warnWhenWatchIsSilent(server);
+  if (!server.config.plugins.some((p) => p.name === WATCH_PROBE)) void warnWhenWatchIsSilent(server, closed);
   for (const event of ['add', 'change', 'unlink'] as const) {
     server.watcher.on(event, (path) => {
       const file = posixResolve(path);
@@ -154,6 +156,8 @@ export function forge(options: ForgeOptions): Plugin[] {
   const captures: CaptureEndpoint[] = [];
   /** Each open server's watch on git's refs, which the component history reads, oldest first. */
   const refWatches: (() => void)[] = [];
+  /** What tells each open server's watch probe that it closed, oldest first. */
+  const closings: AbortController[] = [];
 
   /** Re-reads a story file after `event` and pushes the index or the importers when either changed; true when one did. */
   async function reindex(server: ViteDevServer, file: string, event: 'add' | 'change' | 'unlink'): Promise<boolean> {
@@ -216,12 +220,16 @@ export function forge(options: ForgeOptions): Plugin[] {
       },
       configureServer(server) {
         watcher = server.watcher;
-        watchSources(server, { files: [...files().keys()], stories: options.stories, componentGraph: deps.componentGraph, reindex, redeps: deps.redeps, logError });
+        const closing = new AbortController();
+        closings.push(closing);
+        const { componentGraph, redeps } = deps;
+        watchSources(server, { files: [...files().keys()], stories: options.stories, componentGraph, reindex, redeps, logError, closed: closing.signal });
         captures.push(servePages(server, base, () => shellUnder(root)));
         serveIssues(server, base, () => root);
         refWatches.push(watchGitRefs(root, () => deps.redeps(server), logError));
       },
       closeServer: () => {
+        closings.shift()?.abort();
         refWatches.shift()?.();
         return captures.shift()?.close();
       },

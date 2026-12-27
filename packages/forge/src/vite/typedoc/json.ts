@@ -104,18 +104,22 @@ export interface TdReflection {
   target?: number;
 }
 
-/** Where an export is: the names of the modules it is in, outermost first, and its own name. */
-export interface TypedocTarget {
-  modules: string[];
-  name: string;
-}
+/**
+ * What a link names, and where it is. `modules` holds the names of the modules it is in, outermost first, a module's own
+ * last. `name` is an export's or a namespace's own, after those of the namespaces it is in: `Widgets.Dial`.
+ */
+export type TypedocTarget =
+  | { kind: 'export'; modules: string[]; name: string }
+  | { kind: 'namespace'; modules: string[]; name: string }
+  | { kind: 'module'; modules: string[] };
 
-/** The page documenting an export, or undefined for one with none. */
+/** The page documenting an export, a namespace, or a module, or undefined for one with none. */
 export type TypedocHref = (target: TypedocTarget) => string | undefined;
 
-/** A project's reflections by id, and the export each one is declared in. */
+/** A project's reflections by id. */
 export interface TdIndex {
   byId: Map<number, TdReflection>;
+  /** What a link to each one names: the export it is declared in, or the namespace or module it is. */
   exportOf: Map<number, TypedocTarget>;
   /** The exports themselves, which are what a component is looked up among. */
   exports: TdReflection[];
@@ -123,7 +127,7 @@ export interface TdIndex {
   packageOf: Map<number, string>;
 }
 
-/** A scoped package's name, `@scope/name`, which TypeDoc names each package's module by when it reads several. */
+/** A scoped package's name, `@scope/name`, which a file's module takes only from a `@module` tag naming its package. */
 const SCOPED_PACKAGE = /^@[^/\s]+\/[^/\s]+$/;
 
 export function indexProject(project: TdReflection): TdIndex {
@@ -132,17 +136,19 @@ export function indexProject(project: TdReflection): TdIndex {
   const walk = (container: TdReflection, modules: string[], prefix: string, pkg: string | undefined) => {
     for (const child of container.children ?? []) {
       if (child.kind === Kind.Module) {
-        // A package's version is optional, but a module named for a file never takes a scoped package's form.
-        const named = child.packageVersion !== undefined || SCOPED_PACKAGE.test(child.name);
+        // TypeDoc gives an entry point's module its file as a source, and a package's module none.
+        const named = !child.sources?.length || SCOPED_PACKAGE.test(child.name);
         const own = modules.length === 0 && named ? child.name : pkg;
-        walk(child, [...modules, child.name], '', own);
+        const inside = [...modules, child.name];
+        index.byId.set(child.id, child);
+        index.exportOf.set(child.id, { kind: 'module', modules: inside });
+        walk(child, inside, '', own);
         continue;
       }
       const name = prefix + child.name;
       if (child.kind === Kind.Namespace) {
-        // A link may name the namespace itself, which has a page of its own.
         index.byId.set(child.id, child);
-        index.exportOf.set(child.id, { modules, name });
+        index.exportOf.set(child.id, { kind: 'namespace', modules, name });
         walk(child, modules, `${name}.`, pkg);
         continue;
       }
@@ -152,7 +158,7 @@ export function indexProject(project: TdReflection): TdIndex {
       }
       index.exports.push(child);
       if (pkg !== undefined) index.packageOf.set(child.id, pkg);
-      const target = { modules, name };
+      const target: TypedocTarget = { kind: 'export', modules, name };
       for (const nested of reflectionsUnder(child)) {
         index.byId.set(nested.id, nested);
         index.exportOf.set(nested.id, target);

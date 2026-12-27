@@ -6,7 +6,7 @@ import { markdownOf } from './print';
 const linkTo = (project: TdReflection, target: number): string =>
   markdownOf([{ kind: 'inline-tag', tag: '@link', text: 'it', target }], {
     index: indexProject(project),
-    href: ({ modules, name }) => `ref:${[...modules, name].join('/')}`,
+    href: (to) => `${to.kind}:${[...to.modules, ...(to.kind === 'module' ? [] : [to.name])].join('/')}`,
   });
 
 describe('a link by reflection id', () => {
@@ -17,8 +17,19 @@ describe('a link by reflection id', () => {
       kind: 1,
       children: [{ id: 1, name: 'Widgets', variant: 'declaration', kind: Kind.Namespace, children: [{ id: 2, name: 'Dial', variant: 'declaration', kind: Kind.Function }] }],
     };
-    expect(linkTo(project, 1)).toBe('[`it`](ref:Widgets)');
-    expect(linkTo(project, 2)).toBe('[`it`](ref:Widgets.Dial)');
+    expect(linkTo(project, 1)).toBe('[`it`](namespace:Widgets)');
+    expect(linkTo(project, 2)).toBe('[`it`](export:Widgets.Dial)');
+  });
+
+  it('reaches an entry point, by the names of the modules down to it', () => {
+    const project: TdReflection = {
+      id: 0,
+      name: 'docs',
+      kind: 1,
+      children: [{ id: 1, name: '@demo/ui', variant: 'declaration', kind: Kind.Module, children: [{ id: 2, name: 'charts', variant: 'declaration', kind: Kind.Module }] }],
+    };
+    expect(linkTo(project, 1)).toBe('[`it`](module:@demo/ui)');
+    expect(linkTo(project, 2)).toBe('[`it`](module:@demo/ui/charts)');
   });
 
   it('reaches what a re-export names, through a chain of them', () => {
@@ -32,8 +43,8 @@ describe('a link by reflection id', () => {
         { id: 30, name: 'more', variant: 'declaration', kind: Kind.Module, children: [{ id: 31, name: 'Dial', variant: 'reference', kind: 4194304, target: 11 }] },
       ],
     };
-    expect(linkTo(project, 31)).toBe('[`it`](ref:index/Dial)');
-    expect(linkTo(project, 21)).toBe('[`it`](ref:index/Dial)');
+    expect(linkTo(project, 31)).toBe('[`it`](export:index/Dial)');
+    expect(linkTo(project, 21)).toBe('[`it`](export:index/Dial)');
     const { byId } = indexProject(project);
     expect([byId.get(31)?.id, byId.get(21)?.id]).toEqual([11, 11]);
   });
@@ -46,6 +57,6 @@ describe('a link by reflection id', () => {
       kind: 1,
       children: [{ id: 1, name: 'Keys', variant: 'declaration', kind: Kind.TypeAlias, type: { type: 'typeOperator', operator: 'keyof', target: { type: 'reflection', declaration: operand } } }],
     };
-    expect(linkTo(project, 4)).toBe('[`it`](ref:Keys)');
+    expect(linkTo(project, 4)).toBe('[`it`](export:Keys)');
   });
 });

@@ -23,7 +23,7 @@ export interface StoryExportsOptions {
 export interface TypedocOptions {
   /** The JSON `typedoc --json` wrote, relative to the vite root. Default `dist/typedoc.json`. */
   json?: string;
-  /** The address of an export's page in the API reference; without it, the panel links to none. */
+  /** The address of a target's page in the API reference; without it, the panel links to none. */
   href?: TypedocHref;
 }
 

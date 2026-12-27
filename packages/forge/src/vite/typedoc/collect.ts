@@ -157,7 +157,7 @@ function namesOf(index: TdIndex, type: TdType | undefined): Set<string> | undefi
 }
 
 /** A project type alias followed to the type it names, as far as one goes. */
-function aliased(index: TdIndex, type: TdType | undefined, depth = 0): TdType | undefined {
+export function aliased(index: TdIndex, type: TdType | undefined, depth = 0): TdType | undefined {
   const declared = type && depth < 16 ? inProject(index, type) : undefined;
   return declared?.kind === Kind.TypeAlias ? aliased(index, declared.type, depth + 1) : type;
 }

@@ -14,7 +14,7 @@ import { prebundleWorkspace } from '../../scripts/vite-prebundle.ts';
 import { forgeAliases, frameConfig, frameStyles, shellConfig, skipWake, stories } from './viteShared.ts';
 import ports from '../../scripts/dev-ports.json' with { type: 'json' };
 import { LAN_SERVER } from '../../scripts/vite-lan.ts';
-import { symbolRoute } from '../shared/packageRoutes.ts';
+import { packageRoute, symbolRoute } from '../shared/packageRoutes.ts';
 import pkg from '../../package.json' with { type: 'json' };
 import { assertOwnInstall } from '../../scripts/lib/own-install.mjs';
 import { VITE_CACHE_ENV } from '../../scripts/lib/e2e-vite-cache.ts';
@@ -53,8 +53,13 @@ export default defineConfig(({ command, isPreview }) => ({
       propControls: { skip: (file) => /@react-types[\\/]shared[\\/]src[\\/]dom\.d\.ts$/.test(file) },
       // `npm run build:api` writes the JSON; its first module is the package, any further one a subpath entry.
       typedoc: {
-        href: ({ modules: [specifier, ...subpath], name }) =>
-          specifier ? `${pkg.homepage}#${symbolRoute(specifier.replace(/^@[^/]+\//, ''), subpath.join('/'), name)}` : undefined,
+        href: (target) => {
+          const [specifier, ...subpath] = target.modules;
+          // The site lists a namespace only as its members.
+          if (!specifier || target.kind === 'namespace') return undefined;
+          const [name, entry] = [specifier.replace(/^@[^/]+\//, ''), subpath.join('/')];
+          return `${pkg.homepage}#${target.kind === 'module' ? packageRoute(name, 'reference', entry) : symbolRoute(name, entry, target.name)}`;
+        },
       },
     }),
     localWake({ skip: skipWake }),

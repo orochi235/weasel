@@ -2,8 +2,8 @@
 /**
  * What missed-event recovery (`watchRecovery`, `packages/forge/src/vite/watchRecovery.ts`) costs a forge dev server.
  * Starts `apps/forge`, loads the workshop and frame pages the way a browser does, following every static import, and
- * times the recovery middleware's own work on each request (cold, then warm), then times the quiet check's pass over
- * every served file.
+ * times how long the recovery middleware holds each request (cold, then warm), its wait on vite's resolver included, then
+ * times the quiet check's pass over every served file.
  *
  *   node scripts/bench-watch-recovery.mjs [--loads 2] [--sweeps 50] [--out <file.jsonl>]
  *   onto do --kind bench -- node scripts/bench-watch-recovery.mjs --out bench.jsonl
@@ -51,9 +51,10 @@ let spent = [];
 const handle = layer.handle;
 layer.handle = (req, res, next) => {
   const t0 = process.hrtime.bigint();
-  handle(req, res, () => {});
-  spent.push(Number(process.hrtime.bigint() - t0) / 1e3);
-  next();
+  handle(req, res, (err) => {
+    spent.push(Number(process.hrtime.bigint() - t0) / 1e3);
+    next(err);
+  });
 };
 await server.listen();
 const base = `http://127.0.0.1:${server.httpServer.address().port}`;

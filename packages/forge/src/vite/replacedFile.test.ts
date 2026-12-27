@@ -60,9 +60,9 @@ describe('a forge dev server, when an editor replaces a file whole', () => {
   });
 
   /**
-   * Replaces `file` with each text in turn, once, and waits for `url` to serve it. forge waits for a write to settle
-   * off macOS, so a change chokidar would otherwise drop is still reported. A replacement that cost the path its
-   * watch leaves every later text unserved.
+   * Replaces `file` with each text in turn, once, and waits for `url` to serve it. forge waits for a write to settle,
+   * so a change chokidar would otherwise drop is still reported. A replacement that cost the path its watch leaves
+   * every later text unserved.
    */
   const follows = async (file: string, url: string, texts: string[]) => {
     for (const text of texts) {

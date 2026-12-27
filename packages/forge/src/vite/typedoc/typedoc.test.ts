@@ -11,7 +11,7 @@ import { markdownOf, signatureText, typeText } from './print';
 
 const FIXTURE = join(import.meta.dirname, 'fixture.json');
 const project: unknown = JSON.parse(readFileSync(FIXTURE, 'utf8'));
-const href: TypedocHref = ({ modules, name }) => `ref:${[...modules, name].join('/')}`;
+const href: TypedocHref = (to) => `ref:${[...to.modules, ...(to.kind === 'module' ? [] : [to.name])].join('/')}`;
 const CHART = '/repo/packages/ui/src/Chart.tsx';
 
 describe('readTypedoc', () => {
@@ -134,6 +134,17 @@ describe('readTypedoc in a project whose paths are relative to each package', ()
     expect(readTypedoc(unversioned, 0).component('Button', join(root, 'kit', 'src', 'Button.tsx'))).toBeNull();
     const single: TdReflection = { id: 0, name: 'docs', kind: 1, packageName: '@a/ui', children: [button(11, 'The ui label.')] };
     expect(readTypedoc(single, 0).component('Button', join(root, 'kit', 'src', 'Button.tsx'))).toBeNull();
+  });
+
+  it('tells an unscoped package with no version from an entry point named like one', () => {
+    const at = (dir: string) => join(root, dir, 'src', 'Button.tsx');
+    writeFileSync(join(root, 'ui', 'package.json'), JSON.stringify({ name: 'widgets' }));
+    const several: TdReflection = { id: 0, name: 'docs', kind: 1, children: [{ id: 10, name: 'widgets', kind: 2, children: [button(11, 'The widgets label.')] }] };
+    expect(readTypedoc(several, 0).component('Button', at('kit'))).toBeNull();
+    expect(readTypedoc(several, 0).component('Button', at('ui'))).not.toBeNull();
+    const entries: TdReflection = { ...several, packageName: '@b/kit', children: [{ id: 10, name: 'widgets', kind: 2, sources: [{ fileName: 'src/widgets.ts' }], children: [button(11, 'The kit label.')] }] };
+    expect(readTypedoc(entries, 0).component('Button', at('kit'))).not.toBeNull();
+    expect(readTypedoc(entries, 0).component('Button', at('ui'))).toBeNull();
   });
 
   it('takes a match whose path reaches above the package, whatever package TypeDoc read', () => {
@@ -744,6 +755,8 @@ describe('markdownOf', () => {
     expect(read('@linkplain', 'a`b')).toEqual(linked({ type: 'text', text: 'a`b' }));
     expect(read('@link', 'a`b')).toEqual(linked({ type: 'text', text: 'a`b' }));
     expect(read('@link', 'array[T')).toEqual(linked({ type: 'code', text: 'array[T' }));
+    expect(read('@linkcode', 'the `items[0]` entry')).toEqual(linked({ type: 'code', text: 'the items[0] entry' }));
+    expect(read('@linkcode', 'a`b')).toEqual(linked({ type: 'code', text: 'a' }, { type: 'text', text: '`' }, { type: 'code', text: 'b' }));
     for (const tag of ['@link', '@linkplain']) {
       expect(read(tag, 'the `items[0]` entry')).toEqual(
         linked({ type: 'text', text: 'the ' }, { type: 'code', text: 'items[0]' }, { type: 'text', text: ' entry' }),

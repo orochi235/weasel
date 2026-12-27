@@ -10858,6 +10858,19 @@ Calls the lanes made without a ruling:
   place of callers asking at `start + 1` (`text-dom.runs~b2` D39, D57).
 - 2026-12-27 (the fixer's call, scour fix 2250): bold armed at a caret and toggled off again goes back to the weight it
   was armed over, where a selection toggled twice loses that weight (`text-dom.runs~b2` D36).
+
+## Audit scour fix 2272 (2026-12-27): forge's watch recovery and TypeDoc docs
+
+- 2026-12-27 (the ruling's direction, scour fix 2272): watch recovery resolves every GET through vite's client module
+  graph before it is served, and one that names no client module checks every file a server environment read. An
+  unknown URL then costs a resolve, and a page or asset request on a server-rendering server one stat per server file;
+  serving the stale module was the alternative (`forge.vite.watch~b1` D62, D80, D83).
+- 2026-12-27 (the ruling's direction, scour fix 2272): `watchRecovery()` has `enforce: 'pre'`, so its middleware and
+  hooks run ahead of plugins with none. A plugin whose load hook still runs first leaves an edit made between its read
+  and the transform unseen (`forge.vite.watch~b1` D61).
+- 2026-12-27 (the ruling's direction, scour fix 2272): a component whose TypeDoc match reaches no higher than its own
+  package has no docs where the JSON does not name that package as the one documented, a project with no `packageName`
+  included (`forge.vite.watch~b1` D77).
 ## Audit scour fix 2254 (2026-12-27): what an index page embeds, and what its examples hold
 
 - 2026-12-27 (the ruling's direction, scour fix 2254): a custom index page's `Story` and `Variants` link to a story
@@ -10880,3 +10893,16 @@ Calls the lanes made without a ruling:
   the page's width, below 560px, as the generated page does, and stays a sticky pane capped at the trial's height above
   that. Dropping the pane wherever it stands outside the generated page was the alternative
   (`forge.frame.indexPage~b2` D36).
+
+## Audit scour fix 2272 (2026-12-27): forge's file watching, watch probe, and TypeDoc links
+
+- 2026-12-27 (the ruling's direction, scour fix 2272): forge waits for a write to settle on FSEvents too, where nothing
+  needs it, since whether chokidar will use FSEvents is not known before it starts. An edit on macOS is reported up to
+  about 60 ms later; modeling chokidar's choice was the alternative (`forge.vite.watch~b2` D82).
+- 2026-12-27 (the fixer's call, scour fix 2272): `watchProbe`'s own `probe` is given one object, `{ in, signal }`, rather
+  than the signal alone, so the default probe passed by name tests the sources' filesystem as it does by default
+  (`forge.vite.watch~b2` D60, D66).
+- 2026-12-27 (the ruling's direction, scour fix 2272): `TypedocTarget` is a union on `kind`, which breaks an `href`
+  callback that reads `name` unasked; an optional `kind` that callbacks could ignore was the alternative. The forge app
+  shows a link to a namespace as plain code, since the site lists one only as its members
+  (`forge.vite.watch~b2` D72, D73).
