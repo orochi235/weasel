@@ -4,6 +4,43 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## GitHub CI is red on Linux: three causes fixed, five left (2026-12-27 evening, msb account)
+
+Mike, word for word, ~18:05: "look into the CI failures". **The number to move:** failing tests in `test:browser` and Visual
+Regression on a push to `main`; read it with `gh run list -R orochi235/weasel --branch main`. At `ae1260297d` it is 12
+browser tests in 8 files, and 1 visual spec in both visual jobs. The first 10 browser tests failed alike in three runs, so
+they are not flakes. The closing condition is the P2 "GitHub CI's `test:browser` step" entry in `docs/TODO.md`.
+
+**Branch `ci-linux`, worktree `.worktrees/ci-linux`, not merged.** It goes in the next batch. Its commits:
+- `vertex-color-animation` visual spec: it clicked "pause cycle", which `b6e765491f` renamed "stop cycle". Passed on teitou.
+- `FrontPage.browser.test.tsx` loads the site's fonts; without Inter the runner drew it in DejaVu Sans. Passed on a Mac, not yet seen on Linux.
+- `useRunText` (the tip) cut a narrow last letter after a wide one: "Under" drew as "Unde", and "Wi" at 40 px as "…" on a Mac
+  too. The new test in `runText.styles.browser.test.tsx` fails on the old code. **The committed formula has not been run:** an
+  earlier one failed only on `Wi`, and this one fits the letter widths measured in Chrome. Its fleet job writes
+  `~/.local/state/weasel-ci-linux/runtext.log`; look for three `RESULT …=0` lines (browser, jsdom, types), and rerun the job if they are missing.
+
+**Left, and what is known of each. None has a tested fix; all need Linux:**
+- `packages/ui/src/components/Slider/paintGradientCurve.browser.test.tsx` (4 tests): at a corner, a translucent band is laid
+  twice along the bisector. Likely cause, not tested: each leg's mask is cut with a `clipPath` polygon, and software raster
+  does not antialias that edge, so pixels centered on it count on both sides. An idea: cut with antialiased polygons drawn in
+  the mask, one nested mask per corner. If right, it is a product bug for anyone without a GPU.
+- `packages/theme/src/codeFace.browser.test.ts` (2 tests): some glyphs of the code face are not 50 px wide at 100 px, and which
+  ones changes with weight. Suspected, not tested: font hinting in headless Chromium on Linux (`--font-render-hinting=none`).
+- `apps/theme-editor/src/PaletteLab.narrow.browser.test.tsx` and `packages/ui/src/components/Menu/MenuColorValue.browser.test.tsx`:
+  a ResizeObserver loop. Neither loads the bundled fonts. KeyBank's loop on 2026-12-24 also needed DejaVu Sans and was a product
+  bug, so find the loop before loading fonts to quiet it. PaletteLab's page goes from 591 to 563 px tall as it loops.
+- `packages/forge/src/shell/captureShadow.browser.test.ts`: a copied button is 1/64 px narrower than the live one.
+- `packages/forge/src/shell/captureReplaced.browser.test.ts`: a paused video is white after a seek to 0.5 s. Cause unknown.
+  Both forge tests came in with scour 2244 on 2026-12-27.
+
+**An `onto do` log goes outside the tree:** one written inside it changes during the upload, and the node refuses it with a hash mismatch.
+
+**Reproducing on Linux:** `~/.local/state/weasel-ci-linux/` holds `run.sh`, `dejavu.sh`, and `fonts.conf`, for the
+`mcr.microsoft.com/playwright:v1.65.1-noble` image with a `weasel-linux` volume at `/work`, the repository at `/src`, and the
+scripts and `fonts.conf` at the root. That image and volume are on this Mac, whose load average was over 300, so it was not
+run here. Studio has Docker Desktop installed with its daemon off; teitou has none. **Waiting on Mike:** start Docker on
+studio, or push `ci-linux` to GitHub and let CI run it.
+
 ## Hand batch 38: the landing trains were killed and the whole queue merged by hand (2026-12-26 night, msb account)
 
 Mike, word for word, ~21:05: "yeah i've been trying to beat this out of you for weeks. just kill all the landing gates and merge the whole thing by hand now". Earlier, ~20:18: "can we fucking land?"; ~20:55: "don't run it on keiei. keiei is very slow".
