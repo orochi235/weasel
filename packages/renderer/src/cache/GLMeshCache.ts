@@ -119,8 +119,8 @@ export class GLMeshCache {
       return sameAttribute(sighted.attribute, attribute) ? sighted.handle : this.uploadTransient(mesh, attribute);
     }
     if (this.seen.has(mesh)) return this.handleFor(mesh, attribute);
-    this.seen.add(mesh);
     const handle = this.uploadTransient(mesh, attribute);
+    this.seen.add(mesh);
     this.sightedThisFrame.set(mesh, { handle, attribute });
     return handle;
   }

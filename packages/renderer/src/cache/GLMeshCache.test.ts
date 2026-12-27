@@ -111,6 +111,20 @@ describe('GLMeshCache', () => {
       expect(recorder.calls.filter((c) => c.name === 'createVertexArray').length).toBe(2);
     });
 
+    it('uploadRecurring takes a mesh whose first upload failed as not yet seen', () => {
+      const mesh: Mesh = { ...sampleMesh };
+      let refuse = true;
+      const gl = new Proxy(recorder.gl, {
+        get: (target, key) => (key === 'createVertexArray' && refuse ? () => null : Reflect.get(target, key)),
+      });
+      const failing = new GLMeshCache(webglDevice(gl));
+      expect(() => failing.uploadRecurring(mesh)).toThrow('createVertexArray returned null');
+      refuse = false;
+      failing.freeTransient();
+      failing.uploadRecurring(mesh);
+      expect(failing._transientCount()).toBe(1);
+    });
+
     it('a second GLMeshCache pays its own first sight of the same mesh', () => {
       const mesh: Mesh = {
         vertices: new Float32Array([0, 0, 1, 0, 1, 1]),
