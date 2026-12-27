@@ -2,7 +2,7 @@ import type { BindingOptions, InvocationCtx, OngoingOverlay } from '@weasel-js/r
 import { operandMethods, nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, isPaged } from '@weasel-js/core/engine';
 import { isPathEditPart, resolveParams } from '@weasel-js/routing';
 import type { MoveParams, Op, NodeId, Scene, ReparentOnDrop, SwapOnDrop } from '@weasel-js/core';
-import type { PoseDescriptor, PoseComposition, GestureContext, MoveBehavior, CanDropIntoDep, LayoutDep, LayoutDropTargetMode, NodeAtPointDep, DropVerdict, GeometryProjection } from '@weasel-js/core/engine';
+import type { PoseDescriptor, PoseComposition, GestureContext, MoveBehavior, CanDropIntoDep, LayoutDep, LayoutDropTargetMode, NodeAtPointDep, DropVerdict, GeometryProjection, ReflowTransition } from '@weasel-js/core/engine';
 import { gestureReaders, type GestureReaders, childVerdict, commitRunOps, readRunLifecycle, runBehaviorStart, type RunLifecycle, transformFinisher, type TransformFinisher, moveSources, swappable } from '@weasel-js/core';
 import { layoutDrop } from './behaviors/layoutDrop';
 import { reparentOnDrop } from './behaviors/reparentOnDrop';
@@ -15,6 +15,8 @@ import { beginDragSnap, type DragSnap } from './dragSnap';
 import type { CursorSpec } from '@weasel-js/cursor';
 import { outermost } from '@weasel-js/select';
 import { landingRoots } from './landing';
+import { settleAll } from './layout/glide';
+import { abandonStart } from '../endRun';
 
 
 /** What a move captured at press. Nothing here changes during the drag. */
@@ -38,6 +40,8 @@ export interface MoveSession extends DragSnap {
   readonly frames: ReadonlyMap<NodeId, { world: unknown; frameWorld: unknown }>;
   /** Ids grabbed mid-glide, with how far the pose shown stood from the document's. */
   readonly caught: ReadonlyMap<NodeId, { dx: number; dy: number }>;
+  /** The transition holding the {@link caught} ids, which settles them whichever one the canvas has by then. */
+  readonly catcher: ReflowTransition | null;
   /** Per layer on another plane than the edited one: a point of the first moved id on it, in both. */
   readonly planeRefs: ReadonlyMap<string, { own: { x: number; y: number }; edited: { x: number; y: number } }>;
   readonly view: unknown;
@@ -181,13 +185,13 @@ export function beginMove(
   // reparent-on-drop. On release the first to
   // answer owns the commit, so each preempts the ones after it. A swap the
   // `swapOnDrop` param turns on comes ahead of the drops, which it preempts.
+  let session!: MoveSession;
   const folding = { delta: UNMOVED };
   const gesture: MoveGesture = { session: () => session, proposed: () => folding.delta, ...reads };
   const layoutBehavior = layout ? layoutDrop(gesture) : null;
-  const layoutClaims = () => layoutBehavior?.claimsDrop() ?? false;
-  const pageBehavior = isPaged(scene) ? pageDrop(gesture, layoutClaims) : null;
+  const pageBehavior = isPaged(scene) ? pageDrop(gesture) : null;
   // In a paged scene the page drop draws the refusal of every root's landing, reparents included.
-  const reparent = reparentOnDrop(gesture, () => layoutClaims() || pageBehavior !== null);
+  const reparent = reparentOnDrop(gesture, pageBehavior !== null);
   const behaviors: MoveBehavior<unknown>[] = [
     ...((opts?.behaviors ?? []) as MoveBehavior<unknown>[]),
     swapBehavior({}, (s) => s.swapOnDrop() === 'dwell'),
@@ -202,47 +206,68 @@ export function beginMove(
     commitRunOps({ scene, applyOps, adapter: through, finish }, lifecycle, ops), operandMethods(selection));
   const readers = gestureReaders(ctx.deps);
   const gestureCtx = buildGestureContext(ctx, scene, ids, startPoses, adapter, readers);
-  runBehaviorStart(behaviors, gestureCtx);
-
-  const outer = outermost(ids, (id) => scene.get(id)?.parent ?? null);
-  const landing = landingRoots(scene, outer);
-  const verdict = verdictOf(ctx.deps.canDropInto, landing, scene);
-  const session: MoveSession = {
-    startPoses,
-    selected: asked,
-    ids,
-    outer,
-    landing,
-    cascadeIds,
-    carried,
-    frames,
-    scene,
-    view: ctx.deps.view,
-    planeRefs: capturePlaneRefs(scene, carried, ctx.deps.view, frames, startPoses, projection),
-    caught,
-    projection,
-    descriptorOf: nodeDescriptors(scene, projection),
-    behaviors,
-    translatingDrop: reparent,
-    gestureCtx,
-    folding,
-    adapter,
-    layout,
-    pc,
-    applyOps,
-    finish,
-    geometryProjection,
-    lifecycle,
-    nodeAtPoint: ctx.deps.nodeAtPoint,
-    verdict,
-    admits: (parent) => verdict(parent) === true,
-    mayRefuse: ctx.deps.canDropInto !== undefined,
-    reparentOnDrop: () => resolveParams(opts?.params)?.reparentOnDrop ?? 'off',
-    layoutDropTarget: () => resolveParams(opts?.params)?.layoutDropTarget ?? 'innermost',
-    swapOnDrop: () => resolveParams(opts?.params)?.swapOnDrop ?? 'off',
-    swaps: (a, b) => swappable(scene, a, b, ctx.deps),
-    ...beginDragSnap(ctx, ids),
+  // A start that throws has no handle to settle the glides it caught by.
+  const letGo = (): void => {
+    try {
+      if (reflow) settleAll(reflow, caught.keys());
+    } catch { /* the start's own error is the one reported */ }
   };
-  holdSession(gestureCtx, session);
-  return { session, readers };
+  try {
+    runBehaviorStart(behaviors, gestureCtx);
+  } catch (err) {
+    letGo();
+    throw err;
+  }
+
+  let drag: DragSnap | null = null;
+  try {
+    drag = beginDragSnap(ctx, ids);
+    const outer = outermost(ids, (id) => scene.get(id)?.parent ?? null);
+    const landing = landingRoots(scene, outer);
+    const verdict = verdictOf(ctx.deps.canDropInto, landing, scene);
+    session = {
+      startPoses,
+      selected: asked,
+      ids,
+      outer,
+      landing,
+      cascadeIds,
+      carried,
+      frames,
+      scene,
+      view: ctx.deps.view,
+      planeRefs: capturePlaneRefs(scene, carried, ctx.deps.view, frames, startPoses, projection),
+      caught,
+      catcher: reflow,
+      projection,
+      descriptorOf: nodeDescriptors(scene, projection),
+      behaviors,
+      translatingDrop: reparent,
+      gestureCtx,
+      folding,
+      adapter,
+      layout,
+      pc,
+      applyOps,
+      finish,
+      geometryProjection,
+      lifecycle,
+      nodeAtPoint: ctx.deps.nodeAtPoint,
+      verdict,
+      admits: (parent) => verdict(parent) === true,
+      mayRefuse: ctx.deps.canDropInto !== undefined,
+      reparentOnDrop: () => resolveParams(opts?.params)?.reparentOnDrop ?? 'off',
+      layoutDropTarget: () => resolveParams(opts?.params)?.layoutDropTarget ?? 'innermost',
+      swapOnDrop: () => resolveParams(opts?.params)?.swapOnDrop ?? 'off',
+      swaps: (a, b) => swappable(scene, a, b, ctx.deps),
+      ...drag,
+    };
+    holdSession(gestureCtx, session);
+    return { session, readers };
+  } catch (err) {
+    // The behaviors have started, and no handle exists yet to cancel them by.
+    abandonStart(drag?.snap ?? null, { hold: undefined, behaviors, ctx: gestureCtx, lifecycle });
+    letGo();
+    throw err;
+  }
 }

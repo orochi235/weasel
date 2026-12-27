@@ -4,8 +4,10 @@
  "files": [
   "packages/forge/src/shell/loupe/pixelsSource.ts",
   "packages/forge/src/shell/loupe/readouts.tsx",
+  "packages/forge/src/shell/loupe/styleRules.ts",
   "packages/forge/src/shell/loupe/tokenChain.ts",
   "packages/forge/src/shell/loupe/trialAt.ts",
+  "packages/forge/src/shell/loupe/useCopyScroll.ts",
   "packages/forge/src/shell/loupe/usePixelsSource.ts"
  ],
  "occasions": [
@@ -75,6 +77,66 @@
    "at": "2026-12-22T20:36:16.512Z",
    "matcher": "claude-opus-5-6",
    "findings": 11
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5744174,
+   "minutes": 3.7606333333333333,
+   "at": "2026-12-27T05:13:43.215Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5072671,
+   "minutes": 4.140733333333333,
+   "at": "2026-12-27T05:19:43.440Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4244561,
+   "minutes": 3.508516666666667,
+   "at": "2026-12-27T05:23:44.739Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4306408,
+   "minutes": 3.153916666666667,
+   "at": "2026-12-27T05:27:53.856Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4674566,
+   "minutes": 3.6683333333333334,
+   "at": "2026-12-27T05:32:14.810Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -186,7 +248,12 @@
     3,
     4,
     5,
-    6
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
    ],
    "sources": {
     "codex": [
@@ -194,7 +261,12 @@
      3,
      4,
      5,
-     6
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
     ]
    }
   },
@@ -213,7 +285,12 @@
     3,
     4,
     5,
-    6
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
    ],
    "sources": {
     "codex": [
@@ -221,7 +298,12 @@
      3,
      4,
      5,
-     6
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
     ]
    },
    "fix": [
@@ -243,7 +325,12 @@
     3,
     4,
     5,
-    6
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
    ],
    "sources": {
     "codex": [
@@ -251,7 +338,12 @@
      3,
      4,
      5,
-     6
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
     ]
    },
    "fix": [
@@ -273,7 +365,12 @@
     3,
     4,
     5,
-    6
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
    ],
    "sources": {
     "codex": [
@@ -281,11 +378,17 @@
      3,
      4,
      5,
-     6
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
     ]
    },
    "fix": [
-    "packages/forge/src/shell/loupe/tokenChain.ts"
+    "packages/forge/src/shell/loupe/tokenChain.ts",
+    "packages/forge/src/shell/loupe/styleRules.ts"
    ]
   },
   {
@@ -303,7 +406,12 @@
     3,
     4,
     5,
-    6
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
    ],
    "sources": {
     "codex": [
@@ -311,7 +419,12 @@
      3,
      4,
      5,
-     6
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
     ]
    },
    "fix": [
@@ -691,6 +804,374 @@
      6
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "Token readout skips scoped rules inside shadow roots",
+   "where": "packages/forge/src/shell/loupe/styleRules.ts:178 (rootsOf)",
+   "severity": "medium",
+   "scenario": "Inspect text inside a shadow-root story with `@scope (.card) { p { color: var(--wzl-card-text) } }` in its shadow stylesheet. The CSS applies, but the top-level scope search requires the document element to contain the shadow-internal .card. No candidate passes, so Token omits the declaration that painted the text.",
+   "size": "function",
+   "cause": "document-root containment used for shadow-tree scopes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Token readout rewrites ampersands inside nested attribute selectors",
+   "where": "packages/forge/src/shell/loupe/styleRules.ts:130 (nest)",
+   "severity": "low",
+   "scenario": "A story styles a descendant with `.toolbar { [title=\"Save & close\"] { color: var(--wzl-action-text) } }`. The browser treats the ampersand as text and matches the button under .toolbar. The readout replaces that character inside the quoted attribute value with the parent selector and loses the actual declaration.",
+   "size": "function",
+   "cause": "textual replacement of CSS nesting tokens",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Replacing the Pixels source strands capture-only bitmaps and revision listeners",
+   "where": "packages/forge/src/shell/loupe/usePixelsSource.ts:31 (usePixelsSource)",
+   "severity": "medium",
+   "scenario": "With Difference open, let its capture-only requests finish, then change the capture base in LoupeProvider while reusing the same revision object. The old hook cleanup removes its trial subscription. Its source still holds the two loose ImageBitmaps and stays reachable through the revision subscription installed by follow. Repeating the base change accumulates old sources, listeners and bitmaps until a story edit finally clears them.",
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsSource.ts",
+    "packages/forge/src/shell/loupe/captureShots.ts"
+   ],
+   "size": "design",
+   "cause": "no disposal of source-owned captures on replacement",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Capture-only Pixels requests hit-test the wrong document",
+   "where": "packages/forge/src/shell/loupe/pixelsSource.ts:92 (capture)",
+   "severity": "medium",
+   "scenario": "A caller sends the documented LensSourceRequest.doc with coordinates in a same-origin frame document that contains a registered trial. Labkit's Difference and grid paths supply the canvas ownerDocument for this purpose. Pixels queries the global document instead, so the same point can capture another trial or return “nothing under the reticle” even though attaching to a slot in the frame works.",
+   "size": "line",
+   "cause": "documented request document discarded",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Pixels Contrast can keep the old size's reading after its lens recaptures",
+   "where": "packages/forge/src/shell/loupe/pixelsSource.ts:50 (createPixelsSource)",
+   "severity": "medium",
+   "scenario": "A story host changes width without changing trial inputs, window size or the lab body's box. For example, a CSS-driven panel inside that body narrows the host, making the story swap its text colors at a container breakpoint. The attached Pixels lens's size watcher measures the host and paints a new capture. The kept callback repaints the lens without notifying source subscribers, so Contrast still shows the old result at the stationary reticle until another event invalidates it.",
+   "size": "design",
+   "cause": "attached host remeasurement bypasses capture-reader invalidation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/loupe/pixelsLens.ts",
+    "packages/forge/src/shell/loupe/readouts.tsx"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Token drops the color tokens behind currentColor backgrounds",
+   "where": "packages/forge/src/shell/loupe/tokenChain.ts:167 (chainOf)",
+   "severity": "medium",
+   "scenario": "Aim at a solid swatch using background: currentColor, as in the Badge story stylesheet, when its text color comes from a theme token. Token reads the background and computes the correct final RGB, but its walk ends at currentColor and drops the color declaration and its token link.",
+   "size": "function",
+   "cause": "currentColor dependency omitted from the chain walk",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Copy scroll stops short when nested overflow grows without resizing a watched box",
+   "where": "packages/forge/src/shell/loupe/useCopyScroll.ts:26 (useCopyScroll)",
+   "severity": "low",
+   "scenario": "The main trial is already scrolled down when its Live copy mounts. The copy initially clamps the scroll offset because an image nested inside a fixed-height visible-overflow wrapper has yet to load. Decoding the image extends the copy's scroll range without resizing the scroller or its fixed-height direct child or changing DOM attributes. The copy stays at the clamped offset until another scroll or commit instead of catching up with the main story.",
+   "fix": [
+    "packages/forge/src/watchContent.ts"
+   ],
+   "size": "function",
+   "cause": "scroll-range changes outside the observed boxes go unheard",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Pixels Contrast reports a WCAG failure when the sample never reaches the background",
+   "where": "packages/forge/src/shell/loupe/readouts.tsx:57 (ofPixels)",
+   "severity": "medium",
+   "scenario": "At 2× capture density, aim inside a solid black stroke at least three device pixels from its edge, such as the stem of a bold heading on white. Every pixel in the 5×5 sample is black, so Contrast says “1.00:1 · AA fail · AAA fail” for text with a 21:1 foreground/background ratio. The documented readout should measure text against its background or withhold the verdict when the sample contains no background.",
+   "fix": [
+    "packages/forge/README.md"
+   ],
+   "size": "design",
+   "cause": "local pixel variation presented as a text contrast verdict",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Copy scroll offsets can be animated instead of synchronized",
+   "where": "packages/forge/src/shell/loupe/useCopyScroll.ts:9 (stand)",
+   "severity": "low",
+   "scenario": "A story stylesheet enables `scroll-behavior: smooth` on `.fg-story__scroll`, for example to animate anchor jumps. As the main scroller moves, writing its offsets to the copy uses the copy's computed smooth behavior. The copy trails the main scroll, and when both offsets differ the second axis write can interrupt the first before it has moved.",
+   "size": "line",
+   "cause": "separate scroll assignments use automatic scroll behavior",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Token lookup misses declarations on slotted elements from their shadow stylesheet",
+   "where": "packages/forge/src/shell/loupe/tokenChain.ts:158 (chainOf)",
+   "severity": "low",
+   "scenario": "A custom element styles its slotted label with `::slotted(.label) { color: var(--wzl-label) }`. The browser paints the slotted text using that token. The readout only checks the label's light-DOM stylesheet scope for declarations on the label, so it misses the shadow rule even though the style walk discovers the slot's scope.",
+   "fix": [
+    "packages/forge/src/shell/loupe/styleRules.ts"
+   ],
+   "size": "design",
+   "cause": "declaration lookup confined to the element's own tree",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The Token readout on a Pixels lens misses local changes in the DOM it reads",
+   "where": "packages/forge/src/shell/loupe/readouts.tsx:264 (TokenReadout)",
+   "severity": "medium",
+   "scenario": "Pin an uncompared Pixels lens over a button whose `:focus-visible` style switches its text to a different token. Tab to the button while the pointer and lens stay in place. The Token readout reads the main DOM, but subscribes only to the Pixels source, which emits capture status, trial or geometry invalidations, and story revisions. A local focus change produces none of those, so the readout keeps the previously reported token until another update.",
+   "fix": [
+    "packages/forge/src/shell/loupe/liveSource.ts"
+   ],
+   "size": "design",
+   "cause": "DOM readout subscribes to capture changes",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A pending story with an interactive descendant can be selected by the loupe",
+   "where": "packages/forge/src/shell/loupe/trialAt.ts:34 (trialAt)",
+   "severity": "low",
+   "scenario": "A mounting story is hidden by Forge's `data-pending` styles, but its content includes an overlay with explicit `pointer-events: auto`. The overlay opts back into hit testing, even while the host paints at zero opacity. The loupe accepts that hidden trial through the overlay's hit instead of skipping it until it is revealed.",
+   "size": "line",
+   "cause": "pending state inferred from inherited pointer events",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Scroll observer cleanup can discard the replacement observer",
+   "where": "packages/forge/src/shell/loupe/useCopyScroll.ts:30 (useCopyScroll)",
+   "severity": "low",
+   "scenario": "A retained Live copy receives a replacement main host for the same trial id. Its AfterCommit layout effect runs the new sync before the prior passive-effect cleanup. That cleanup stops the observer stored in the shared ref and clears it. If the copy was short and clamped its copied scroll, a later content-only growth can leave it at the clamped offset until a new main scroll or copy commit.",
+   "size": "function",
+   "cause": "passive cleanup clears the current layout effect's observer",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The Token readout drops the terminal color and disables the final token link",
+   "where": "packages/forge/src/shell/loupe/readouts.tsx:255 (tokenAt), :273 (TokenReadout)",
+   "severity": "medium",
+   "scenario": "Inspect an element with `color: var(--wzl-ink)` and `--wzl-ink: #123456`. The readout computes the terminal color but renders only the property and token, and its last-step check makes the only token plain text. The readout should show the resolved color and let the user open the CSS vars panel at the token. The excess `end` field also conflicts with the declared `TokenReading` return type.",
+   "size": "function",
+   "cause": "terminal value stored outside the rendered steps",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Token declarations on a shadow host from its own shadow stylesheet are missing from the token chain",
+   "where": "packages/forge/src/shell/loupe/tokenChain.ts:158 (chainOf)",
+   "severity": "medium",
+   "scenario": "A story's web component sets `--wzl-label: navy` in its shadow stylesheet's `:host` rule, then an internal label uses `color: var(--wzl-label)`. On reaching the host, the lookup only searches its document's stylesheets, so it misses the shadow rule and the readout omits the token.",
+   "fix": [
+    "packages/forge/src/shell/loupe/styleRules.ts"
+   ],
+   "size": "design",
+   "cause": "one stylesheet scope per element omits host rules",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Pixels Contrast can report an AA pass on a graphic that contains no text",
+   "where": "packages/forge/src/shell/loupe/readouts.tsx:60 (ofPixels)",
+   "severity": "medium",
+   "scenario": "Point at the edge of an opaque black square on a white story background, with no text at the aim. Pixels reports 21:1 and both WCAG passes because it compares the center RGB with the farthest nearby RGB. The README describes a WCAG text-against-background reading, which is unavailable here.",
+   "fix": [
+    "packages/forge/README.md"
+   ],
+   "size": "design",
+   "cause": "nearby color contrast is presented as a text conformance verdict",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -714,7 +1195,7 @@
  },
  "lines": 781,
  "firstArea": "forge.shell.loupe_3",
- "reviewAt": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+ "reviewAt": "9e5fb02df2fb6839d5121455b012b182c7e457a3",
  "drifts": [
   {
    "after": 1,
@@ -735,6 +1216,13 @@
    "after": 3,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "588d0292a13cdc349ea6ef2c9484afdf72961b8e",
+   "changed": true
+  },
+  {
+   "run": 1110,
+   "after": 6,
+   "from": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "to": "9e5fb02df2fb6839d5121455b012b182c7e457a3",
    "changed": true
   }
  ],

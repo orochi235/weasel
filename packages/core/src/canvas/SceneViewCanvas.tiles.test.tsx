@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { createEmitter } from '@weasel-js/registry';
-import { getImageBitmap, setImageLoader, WeaselRenderer, type DrawCommand } from '@weasel-js/renderer';
+import { getImageBitmap, releaseImage, setImageLoader, WeaselRenderer, type DrawCommand } from '@weasel-js/renderer';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { createScene } from 'core/scene/scene';
 import { asNodeId as id, type RectPose } from 'core/scene/types';
@@ -117,6 +117,33 @@ describe('<SceneViewCanvas tiles>', () => {
     setImageLoader(null);
     await settle();
     expect(bakes.reduce((n, b) => n + b.mock.calls.length, 0)).toBeGreaterThan(0);
+  });
+
+  it('reads a released image again on its next frame, though its tiles hold the old picture', async () => {
+    const loads: string[] = [];
+    setImageLoader((src) => {
+      loads.push(src);
+      return Promise.resolve({ width: 4, height: 4, close: () => {} } as ImageBitmap);
+    });
+    const src = 'tiled-view-released.png';
+    const scene = createScene<{ image: { src: string } }, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      initial: [{ id: id('a'), kind: 'mark', layer: 'main', pose: { x: 10, y: 10, width: 30, height: 30 }, data: { image: { src } } }],
+    });
+    const view = (x: number) =>
+      <SceneViewCanvas scene={scene} view={{ ...VIEW, x }} width={100} height={80} dpr={1} tiles={TILES} />;
+    const { container, rerender } = render(view(0));
+    await settle();
+    const { tiles } = cachedCanvasRenderer(container.querySelector('canvas')!)!;
+    const bake = vi.spyOn(tiles, 'bake');
+    rerender(view(1));
+    await settle();
+    expect(bake).not.toHaveBeenCalled();
+    releaseImage(src);
+    rerender(view(0));
+    await settle();
+    setImageLoader(null);
+    expect(loads).toEqual([src, src]);
   });
 
   it('bakes again when the collapse size changes, and not for the same lod handed again', async () => {

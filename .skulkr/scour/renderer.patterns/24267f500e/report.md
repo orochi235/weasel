@@ -1,11 +1,11 @@
 # renderer.patterns: saturation
 
-Repeated blind reviews of the area `renderer.patterns` (9 files, 889 lines) at the frozen commit
+Repeated blind reviews of the area `renderer.patterns` (10 files, 889 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.32, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.31. `skulkr scour report renderer.patterns` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
+Stopped: D39 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.29. `skulkr ledger report renderer.patterns` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -29,6 +29,13 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  12 | codex  |        3 |   1 |       27 |  11 |   8 |       33.9 |    6.9 |    16.5% | $0.43 |    $0.14 |     2.2 |
 |  13 | codex  |        3 |   1 |       28 |  12 |   6 |       39.1 |   11.1 |    17.9% | $0.42 |    $0.15 |     1.8 |
 |  14 | codex  |        4 |   2 |       30 |  13 |   7 |       41.2 |   11.2 |    18.2% | $0.55 |    $0.16 |     2.6 |
+|  15 | codex  |        5 |   5 |       35 |  18 |   7 |       56.6 |   21.6 |    24.0% | $0.55 |    $0.15 |     3.1 |
+|  16 | codex  |        4 |   3 |       38 |  20 |   8 |       61.4 |   23.4 |    25.3% | $0.51 |    $0.16 |     2.6 |
+|  17 | codex  |        3 |   2 |       40 |  21 |   9 |       63.1 |   23.1 |    25.6% | $0.54 |    $0.16 |     3.5 |
+|  18 | codex  |        7 |   1 |       41 |  18 |  11 |       54.9 |   13.9 |    19.8% | $0.57 |    $0.17 |     8.0 |
+|  19 | codex  |        5 |   3 |       44 |  21 |  10 |       64.9 |   20.9 |    22.2% | $0.61 |    $0.17 |     3.5 |
+|  20 | codex  |        4 |   1 |       45 |  20 |  12 |       60.8 |   15.8 |    20.0% | $0.48 |    $0.18 |     2.3 |
+|  21 | codex  |        6 |   2 |       47 |  21 |  12 |       64.5 |   17.5 |    19.9% | $0.62 |    $0.19 |     3.1 |
 
 ## Estimates
 
@@ -37,8 +44,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |        7 |        9.3 |    2.3 |    26.4% |       – |
-| all sources | Chao2     |        31 |       37 |       14.0 |   15.5 |    19.1% |       – |
+| codex       | Chao2     |         7 |       17 |       22.5 |    5.5 |    19.5% |       – |
+| all sources | Chao2     |        38 |       54 |       21.0 |   21.6 |    20.3% |       – |
 
 ## Defects
 
@@ -84,3 +91,20 @@ Each source's column counts the occasions that found the defect.
 | D36 | A texture-registry subscriber can recursively rebuild the tile being published                                                                                      | packages/renderer/src/patterns/resolveSpec.ts:129 (build)                                                                       |    13 |     2 | medium   |
 | D37 | Drawing a pattern swatch can paint outside the tile                                                                                                                 | packages/renderer/src/patterns/tileGeometry.ts:189 (drawTileShapes)                                                             |    14 |     1 | medium   |
 | D38 | A retained group can keep a missing tile after rasterization recovers                                                                                               | packages/renderer/src/patterns/resolveSpec.ts:142 (revive)                                                                      |    14 |     1 | medium   |
+| D39 | Evicting an unrelated failed tile can leave a retained fill stranded without its tile                                                                               | packages/renderer/src/patterns/resolveSpec.ts:143 (build)                                                                       |    15 |     5 | medium   |
+| D40 | A texture registry subscriber can make tile eviction recurse through the cache                                                                                      | packages/renderer/src/patterns/resolveSpec.ts:149 (build)                                                                       |    15 |     2 | medium   |
+| D41 | Image tiles keep their old repeat size when the cache changes size metadata on the same bitmap                                                                      | packages/renderer/src/patterns/resolveImage.ts:51 (place)                                                                       |    15 |     3 | low      |
+| D42 | Transforming a paint directly also transforms its screen- and bounds-relative coordinates                                                                           | packages/renderer/src/placedPaintThrough.ts:21 (placedPaintThrough)                                                             |    15 |     5 | medium   |
+| D43 | The polyline arbitrary can emit an initial zero-length segment                                                                                                      | packages/renderer/src/pbt.fixture.ts:98 (polygonPath)                                                                           |    15 |     1 | low      |
+| D44 | Tile resolution discards declared fields exposed by a prototype                                                                                                     | packages/renderer/src/patterns/resolveSpec.ts:91 (resolvePatternSpec)                                                           |    16 |     1 | low      |
+| D45 | A transient bitmap export failure escapes the tile retry path                                                                                                       | packages/renderer/src/patterns/rasterizeTile.ts:27 (tryRasterizeTile)                                                           |    16 |     1 | medium   |
+| D46 | An affine transform can send a conic gradient's start ray to the wrong side                                                                                         | packages/renderer/src/placedPaintThrough.ts:44 (placedPaintThrough)                                                             |    16 |     3 | medium   |
+| D47 | Retained patterns can stay blank after the 2D context recovers                                                                                                      | packages/renderer/src/patterns/resolveSpec.ts:141 (build)                                                                       |    17 |     2 | medium   |
+| D48 | Async tile callbacks silently register an incomplete tile                                                                                                           | packages/renderer/src/patterns/rasterizeTile.ts:26 (tryRasterizeTile)                                                           |    17 |     2 | low      |
+| D49 | Solid wide hatches retain translucent seams between overlapping strokes                                                                                             | packages/renderer/src/patterns/tileGeometry.ts:176 (diagonals)                                                                  |    18 |     1 | low      |
+| D50 | The property-test fixture's spread collapses small coefficient ranges to zero                                                                                       | packages/renderer/src/pbt.fixture.ts:40 (spread)                                                                                |    19 |     2 | low      |
+| D51 | A revived tile can be evicted during its own lookup                                                                                                                 | packages/renderer/src/patterns/resolveSpec.ts:163 (revive)                                                                      |    19 |     1 | low      |
+| D52 | An intervening ID read changes which programs drawnPrograms uses                                                                                                    | packages/renderer/src/rendererTypes.ts:40 (RenderIdsOptions.drawnPrograms)                                                      |    19 |     2 | medium   |
+| D53 | Drawing a simplified opaque tile at reduced canvas alpha loses the overlap between shapes                                                                           | packages/renderer/src/patterns/tileGeometry.ts:140 (dots)                                                                       |    20 |     1 | medium   |
+| D54 | Animated tile edits can leave gigabytes of inactive bitmaps in the tile cache                                                                                       | packages/renderer/src/patterns/resolveSpec.ts:149 (build)                                                                       |    21 |     1 | medium   |
+| D55 | A deferred tile never wakes a canvas that draws on demand, so the tile stays missing until something else causes a draw                                             | packages/renderer/src/patterns/resolveSpec.ts:140 (build)                                                                       |    21 |     1 | low      |

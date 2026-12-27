@@ -13,7 +13,8 @@ import { fullRoute } from './dirty';
 import { routeEdge } from './edgeRoute';
 import { labelObstacles } from './labels';
 import { ObstacleIndex } from './obstacles';
-import { createAvoidRouterWithSettlement, limitOf, type AvoidRoutes } from './router';
+import { limitOf } from './limit';
+import { createAvoidRouterWithSettlement, type AvoidRoutes } from './router';
 import { SegmentIndex } from './segments';
 import { searchedSegments, settleLabels, type LabelRepairSample } from './settleLabels';
 import { AVOID_DEFAULTS, blocks, type AvoidEdge, type AvoidInput, type AvoidObstacle, type AvoidPort } from './types';
@@ -179,7 +180,7 @@ export function checkSettledLabels(
   const context = (routeOf: typeof line) => {
     const obstacles = [...input.obstacles, ...labelObstacles(input.edges, routeOf)];
     return {
-      options, limit: limitOf({ ...input, obstacles }, options.margin),
+      options, limit: limitOf({ ...input, obstacles }, options),
       index: new ObstacleIndex(obstacles, options.clearance, options.labelClearance),
       labels: obstacles.filter((o) => o.kind === 'label'),
     };

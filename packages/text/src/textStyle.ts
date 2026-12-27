@@ -212,7 +212,8 @@ export interface TextPaint {
    * sampled distance field with no geometry to stroke, and it renders
    * unstroked. Use a number for a world-unit width or `{ px: 2 }` for a
    * screen-pixel width. Width is independent of `fontSize`, though
-   * `fit: 'shrink'` scales the stroke width and dashes with the text.
+   * `fit: 'shrink'` scales the stroke width and dashes with the text. Text
+   * ignores the stroke's trim and markers.
    */
   stroke?: Stroke | null;
 }

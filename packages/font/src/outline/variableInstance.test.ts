@@ -250,13 +250,13 @@ describe('an instance whose GPOS substitutes its pair kerning away', () => {
     expect(await kernAV('Bold', withoutHeavyKerning())).toBe(0);
   });
 
-  it('kerns by the legacy kern table where the font has one', async () => {
+  it('leaves the legacy kern table unread, since its kern feature is there and names no lookups', async () => {
     const { glyphIndexOf } = (await named('Regular')).embedding!();
     const pair = [glyphIndexOf(code('A'))!, glyphIndexOf(code('V'))!, -11].flatMap(u16);
     const table = [...u16(0), ...u16(1), ...u16(0), ...u16(20), ...u16(1), ...u16(1), ...u16(6), ...u16(0), ...u16(0), ...pair];
     const bytes = withTable(withoutHeavyKerning(), 'kern', new Uint8Array(table));
     expect(await kernAV('Regular', bytes)).toBe(-53);
-    expect(await kernAV('Bold', bytes)).toBe(-11);
+    expect(await kernAV('Bold', bytes)).toBe(0);
   });
 });
 

@@ -16,7 +16,7 @@ const ownDrawFill = {
   kind: 'path',
   path: stencilledEvenOdd({
     kind: 'polygon',
-    commands: new Uint8Array([0, 1, 1, 3]),
+    commands: new Uint8Array([0, 1, 1, 4]),
     coords: new Float32Array([0, 0, 10, 0, 0, 10]),
   }),
   fill: { paint: { color: '#f00' } },

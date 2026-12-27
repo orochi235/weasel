@@ -26,7 +26,8 @@ export interface Preset {
 /** How many colors the lab generates: the count slider's range, and what a stored count is clamped into. */
 export const COUNT_RANGE = { min: 5, max: 32 } as const;
 
-const countOf = (n: number): number => Math.min(COUNT_RANGE.max, Math.max(COUNT_RANGE.min, Math.round(n)));
+/** The count a number typed or stored as one stands for: a whole number in {@link COUNT_RANGE}. */
+export const countOf = (n: number): number => Math.min(COUNT_RANGE.max, Math.max(COUNT_RANGE.min, Math.round(n)));
 
 export const INITIAL: LabState = { c: DEFAULT_CONSTRAINTS, surfaceKey: 'dark', anchors: [] };
 

@@ -1,7 +1,7 @@
 import { kit, mix, sum } from '@msb235/blits';
 import { shownInPass } from '@weasel-js/clock';
 import { describe, expect, it } from 'vitest';
-import { playedOut, transportControl } from './transportControl';
+import { playedOut, type TransportControl, transportControl } from './transportControl';
 import { transportHoldOf } from './transportHold';
 import { createTrialClock } from './trialClock';
 
@@ -109,6 +109,42 @@ describe('transportControl starting a played-out run over', () => {
   });
 });
 
+describe('transportControl playing forward a run declared backward', () => {
+  it.each([
+    ['0', 0, 0],
+    ['partway', 400, 400],
+    ['its end', 'end' as const, 0],
+  ])('starts one opened at %s over forward', (_, start, from) => {
+    const handle = createTrialClock({ duration: 1000, rate: -1, start });
+    const { clock } = handle;
+    const hold = transportHoldOf(clock);
+    const heard: boolean[] = [];
+    const press = (act: (c: TransportControl) => void) =>
+      act(transportControl(clock, hold.get(), hold.set, hold.touch, handle.restart));
+    press((c) => c.pause());
+    press((c) => c.setBackward(false));
+    clock.seek(1000);
+    hold.subscribe(() => heard.push(hold.get().backward));
+    press((c) => c.play());
+    expect([clock.elapsed, clock.rate]).toEqual([from, 1]);
+    expect(hold.get().backward).toBe(false);
+    expect(heard).not.toContain(true);
+  });
+
+  it('starts one whose mix kept too little history over at 0', () => {
+    const handle = createTrialClock({
+      duration: 10_000,
+      keep: 1000,
+      rate: -1,
+      start: 'end',
+      mix: (transport) =>
+        mix<string, { x: number }>(kit<{ x: number }>({ x: sum() }), { transport }),
+    });
+    transportControl(handle.clock, held, () => {}, undefined, handle.restart).play();
+    expect([handle.clock.elapsed, handle.clock.rate]).toEqual([0, 1]);
+  });
+});
+
 describe('transportControl replaying a mix clock whose history does not reach its opening', () => {
   it('starts it at 0', () => {
     const handle = createTrialClock({
@@ -200,6 +236,45 @@ describe('transportControl.setSpeed', () => {
     expect(hold.get().speed).toBe(1);
     transportControl(clock, hold.get(), hold.set).play();
     expect(clock.rate).toBe(1);
+  });
+});
+
+describe('transportControl over a clock partway along a ramp', () => {
+  /** A clock halfway through a second's ramp from 1 to `to`, and a control made afresh for each press. */
+  const ramping = (to: number) => {
+    const { clock } = createTrialClock({ duration: 60_000, rate: 1, start: 30_000 });
+    const hold = transportHoldOf(clock);
+    clock.sync(0);
+    clock.ramp(to, 1000);
+    clock.sync(500);
+    return { clock, press: () => transportControl(clock, hold.get(), hold.set, hold.touch) };
+  };
+
+  it.each([
+    [3, 2],
+    [-4, -1.5],
+  ])('pauses one heading to %s and plays on at the rate it had reached', (to, reached) => {
+    const { clock, press } = ramping(to);
+    press().pause();
+    expect(clock.rate).toBe(0);
+    press().play();
+    expect(clock.rate).toBeCloseTo(reached, 9);
+  });
+
+  it('plays on at the speed it had before a ramp to a stop', () => {
+    const { clock, press } = ramping(0);
+    press().pause();
+    press().play();
+    expect(clock.rate).toBe(1);
+  });
+
+  it('steps and turns from the rate it had reached', () => {
+    const stepped = ramping(3);
+    stepped.press().stepSpeed(1);
+    expect(stepped.clock.rate).toBe(4);
+    const turned = ramping(3);
+    turned.press().setBackward(true);
+    expect(turned.clock.rate).toBeCloseTo(-2, 9);
   });
 });
 

@@ -5,8 +5,8 @@ import {
   type OriginProjection,
 } from '@weasel-js/core/engine';
 import { scratchKey, getScratch, setScratch } from '@weasel-js/routing';
-import { outermost } from '@weasel-js/select';
 import * as ops from '@weasel-js/core/ops';
+import { draggedRoots } from './draggedRoots';
 
 const SNAPSHOTS = scratchKey<Map<string, { id: string }>>('snapBackOrDelete.snapshots');
 const INDEXES = scratchKey<Map<string, number>>('snapBackOrDelete.indexes');
@@ -64,8 +64,9 @@ export function snapBackOrDelete<TPose>(args: {
 
     onEnd(ctx) {
       if (ctx.snap) return;
-      const roots = outermost(ctx.draggedIds, (at) => ctx.adapter.getParent(at));
+      const roots = draggedRoots(ctx);
       const id = roots[0];
+      if (id === undefined) return null;
       const world = (pose: TPose): TPose => ctx.frames?.toWorld(id, pose) ?? pose;
       const o0 = proj.getOrigin(world(ctx.origin.get(id)!));
       const o1 = proj.getOrigin(world(ctx.current.get(id)!));

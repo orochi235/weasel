@@ -29,5 +29,6 @@ export function usePixelsSource(
     [capture, lab, schemaOf],
   );
   useEffect(() => (source && capture ? capture.trials.subscribe(() => source.remeasure()) : undefined), [source, capture]);
+  useEffect(() => () => source?.dispose(), [source]);
   return source;
 }

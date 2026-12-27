@@ -1,6 +1,6 @@
 import { messageOf } from '../../messageOf';
 import { luminanceContrast, relativeLuminance, tryParseColor, useLatest, wcagLevels } from '@weasel-js/core';
-import { after } from '@weasel-js/registry';
+import { after, createEmitter } from '@weasel-js/registry';
 import {
   type LensCapture,
   type LensReadoutProps,
@@ -11,6 +11,7 @@ import {
   readBitmap,
   requestsOf,
   useCaptureDelay,
+  useFrameSchedule,
   useShownSource,
 } from '@weasel-js/labkit/loupe';
 import { Fragment, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
@@ -18,6 +19,7 @@ import { revealVar } from '../cssVars/reveal';
 import type { ForgeComparison } from './conditions';
 import { colorAt, paintedText, paintsAt } from './paintedColor';
 import { tokenChain } from './tokenChain';
+import { createStoryWatcher } from './storyWatcher';
 import { trialAt } from './trialAt';
 
 export const NO_TEXT = 'No text under the aim';
@@ -25,14 +27,27 @@ export const NO_BACKGROUND = 'No opaque background behind the text';
 export const UNDETERMINED = 'An image, clip, filter, mask, or blend decides the color here';
 export const unreadable = (color: string) => `Cannot read the color "${color}"`;
 export const NO_CAPTURE = 'No capture to read';
+export const ONE_COLOR = 'No second color near the aim';
 export const OUTSIDE = 'The aim is outside the capture';
 export const NO_COLOR = 'No color under the aim';
 export const NEEDS_LIVE = 'Token needs a Live source for changed conditions';
 export const IN_FRAME = "Cannot read inside an isolated story's frame";
 
-export type ContrastReading =
-  | { ratio: number; aa: boolean; aaa: boolean; large: boolean }
-  | { unavailable: string };
+/** The contrast of text against what is drawn behind it, and what WCAG makes of it at the text's size. */
+export interface TextContrast {
+  ratio: number;
+  aa: boolean;
+  aaa: boolean;
+  large: boolean;
+}
+
+/** The contrast of two colors in a capture. Pixels do not say whether they are text, so WCAG has no verdict on them. */
+export interface PixelContrast {
+  ratio: number;
+}
+
+/** A Contrast reading, or why there is none. */
+export type ContrastReading = TextContrast | PixelContrast | { unavailable: string };
 
 /** Pixels either side of the aim that a Pixels reading looks at: a 5×5 neighborhood. */
 const REACH = 2;
@@ -47,7 +62,7 @@ function isLarge(style: CSSStyleDeclaration): boolean {
 const luminanceAt = (d: Uint8ClampedArray, i: number) =>
   relativeLuminance((d[i] as number) / 255, (d[i + 1] as number) / 255, (d[i + 2] as number) / 255);
 
-function ofPixels(capture: LensCapture | undefined, point: LoupePoint): ContrastReading {
+function ofPixels(capture: LensCapture | undefined, point: LoupePoint): PixelContrast | { unavailable: string } {
   const img = capture ? readBitmap(capture.bitmap) : null;
   if (!capture || !img) return { unavailable: NO_CAPTURE };
   const px = Math.floor(point.x * capture.dpr);
@@ -67,17 +82,20 @@ function ofPixels(capture: LensCapture | undefined, point: LoupePoint): Contrast
       }
     }
   }
-  const ratio = luminanceContrast(luminanceAt(data, center), luminanceAt(data, far));
-  return { ratio, ...wcagLevels(ratio, false), large: false };
+  if (far === center) return { unavailable: ONE_COLOR };
+  return { ratio: luminanceContrast(luminanceAt(data, center), luminanceAt(data, far)) };
 }
 
 /**
  * The contrast of what lies under a lens's aim. Over a Live source it is the
  * topmost text drawn at `point` inside `within` against what is drawn behind
  * it, each composited from every paint there (`paintsAt`, the list the Token
- * readout reads too); over Pixels it is the pixel at `point`, in host px,
- * against the most distant color within two pixels of it in `capture`.
+ * readout reads too), with its WCAG verdicts; over Pixels it is the ratio alone
+ * of the pixel at `point`, in host px, to the most distant color within two
+ * pixels of it in `capture`, and unavailable where they are all one color.
  */
+export function contrastAt(source: 'live', at: { within?: HTMLElement; point: LoupePoint }): TextContrast | { unavailable: string };
+export function contrastAt(source: 'pixels', at: { capture?: LensCapture; point: LoupePoint }): PixelContrast | { unavailable: string };
 export function contrastAt(
   source: 'live' | 'pixels',
   at: { within?: HTMLElement; capture?: LensCapture; point: LoupePoint },
@@ -121,7 +139,7 @@ function liveAim(
 ): LiveAim {
   const aim =
     settings.compare === null
-      ? { within: trialAt(reticle)?.host, point: reticle }
+      ? { within: trialAt(reticle, interior?.ownerDocument)?.host, point: reticle }
       : { within: copyIn(interior), point: comparedAim(interior) ?? reticle };
   return aim.within?.classList.contains('fg-frame-host') ? { unavailable: IN_FRAME } : aim;
 }
@@ -130,7 +148,9 @@ const verdict = (pass: boolean) => (pass ? 'pass' : 'fail');
 
 function textOf(reading: ContrastReading): string {
   if ('unavailable' in reading) return reading.unavailable;
-  const base = `${reading.ratio.toFixed(2)}:1 · AA ${verdict(reading.aa)} · AAA ${verdict(reading.aaa)}`;
+  const ratio = `${reading.ratio.toFixed(2)}:1`;
+  if (!('aa' in reading)) return ratio;
+  const base = `${ratio} · AA ${verdict(reading.aa)} · AAA ${verdict(reading.aaa)}`;
   return reading.large ? `${base} · large text` : base;
 }
 
@@ -201,7 +221,7 @@ function usePixelsContrast(source: Source | null, request: Request | undefined):
   return got && source && request && answers(got, source, request, tick) ? got.reading : null;
 }
 
-/** The Contrast readout: the WCAG ratio of what lies under the aim, and whether it passes AA and AAA. */
+/** The Contrast readout: the WCAG ratio of what lies under the aim, and, for text on a Live lens, whether it passes AA and AAA. */
 export function ContrastReadout({ lens, settings, sources, reticle, size, slotScale, interior }: LensReadoutProps<ForgeComparison>) {
   const { source } = useShownSource(settings, sources, { lensId: lens.lensId, reticle });
   const kind = source?.kind;
@@ -213,7 +233,8 @@ export function ContrastReadout({ lens, settings, sources, reticle, size, slotSc
     return textOf('unavailable' in aim ? aim : contrastAt('live', aim));
   });
   // The cell's own request, so a change to anything it is taken from (a DPR, the size) captures again.
-  const request = kind === 'pixels' ? requestsOf(source, lens, settings, reticle, size, slotScale)[0] : undefined;
+  const cell = kind === 'pixels' ? requestsOf(source, lens, settings, reticle, size, slotScale)[0] : undefined;
+  const request = cell && { ...cell, doc: interior?.ownerDocument };
   const pixels = usePixelsContrast(source, request);
   const text = pixels ? textOf(pixels) : live;
   return text ? <span className="fg-lens-contrast">{text}</span> : null;
@@ -257,11 +278,46 @@ export function tokenAt(
 
 const isToken = (step: string) => step.startsWith('--wzl-');
 
+/**
+ * Subscribes to `source`, and to every change in the look of the main story under `reticle`, told at most once a frame;
+ * to the source alone where `reticle` is null. A Pixels source says only what makes a capture stale, which a hover or
+ * a class change in the story does not.
+ */
+function useStoryChanges(source: Source | null, reticle: LoupePoint | null, doc: Document | undefined): (fn: () => void) => () => void {
+  const schedule = useFrameSchedule();
+  const [{ changed, watch }] = useState(() => {
+    const changed = createEmitter();
+    const tell = () => changed.emit();
+    return { changed, watch: createStoryWatcher(() => schedule(tell)) };
+  });
+  const point = useLatest(() => watch(reticle ? (trialAt(reticle, doc)?.host ?? null) : null));
+  // After each render, and as the source speaks: another trial can come under a reticle that has not moved.
+  useEffect(() => point.current());
+  useEffect(() => () => watch(null), [watch]);
+  return useCallback(
+    (fn) => {
+      const offs = [
+        source?.subscribe(() => {
+          point.current();
+          fn();
+        }),
+        changed.subscribe(fn),
+      ];
+      return () => {
+        for (const off of offs) off?.();
+      };
+    },
+    [source, changed, point],
+  );
+}
+
 /** The Token readout: the chain of tokens the color under the aim comes from, each token opening the CSS vars panel at it. */
 export function TokenReadout({ lens, settings, sources, reticle, interior }: LensReadoutProps<ForgeComparison>) {
   const { source } = useShownSource(settings, sources, { lensId: lens.lensId, reticle });
   const kind = source?.kind;
-  const subscribe = useCallback((fn: () => void) => source?.subscribe(fn) ?? (() => {}), [source]);
+  // Uncompared, a Pixels lens is read from the main story, as `tokenAt` has it.
+  const readsStory = kind === 'pixels' && settings.compare === null;
+  const subscribe = useStoryChanges(source, readsStory ? reticle : null, interior?.ownerDocument);
   const json = useSyncExternalStore(subscribe, () =>
     kind === 'live' || kind === 'pixels' ? JSON.stringify(tokenAt(kind, interior, settings, reticle)) : null,
   );
@@ -271,7 +327,8 @@ export function TokenReadout({ lens, settings, sources, reticle, interior }: Len
   return (
     <span className="fg-lens-token">
       {reading.steps.map((step, i) => (
-        <Fragment key={step}>
+        // biome-ignore lint/suspicious/noArrayIndexKey: a step can come up twice, as `color` does through `currentColor`
+        <Fragment key={i}>
           {i > 0 ? ' ← ' : null}
           {isToken(step) && i < reading.steps.length - 1 ? (
             <button type="button" className="fg-lens-token__link" onClick={() => revealVar(step)}>

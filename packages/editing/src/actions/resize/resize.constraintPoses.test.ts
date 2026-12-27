@@ -64,7 +64,8 @@ describe('a resize constraint', () => {
     const first: BoundsConstraint<Bounds> = { onMove: (_ctx, { pose }) => { seen.push(pose.rotation); return { pose: { x: pose.x, y: pose.y, width: pose.width, height: pose.height } }; } };
     const second: BoundsConstraint<Bounds> = { onMove: (_ctx, { pose }) => { seen.push(pose.rotation); return undefined; } };
     drag(scene as never, [first, second], { x: 50, y: 50 }, { x: 60, y: 60 });
-    expect(seen).toHaveLength(2);
+    // Both constraints, on the move's frame and the release's.
+    expect(seen).toHaveLength(4);
     for (const r of seen) expect(r).toBeCloseTo(Math.PI / 4);
   });
 

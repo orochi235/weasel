@@ -30,6 +30,11 @@ describe('a bitmap name another realm minted', () => {
     expect(imageStatus(foreign)).toBe('ready');
   });
 
+  it('is the only src that can be adopted: a URL keeps its own loading', () => {
+    expect(() => adoptBitmapSrc('/logo.svg', bitmap())).toThrow();
+    expect(imageStatus('/logo.svg')).toBe('idle');
+  });
+
   it('is not counted as a read by imageStatus, as no other src is', () => {
     const mine = bitmapSrc(bitmap());
     const { value, srcs } = imageReadsDuring(() => [imageStatus(mine), imageStatus('a.png')]);

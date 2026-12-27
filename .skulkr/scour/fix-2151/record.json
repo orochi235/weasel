@@ -1,0 +1,327 @@
+{
+ "run": 2151,
+ "areas": [
+  {
+   "area": "editing.actions.move.behaviors",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "93429fa15c241ea8025dbdc6ad705483288a62e1",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/action.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/action.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/behaviors/layoutDrop.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/behaviors/snapToContainer.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/behaviors/snapToContainer.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/session.ts",
+        "packages/editing/src/actions/move/capture.ts",
+        "packages/editing/src/actions/clone/behaviors.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/behaviors/snapToContainer.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/behaviors/snapToContainer.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/commit/layoutRelease.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/behaviors/layoutDrop.ts",
+        "packages/editing/src/actions/move/commit/layoutRelease.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/behaviors/layoutDrop.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/behaviors/snapToContainer.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/behaviors/snapToContainer.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/behaviors/snapToContainer.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/behaviors/snapToContainer.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/endRun.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed d475082ac6 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d475082ac6"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 31ff898523 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "31ff898523"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 31ff898523 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "31ff898523"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 31ff898523 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "31ff898523"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 31ff898523 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "31ff898523"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 31ff898523 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "31ff898523"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed ac6770fb57 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ac6770fb57"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed ac6770fb57 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ac6770fb57"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 432ab81b65 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "432ab81b65"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 432ab81b65 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "432ab81b65"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed a44c573c5a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a44c573c5a"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 46794eec55 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "46794eec55"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 3b52cd7cc4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3b52cd7cc4"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 170d05d825 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "170d05d825"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 55575802c4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "55575802c4"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 054a0c336e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "054a0c336e"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2151-editing.actions.move.behaviors-b1",
+     "verify": {
+      "ok": true,
+      "files": 70,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2355,
+       "total": 2355
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 5.852530600000001,
+     "minutes": 45.42285
+    },
+    {
+     "n": 2,
+     "on": "94dbbf16651a93a257da78075a1c296afd6993cf",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/layout/glide.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/layout/glide.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/commit/index.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/frame.ts",
+        "packages/editing/src/actions/move/landedDescendants.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 9f4acd9866 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "9f4acd9866"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 07b489f6f4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "07b489f6f4"
+      },
+      {
+       "id": "D23",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 019734bfc2 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "019734bfc2"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour2151-editing.actions.move.behaviors-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 70,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2355,
+       "total": 2355
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0,
+     "minutes": 45.31463333333333
+    }
+   ]
+  }
+ ],
+ "commit": "93429fa15c241ea8025dbdc6ad705483288a62e1",
+ "on": "main",
+ "started": "2026-12-27T08:49:27.869Z"
+}

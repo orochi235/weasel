@@ -158,26 +158,34 @@ function disown(vs: Variant[]): void {
 
 const NO_LAYOUT: LaidOutRuns = { lines: [], bounds: { width: 0, height: 0 } };
 
-/** Set `v` to `opts` and `laid`, defaults filled in. */
-function fill<V extends Variant>(v: V, opts: LayoutRunsOptions, bidi: Variant['bidi'], laid: LaidOutRuns): V {
-  v.maxWidth = opts.maxWidth; storeAlignWidth(v, opts); v.lineHeight = opts.lineHeight;
-  v.align = opts.align; v.justify = opts.justify === true || opts.align === 'justify';
-  v.direction = opts.direction ?? 'auto'; v.tabSize = opts.tabSize ?? DEFAULT_TAB_SIZE; v.bidi = bidi;
-  v.shaper = layoutShaper(opts); v.laid = laid;
-  return v;
-}
-
-function variant(opts: LayoutRunsOptions, bidi: Variant['bidi'], laid: LaidOutRuns): Variant {
+/**
+ * `opts`, defaults filled in, with no layout yet. Taken before laying out and what the layout is then filed under: a
+ * shaper can lay out other text as it shapes, whose caller may refill the one options object both calls pass.
+ */
+function variant(opts: LayoutRunsOptions, bidi: Variant['bidi']): Variant {
   const spare = spareVariants.pop();
-  if (spare !== undefined) return fill(spare, opts, bidi, laid);
+  if (spare !== undefined) {
+    spare.maxWidth = opts.maxWidth; storeAlignWidth(spare, opts); spare.lineHeight = opts.lineHeight;
+    spare.align = opts.align; spare.justify = opts.justify === true || opts.align === 'justify';
+    spare.direction = opts.direction ?? 'auto'; spare.tabSize = opts.tabSize ?? DEFAULT_TAB_SIZE; spare.bidi = bidi;
+    spare.shaper = layoutShaper(opts);
+    return spare;
+  }
   const v: Variant = {
     maxWidth: opts.maxWidth, alignWidth: opts.maxWidth, lineHeight: opts.lineHeight,
     align: opts.align, justify: opts.justify === true || opts.align === 'justify',
     direction: opts.direction ?? 'auto', tabSize: opts.tabSize ?? DEFAULT_TAB_SIZE, bidi,
-    shaper: layoutShaper(opts), laid,
+    shaper: layoutShaper(opts), laid: NO_LAYOUT,
   };
   storeAlignWidth(v, opts);
   return v;
+}
+
+/** Set `to` to `from`'s options and layout. */
+function copyVariant(to: Variant, from: Variant): void {
+  to.maxWidth = from.maxWidth; to.alignWidth = from.alignWidth; to.lineHeight = from.lineHeight;
+  to.align = from.align; to.justify = from.justify; to.direction = from.direction; to.tabSize = from.tabSize;
+  to.bidi = from.bidi; to.shaper = from.shaper; to.laid = from.laid;
 }
 
 /**
@@ -215,10 +223,11 @@ export function cachedLayoutRuns(
     }
   }
 
-  const laid = structuralLayout(runs, opts, bidi, fonts);
+  const own = variant(opts, bidi);
+  const laid = own.laid = structuralLayout(runs, opts, own, fonts);
   const vs = entry.variants;
   if (vs.length >= LAYOUT_CACHE_VARIANT_LIMIT) disown(vs);
-  vs.unshift(variant(opts, bidi, laid));
+  vs.unshift(own);
   const cols = columnsOf(laid);
   if (cols !== null) cols.owners++;
   return handOut(laid, use);
@@ -241,8 +250,10 @@ export function evictRuns(runs: readonly ResolvedRun[]): void {
   giveEntry(entry);
 }
 
+/** The layout of `runs` under `opts`, listed under `own`, which holds the same options and a copy a nested layout
+ *  cannot change. */
 function structuralLayout(
-  runs: readonly ResolvedRun[], opts: LayoutRunsOptions, bidi: Variant['bidi'], fonts: number,
+  runs: readonly ResolvedRun[], opts: LayoutRunsOptions, own: Variant, fonts: number,
 ): LaidOutRuns {
   if (structuralGeneration !== fonts) {
     for (const s of structural) { unlist(s); s.runs = NO_RUNS; }
@@ -250,26 +261,33 @@ function structuralLayout(
     structuralGeneration = fonts;
   }
   const hash = runsHash(runs);
-  let oldest = 0;
-  for (let i = 0; i < structural.length; i++) {
-    const s = structural[i];
-    if (s.hash === hash && matches(s, opts, bidi) && sameRuns(s.runs, runs)) {
+  for (const s of structural) {
+    if (s.hash === hash && matches(s, opts, own.bidi) && sameRuns(s.runs, runs)) {
       s.used = ++clock;
       return s.laid;
     }
-    if (s.used < structural[oldest].used) oldest = i;
   }
   // Evicted before laying out, so the new layout can take its arrays.
-  const full = structural.length >= LAYOUT_CACHE_STRUCTURAL_LIMIT;
-  if (full) blank(structural[oldest]);
-  const laid = layoutRuns(runs, opts);
-  // The evicted entry is refilled in place.
-  const filled = full ? fill(structural[oldest], opts, bidi, laid) : structuralEntry(opts, bidi, laid);
+  blankOldestIfFull();
+  const laid = own.laid = layoutRuns(runs, opts);
+  // A nested layout has moved the list to newer faces.
+  if (structuralGeneration !== fonts) return laid;
+  // Asked again: a nested layout may have refilled the entry let go of above.
+  const filled = blankOldestIfFull() ?? structuralEntry();
+  copyVariant(filled, own);
   filled.hash = hash; filled.runs = runs; filled.used = ++clock;
   const cols = columnsOf(laid);
   if (cols !== null) cols.listed = true;
-  if (!full) structural.push(filled);
   return laid;
+}
+
+/** The least recently read entry of a full structural list, let go of for a new layout to refill in place. */
+function blankOldestIfFull(): Structural | undefined {
+  if (structural.length < LAYOUT_CACHE_STRUCTURAL_LIMIT) return undefined;
+  let oldest = structural[0];
+  for (const s of structural) if (s.used < oldest.used) oldest = s;
+  blank(oldest);
+  return oldest;
 }
 
 /**
@@ -298,11 +316,14 @@ export function evictRunsForRefill(runs: readonly ResolvedRun[]): void {
 
 const NO_RUNS: readonly ResolvedRun[] = [];
 
-function structuralEntry(opts: LayoutRunsOptions, bidi: Variant['bidi'], laid: LaidOutRuns): Structural {
-  return fill({
+/** An entry added to the structural list for a layout to fill. */
+function structuralEntry(): Structural {
+  const entry: Structural = {
     maxWidth: 0, alignWidth: 0, lineHeight: 0, align: 'left', justify: false, direction: 'auto', tabSize: 0,
-    bidi: null, shaper: null, laid, hash: 0, runs: [], used: 0,
-  }, opts, bidi, laid);
+    bidi: null, shaper: null, laid: NO_LAYOUT, hash: -1, runs: NO_RUNS, used: 0,
+  };
+  structural.push(entry);
+  return entry;
 }
 
 /** `s` let go of, and left unmatchable and oldest: a layout that throws before refilling it

@@ -97,8 +97,9 @@ params, resize from the `resizePolicy` dep.
 - **Nothing reaches the document until release.** Each frame's poses are held in the scene's overrides, so a
   node deriving its geometry from a dragged one follows the drag. Release commits one batch, so one undo entry;
   cancel drops the overrides.
-- **A release past the last move gets a frame of its own** at the release point, so the commit lands where the
-  pointer let go. Resize also takes one when only the modifiers changed.
+- **A release runs a last frame** at the release point, the pointer still or not, so the commit lands where the
+  pointer let go and answers to the scene and constraints as they are then. A release with no point of its own runs it
+  at the last move; a frame just refused is not tried again at the same point.
 - **A nonfinite frame is refused** (`finiteFrame`): the last finite one stands.
 - **`enabled` is always true.** The dispatcher treats any other answer as "try the next match", so a disabled
   drag would lose to a lower-ranked binding such as a shape tool's insert.

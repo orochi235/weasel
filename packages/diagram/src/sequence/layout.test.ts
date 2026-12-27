@@ -187,7 +187,7 @@ it('keeps the number badge clear of a self-message label', () => {
 it('includes the entire autonumber badge in the message grip', () => {
   const layout = sequenceLayout({ participants: [{ id: 'a' }, { id: 'b' }], autonumber: 1, steps: [msg('m', 'a', 'b')] });
   const message = layout.messages[0]!;
-  const grip = messageReach(message);
+  const grip = messageReach(message)!;
   const badge = message.number!.box;
   expect(grip.x).toBeLessThanOrEqual(badge.x);
   expect(grip.y).toBeLessThanOrEqual(badge.y);
@@ -244,6 +244,14 @@ it('keeps a head at the top when its creation comes below a message to it', () =
   expect(life.y0).toBeLessThan(l.messages.find((q) => q.id === 'm1')!.y);
 });
 
+it('starts a created head at its row past an earlier message layout skips for its unknown sender', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [msg('m0', 'typo', 'b'), { kind: 'create', participant: 'b' }, msg('m1', 'a', 'b')],
+  });
+  expect(l.heads.find((h) => h.id === 'b')!.created).toBe(true);
+});
+
 it('sends a self-call that opens a nested bar from the outer bar and returns it to the new one', () => {
   const l = sequenceLayout({
     participants: [{ id: 'a' }, { id: 'b' }],
@@ -284,4 +292,40 @@ it('lists outer activations before the bars nested in them, so a nested bar draw
     ],
   });
   expect(l.activations.map((a) => a.depth)).toEqual([0, 1]);
+});
+
+it('reserves nothing for a box holding no participant of the sequence', () => {
+  for (const members of [[], ['gone']]) {
+    const l = sequenceLayout({ ...data, boxes: [{ id: 'x', label: 'Empty', members }] });
+    expect(l).toEqual(sequenceLayout(data));
+  }
+});
+
+describe('the margin at the left and right edges', () => {
+  const nested = (depth: number, inner: SequenceData['steps']): SequenceData['steps'] => Array.from({ length: depth }).reduce<SequenceData['steps']>(
+    (steps, _, i) => [{ kind: 'fragment', id: `f${i}`, type: 'loop', sections: [{ steps }] }], inner,
+  );
+  const participants = [{ id: 'a' }, { id: 'b' }];
+  const note = (side: 'left' | 'right', over: string) => ({ kind: 'note', id: `n-${side}`, over: [over], side, text: 'a note beside the lifeline' }) as const;
+  const cases: [string, SequenceData][] = [
+    ['one fragment', { participants, steps: nested(1, [msg('m', 'a', 'b', 'hi')]) }],
+    ['nested fragments', { participants, steps: nested(4, [msg('m', 'a', 'b', 'hi')]) }],
+    ['side notes', { participants, steps: [note('left', 'a'), note('right', 'b')] }],
+    ['side notes in fragments', { participants, steps: nested(2, [note('left', 'a'), note('right', 'b')]) }],
+    ['a box around fragments', { participants, steps: nested(3, [msg('m', 'a', 'b')]), boxes: [{ id: 'x', label: 'A box with a long label', members: ['a'] }] }],
+    ['a numbered self-message in fragments', { participants, steps: nested(2, [msg('m', 'b', 'b', 'again')]), autonumber: 1 }],
+  ];
+
+  it.each(cases)('stands clear of everything drawn: %s', (_name, sequence) => {
+    const l = sequenceLayout(sequence);
+    const rects = [
+      ...[...l.heads, ...l.activations, ...l.notes, ...l.fragments, ...l.boxes].map((p) => p.box),
+      ...l.fragments.flatMap((f) => (f.tab ? [f.tab] : [])), ...l.messages.map((q) => messageReach(q)!),
+    ];
+    for (const r of rects) {
+      expect(r.x).toBeGreaterThanOrEqual(SEQ.margin - 1e-9);
+      expect(r.x + r.width).toBeLessThanOrEqual(l.width - SEQ.margin + 1e-9);
+    }
+    for (const h of l.heads) expect(h.box.x + h.box.width / 2).toBeCloseTo(l.columns.find((c) => c.id === h.id)!.x);
+  });
 });

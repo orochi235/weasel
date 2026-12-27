@@ -4,14 +4,18 @@
  "files": [
   "packages/geom/src/tessellate/anchorParams.ts",
   "packages/geom/src/tessellate/atCurve.ts",
+  "packages/geom/src/tessellate/boundary.ts",
   "packages/geom/src/tessellate/crossings.ts",
   "packages/geom/src/tessellate/evenOdd.ts",
   "packages/geom/src/tessellate/index.ts",
+  "packages/geom/src/tessellate/junctions.ts",
   "packages/geom/src/tessellate/mesh.ts",
   "packages/geom/src/tessellate/nearPairs.ts",
   "packages/geom/src/tessellate/nesting.ts",
+  "packages/geom/src/tessellate/outlineEdges.ts",
   "packages/geom/src/tessellate/polyline.ts",
   "packages/geom/src/tessellate/sweep.ts",
+  "packages/geom/src/tessellate/tessellate.bench.ts",
   "packages/geom/src/tessellate/tessellate.ts",
   "packages/geom/src/tessellate/trim.ts"
  ],
@@ -125,6 +129,66 @@
    "at": "2026-12-22T21:28:50.446Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3989633,
+   "minutes": 2.4067166666666666,
+   "at": "2026-12-26T19:38:56.455Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.47316260000000004,
+   "minutes": 3.0174166666666666,
+   "at": "2026-12-26T19:42:14.989Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4236637,
+   "minutes": 2.361866666666667,
+   "at": "2026-12-26T19:44:43.508Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4632552,
+   "minutes": 3.13,
+   "at": "2026-12-26T19:47:54.949Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.44305340000000004,
+   "minutes": 2.9948,
+   "at": "2026-12-26T19:51:00.295Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -805,10 +869,274 @@
      10
     ]
    }
+  },
+  {
+   "id": "D30",
+   "claim": "Resolving a contact can make a column of disjoint shapes take quadratic time in the crossing sweep",
+   "where": "packages/geom/src/tessellate/sweep.ts:27 (forEachCrossing)",
+   "severity": "medium",
+   "scenario": "Build a compound map like the benchmark's, with all rectangular regions in one column and one additional region touching the first. One contact sends the whole nonzero path through the resolver. Every region shares the same x interval with every other, so the inner loop visits quadratically many pairs and rejects them by y one at a time, even though almost all regions are spatially disjoint.",
+   "fix": [
+    "packages/geom/src/tessellate/nearPairs.ts",
+    "packages/geom/src/tessellate/outlineEdges.ts"
+   ],
+   "size": "design",
+   "cause": "crossing broad phase prunes on one axis",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The even-odd work gate counts duplicate edges that the resolver would discard",
+   "where": "packages/geom/src/tessellate/crossings.ts:58 (resolveEvenOdd)",
+   "severity": "low",
+   "scenario": "Set even-odd fill on 1,000 coincident rectangles, as in the benchmark's stacked outline. The gate counts all 4,000 edges and forces a 2,000-triangle stencil fan for a fill that cancels entirely. The resolver aggregates them into four edges with even counts, which would produce an empty mesh within the work budget.",
+   "size": "function",
+   "cause": "work estimated before edge coalescing",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/geom/src/tessellate/outlineEdges.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "A repeated closing anchor loses one of its two fill colors in a nonzero fill",
+   "where": "packages/geom/src/tessellate/tessellate.ts:197 (tessellateNonzero)",
+   "severity": "medium",
+   "scenario": "Tessellate `M0 0 L10 0 L10 10 L0 0 Z` with distinct first and last anchor colors. The zero-length Z edge is skipped by contact detection, so this takes the simple earcut path. The triangle references one vertex at (0,0), with one anchor sample, so the incoming and outgoing sides both use the same endpoint color. Each side should use its own authored anchor, as the junction path already does for coincident corners with different incoming and outgoing samples.",
+   "fix": [
+    "packages/geom/src/tessellate/junctions.ts",
+    "packages/geom/src/tessellate/outlineEdges.ts"
+   ],
+   "size": "design",
+   "cause": "simple contours omit incoming samples at repeated points",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The resolver's weld collapses authored thin rectangles to zero area",
+   "where": "packages/geom/src/tessellate/outlineEdges.ts:136 (weld)",
+   "severity": "low",
+   "scenario": "Tessellate a path built from the rectangular outline spanning (0,0) to (100000,0.00005). Its tolerance is 0.0001, so contact detection sends it to the resolver and welding collapses each of its vertical sides. Its horizontal sides become coincident with opposite directions and boundary extraction removes the rectangle. A RectPath with the same dimensions still emits two triangles with positive area, and the height is representable in the polygon mesh's vertex format.",
+   "fix": [
+    "packages/geom/src/tessellate/boundary.ts",
+    "packages/geom/src/tessellate/crossings.ts"
+   ],
+   "size": "design",
+   "cause": "contour-wide tolerance welds distinct authored endpoints",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Disjoint collinear segments can be reported as touching",
+   "where": "packages/geom/src/tessellate/evenOdd.ts:146 (properCross)",
+   "severity": "low",
+   "scenario": "Put two width-10 rectangles on the same baseline with a horizontal gap of 1.5e-8. Each contour tolerance is about 1e-8, so their endpoint distances exceed the contact tolerance, but their expanded boxes overlap. The facing collinear baseline edges then have four zero orientations and properCross reports a crossing. In a compound even-odd path with more than 1,024 otherwise disjoint edges, that single false contact can force stencil fallback instead of direct triangulation.",
+   "size": "line",
+   "cause": "inclusive orientation test accepts disjoint collinear intervals",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A near contact can make an unrelated nonzero bow tie disappear from the fill",
+   "where": "packages/geom/src/tessellate/boundary.ts:105 (windingBeside)",
+   "severity": "medium",
+   "scenario": "Fill a nonzero compound path containing the square `M0 0H100V100H0Z`, an exterior triangle `M20 -0.00000009L10 -10H30Z`, and a separate bow tie `M200 0L210 10V0L200 10Z`. The triangle tip is inside the square edge's contact tolerance, so it cuts the edge into two slightly tilted pieces. For both pieces, one endpoint of the original square edge is farther than the tolerance from the piece's infinite line. Neither piece counts its own edge in `along`, so the square's loop fails to close. The global fallback sends the original rings to triangulation, which drops the bow tie for having signed area zero. Both bow tie lobes should fill.",
+   "fix": [
+    "packages/geom/src/tessellate/outlineEdges.ts",
+    "packages/geom/src/tessellate/crossings.ts"
+   ],
+   "size": "design",
+   "cause": "contact cuts change piece geometry while side classification still tests the uncut edge, and one incomplete loop forces a global fallback",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A zero-length line can make a free curve end use joined-end flattening",
+   "where": "packages/geom/src/tessellate/polyline.ts:223 (extractPolygon)",
+   "severity": "medium",
+   "scenario": "Flatten M-10 0 L0 0 Q50 .2 100 0 L100 0 as a wide stroke with offset 100 and tolerance 0.25. The final duplicate line has no ribbon segment, so the cap is still at the quadratic's end. Its mere presence sets endOpen to false. The flatness check accepts a single horizontal chord under the joined-end test, even though rotating the cap from the true tangent to the chord moves its offset ends about 0.4 units along the chord. The open-end check should still apply to the quadratic.",
+   "size": "function",
+   "cause": "endpoint classification counts commands with no drawable length",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Indexed boundary winding scans all the other rows above each stacked rectangle, so boundary classification stays quadratic for vertically stacked shapes",
+   "where": "packages/geom/src/tessellate/boundary.ts:37 (boundaryPieces)",
+   "severity": "medium",
+   "scenario": "Resolve a nonzero fill made from 10,000 same-width rectangles in separate vertical rows, with a single shared horizontal edge between the first two. At the midpoint of each bottom edge, the normal ray goes up through both horizontal edges of every higher row. Those crossings cancel in pairs, but the BVH still delivers about 100 million hits for bottom edges alone and windingBeside reads them individually. One local contact thus makes boundary classification quadratic even with the index and even after crossing detection has finished.",
+   "fix": [
+    "packages/geom/src/tessellate/crossings.ts"
+   ],
+   "size": "design",
+   "cause": "full-ray winding enumeration for each piece across disjoint components",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Welding can pull apart edges that shared an exact endpoint",
+   "where": "packages/geom/src/tessellate/outlineEdges.ts:127 (weld)",
+   "severity": "low",
+   "scenario": "Put a unit contour's tip at (-0.00000005, 0), then have another unit contour and a 100-unit contour share their corner at (0,0). List the unit contours first. The earlier tip and small corner are kept as distinct nodes because their tolerances are about 0.000000001. When the large contour's copy of (0,0) is processed, its tolerance of about 0.0000001 makes the search accept the earlier tip before examining the exact match. Thus the two contours that met at (0,0) can be given different chain keys while the large contour is joined to a different tip.",
+   "size": "function",
+   "cause": "first eligible weld target can preempt an exact match",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A move-only subpath can force an otherwise simple even-odd fill onto the stencil path",
+   "where": "packages/geom/src/tessellate/evenOdd.ts:18 (evenOddRings)",
+   "severity": "low",
+   "scenario": "Build an even-odd path containing 257 disjoint rectangles and a final moveTo with no following drawing command, with open subpaths enabled for fill. The move contributes a zero-area ring and no edges. Rejecting every zero-area ring sends the whole path into the resolver, which falls back to stencil because the rectangles alone have 1,028 edges. Removing the trailing move produces the same fill with a direct triangle mesh.",
+   "size": "function",
+   "cause": "zero-area rings are rejected even after contact detection succeeds",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A trim snaps to an anchor only from one side",
+   "where": "packages/geom/src/tessellate/trim.ts:155 (cutBetween)",
+   "severity": "low",
+   "scenario": "Trim the head of the polyline (0, 0) → (1, 2) → (11, 2) by the first edge's length stored in a Float32Array. Float32 rounds sqrt(5) upward, so the sampler chooses the outgoing edge and the snap check tests (11, 2). The returned cut begins just beyond (1, 2), with interpolated anchor parameters and the rounded start length. The documented rounding rule says the cut begins on (1, 2) with its exact anchor and cumulative length. The tail has the mirrored one-sided check.",
+   "size": "function",
+   "cause": "the snap check only inspects the neighbor on the retained side",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "lines": 1412,
- "reviewAt": "17680a465421069f957a5bd749a6cff835ca4507",
+ "reviewAt": "b80785bf6f5e5f30e02ce4aab5d2f4cf97963804",
  "fixMoves": [
   {
    "run": 426,
@@ -825,6 +1153,13 @@
    "to": "91e418df07f31932d0d7d4380c4592681e4f8610",
    "kept": 0.975,
    "gained": 1
+  },
+  {
+   "after": 10,
+   "from": "17680a465421069f957a5bd749a6cff835ca4507",
+   "to": "b80785bf6f5e5f30e02ce4aab5d2f4cf97963804",
+   "kept": 0.963,
+   "gained": 4
   }
  ],
  "spotFixes": [

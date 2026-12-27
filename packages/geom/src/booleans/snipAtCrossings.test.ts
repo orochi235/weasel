@@ -43,6 +43,60 @@ describe('snipPathsAtCrossings', () => {
   });
 });
 
+/** Where the pieces of each path meet, from their coordinates as stored. */
+const cutsOf = (pieces: (Path[] | null)[]) => pieces.map((of) => (of ?? []).slice(1).map((p) => {
+  const { anchors } = pathToAnchors(p as PolygonPath);
+  return [anchors[0][0].x, anchors[0][0].y];
+}));
+
+describe('snipPathsAtCrossings, on the curves themselves', () => {
+  it('ends both paths of a shallow crossing at one point', () => {
+    const bow = new PathBuilder().moveTo(0, 0).quadTo(50, 2, 100, 0).build();
+    const [curve, flat] = cutsOf(snipPathsAtCrossings([bow, line(-1, 0.99, 101, 0.99)]));
+    expect(curve).toHaveLength(2);
+    expect(flat).toEqual(curve);
+    expect(curve[0][0]).toBeCloseTo(45, 4);
+    expect(curve[1][0]).toBeCloseTo(55, 4);
+  });
+
+  it('leaves two copies of one curve uncut', () => {
+    const wave = () => new PathBuilder().moveTo(0, 0).curveTo(3, 3, 7, -3, 10, 0).build();
+    expect(snipPathsAtCrossings([wave(), wave()])).toEqual([null, null]);
+  });
+
+  it('cuts each path once where three cross at a point', () => {
+    const cuts = cutsOf(snipPathsAtCrossings([line(0, 0, 10, 0), line(0, -1, 10, 2), line(0, -2, 10, 4)]));
+    expect(cuts.map((c) => c.length)).toEqual([1, 1, 1]);
+    expect(cuts[1]).toEqual(cuts[0]);
+    expect(cuts[2]).toEqual(cuts[0]);
+  });
+
+  it('cuts a path that shares a stretch with one and crosses another on it the same in either order', () => {
+    const target = new PathBuilder().moveTo(-2, -2).lineTo(-2, 0).lineTo(2, 0).lineTo(2, 2).build();
+    const upright = line(0, -3, 0, 3), level = line(-3, 0, 3, 0);
+    for (const cutters of [[upright, level], [level, upright]]) {
+      const [target1] = snipPathsAtCrossings([target, ...cutters]);
+      expect(target1!.map(ends)).toEqual([[[-2, -2], [0, 0]], [[0, 0], [2, 0]], [[2, 0], [2, 2]]]);
+    }
+  });
+
+  it('cuts neither path at a touch, and only the one that runs on where the other ends on it', () => {
+    const level = line(0, 0, 10, 0);
+    const peak = new PathBuilder().moveTo(0, 5).lineTo(5, 0).lineTo(10, 5).build();
+    expect(snipPathsAtCrossings([level, peak])).toEqual([null, null]);
+    const [through, stem] = snipPathsAtCrossings([level, line(5, 0, 5, 5)]);
+    expect(through!.map(ends)).toEqual([[[0, 0], [5, 0]], [[5, 0], [10, 0]]]);
+    expect(stem).toBeNull();
+  });
+
+  it('cuts where two corners pass through each other, and not where they only meet', () => {
+    const vee = (...at: number[]) => new PathBuilder().moveTo(at[0], at[1]).lineTo(0, 0).lineTo(at[2], at[3]).build();
+    const cuts = (...pair: PolygonPath[]) => cutsOf(snipPathsAtCrossings(pair)).map((c) => c.length);
+    expect(cuts(vee(5, -5, 6, 4), vee(4, -2, 1, 1))).toEqual([1, 1]);
+    expect(cuts(vee(5, -5, 6, 4), vee(4, -2, 4, 2))).toEqual([0, 0]);
+  });
+});
+
 describe('snipPathsAtCrossings at a closed cutter\'s first point', () => {
   it('cuts a line crossing a rect at the corner its outline starts from', () => {
     const [cutLine] = snipPathsAtCrossings([line(-1, -1, 1, 1), { kind: 'rect', x: 0, y: 0, width: 4, height: 4 }]);

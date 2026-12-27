@@ -182,7 +182,6 @@ export type {
   ZigzagPathOptions,
   PuckerBloatPathOptions,
   SplitBySegmentOptions,
-  SnipAtCrossingsOptions,
   OffsetPathOptions,
   SimplifyPathOptions,
   AverageAxis,

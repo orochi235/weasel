@@ -107,6 +107,11 @@ export function runForward(run: Run, hub: Hub, clock: Clock, target: number, opt
   // Clamped to the run at both ends, as `seek` clamps; NaN stays NaN and throws.
   const at = Math.min(Math.max(target, 0), run.span);
   if (!Number.isFinite(at)) throw new RangeError(`a clock runs to a time in its run, not ${target}`);
+  if (run.owed !== null) {
+    // Told apart from the move, which may be none.
+    run.owed = null;
+    hub.subs.emit();
+  }
   const settle = (): void => {
     // The steps' sum can round to either side of it.
     run.elapsed = at;

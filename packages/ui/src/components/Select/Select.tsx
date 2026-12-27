@@ -1,9 +1,8 @@
-import { useContext, useMemo, useState, type ReactNode, type Ref, type RefObject } from 'react';
+import { useContext, useLayoutEffect, useMemo, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { useObjectRef } from 'react-aria';
 import {
   Select as RACSelect,
   Label,
-  Button as RACButton,
   SelectValue,
   ListBox as RACListBox,
   SelectStateContext,
@@ -29,9 +28,11 @@ import type { ListOption, RowSource } from '../listOption';
 import { Caret } from '../Caret';
 import { FitSizer } from './optionLabels';
 import { CollectionRows } from './collectionRows';
-import { InTrigger, renderOption, SelectSection } from './selectItem';
+import { renderOption, SelectSection } from './selectItem';
+import { NativeCheck } from './nativeControl';
 import { useSelectKey } from './selectKey';
 import { useSelectOpen } from './selectOpen';
+import { TriggerValue, ValueButton } from './selectTrigger';
 
 export { SelectItem, SelectSection, type SelectItemProps, type SelectSectionProps } from './selectItem';
 import { MIXED_HINT } from '../Field/mixedHint';
@@ -70,7 +71,9 @@ export type SelectProps<T extends OptionKey = string> = Omit<RACSelectProps<obje
   mixed?: boolean;
   selectedKey?: T | null;
   defaultSelectedKey?: T;
-  onSelectionChange?: (key: T) => void;
+  /** The key chosen, or the one a form's reset gives back: `defaultSelectedKey`, else the `selectedKey` at mount, else
+   *  `null` for a select that started blank. */
+  onSelectionChange?: (key: T | null) => void;
   /**
    * `'fill'` (the default) takes the width of whatever row the select sits in.
    * `'fit'` sizes the trigger to its widest option, so it neither swallows a
@@ -166,7 +169,7 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
   const shut = held || racHeld.isDisabled === true;
   // Uncontrolled, the key is held here rather than by React Aria, whose closed trigger changes it from the keyboard
   // whatever `isOpen` says; a shut select then drops the change with the rest.
-  const { shownKey, onChange } = useSelectKey({ selectedKey, defaultSelectedKey, mixed, onSelectionChange, shut, pick });
+  const { drawnKey, onChange } = useSelectKey({ triggerRef, selectedKey, defaultSelectedKey, mixed, onSelectionChange, shut, pick });
   const opened = useSelectOpen({ open, defaultOpen, onOpenChange, shut });
   const sized = useFieldSizeClass(size, className);
   // Named by nothing of its own, the select is named by its field, and so is its tooltip.
@@ -181,13 +184,9 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
       {...field}
       // A disabled select submits nothing, as a native one does, held for a reason too; read-only still submits.
       name={hold.access.state === 'disabled' ? undefined : rest.name}
-      // React Aria's native select reads a chosen `''` as its own empty placeholder, which `required` refuses.
-      {...(shownKey === '' && !mixed ? { isRequired: false } : {})}
       isOpen={opened.isOpen}
       onOpenChange={opened.onOpenChange}
-      selectedKey={mixed ? null : shownKey}
-      // Only what a form's reset restores: React Aria otherwise restores the first key it was handed, none if mixed.
-      defaultSelectedKey={defaultSelectedKey}
+      selectedKey={drawnKey}
       onSelectionChange={onChange}
       className={selectClass({ orientation, width, variant, indicator, className: sized })}
     >
@@ -197,7 +196,7 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
         content={tooltipContent({ tooltip, shortcut, ariaLabel: rest['aria-label'], label: ownName ? label : fieldLabel })}
         disabled={!hold.access.reachable || hold.access.reason !== undefined}
       >
-        <RACButton
+        <ValueButton
           id={triggerId}
           ref={triggerRef}
           className={`${f.frame} ${s.trigger}`}
@@ -207,8 +206,9 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
           <TriggerValue placeholder={placeholder} />
           {width === 'fit' && <FitSizer className={s.sizer} hints={fitHints(placeholderProp, mixed)} options={options} rows={options === undefined ? <CollectionRows /> : undefined}>{children}</FitSizer>}
           {indicator === 'chevron' && <Caret className={s.chevron} />}
-        </RACButton>
+        </ValueButton>
       </TriggerTooltip>
+      <NativeCheck triggerRef={triggerRef} required={required} behavior={rest.validationBehavior} shut={shut} drawnKey={drawnKey} />
       <FieldFoot description={description} errorMessage={errorMessage} />
       {ready && provide(
         <SelectPopover popup={popup} triggerRef={triggerRef} pressRef={pressRef} options={options}>{children}</SelectPopover>,
@@ -238,31 +238,30 @@ function SelectPopover<T extends OptionKey>({ popup, triggerRef, pressRef, optio
       // With no selected row to land on the trigger, an 'over' list hangs below it and flips like one.
       shouldFlip={popup !== 'over' || nudge === BELOW}
     >
-      {popup === 'over' && <AlignOverTrigger triggerRef={triggerRef} pressRef={pressRef} applied={nudge} onMeasure={setNudge} />}
-      <SelectList options={options}>{children}</SelectList>
+      <AsTriggerReads triggerRef={triggerRef}>
+        {(dir) => (
+          <>
+            {popup === 'over' && dir && <AlignOverTrigger triggerRef={triggerRef} pressRef={pressRef} applied={nudge} onMeasure={setNudge} />}
+            <SelectList options={options} dir={dir}>{children}</SelectList>
+          </>
+        )}
+      </AsTriggerReads>
     </Popover>
   );
 }
 
-/** The trigger's text: the selected row's label, or the placeholder. A row named apart from what it draws is read by
- *  that name here too, the drawn copy hidden from screen readers. */
-function TriggerValue({ placeholder }: { placeholder: ReactNode }) {
-  return (
-    <SelectValue className={s.value}>
-      {({ defaultChildren, isPlaceholder, state }) => {
-        if (isPlaceholder) return placeholder ?? defaultChildren;
-        const shown = <InTrigger.Provider value>{defaultChildren}</InTrigger.Provider>;
-        const named: unknown = state.selectedItems[0]?.props?.['aria-label'];
-        if (typeof named !== 'string') return shown;
-        return (
-          <>
-            <span className={s.drawn} aria-hidden="true">{shown}</span>
-            <span className={s.spoken}>{named}</span>
-          </>
-        );
-      }}
-    </SelectValue>
-  );
+/** Draws its children in the trigger's text direction, where React Aria gives a popover its locale's.
+ *  Undefined for the first of an opening's two passes, both ahead of its first paint. */
+function AsTriggerReads({ triggerRef, children }: {
+  triggerRef: RefObject<HTMLElement | null>;
+  children: (dir: 'ltr' | 'rtl' | undefined) => ReactNode;
+}) {
+  const [dir, setDir] = useState<'ltr' | 'rtl'>();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- read on every commit, as an ancestor's `dir` can change with any; the same string again renders nothing
+  useLayoutEffect(() => {
+    if (triggerRef.current) setDir(getComputedStyle(triggerRef.current).direction === 'rtl' ? 'rtl' : 'ltr');
+  });
+  return children(dir);
 }
 
 /** Every hint a trigger can show in place of a value: its placeholder or React Aria's, and `Mixed` for a select
@@ -305,10 +304,10 @@ function selectClass({ orientation, width, variant, indicator, className }: Pick
 }
 
 /** A select's list: its `options`, or else its `children`. */
-function SelectList<T extends OptionKey>({ options, children }: Pick<SelectProps<T>, 'options' | 'children'>) {
+function SelectList<T extends OptionKey>({ options, dir, children }: Pick<SelectProps<T>, 'options' | 'children'> & { dir: 'ltr' | 'rtl' | undefined }) {
   if (options !== undefined) assertDistinctValues('Select', options.flatMap((e) => (isGroup(e) ? e.options : [e])).map((o) => o.value));
   return (
-    <RACListBox className={`${listbox.panel} ${listbox.list}`}>
+    <RACListBox dir={dir} className={`${listbox.panel} ${listbox.list}`}>
       {options !== undefined
         ? options.map((entry, i) =>
             isGroup(entry) ? (

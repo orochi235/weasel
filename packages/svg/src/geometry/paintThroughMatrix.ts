@@ -31,7 +31,6 @@ export function fillThroughMatrix(
   fill: Paint, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf, scale = uniformScaleOf(m),
 ): Paint {
   if (isBoxRelative(fill)) return boundsThroughMatrix(fill, m, onWarn, box, scale);
-  if (!isPlacedInCoordinates(fill)) return fill;
   return placedPaintThrough(fill, m, { onWarn, scale });
 }
 
@@ -80,7 +79,8 @@ function boundsThroughMatrix(fill: Paint, m: Matrix, onWarn: ((message: string) 
     const at = boxFractionsThrough(m)!;
     if (fill.kind === 'linear-gradient') return { ...fill, from: at(fill.from), to: at(fill.to) };
     if (fill.kind === 'radial-gradient') return { ...fill, center: at(fill.center) };
-    if (isMesh(fill)) return placedPaintThrough(fill, matrixOf(at));
+    // Read as placed in the unit box, whose fractions `at` maps.
+    if (isMesh(fill)) return { ...placedPaintThrough({ ...fill, units: 'local' } as Paint, matrixOf(at)), units: 'bounds' } as Paint;
     return fill;
   }
   const frame = box?.();

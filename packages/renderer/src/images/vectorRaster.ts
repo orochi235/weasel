@@ -74,25 +74,38 @@ export function createVectorRaster(
   };
 }
 
+/** Whether a raster is past what {@link scaleCap} allows, by its side or by its pixels. */
+const exceedsCap = ({ width, height }: ImageRasterSize): boolean =>
+  Math.max(width, height) > maxImageTextureSide() || width * height > MAX_VECTOR_RASTER_PIXELS;
+
+/** Whether `answer` serves a picture asked for at `target` better than `held`. One a renderer may be unable to upload
+ *  loses to any that fits; then one covering `target` beats one short of it, the smaller of two that cover it wins,
+ *  and the larger of two short of it. `held` keeps a tie. */
+function servesBetter(natural: ImageRasterSize, target: number, answer: ImageBitmap, held: ImageBitmap): boolean {
+  const over = exceedsCap(answer);
+  if (over !== exceedsCap(held)) return !over;
+  const [to, from] = [fitOf(natural, answer), fitOf(natural, held)];
+  if ((to >= target) !== (from >= target)) return to >= target;
+  return to >= target ? to < from : to > from;
+}
+
 /** Record that `bitmap` answered the re-raster asked at `target` while `held` was the raster. Returns whether it
- *  takes `held`'s place: one of another size than asked does only if it is nearer what was asked for. */
+ *  takes `held`'s place: one of another size than asked does only if it {@link servesBetter}. */
 export function landVectorRaster(
   raster: VectorRaster, target: number, bitmap: ImageBitmap, held: ImageBitmap | undefined,
 ): boolean {
   const { natural, missed } = raster;
   const landed = landedScale(natural, target, bitmap);
-  const grow = target > raster.scale;
-  raster.failed.clear();
   if (landed === target) {
     // It shows the loader can answer this size, and says nothing of a larger one. Two sizes both answered short
     // would clear each other, and ask again every frame.
     for (const scale of missed.keys()) if (scale <= target) missed.delete(scale);
   } else {
     missed.set(target, landed);
-    const from = held ? fitOf(natural, held) : raster.scale;
-    if (grow ? landed <= from : landed >= from) return false;
+    if (held && !servesBetter(natural, target, bitmap, held)) return false;
   }
-  raster.shrunkTo = grow ? undefined : landed;
+  raster.failed.clear();
+  raster.shrunkTo = target > raster.scale ? undefined : landed;
   raster.scale = landed;
   return true;
 }
@@ -122,7 +135,7 @@ function rasterScaleFor(natural: ImageRasterSize, drawnAt: ImageRasterSize): num
 /** Whether nothing has asked for the floor in a while: counted in frames, which many reads in one frame or
  *  many images landing between two do not advance, or in landings where no renderer is live to begin any. */
 function floorIdle(
-  { natural, floor, floorAskedAt }: VectorRaster, bitmap: ImageBitmap | undefined, budgetPass: number,
+  { natural, floorAskedAt }: VectorRaster, floor: number, bitmap: ImageBitmap | undefined, budgetPass: number,
 ): boolean {
   // Only a view showing the picture large enough to need the floor holds it. One of no known size, an infinite
   // one, might.
@@ -147,18 +160,20 @@ export function rasterTarget(
 
   const grow = wanted > raster.scale;
   if (grow && raster.shrunkTo === raster.scale) raster.floor = Math.max(raster.floor, wanted);
-  if (raster.floor > 0) {
-    if (wanted >= raster.floor) {
+  // A renderer opened since the floor was set may hold smaller textures, and no view can ask for more than it takes.
+  let floor = Math.min(raster.floor, scaleCap(raster.natural));
+  if (floor > 0) {
+    if (wanted >= floor) {
       raster.floorAskedAt.pass = budgetPass;
       markFramesBegun(raster.floorAskedAt.frames);
-    } else if (floorIdle(raster, bitmap, budgetPass)) {
-      raster.floor = 0;
+    } else if (floorIdle(raster, floor, bitmap, budgetPass)) {
+      raster.floor = floor = 0;
     }
   }
 
-  const exceedsSide = bitmap !== undefined && Math.max(bitmap.width, bitmap.height) > maxImageTextureSide();
-  const target = grow || exceedsSide ? wanted : Math.max(wanted, raster.floor);
-  if (!grow && !exceedsSide && target * SHRINK_SLACK > raster.scale) return undefined;
+  const over = bitmap !== undefined && exceedsCap(bitmap);
+  const target = grow && !over ? wanted : Math.max(wanted, floor);
+  if (!grow && !over && target * SHRINK_SLACK > raster.scale) return undefined;
   const asked = raster.missed.has(target) ? (grow ? missedTarget(raster, target, bitmap) : undefined) : target;
   if (asked === undefined || raster.failed.has(asked)) return undefined;
   return bitmap && sameSize(vectorRasterSize(raster.natural, asked), bitmap) ? undefined : asked;

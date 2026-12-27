@@ -1,5 +1,6 @@
 import { pref } from './index';
-import type { PrefValueOf } from './index';
+import type { Paint } from '@weasel-js/paint';
+import type { PrefPaint, PrefValueOf } from './index';
 
 type Same<A, B> = (<X>() => X extends A ? 1 : 2) extends <X>() => X extends B ? 1 : 2 ? true : false;
 const is = <T extends true>(): T | undefined => undefined;
@@ -33,3 +34,12 @@ const _ramp = pref.ramp('Colors', 'warm', { warm: ['#f00', '#ff0'] }, { encoding
 is<Same<PrefValueOf<typeof _ramp>, number | undefined>>();
 const _plain = pref.enum('Style', 'normal', ['normal', 'italic'], { encoding: { read: () => 'normal', write: () => 7 } });
 is<Same<PrefValueOf<typeof _plain>, number | undefined>>();
+
+const stops = [{ offset: 0, color: '#000' }, { offset: 1, color: '#fff' }];
+const paintLeaf = (def: PrefPaint['default']): PrefPaint => ({ kind: 'paint', name: 'Fill', description: '', default: def });
+paintLeaf({ color: '#cc8844' });
+paintLeaf({ kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops, units: 'bounds' });
+paintLeaf(null);
+// @ts-expect-error a color alone is no paint
+paintLeaf('#cc8844');
+is<Same<PrefValueOf<PrefPaint>, Paint | null>>();

@@ -3,7 +3,7 @@ import { planLandings } from '../commit/landingPlan';
 import { landingPlanOps } from '../commit/landingPlanOps';
 import { refusalOverlays } from '../refusal';
 import type { MoveGesture } from '../session';
-import { swapArmed } from '../sessionOf';
+import { dropPreempted } from '../dropClaim';
 
 /**
  * The move behavior that keeps a paged scene's content on its pages: a page's
@@ -18,15 +18,15 @@ import { swapArmed } from '../sessionOf';
  * moves nothing.
  *
  * Built by the move action for one drag in a paged scene, before
- * reparent-on-drop, whose refusals it draws too. `claimed`
- * says whether an earlier behavior answers this frame's drop, so the refusal is
- * drawn once.
+ * reparent-on-drop, whose refusals it draws too. It draws nothing on a frame
+ * whose drop an earlier behavior has claimed.
  */
-export function pageDrop(move: MoveGesture, claimed: () => boolean = () => false): MoveBehavior<unknown> {
+export function pageDrop(move: MoveGesture): MoveBehavior<unknown> {
+  const owner = {};
   return {
     onMove(ctx) {
       // Only a `canDropInto` dep refuses with a reason; without one, the pages wait for the release.
-      if (!move.session().mayRefuse || swapArmed(ctx) || claimed()) return undefined;
+      if (!move.session().mayRefuse || dropPreempted(ctx, owner)) return undefined;
       const at = { x: ctx.pointer.worldX, y: ctx.pointer.worldY };
       const plan = planLandings(move.session(), at, move.proposed());
       return 'refused' in plan ? { overlays: refusalOverlays(plan.refused, at) } : undefined;

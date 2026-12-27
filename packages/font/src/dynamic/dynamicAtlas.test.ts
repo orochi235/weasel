@@ -251,7 +251,7 @@ describe('full pages', () => {
     for (let i = 0; i < 4; i++) expect(face.requestGlyph(65 + i).page).toBe(i);
     const fifth = face.requestGlyph(70);
     expect(fifth.page).toBe(-1);
-    expect(fifth.width).toBe(0);
+    expect(fifth.width).toBe(PAGE_SIZE); // so is its size
     expect(fifth.xadvance).toBe(PAGE_SIZE); // advance still valid
   });
 

@@ -57,7 +57,7 @@ export function PerAxisZoomDemo() {
           width="fit"
           options={FIT_MODES}
           selectedKey={mode}
-          onSelectionChange={setMode}
+          onSelectionChange={(next) => next !== null && setMode(next)}
         />
         <Button onClick={() => setView(fitViewToBounds(IMAGE_BOUNDS, size, view, { mode }) ?? HOME_VIEW)}>Fit</Button>
         <Button onClick={() => setView(START)}>Reset</Button>

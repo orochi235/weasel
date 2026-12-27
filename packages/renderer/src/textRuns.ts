@@ -3,6 +3,7 @@ import {
   type ResolvedRun, type ResolvedTextStyle, type StyledRun, type TextPose,
 } from '@weasel-js/text';
 import { outlineGeneration } from './cache/outlineGeneration';
+import { ownPose, ownRun } from './textInputs';
 
 interface Remembered {
   /** The runs resolved again from what the list was made from, against the faces registered now. */
@@ -24,12 +25,22 @@ export function rememberAuthoredRuns(
   resolved: readonly ResolvedRun[], runs: readonly StyledRun[], style: ResolvedTextStyle, scale: number, generation: string,
 ): void {
   if (runs.some((r) => readsFace(r, style))) {
-    // Copies: the style is a scratch, and a caller may rewrite its runs in place.
-    const own = runs.map((r) => ({ ...r }));
+    // The style is a scratch.
+    const own = runs.map(ownRun);
     const ownStyle = { ...style };
     authoredOf.set(resolved, { resolve: () => resolveRuns(own, ownStyle, scale), fitted: false, generation });
   } else {
     authoredOf.delete(resolved);
+  }
+}
+
+/** Give what is noted of `from` to `to`, the list its runs were moved to. */
+export function moveAuthoredRuns(from: readonly ResolvedRun[], to: readonly ResolvedRun[]): void {
+  const authored = authoredOf.get(from);
+  if (authored === undefined) authoredOf.delete(to);
+  else {
+    authoredOf.delete(from);
+    authoredOf.set(to, authored);
   }
 }
 
@@ -46,10 +57,7 @@ export function rememberPoseRuns(
     authoredOf.delete(resolved);
     return;
   }
-  // A copy, style and runs with it: a caller may rewrite the pose in place.
-  const own: TextPose = { ...pose };
-  if (pose.style) own.style = { ...pose.style };
-  if (pose.runs) own.runs = pose.runs.map((r) => ({ ...r }));
+  const own = ownPose(pose);
   authoredOf.set(resolved, { resolve: () => textPoseLayoutInput(own, scale).runs, fitted: true, generation });
 }
 

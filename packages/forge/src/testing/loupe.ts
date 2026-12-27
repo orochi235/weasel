@@ -6,3 +6,4 @@ export { type ColorAt, colorAt, stackIn, topmostIn } from '../shell/loupe/painte
 export { createPixelsSource } from '../shell/loupe/pixelsSource';
 export { contrastAt, NEEDS_LIVE, TokenReadout } from '../shell/loupe/readouts';
 export { INLINE, tokenChain } from '../shell/loupe/tokenChain';
+export { useCopyScroll } from '../shell/loupe/useCopyScroll';

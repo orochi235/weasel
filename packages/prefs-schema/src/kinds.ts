@@ -1,10 +1,10 @@
 // The kinds weasel adds to the plain ones, and the types it gives the fields a schema carries.
 
 import type { IconSpec } from '@weasel-js/icons';
-import { isPaint, tryParseColor, type ColorRamp } from '@weasel-js/paint';
+import { isPaint, tryParseColor, type ColorRamp, type Paint } from '@weasel-js/paint';
 import { PREF_CORE_KINDS, registerPrefKind, type PrefCoreKind, type PrefCoreLeaf, type PrefLeaf, type PrefValueBase } from '@weasel-js/prefs-kernel';
 import type { Display, InfinityText } from '@weasel-js/quantity';
-import { quantityHeld, quantityInBase, type PrefQuantity } from './quantity';
+import { isUnitSystem, quantityHeld, quantityHeldInBase, type PrefQuantity } from './quantity';
 
 declare module '@weasel-js/prefs-kernel' {
   interface PrefHostTypes {
@@ -20,18 +20,19 @@ declare module '@weasel-js/prefs-kernel' {
   }
 }
 
-/** A single color, stored as a hex string. For a value that may also be a
- *  gradient or a pattern, use {@link PrefPaint} instead. */
+/** A single color: any CSS color string the kit parses, kept as written. For a
+ *  value that may also be a gradient or a pattern, use {@link PrefPaint}
+ *  instead. */
 export interface PrefColor extends PrefValueBase<'color', string> {
-  /** Value is `#rrggbb`, or `#rrggbbaa` when `alpha` is set (UIs then
-   *  offer an opacity control). */
+  /** Offer an opacity control. The color control writes `#rrggbbaa` with it,
+   *  and `#rrggbb` without. */
   alpha?: boolean;
 }
 
 /**
- * A whole `Paint`, not a color inside one. Use it wherever the value is
+ * A whole `Paint`, not a color inside one, or `null` for no paint. Use it wherever the value is
  * the tagged paint union — a solid color, a pattern, a gradient — rather
- * than a hex string.
+ * than one CSS color string.
  *
  * Addressing `…fill.color` instead reads `undefined` off a gradient (so the
  * control shows its default and claims the text is black) and writes a
@@ -39,8 +40,8 @@ export interface PrefColor extends PrefValueBase<'color', string> {
  * `'color' in paint` checks then paint flat solid. The union has to be
  * edited as a union.
  */
-export interface PrefPaint extends PrefValueBase<'paint', unknown> {
-  /** Offer an opacity control alongside the color. */
+export interface PrefPaint extends PrefValueBase<'paint', Paint | null> {
+  /** Offer an opacity control. Without it a paint keeps the opacity it has. */
   alpha?: boolean;
 }
 
@@ -76,10 +77,10 @@ registerPrefKind('paint', {
 });
 registerPrefKind('quantity', {
   check: (stored, leaf) => quantityHeld(leaf, stored),
-  needs: { units: (held) => typeof held === 'object' && held !== null },
+  needs: { units: isUnitSystem },
   opaque: true,
   compares: 'number',
   // A condition compares the base unit, so 1 cm is above 5 mm.
-  scalar: (held, leaf) => quantityInBase(leaf, held),
+  scalar: (held, leaf) => quantityHeldInBase(leaf, held),
   several: true,
 });

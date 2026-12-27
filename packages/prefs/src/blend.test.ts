@@ -26,6 +26,11 @@ describe('blendPref', () => {
     expect(blendPref(leaf('number'), at([4, 1], [8, 3]))).toBe(7);
   });
 
+  it('takes the heaviest quantity where the leaf declares no units to mix them in', () => {
+    const [a, b] = [{ value: 1, unit: 'cm' }, { value: 2, unit: 'cm' }];
+    expect(blendPref(leaf('quantity'), at([a, 1], [b, 3]))).toBe(b);
+  });
+
   it('takes the heaviest number where one of them is not finite', () => {
     expect(blendPref(leaf('number'), at([4, 0.4], [Infinity, 0.6]))).toBe(Infinity);
   });

@@ -5,6 +5,7 @@
  */
 import { maxOf, minOf } from '@weasel-js/geom';
 import { SEQ, headSize, type SeqMeasure } from './metrics';
+import { noteEdge, type MessageSpan, type NoteSpan, type StepSpans } from './spans';
 import type { SeqStep, SequenceData } from './types';
 
 /** A pull between two lifelines: their centers stand at least `room` apart. */
@@ -18,56 +19,79 @@ export function* flatSteps(steps: readonly SeqStep[]): Iterable<SeqStep> {
   }
 }
 
-/** The participants `s` draws on: a message's ends, a note's span, a mark's participant (a `create` names none). */
-function namedBy(s: SeqStep): readonly string[] {
-  if (s.kind === 'message') return [s.from, s.to];
-  if (s.kind === 'note') return s.over;
-  if (s.kind === 'fragment' || s.kind === 'create') return [];
-  return [s.participant];
+/**
+ * The participants among `known` that `s` draws on, none for a step layout skips: a message needs both its ends, a note
+ * one participant at least, and a mark its own.
+ */
+export function drawnOn(s: SeqStep, known: { has(id: string): boolean }): readonly string[] {
+  if (s.kind === 'message') return known.has(s.from) && known.has(s.to) ? [s.from, s.to] : [];
+  if (s.kind === 'note') return s.over.filter((id) => known.has(id));
+  if (s.kind === 'fragment') return [];
+  return known.has(s.participant) ? [s.participant] : [];
 }
 
 /**
- * The participants whose head a `create` draws at its row: each whose first `create` comes before any step that
- * names it. A `create` below a step naming its participant is no creation, since that step needs the lifeline
- * already there; its head stays at the top. Authoring refuses to make one, and layout reads one this way.
+ * The participants whose head a `create` draws at its row: each whose first `create` comes before any other step that
+ * draws on it. A `create` below such a step is no creation, since that step needs the lifeline already there; its head
+ * stays at the top. Authoring refuses to make one, and layout reads one this way.
  */
-export function createdHeads(steps: readonly SeqStep[]): Set<string> {
+export function createdHeads(data: SequenceData): Set<string> {
+  const known = new Set(data.participants.map((p) => p.id));
   const named = new Set<string>();
   const created = new Set<string>();
-  for (const s of flatSteps(steps)) {
-    if (s.kind === 'create' && !named.has(s.participant)) created.add(s.participant);
-    if (s.kind === 'create') named.add(s.participant);
-    for (const id of namedBy(s)) named.add(id);
+  for (const s of flatSteps(data.steps)) {
+    for (const id of drawnOn(s, known)) {
+      if (s.kind === 'create' && !named.has(id)) created.add(id);
+      named.add(id);
+    }
   }
   return created;
 }
 
 /** The room a note needs between lifelines, or past the first or last. */
-function noteNeeds(over: readonly number[], side: 'left' | 'right' | undefined, width: number, half: (i: number) => number): Need[] {
+function noteNeeds(
+  over: readonly number[], side: 'left' | 'right' | undefined, width: number, span: NoteSpan, half: (i: number) => number,
+): Need[] {
   const [a, b] = [minOf(over), maxOf(over)];
-  const room = width + SEQ.noteGap * 2;
-  if (side === 'right') return [{ a, b: a + 1, room: room + half(a + 1) }];
-  if (side === 'left') return [{ a: a - 1, b: a, room: room + half(a - 1) }];
-  if (a === b) return [{ a: a - 1, b: a, room: width / 2 + half(a - 1) + SEQ.noteGap }, { a, b: a + 1, room: width / 2 + half(a + 1) + SEQ.noteGap }];
-  return [{ a, b, room: width - SEQ.noteOverhang * 2 }];
+  // What stands on the lifeline before the note's: its head, or bars nested past its head's edge.
+  const before = Math.max(half(a - 1), span.before);
+  if (side === 'right') return [{ a, b: a + 1, room: noteEdge(span, side) + width + SEQ.noteGap + half(a + 1) }];
+  if (side === 'left') return [{ a: a - 1, b: a, room: noteEdge(span, side) + width + SEQ.noteGap + before }];
+  if (a === b) return [{ a: a - 1, b: a, room: width / 2 + before + SEQ.noteGap }, { a, b: a + 1, room: width / 2 + half(a + 1) + SEQ.noteGap }];
+  return [{ a, b, room: width - SEQ.noteOverhang * 2 }, { a: a - 1, b: a, room: SEQ.noteOverhang + span.before + SEQ.noteGap }];
+}
+
+/** The room message `span` from lifeline `a` to `b` needs: for its text clear of the bars at both ends, and its badge of the lifelines beside its sender. */
+function messageNeeds(a: number, b: number, span: MessageSpan, half: (i: number) => number): Need[] {
+  const badge = span.number?.width ?? 0;
+  const room = (span.text?.width ?? 0) + SEQ.textPad * 2 + badge;
+  const out: Need[] = a === b
+    ? [{ a, b: a + 1, room: span.x1 + SEQ.loopWidth + room + half(a + 1) }]
+    : [{ a: Math.min(a, b), b: Math.max(a, b), room: span.clear[0] + room - span.clear[1] }];
+  if (badge > 0) {
+    out.push(
+      { a: a - 1, b: a, room: span.before + SEQ.textPad + badge / 2 - span.x1 },
+      { a, b: a + 1, room: span.x1 + badge / 2 + SEQ.textPad + SEQ.barWidth / 2 },
+    );
+  }
+  return out;
 }
 
 /** The needs `data`'s steps put between lifelines, by index; `-1` and `n` stand for the margins. */
-function needsOf(data: SequenceData, m: SeqMeasure, index: ReadonlyMap<string, number>, half: (i: number) => number): Need[] {
-  const out: Need[] = [];
-  const numbered = data.autonumber !== undefined;
+function needsOf(
+  data: SequenceData, m: SeqMeasure, spans: StepSpans, index: ReadonlyMap<string, number>, half: (i: number) => number,
+): Need[] {
+  // Bars nested on one lifeline stay clear of the next one, whatever messages pass between them.
+  const out: Need[] = spans.widest.map((reach, a) => ({ a, b: a + 1, room: reach + SEQ.textPad + SEQ.barWidth / 2 }));
+  let at = -1;
   for (const s of flatSteps(data.steps)) {
-    if (s.kind === 'message') {
-      const a = index.get(s.from);
-      const b = index.get(s.to);
-      if (a === undefined || b === undefined) continue;
-      const text = (s.text ?? '') === '' ? 0 : m.text(s.text!).width;
-      const room = text + SEQ.textPad * 2 + SEQ.barWidth * 2 + (numbered ? SEQ.textPad * 2 : 0);
-      if (a === b) out.push({ a, b: a + 1, room: SEQ.loopWidth + room + half(a + 1) });
-      else out.push({ a: Math.min(a, b), b: Math.max(a, b), room });
-    } else if (s.kind === 'note') {
-      const over = s.over.map((id) => index.get(id)).filter((i): i is number => i !== undefined);
-      if (over.length > 0) out.push(...noteNeeds(over, s.side, Math.max(SEQ.noteMinWidth, m.text(s.text).width + SEQ.notePad * 2), half));
+    at++;
+    const message = spans.messages.get(at);
+    const note = spans.notes.get(at);
+    if (s.kind === 'message' && message !== undefined) out.push(...messageNeeds(index.get(s.from)!, index.get(s.to)!, message, half));
+    else if (s.kind === 'note' && note !== undefined) {
+      const over = drawnOn(s, index).map((id) => index.get(id)!);
+      out.push(...noteNeeds(over, s.side, Math.max(SEQ.noteMinWidth, m.text(s.text).width + SEQ.notePad * 2), note, half));
     }
   }
   return out;
@@ -104,7 +128,7 @@ export interface Columns {
  * column gap, boxes' borders clear of their heads, and every need met by
  * spreading what it lacks over the gaps it spans, narrowest spans first.
  */
-export function columnsOf(data: SequenceData, m: SeqMeasure, left: number): Columns {
+export function columnsOf(data: SequenceData, m: SeqMeasure, spans: StepSpans, left: number): Columns {
   const ps = data.participants;
   const heads = ps.map((p) => headSize(p, m));
   const index = new Map(ps.map((p, i) => [p.id, i]));
@@ -127,7 +151,7 @@ export function columnsOf(data: SequenceData, m: SeqMeasure, left: number): Colu
     const split = boxOf.get(ps[i - 1]!.id) !== boxOf.get(ps[i]!.id);
     return half(i - 1) + half(i) + SEQ.columnGap + (split ? reach(i - 1) - half(i - 1) + reach(i) - half(i) : 0);
   });
-  const needs = [...needsOf(data, m, index, half), ...boxLabelNeeds(data, m, index, half)].sort((p, q) => (p.b - p.a) - (q.b - q.a));
+  const needs = [...needsOf(data, m, spans, index, half), ...boxLabelNeeds(data, m, index, half)].sort((p, q) => (p.b - p.a) - (q.b - q.a));
   for (const { a, b, room } of needs) {
     const lo = Math.max(a, -1) + 1;
     const hi = Math.min(b, ps.length) + 1;

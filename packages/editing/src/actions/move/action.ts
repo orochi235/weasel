@@ -3,9 +3,9 @@ import { createEmitter } from '@weasel-js/registry';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { createTransformPreview, runBehaviorCancel, inPlane, selectionLayer, recordTransform, forgetTransform } from '@weasel-js/core';
 import { cancelQuietly } from '../../cancelQuietly';
-import { acceptFrame, closeSnappedRun, releaseMoved } from '../endRun';
-import { beginMove, UNMOVED, type MoveFrame } from './session';
-import type { NodeId, ReparentOnDrop } from '@weasel-js/core';
+import { abandonStart, acceptFrame, closeSnappedRun, releaseFrameAt } from '../endRun';
+import { beginMove, UNMOVED, type MoveFrame, type MoveSession } from './session';
+import type { NodeId, PoseHold, ReparentOnDrop } from '@weasel-js/core';
 import { nextFrame } from './frame';
 import { worldLeadOf } from './delta';
 import { onPressedBody } from './selectPressedBody';
@@ -54,15 +54,15 @@ export const moveAction: Action = onPressedBody(inPlane(defineAction({
         const begun = beginMove(ctx, opts, { frame: () => frame, tries: () => tries });
         if (!begun) return null;
         const { session, readers } = begun;
-        const subject = [...(ctx.deps.operands?.get() ?? [])] as string[];
-        const hold = session.scene.overrides.hold();
-        const preview = createTransformPreview(ctx.deps, session.scene, () => frame.previews);
+        const { subject, hold, preview } = openRun(ctx, session, () => frame.previews);
         // Whether a move came since the press.
         let engaged = false;
+        // Set as the drag ends, which a consumer's callback can do from inside a move: nothing is published after.
+        let ended = false;
         // Where the last frame accepted put the pointer, and its move; null until one is accepted.
         let at: { x: number; y: number } | null = null;
         // The move the last frame was tried for, accepted or not: a release there runs no frame again.
-        let tried = ctx;
+        let tried: InvocationCtx | null = null;
         let lastMove: InvocationCtx | null = null;
         const shown = createEmitter();
         const show = (moveCtx: InvocationCtx): void => {
@@ -73,6 +73,7 @@ export const moveAction: Action = onPressedBody(inPlane(defineAction({
             at = moveCtx.world;
             lastMove = moveCtx;
           }
+          if (ended) return;
           frame = next;
           hold.set(preview.poses());
         };
@@ -87,6 +88,7 @@ export const moveAction: Action = onPressedBody(inPlane(defineAction({
           onMove(moveCtx: InvocationCtx): void {
             if (!moveCtx.drag) return;
             if (!engaged) session.lifecycle.start(session.ids as unknown as string[]);
+            if (ended) return;
             engaged = true;
             show(moveCtx);
           },
@@ -100,8 +102,8 @@ export const moveAction: Action = onPressedBody(inPlane(defineAction({
               // A press that never moved was never a move: its behaviors
               // started, so they are canceled, not asked to commit.
               if (reason === 'commit' && engaged) {
-                // Every behavior judges the point and the modifiers of the release.
-                if (endCtx.drag && releaseMoved(tried, endCtx, true)) show(endCtx);
+                const last = releaseFrameAt({ press: ctx, tried, accepted: lastMove }, endCtx);
+                if (last) show(last);
                 // With no frame accepted the delta is zero, so the press is where the pointer stands.
                 const commit = commitMove({ session, delta: frame.delta, at: at ?? ctx.world, told: () => { told = true; } });
                 committed = commit.committed;
@@ -121,6 +123,7 @@ export const moveAction: Action = onPressedBody(inPlane(defineAction({
               if (!told) cancelQuietly(session.behaviors, session.gestureCtx);
               throw err;
             } finally {
+              ended = true;
               session.gestureCtx.refresh = undefined;
               // After the commit, so no frame can paint the pre-drag pose between
               // the override going away and the document catching up.
@@ -145,3 +148,16 @@ export const moveAction: Action = onPressedBody(inPlane(defineAction({
    */
   enabled: () => true,
 }), selectionLayer));
+
+/** What a begun move holds open until it ends. */
+function openRun(ctx: InvocationCtx, session: MoveSession, previews: () => Map<NodeId, unknown>) {
+  let hold: PoseHold<unknown> | undefined;
+  try {
+    const subject = [...(ctx.deps.operands?.get() ?? [])] as string[];
+    hold = session.scene.overrides.hold();
+    return { subject, hold, preview: createTransformPreview(ctx.deps, session.scene, previews) };
+  } catch (err) {
+    abandonStart(session.snap, { hold, behaviors: session.behaviors, ctx: session.gestureCtx, lifecycle: session.lifecycle });
+    throw err;
+  }
+}

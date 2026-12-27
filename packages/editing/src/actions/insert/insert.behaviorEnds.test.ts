@@ -30,7 +30,8 @@ describe('insert: a chain of behaviors', () => {
       onMove: (ctx, proposed) => { seen.push(ctx.current, proposed.current); },
     };
     drag({}, [rounds, watches], 'commit');
-    expect(seen).toEqual([{ x: 30, y: 10 }, { x: 30, y: 10 }]);
+    // The move's frame, then the release's.
+    expect(seen).toEqual(Array(4).fill({ x: 30, y: 10 }));
   });
 });
 
@@ -46,7 +47,7 @@ describe('insert: ctx.start', () => {
     };
     const deps = { insert: { commit: (bounds: { x: number }) => { seen.push(bounds.x); return 'n' as NodeId; } } };
     drag(deps, [shifts], 'commit');
-    expect(seen).toEqual([{ x: 0, y: 0 }, { x: 5, y: 0 }, 5]);
+    expect(seen).toEqual([{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 5, y: 0 }, 5]);
   });
 });
 

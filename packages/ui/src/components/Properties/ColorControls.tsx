@@ -108,7 +108,7 @@ export function PaintControl(p: PropertyPaintFieldProps) {
     // then reports its cancel through them.
     return (
       <PaintField
-        className={p.className} value={p.value} mixed={p.mixed} unset={p.unset} kinds={p.kinds} allowNone={p.allowNone}
+        className={p.className} value={p.value} mixed={p.mixed} unset={p.unset} kinds={p.kinds} allowNone={p.allowNone} alpha={p.alpha}
         inherit={p.inherit} disabled={p.disabled} disabledReason={p.disabled ? p.disabledReason : undefined}
         onChange={p.onChange} onInput={p.onInput} onCancel={p.onCancel} aria-label={text}
       />
@@ -134,6 +134,7 @@ export function PaintControl(p: PropertyPaintFieldProps) {
           unset={p.unset}
           kinds={p.kinds}
           allowNone={p.allowNone}
+          alpha={p.alpha}
           inherit={p.inherit}
           onChange={p.onChange}
           onInput={p.onInput}

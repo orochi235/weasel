@@ -279,7 +279,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, no
   );
 
   const themePick = (
-    <Select aria-label="Theme" width="fit" options={themes.map((t) => ({ value: t.name, label: t.name }))} selectedKey={stored.name} onSelectionChange={onPick} />
+    <Select aria-label="Theme" width="fit" options={themes.map((t) => ({ value: t.name, label: t.name }))} selectedKey={stored.name} onSelectionChange={(next) => next !== null && onPick(next)} />
   );
   if (!derived) {
     return (
@@ -364,7 +364,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, no
       case 'ramps':
         return <RampsLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} focused={comparing} onFocus={setFocusRamp} onChange={history.update} onInput={history.input} onCancelInput={history.cancelInput} onPreview={history.preview} onCancelPreview={history.cancelPreview} />;
       case 'scales':
-        return <ScalesLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} onChange={history.update} />;
+        return <ScalesLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} onChange={history.update} onInput={history.input} onCancelInput={history.cancelInput} />;
       case 'semantics':
         return <SemanticsLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} onChange={history.update} />;
       default:
@@ -384,7 +384,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, no
             width="fit"
             options={Object.keys(def.values).map((v) => ({ value: v, label: `${axis}: ${v}` }))}
             selectedKey={getOwn(fullAxisChoice(derived.axes, axisValues), axis)}
-            onSelectionChange={(v) => setAxisValues((s) => ({ ...s, [axis]: v }))}
+            onSelectionChange={(v) => v !== null && setAxisValues((s) => ({ ...s, [axis]: v }))}
           />
         ))}
       <span className={styles.overridden}>

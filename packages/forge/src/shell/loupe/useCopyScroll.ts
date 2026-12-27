@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { standAt } from '../../standAt';
 import { watchContent } from '../../watchContent';
 import { scrollerOf } from './trialAt';
 
 /** Scrolls `to` where the story in `main` stands. */
 function stand(main: HTMLElement, to: HTMLElement | null) {
   const from = scrollerOf(main);
-  if (!from || !to) return;
-  if (to.scrollTop !== from.scrollTop) to.scrollTop = from.scrollTop;
-  if (to.scrollLeft !== from.scrollLeft) to.scrollLeft = from.scrollLeft;
+  if (from && to) standAt(to, { left: from.scrollLeft, top: from.scrollTop });
 }
 
 /**
@@ -26,7 +25,8 @@ export function useCopyScroll(main: HTMLElement, slot: HTMLElement): () => void 
     watched.current = to ? { el: to, stop: watchContent(to, () => stand(main, to)) } : null;
     stand(main, to);
   }, [main, slot]);
-  useEffect(
+  // In a layout effect, whose cleanup runs before the next commit's `sync`: a passive one would stop what that started.
+  useLayoutEffect(
     () => () => {
       watched.current?.stop();
       watched.current = null;

@@ -73,13 +73,12 @@ function authorDrag<P>(id: string, label: string, opts: SequenceEditOptions, pla
           const live = deps.scene as AnyScene | undefined;
           if (live === undefined) return null;
           const now = sequenceHitOf(live, rootId, at);
-          const startHit = sequenceHitOf(live, rootId, start);
-          if (now === null || startHit === null) return null;
+          if (now === null) return null;
           const place = anchor(now.data);
           if (place === null) return null;
           const currentSlot = now.root.geometry.slots.find((s) => sameList(s.place.parent, place.parent) && s.place.index === place.index);
           if (currentSlot === undefined) return null;
-          const next = plan(startHit, now, currentSlot, source, given, live);
+          const next = plan({ ...now, local: press.local }, now, currentSlot, source, given, live);
           return next?.data === now.data ? null : next;
         };
         const none: Partial<P> = {};

@@ -14,7 +14,8 @@ export function layoutReleaseOps(
   pointer: { x: number; y: number },
 ): Op[] | null | undefined {
   const plan = planRelease(session, delta, dropCenter, pointer);
-  if (!plan) return plan;
+  if (plan === undefined) return undefined;
+  if ('refused' in plan) return null;
   const ops = landingPlanOps(session, plan.landings, delta);
   return ops === null ? null : withDeparture(session, [...plan.ops, ...ops], delta, null);
 }

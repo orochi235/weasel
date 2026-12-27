@@ -38,6 +38,37 @@ describe('an SVG re-raster answered at another size', () => {
     expect(asked).toEqual([1024]);
   });
 
+  it('keeps a raster that covers the size asked for over one short of it, and takes one that covers it closer', async () => {
+    const answers = [100, 400];
+    const asked = loader({ width: 800, height: 800 }, () => {
+      const side = answers.shift()!;
+      return sized({ width: side, height: side });
+    });
+    const held = await drawnAt(800, 800);
+    expect(await drawnAt(200, 200)).toBe(held);
+    expect(await drawnAt(50, 50)).toMatchObject({ width: 400 });
+    expect(asked).toEqual([200, 50]);
+  });
+
+  it('asks for a failed size again only once another raster lands, not for an answer it refused', async () => {
+    const asked: number[] = [];
+    let refuse = true;
+    __setImageLoaderForTests(async (_src, size) => {
+      if (!size) return sized({ width: 100, height: 100 });
+      asked.push(size.width);
+      if (size.width === 200 && refuse) throw new Error('no such size');
+      return sized(size.width === 400 ? { width: 100, height: 100 } : size);
+    });
+    await drawnAt(100, 100);
+    for (let i = 0; i < 2; i++) for (const side of [200, 400]) await drawnAt(side, side);
+    expect(asked).toEqual([200, 400]);
+    refuse = false;
+    await drawnAt(800, 800);
+    // 800 landed as asked, so 200 is at most a shrink now.
+    expect(await drawnAt(200, 200)).toMatchObject({ width: 200 });
+    expect(asked).toEqual([200, 400, 800, 200]);
+  });
+
   it('leaves the raster it has open when that is the answer', async () => {
     const held = sized({ width: 512, height: 512 });
     __setImageLoaderForTests(async () => held);

@@ -164,7 +164,7 @@ export function ToolkitBuilder(): ReactElement {
             width="fit"
             options={BASES.map((id) => ({ value: id, label: id }))}
             selectedKey={setup.base}
-            onSelectionChange={(next) => setSetup((prev) => ({ ...prev, base: next }))}
+            onSelectionChange={(next) => next !== null && setSetup((prev) => ({ ...prev, base: next }))}
           />
           <CheckboxGroup<SwitchName>
             aria-label="Presets"

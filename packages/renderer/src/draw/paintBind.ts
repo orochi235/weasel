@@ -140,6 +140,7 @@ export function bindPattern(
   const tileSpace = patternTileSpace(inverse, fill.origin ?? { x: 0, y: 0 }, fill.transform);
   if (!tileSpace) return null;
   const texture = uploadTexture(ctx, tex.id, entry, 'repeat');
+  if (!texture) return null;
 
   // A path fill mesh carries a_position only, so the tile coordinate is
   // recovered per fragment from the screen position — the same route

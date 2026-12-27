@@ -134,7 +134,7 @@ export const LEAVES_BY_KIND: Record<PrefKind, Record<string, PrefLeaf>> = {
     ]),
   ),
   color: { tint: { kind: 'color', name: 'Tint', description: '', default: '#336699' } },
-  paint: { ground: { kind: 'paint', name: 'Ground', description: '', default: '#cc8844' } },
+  paint: { ground: { kind: 'paint', name: 'Ground', description: '', default: { color: '#cc8844' } } },
   quantity: { gutter: { kind: 'quantity', name: 'Gutter', description: '', default: { value: 12, unit: 'mm' }, units: METRIC_MM } },
   object: {
     margin: {

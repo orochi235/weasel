@@ -82,7 +82,7 @@ export function RegistrySelect({
     <Select<string>
       options={options}
       selectedKey={value}
-      onSelectionChange={onChange}
+      onSelectionChange={(next) => next !== null && onChange(next)}
       aria-label={ariaLabel}
     />
   );

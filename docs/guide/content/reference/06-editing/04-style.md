@@ -304,7 +304,7 @@ out on purpose: on a canvas it is dragged on the artwork.
 
 | Component | Package | Edits | Props that bind it |
 |---|---|---|---|
-| `PaintInput` | ui | A whole `Paint` or None: a kind bar over the body that kind's registry entry supplies. Kinds sharing a family are one segment. | `value` (`Paint`, `'inherit'`, `null`, or `undefined`), `onChange`, `onInput?`, `onCancel?`, `inherit?` (a `PaintInherit`: `paint`, `onInherit`), `mixed?`, `unset?`, `kinds?` (default every registered kind), `allowNone?` (default `true`), `subject?` |
+| `PaintInput` | ui | A whole `Paint` or None: a kind bar over the body that kind's registry entry supplies. Kinds sharing a family are one segment. | `value` (`Paint`, `'inherit'`, `null`, or `undefined`), `onChange`, `onInput?`, `onCancel?`, `inherit?` (a `PaintInherit`: `paint`, `onInherit`), `mixed?`, `unset?`, `kinds?` (default every registered kind), `allowNone?` (default `true`), `alpha?` (default `true`: offers an opacity control), `subject?` |
 | `PaintField` | ui | The same paint in a narrow slot: a swatch naming the kind it holds, opening `PaintInput` in a popover. | `PaintInput`'s; plus `portalContainer` and the hold props |
 | `PaintEditorPopover` | ui | `PaintInput` in a popover; what `PaintField` and each `FillStrokeSwatch` chip open. | `PaintInput`'s, less `className`; plus `triggerRef?`, `open?`, `onOpenChange?` |
 | `GradientEditor` | ui | A gradient's kind and colors: stops on a track, one selected and edited in a row beneath, or a kind's own `Editor` such as the mesh's. | `value`, `onChange`, `onInput?`, `onCancel?`, `kindSwitch?` (`true`), `spaceSwitch?` (`true`, writes `interpolate`), `svg?` (`false`), `selectedStop?`, `onSelectionChange?` |

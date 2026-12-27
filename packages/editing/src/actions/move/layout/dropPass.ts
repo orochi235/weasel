@@ -57,16 +57,20 @@ function withRiders(session: MoveSession, reflow: ReadonlyMap<NodeId, unknown>):
   return out;
 }
 
-/** What a drop no container takes shows: the containers its children leave, as the release leaves them. */
-function releaseReflow(
+/** A drop no container takes: the containers its children leave, shown as the release leaves them, or the refusal the
+ *  release would meet. */
+function releasePass(
   session: MoveSession, delta: MoveDelta, dropCenter: { x: number; y: number }, pointer: { x: number; y: number }, departures: Departures,
-): ReadonlyMap<NodeId, unknown> {
+): DropPass {
   const plan = planRelease(session, delta, dropCenter, pointer);
-  if (!plan || plan.exits.size === 0) return new Map();
+  const none = { dropCenter, pass: null, reflow: new Map<NodeId, unknown>(), claims: plan !== undefined };
+  if (plan === undefined) return none;
+  if ('refused' in plan) return plan.refused === null ? none : { ...none, refused: plan.refused };
+  if (plan.exits.size === 0) return none;
   const leaving = [...plan.exits.keys()].map((id) => ({ id, sourceContainerId: session.scene.get(id)!.parent as string | null }));
-  return departures(session, {
+  return { ...none, reflow: departures(session, {
     leaving: groupBySourceContainer(leaving, null), first: withRiders(session, afterOps(session.scene, plan.ops).written), dest: null,
-  });
+  }) };
 }
 
 /** The first of `ranked` that places the whole drop, or the refusal of one met before it: a refusing container
@@ -109,8 +113,8 @@ export function runDropPass(
   };
 
   const taker = firstTaker(session, rankedContainers(session, dragged, dropCenter, probeOffset), dragged, probeOffset);
-  if (!taker) return { dropCenter, pass: null, reflow: releaseReflow(session, delta, dropCenter, pointer, departures) };
-  if ('refused' in taker) return { dropCenter, pass: null, reflow: new Map(), refused: taker.refused };
+  if (!taker) return releasePass(session, delta, dropCenter, pointer, departures);
+  if ('refused' in taker) return { dropCenter, pass: null, reflow: new Map(), claims: true, refused: taker.refused };
   const { dest, container, placed } = taker;
 
   // Destination reflow → fold into previews (the dragged children keep their
@@ -126,6 +130,7 @@ export function runDropPass(
 
   return {
     dropCenter,
+    claims: true,
     pass: {
       layout: dest.layout,
       container,

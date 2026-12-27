@@ -6,7 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { varRefs } from '../../frame/cssVarUse';
 import type { ForgeComparison } from './conditions';
 import { colorAt } from './paintedColor';
+import { endpoint, payload, request, resizableHost, resizes, settle, stubBitmaps } from './pixels.fixture';
+import { createPixelsSource } from './pixelsSource';
 import { ContrastReadout, contrastAt, TokenReadout, UNDETERMINED } from './readouts';
+import type { TrialHit } from './trialAt';
 
 // jsdom has no canvas, so a capture's pixels come from this stand-in for `readBitmap`.
 const pixels = vi.hoisted(() => ({ image: null as ImageData | null }));
@@ -264,14 +267,13 @@ const capture = (dpr = 1): LensCapture => ({
 describe('contrastAt over a Pixels source', () => {
   it('takes the pixel at the aim against the most distant color within two pixels of it', () => {
     pixels.image = image(10, 10, (x, y) => (x === 7 && y === 3 ? [255, 255, 255] : [0, 0, 0]));
-    const got = contrastAt('pixels', { capture: capture(), point: { x: 5, y: 5 } });
-    expect('ratio' in got && got.ratio).toBeCloseTo(21, 5);
+    // The ratio alone: pixels do not say whether they are text, so there is no verdict on them.
+    expect(contrastAt('pixels', { capture: capture(), point: { x: 5, y: 5 } })).toEqual({ ratio: expect.closeTo(21, 5) });
   });
 
-  it('does not look past the 5×5 neighborhood', () => {
+  it('says there is no second color where the 5×5 neighborhood is all one, whatever lies past it', () => {
     pixels.image = image(10, 10, (x) => (x === 8 ? [255, 255, 255] : [0, 0, 0]));
-    const got = contrastAt('pixels', { capture: capture(), point: { x: 5, y: 5 } });
-    expect('ratio' in got && got.ratio).toBe(1);
+    expect(contrastAt('pixels', { capture: capture(), point: { x: 5, y: 5 } })).toEqual({ unavailable: 'No second color near the aim' });
   });
 
   it('finds the aim in capture pixels, which are dpr to a host px', () => {
@@ -396,7 +398,7 @@ describe('ContrastReadout', () => {
   });
 
   it('reads a Pixels lens’s capture instead of the page', async () => {
-    pixels.image = image(10, 10, () => [0, 0, 0]);
+    pixels.image = image(10, 10, (x) => (x === 5 ? [255, 255, 255] : [0, 0, 0]));
     const source: LensSource<ForgeComparison> = {
       ...liveSource(),
       kind: 'pixels',
@@ -405,7 +407,7 @@ describe('ContrastReadout', () => {
     };
     mount({ source: 'pixels' }, { pixels: source });
     await act(async () => {});
-    expect(await screen.findByText(/1\.00:1/)).toBeTruthy();
+    expect(await screen.findByText('21.00:1')).toBeTruthy();
   });
 
   it('shows the reason a Pixels capture was refused', async () => {
@@ -490,6 +492,55 @@ describe('ContrastReadout over Pixels, as the lens changes', () => {
   });
 });
 
+describe('ContrastReadout over Pixels, as the host under a still reticle is resized', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['an attached lens', {}, [100, 300]],
+    ['Difference, which attaches none', { compare: { kind: 'opposite-mode' }, view: 'difference' }, [100, 300]],
+  ] as const)('reads the new size’s capture under %s, and captures nothing at an unchanged size', async (_name, settings, widths) => {
+    vi.useFakeTimers();
+    stubBitmaps();
+    const { resize } = resizes();
+    const { host, size } = resizableHost(100);
+    const { fetch, posts } = endpoint();
+    const sized = (hit: TrialHit) => ({ ...payload('s'), box: { width: hit.width, height: 100 } });
+    const source = createPixelsSource({ base: '/', payloadFor: sized, fetch, revision: () => 0, subscribeRevision: () => () => {} });
+    const handle = 'compare' in settings ? null : source.attach(document.createElement('div'), { ...request(10), lensId: 'a' });
+    const answer = async () => {
+      // Twice: at first the source has yet to hear that it can capture.
+      for (let turn = 0; turn < 2; turn += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(LENS_REST_MS);
+          for (const post of posts) post.answer();
+          await settle();
+        });
+      }
+    };
+    const shown = () => document.querySelector('.fg-lens-contrast')?.textContent ?? null;
+    pixels.image = image(200, 200, (x) => (x % 2 ? [255, 255, 255] : [0, 0, 0]));
+    const { unmount } = mount({ source: 'pixels', ...settings }, { pixels: source });
+    await answer();
+    expect(shown()).toBe('21.00:1');
+    act(() => resize(host));
+    await answer();
+    expect(posts.map((p) => p.body.box.width)).toEqual([100]);
+
+    size.width = 300;
+    act(() => resize(host));
+    expect(shown()).toBeNull();
+    pixels.image = image(200, 200, (x) => (x % 2 ? [255, 255, 255] : [119, 119, 119]));
+    await answer();
+    expect(posts.map((p) => p.body.box.width)).toEqual(widths);
+    expect(shown()).toBe('4.48:1');
+    unmount();
+    handle?.detach();
+  });
+});
+
 describe('ContrastReadout over Pixels, while a new capture is on its way', () => {
   /** A source whose first capture answers and whose later ones never do. */
   const stalling = () => {
@@ -520,7 +571,7 @@ describe('ContrastReadout over Pixels, while a new capture is on its way', () =>
 
   beforeEach(() => {
     vi.useFakeTimers();
-    pixels.image = image(10, 10, () => [0, 0, 0]);
+    pixels.image = image(10, 10, (x) => (x === 5 ? [255, 255, 255] : [0, 0, 0]));
     document.elementsFromPoint = () => [];
   });
 
@@ -531,7 +582,7 @@ describe('ContrastReadout over Pixels, while a new capture is on its way', () =>
   const first = async (sources: LensSources<ForgeComparison>) => {
     const view = render(readout(sources));
     await act(async () => vi.advanceTimersByTimeAsync(0));
-    expect(shown()).toMatch(/^1\.00:1/);
+    expect(shown()).toBe('21.00:1');
     return view;
   };
 
@@ -568,6 +619,74 @@ describe('ContrastReadout over Pixels, while a new capture is on its way', () =>
 });
 
 describe('TokenReadout', () => {
+  it('follows a class change and an event in the main story under a still, uncompared Pixels lens, and captures nothing', async () => {
+    vi.useFakeTimers();
+    const capture = vi.fn();
+    const source = { ...liveSource(), kind: 'pixels', produces: 'pixels', capture } as LensSource<ForgeComparison>;
+    const host = document.createElement('div');
+    host.dataset.fgHost = 't1';
+    host.innerHTML = '<p style="color: rgb(1, 2, 3)">Hi</p>';
+    const other = document.createElement('div');
+    other.dataset.fgHost = 't2';
+    other.innerHTML = '<p style="color: rgb(7, 8, 9)">Hi</p>';
+    const sheet = document.createElement('style');
+    sheet.textContent = '.on { color: rgb(4, 5, 6) !important; }';
+    document.body.append(sheet, host, other);
+    let under = host.querySelector('p')!;
+    let hitTests = 0;
+    document.elementsFromPoint = () => {
+      hitTests += 1;
+      return hits(under);
+    };
+    const frames = () => act(async () => vi.advanceTimersByTimeAsync(100));
+    const shown = () => document.querySelector('.fg-lens-token')?.textContent;
+    const readout = (x: number) => (
+      <TokenReadout
+        lens={IDS}
+        settings={{ ...(LENS_DEFAULTS as LensSettings<ForgeComparison>), source: 'pixels' }}
+        sources={{ pixels: source }}
+        reticle={{ x, y: 10 }}
+        size={SIZE}
+        slotScale={{ x: 1, y: 1 }}
+        describe={String}
+        interior={null}
+      />
+    );
+    try {
+      const { rerender, unmount } = render(readout(10));
+      await frames();
+      expect(shown()).toBe('color ← rgb(1, 2, 3)');
+      under.className = 'on';
+      await frames();
+      expect(shown()).toBe('color ← rgb(4, 5, 6)');
+      // Nothing in the DOM says so, as with a hover: only the event does.
+      (sheet.sheet!.cssRules[0] as CSSStyleRule).selectorText = '.off';
+      under.dispatchEvent(new Event('pointerover', { bubbles: true }));
+      await frames();
+      expect(shown()).toBe('color ← rgb(1, 2, 3)');
+
+      // A reading marks what it hit-tests, which is no change of the story's.
+      const read = hitTests;
+      await frames();
+      expect(hitTests).toBe(read);
+
+      under = other.querySelector('p')!;
+      rerender(readout(11));
+      under.style.color = 'rgb(9, 9, 9)';
+      await frames();
+      expect(shown()).toBe('color ← rgb(9, 9, 9)');
+      expect(capture).not.toHaveBeenCalled();
+
+      unmount();
+      const after = hitTests;
+      under.style.color = 'rgb(8, 8, 8)';
+      await vi.advanceTimersByTimeAsync(100);
+      expect(hitTests).toBe(after);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('follows the chain once, not again on a re-render that changes nothing, and again once a sheet changes', async () => {
     const sheet = document.createElement('style');
     sheet.textContent = '.other { color: red; }';

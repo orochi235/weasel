@@ -91,7 +91,7 @@ function ValueControl({ label, row, leaf, comparison, onChange }: {
   return (
     <Select aria-label={label} options={options.map((o) => ({ value: o.value, label: o.label }))}
       selectedKey={options.some((o) => o.value === held) ? held : null} placeholder={`'${held}'`}
-      onSelectionChange={(value) => onChange(withValue(row, comparison, value as string))} />
+      onSelectionChange={(value) => value !== null && onChange(withValue(row, comparison, value))} />
   );
 }
 

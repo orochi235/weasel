@@ -41,6 +41,25 @@ describe('the raster behind a picture on screen', () => {
     expect(asked).toEqual([undefined, 64, 512, 64]);
   });
 
+  it.each([[[64], 64], [[512], undefined], [[64, 512], undefined]] as const)(
+    'answers to a retained surface showing it at %j as a direct draw there does', async (sides, last) => {
+      const asked: (number | undefined)[] = [];
+      __setImageLoaderForTests(async (_src, size) => { asked.push(size?.width); return square(size?.width ?? 512); });
+      const read = async (side: number) => { getImageBitmap(SVG, { width: side, height: side }); await flush(); };
+      for (const side of [512, 64, 512]) await read(side);
+      const still = renderer(), moving = renderer();
+      const image = getImageBitmap(SVG, { width: 512, height: 512 })!;
+      const kept: DrawCommand = {
+        kind: 'group', retain: 'g', children: sides.map((side) => ({ kind: 'image', image, x: 0, y: 0, width: side, height: side })),
+      };
+      still.render([kept]);
+      still.render([kept]);
+      expect(still.lastFrameStats().retained).toMatchObject({ composited: 1, redrawn: 0 });
+      for (let frame = 0; frame < 200; frame++) draw(moving, 64);
+      await flush();
+      expect(asked[3]).toBe(last);
+    });
+
   it('is kept past the budget from when its sharper raster lands until a frame leaves it out', async () => {
     setImageCacheBudget(1);
     __setImageLoaderForTests(async (_src, size) => square(size?.width ?? 512));

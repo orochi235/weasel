@@ -15,7 +15,7 @@ import { IMPLICIT_ANCHOR } from './polyline';
 import { nonzeroContours, resolveEvenOdd, type FlattenedContours } from './crossings';
 import { splitJunctions, type MeshParts } from './junctions';
 import { nestRings, type Ring } from './nesting';
-import { evenOddRings } from './evenOdd';
+import { evenOddContours } from './evenOdd';
 
 /** Options for `tessellate`. A smaller tolerance means more triangles and
  *  smoother curves; it is in path-local units, so callers rendering at a
@@ -168,8 +168,8 @@ function tessellatePolygon(p: PolygonPath, opts: TessellateOptions): Mesh {
   const flat = flattenPolygon(p, tolerance);
 
   if (p.fillRule === 'evenodd') {
-    const rings = evenOddRings(flat);
-    if (rings) return tessellateNonzero(flat, rings);
+    const direct = evenOddContours(flat);
+    if (direct) return tessellateNonzero(direct.contours, direct.rings);
     const resolved = resolveEvenOdd(flat);
     if (resolved) return tessellateNonzero(resolved, nestRings(resolved));
     const { coords, contourStarts, anchorA, anchorB, anchorT } = flat;

@@ -709,7 +709,6 @@ describe('useHandleDrag — callbacks from a later render', () => {
     ['will-change', 'transform'],
     ['will-change', 'filter'],
     ['backdrop-filter', 'blur(2px)'],
-    ['container-type', 'inline-size'],
     ['translate', '10px'],
     ['rotate', '5deg'],
     ['scale', '2'],

@@ -88,3 +88,47 @@ describe('checkCff on a CFF2 table', () => {
     expect(() => checkCff(blended(50))).toThrow(/Local Subr INDEX runs past the table/);
   });
 });
+
+/** A CFF 1 table of `glyphs` empty charstrings whose Top DICT operator `op` names `payload`, the table's last bytes. */
+function cffNaming(op: number[], glyphs: number, payload: number[]): DataView {
+  const charStrings = [0, glyphs, 1, ...Array.from({ length: glyphs + 1 }, (_, i) => i + 1), ...Array<number>(glyphs).fill(14)];
+  const topSize = 4 + 3 + op.length;
+  const charsAt = 10 + 5 + topSize + 4;
+  const top = [28, 0, charsAt, 17, 28, 0, charsAt + charStrings.length, ...op];
+  return new DataView(new Uint8Array([
+    1, 0, 4, 1, 0, 1, 1, 1, 2, 0x61, 0, 1, 1, 1, topSize + 1, ...top, 0, 0, 0, 0, ...charStrings, ...payload,
+  ]).buffer);
+}
+
+/** A CFF2 table of `glyphs` empty charstrings whose Top DICT names an FDSelect, `payload`, the table's last bytes. */
+function cff2Selecting(glyphs: number, payload: number[]): DataView {
+  const charStrings = [0, 0, 0, glyphs, 1, ...Array<number>(glyphs + 1).fill(1)];
+  const fdArray = [0, 0, 0, 1, 1, 1, 4, 139, 139, 18];
+  const charsAt = 5 + 14 + 4;
+  const fdArrayAt = charsAt + charStrings.length;
+  const top = [28, 0, charsAt, 17, 28, 0, fdArrayAt, 12, 36, 28, 0, fdArrayAt + fdArray.length, 12, 37];
+  return new DataView(new Uint8Array([2, 0, 5, 0, top.length, ...top, 0, 0, 0, 0, ...charStrings, ...fdArray, ...payload]).buffer);
+}
+
+describe('checkCff on what a Top DICT offset points at', () => {
+  const [CHARSET, ENCODING, FDSELECT] = [[15], [16], [12, 37]];
+
+  it.each<[string, (payload: number[]) => DataView, number[]]>([
+    ['a format 0 charset', (p) => cffNaming(CHARSET, 3, p), [0, 0, 1, 0, 2]],
+    ['a format 1 charset', (p) => cffNaming(CHARSET, 4, p), [1, 0, 1, 1, 0, 9, 0]],
+    ['a format 2 charset', (p) => cffNaming(CHARSET, 4, p), [2, 0, 1, 0, 1, 0, 9, 0, 0]],
+    ['a format 0 Encoding', (p) => cffNaming(ENCODING, 3, p), [0, 2, 65, 66]],
+    ['a format 1 Encoding', (p) => cffNaming(ENCODING, 3, p), [1, 1, 65, 1]],
+    ['an Encoding supplement', (p) => cffNaming(ENCODING, 3, p), [0x80, 1, 65, 1, 66, 0, 34]],
+    ['a format 0 FDSelect', (p) => cffNaming(FDSELECT, 3, p), [0, 0, 0, 0]],
+    ['a format 3 FDSelect', (p) => cffNaming(FDSELECT, 3, p), [3, 0, 1, 0, 0, 0, 0, 3]],
+    ['a CFF2 format 0 FDSelect', (p) => cff2Selecting(3, p), [0, 0, 0, 0]],
+    ['a CFF2 format 3 FDSelect', (p) => cff2Selecting(3, p), [3, 0, 1, 0, 0, 0, 0, 3]],
+    ['a CFF2 format 4 FDSelect', (p) => cff2Selecting(3, p), [4, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3]],
+  ])('passes %s that ends the table, and refuses it cut anywhere', (_what, table, payload) => {
+    expect(() => checkCff(table(payload))).not.toThrow();
+    for (let n = 1; n < payload.length; n++) {
+      expect(() => checkCff(table(payload.slice(0, n)))).toThrow(/(charset|Encoding|FDSelect) runs past the table/);
+    }
+  });
+});

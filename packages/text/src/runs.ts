@@ -40,7 +40,8 @@ export interface StyledRun {
    *  alone; absent inherits the node's. */
   fill?: Fill | null;
   /** Outline over this run's glyphs. Overrides the node's own `data.stroke`;
-   *  absent inherits it. Only painted on the outline tier. */
+   *  absent inherits it. Only painted on the outline tier, whole and with
+   *  no heads: text ignores its trim and markers. */
   stroke?: Stroke;
   /** World units, or `{ px }` for screen pixels. */
   letterSpacing?: ScreenLength;

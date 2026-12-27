@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
 import { derivableAxisChoices, isByAxis, type AxisChoice, type AxisDefs, type ThemeDefinition, type Varying } from '@weasel-js/theme';
-import { derive, refTarget, type DeriveResult, type Lookup, type SemanticRule } from '@weasel-js/theme/engine';
+import { derive, refTarget, ThemeReferenceError, type DeriveResult, type Lookup, type SemanticRule } from '@weasel-js/theme/engine';
 import { setSemantic } from './model';
 import { RULE_KINDS, rampStepsWhere, ruleOutput, type RuleKind } from './semantics';
 
@@ -44,6 +44,17 @@ export interface RuleSearch {
   start(kind: RuleKind): SemanticRule | undefined;
   /** The steps of `ramp` the edited rule, as a step rule, lands on at every such selection, in the ramp's order. */
   steps(ramp: string): readonly string[];
+  /** Every ramp the definition declares. */
+  readonly ramps: readonly string[];
+  /** The edited step or contrast rule moved to `ramp`, each step the ramp lacks replaced by the first it lands on there;
+   *  undefined when it does not land. */
+  onRamp(ramp: string): SemanticRule | undefined;
+  /** Every name an offset may start from: the other semantics, and the ramp steps found wherever the rule applies. */
+  readonly origins: readonly string[];
+  /** Whether `name` ends on a ramp step at every such selection, whatever offset the rule holds. */
+  takesOrigin(name: string): boolean;
+  /** Whether derive knows a token `name` at every such selection. */
+  knows(name: string): boolean;
 }
 
 export interface RuleSearchInput {
@@ -55,6 +66,111 @@ export interface RuleSearchInput {
   /** The whole rule the drawer edits, which a candidate is written into. */
   readonly rule: Varying<SemanticRule>;
   readonly where: Where;
+}
+
+/** `fn`, each answer kept by its argument. */
+function kept<T>(fn: (key: string) => T): (key: string) => T {
+  const answers = new Map<string, T>();
+  return (key) => {
+    if (!answers.has(key)) answers.set(key, fn(key));
+    return answers.get(key)!;
+  };
+}
+
+/** Derives the draft with a candidate written where the drawer edits. */
+interface LeafJudge {
+  readonly name: string;
+  /** The selections the edited rule applies at. */
+  readonly selections: readonly AxisChoice[];
+  readonly withLeaf: (leaf: SemanticRule) => ThemeDefinition;
+  /** Throws as `derive` does. */
+  readonly deriveAt: (def: ThemeDefinition, sel: AxisChoice) => DeriveResult;
+  /** Undefined where derive throws. */
+  readonly at: (def: ThemeDefinition, sel: AxisChoice) => DeriveResult | undefined;
+  /** Whether `leaf` lands at each of `sels`, of which there is at least one. */
+  readonly landsAt: (leaf: SemanticRule, sels: readonly AxisChoice[]) => boolean;
+  /** Whether `leaf` lands wherever the edited rule applies. */
+  readonly fits: (leaf: SemanticRule) => boolean;
+}
+
+function leafJudge({ draft, lookup, chain, name, rule, where }: RuleSearchInput): LeafJudge {
+  const selections = selectionsWhere(chain.axes ?? {}, where);
+  const withLeaf = (leaf: SemanticRule) => setSemantic(draft, name, writeLeaf(rule, where, leaf));
+  const deriveAt = (def: ThemeDefinition, sel: AxisChoice) => derive(def, sel, lookup);
+  const at = (def: ThemeDefinition, sel: AxisChoice) => {
+    try {
+      return deriveAt(def, sel);
+    } catch {
+      return undefined;
+    }
+  };
+  const landsAt = (leaf: SemanticRule, sels: readonly AxisChoice[]): boolean => {
+    const def = withLeaf(leaf);
+    return sels.length > 0 && sels.every((sel) => {
+      const result = at(def, sel);
+      return result !== undefined && landed(result, name);
+    });
+  };
+  const judged = kept((leaf) => landsAt(JSON.parse(leaf) as SemanticRule, selections));
+  return { name, selections, withLeaf, deriveAt, at, landsAt, fits: (leaf) => judged(JSON.stringify(leaf)) };
+}
+
+/** The offset an origin is judged at: it lands wherever the origin itself is, so no ramp end can stop it. */
+const NO_OFFSET = { offset: 0, dir: 'away' } as const;
+
+/**
+ * The names among `origins` that end on a ramp step wherever the edited rule applies, judged together with one derive for all
+ * of them at each selection. A value that is no color stands in for the edited rule, so an origin that reads it ends on
+ * no ramp step.
+ */
+function landingOrigins({ selections, withLeaf, at }: LeafJudge, origins: readonly string[]): ReadonlySet<string> {
+  const def = withLeaf({ value: 'none' });
+  let left = selections.length > 0 ? origins : [];
+  for (const sel of selections) {
+    const tokens = at(def, sel)?.tokens ?? {};
+    const probes = left.filter((from) => Object.hasOwn(tokens, from)).map((from, i) => ({ from, probe: `origin-probe-${i}` }));
+    const rules = Object.fromEntries(probes.map(({ from, probe }) => [probe, { from, ...NO_OFFSET }]));
+    const result = at({ ...def, semantics: { ...def.semantics, ...rules } }, sel);
+    left = result === undefined ? [] : probes.filter(({ probe }) => landed(result, probe)).map(({ from }) => from);
+  }
+  return new Set(left);
+}
+
+/**
+ * `step`, of the step rule `base`, moved to `ramp`: each leaf stays where the rule lands on it there, and any other becomes
+ * the first step it does land on. Undefined when a leaf has none. A leaf no selection reaches is left as written.
+ */
+function stepOn(judge: LeafJudge, chain: ThemeDefinition, base: SemanticRule, step: Varying<string>, ramp: string, where: Where): Varying<string> | undefined {
+  if (isByAxis(step)) {
+    const by = step.by;
+    const leaves = Object.entries(step)
+      .filter(([k]) => k !== 'by')
+      .map(([value, leaf]) => {
+        const reached = (getOwn(where, by) ?? value) === value;
+        const there = { ...where, ...Object.fromEntries([[by, value]]) };
+        return [value, reached ? stepOn(judge, chain, base, leaf as Varying<string>, ramp, there) : leaf] as const;
+      });
+    return leaves.some(([, leaf]) => leaf === undefined) ? undefined : (Object.fromEntries([['by', by], ...leaves]) as Varying<string>);
+  }
+  const sels = selectionsWhere(chain.axes ?? {}, where);
+  if (sels.length === 0) return step;
+  const steps = getOwn(rampStepsWhere(chain, where), ramp) ?? [];
+  const lands = (s: string) => judge.landsAt({ ...base, ramp, step: s } as SemanticRule, sels);
+  return steps.includes(step) && lands(step) ? step : steps.find(lands);
+}
+
+/** Whether derive knows `token` wherever the edited rule applies: it refuses a contrast rule against a name it does not know
+ *  before it reads anything else of the rule. */
+function knowsToken({ selections, withLeaf, deriveAt }: LeafJudge, token: string): boolean {
+  const def = withLeaf({ ramp: '', contrast: { min: 1, against: [token] } });
+  return selections.every((sel) => {
+    try {
+      deriveAt(def, sel);
+    } catch (e) {
+      return !(e instanceof ThemeReferenceError && e.kind === 'dangling' && e.target === token);
+    }
+    return true;
+  });
 }
 
 const NO_FIT: Readonly<Record<RuleKind, string>> = {
@@ -73,31 +189,10 @@ const NO_FIT: Readonly<Record<RuleKind, string>> = {
 export function ruleSearch({ draft, lookup, chain, name, rule, where }: RuleSearchInput): RuleSearch {
   const picked = isByAxis(rule) ? getOwn(rule as unknown as Record<string, unknown>, getOwn(where, rule.by) ?? '') : rule;
   const current = (picked !== null && typeof picked === 'object' && !isByAxis(picked) ? picked : {}) as SemanticRule;
-  const selections = selectionsWhere(chain.axes ?? {}, where);
+  const judge = leafJudge({ draft, lookup, chain, name, rule, where });
+  const { selections, at, fits } = judge;
   const ramps = rampStepsWhere(chain, where);
   const others = Object.keys(chain.semantics ?? {}).filter((n) => n !== name);
-
-  const at = (def: ThemeDefinition, sel: AxisChoice): DeriveResult | undefined => {
-    try {
-      return derive(def, sel, lookup);
-    } catch {
-      return undefined;
-    }
-  };
-  const judged = new Map<string, boolean>();
-  const fits = (leaf: SemanticRule): boolean => {
-    const key = JSON.stringify(leaf);
-    let ok = judged.get(key);
-    if (ok === undefined) {
-      const def = setSemantic(draft, name, writeLeaf(rule, where, leaf));
-      ok = selections.length > 0 && selections.every((sel) => {
-        const result = at(def, sel);
-        return result !== undefined && landed(result, name);
-      });
-      judged.set(key, ok);
-    }
-    return ok;
-  };
 
   // The type the rule's own token has where it applies, when every selection that typed it agrees on one: a branch takes
   // its own, never another mode's.
@@ -147,6 +242,8 @@ export function ruleSearch({ draft, lookup, chain, name, rule, where }: RuleSear
       for (const ref of others) yield { ...common, ref } as SemanticRule;
     }
   }
+  const origins = [...new Set([...others, ...stepTokens])];
+  let landing: ReadonlySet<string> | undefined;
   const found = new Map<RuleKind, SemanticRule | undefined>();
   const stepLists = new Map<string, readonly string[]>();
   return {
@@ -172,8 +269,33 @@ export function ruleSearch({ draft, lookup, chain, name, rule, where }: RuleSear
       }
       return list;
     },
+    ramps: Object.keys(chain.ramps ?? {}),
+    onRamp: kept((ramp) => {
+      if ('contrast' in current) {
+        const moved = { ...current, ramp };
+        return fits(moved) ? moved : undefined;
+      }
+      if (!('step' in current)) return undefined;
+      const step = stepOn(judge, chain, current, current.step, ramp, where);
+      return step === undefined ? undefined : { ...current, ramp, step };
+    }),
+    origins,
+    takesOrigin: (from) => (landing ??= landingOrigins(judge, origins)).has(from),
+    knows: kept((token) => knowsToken(judge, token)),
   };
 }
+
+/** `names` as options, each `fits` refuses disabled with `reason`, and `held`, the rule's own value, always there to show. */
+const nameOptions = (names: readonly string[], held: string, fits: (name: string) => boolean, reason: string) =>
+  (names.includes(held) ? names : [...names, held]).map((n) => (n === held || fits(n) ? { value: n, label: n } : { value: n, label: n, disabled: true, disabledReason: reason }));
+
+/** The ramps a step or contrast rule on `held` can move to. */
+export const rampOptions = (search: RuleSearch, held: string) =>
+  nameOptions(search.ramps, held, (ramp) => search.onRamp(ramp) !== undefined, 'The rule lands on no step of this ramp here');
+
+/** The names an offset rule from `held` can start from. */
+export const originOptions = (search: RuleSearch, held: string) =>
+  nameOptions(search.origins, held, search.takesOrigin, 'No offset from this lands on a ramp step here');
 
 /** The rule kinds a picker offers, each with no rule to start on disabled with the reason. */
 export function ruleKindOptions(search: RuleSearch) {

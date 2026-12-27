@@ -12,7 +12,7 @@ import { boundsOfPath } from '../paths/bounds';
 import { polygonContainsPoint } from '../polyline';
 import { flattenPolygon } from '../tessellate/tessellate';
 import { nonzeroContours, resolveEvenOdd, type FlattenedContours } from '../tessellate/crossings';
-import { evenOddRings } from '../tessellate/evenOdd';
+import { evenOddContours } from '../tessellate/evenOdd';
 import { nestRings, type Ring } from '../tessellate/nesting';
 import type { ArapMesh } from './arap';
 import { refineTriangulation } from './refine';
@@ -50,8 +50,8 @@ function ringsOf(path: PolygonPath, tolerance: number): { flat: FlattenedContour
   addOrigin(path, flat.coords);
   const nonzero = (w: number) => w !== 0;
   if (path.fillRule === 'evenodd') {
-    const rings = evenOddRings(flat);
-    if (rings) return { flat, rings, filled: nonzero };
+    const direct = evenOddContours(flat);
+    if (direct) return { flat: direct.contours, rings: direct.rings, filled: nonzero };
     const resolved = resolveEvenOdd(flat);
     if (resolved) return { flat: resolved, rings: nestRings(resolved), filled: nonzero };
     return { flat, rings: nestRings(flat), filled: (w) => w % 2 !== 0 };

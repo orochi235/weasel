@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, createElement, useContext, type HTMLAttributes, type ReactNode } from 'react';
 import {
   ListBoxItem as RACListBoxItem,
   ListBoxSection as RACListBoxSection,
@@ -60,6 +60,8 @@ export function SelectSection({ title, children, className }: SelectSectionProps
 /** Props for {@link SelectItem}, on top of React Aria's `ListBoxItem` props. */
 export type SelectItemProps = Omit<RACListBoxItemProps, 'className' | 'children' | 'isDisabled'> & {
   children?: ReactNode;
+  /** Ids of the elements that name the row, and the trigger while the row is chosen, over `aria-label`. */
+  'aria-labelledby'?: string;
   /** The row cannot be chosen. */
   disabled?: boolean;
   /** A glyph drawn before the label, in the list and in the trigger. */
@@ -82,11 +84,13 @@ export function SelectItem({ children, icon, className, textValue, description, 
   const row = useHeldAriaRef(disabled);
   // React Aria reads `textValue` for search alone and names a row by what it draws: one drawn from more than plain
   // text, an icon alone say, is named by its `textValue`.
+  const labelledBy = rest['aria-labelledby'] || undefined;
   const named = rest['aria-label'] ?? (typeof children === 'string' || typeof children === 'number' ? undefined : textValue);
   return (
     <RACListBoxItem
       {...rest}
       aria-label={named}
+      render={labelledBy === undefined ? rest.render : labelledRow(labelledBy, rest.render)}
       ref={row}
       {...heldItemProps(disabled)}
       textValue={textValueOf(children, textValue)}
@@ -97,12 +101,20 @@ export function SelectItem({ children, icon, className, textValue, description, 
         <span className={s.optionBody}>
           {/* A description slot needs a label slot beside it, or the row's name takes in the description too; a
               named row has one, and a label slot would outrank it. */}
-          <OptionLabel>{optionCells(icon, named === undefined ? <Text slot="label">{children}</Text> : children)}</OptionLabel>
+          <OptionLabel>{optionCells(icon, (named ?? labelledBy) === undefined ? <Text slot="label">{children}</Text> : children)}</OptionLabel>
           <OptionNote>{note}</OptionNote>
         </span>
       ) : <OptionLabel>{optionCells(icon, children)}</OptionLabel>}
     </RACListBoxItem>
   );
+}
+
+/** A row's `render` that puts `aria-labelledby` on it, which React Aria takes from no prop. */
+function labelledRow(labelledBy: string, render: RACListBoxItemProps['render']): RACListBoxItemProps['render'] {
+  return (dom, state) => {
+    const props = { ...dom, 'aria-labelledby': labelledBy } as typeof dom;
+    return render ? render(props, state) : createElement('href' in dom ? 'a' : 'div', props as HTMLAttributes<HTMLElement>);
+  };
 }
 
 /** A box around the label alone, not just text and not its note: landing the list over its trigger means

@@ -10,11 +10,10 @@ import { diagramContainerOf, headerBox, regionHeaderOf } from '../containers/tra
 import { diagramEdgeOf, type DiagramEdge } from '../edgeTrait';
 import type { DiagramSpec } from '../dataTypes';
 import { diagramLabelOf } from '../labelTrait';
-import { portSitesOf, portsOf } from '../ports';
 import { diagramNodeOf } from '../trait';
 import { specWorldPoses } from '../specWorld';
+import { avoidEndOf } from './ends';
 import { createAvoidRouter } from './router';
-import { facingPorts } from './sceneInput';
 import type { AvoidEdge, AvoidLabel, AvoidObstacle, AvoidOptions } from './types';
 
 /** The obstacles specs make, as `avoidSceneInput` reads a scene: a shape's box; a
@@ -103,19 +102,16 @@ export function createSpecRouter(options: SpecRouterOptions = {}): (specs: reado
       if (a === undefined || b === undefined) continue;
       // A self-loop is routed only between two named ports, as `avoidSceneInput` routes one.
       if (a === b && (edge.from.port === undefined || edge.to.port === undefined)) continue;
-      const portsAt = (s: DiagramSpec, port: string | undefined) => {
-        const n = { id: s.id as string, kind: s.kind, data: s.data };
-        const pose = world.get(n.id) ?? (s.pose as RectPose);
-        return facingPorts(port === undefined ? portsOf(n, pose) : portSitesOf(n, pose, port));
-      };
-      const from = portsAt(a, edge.from.port);
-      const to = portsAt(b, edge.to.port);
-      if (from.length === 0 || to.length === 0) continue;
+      const endAt = (s: DiagramSpec, port: string | undefined) =>
+        avoidEndOf({ id: s.id as string, kind: s.kind, data: s.data }, world.get(s.id as string) ?? (s.pose as RectPose), port);
+      const from = endAt(a, edge.from.port);
+      const to = endAt(b, edge.to.port);
+      if (from.ports.length === 0 || to.ports.length === 0) continue;
       const route = spec.locked === true ? edge.route : held.get(spec.id as string);
       edges.push({
         id: spec.id as string,
-        from: { node: a.id as string, ports: from },
-        to: { node: b.id as string, ports: to },
+        from,
+        to,
         ...(edge.waypoints !== undefined && edge.waypoints.length > 0 ? { waypoints: edge.waypoints } : {}),
         ...(route != null ? { route } : {}),
         ...(spec.locked === true ? { locked: true } : {}),

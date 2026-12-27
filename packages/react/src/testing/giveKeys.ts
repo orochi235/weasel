@@ -15,9 +15,17 @@ export function giveKeys(canvas?: Element | null): void {
   const el = canvas ?? document.querySelector('canvas');
   if (!el) throw new Error('giveKeys: no canvas to press in');
   act(() => {
-    el.dispatchEvent(new PointerEvent('pointerdown', { button: 1, bubbles: true }));
-    el.dispatchEvent(new PointerEvent('pointerup', { button: 1, bubbles: true }));
+    el.dispatchEvent(new PointerEvent('pointerdown', { button: 1, bubbles: true, composed: true }));
+    el.dispatchEvent(new PointerEvent('pointerup', { button: 1, bubbles: true, composed: true }));
   });
+}
+
+/** Every canvas under `root`, open shadow roots included; what a closed one holds is out of reach. */
+function canvasesIn(root: ParentNode): Element[] {
+  return [...root.querySelectorAll('*')].flatMap((el) => [
+    ...(el.localName === 'canvas' ? [el] : []),
+    ...(el.shadowRoot ? canvasesIn(el.shadowRoot) : []),
+  ]);
 }
 
 /**
@@ -26,11 +34,11 @@ export function giveKeys(canvas?: Element | null): void {
  * it as `render` in a file whose tests all want that.
  */
 export function renderWithKeys(ui: ReactElement, options?: RenderOptions): RenderResult {
-  // Only a canvas this render mounted: in its container, else portaled elsewhere, but never one already there.
-  const before = new Set(document.querySelectorAll('canvas'));
+  // A container or base element may be detached, where a search of the document misses it.
+  const roots = [options?.container, options?.baseElement, document].filter((root) => root != null) as ParentNode[];
+  const before = new Set(roots.flatMap(canvasesIn));
   const result = render(ui, options);
-  const canvas = result.container.querySelector('canvas')
-    ?? [...document.querySelectorAll('canvas')].find((c) => !before.has(c));
+  const canvas = [result.container, ...roots].flatMap(canvasesIn).find((c) => !before.has(c));
   if (canvas) giveKeys(canvas);
   return result;
 }

@@ -1,0 +1,435 @@
+{
+ "run": 2168,
+ "areas": [
+  {
+   "area": "labkit.clock.hooks",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4e3079b7f295623f336e78ee977284e9ee08b7d5",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/transportHold.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/transportHold.ts",
+        "packages/labkit/src/clock/useTrialClockSetup.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/transportHold.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/clock.ts",
+        "packages/clock/src/hold.ts",
+        "packages/labkit/src/clock/useTrialClockSetup.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/trialClock.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/trialClock.ts",
+        "packages/labkit/src/clock/useTrialClockSetup.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/useTrialClockSetup.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/useLabClocks.ts",
+        "packages/labkit/src/clock/useTrialClockSetup.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/state/trialRecordActions.ts",
+        "packages/labkit/src/lab/storeCommands.ts",
+        "packages/labkit/src/clock/trialLoads.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/useTrialClockSetup.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/snapshotActions.ts",
+        "packages/labkit/src/lab/snapshotCommands.ts",
+        "packages/labkit/src/clock/trialLoads.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/useTrialClockSetup.ts",
+        "packages/labkit/src/lab/storeCommands.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/useTrialClockSetup.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/useLabClocks.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/useTransportControl.ts",
+        "packages/labkit/src/clock/transportHold.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/useTransportControl.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/useTransportKeys.ts",
+        "packages/labkit/src/lab/LabActions.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/owningTrial.ts",
+        "packages/labkit/src/clock/useTransportKeys.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/useTrialClockSetup.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/useTrialClockSetup.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/trialDeclarations.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed 881d00f5be (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "881d00f5be"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed 881d00f5be (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "881d00f5be"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed d432a70aa5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d432a70aa5"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed df064fc42b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "df064fc42b"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] (scour): fixed df064fc42b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "df064fc42b"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed df064fc42b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "df064fc42b"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed df064fc42b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "df064fc42b"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 8e4a5edfd4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "8e4a5edfd4"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed da28f8cc37 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "da28f8cc37"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed da28f8cc37 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "da28f8cc37"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] (scour): fixed da28f8cc37 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "da28f8cc37"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed da28f8cc37 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "da28f8cc37"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed 52c2e8a90c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "52c2e8a90c"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed 52c2e8a90c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "52c2e8a90c"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed 2bc8edb344 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2bc8edb344"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed 2e00e92251 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2e00e92251"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] (scour): fixed 5777eb7e6a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "5777eb7e6a"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed af3922b6ec (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "af3922b6ec"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed a9d4d26c83 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a9d4d26c83"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed a9d4d26c83 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a9d4d26c83"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed ea482131b7 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ea482131b7"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour2168-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 71,
+      "testFiles": {
+       "failed": 0,
+       "passed": 325,
+       "total": 325
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.5010144222222223,
+     "minutes": 55.001929629629636
+    }
+   ]
+  },
+  {
+   "area": "labkit.clock.transport",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4e3079b7f295623f336e78ee977284e9ee08b7d5",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/heldMix.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/heldMix.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/HeldClock.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/hooks.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/clock/src/clock.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/TrialTransport.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 6c182ae8cc (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "6c182ae8cc"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 02413002ef (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "02413002ef"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 0f4fd41488 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "0f4fd41488"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 7188b54af4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "7188b54af4"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed af47c78761 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "af47c78761"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 16ef1a73dc (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "16ef1a73dc"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour2168-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 71,
+      "testFiles": {
+       "failed": 0,
+       "passed": 325,
+       "total": 325
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.14314697777777777,
+     "minutes": 15.714837037037038
+    }
+   ]
+  }
+ ],
+ "commit": "4e3079b7f295623f336e78ee977284e9ee08b7d5",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-27T10:01:06.936Z"
+}

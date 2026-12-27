@@ -1,0 +1,172 @@
+{
+ "run": 2119,
+ "areas": [
+  {
+   "area": "geom.tessellate",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e0bab1214744d3641c8986310961b030098a7ea",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/crossings.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/outlineEdges.ts",
+        "packages/geom/src/tessellate/crossings.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/outlineEdges.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/outlineEdges.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/tessellate/nearPairs.ts",
+        "packages/geom/src/tessellate/outlineEdges.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/tessellate/junctions.ts",
+        "packages/geom/src/tessellate/outlineEdges.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/evenOdd.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/evenOdd.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/polyline.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/trim.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 79692ba35a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "79692ba35a"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 6e6ac2be1d (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "6e6ac2be1d"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 79e9bda6e2 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "79e9bda6e2"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 3feb3c2d9d (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3feb3c2d9d"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed db69c57c4e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "db69c57c4e"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 88131e9c1d (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "88131e9c1d"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed a976d51a03 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "a976d51a03"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed cff267a9fb (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "cff267a9fb"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed d563b7aeff (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d563b7aeff"
+      },
+      {
+       "id": "D40",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour2119-geom.tessellate-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4816,
+       "total": 4816
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.057375,
+     "minutes": 81.07773333333333
+    }
+   ]
+  }
+ ],
+ "commit": "1e0bab1214744d3641c8986310961b030098a7ea",
+ "on": "main",
+ "started": "2026-12-27T06:23:42.177Z"
+}

@@ -20,7 +20,7 @@ import { useLabHistory } from './useLabHistory';
 import styles from './PaletteLab.module.css';
 import { PalettePreview } from './PalettePreview';
 import { AnchorList } from './AnchorList';
-import { ConstraintsPanel } from './palette/ConstraintsPanel';
+import { ConstraintsPanel, type SetConstraint } from './palette/ConstraintsPanel';
 import { infeasibility } from './palette/unmetGates';
 import { generate, type Anchor, type Constraints } from '@weasel-js/theme/engine';
 import { icon } from './icons.gen';
@@ -34,8 +34,7 @@ export function PaletteLab() {
   const [saved, setSaved] = useState<readonly Preset[]>(loadSaved);
   const { c, surfaceKey, anchors } = state;
 
-  const set = <K extends keyof Constraints>(key: K, value: Constraints[K]) =>
-    update({ ...committed, c: { ...committed.c, [key]: value } }, `c.${String(key)}`);
+  const setter = (send: typeof update): SetConstraint => (key, value) => send({ ...committed, c: { ...committed.c, [key]: value } }, `c.${key}`);
   const setSurfaceKey = (next: SurfaceKey) => update({ ...committed, surfaceKey: next }, 'surface');
   // Each anchor operation keys its own step, so a pin, an unpin and an edit never coalesce into one.
   const setAnchors = (next: readonly Anchor[], key: string) => update({ ...committed, anchors: next }, `anchors.${key}`);
@@ -79,7 +78,9 @@ export function PaletteLab() {
           <PropertyPanel title="Constraints">
             <ConstraintsPanel
               c={c}
-              onSet={set}
+              onSet={setter(update)}
+              onInput={setter(history.input)}
+              onCancel={history.cancelInput}
               setRows={
                 <PropertyField
                   kind="enum"

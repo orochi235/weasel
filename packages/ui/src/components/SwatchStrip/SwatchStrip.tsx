@@ -138,7 +138,7 @@ export function SwatchStrip(props: SwatchStripProps): ReactElement {
       orientation="row"
       options={palettes.map((p) => ({ value: p.id, label: p.name }))}
       selectedKey={shown.id}
-      onSelectionChange={choosePalette}
+      onSelectionChange={(next) => next !== null && choosePalette(next)}
     />
   ) : (
     <div className={s.heading}>{shown.name}</div>

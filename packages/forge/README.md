@@ -208,9 +208,10 @@ binding override can rebind it. Alt+Slash opens a panel listing every key
 binding the workshop registers, the lens keys included.
 
 Token shows the color at the aim and the `--wzl-*` token chain behind it;
-Contrast shows the WCAG ratio of the text there against its background, with
-AA and AAA marks, read from computed styles on a Live lens and from the pixels
-on a Pixels one; the pixel grid draws on a Pixels lens zoomed to 8× or more per
+Contrast shows, on a Live lens, the WCAG ratio of the text there against its
+background, with AA and AAA marks, read from computed styles. On a Pixels lens it
+shows the ratio alone of the pixel there to the most different color within two
+pixels of it, since pixels do not say whether they are text. The pixel grid draws on a Pixels lens zoomed to 8× or more per
 captured pixel (its zoom over the capture's DPR). On a Live lens with a
 comparison, Token and Contrast read the compared copy. Token reads the DOM, so a
 Pixels lens with a comparison has none to give, and neither reads inside an

@@ -1,0 +1,71 @@
+/** A registered image element with nothing to show: failed, or still loading a new src. */
+import { describe, expect, it, vi } from 'vitest';
+import type { DrawCommand } from '../DrawCommand';
+import { webglDevice } from '../gpu/webgl/WebGLDevice';
+import { WebGPUDevice } from '../gpu/webgpu/WebGPUDevice';
+import { fakeGpuDevice } from '../testing/fakeGpuDevice';
+import { createGLRecorder } from '../testing/glRecorder';
+import { registerTexture, unregisterTexture } from '../textures/registerTexture';
+import { WeaselRenderer } from '../WeaselRenderer';
+import { GLTextureCache } from './GLTextureCache';
+
+function element() {
+  const image = document.createElement('img');
+  const shows = { currentSrc: 'missing.png', complete: true, naturalWidth: 0, naturalHeight: 0 };
+  for (const k of Object.keys(shows) as (keyof typeof shows)[]) Object.defineProperty(image, k, { get: () => shows[k] });
+  return { image, shows };
+}
+const GOOD = { currentSrc: 'good.png', complete: true, naturalWidth: 8, naturalHeight: 8 };
+
+const devices = {
+  webgl: () => webglDevice(createGLRecorder().gl),
+  webgpu: () => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    return new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+  },
+};
+
+describe.each(Object.entries(devices))('a texture cache on %s', (_, open) => {
+  it('makes no texture for an element with no picture until one loads, and keeps a copy it has', () => {
+    const gpu = open();
+    const create = vi.spyOn(gpu, 'createTexture').mockReturnValue({ kind: 'texture' } as never);
+    const write = vi.spyOn(gpu, 'writeTexture').mockReturnValue(undefined);
+    const drew = vi.fn();
+    const cache = new GLTextureCache(gpu, drew);
+    const { image, shows } = element();
+    expect(cache.uploadRegistered('t', image)).toBe(false);
+    Object.assign(shows, GOOD, { complete: false });
+    expect(cache.uploadRegistered('t', image)).toBe(false);
+    expect(create).not.toHaveBeenCalled();
+    expect(drew).not.toHaveBeenCalled();
+    Object.assign(shows, GOOD);
+    expect(cache.uploadRegistered('t', image)).toBe(true);
+    expect(create).toHaveBeenCalledTimes(1);
+    const loading = element();
+    loading.shows.complete = false;
+    for (const other of [loading.image, element().image]) expect(cache.uploadRegistered('t', other)).toBe(true);
+    expect(write).not.toHaveBeenCalled();
+  });
+});
+
+describe('a pattern of an element with no picture', () => {
+  it.each([undefined, 'g'])('draws nothing until one loads (retained as %s)', (retain) => {
+    const { gl, calls } = createGLRecorder();
+    const r = new WeaselRenderer({ gl, width: 10, height: 10, dpr: 1 });
+    const { image, shows } = element();
+    const texture = registerTexture(image);
+    const group: DrawCommand = { kind: 'group', retain, children: [
+      { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 6, height: 6 }, fill: { paint: { kind: 'texture', texture } } },
+    ] };
+    const uploads = () => calls.filter((c) => c.name === 'texImage2D' && c.args.at(-1) === image).length;
+    r.render([group]);
+    r.render([group]);
+    expect(uploads()).toBe(0);
+    Object.assign(shows, GOOD);
+    r.render([group]);
+    expect(uploads()).toBe(1);
+    unregisterTexture(texture);
+    r.dispose();
+  });
+});

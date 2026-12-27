@@ -1,9 +1,10 @@
 import type { ActionDeps, BindingOptions, InvocationCtx } from '@weasel-js/routing';
 import type { Op, NodeId, Scene } from '@weasel-js/core';
-import { gestureReaders, type GestureReaders, sceneGestureFrames, reduceBehaviorEnd, runBehaviorStart, pointerStateOf, boundsOffset, poseDescriptorOf } from '@weasel-js/core';
+import { childVerdict, gestureReaders, type GestureReaders, sceneGestureFrames, reduceBehaviorEnd, runBehaviorStart, pointerStateOf, boundsOffset, poseDescriptorOf } from '@weasel-js/core';
 import type { CloneDelta } from './scratch';
 import type { CloneBehavior, CloneBehaviorResult, CloneEnd, GestureContext } from '@weasel-js/core/engine';
 import { defaultCommitAdapter, operandMethods } from '@weasel-js/core/engine';
+import { openDrop } from '../move/dropClaim';
 
 /** A clone drag's behaviors and the context they are told. */
 export interface CloneBehaviors {
@@ -44,6 +45,8 @@ export function startCloneBehaviors(
     kitSettings: readers.kitSettings,
     frames: sceneGestureFrames(scene, ctx.deps),
     offset: boundsOffset(poseDescriptorOf(ctx.deps.poseDescriptor)),
+    // The copies have no ids yet, as an insert's nodes have none.
+    admits: (parent) => childVerdict(scene, parent as NodeId, [], ctx.deps.canDropInto) === true,
     adapter: defaultCommitAdapter(scene, operandMethods(ctx.deps.operands)),
     scratch: {},
   };
@@ -64,6 +67,7 @@ export function startCloneBehaviors(
       gctx.view = readers.view();
       gctx.plane = readers.plane();
       place(delta);
+      openDrop(gctx);
       for (const b of list) {
         const r: CloneBehaviorResult<unknown> | void = b.onMove?.(gctx, { kind: 'translate', dx: delta.dx, dy: delta.dy });
         if (!r) continue;

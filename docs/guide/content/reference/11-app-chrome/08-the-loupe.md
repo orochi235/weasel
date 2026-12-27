@@ -54,14 +54,14 @@ becomes `ZOOM_FLOOR`, before and after the clamp (`normalizeZoom`).
 | `mode`, `aimMode`, `factor` | Read-only state. |
 | `aim` | Where the lens is aimed: the last aim it took, where its pin stands now, or under Glass the lens's center. |
 | `color` | Hex under the aim. `null` before an aim is sampled and where the surface answers `null`. |
-| `pin` | The content point the pin holds, in the space `surface.worldAt` answers in (its surface point without one); `null` while not pinned. |
+| `pin` | The content point the pin holds, in the space `surface.content` answers in (its surface point without one); `null` while not pinned. |
 | `setMode(mode)`, `setFactor(factor)` | Change and call `surface.changed()`; a value equal to the current one does nothing. |
 | `aimAt(p)` | Aim at `p`. Ignored unless the aim mode is `'follow'`, while the lens is hidden or covers `p`, and once disposed. |
 | `setAimMode(mode)` | Switch what the aim follows, leaving the aim where it stands. |
 | `pinAt(p)` | Pin the content under `p`. Ignored where `aimAt` would ignore `p`, the aim mode aside. |
 | `holdPin(c)` | Pin content point `c`, one `pin` gave. Ignored only once the model has ended: it takes the pin even where `pinAt` would refuse the point, and samples its color once the lens is shown and does not cover it. |
 | `pick(p?)` | Sample what the lens shows at `p`, a point inside it, and report it to `onPick`. Omitted, it picks at the aim. Answers the hex or `null`. Leaves the aim alone. |
-| `sourceAt(p)` | The surface point whose color the surface presents at `p`: `p` where the lens does not cover it, the point the lens magnifies there where it does, `null` where that point is under the lens too. |
+| `sourceAt(p)` | The surface point whose color the surface presents at `p`: `p` where the lens does not cover it, the point the lens magnifies there where it does, `null` where that point is under the lens too, or where the lens covers `p` with its own frame. |
 | `resample()` | Sample the aim again because the pixels under it changed. While the lens is hidden it reports `null` once and forgets the color. |
 | `dispose()` | Tear down: unsubscribe from frames and call `onDispose`. One-way. |
 
@@ -69,7 +69,7 @@ becomes `ZOOM_FLOOR`, before and after the clamp (`normalizeZoom`).
 
 - **The freeze rule.** An aim over the lens itself is ignored, so the pointer can reach a stationary lens's border
   without moving what it shows. A lens that follows the pointer never covers it and answers `covers` with `false`.
-- **The lens is part of the picture.** `pick(p)` answers `null` for a `p` outside the lens's box, while the lens is
+- **The lens is part of the picture.** `pick(p)` answers `null` for a `p` that is not `inLens`, while the lens is
   hidden, and where the point it maps to lies under the lens, so the lens's own chrome is never picked as artwork.
   The mapping uses the rect `lens()` returns, with its `shows` and `factor` where given.
 - **When `color` settles.** On a surface with `subscribeFrame`, an aim is sampled on the next landed frame, so `color`
@@ -77,7 +77,6 @@ becomes `ZOOM_FLOOR`, before and after the clamp (`normalizeZoom`).
   call into the model that finds it can.
 - **A surface answers at once.** `surface.sample` returning a promise throws a `TypeError`; an asynchronous sampler
   belongs to `createEyedropperModel`.
-- **`worldAt` and `pointFor` come together.** A surface with only one throws a `TypeError` from `createLoupeModel`.
 - **Disposal follows the surface.** Once `surface.gone()` answers true, the next call into the model, or the next
   landed frame, disposes it. A disposed model ignores every call: `pick` answers `null`, and `sourceAt` answers `p`.
 
@@ -86,14 +85,14 @@ becomes `ZOOM_FLOOR`, before and after the clamp (`normalizeZoom`).
 | Member | Signature | Meaning |
 |---|---|---|
 | `lens` | `() => (LoupeRect & { shows?: LoupePoint; factor?: number }) | null` | The lens's rectangle, or `null` while it has none. `shows` is the surface point at its middle and `factor` what it magnifies that by, for a lens placed away from its aim; each defaults to the aim and the model's factor. |
+| `inLens` | `(p: LoupePoint) => boolean` | Whether the lens shows something at `p`: its real outline, without the corners of a round lens's rectangle or the frame round it. |
 | `covers` | `(p: LoupePoint) => boolean` | Whether the lens itself covers `p`. |
 | `sample` | `(p: LoupePoint) => string | null` | Hex at `p`, or `null` where nothing is drawn or the surface cannot say. |
 | `hidden` | `() => boolean` | The lens is off screen. Aims are ignored meanwhile. |
 | `gone` | `() => boolean` | The lens is gone for good. |
 | `changed` | `() => void` | Something the painter draws from has changed. |
 | `subscribeFrame?` | `(fn: () => void) => () => void` | Run `fn` after each landed frame. Implement it when `sample` reads pixels that show a new aim only after a paint, such as a framebuffer read back. |
-| `worldAt?` | `(p: LoupePoint) => LoupePoint` | The content point under `p`. A pin is held as one, so it stays on its content as the surface's camera moves. |
-| `pointFor?` | `(w: LoupePoint) => LoupePoint` | The inverse of `worldAt`. |
+| `content?` | `LoupeContent` | The content behind the surface's camera: `worldAt(p)`, the content point under `p`, and its inverse, `pointFor(w)`. A pin is held as a content point, so it stays on its content as the camera moves; without `content` it holds its surface point. |
 
 ### Aim modes
 
@@ -150,7 +149,7 @@ A **reticle** marks on the content what a lens shows; a **leader** is the line j
 | `boxAround(at, width, height)` | A `width` by `height` box centered on `at`. |
 | `patchAt(lens, factor, at)` | The patch a lens of box `lens` shows at `factor`, centered on `at`: the lens's size divided by `factor`, so a reticle covers exactly what the lens magnifies. |
 | `rimReach(o, ux, uy)` | How far from its center `o`'s rim lies along the unit direction `(ux, uy)`. |
-| `outlinesOverlap(a, b)` | Whether two outlines overlap, edges touching included. Two squares compare as boxes; anything else as ellipses, by the center and 64 points of each rim. |
+| `outlinesOverlap(a, b)` | Whether two outlines overlap as drawn, edges touching included: a circle is the ellipse its box holds. |
 | `leaderBetween(from, to)` | The segment between the two centers, trimmed to each rim, or `null` while they overlap or share a center. |
 
 ## Actions
@@ -316,8 +315,8 @@ What it draws, and what it reads from the model:
   and draws it over the backdrop with `sampling: 'nearest'`. An aim only marks it wanted; the read happens on the
   frame that painted it.
 - **See-through.** While the window moves, or while `color` is `null`, the picture is drawn at alpha 0.35.
-- **Its surface.** `lens` is the window's `contentRect`, `covers` its hit test, `hidden` and `gone` the window's, and
-  frames are the HUD's `subscribeFrame`; `worldAt` and `pointFor` go through `camera`.
+- **Its surface.** `lens` is the window's `contentRect`, `inLens` the lens's shape in it, `covers` the window's hit test, `hidden` and `gone` the window's, and
+  frames are the HUD's `subscribeFrame`; `content` goes through `camera`.
 - **Color.** In vector mode with `source` and no view under the aim, core's `createLayerSampler` draws the source
   layers again at the aim, so chrome painted over them never answers. Otherwise a `createSampler` over the
   premultiplied framebuffer reads it, chrome and all.
@@ -344,7 +343,7 @@ Labs themselves are [§13.2](../13-app-frames/02-labs.md).
 
 | Surface | What it draws | What it takes from this package |
 |---|---|---|
-| `<LiteLoupe>` and `useLoupe` (`loupe/lite`) | One hover lens over a host element, drawn over the host rather than into it, through a `LensSource` in its slot. | A `createLoupeModel` whose surface `covers` nothing, whose `lens` is the placement (`center`, `shows`, `factor`), and which is hidden while the lens is down; `createLoupeActions` registered by `<LoupeGestures>`; a `createEyedropperModel` for picks outside the lens. The wheel sets `factor × exp(−deltaY × rate)`, `rate` the kit setting `loupe.wheelRate`, default `LOUPE_WHEEL_RATE`. |
+| `<LiteLoupe>` and `useLoupe` (`loupe/lite`) | One hover lens over a host element, drawn over the host rather than into it, through a `LensSource` in its slot. | A `createLoupeModel` whose surface `covers` nothing, whose `lens` is the placement (`center`, `shows`, `factor`), whose `inLens` is the bubble as drawn, and which is hidden while the lens is down; `createLoupeActions` registered by `<LoupeGestures>`; a `createEyedropperModel` for picks outside the lens. The wheel sets `factor × exp(−deltaY × rate)`, `rate` the kit setting `loupe.wheelRate`, default `LOUPE_WHEEL_RATE`. |
 | `<LabLoupe>` and `<LensOverlay>` (`loupe`) | Lenses as nodes of a lens scene, many at once, each a body, a reticle, and a leader. | No model. The reticle's box is `patchAt`, the leader `leaderBetween`, the reticle's aim a `LoupeAimMode`, and the zoom keys step `LOUPE_FACTOR_STOPS` between `LOUPE_FACTOR_MIN` and `LOUPE_FACTOR_MAX`. |
 | `createPixelSource`, `createStackSource` | A canvas's pixels, or a `<CanvasStack>`'s layers. | `createSampler` over `canvasPixelSource` layers for their color. The pixel source also crops with `sourceRegion` and reads its canvas through `createCanvasSource`. |
 | `createSceneSource` | A bare core scene through a zoomed view. | `loupeInnerView`. |

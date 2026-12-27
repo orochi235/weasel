@@ -27,6 +27,9 @@ export interface DropPass {
    *  and those a container left behind closes up. Surfaced as `previewOpaqueIds` so they paint settled rather than
    *  as ghosts under the pointer. */
   reflow: ReadonlyMap<NodeId, unknown>;
-  /** The container under the drop that refuses it with a reason. */
+  /** Whether the layouts answer for this drop: a container takes or refuses it, or, outside every one, a source
+   *  layout or an exit claims any of it. */
+  claims: boolean;
+  /** The container or page that refuses the drop with a reason. */
   refused?: MoveRefusal;
 }

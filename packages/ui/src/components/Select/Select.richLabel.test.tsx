@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { Select } from './Select';
+import { Select, SelectItem } from './Select';
 
 afterEach(cleanup);
 
@@ -35,5 +35,26 @@ describe('an option whose label is an icon alone', () => {
     openList();
     const red = screen.getByRole('option', { name: 'Red' });
     expect(red).toHaveAccessibleDescription('Warm');
+  });
+});
+
+describe('an option named by another element', () => {
+  const at = (selected: string) => (
+    <>
+      <span id="full">Vermilion red</span>
+      <Select aria-label="Color" selectedKey={selected}>
+        <SelectItem id="r" textValue="red" aria-labelledby="full" description="Warm"><b>VR</b></SelectItem>
+        <SelectItem id="g">Green</SelectItem>
+      </Select>
+    </>
+  );
+
+  it('is read by that name in the list and, while chosen, in the trigger beside the select\'s own', () => {
+    const { rerender } = render(at('r'));
+    expect(screen.getByRole('button')).toHaveAccessibleName('Vermilion red Color');
+    openList();
+    expect(screen.getByRole('option', { name: 'Vermilion red' })).toHaveAccessibleDescription('Warm');
+    rerender(at('g'));
+    expect(screen.getByRole('button', { hidden: true, name: 'Green Color' })).toBeTruthy();
   });
 });

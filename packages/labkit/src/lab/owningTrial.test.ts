@@ -36,6 +36,13 @@ describe('owningTrial', () => {
     expect(owningTrial(at.inPanel, (id) => id === 'outer')).toBe('outer');
   });
 
+  it('finds the trial around the host of a shadow root', () => {
+    const at = tree();
+    const inner = document.createElement('div');
+    at.inPanel?.attachShadow({ mode: 'open' }).append(inner);
+    expect(owningTrial(inner, (id) => id === 'outer')).toBe('outer');
+  });
+
   it('answers null outside every trial, and for something that is not an element', () => {
     const at = tree();
     expect(owningTrial(at.nowhere, () => true)).toBeNull();

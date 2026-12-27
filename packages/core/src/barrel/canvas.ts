@@ -103,6 +103,7 @@ export {
   imageStatus,
   isBitmapSrc,
   subscribeImageReady,
+  subscribeTileReady,
   isVectorImageSrc,
   releaseImage,
   setImageCacheBudget,

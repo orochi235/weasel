@@ -15,7 +15,7 @@ export function FontFamilyControl(p: PropertyFontFamilyFieldProps) {
       mixed={p.mixed}
       disabled={p.disabled}
       disabledReason={p.disabledReason}
-      onSelectionChange={p.onChange}
+      onSelectionChange={(next) => next !== null && p.onChange(next)}
       aria-label={p.name}
     />
   );
@@ -34,7 +34,7 @@ export function FontWeightControl(p: PropertyFontWeightFieldProps) {
       mixed={p.mixed}
       disabled={p.disabled}
       disabledReason={p.disabledReason}
-      onSelectionChange={(key) => p.onChange(Number(key))}
+      onSelectionChange={(key) => key !== null && p.onChange(Number(key))}
       aria-label={p.name}
     />
   );

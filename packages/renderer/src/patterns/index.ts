@@ -15,7 +15,9 @@ import { rasterizeTile } from './rasterizeTile';
 export interface TilePatternOptions {
   /** Edge length (in pixels) of the square offscreen tile, rounded to whole ones and at most 2048. */
   size: number;
-  /** Paint one tile at integer-pixel coordinates `(0, 0) .. (size, size)`. */
+  /** Paint one tile at integer-pixel coordinates `(0, 0) .. (size, size)`. The tile is taken as soon as this returns,
+   *  so await anything it draws, an image's decode say, before the call: one that returns a promise throws a
+   *  `TypeError`. */
   draw: (oc: OffscreenCanvasRenderingContext2D, size: number) => void;
 }
 
@@ -23,7 +25,7 @@ export interface TilePatternOptions {
  * Render a single tile and register it as a GL texture, returning a
  * `TextureHandle` you can wrap in a `Paint` of
  * `{ kind: 'texture', texture }`. Returns `null` when the rounded size is less than one pixel
- * or an `OffscreenCanvas` or 2D context cannot be acquired.
+ * or an `OffscreenCanvas`, its 2D context, or its pixels cannot be had.
  */
 export function createTilePattern(opts: TilePatternOptions): TextureHandle | null {
   const bitmap = rasterizeTile(opts);

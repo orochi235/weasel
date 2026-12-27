@@ -76,7 +76,7 @@ function LabKeys({ root, children }: { root: Element | null; children: ReactNode
     useLabCommandsOptional()?.focusedTrialId ?? null,
     root,
   );
-  const transports = useLabTransportKeys(actions);
+  const transports = useLabTransportKeys(actions, root);
   useGestureDispatcher({
     canvasRef: NO_ELEMENT,
     keysOf: root,

@@ -35,7 +35,7 @@ function WeightSelect({ name, value, set }: { name: string; value: string; set: 
       placeholder="unset"
       selectedKey={value || null}
       options={[...WEIGHTS, ...custom, ...(isNew ? [value] : [])].map((weight) => ({ value: weight, label: weight }))}
-      onSelectionChange={set}
+      onSelectionChange={(next) => next !== null && set(next)}
     />
   );
 }

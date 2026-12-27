@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { nearestBetweenFlats, nearestInSpan, nearestOnFlat, flatDim, intersectFlats, type Vec } from '../nd';
-import { solveLeastSquares } from './flat';
+import { nearestInSpanOf } from './boundedSpan';
+import { orthonormalize, solveLeastSquares } from './flat';
 
 function expectVecClose(a: Vec, b: Vec, digits = 9) {
   expect(a.length).toBe(b.length);
@@ -56,6 +57,35 @@ describe('intersectFlats', () => {
     expect(flatDim(f!)).toBe(1);
     expectVecClose(nearestOnFlat(f!, [0, 7, 0]), [3, 7, 2]);
     expectVecClose(nearestOnFlat(f!, [9, -1, 9]), [3, -1, 2]);
+  });
+
+  it('meets two 3D lines a shallow tilt apart in a point', () => {
+    const f = intersectFlats({ at: [0, 0, 0], dirs: [[0, 0, 1]] }, { at: [0, 0, 0], dirs: [[8.5e-7, 8.5e-7, 1]] });
+    expect(flatDim(f!)).toBe(0);
+    expectVecClose(f!.at, [0, 0, 0]);
+  });
+
+  it('has the dimension the two flats\' joint rank leaves, however near parallel they are', () => {
+    // A small fixed-seed generator, so a failure repeats.
+    let seed = 7;
+    const rand = () => { seed = (seed * 48271) % 2147483647; return (seed / 2147483647) * 2 - 1; };
+    const vec = (n: number) => Array.from({ length: n }, rand);
+    const seen = new Set<string>();
+    for (let run = 0; run < 1000; run++) {
+      const n = run % 2 ? 2 : 3;
+      const zero = new Array<number>(n).fill(0);
+      const a = Array.from({ length: n === 2 ? 1 : 1 + (run % 4) / 2 }, () => vec(n));
+      const tilt = 10 ** (-9 + 7 * Math.abs(rand()));
+      const b = a.map((d) => { const off = vec(n); return d.map((v, i) => v + tilt * off[i]!); }).slice(0, 1 + (run % 3));
+      const joint = (tol: number) => orthonormalize([...orthonormalize(a), ...orthonormalize(b)], [], tol).length;
+      // Within a few percent of the cutoff the solve and Gram-Schmidt may round to either side of it.
+      if (joint(0.95e-6) !== joint(1.05e-6)) continue;
+      const f = intersectFlats({ at: zero, dirs: a }, { at: zero, dirs: b })!;
+      const want = a.length + b.length - joint(1e-6);
+      expect({ run, dim: flatDim(f) }).toEqual({ run, dim: want });
+      seen.add(`${n}:${a.length}:${b.length}:${want}`);
+    }
+    expect([...seen].sort()).toEqual(['2:1:1:0', '2:1:1:1', '3:1:1:0', '3:1:1:1', '3:2:1:0', '3:2:1:1', '3:2:2:1', '3:2:2:2']);
   });
 });
 
@@ -159,5 +189,22 @@ describe('nearestInSpan', () => {
 
   it('is the nearest point of the flat with no span', () => {
     expectVecClose(nearestInSpan({ at: [0, 0], dirs: [[2, 2]] }, [3, 1]), [2, 2]);
+  });
+});
+
+describe('nearestInSpanOf held to a flat', () => {
+  // The second direction turns off the x-axis by less than the rank cutoff, which its range multiplies.
+  const face = { at: [0, 0], dirs: [[1, 0], [1, 5e-7]] };
+  const within = { at: [0, 0], dirs: [[1, 0]] };
+
+  it('answers null when the face it is given misses, however nearly its directions repeat', () => {
+    expect(nearestInSpanOf(face, [0, 0], [[-110, 0], [100, 110]], { within })).toBeNull();
+  });
+
+  it('reaches the flat where the ranges let it', () => {
+    expectVecClose(nearestInSpanOf(face, [-3, 0], [[-110, 0], [-5, 110]], { within })!, [-3, 0], 5);
+    expectVecClose(nearestInSpanOf(face, [0, 0], [[-110, 0], [1, 110]], { within })!, [0, 0], 5);
+    expect(nearestInSpanOf(face, [0, 0], [[-5, 5], [-100, -1]], { within })![1]).toBeCloseTo(0, 5);
+    expectVecClose(nearestInSpanOf(face, [1.5, 0], [[0, 1], [0, 1]], { within })!, [1.5, 0], 5);
   });
 });

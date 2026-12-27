@@ -1,5 +1,6 @@
 import { trimCutBands, type CutBand } from './trimCutBands';
 import { trimSeam } from '../draw/clippedTrim';
+import { meshBatching } from '../draw/batch';
 /**
  * A trimmed stroke clipped from its cached ribbon in the shader, against the
  * same stroke rebuilt trimmed on the CPU. On a straight edge both end on the
@@ -39,7 +40,8 @@ interface Frame {
   parityMarks: number;
 }
 
-/** `commands` as the last of `frames` renders of them leaves the canvas. */
+/** `commands` as the last of `frames` renders of them leaves the canvas. With `clip`, no run takes a ribbon past the
+ *  smallest cap, vertex-colored ones included, which are otherwise tessellated wherever some run could. */
 export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean, frames = 1): Frame {
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -49,6 +51,8 @@ export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean
   try {
     if (antialias) expect(gl.getParameter(gl.SAMPLES), 'drawing buffer sample count').toBeGreaterThan(1);
     const r = new WeaselRenderer({ gl, width: W, height: H, dpr: 1, flattenTolerance: TOLERANCE });
+    const { maxVerticesInRun } = meshBatching;
+    if (clip) meshBatching.maxVerticesInRun = meshBatching.maxVertices;
     try {
       const variants = rendererParts(r).batchVariants;
       if (!clip) Object.defineProperty(variants, 'trimClip', { value: false });
@@ -58,6 +62,7 @@ export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean
       gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
       return { px, programs: drawn.programs.size, reused: r.lastFrameStats().retained.composited, parityMarks: drawn.parityMarks };
     } finally {
+      meshBatching.maxVerticesInRun = maxVerticesInRun;
       r.dispose();
     }
   } finally {
@@ -113,7 +118,7 @@ export function edgesOf(
   const { paint: _paint, trim, ...untrimmed } = resolved.cmd.stroke;
   const opts = { flattenTolerance: TOLERANCE, startInset: insets.start, endInset: insets.end, metric: metric ?? resolved.spaces.ribbon?.metric };
   const ribbon = clipRibbon(path, untrimmed, opts);
-  const window = clipWindow(ribbon, path, trim, seam ?? trimSeam(mat3.fromAffine(view), opts.metric !== undefined));
+  const window = clipWindow(ribbon, path, trim, seam ?? trimSeam(mat3.fromAffine(view), opts.metric !== undefined, { x: 1, y: 1 }));
   const rebuilt = trianglesOf(tessellateStroke(path, { ...untrimmed, trim }, opts));
   const clipped = window ? [...trimRibbonPolygons(ribbon, window.ranges), ...trianglesOf(window.ends)] : [];
   const [a, b, c, d, e, f] = view;

@@ -57,6 +57,42 @@
    "at": "2026-12-23T01:04:28.187Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6186997,
+   "minutes": 8.200666666666667,
+   "at": "2026-12-26T17:13:19.443Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.9594641,
+   "minutes": 4.066183333333333,
+   "at": "2026-12-26T17:17:33.060Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.7559454,
+   "minutes": 3.345,
+   "at": "2026-12-26T17:20:58.134Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -200,11 +236,137 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/draw/paintBind.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "An unrelated preceding draw changes the opacity of a stroke at crossings",
+   "where": "packages/renderer/src/draw/clippedTrim.ts:56 (drawClippedTrim)",
+   "severity": "medium",
+   "scenario": "Draw an untrimmed, half-opacity figure-eight polyline with enough segments to put both ribbon meshes between 97 and 1024 vertices. With an empty batch, the shader ribbon marks the crossing and paints it once. Put an unrelated non-overlapping solid rectangle before it and the open batch takes the tessellated ribbon, which blends both crossing segments. The crossing changes from 50% to 75% opacity on a transparent background.",
+   "fix": [
+    "packages/renderer/src/draw/pathPaint.ts",
+    "packages/renderer/src/draw/batch.ts"
+   ],
+   "size": "design",
+   "cause": "stencil union and triangle blending selected by batch occupancy",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Corner expansion changes the meaning of anchor-based stroke trims",
+   "where": "packages/renderer/src/draw/cornersResolved.ts:35 (withCornersResolved)",
+   "severity": "medium",
+   "scenario": "Draw an open four-anchor polygon with its first interior corner rounded and a stroke whose trim ends at `{ anchor: 2 }`. The expansion inserts anchors around authored anchor 1, and the trim still passes index 2 to the stroke renderer. The stroke can end on that first corner instead of reaching authored anchor 2. Fractional trims with `pace: 'anchor'` likewise pace over the generated corner anchors. Building the length table directly from the authored path retains its anchor mapping and resolves both trims in authored numbering.",
+   "fix": [
+    "packages/stroke/src/trim/clipWindow.ts",
+    "packages/stroke/src/trim/windowPolylines.ts",
+    "packages/renderer/src/draw/pathPaint.ts"
+   ],
+   "size": "design",
+   "cause": "replacement path drops the source mapping before trim resolution",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Sharing an array between stroke colors and widths applies RGBA data as widths at shaped corners",
+   "where": "packages/renderer/src/draw/cornersResolved.ts:10 (remapped)",
+   "severity": "low",
+   "scenario": "Give a four-anchor polygon a rounded corner and use the same `[1, 0, 0, 1]` array for `stroke.vertexWidths` and `stroke.vertexColors`. This supplies four valid widths and one red anchor color, with the documented plain-paint fallback for the other colors. The color remap runs first and the width lookup returns that same four-values-per-anchor array. The tessellator reads its first entries as widths, including missing RGBA entries that fall back to the default width. It should read the four authored widths by source anchor.",
+   "size": "function",
+   "cause": "remap cache omits stride",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/draw/cornersResolved.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Stretching an emoji can leave it on a bake too soft for the stretched axis",
+   "where": "packages/renderer/src/draw/colorGlyphs.ts:33 (drawColorGlyphs)",
+   "severity": "low",
+   "scenario": "Draw a color emoji at its base bake size and stretch its group fourfold horizontally while keeping its height. The quad covers four device pixels horizontally per base texel. The geometric mean reports two pixels per texel, so the renderer requests a 2× bake and keeps using it even after baking settles. A 4× bake is supported and would supply the stretched axis with one texel per device pixel.",
+   "size": "function",
+   "cause": "geometric mean understates the magnified axis",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/draw/colorGlyphs.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Large trimmed strokes can lose multisample coverage at the join to the end geometry",
+   "where": "packages/renderer/src/draw/clippedTrim.ts:57 (drawClippedTrim)",
+   "severity": "low",
+   "scenario": "Render a large, butt-capped stroke whose last visible segment runs horizontally, with a fractional cut and a multisampled target at DPR 0.25. With an identity model and a cut at device x = 10.65, the replacement end geometry starts at x = 10.15 and the ribbon shader cuts at x = 10.40. A pixel-center evaluation at x = 10.50 discards the whole ribbon fragment, while an MSAA sample at x = 10.125 is also outside the end geometry. That sample lies inside the intended stroke and should remain covered.",
+   "fix": [
+    "packages/renderer/src/draw/clippedTrim.ts"
+   ],
+   "size": "function",
+   "cause": "seam length measures CSS pixels where the shader cut needs device pixels",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
     ]
    }
   }
@@ -271,13 +433,20 @@
   "lines": 5152
  },
  "firstArea": "renderer.draw_1",
- "reviewAt": "0be345609a95354465a83cbb54c2f245934cbe7a",
+ "reviewAt": "7c8ab01501b3c215a6c49d01fdfe0cfc2cbe6db5",
  "fixMoves": [
   {
    "run": 512,
    "after": 0,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "eb5e3bb8b3dc9b87e1c7eb46607babb2609334ea",
+   "changed": true
+  },
+  {
+   "run": 1116,
+   "after": 4,
+   "from": "0be345609a95354465a83cbb54c2f245934cbe7a",
+   "to": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
    "changed": true
   }
  ],
@@ -289,6 +458,12 @@
    "to": "0be345609a95354465a83cbb54c2f245934cbe7a",
    "kept": 0.987,
    "gained": 1
+  },
+  {
+   "after": 4,
+   "from": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+   "to": "7c8ab01501b3c215a6c49d01fdfe0cfc2cbe6db5",
+   "kept": 0.995
   }
  ]
 }

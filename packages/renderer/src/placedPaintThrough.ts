@@ -12,12 +12,14 @@ const through = (m: Affine, p: Point): Point => {
 
 /**
  * `fill`, a gradient or pattern whose geometry is in coordinates (`units: 'world'` or `'local'`), with that geometry
- * mapped through `m`; a paint of any other kind as it is. `scale` is what a radius takes, `m`'s uniform scale unless
+ * mapped through `m`; any other paint as it is, one in `'bounds'` or `'screen'` units, or in none (which is
+ * `'screen'`), included: `m` maps neither a box's fractions nor the viewport. `scale` is what a radius takes, `m`'s uniform scale unless
  * the caller has one more exact. `onWarn` hears what `m` does to one that the paint cannot hold.
  */
 export function placedPaintThrough(
   fill: Paint, m: Affine, { onWarn, scale = uniformScaleOf(m) }: { onWarn?: (message: string) => void; scale?: number } = {},
 ): Paint {
+  if (!('units' in fill) || (fill.units !== 'world' && fill.units !== 'local')) return fill;
   const at = (p: Point): Point => through(m, p);
   // A kind core registers rather than one of `Paint`'s own.
   if ((fill.kind as string | undefined) === 'mesh-gradient') return meshThrough(fill, at);
@@ -39,11 +41,18 @@ export function placedPaintThrough(
   }
   if (fill.kind === 'conic-gradient') {
     if (!similar || m[0] * m[3] - m[1] * m[2] < 0) {
-      onWarn?.('a conic gradient under a skew, a non-uniform scale or a mirror keeps its sweep as drawn, turned only');
+      onWarn?.('a conic gradient under a skew, a non-uniform scale or a mirror keeps its sweep as drawn, turned to where its start lands');
     }
-    return { ...fill, center: at(fill.center), angle: fill.angle + Math.atan2(m[1], m[0]) };
+    return { ...fill, center: at(fill.center), angle: fill.angle + turnOf(fill.angle, m) };
   }
   return fill;
+}
+
+/** How far `m` turns the ray at `angle`, in radians. */
+function turnOf(angle: number, m: Affine): number {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  const x = m[0] * c + m[2] * s, y = m[1] * c + m[3] * s;
+  return Math.atan2(c * y - s * x, c * x + s * y);
 }
 
 /** `fill`, a mesh gradient, with every point of its patches moved by `at`: exact for any affine map. One read from a

@@ -1,6 +1,6 @@
 import { clamp as clampTo, normalizeZoom } from '@weasel-js/geom';
 import { type LoupePoint, type LoupeRect, loupeSourcePoint } from './geometry';
-import { createLoupeAim, type LoupeAimMode } from './aim';
+import { createLoupeAim, type LoupeAim, type LoupeAimMode } from './aim';
 
 export type { LoupeAimMode };
 
@@ -22,6 +22,11 @@ export interface LoupeSurface {
    * Either one omitted is the aim, or the model's own factor.
    */
   lens(): (LoupeRect & { shows?: LoupePoint; factor?: number }) | null;
+  /**
+   * Does the lens show something at this point? True inside its real outline: not in the corners of a round lens's
+   * rectangle, nor over a frame or a title bar round the picture.
+   */
+  inLens(p: LoupePoint): boolean;
   /**
    * Does the lens itself cover this point? A stationary lens does over its own
    * frame, which is what the freeze rule below is for; a lens that follows the
@@ -47,14 +52,18 @@ export interface LoupeSurface {
    */
   subscribeFrame?(fn: () => void): () => void;
   /**
-   * The content point under surface point `p`, in whatever space the content lives in (a canvas's world). A pinned
-   * aim is held as one, so it stays on what it was put on while the surface's camera pans and zooms. Implement it
-   * with {@link pointFor} or not at all: `createLoupeModel` throws on a surface with only one. With neither, a pin
-   * holds its surface point.
+   * The content behind the surface, for one with a camera. A pinned aim is held as a content point, so it stays on
+   * what it was put on while the camera pans and zooms. Without this a pin holds its surface point.
    */
-  worldAt?(p: LoupePoint): LoupePoint;
-  /** Where content point `w` stands on the surface now: the inverse of {@link worldAt}. */
-  pointFor?(w: LoupePoint): LoupePoint;
+  content?: LoupeContent;
+}
+
+/** A surface's way to the content it shows and back, through its camera as it is now. */
+export interface LoupeContent {
+  /** The content point under surface point `p`, in whatever space the content lives in (a canvas's world). */
+  worldAt(p: LoupePoint): LoupePoint;
+  /** Where content point `w` stands on the surface: the inverse of {@link worldAt}. */
+  pointFor(w: LoupePoint): LoupePoint;
 }
 
 /** Options for {@link createLoupeModel}. */
@@ -98,7 +107,7 @@ export interface LoupeModel {
   setAimMode(mode: LoupeAimMode): void;
   /** Pin the aim at the content under surface point `p`. Ignored where `aimAt` would ignore it, the pin aside. */
   pinAt(p: LoupePoint): void;
-  /** The content point the pin holds, in the space `surface.worldAt` answers in (its surface point without one), or
+  /** The content point the pin holds, in the space `surface.content` answers in (its surface point without one), or
    *  `null` while the aim follows. Give it to {@link holdPin} to put the pin back where it was. */
   readonly pin: LoupePoint | null;
   /** Pin the aim at content point `c`, one {@link pin} gave, wherever the camera has since moved it to on the
@@ -108,11 +117,12 @@ export interface LoupeModel {
   holdPin(c: LoupePoint): void;
   /** Sample what the lens shows at `p`, a point inside it, and report that to
    *  `onPick`. Omit `p` to pick at the aim point. `null` while the lens is hidden,
-   *  for a `p` outside the lens's box,
+   *  for a `p` the surface says is not {@link LoupeSurface.inLens},
    *  and where the point sampled stands under the lens. Leaves the aim alone. */
   pick(p?: LoupePoint): string | null;
   /** The surface point whose color the surface presents at `p`: `p` itself where the lens does not cover it, the
-   *  point the lens magnifies there where it does, and `null` where that point stands under the lens too. An
+   *  point the lens magnifies there where it does, and `null` where that point stands under the lens too, or where the
+   *  lens covers `p` with something other than what it shows, such as its frame. An
    *  eyedropper over the same surface samples this rather than `p`. */
   sourceAt(p: LoupePoint): LoupePoint | null;
   /** Sample the aim again, now: the pixels under it changed without it moving.
@@ -139,15 +149,9 @@ function sampleNow(surface: LoupeSurface, p: LoupePoint): string | null {
 /** Is `p` out of sight: the lens hidden, or standing over it? */
 const blind = (surface: LoupeSurface, p: LoupePoint) => surface.hidden() || surface.covers(p);
 
-/** Whether `p` lies in the lens's box, where the lens shows something. */
-function inLens(surface: LoupeSurface, p: LoupePoint): boolean {
-  const r = surface.lens();
-  return !!r && p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
-}
-
-/** The surface point the lens shows at `p`, a point inside it, or `null` where that is under the lens itself. */
+/** The surface point the lens shows at `p`, or `null` where it shows nothing or that point is under the lens itself. */
 function throughLens(surface: LoupeSurface, p: LoupePoint, aim: LoupePoint, factor: number): LoupePoint | null {
-  const rect = surface.lens();
+  const rect = surface.inLens(p) ? surface.lens() : null;
   if (!rect) return null;
   const at = loupeSourcePoint(p, rect, rect.shows ?? aim, rect.factor ?? factor);
   // The lens is part of the picture the surface presents: sampling under it
@@ -183,6 +187,41 @@ function createLoupeLife(surface: LoupeSurface, onFrame: () => void, onDispose?:
   return { ended, dispose };
 }
 
+/** The color under `aim`, and whether the aim is owed a sample: one it could not take yet, or, on a `framed` surface,
+ *  one that waits for the frame showing it. Each member reports a change last of all, since the callback can aim
+ *  again or dispose the model. */
+function createAimColor(
+  surface: LoupeSurface, aim: LoupeAim, framed: boolean, onChange?: (hex: string | null) => void,
+) {
+  let color: string | null = null;
+  let owed = false;
+  const report = (hex: string | null) => {
+    if (hex === color) return;
+    color = hex;
+    onChange?.(hex);
+  };
+  /** Samples the aim, unless nothing can see it or the lens stands over it. */
+  const sample = () => {
+    const at = aim.now();
+    if (blind(surface, at)) return;
+    const hex = sampleNow(surface, at);
+    owed = false;
+    report(hex);
+  };
+  return {
+    get hex() { return color; },
+    report,
+    sample,
+    /** Takes the sample the aim is owed, if the lens now lets it be seen. */
+    settle() { if (owed) sample(); },
+    /** Owes the aim a sample, taken now or on the frame that shows it. */
+    owe() {
+      owed = true;
+      if (!framed) sample();
+    },
+  };
+}
+
 /**
  * Build the loupe's model over a surface. It holds the state a magnifier has —
  * aim, what it follows, factor, mode, color — and none of the drawing.
@@ -195,38 +234,24 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
 
   let factor = clamp(opts.factor ?? 8);
   const aim = createLoupeAim(surface, opts.aimMode ?? 'follow');
-  let color: string | null = null;
-  let aimUnsampled = false;
-
-  /** Samples the aim, unless nothing can see it or the lens stands over it. Whether it did. */
-  const sampleColor = (): boolean => {
-    const at = aim.now();
-    if (blind(surface, at)) return false;
-    const hex = sampleNow(surface, at);
-    if (hex !== color) { color = hex; opts.onColorChange?.(hex); }
-    return true;
-  };
-  /** Takes a sample the aim is owed, if the lens now lets it be seen. */
-  const settle = () => {
-    if (aimUnsampled && sampleColor()) aimUnsampled = false;
-  };
-
   const framed = !!surface.subscribeFrame;
-  const life = createLoupeLife(surface, settle, opts.onDispose);
+  const color = createAimColor(surface, aim, framed, opts.onColorChange);
+  const life = createLoupeLife(surface, color.settle, opts.onDispose);
   // A model made pinned is aimed at its pin from the start, with no aimAt or pinAt to sample it.
-  if (aim.mode === 'pinned' && !life.ended()) aimUnsampled = framed || !sampleColor();
+  if (aim.mode === 'pinned' && !life.ended()) color.owe();
 
-  /** The aim moved: sample it, now or on the frame that shows it. */
+  /** What the aim reads changed. */
   const aimed = () => {
-    aimUnsampled = framed || !sampleColor();
-    surface.changed();
+    color.owe();
+    if (!life.ended()) surface.changed();
   };
   /** Whether the model has ended. With no frames to say when the lens shows again, each call that finds it live
    *  takes the sample an aim is owed. */
   const ended = (): boolean => {
     if (life.ended()) return true;
-    if (!framed) settle();
-    return false;
+    if (framed) return false;
+    color.settle();
+    return life.ended();
   };
   const refuses = (p: LoupePoint) => life.ended() || blind(surface, p);
 
@@ -236,7 +261,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     get factor() { return factor; },
     get aim() { return aim.now(); },
     get pin() { return aim.pinned; },
-    get color() { return color; },
+    get color() { return color.hex; },
 
     setMode(next) {
       if (ended() || next === mode) return;
@@ -260,7 +285,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
 
     setAimMode(next) {
       if (ended() || !aim.setMode(next)) return;
-      surface.changed();
+      aimed();
     },
 
     pinAt(p) {
@@ -278,7 +303,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     pick(p) {
       if (ended() || surface.hidden()) return null;
       let at: LoupePoint | null = aim.now();
-      if (p) at = inLens(surface, p) ? throughLens(surface, p, at, factor) : null;
+      if (p) at = throughLens(surface, p, at, factor);
       else if (surface.covers(at)) at = null;
       if (!at) return null;
       const hex = sampleNow(surface, at);
@@ -293,11 +318,8 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
 
     resample() {
       if (ended()) return;
-      if (surface.hidden()) {
-        if (color !== null) { color = null; opts.onColorChange?.(null); }
-        return;
-      }
-      if (sampleColor()) aimUnsampled = false;
+      if (surface.hidden()) color.report(null);
+      else color.sample();
     },
 
     dispose: life.dispose,

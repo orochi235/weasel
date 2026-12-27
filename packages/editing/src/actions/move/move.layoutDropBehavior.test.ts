@@ -57,7 +57,8 @@ function fixture(hooks: Partial<Hooks>, more: { behaviors?: MoveBehavior<unknown
     world: { x, y },
     drag: { start: { x: 115, y: 115 }, current: { x, y }, delta: { x: x - 115, y: y - 115 } },
   }) as unknown as InvocationCtx;
-  return { scene, handle, dragTo, onRunEnd };
+  const setReflow = (next: ReflowTransition<unknown> | undefined): void => { base.deps.layout.reflow = next; };
+  return { scene, handle, dragTo, onRunEnd, setReflow };
 }
 
 /** Records what a move asks of the reflow transition. */
@@ -84,7 +85,7 @@ describe('moveAction — a layout drop behind the binding\'s behaviors', () => {
     expect(commitDrop).not.toHaveBeenCalled();
     expect(scene.get(KID)!.pose).toEqual(HOME);
     expect(onRunEnd).toHaveBeenCalledWith(true);
-    expect(calls.slice(1)).toEqual(['settle:sib', 'settle:kid:from150']);
+    expect(calls.slice(1)).toEqual(['glide:sib', 'settle:sib', 'settle:kid:from150']);
   });
 
   it('still glides the dragged node home from where it was let go when a binding behavior\'s onEnd throws', () => {
@@ -94,9 +95,20 @@ describe('moveAction — a layout drop behind the binding\'s behaviors', () => {
     const { scene, handle, dragTo, onRunEnd } = fixture({ commitDrop }, { behaviors: [throws], reflow });
     handle.onMove!(dragTo(155, 155));
     expect(() => handle.onEnd!(dragTo(155, 155), 'commit')).toThrow('behavior failed');
-    expect(calls.slice(1)).toEqual(['settle:sib', 'settle:kid:from150']);
+    expect(calls.slice(1)).toEqual(['glide:sib', 'settle:sib', 'settle:kid:from150']);
     expect(commitDrop).not.toHaveBeenCalled();
     expect(scene.get(KID)!.pose).toEqual(HOME);
+    expect(onRunEnd).toHaveBeenCalledWith(false);
+  });
+
+  it('still lands every other node when a sibling\'s glide fails to settle, and stops showing that one', () => {
+    const { calls, reflow } = recorder();
+    const { handle, dragTo, onRunEnd } = fixture({}, {
+      reflow: { ...reflow, settle: (id, opts) => { reflow.settle(id, opts); if (id === SIB) throw new Error('settle failed'); } },
+    });
+    handle.onMove!(dragTo(155, 155));
+    expect(() => handle.onEnd!(dragTo(155, 155), 'cancel')).toThrow('settle failed');
+    expect(calls.slice(1)).toEqual(['settle:sib', 'stop:sib', 'settle:kid:from150']);
     expect(onRunEnd).toHaveBeenCalledWith(false);
   });
 
@@ -131,5 +143,30 @@ describe('moveAction — a layout drop with nothing to write', () => {
     expect(applyOps).not.toHaveBeenCalled();
     expect(scene.get(KID)!.pose).toEqual(HOME);
     expect(onRunEnd).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('moveAction — the reflow transition replaced mid-drag', () => {
+  it.each([['at the next move', true], ['at the release', false]])('settles the glides the old one started, %s', (_, moves) => {
+    const old = recorder();
+    const next = recorder();
+    const { handle, dragTo, setReflow } = fixture({}, { reflow: old.reflow });
+    handle.onMove!(dragTo(150, 150));
+    expect(old.calls).toEqual([`glide:${SIB}`]);
+    setReflow(moves ? next.reflow : undefined);
+    if (moves) handle.onMove!(dragTo(151, 150));
+    handle.onEnd!(dragTo(151, 150), 'cancel');
+    expect(old.calls).toEqual([`glide:${SIB}`, `settle:${SIB}`]);
+    if (moves) expect(next.calls).toContain(`settle:${SIB}`);
+  });
+
+  it('settles a node caught mid-glide by the one that held it', () => {
+    const calls: string[] = [];
+    const old = { ...recorder().reflow, settle: (id: string) => { calls.push(id); }, poseOf: (id: string) => (id === KID ? box(112, 110) : undefined) };
+    const { handle, dragTo, setReflow } = fixture({}, { reflow: old });
+    handle.onMove!(dragTo(150, 150));
+    setReflow(undefined);
+    handle.onEnd!(dragTo(150, 150), 'cancel');
+    expect(calls).toContain(KID);
   });
 });

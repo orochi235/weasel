@@ -52,6 +52,14 @@ describe('useLabHistory', () => {
     expect(result.current.state).toEqual({ n: 9, s: 'z' });
   });
 
+  it('leaves no step for an edit in flight that ends on an equal state', () => {
+    const { result } = renderHook(() => useLabHistory(INITIAL));
+    act(() => result.current.input({ n: 2, s: 'a' }, 'n'));
+    act(() => result.current.update({ ...INITIAL }, 'n'));
+    expect(result.current.state).toBe(INITIAL);
+    expect(result.current.canUndo).toBe(false);
+  });
+
   it('collapses a drag on one control into a single undo step', () => {
     const { result } = renderHook(() => useLabHistory(INITIAL));
     act(() => {

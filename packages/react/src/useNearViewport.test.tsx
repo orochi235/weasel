@@ -299,6 +299,33 @@ test('hears a scroll inside the shadow tree a clipped element is in', () => {
   host.remove();
 });
 
+test('hears a scroll in the shadow tree a clipped element is moved into by its slot', async () => {
+  const observe = vi.fn();
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(cb: (entries: Entry[]) => void) { report = cb; }
+    observe = observe;
+    unobserve() {}
+    disconnect() {}
+  });
+  const host = document.body.appendChild(document.createElement('div'));
+  const outer = host.attachShadow({ mode: 'open' });
+  outer.innerHTML = '<slot name="a"></slot><div><slot name="b"></slot></div>';
+  const inner = outer.querySelector('div')!.attachShadow({ mode: 'open' });
+  inner.innerHTML = '<section><slot></slot></section>';
+  const container = host.appendChild(document.createElement('div'));
+  container.slot = 'a';
+  const view = render(<Probe />, { container });
+  const clipped = () => act(() => report([{ isIntersecting: false, rootBounds: ROOT, boundingClientRect: rect(2000, 2080) }]));
+  clipped();
+  await act(async () => { container.slot = 'b'; });
+  clipped();
+  observe.mockClear();
+  inner.querySelector('section')!.dispatchEvent(new Event('scroll'));
+  expect(observe).toHaveBeenCalledOnce();
+  view.unmount();
+  host.remove();
+});
+
 /** A pane in a shadow root, and where under `outer` the light DOM it lays out through its slot goes. */
 function slottedPane(outer: Element, depth: number): { pane: Element; light: Element } {
   const host = outer.appendChild(document.createElement('div'));

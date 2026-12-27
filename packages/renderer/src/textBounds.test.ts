@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { loadFontOutlines, registerFont, registerFontOutlines, warmFonts, FIXTURE_FONT } from '@weasel-js/font';
-import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
+import { registerCanvasFont, resetBakeBudget } from '@weasel-js/font';
+import { __setGlyphRasterizerForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { mat3 } from '@weasel-js/geom';
 import type { TextDrawCommand } from './DrawCommand';
 import { cullDrawCommands } from './cullDrawCommands';
-import { textBox, textLayerBox } from './textBounds';
+import { settledTextBox, textBox, textLayerBox } from './textBounds';
 import { laidOutText } from './textLayout';
 import { textCommandFromRuns, textCommandFromRunsInto } from './textCommand';
 import { evictRunsForRefill } from '@weasel-js/text';
@@ -145,4 +146,33 @@ describe('textLayerBox', () => {
     expect(after.minX).toBeGreaterThan(before.maxX);
     expect(after).toEqual(textLayerBox({ kind: 'text-layer', texts: [cmd] }, mat3.identity()));
   });
+
+describe('text whose glyphs wait to bake', () => {
+  it('has the box it keeps once they have, ink past its advance included', async () => {
+    _resetFontRegistryForTests();
+    registerCanvasFont('Swash');
+    __setGlyphRasterizerForTests({
+      faceMetrics: () => ({ ascent: 40, descent: 8 }),
+      rasterize: () => ({ width: 200, height: 24, alpha: new Uint8ClampedArray(200 * 24).fill(255), left: 0, top: 20, advance: 10 }),
+    });
+    resetBakeBudget(0);
+    try {
+      const own = underlined(0);
+      const cmd = { ...own, runs: own.runs.map((r) => ({ ...r, fontFamily: 'Swash' })) };
+      const layer = { kind: 'text-layer' as const, texts: [cmd] };
+      const boxes = () => [settledTextBox(cmd, mat3.identity()), textLayerBox(layer, mat3.identity())];
+      const glyph = () => laidOutText(cmd).laid.lines[0]!.glyphs[0]!;
+      const before = boxes();
+      expect(glyph().glyph!.page).toBe(-1);
+      expect(before[0]!.maxX).toBeGreaterThan(glyph().advance + 16);
+      await new Promise((r) => setTimeout(r, 50));
+      expect(glyph().glyph!.page).toBe(0);
+      expect(boxes()).toEqual(before);
+      expect(textBox(cmd, mat3.identity())).toEqual(before[0]);
+    } finally {
+      resetBakeBudget();
+      __setGlyphRasterizerForTests(null);
+    }
+  });
+});
 });

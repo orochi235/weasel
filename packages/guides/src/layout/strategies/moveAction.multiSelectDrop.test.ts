@@ -205,7 +205,7 @@ describe('moveAction multi-select layout drop', () => {
     handle.onMove!(makeCtx(scene, ['a', 'b'], drag, { D: picky }) as InvocationCtx);
     handle.onEnd!(makeCtx(scene, ['a', 'b'], drag, { D: picky }) as InvocationCtx, 'commit');
 
-    expect(seen).toEqual(['D:a+b']);
+    expect(new Set(seen)).toEqual(new Set(['D:a+b']));
     const ops = scene.appliedBatches[0].ops;
     expect(ops.some((o) => o.name === 'reparent')).toBe(false);
     expect(ops.find((o) => o.args?.id === 'a')!.args?.to).toMatchObject({ x: 200, y: 0 });

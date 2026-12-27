@@ -61,6 +61,9 @@ export interface CaptureShots {
   drop(side: string): void;
   /** Drops every shot, the story having been edited. */
   clear(): void;
+  /** Drops every shot and forgets who asked for the captures still out: each still answers its callers, and is closed
+   *  after their turn. What is asked for next is captured as from the start. */
+  dispose(): void;
   /** Whether it holds no shot and has no capture out: nothing a story edit could make stale. */
   idle(): boolean;
 }
@@ -73,22 +76,9 @@ export interface CaptureShotsHooks {
   changed?(): void;
 }
 
-/** `attached` names the sides a lens is showing, whose shots are never dropped to make room. */
-export function createCaptureShots(
-  client: CaptureClient,
-  revision: () => number,
-  attached: () => ReadonlySet<string>,
-  hooks: CaptureShotsHooks = {},
-): CaptureShots {
+/** The shots held, by side, and what closes a bitmap once no side holds it. */
+function createShelf(revision: () => number, attached: () => ReadonlySet<string>) {
   const shots = new Map<string, Shot>();
-  const out = new Set<Flight>();
-  // The capture each side's lens last asked for, while it is out.
-  const wants = new Map<string, Flight>();
-  // The capture a capture-only request last asked for under each side, while it is out.
-  const asks = new Map<string, Flight>();
-  // The target key each side's lens last aimed at: while a lens shows the side, only a capture of it is kept there.
-  const targets = new Map<string, string>();
-
   const letGo = (shot: Shot | undefined) => {
     if (!shot) return;
     for (const held of shots.values()) if (held.bitmap === shot.bitmap) return;
@@ -117,6 +107,31 @@ export function createCaptureShots(
       }
     }
   };
+  const clear = () => {
+    const bitmaps = new Set([...shots.values()].map((s) => s.bitmap));
+    shots.clear();
+    for (const bitmap of bitmaps) bitmap.close();
+  };
+  return { shots: shots as ReadonlyMap<string, Shot>, letGo, evict, keep, clear };
+}
+
+/** `attached` names the sides a lens is showing, whose shots are never dropped to make room. */
+export function createCaptureShots(
+  client: CaptureClient,
+  revision: () => number,
+  attached: () => ReadonlySet<string>,
+  hooks: CaptureShotsHooks = {},
+): CaptureShots {
+  const shelf = createShelf(revision, attached);
+  const { shots, letGo, keep } = shelf;
+  const out = new Set<Flight>();
+  // The capture each side's lens last asked for, while it is out.
+  const wants = new Map<string, Flight>();
+  // The capture a capture-only request last asked for under each side, while it is out.
+  const asks = new Map<string, Flight>();
+  // The target key each side's lens last aimed at: while a lens shows the side, only a capture of it is kept there.
+  const targets = new Map<string, string>();
+
   const isOf = (made: Omit<Flight, 'done'>, lensId: string, key: string) =>
     made.lensId === lensId && made.key === key && made.revision === revision();
 
@@ -176,6 +191,11 @@ export function createCaptureShots(
     return found;
   };
 
+  const clear = () => {
+    shelf.clear();
+    hooks.changed?.();
+  };
+
   return {
     revision,
     held: (request, target) => held(request, target, 'lens'),
@@ -191,14 +211,13 @@ export function createCaptureShots(
       wants.delete(side);
       targets.delete(side);
       asks.delete(side);
-      evict(side);
+      shelf.evict(side);
       hooks.changed?.();
     },
-    clear() {
-      const bitmaps = new Set([...shots.values()].map((s) => s.bitmap));
-      shots.clear();
-      for (const bitmap of bitmaps) bitmap.close();
-      hooks.changed?.();
+    clear,
+    dispose() {
+      for (const by of [out, wants, asks, targets]) by.clear();
+      clear();
     },
     idle: () => shots.size === 0 && out.size === 0,
   };

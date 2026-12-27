@@ -80,7 +80,8 @@ export interface LoupeToggleInput {
 export interface LoupeCopyInput {
   /** The hex under the aim point, or `null` while the lens reads none; `loupe.copy` declines then. */
   color: () => string | null;
-  /** Write `hex` to the clipboard, answering whether it took. */
+  /** Write `hex` to the clipboard, answering whether it took. Throwing or rejecting, as `navigator.clipboard` does
+   *  when refused, says it did not. */
   write: (hex: string) => boolean | Promise<boolean>;
   /** The clipboard refused `hex`: tell the user, and show it so it can be copied by hand. */
   refused?: (hex: string) => void;
@@ -104,6 +105,15 @@ export function createLoupeToggleAction(input: LoupeToggleInput, key: string | n
   };
 }
 
+/** Whether the clipboard took `hex`. */
+async function wrote(input: LoupeCopyInput, hex: string): Promise<boolean> {
+  try {
+    return await input.write(hex);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * `loupe.copy`, which writes the color under the lens to the clipboard. Enabled while the lens reads a color; as with
  * {@link createLoupeToggleAction}, a host registers a fresh one when that changes.
@@ -119,7 +129,7 @@ export function createLoupeCopyAction(input: LoupeCopyInput): Action {
       run() {
         const hex = input.color();
         if (hex === null) return;
-        void Promise.resolve(input.write(hex)).then((took) => { if (!took) input.refused?.(hex); });
+        void wrote(input, hex).then((took) => { if (!took) input.refused?.(hex); });
       },
     },
   };
@@ -234,7 +244,7 @@ export function createLoupeActions(
   const [aim, leave] = createLoupeAimActions(input);
 
   const pick = createLoupePickAction({
-    dropping: input.dropping,
+    dropping: () => input.dropping(),
     pick: (client) => input.pickAtPointer(client),
   });
 

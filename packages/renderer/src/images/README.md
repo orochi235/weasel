@@ -1,6 +1,6 @@
 # images
 
-The kit's per-`src` image loader and cache: `imageCache`, with how a `src` decodes (`imageLoader`, `openImage`), an SVG's rasters (`vectorRaster`), what goes to fit the budget (`imageBudget`), names for bitmaps made at runtime (`bitmapNames`), and when a dropped bitmap closes (`bitmapHolds`, `deferredCloses`).
+The kit's per-`src` image loader and cache: `imageCache`, with how a `src` decodes (`imageLoader`, `openImage`), an SVG's rasters (`vectorRaster`), what goes to fit the budget (`imageBudget`), which failed loads are remembered (`failedImages`), names for bitmaps made at runtime (`bitmapNames`), and when a dropped bitmap closes (`bitmapHolds`, `deferredCloses`).
 
 ## The problem it solves
 
@@ -44,7 +44,7 @@ one's texture without waiting for GC.
 A name carries a token of the realm that minted it, so a page's and a worker's
 never collide. A name minted in another realm — a render worker drawing a
 bitmap its page made — is not held weakly: it goes to the loader like any `src`,
-and `adoptBitmapSrc(src, bitmap)` hands the cache a bitmap for it outright. Either
+and `adoptBitmapSrc(src, bitmap)` hands the cache a bitmap for it outright, and throws for any other `src`. Either
 way the cache owns that copy, drops it to fit the budget, and asks again if it is
 drawn after.
 
@@ -69,10 +69,13 @@ that, the least recently read images are dropped, sparing any a live renderer
 drew in its latest frame and any read since the previous bitmap landed. A
 scene showing more than the budget therefore stays over it rather than
 reloading on every paint. `releaseImage(src)` drops one entry and its GL
-textures at once. Either way a later read loads it again. A failed load stays `'error'` until `retryImage(src)`.
+textures at once. Either way a later read loads it again. A failed load stays `'error'` until `retryImage(src)`,
+or until 256 others have failed since anything read it.
 An SVG size whose re-raster failed is not asked for again until another raster lands or `retryImage(src)`.
-One answered at another size replaces the raster held only if it is nearer the size asked for, and is not asked for
-again until a raster that large lands or `retryImage(src)`.
+One answered at another size is not asked for again until a raster that large lands or `retryImage(src)`, and its
+answer replaces the raster held only if it serves that size better: one that covers it beats one that falls short, the
+smaller of two that cover it wins, and the larger of two that fall short. A raster past the size limits loses to any
+answer within them.
 
 The cache owns every bitmap it loads or adopts, and closes one when it drops it:
 to fit the budget, on `releaseImage`, when a sharper SVG raster replaces it, or
@@ -82,4 +85,5 @@ it again each frame; a draw command kept past a drop draws nothing. Work that
 holds draw commands across an `await` — `writePdf`, `exportPagesPdf`,
 `sceneToLbx` — takes `holdImageBitmaps()` around itself, which keeps what the
 cache drops open until the last hold is released. A `bitmapSrc` bitmap is its
-maker's, and the cache never closes it.
+maker's, and naming one never makes the cache close it. Where a loader or an adoption handed the cache the same
+bitmap, the cache owns it all the same, and its name is retired when it closes.

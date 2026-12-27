@@ -13,7 +13,7 @@ the built-in effects and how a group runs them, vertex colors on nodes, and the 
 | Import path | What it holds | React |
 |---|---|---|
 | `@weasel-js/renderer` | The image cache (`getImageBitmap` and the rest), `bitmapSrc`, `releaseImageSource`, `frameRect`, `SPRITE_STRIDE`, `registerEffect`, `blur`, `vignette`, `dilate`, `effectsReach`, `composeColorMatrix`, `applyColorMatrix`, and the composite predicates | No |
-| `@weasel-js/core` | The `kit:image` painter, and re-exports: `bitmapSrc`, `getImageBitmap`, `holdImageBitmaps`, `imageStatus`, `isBitmapSrc`, `isVectorImageSrc`, `releaseImage`, `retryImage`, `setImageCacheBudget`, `subscribeImageReady`, `frameRect`, `SPRITE_STRIDE`, `blur`, `vignette`, `registerEffect`, `createPathLayer`, and the `PaintOverrides` type | The painter and the re-exports are plain functions |
+| `@weasel-js/core` | The `kit:image` painter, and re-exports: `bitmapSrc`, `getImageBitmap`, `holdImageBitmaps`, `imageStatus`, `isBitmapSrc`, `isVectorImageSrc`, `releaseImage`, `retryImage`, `setImageCacheBudget`, `subscribeImageReady`, `subscribeTileReady`, `frameRect`, `SPRITE_STRIDE`, `blur`, `vignette`, `registerEffect`, `createPathLayer`, and the `PaintOverrides` type | The painter and the re-exports are plain functions |
 | `@weasel-js/core/renderer` | More of the renderer again, `registerProgram`, `registerTexture`, `releaseImageSource`, and `IDENTITY_COLOR_MATRIX` among them; not `dilate` | No |
 | `@weasel-js/dither` | `ditherPixels`, `maskToRgba`, `protectMask`, `protectRects`, `dither`, `deviceGrid`, `createProtectTexture`. Depends on `@weasel-js/geom` and `@weasel-js/renderer`; no peers | No |
 
@@ -141,7 +141,7 @@ as a `src` an image node draws with no load. `isBitmapSrc(src)` recognizes one.
   and owns closing it. `releaseImage(name)` frees its textures at once and retires the name, which never loads.
 - **A name carries a token of the realm that minted it.** A render worker drawing a page's bitmap sends the name
   to its loader like any `src`; `adoptBitmapSrc(src, bitmap)` hands the cache a bitmap for a name another realm
-  minted, which the cache then owns and may drop. Adopting a name minted in the same realm throws.
+  minted, which the cache then owns and may drop. Adopting a name minted in the same realm, or any other `src`, throws.
 
 ## Sprites
 

@@ -5,7 +5,8 @@
  * Memoized on the spec's field values, so identical specs across nodes share
  * one texture and a re-render never re-rasterizes. The memo keeps the
  * `PATTERN_TILE_CACHE_LIMIT` tiles most recently resolved or drawn and
- * unregisters the rest. A handle outliving its tile still draws: its id is
+ * unregisters the rest, keeping more only where a registry subscriber asks
+ * for each tile again as it is unregistered. A handle outliving its tile still draws: its id is
  * the spec, and the texture registry asks this module to rebuild it.
  */
 
@@ -13,7 +14,7 @@ import {
   TILE_SPEC_FIELDS, isImagePatternPaint, isTileKind, isTilePaint, patternPlacementOf, tileSpecOf,
   type CommandPaint, type Paint, type PosedPaint, type TilePaint, type TilePatternSpec,
 } from '@weasel-js/paint';
-import { getOwn, setOwn } from '@weasel-js/registry';
+import { after, createEmitter, getOwn, setOwn } from '@weasel-js/registry';
 import {
   ownTextureIds, registerTextureAs, unregisterTexture,
   type TextureHandle,
@@ -32,10 +33,26 @@ const ID_PREFIX = 'pattern:';
  *  kept here as well as in the registry, which a public `unregisterTexture` can empty under it. */
 const cache = new Map<string, { handle: TextureHandle; bitmap: ImageBitmap }>();
 
+/** The tiles published since the pass running began, which it spares. */
+const landing = new Set<string>();
+let publishing = false;
+
 /** The ids that could not rasterize, oldest first, each `under` the `OffscreenCanvas` it was tried with: one
  *  installed since is tried again. Kept apart from `cache`, so a failure never takes a tile's place. A failure
- *  that may pass (a finite `retryAt`) keeps the `handle` handed out for it, which the tile takes once it builds. */
+ *  that may pass (a finite `retryAt`) keeps the `handle` handed out for it, which the tile takes once it builds, and
+ *  stays until then: a retained surface drawn without the tile never asks for it again. The rest are bounded. */
 const failed = new Map<string, { retryAt: number; delay: number; under: unknown; handle: TextureHandle }>();
+
+/** The one wakeup held for the refused tile due soonest. */
+let retryTimer: { at: number; cancel: () => void } | undefined;
+
+const ready = createEmitter();
+
+/** Subscribe to pattern tiles that were refused and have now rasterized, which a canvas that draws on demand has to
+ *  draw again for. Returns an unsubscribe. */
+export function subscribeTileReady(cb: () => void): () => void {
+  return ready.subscribe(cb);
+}
 
 function canvasNow(): unknown {
   return (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas;
@@ -74,16 +91,17 @@ function specOfId(id: string): unknown {
 export function _resetPatternSpecCacheForTests(): void {
   for (const id of [...cache.keys()]) evict(id);
   failed.clear();
+  settleRetryTimer();
 }
 
 /**
  * Build (or fetch) the texture for a spec. Returns `null` when the tile can
  * never be rasterized: an unknown kind, a size holding no whole pixel, or no
  * `OffscreenCanvas`, same as `createTilePattern`. A tile refused for now (no
- * 2D context to be had yet) still gives its handle: the texture registry tries
- * it again after a backoff, and until then a draw of it paints nothing, as a
- * picture still loading does, so a command built meanwhile draws the tile once
- * it can.
+ * 2D context to be had yet, or its pixels not exported) still gives its handle: it is tried again after a
+ * backoff, and until then a draw of it paints nothing, as a picture still
+ * loading does, so a command built meanwhile draws the tile once it can.
+ * {@link subscribeTileReady} says when.
  */
 export function resolvePatternSpec(spec: TilePatternSpec): TextureHandle | null {
   // A whole tile paint is a valid argument, and its placement is no part of
@@ -117,6 +135,32 @@ function retryFailedTiles(): void {
   for (const id of [...failed.keys()]) if (!failedHere(id)) revive(id);
 }
 
+/** Wake to retry at `at`, unless already waking sooner. */
+function retryBy(at: number): void {
+  if (retryTimer !== undefined) {
+    if (retryTimer.at <= at) return;
+    retryTimer.cancel();
+  }
+  retryTimer = {
+    at,
+    cancel: after(Math.max(0, at - performance.now()), () => {
+      retryTimer = undefined;
+      retryFailedTiles();
+      let soonest = Infinity;
+      for (const { retryAt } of failed.values()) soonest = Math.min(soonest, retryAt);
+      if (soonest !== Infinity) retryBy(soonest);
+    }),
+  };
+}
+
+/** Drop the wakeup once no failure left may pass. */
+function settleRetryTimer(): void {
+  if (retryTimer === undefined) return;
+  for (const { retryAt } of failed.values()) if (retryAt !== Infinity) return;
+  retryTimer.cancel();
+  retryTimer = undefined;
+}
+
 function markUsed(id: string): void {
   const hit = cache.get(id);
   if (hit === undefined) return;
@@ -137,17 +181,66 @@ function build(id: string, spec: TilePatternSpec): TextureHandle | null {
     const delay = Math.min((previous && previous.under === under ? previous.delay : 50) * 2, 2000);
     const handle = previous?.handle ?? { id };
     failed.delete(id);
-    failed.set(id, { delay, retryAt: bitmap === null ? Infinity : performance.now() + delay, under, handle });
-    if (failed.size > PATTERN_TILE_CACHE_LIMIT) failed.delete(failed.keys().next().value!);
+    const retryAt = bitmap === null ? Infinity : performance.now() + delay;
+    failed.set(id, { delay, retryAt, under, handle });
+    if (bitmap === null) {
+      boundPermanentFailures();
+      settleRetryTimer();
+    } else retryBy(retryAt);
     return retryHandle(id);
   }
   const handle: TextureHandle = failed.get(id)?.handle ?? { id };
-  failed.delete(id);
-  // Kept before it is published: a registry subscriber that resolves this spec has to find it.
-  cache.set(id, { handle, bitmap });
-  registerTextureAs(id, bitmap);
-  while (cache.size > PATTERN_TILE_CACHE_LIMIT) evict(cache.keys().next().value!);
+  const wasRefused = failed.delete(id);
+  if (wasRefused) settleRetryTimer();
+  publish(id, { handle, bitmap });
+  if (wasRefused) ready.emit();
   return handle;
+}
+
+/** Register `tile` as the one most recently used, then evict down to the limit. */
+function publish(id: string, tile: { handle: TextureHandle; bitmap: ImageBitmap }): void {
+  // Kept before it is registered: a registry subscriber that resolves this spec has to find it.
+  cache.delete(id);
+  cache.set(id, tile);
+  landing.add(id);
+  // The registry tells its subscribers at once, who may look up or build another tile: the pass running spares it
+  // and weighs it, since it looks at the cache afresh for each tile it evicts.
+  if (publishing) {
+    registerTextureAs(id, tile.bitmap);
+    return;
+  }
+  publishing = true;
+  try {
+    registerTextureAs(id, tile.bitmap);
+    for (;;) {
+      const oldest = nextToEvict();
+      if (oldest === undefined) break;
+      evict(oldest);
+    }
+  } finally {
+    publishing = false;
+    landing.clear();
+  }
+}
+
+/** The least recently used tile past the limit, or `undefined` where the cache fits or holds only tiles just published. */
+function nextToEvict(): string | undefined {
+  if (cache.size <= PATTERN_TILE_CACHE_LIMIT) return undefined;
+  for (const id of cache.keys()) if (!landing.has(id)) return id;
+  return undefined;
+}
+
+/** Forget the oldest failure that cannot pass, once there are more of those than the limit. */
+function boundPermanentFailures(): void {
+  if (failed.size <= PATTERN_TILE_CACHE_LIMIT) return;
+  let oldest: string | undefined;
+  let count = 0;
+  for (const [id, { retryAt }] of failed) {
+    if (retryAt !== Infinity) continue;
+    oldest ??= id;
+    count++;
+  }
+  if (oldest !== undefined && count > PATTERN_TILE_CACHE_LIMIT) failed.delete(oldest);
 }
 
 function evict(id: string): void {
@@ -160,8 +253,7 @@ function evict(id: string): void {
 function revive(id: string): void {
   const hit = cache.get(id);
   if (hit !== undefined) {
-    registerTextureAs(id, hit.bitmap);
-    markUsed(id);
+    publish(id, hit);
     return;
   }
   if (failedHere(id)) return;

@@ -7,26 +7,36 @@ import type { DrawContext } from './drawContext';
 /** Upload `bitmap` for a draw that shows it at `size`, or at one it cannot say. */
 export function uploadBitmap(ctx: DrawContext, bitmap: ImageBitmap, size?: DrawnSize): void {
   ctx.imageCache.upload(bitmap, bitmap, size);
-  ctx.retainedSources?.addBitmap(bitmap);
+  ctx.retainedSources?.addBitmap(bitmap, size);
 }
 
-/** Upload `source`, registered under `id`, to the texture cache. */
-export function uploadRegistered(ctx: DrawContext, id: string, source: TextureEntry['source'], wrap: TextureWrap): void {
-  ctx.textureCache.uploadRegistered(id, source, wrap);
+/** Upload `source`, registered under `id`, to the texture cache. `false` when there is nothing to draw: `source` is
+ *  an image element with no picture to show, failed or still loading, and no earlier one is kept under `id`. */
+export function uploadRegistered(ctx: DrawContext, id: string, source: TextureEntry['source'], wrap: TextureWrap): boolean {
+  const uploaded = ctx.textureCache.uploadRegistered(id, source, wrap);
   ctx.retainedSources?.addRegistered(id, source, ctx.textureCache.shownUnder(id));
+  return uploaded;
+}
+
+/** Whether {@link uploadRegistered} would leave a texture to draw, asked by a run before it opens a slot for one. A
+ *  retained surface drawn without it still waits for `source` to load. */
+export function registeredDraws(ctx: DrawContext, id: string, source: TextureEntry['source']): boolean {
+  if (ctx.textureCache.holdsOrCanUpload(id, source)) return true;
+  ctx.retainedSources?.addRegistered(id, source, undefined);
+  return false;
 }
 
 /**
  * Upload `entry`, the one `id` looked up, and return its texture sampled with
  * `wrap`: under `id` in the texture cache, or, for a weak entry, by its
  * source in the image cache, which lets the texture go when the source does.
+ * `null` when there is nothing to draw; see {@link uploadRegistered}.
  */
 export function uploadTexture(
   ctx: DrawContext, id: string, entry: TextureEntry, wrap: TextureWrap = 'clamp',
-): GpuTexture {
+): GpuTexture | null {
   if (!entry.weak) {
-    uploadRegistered(ctx, id, entry.source, wrap);
-    return ctx.textureCache.texture(id);
+    return uploadRegistered(ctx, id, entry.source, wrap) ? ctx.textureCache.texture(id) : null;
   }
   const key = entry.source;
   uploadBitmap(ctx, key as ImageBitmap);

@@ -139,7 +139,7 @@ export const Controlled: Story = {
         label={`Color (= ${v})`}
         options={COLORS}
         selectedKey={v}
-        onSelectionChange={setV}
+        onSelectionChange={(next) => next !== null && setV(next)}
       />
     );
   },

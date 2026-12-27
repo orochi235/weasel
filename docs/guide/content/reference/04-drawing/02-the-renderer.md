@@ -253,7 +253,7 @@ sources must provide `fn fragment`.
 | Function | Does |
 |---|---|
 | `registerTexture(image)` | Registers an `HTMLImageElement` (fully loaded) or an `ImageBitmap` (premultiplied or straight) and returns a `TextureHandle`, `{ id }`. |
-| `unregisterTexture(handle)` | Drops it; returns whether it was registered. |
+| `unregisterTexture(handle)` | Drops it; returns whether it was registered. A paint still using the handle draws nothing; a custom shader or an effect still runs, sampling transparent black. Both warn in development. A pattern tile's texture is rebuilt on its next lookup instead. |
 | `getTexture(id)` | The `TextureEntry` (`{ source, size? }`), or `null`. |
 | `textureRegistry` | The registry's `Reflection`. |
 

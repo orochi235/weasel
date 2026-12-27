@@ -82,6 +82,13 @@ describe('<ScalesLayer>', () => {
     expect((onChange.mock.calls.at(-1)![0] as ThemeDefinition).scales!.tracking!.base).toBe(-2);
   });
 
+  it('shows a parameter finer than its slider steps by', () => {
+    const halved: ThemeDefinition = { name: 'halved', scales: { space: { steps: ['xs', 'sm'], base: 0.5, step: 4 } } };
+    const lookup = lookupOf(halved);
+    render(<ScalesLayer draft={halved} derived={deriveDraft(halved, lookup, {})} lookup={lookup} highlight={[]} onChange={vi.fn()} />);
+    expect(screen.getByRole('spinbutton', { name: 'Base' })).toHaveValue('0.5');
+  });
+
   it('draws a negative length as long as its magnitude', () => {
     const tracked: ThemeDefinition = { name: 'tracked', scales: { tracking: { steps: ['xs', 'sm'], base: -1, step: -1 } } };
     const lookup = lookupOf(tracked);
@@ -104,6 +111,15 @@ describe('<ScalesLayer>', () => {
     const space = screen.getByRole('region', { name: 'space scale' });
     const status = within(space).getByRole('status');
     expect(within(status).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['scales.space.base has no value for mode=dark']);
+  });
+
+  it('lists what a column shows missing at a density the workbench is not on', () => {
+    const { scales, ...rest } = spaced;
+    const gap: ThemeDefinition = { ...rest, scales: { space: { ...scales!.space!, base: { by: 'density', comfortable: 4 } } } };
+    const lookup = lookupOf(gap);
+    render(<ScalesLayer draft={gap} derived={deriveDraft(gap, lookup, { density: 'comfortable' })} lookup={lookup} highlight={[]} onChange={vi.fn()} />);
+    const status = within(screen.getByRole('region', { name: 'space scale' })).getByRole('status');
+    expect(within(status).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['scales.space.base has no value for density=compact']);
   });
 
   it('says so when the theme has no scales', () => {

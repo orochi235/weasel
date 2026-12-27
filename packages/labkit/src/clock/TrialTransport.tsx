@@ -3,7 +3,8 @@ import { Transport } from '@weasel-js/ui/components/Transport';
 import { useEffect, useRef } from 'react';
 import { useTrialClock, useTrialClockHandle } from './hooks';
 import { playedOut, transportControl } from './transportControl';
-import { transportHoldOf } from './transportHold';
+import { type TransportHold, transportHoldOf } from './transportHold';
+import type { TrialClock } from './trialClock';
 import { useTransportControl } from './useTransportControl';
 import { useTransportKeys } from './useTransportKeys';
 
@@ -22,6 +23,13 @@ export interface TrialTransportProps {
   /** How a speed reads, shown and spoken. Default a multiplier, `0.5x`. */
   formatRate?: (rate: number) => string;
   className?: string;
+}
+
+/** Whether a `replay` may start `clock` over: played out, worked by no one's hand, and not already on its way from the
+ *  end it stands at. */
+function replays(clock: TrialClock, { touched, backward }: TransportHold): boolean {
+  if (touched || clock.ramping || !playedOut(clock, backward)) return false;
+  return backward && clock.seekable ? clock.rate <= 0 : clock.rate >= 0;
 }
 
 /**
@@ -43,19 +51,18 @@ export function TrialTransport({
   const root = useRef<HTMLDivElement | null>(null);
   useTransportKeys(root, control, keys);
 
-  const touched = control?.touched ?? false;
-  const out = clock !== null && control !== null && playedOut(clock, control.backward);
+  const due = clock !== null && control !== null && replays(clock, control);
   useEffect(() => {
-    if (replay === undefined || touched || !out || !clock) return;
+    if (replay === undefined || !due || !clock) return;
     // Played as the transport's Play would, without marking the clock as worked by hand.
     return after(replay, () => {
       const hold = transportHoldOf(clock);
       const now = hold.get();
       // Read again: a change since the effect ran may not have rendered yet.
-      if (now.touched || !playedOut(clock, now.backward)) return;
+      if (!replays(clock, now)) return;
       transportControl(clock, now, hold.set, () => {}, handle?.restart).play();
     });
-  }, [replay, touched, out, clock, handle]);
+  }, [replay, due, clock, handle]);
 
   if (!clock || !control) return null;
   return (

@@ -62,7 +62,7 @@ function AddNodeForm({ what, taken, dottedKey, holds, kinds, onAdd, onClose }: O
       <Input label="Key" value={key} onChange={setTypedKey} required className={s.symbol}
         invalid={shownProblem !== null} errorMessage={shownProblem ?? undefined} />
       {what === 'pref' && (
-        <Select label="Kind" placeholder="Choose a kind" selectedKey={kind} onSelectionChange={(k) => setKind(String(k))}
+        <Select label="Kind" placeholder="Choose a kind" selectedKey={kind} onSelectionChange={setKind}
           options={kinds} required />
       )}
       <div className={s.addActions}>

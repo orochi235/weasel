@@ -5,17 +5,16 @@
 
 import { clamp01 } from '@weasel-js/geom';
 
+/** Whether writing `b` can change `a`: one array, or two views of one buffer, whichever window made them. */
+const sharesStorage = (a: ArrayLike<number>, b: ArrayLike<number>): boolean =>
+  a === b || (ArrayBuffer.isView(a) && ArrayBuffer.isView(b) && a.buffer === b.buffer);
+
 /** `outer ∘ inner`, inner applied first, written into `out` and returned. */
 export function composeColorMatrix<T extends Float32Array | number[]>(
   outer: ArrayLike<number>, inner: ArrayLike<number>, out: T,
 ): T {
-  // Two views of the same buffer can overlap even when they are different objects.
-  if (outer === out || (out instanceof Float32Array && ArrayBuffer.isView(outer) && outer.buffer === out.buffer)) {
-    outer = Array.from(outer);
-  }
-  if (inner === out || (out instanceof Float32Array && ArrayBuffer.isView(inner) && inner.buffer === out.buffer)) {
-    inner = Array.from(inner);
-  }
+  if (sharesStorage(outer, out)) outer = Array.from(outer);
+  if (sharesStorage(inner, out)) inner = Array.from(inner);
   for (let row = 0; row < 4; row++) {
     for (let col = 0; col < 5; col++) {
       let sum = col === 4 ? outer[row * 5 + 4] : 0;

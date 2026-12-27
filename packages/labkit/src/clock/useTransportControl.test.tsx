@@ -25,6 +25,13 @@ describe('useTransportControl', () => {
     expect(handle.clock.rate).toBe(2);
   });
 
+  it('marks the clock worked by hand when the speed it already plays at is chosen', () => {
+    const handle = createTrialClock({ duration: 1000 });
+    const { result } = renderHook(() => useTransportControl(), { wrapper: within(handle) });
+    act(() => result.current?.setSpeed(1));
+    expect(transportHoldOf(handle.clock).get().touched).toBe(true);
+  });
+
   it('marks the clock worked by hand when a pause cancels a ramp from rest', () => {
     const handle = createTrialClock({ duration: 1000 });
     const { result } = renderHook(() => useTransportControl(), { wrapper: within(handle) });

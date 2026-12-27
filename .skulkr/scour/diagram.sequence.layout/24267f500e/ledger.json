@@ -45,6 +45,66 @@
    "at": "2026-12-20T04:05:25.539Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4907072,
+   "minutes": 3.2076166666666666,
+   "at": "2026-12-27T06:03:07.668Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5683578,
+   "minutes": 3.4105166666666666,
+   "at": "2026-12-27T06:06:46.118Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4075377,
+   "minutes": 2.3832166666666668,
+   "at": "2026-12-27T06:09:31.999Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.43740729999999994,
+   "minutes": 2.914433333333333,
+   "at": "2026-12-27T06:12:40.679Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6444688,
+   "minutes": 4.535,
+   "at": "2026-12-27T06:17:28.395Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -315,6 +375,501 @@
      3
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "Message spacing lets a nested activation reverse a call's visible direction",
+   "where": "packages/diagram/src/sequence/columns.ts:65 (needsOf)",
+   "severity": "medium",
+   "scenario": "Use two default-width participants and issue nested calls from the left participant with activate: 'from'. At depth 10, a 100-unit label gets 140 units of center spacing, but the source endpoint shifts 50 units into the gap, leaving only 90 units of line for the label. With 24 unlabeled calls the columns remain 112 units apart and the departure shifts 120 units, reversing the arrow.",
+   "fix": [
+    "packages/diagram/src/sequence/rows.ts"
+   ],
+   "size": "design",
+   "cause": "fixed horizontal allowance for activation depth",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Redo restores a discarded empty participant label to the scene",
+   "where": "packages/diagram/src/sequence/commit.ts:174 (foldSequenceText)",
+   "severity": "medium",
+   "scenario": "Clear the text of a participant whose displayed label is its id. The text editor records the empty text on the child, then folding undoes that entry and skips the data commit because the label falls back to the id. Redo can now replay the child-only edit and blank the head even though the sequence data still says to display the id.",
+   "fix": [
+    "packages/diagram/src/sequence/textEdit.ts",
+    "packages/text-tools/src/editor/useSceneTextEdit.ts"
+   ],
+   "size": "design",
+   "cause": "undo of provisional text leaves a redo entry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A message end's grab region covers the entire destruction cross it lands on",
+   "where": "packages/diagram/src/sequence/layer.ts:150 (createSequenceLayer)",
+   "severity": "medium",
+   "scenario": "Place a destroy mark for B before an incoming A-to-B message with no activation at B. Layout puts the cross at that message's destination. Its 12-by-12 selection region lies wholly inside the destination's 14-by-14 region, which the composed layer always checks first. Clicking anywhere on the cross targets the message end, so the destruction cannot be selected and deleted from the cross.",
+   "size": "design",
+   "cause": "unconditional priority for message ends over destruction marks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/sequence/select.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Scrolling an ancestor leaves sequence presses at the unscrolled position",
+   "where": "packages/diagram/src/sequence/layer.ts:69 (collectSequences)",
+   "severity": "medium",
+   "scenario": "Put a sequence inside a scrollable frame and scroll the frame by 60 units. The canvas adapter includes that scroll in the drawn pose. The collector uses the document pose, so pointer-to-row and pointer-to-column conversion reads the unscrolled position. The region builder also starts at the unscrolled origin and its invert-and-reapply of the chrome transform leaves an unrotated head's hit rectangle at its old position.",
+   "size": "design",
+   "cause": "document pose used for pointer geometry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/sequence/authorPlace.ts",
+    "packages/diagram/src/sequence/actions.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "An empty imported box reserves a header that never draws",
+   "where": "packages/diagram/src/sequence/layout.ts:67 (sequenceLayout)",
+   "severity": "low",
+   "scenario": "Import a Mermaid sequence with a labeled box immediately followed by end and participants outside the box. The reader retains the empty box. Layout reserves a box inset and a full label row above every head, then skips the box because it has no heads. Removing the empty block removes the blank space and shrinks the imported page.",
+   "size": "function",
+   "cause": "header sizing includes boxes that placement skips",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Resizing a rotated sequence moves the committed note away from its preview",
+   "where": "packages/diagram/src/sequence/commit.ts:96 (rebuild)",
+   "severity": "medium",
+   "scenario": "Rotate a sequence 90 degrees, then use the Note tool to drag a note that makes the diagram taller. The preview projects the prospective note through the existing rotation frame. The rebuild keeps x and y but changes the height, moving the rotation center and hence the drawn origin. The committed note jumps away from its preview and existing parts move with it.",
+   "size": "function",
+   "cause": "size change moves the center-based transform pivot",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A skipped message can move a created participant's head back to the top",
+   "where": "packages/diagram/src/sequence/columns.ts:40 (createdHeads)",
+   "severity": "low",
+   "scenario": "Import a sequence through the Diagram JSON reader with a message from a misspelled participant ID to B, then a create mark for B, then a valid message to B. JSON accepts string endpoint IDs and the row walker skips the misspelled message. The creation scan still counts its B endpoint as a prior use, so B starts at the top even though its first drawn use is after the create.",
+   "fix": [
+    "packages/diagram/src/sequence/rows.ts",
+    "packages/diagram/src/sequence/authorSteps.ts"
+   ],
+   "size": "function",
+   "cause": "creation scan and row layout disagree on drawable messages",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A message endpoint on a lower sequence steals presses from the sequence drawn above it",
+   "where": "packages/diagram/src/sequence/layer.ts:150 (createSequenceLayer)",
+   "severity": "medium",
+   "scenario": "Overlap two sequences so that a note on the upper one covers a message endpoint on the lower one. The global ends affordance is tested before any note region, so pressing the visible note at that point grabs the lower message endpoint and a drag can reconnect it. The upper sequence should receive that press.",
+   "size": "function",
+   "cause": "endpoint priority is applied across roots",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A hidden message can still be grabbed and reconnected",
+   "where": "packages/diagram/src/sequence/layer.ts:124 (regionsOf)",
+   "severity": "medium",
+   "scenario": "Hide a plain, unlabeled message with the scene's visibility controls while leaving the sequence root visible. Both endpoint regions still claim presses where the invisible message was, and dragging one can reconnect the message. The collector checks visibility of the root and region registration never checks visibility of the message node.",
+   "size": "function",
+   "cause": "region visibility only follows the sequence root",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Rebuilding a sequence unhides parts that were previously hidden",
+   "where": "packages/diagram/src/sequence/commit.ts:93 (rebuild)",
+   "severity": "medium",
+   "scenario": "Hide a message via the scene's visibility API, then change the sequence theme or edit another part of the sequence. The rebuild removes the hidden message and adds a fresh visible node under the same ID. The message reappears even though the edit did not change its visibility.",
+   "size": "function",
+   "cause": "replacement specs discard scene visibility state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Default text measurement leaves too little room for full-width labels",
+   "where": "packages/diagram/src/sequence/metrics.ts:60 (seqMeasure)",
+   "severity": "medium",
+   "scenario": "Use the documented sequenceSpecs call without a measure callback and render a long Japanese message with a font whose ideographs have full-em advances. At 12px a 20-ideograph label is laid out as 144 units wide instead of about 240. Typical narrow heads and the 40-unit message allowance give only 184 units between the lifelines, so the painted unwrapped label extends beyond them and beyond its recorded text grip.",
+   "fix": [
+    "packages/diagram/src/rowMeasure.ts"
+   ],
+   "size": "function",
+   "cause": "every code point is estimated at 0.6 em",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Large message numbers overlap the receiving lifeline because column spacing leaves too little room for the badge",
+   "where": "packages/diagram/src/sequence/columns.ts:65 (needsOf)",
+   "severity": "low",
+   "scenario": "Number a diagram with adjacent short-named participants from 1000000000000 and use a 32px theme font. The first badge is measured at 30px and can extend past the receiving lifeline from the sender. Column spacing reserves a fixed 20 units for numbering, so it cannot make room for the badge actually drawn.",
+   "fix": [
+    "packages/diagram/src/sequence/rows.ts"
+   ],
+   "size": "function",
+   "cause": "fixed numbering allowance ignores measured badge width",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Reordering a message can silently cancel a participant's creation",
+   "where": "packages/diagram/src/sequence/edit.ts:110 (moveStep)",
+   "severity": "medium",
+   "scenario": "In a sequence with a valid create mark for B and a later message to B, drag the message into the slot before the mark. The move succeeds and the next layout draws B at the top, with the create mark doing nothing. Inserting the same create mark into that same resulting order through the mark tool is refused.",
+   "fix": [
+    "packages/diagram/src/sequence/authorSteps.ts",
+    "packages/diagram/src/sequence/columns.ts"
+   ],
+   "size": "design",
+   "cause": "reordering bypasses the authoring rule for create marks",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Reconnecting a message can silently cancel a participant's creation",
+   "where": "packages/diagram/src/sequence/edit.ts:166 (reconnectMessage)",
+   "severity": "medium",
+   "scenario": "Start with A calling C, then a create mark for B, then a call to B. Drag the first message's receiver from C to B. The edit accepts a reference to B above its creation and the layout silently moves B's head to the top, although inserting a create mark below that same reference is refused.",
+   "fix": [
+    "packages/diagram/src/sequence/authorSteps.ts"
+   ],
+   "size": "design",
+   "cause": "endpoint changes bypass the authoring rule for create marks",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A side note can cover its own participant's active bar",
+   "where": "packages/diagram/src/sequence/columns.ts:46 (noteNeeds)",
+   "severity": "medium",
+   "scenario": "Leave four nested activations open on A and place a short note to its right. The innermost bar reaches 20 units to the right of A, while the note starts only 15 units from A and paints over the bar. The note should clear the active stack, with room reserved on that side.",
+   "fix": [
+    "packages/diagram/src/sequence/rows.ts"
+   ],
+   "size": "function",
+   "cause": "side-note spacing assumes one activation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Editing a sequence can delete another scene node that depends on a retained part",
+   "where": "packages/diagram/src/sequence/commit.ts:93 (rebuild)",
+   "severity": "medium",
+   "scenario": "Attach a scene connector with a pose dependency on a sequence head, then edit that head's label. Scene removal cascades to the connector when rebuild removes the old head. Rebuild adds the head back under the same ID but the connector is gone. A label edit should keep dependents of a retained head intact.",
+   "size": "design",
+   "cause": "destructive removal of retained scene IDs",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Text folding can undo an unrelated scene edit",
+   "where": "packages/diagram/src/sequence/commit.ts:172 (foldSequenceText)",
+   "severity": "medium",
+   "scenario": "Clear an id-only head and redo the temporary blank child edit, then move another node. Open and close the blank head without changing its text. The editor calls onEnd without writing, but folding sees the blank child differs from the root's id and undoes the unrelated move. The editor needs to report whether this session produced the write being folded.",
+   "fix": [
+    "packages/text-tools/src/editor/useSceneTextEdit.ts",
+    "packages/diagram/src/sequence/textEdit.ts",
+    "apps/chart/src/ChartWorkspace.tsx"
+   ],
+   "size": "design",
+   "cause": "inferring a history write from text divergence",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A rebuild attempts to remove locked dependents that the lock preflight misses",
+   "where": "packages/diagram/src/sequence/layer.ts:59 (sequenceLocked)",
+   "severity": "medium",
+   "scenario": "Lock an annotation whose scene dependency is a message in an otherwise unlocked sequence. The sequence still offers editing affordances and accepts a commit because the lock probe checks only the root and direct children. The rebuild follows the removal closure including the locked annotation, and Scene.removeMany throws. A surviving message should retain its dependents, and any actual removal blocked by a lock should be caught before accepting the edit.",
+   "fix": [
+    "packages/diagram/src/sequence/commit.ts"
+   ],
+   "size": "design",
+   "cause": "lock probe and removal use different node sets",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Message spacing can put a label across an active lifeline",
+   "where": "packages/diagram/src/sequence/columns.ts:65 (needsOf)",
+   "severity": "medium",
+   "scenario": "Open eight nested activations on A and send a long labeled message from A to its right-hand neighbor B. Once the label determines the gap, the centers are its measured width plus 40 units apart. The sender endpoint moves 40 units right to meet the innermost bar, leaving exactly the label width between the endpoints and zero text padding. With nine activations the line span is narrower than the label, so the centered text extends across the sender's activation. Sizing needs to account for endpoint offsets at the message row.",
+   "fix": [
+    "packages/diagram/src/sequence/rows.ts"
+   ],
+   "size": "design",
+   "cause": "fixed allowance for activation depth",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Nested frames can consume the entire left diagram margin",
+   "where": "packages/diagram/src/sequence/layout.ts:98 (sequenceLayout)",
+   "severity": "low",
+   "scenario": "Put a message touching the leftmost participant inside two nested fragments with no participant boxes. The head starts at x=12. The inner frame reaches x=5 and the outer frame reaches x=-10. Normalizing only to zero places the outer frame flush with the root's left edge, with its stroke extending outside, while the right edge still gets the configured margin.",
+   "size": "function",
+   "cause": "negative extents normalized without restoring left padding",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A view can hit sequences on a scene layer it does not paint",
+   "where": "packages/diagram/src/sequence/layer.ts:113 (regionsOf)",
+   "severity": "medium",
+   "scenario": "Open two views of the same scene and exclude a sequence's scene layer in one view. The sequence is still visible in the shared scene, so it remains in placedSequences. Region generation ignores the view's layerIsPainted gate and emits exclusive grips in the view that omits the sequence. Pressing its empty footprint can still claim the pointer there.",
+   "size": "function",
+   "cause": "missing per-view layer visibility gate",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -338,7 +893,7 @@
  },
  "lines": 833,
  "firstArea": "diagram.sequence_2",
- "reviewAt": "c0685a2d4cc305160ac005b5a3c0c51039fdf946",
+ "reviewAt": "de7c72d76bb72d71cca7ac0385ec41f34fc4de92",
  "fixMoves": [
   {
    "run": 620,
@@ -353,6 +908,13 @@
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "c0685a2d4cc305160ac005b5a3c0c51039fdf946",
    "changed": true
+  },
+  {
+   "run": 953,
+   "after": 3,
+   "from": "c0685a2d4cc305160ac005b5a3c0c51039fdf946",
+   "to": "eee6b0eb1d775b550b2651e74e7b6ca33dcec8f0",
+   "changed": true
   }
  ],
  "drifts": [
@@ -361,6 +923,12 @@
    "from": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.996
+  },
+  {
+   "after": 3,
+   "from": "eee6b0eb1d775b550b2651e74e7b6ca33dcec8f0",
+   "to": "de7c72d76bb72d71cca7ac0385ec41f34fc4de92",
+   "kept": 0.928
   }
  ]
 }

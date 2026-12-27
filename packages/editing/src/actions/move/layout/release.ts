@@ -5,6 +5,7 @@ import type { LayoutChild, LayoutContainer } from '@weasel-js/core/engine';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
 import { planLandings, type LandingPlan, type RootLanding } from '../commit/landingPlan';
 import { rebaseTransformOp } from '../commit/rebase';
+import type { MoveRefusal } from '../refusal';
 import type { MoveDelta, MoveSession } from '../session';
 import { resolveLayoutExits } from './exits';
 import { groupBySourceContainer } from './sources';
@@ -18,6 +19,12 @@ export interface ReleasePlan {
   exits: ReadonlyMap<NodeId, NodeId | null>;
   /** Where every root not put back lands. */
   landings: LandingPlan;
+}
+
+/** A release that goes home whole: a container or page refuses a root it would hold, or, with no refusal to show, a
+ *  node the source layouts move would land in a singular frame. */
+export interface ReleaseRefused {
+  readonly refused: MoveRefusal | null;
 }
 
 function releaseFrom(
@@ -108,11 +115,10 @@ function exitLandings(
 }
 
 /** What the source layouts and the exits decide for a drop no container took, with the rest of the drag landing
- *  as `planLandings` puts it. `undefined` when none of them claims any dragged id, `null` when a container refuses a
- *  root it would hold, or a node they move would land in a singular frame, so the release refuses whole. */
+ *  as `planLandings` puts it. `undefined` when none of them claims any dragged id. */
 export function planRelease(
   session: MoveSession, delta: MoveDelta, dropCenter: { x: number; y: number } | null, pointer: { x: number; y: number },
-): ReleasePlan | null | undefined {
+): ReleasePlan | ReleaseRefused | undefined {
   if (!session.layout) return undefined;
   const commitAdapter = sceneViewPoseAdapter(session.scene);
   const sources = groupBySourceContainer(
@@ -126,13 +132,13 @@ export function planRelease(
   const ops: Op[] = [];
   for (const [srcId, leaving] of sources) {
     const from = releaseFrom(session, delta, srcId, leaving, commitAdapter);
-    if (from === null) return null;
+    if (from === null) return { refused: null };
     for (const id of from.released) released.add(id);
     ops.push(...from.ops);
   }
   const exits = resolveLayoutExits(session, dropCenter, session.landing.filter((id) => !released.has(id)), delta);
-  if ('refused' in exits) return null;
+  if ('refused' in exits) return exits;
   if (released.size === 0 && exits.size === 0) return undefined;
   const landings = planLandings(session, pointer, delta, { released, exits: exitLandings(session, exits, delta, commitAdapter) });
-  return 'refused' in landings ? null : { ops, exits, landings };
+  return 'refused' in landings ? landings : { ops, exits, landings };
 }

@@ -2,6 +2,6 @@
 '@weasel-js/editing': patch
 ---
 
-A layout drop asks its container again when the pointer is released. A drop the container no longer takes, as when it was locked or hidden since the last pointer move, goes home.
+A drag is judged by the scene and constraints as they are when it is let go, even with the pointer still since its last move
 
 <!-- entry: fix -->

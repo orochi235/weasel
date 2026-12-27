@@ -5,6 +5,7 @@ import { rebaseLocalPose, sceneViewPoseAdapter, type BehaviorResult } from '@wea
 import type { CursorSpec } from '@weasel-js/cursor';
 import { draggedStoredPose } from './delta';
 import { snappedDelta } from './dragSnap';
+import { openDrop } from './dropClaim';
 import type { MoveDelta, MoveFrame, MoveSession } from './session';
 
 /** Each behavior's answer folded over the drag `(dx, dy)`, every one told where those before it leave each
@@ -35,6 +36,7 @@ function foldBehaviors(
   };
   stand(delta);
   let cursor: CursorSpec | undefined;
+  openDrop(gctx);
   for (const b of session.behaviors) {
     const r: BehaviorResult<unknown> | void = b.onMove?.(gctx, { kind: 'translate', dx: delta.dx, dy: delta.dy });
     if (!r) continue;

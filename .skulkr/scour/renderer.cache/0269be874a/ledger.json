@@ -7,6 +7,7 @@
   "packages/renderer/src/cache/GLTextureCache.ts",
   "packages/renderer/src/cache/GradientRampAtlas.ts",
   "packages/renderer/src/cache/cache.ts",
+  "packages/renderer/src/cache/createMippedTexture.ts",
   "packages/renderer/src/cache/markerCommandCache.ts",
   "packages/renderer/src/cache/outlineGeneration.ts",
   "packages/renderer/src/cache/outlineMeshCache.ts",
@@ -223,6 +224,30 @@
    "at": "2026-12-23T04:22:16.996Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.6006012000000001,
+   "minutes": 2.677433333333333,
+   "at": "2026-12-26T16:33:27.365Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.6567285,
+   "minutes": 3.548783333333333,
+   "at": "2026-12-26T16:37:06.029Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -327,22 +352,28 @@
    "where": "packages/renderer/src/cache/GLTextureCache.ts:68 (upload)",
    "severity": "low",
    "scenario": "id `x` is drawn through `uploadRegistered` (added to `registered`), then a font atlas is uploaded under the same id with `upload`, which does `registered.delete(id)` and rewrites the texture (warned). When the texture registry later drops `x`, `sweep` never visits it, so the GPU texture lives until `free()`. Expected: the collision keeps one owner but the texture is freed once neither owner holds it.",
-   "size": "line",
+   "size": "design",
    "cause": "ownership flag cleared rather than shared",
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
     4,
-    18
+    18,
+    21
    ],
    "sources": {
     "claude": [
      4
     ],
     "codex": [
-     18
+     18,
+     21
     ]
-   }
+   },
+   "fix": [
+    "packages/font/src/registerFont.ts",
+    "packages/renderer/src/contextResources.ts"
+   ]
   },
   {
    "id": "D6",
@@ -706,7 +737,8 @@
     15,
     16,
     17,
-    18
+    18,
+    20
    ],
    "sources": {
     "codex": [
@@ -717,7 +749,8 @@
      15,
      16,
      17,
-     18
+     18,
+     20
     ]
    },
    "fix": [
@@ -727,7 +760,8 @@
     "packages/renderer/src/shaders",
     "packages/renderer/src/gpu/webgpu/wgsl",
     "packages/renderer/src/shaders/gradFill.ts",
-    "packages/renderer/src/shaders/batchFill.ts"
+    "packages/renderer/src/shaders/batchFill.ts",
+    "packages/renderer/src/draw/flushBatch.ts"
    ]
   },
   {
@@ -897,7 +931,10 @@
     "packages/renderer/src/shaders/gradFill.ts",
     "packages/renderer/src/shaders/batchFill.ts",
     "packages/renderer/src/gpu/webgpu/wgsl/gradFill.ts",
-    "packages/renderer/src/gpu/webgpu/wgsl/batchFill.ts"
+    "packages/renderer/src/gpu/webgpu/wgsl/batchFill.ts",
+    "packages/renderer/src/draw/paintBind.ts",
+    "packages/renderer/src/draw/batch.ts",
+    "packages/renderer/src/draw/flushBatch.ts"
    ],
    "size": "design",
    "cause": "fixed-resolution linear sampling across a discontinuity",
@@ -906,13 +943,17 @@
    "sightings": [
     14,
     18,
-    19
+    19,
+    20,
+    21
    ],
    "sources": {
     "codex": [
      14,
      18,
-     19
+     19,
+     20,
+     21
     ]
    }
   },
@@ -1108,10 +1149,122 @@
      19
     ]
    }
+  },
+  {
+   "id": "D40",
+   "claim": "A failed first mesh upload marks the mesh as recurring",
+   "where": "packages/renderer/src/cache/GLMeshCache.ts:122 (uploadRecurring)",
+   "severity": "low",
+   "scenario": "A mesh's first transient upload throws during buffer or geometry creation. Retrying the same mesh after the allocation failure takes the persistent path even if this is its first successful sighting and it is drawn only once. Its resources now wait for GC instead of being freed at frame end.",
+   "size": "line",
+   "cause": "sighting recorded before upload succeeds",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Marker placements reuse the wrong curve flattening when vertex widths are enabled",
+   "where": "packages/renderer/src/cache/markerCommandCache.ts:112 (cachedMarkerHeads)",
+   "severity": "medium",
+   "scenario": "Draw a curved path with a screen-sized stroke under a nonuniform transform and a built-in arrow, then add a vertex-width array whose widths equal the base width. The base and widest widths stay the same, so the marker cache keeps the existing polylines and placements. Under a stretch, strokeFlattening uses a different offset when vertex widths are present even at the same widest width, so a fresh draw can place and turn the marker differently along the curve.",
+   "size": "line",
+   "cause": "flattening key omits whether vertex widths are present",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A renderer with no cached copy tries to upload a registered image after its reload fails",
+   "where": "packages/renderer/src/cache/GLTextureCache.ts:89 (ensure)",
+   "severity": "medium",
+   "scenario": "Register a decoded HTMLImageElement, then change its src to a missing image. After it errors, draw the handle as a shader uniform in a newly mounted renderer. An existing cache suppresses the invalid upload, but a fresh one passes the zero-sized broken image to createTexture. The new renderer should skip the unavailable texture and retry once the element decodes again.",
+   "fix": [
+    "packages/renderer/src/draw/uploadTexture.ts",
+    "packages/renderer/src/draw/customShader.ts",
+    "packages/renderer/src/draw/paintBind.ts",
+    "packages/renderer/src/draw/patternBatch.ts"
+   ],
+   "size": "design",
+   "cause": "failed-image guard only runs on cache hits",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Marker heads keep stale paint conversions after a draw kind is replaced",
+   "where": "packages/renderer/src/cache/markerCommandCache.ts:134 (cachedMarkerHeads)",
+   "severity": "medium",
+   "scenario": "Register a custom paint kind with a bounds-to-local converter and use it as a registered marker's own fill. After the head has drawn, override the paint kind with a converter that maps the same paint differently. Drawing the same stroke again reuses entry.draws, including the old converter's output, even though an uncached marker resolves the paint through the replacement.",
+   "size": "function",
+   "cause": "cached marker draws omit the paint registry version",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A reused retained surface can keep a small SVG raster pinned at a large size",
+   "where": "packages/renderer/src/cache/GLImageCache.ts:207 (noteDrawn)",
+   "severity": "low",
+   "scenario": "Two views share an SVG bitmap that acquired a high raster floor after shrinking and growing. A small view reuses a retained surface containing the image and stops repainting. RetainedSources preserves the source but discards the measured size, so the reuse calls noteDrawn with an unbounded size. As a second small view continues rendering, framesBegunSince treats the idle view as drawing large enough to need the floor and keeps returning its old frame count. Both views can remain small indefinitely while the oversized raster stays resident.",
+   "fix": [
+    "packages/renderer/src/retain/RetainedSources.ts",
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/draw/uploadTexture.ts"
+   ],
+   "size": "design",
+   "cause": "retained draw tracking loses image sizes",
+   "confidence": "likely",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
   }
  ],
  "lines": 1383,
- "reviewAt": "f6b6c852517f0cc32fe7a493069f603a57f58aa8",
+ "reviewAt": "108423fbedd29c564b86df657972aae353df0aa6",
  "fixMoves": [
   {
    "run": 381,
@@ -1132,6 +1285,13 @@
    "after": 12,
    "from": "acd6c1a98b4b1377f69f04d2c839d39f70e64fd2",
    "to": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
+   "changed": true
+  },
+  {
+   "run": 1251,
+   "after": 19,
+   "from": "f6b6c852517f0cc32fe7a493069f603a57f58aa8",
+   "to": "108423fbedd29c564b86df657972aae353df0aa6",
    "changed": true
   }
  ],
@@ -1162,6 +1322,15 @@
    "from": "16c4a2cef89b9fad67724c9183e9b5aaa0bdaff7",
    "to": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
    "changed": true
+  },
+  {
+   "id": "D30",
+   "run": null,
+   "verdict": "filed",
+   "after": 21,
+   "from": "108423fbedd29c564b86df657972aae353df0aa6",
+   "to": "108423fbedd29c564b86df657972aae353df0aa6",
+   "changed": false
   }
  ],
  "drifts": [

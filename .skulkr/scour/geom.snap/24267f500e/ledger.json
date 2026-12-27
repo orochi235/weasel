@@ -2,19 +2,16 @@
  "area": "geom.snap",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
-  "packages/geom/src/portCurve.ts",
-  "packages/geom/src/portCurve2.ts",
-  "packages/geom/src/poseFrame.ts",
-  "packages/geom/src/poseRotation.ts",
-  "packages/geom/src/pxExtent.ts",
-  "packages/geom/src/resolvedFill.ts",
-  "packages/geom/src/scalar.ts",
-  "packages/geom/src/screenBand.ts",
+  "packages/geom/src/snap/boundedSpan.ts",
   "packages/geom/src/snap/flat.ts",
+  "packages/geom/src/snap/minNorm.ts",
   "packages/geom/src/snap/pathSnap.ts",
   "packages/geom/src/snap/quadrants.ts",
+  "packages/geom/src/snap/resolve.bench.ts",
   "packages/geom/src/snap/resolve.ts",
-  "packages/geom/src/snap/screenMetric.ts"
+  "packages/geom/src/snap/screenMetric.ts",
+  "packages/geom/src/snap/segmentFeatures.ts",
+  "packages/geom/src/snap/stepLine.ts"
  ],
  "occasions": [
   {
@@ -127,6 +124,66 @@
    "at": "2026-12-22T21:31:05.373Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5008533,
+   "minutes": 3.8775,
+   "at": "2026-12-26T19:38:52.630Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5022566,
+   "minutes": 3.5146,
+   "at": "2026-12-26T19:42:39.274Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5032848,
+   "minutes": 3.6498,
+   "at": "2026-12-26T19:46:26.060Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4057811,
+   "minutes": 2.8720333333333334,
+   "at": "2026-12-26T19:49:25.369Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4143297,
+   "minutes": 3.1567666666666665,
+   "at": "2026-12-26T19:52:38.870Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -144,6 +201,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "geom.part2_2",
+    "id": "D1"
    }
   },
   {
@@ -202,7 +263,11 @@
    },
    "fix": [
     "packages/geom/src/portCurve.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "geom.part2_2",
+    "id": "D2"
+   }
   },
   {
    "id": "D4",
@@ -230,7 +295,11 @@
    },
    "fix": [
     "packages/geom/src/portCurve.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "geom.part2_2",
+    "id": "D3"
+   }
   },
   {
    "id": "D5",
@@ -279,6 +348,10 @@
      2,
      4
     ]
+   },
+   "movedTo": {
+    "area": "geom.part2_2",
+    "id": "D4"
    }
   },
   {
@@ -415,6 +488,10 @@
      2,
      4
     ]
+   },
+   "movedTo": {
+    "area": "geom.part2_2",
+    "id": "D5"
    }
   },
   {
@@ -438,6 +515,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "geom.part2_2",
+    "id": "D6"
    }
   },
   {
@@ -466,7 +547,11 @@
    },
    "fix": [
     "packages/geom/src/pxExtent.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "geom.part2_2",
+    "id": "D7"
+   }
   },
   {
    "id": "D15",
@@ -520,6 +605,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "geom.part2_2",
+    "id": "D8"
    }
   },
   {
@@ -546,7 +635,11 @@
    },
    "fix": [
     "packages/geom/src/portCurve.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "geom.part2_2",
+    "id": "D9"
+   }
   },
   {
    "id": "D18",
@@ -568,6 +661,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "geom.part2_2",
+    "id": "D10"
    }
   },
   {
@@ -594,6 +691,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "geom.part2_2",
+    "id": "D11"
    }
   },
   {
@@ -874,6 +975,10 @@
      6,
      10
     ]
+   },
+   "movedTo": {
+    "area": "geom.part2_2",
+    "id": "D12"
    }
   },
   {
@@ -1010,6 +1115,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "geom.part2_2",
+    "id": "D13"
    }
   },
   {
@@ -1023,11 +1132,13 @@
    "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
-    7
+    7,
+    11
    ],
    "sources": {
     "codex": [
-     7
+     7,
+     11
     ]
    }
   },
@@ -1067,6 +1178,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "geom.part2_2",
+    "id": "D14"
    }
   },
   {
@@ -1196,6 +1311,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "geom.part2_2",
+    "id": "D15"
    }
   },
   {
@@ -1217,6 +1336,335 @@
    "sources": {
     "codex": [
      10
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "segmentMidT returns 0 instead of the middle for a zero-length curved segment",
+   "where": "packages/geom/src/snap/segmentFeatures.ts:15 (segmentMidT)",
+   "severity": "low",
+   "scenario": "a cubic with all four control points coincident (a degenerate segment from a double-click) gives `segmentLength = 0`, and `segmentTAtLength` returns 0 for `!(total > 0)`, so the \"middle\" is t = 0, whereas a degenerate line answers 0.5. Snapping a midpoint feature then coincides with the start (no visible harm since the point is the same), so only the parameter is wrong.",
+   "size": "line",
+   "cause": "zero-length guard returns start",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.track",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D8",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "segmentExtremaT lists a double root twice",
+   "where": "packages/geom/src/snap/segmentFeatures.ts:34 (segmentExtremaT)",
+   "severity": "low",
+   "scenario": "a cubic whose x-derivative touches zero without changing sign has discriminant 0. `quadraticRoots` then returns `[q/a, c/q]` with both values equal, and both are kept. A cusp, where the x and y derivatives vanish at the same t, also contributes the same t from each axis. A snap list built from these gets duplicate candidates at one parameter. Expected: distinct parameters.",
+   "size": "line",
+   "cause": "no dedupe after merging roots",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.track",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D14",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Two nearby tangent snaps can both disappear because rootsOn drops both close roots",
+   "where": "packages/geom/src/snap/segmentFeatures.ts:51 (rootsOn)",
+   "severity": "medium",
+   "scenario": "For the quadratic Bézier with controls (0,0), (50,0), (100,100), query tangents from (51,26.0099). The tangency equation has roots at t=.509 and .511. Both fall between samples .5 and 25/48, with the same sign at the sample endpoints, so the helper returns no tangent snaps despite two valid contacts.",
+   "size": "function",
+   "cause": "fixed sampling detects only isolated sign changes",
+   "confidence": "sure",
+   "fix": [
+    "packages/geom/src/snap/segmentFeatures.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.track",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D15",
+    "sightings": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Angle snapping can choose a line farther away than another allowed line",
+   "where": "packages/geom/src/snap/stepLine.ts:21 (stepLine)",
+   "severity": "low",
+   "scenario": "With the standard XY basis, a 70° step and a target at 179°, the function returns the 210° line. That line lies 31° from the target, while the allowed 0° line lies only 1° away because a line is undirected.",
+   "size": "function",
+   "cause": "rounding a directed angle to choose an undirected line",
+   "confidence": "sure",
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   },
+   "carried": {
+    "area": "geom.track",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D30",
+    "sightings": [
+     10
+    ]
+   },
+   "firstOccasion": 11
+  },
+  {
+   "id": "D52",
+   "claim": "Nearest snapping drops a whole segment when its projection lands on the drawing origin",
+   "where": "packages/geom/src/snap/pathSnap.ts:267 (findPathSnaps)",
+   "severity": "medium",
+   "scenario": "Draw from (0,0) beside a segment from (0,0) to (100,0), with probe (-1,1), radius 8 and only nearest enabled. The segment's projection is (0,0), which offer discards, so the query returns no hit even though the stroke from just past the start out to about x=7 is in range. The origin exclusion should participate in finding an eligible point on the stroke.",
+   "size": "function",
+   "cause": "origin excluded after selecting a single point per segment",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/geom/src/nearest.ts"
+   ]
+  },
+  {
+   "id": "D53",
+   "claim": "A stationary Bézier cusp is offered as both a tangent and a perpendicular from arbitrary origins",
+   "where": "packages/geom/src/snap/segmentFeatures.ts:64 (contactRoots)",
+   "severity": "medium",
+   "scenario": "Use the cubic with controls (6,-3), (-2,3), (-2,-3), (6,3). At t=0.5 it has a cusp at (0,0) with horizontal limiting tangent. From (-10,10), the line to that cusp is diagonal, but both contact equations are zero because the first derivative vanishes. A probe near the cusp with either contact kind enabled can snap to a point that does not meet the requested angle.",
+   "size": "function",
+   "cause": "zero derivative accepted without a limiting tangent check",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Perspective snapping discards a guide with a visible endpoint in reach when its first trial is clipped",
+   "where": "packages/geom/src/snap/screenMetric.ts:96 (settle)",
+   "severity": "medium",
+   "scenario": "Use a camera looking along +y that projects to (100x/y,100z/y) and clips y below 0.1, as the 3D session does with its near plane. At raw world position (0,1,0), offer a ground segment on y=x-2, z=0, from x=1 to x=12, with 125 px reach. The endpoint at (12,10,0) projects 120 px away. The world-nearest point is (1.5,-0.5,0), and the linearization at the raw position minimizes x, picking (1,-1,0). Both are clipped, so settle returns the clipped world point and the resolver rejects the segment despite the reachable visible portion.",
+   "size": "design",
+   "cause": "local screen solve stops on the first non-finite trial without a visible seed",
+   "confidence": "sure",
+   "recurs": "D36",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Bounded projection can report a feasible result outside its within flat",
+   "where": "packages/geom/src/snap/boundedSpan.ts:167 (nearestInSpanOf)",
+   "severity": "low",
+   "scenario": "Give a bounded face at (0,0) with directions (1,0) and (1,0.0000005), respective ranges [-110,0] and [100,110], and constrain it to the x-axis with the default tolerance. The solver projects the second direction onto the x-axis and sees no miss. Output reconstruction uses the original direction, so every returned point has y at least 0.00005. The face actually misses the axis by more than tolerance and the call should return null.",
+   "size": "function",
+   "cause": "feasibility checked with different directions from output reconstruction",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A perspective combination fails reach even though its shared line contains an in-reach move",
+   "where": "packages/geom/src/snap/resolve.ts:225 (extend)",
+   "severity": "medium",
+   "scenario": "With full 3D input, raw delta zero and projection (100x/z,100y/z), use probes A=(0,0,1) and B=(6,0,2). Give A a target plane at world z=2 and B a target plane at world y=0, each with 65 px reach. Both are live on their own. The combination permits deltas (x,0,1). At x=1.2 each probe moves 60 px, but the sum-of-squares screen solve picks x near 12/13, where B moves about 69 px. Reach checking discards the higher-codimension combination even though it has a feasible move.",
+   "fix": [
+    "packages/geom/src/snap/screenMetric.ts"
+   ],
+   "size": "design",
+   "cause": "combined displacement optimized without individual reach limits",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A moved custom target can vanish from both its old and new positions",
+   "where": "packages/geom/src/snap/pathSnap.ts:177 (targetsIn)",
+   "severity": "low",
+   "scenario": "A custom PathSnapIndex supplies a center target at (10, 10). Query once to build its BVH, then update that target's mutable x to 30 while the index keeps returning the same list. A probe at (30, 10) with radius 2 misses the BVH's old box. A probe at (10, 10) gets through the BVH but fails against the current coordinates. The declared target type allows the update, and the query reads live coordinates after culling against the cached ones.",
+   "size": "design",
+   "cause": "cached bounds rely on an undeclared immutability requirement",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A perpendicular contact can disappear when it falls at a double root",
+   "where": "packages/geom/src/snap/segmentFeatures.ts:72 (contactRoots)",
+   "severity": "low",
+   "scenario": "Use the quadratic with controls (0,0), (12167,0), (24334,24334) and draw from (-17576,35489), with every coordinate divided by 256. The line from this origin meets the curve at right angles at t = 13/23. Query at that point with only perpendicular enabled. Its contact polynomial has a double root and stays positive at the rounded stationary parameter, so polynomialRoots01 returns no roots and the snap is missed.",
+   "fix": [
+    "packages/geom/src/polyRoots.ts"
+   ],
+   "size": "function",
+   "cause": "exact zero test for contacts without a sign change",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A fallback can put a winning target's probe behind the camera",
+   "where": "packages/geom/src/snap/resolve.ts:144 (reached)",
+   "severity": "medium",
+   "scenario": "With moves in x and z and a perspective camera looking down positive z, start probes A at (2,0,2) and B at (0,0,10). Offer a target that puts A at x=3 and an unlimited fallback that puts B at z=7. The target alone can keep A at the same screen position by adding one unit of depth. The combined move (+1,0,-3) leaves B visible but puts A behind the camera. The target remains both a winner and satisfied because both checks project A at the target-only move, despite the documented rule that a non-finite screen position is out of reach.",
+   "size": "function",
+   "cause": "target-only reach measurement also bypasses final projection validity",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Two successive tolerated intersections can leave a winning member outside tolerance",
+   "where": "packages/geom/src/snap/resolve.ts:220 (extend)",
+   "severity": "medium",
+   "scenario": "With identity projection, tolerance 1, and one probe at the origin, constrain moves to z=0 and start at (0.8,10,0). Offer that point as an ordinary target and the line x=0, z=0.8 as required. Placement shifts the line to z=0 within tolerance. The point target is tried first, and the required line joins it because the point is 0.8 from the shifted line. The point is about 1.13 from the actual line, so the result lists the required line in members and omits it from satisfied. The required line alone gives a valid result within tolerance.",
+   "size": "function",
+   "cause": "tolerance applied twice to a projected locus without checking the original locus",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/geom/src/snap/flat.ts"
+   ]
+  },
+  {
+   "id": "D61",
+   "claim": "The intersection of two distinct shallow-angle 3D lines can be returned as an entire line instead of a point",
+   "where": "packages/geom/src/snap/flat.ts:149 (intersectFlats)",
+   "severity": "low",
+   "scenario": "Intersect the lines through [0,0,0] with directions [0,0,1] and [8.5e-7,8.5e-7,1]. The relative separation of their directions is about 1.20e-6, above the 1e-6 rank cutoff in nearestBetweenFlats. The two normals of the tilted line each contribute only about 8.5e-7 outside the first line's normal space and are both dropped when computing the intersection directions. The result is the full z-axis, although the lines meet only at the origin. A move selected at z=10 is over 1e-5 world units off the tilted guide.",
+   "size": "function",
+   "cause": "separate direction and normal rank decisions disagree",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
     ]
    }
   }
@@ -1251,9 +1699,27 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "7ca31a5809c62418b8c454916ecbc179085cbcdd",
    "changed": true
+  },
+  {
+   "id": "D35",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "91e418df07f31932d0d7d4380c4592681e4f8610",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  },
+  {
+   "id": "D52",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 15,
+   "from": "b80785bf6f5e5f30e02ce4aab5d2f4cf97963804",
+   "to": "b80785bf6f5e5f30e02ce4aab5d2f4cf97963804",
+   "changed": false
   }
  ],
- "reviewAt": "91e418df07f31932d0d7d4380c4592681e4f8610",
+ "reviewAt": "b80785bf6f5e5f30e02ce4aab5d2f4cf97963804",
  "fixMoves": [
   {
    "run": 733,
@@ -1270,6 +1736,14 @@
    "to": "91e418df07f31932d0d7d4380c4592681e4f8610",
    "kept": 0.99,
    "gained": 3
+  },
+  {
+   "after": 10,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b80785bf6f5e5f30e02ce4aab5d2f4cf97963804",
+   "kept": 0.995,
+   "gained": 5,
+   "lost": 8
   }
  ]
 }

@@ -167,7 +167,7 @@ export function runBehaviorEnd<TCtx>(
 
 /** Runs `step` for every item, a throwing one included, then rethrows the
  *  first error. For steps that each release something of their own. */
-function runEvery<T>(items: readonly T[], step: (item: T) => void): void {
+export function runEvery<T>(items: Iterable<T>, step: (item: T) => void): void {
   const errors: unknown[] = [];
   for (const item of items) {
     try {

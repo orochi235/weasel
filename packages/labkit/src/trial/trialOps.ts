@@ -155,8 +155,8 @@ export function closeTrial(trials: TrialRecord[], id: string): TrialRecord[] {
 }
 
 /** Return a trial to what it opened on — its instrument's defaults under the
- *  seed `addTrial` was given — keeping its id and its place in the list, and
- *  starting its undo afresh. */
+ *  seed `addTrial` was given — keeping its id and its place in the list,
+ *  starting its undo afresh, and dropping where its clock stood. */
 export function resetTrial(
   trials: TrialRecord[],
   id: string,
@@ -172,7 +172,7 @@ export function resetTrial(
     current.autoSeed,
   );
   const state = openingState(id, instrument, config, autoPaths);
-  const { auto: _unpinnedNow, ...kept } = withoutUndo(current);
+  const { auto: _unpinnedNow, clock: _stood, ...kept } = withoutUndo(current);
   const reset: TrialRecord = {
     ...kept,
     config,

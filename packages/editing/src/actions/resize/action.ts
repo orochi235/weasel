@@ -3,7 +3,7 @@ import type { NodeId } from '@weasel-js/core';
 import { createTransformPreview, runBehaviorCancel, runBehaviorEnd, inPlane, selectionLayer, recordTransform, forgetTransform } from '@weasel-js/core';
 import type { Bounds, PoseHold } from '@weasel-js/core';
 import { cancelQuietly } from '../../cancelQuietly';
-import { abandonStart, acceptFrame, closeSnappedRun, releaseMoved } from '../endRun';
+import { abandonStart, acceptFrame, closeSnappedRun, releaseFrameAt } from '../endRun';
 import { anyLocked } from '../lockedWrites';
 import { commitResize } from './commit';
 import { nextFrame } from './frame';
@@ -53,12 +53,15 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
         if (!begun) return {};
         const { session, readers } = begun;
         let frame: ResizeFrame = { previews: new Map() };
-        // The last move sampled; null until the first.
+        // The last move sampled, and the last whose frame was accepted; null until the first.
         let last: InvocationCtx | null = null;
+        let accepted: InvocationCtx | null = null;
         const { subject, hold, preview } = openRun(ctx, session, () => frame.previews);
         const sample = (moveCtx: InvocationCtx): void => {
           last = moveCtx;
-          frame = acceptFrame(frame, { gctx: session.gestureCtx, key: 'currentBox' }, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
+          const next = acceptFrame(frame, { gctx: session.gestureCtx, key: 'currentBox' }, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
+          if (next !== frame) accepted = moveCtx;
+          frame = next;
           hold.set(preview.poses());
         };
         return {
@@ -72,7 +75,8 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
             // Whether the constraints were told the gesture ended, by onEnd or onCancel.
             let told = false;
             try {
-              if (reason === 'commit' && endCtx.drag && releaseMoved(last ?? ctx, endCtx, last !== null)) sample(endCtx);
+              const at = reason === 'commit' ? releaseFrameAt({ press: ctx, tried: last, accepted }, endCtx) : null;
+              if (at) sample(at);
               told = true;
               if (reason === 'commit' && commit !== undefined) {
                 runBehaviorEnd(session.constraints, session.gestureCtx);

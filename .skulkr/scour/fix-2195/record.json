@@ -1,0 +1,221 @@
+{
+ "run": 2195,
+ "areas": [
+  {
+   "area": "loupe",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "616592659507112a773f0d9ace03a741ef58a47b",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/model.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/model.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/model.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/model.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/loupe/src/actions.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/actions.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/canvasSource.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/canvasSource.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/reticle.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/reticle.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/sampler.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/sampler.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/eyedropper.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/aim.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] a pin put back from the color callback loses the sample it is owed (scour): fixed 61f592aee2",
+       "sha": "61f592aee2"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] `pick` goes on after the color callback disposes the model (scour): fixed 61f592aee2",
+       "sha": "61f592aee2"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] switching the aim to Glass does not resample (scour): fixed 2c5300239a",
+       "sha": "2c5300239a"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] `pick` samples in a round lens's clipped corners (scour): fixed 75fb0d7e48. `LoupeSurface` gains a required `inLens(p)`, which is breaking and recorded in `docs/unruled.md`.",
+       "sha": "75fb0d7e48"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] a rejected clipboard write skips `refused` (scour): fixed 328fe806a0",
+       "sha": "328fe806a0"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] the combined actions read `dropping` off the wrong object (scour): fixed 9a6f8f0c53",
+       "sha": "9a6f8f0c53"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] unread taint carries into the next capture (scour): fixed 51665e3fb7. The copy's size is now assigned on every capture. That clears taint in Chromium 159 and WebKit 27.2; `ctx.reset()` does not in Chromium. The Firefox probe errored, so Firefox is unconfirmed.",
+       "sha": "51665e3fb7"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] a first `retain` that throws keeps its captured frame (scour): fixed 6292c2e5d3",
+       "sha": "6292c2e5d3"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] circles touching between rim samples read as apart (scour): fixed 6bbfa308ec. Ellipses of different aspect use the Perram–Wertheim contact function, not the nearest-point search the ruling described. It is also exact, and needs no special case for zero-size outlines.",
+       "sha": "6bbfa308ec"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] a leader is drawn between a square and a circle that overlap (scour): fixed 6bbfa308ec",
+       "sha": "6bbfa308ec"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] compositing stops before a layer that still changes the color (scour): fixed b91095a56e",
+       "sha": "b91095a56e"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] a pending read composites layers added after it started (scour): fixed 3142639724",
+       "sha": "3142639724"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] a `leave` during the loupe's callback is overwritten by the same hover (scour): fixed 74619157ea",
+       "sha": "74619157ea"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] the surface type accepts one pin transform without its inverse (scour): fixed 54cdda5911. Both now sit in one optional `content` (`LoupeContent`), which is breaking. The `docs/unruled.md` entry replaces the 2026-11-23 `TypeError` call.",
+       "sha": "54cdda5911"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour2195-loupe-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 303,
+       "total": 303
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 4.5653666,
+     "minutes": 38.43483333333333
+    }
+   ]
+  }
+ ],
+ "commit": "616592659507112a773f0d9ace03a741ef58a47b",
+ "on": "main",
+ "started": "2026-12-27T12:21:20.474Z"
+}

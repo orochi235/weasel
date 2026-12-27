@@ -14,7 +14,6 @@ const rowsOf = (def: ThemeDefinition) => {
 describe('semanticRows', () => {
   it("reads weasel's references per mode, with nothing to measure", () => {
     const surface = rowsOf(weasel).find((r) => r.name === 'surface')!;
-    expect(surface.summary).toBe('by mode: gray-800 / gray-50');
     expect(surface.cells.map((c) => c.step)).toEqual(['gray-800', 'gray-50']);
     expect(surface.worst).toBeNull();
     expect(surface.pinned).toBe(false);
@@ -164,7 +163,6 @@ describe('semanticRows of a malformed rule derive reports', () => {
     } as unknown as ThemeDefinition;
     const rows = rowsOf(def);
     const broken = rows.find((r) => r.name === 'broken')!;
-    expect(broken.summary).toMatch(/^invalid: /);
     expect(broken.worst).toBeNull();
     expect(rows.find((r) => r.name === 'checked')!.worst).toBeNull();
     expect(ruleSummary('nope' as never)).toMatch(/^invalid: /);

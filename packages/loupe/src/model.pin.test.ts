@@ -6,13 +6,16 @@ function pannedSurface(over: Partial<LoupeSurface> = {}) {
   const camera = { pan: 0 };
   const surface: LoupeSurface = {
     lens: () => ({ x: 0, y: 0, width: 100, height: 100 }),
+    inLens: (p) => p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100,
     covers: () => false,
     sample: (p) => `#${String(Math.round(p.x)).padStart(6, '0')}`,
     hidden: () => false,
     gone: () => false,
     changed: vi.fn(),
-    worldAt: (p) => ({ x: p.x + camera.pan, y: p.y }),
-    pointFor: (w) => ({ x: w.x - camera.pan, y: w.y }),
+    content: {
+      worldAt: (p) => ({ x: p.x + camera.pan, y: p.y }),
+      pointFor: (w) => ({ x: w.x - camera.pan, y: w.y }),
+    },
     ...over,
   };
   return { surface, camera };
@@ -86,7 +89,7 @@ describe('loupe model: a pinned aim', () => {
   });
 
   it('holds its surface point on a surface that cannot say where content is', () => {
-    const { surface, camera } = pannedSurface({ worldAt: undefined, pointFor: undefined });
+    const { surface, camera } = pannedSurface({ content: undefined });
     const loupe = createLoupeModel({ surface, aimMode: 'pinned' });
     loupe.pinAt({ x: 30, y: 40 });
     camera.pan = 10;
@@ -107,11 +110,6 @@ describe('loupe model: a pinned aim', () => {
     expect(loupe.pin).toBeNull();
   });
 
-  it.each(['worldAt', 'pointFor'] as const)('refuses a surface that implements %s without its inverse', (only) => {
-    const { surface } = pannedSurface({ [only === 'worldAt' ? 'pointFor' : 'worldAt']: undefined });
-    expect(() => createLoupeModel({ surface })).toThrow(TypeError);
-  });
-
   it('tears down on an aim while pinned once the surface is gone', () => {
     const onDispose = vi.fn();
     let gone = false;
@@ -123,7 +121,7 @@ describe('loupe model: a pinned aim', () => {
   });
 
   it('copies the points it is aimed and pinned at, so a reused point object moves nothing', () => {
-    const loupe = createLoupeModel({ surface: pannedSurface({ worldAt: undefined, pointFor: undefined }).surface });
+    const loupe = createLoupeModel({ surface: pannedSurface({ content: undefined }).surface });
     const scratch = { x: 10, y: 20 };
     loupe.aimAt(scratch);
     scratch.x = 99;

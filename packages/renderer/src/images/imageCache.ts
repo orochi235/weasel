@@ -11,21 +11,26 @@
  * it, so a bitmap taken from the cache is valid only until then.
  */
 
-import { createEmitter } from '@weasel-js/registry';
 import { carryLatestDraw, releaseImageSource } from '../cache/GLImageCache';
-import { _resetBitmapHoldsForTests, beginBitmapLoad, closeDropped, closeUnlessOwned, holdImageBitmaps, owned, type BitmapLoad } from './bitmapHolds';
 import {
-  _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, retireBitmapName,
+  _endBitmapHoldsForTests, _resetBitmapHoldsForTests, beginBitmapLoad, closeDropped, closeUnlessOwned, holdImageBitmaps, owned,
+  type BitmapLoad,
+} from './bitmapHolds';
+import {
+  _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, noteReleasedPicture, retireBitmapName,
 } from './bitmapNames';
+import { _resetFailedImagesForTests, addFailure, forgetFailure, noteFailedRead } from './failedImages';
 import { isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
 import { openImage } from './openImage';
 import { forgetMissedScales, landVectorRaster, rasterTarget, vectorRasterSize, type VectorRaster } from './vectorRaster';
 import { nextToDrop } from './imageBudget';
 import { noteImageRead } from './imageReads';
+import { _resetImageReadyForTests, notifyImageReady } from './imageReady';
 import { imagePatternTextureId, trackedImagePatterns } from '../patterns/imagePatternId';
 import { invalidateTextureConsumers, unregisterTexture } from '../textures/registerTexture';
 import type { ImageRasterSize, ImageStatus } from './imageTypes';
 
+export { subscribeImageReady } from './imageReady';
 export { bitmapSrc, holdImageBitmaps, isBitmapSrc, isVectorImageSrc };
 
 export type { ImageNodeData, ImageRasterSize, ImageStatus } from './imageTypes';
@@ -47,8 +52,6 @@ let budgetPass = 0;
 /** Decoded RGBA the cache holds before it starts dropping images: 256MB. */
 const DEFAULT_BUDGET_BYTES = 256 * 1024 * 1024;
 
-const MAX_FAILED_IMAGES = 256;
-const failedImages = new Set<string>();
 const cache = new Map<string, Entry>();
 let budgetBytes = DEFAULT_BUDGET_BYTES;
 let reads = 0;
@@ -57,7 +60,6 @@ let readsAtLastPass = 0;
 /** The sources that landed since the {@link enforceBudget} pass running began. */
 const landing = new Set<string>();
 let dropping = false;
-let ready = createEmitter();
 
 let loader: ImageLoader = loadImageBitmap;
 
@@ -72,10 +74,6 @@ export function setImageLoader(fn: ImageLoader | null): void {
  *  replaced it. A replacement can keep this one to hand on what it does not serve. */
 export function imageLoader(): ImageLoader {
   return loader;
-}
-
-function notify(): void {
-  ready.emit();
 }
 
 /**
@@ -144,21 +142,14 @@ function startLoad(src: string): void {
         vector,
       });
       enforceBudget(src);
-      notify();
+      notifyImageReady();
     },
     () => {
       // Cache the error so a broken `src` doesn't reload-storm.
       if (cache.get(src) !== entry) return;
-      cache.set(src, { status: 'error', readAt: entry.readAt });
-      failedImages.add(src);
-      if (failedImages.size > MAX_FAILED_IMAGES) {
-        let oldest = src;
-        for (const failed of failedImages) {
-          if (cache.get(failed)!.readAt < cache.get(oldest)!.readAt) oldest = failed;
-        }
-        releaseImage(oldest);
-      }
-      notify();
+      cache.set(src, { status: 'error', readAt: ++reads });
+      for (const unread of addFailure(src, reads)) forget(unread);
+      notifyImageReady();
     },
   ).finally(inFlight.settle);
 }
@@ -187,7 +178,7 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
         }
         enforceBudget(src);
       }
-      notify();
+      notifyImageReady();
     },
     () => {
       // The previous raster keeps painting; only this scale is given up on, until a raster lands or `retryImage`.
@@ -195,7 +186,7 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
       v.pending = undefined;
       v.failed.add(target);
       // A reader waiting on a larger raster hears that none is coming.
-      notify();
+      notifyImageReady();
     },
   ).finally(inFlight.settle);
 }
@@ -216,13 +207,14 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
   noteImageRead(src);
   if (mintedHere(src)) return namedBitmap(src);
   const entry = cache.get(src);
-  if (!entry) {
-    startLoad(src);
-    return undefined;
+  if (!entry) startLoad(src);
+  else {
+    entry.readAt = ++reads;
+    if (entry.status === 'error') noteFailedRead(src, reads);
+    if (drawnAt && entry.vector) maybeReraster(src, entry, entry.vector, drawnAt);
   }
-  entry.readAt = ++reads;
-  if (drawnAt && entry.vector) maybeReraster(src, entry, entry.vector, drawnAt);
-  return entry.bitmap;
+  // Looked up again: a loader may release `src`, or adopt a bitmap for it, before it returns.
+  return cache.get(src)?.bitmap;
 }
 
 /**
@@ -231,10 +223,12 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
  * dropped to fit the budget like any load, and freed by {@link releaseImage}. The cache owns it
  * from here, so hand over a bitmap nothing else will close. A name another realm minted that
  * the cache does not hold goes to the loader (`setImageLoader`), which can answer the same way.
+ * Throws for a name minted here and for any other kind of `src`, whose loading an adopted bitmap would bypass.
  */
 export function adoptBitmapSrc(src: string, bitmap: ImageBitmap): void {
+  if (!isBitmapSrc(src)) throw new Error(`weasel imageCache: ${src.slice(0, 80)} is not a bitmapSrc name; it loads through the loader`);
   if (mintedHere(src)) throw new Error(`weasel imageCache: ${src} was minted here; there is nothing to adopt`);
-  failedImages.delete(src);
+  forgetFailure(src);
   const replaced = cache.get(src);
   const old = replaced?.bitmap;
   if (old !== bitmap) owned(bitmap);
@@ -245,7 +239,7 @@ export function adoptBitmapSrc(src: string, bitmap: ImageBitmap): void {
     closeDropped(old);
   }
   enforceBudget(src);
-  notify();
+  notifyImageReady();
 }
 
 /** The size `src` declares, once it has decoded: a vector source's raster
@@ -324,11 +318,12 @@ export function imageStatus(src: string): ImageStatus {
  * every live renderer holds for it, an image pattern's included, and abandon a
  * load in flight. The cache is keyed by `src` across every scene on the page,
  * so it cannot know when the last use is gone; whoever does know calls this. A later {@link getImageBitmap} for the
- * same `src` loads it again.
+ * same `src` loads it again, and pixels a renderer kept of it (tiles, retained groups) are drawn again, which reads it.
  */
 export function releaseImage(src: string): void {
+  if (cache.get(src)?.bitmap) noteReleasedPicture();
   // A reader waiting on the abandoned load hears that it will not land, and can ask again.
-  if (forget(src)) notify();
+  if (forget(src)) notifyImageReady();
 }
 
 /** {@link releaseImage} without its notice: whether it abandoned a load or a re-raster in flight. */
@@ -337,7 +332,7 @@ function forget(src: string): boolean {
   if (bitmap !== undefined) releaseImageSource(bitmap);
   const entry = cache.get(src);
   cache.delete(src);
-  failedImages.delete(src);
+  forgetFailure(src);
   // An image pattern's registry entry would otherwise keep the closed bitmap, and each renderer its texture.
   const id = imagePatternTextureId(src);
   const tracked = trackedImagePatterns.delete(id);
@@ -351,18 +346,12 @@ function forget(src: string): boolean {
 /** Load a `src` whose last load failed again, or let the next draw of a loaded vector source ask again for the
  *  sizes its re-raster failed at. Does nothing otherwise. Failed sources stay cached until released or evicted. */
 export function retryImage(src: string): void {
-  if (failedImages.delete(src)) startLoad(src);
+  if (forgetFailure(src)) startLoad(src);
   else {
     const vector = cache.get(src)?.vector;
     if (!vector || !forgetMissedScales(vector)) return;
   }
-  notify();
-}
-
-/** Subscribe to load-resolution events (fires after any `src` resolves or
- *  errors). Returns an unsubscribe. */
-export function subscribeImageReady(cb: () => void): () => void {
-  return ready.subscribe(cb);
+  notifyImageReady();
 }
 
 /** @internal test seam — override the async loader so unit tests don't need
@@ -371,14 +360,16 @@ export function __setImageLoaderForTests(fn: ImageLoader): void {
   loader = fn;
 }
 
-/** @internal test seam — clear cache + subscribers and restore the default
- *  loader. Not part of the public barrel. */
+/** @internal test seam — drop every source as {@link releaseImage} does, telling no subscriber, then clear the
+ *  subscribers and restore the default loader. Not part of the public barrel. */
 export function _resetImageCacheForTests(): void {
+  _endBitmapHoldsForTests();
+  for (const src of [...cache.keys()]) forget(src);
   cache.clear();
-  failedImages.clear();
+  _resetFailedImagesForTests();
   _resetBitmapNamesForTests();
   trackedImagePatterns.clear();
-  ready = createEmitter();
+  _resetImageReadyForTests();
   loader = loadImageBitmap;
   budgetBytes = DEFAULT_BUDGET_BYTES;
   reads = 0;

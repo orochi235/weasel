@@ -110,9 +110,10 @@ Each action hands its behaviors a context of its own: what its gesture has, over
 | `draggedIds` | `string[]` | The ids the gesture edits. |
 | `origin` | `Map<string, TPose>` | Each id's pose at the start. A move's is as the node stores it; a clone's and a rotate's are already in world, in the plane the gesture is measured in. |
 | `current` | `Map<string, TPose>` | Each id's pose where the behaviors before this one leave it, in the same frame as `origin` ("Move"). |
-| `frames` | `GestureFrames<TPose>` (optional) | Frame math over the scene: `world`, `toWorld`, `toLocal`, `toLocalUnder`, `planeOf`, `drawnBounds`. Set by move, rotate, and clone. |
+| `frames` | `GestureFrames<TPose>` (optional) | Frame math over the scene: `world`, `toWorld`, `toLocal`, `toLocalUnder`, `planeOf`, `acrossLayers`, `drawnBounds`. Set by move, rotate, and clone. |
 | `offset` | `(from, to) => { dx, dy }` (optional) | The translation carrying one pose's bounds onto another's. Set by move and clone. |
 | `followerOps` | `(landed, label?) => Op[] | null` (optional) | Ops moving the followers whose page changes when each id in `landed` is reparented under its value; `null` when a follower would land in a singular frame, and the behavior then refuses its commit. Set by move. |
+| `admits` | `(parentId) => boolean` (optional) | Whether that container takes what the gesture would put in it, by `childVerdict` as the scene and `canDropInto` stand now. Set by move and clone. |
 | `adapter` | `MoveAdapter<TNode, TPose>` | Reads the scene (`getNode`, `getParent`, `getChildren`, `getPose`, …). |
 | `refresh` | `() => void` (optional) | Run the frame again at the pointer's last place and show it, for an answer that changed with no input (a dwell elapsing). Set by move and clone; a no-op before the first move. |
 
@@ -183,7 +184,8 @@ Rules that bite:
   reparent-on-drop. A binding's behavior that answers `onEnd` therefore preempts every drop. None of the four is
   exported.
 - **A press that never moved** cancels its behaviors (`onCancel`) rather than asking them to commit. A release
-  past the last move gets one more frame at the release point first, so every behavior judges the same point.
+  after a move runs one more frame at the release point first, the pointer still or not, so every behavior judges
+  the same point against the scene and constraints as they are then.
 
 ### Clone
 
@@ -291,7 +293,9 @@ defers to `ctx.snap`, put it after a behavior that announces one, such as `snapT
 
 - The first outermost dragged node takes the snapped slot; each other root takes the slot `findTarget` answers for
   it in the same container, and one with none rides along at its offset from the first.
-- A target that would put a dragged node inside itself is ignored. Staying in the captured container follows the
+- A target whose container does not take the nodes (`ctx.admits`) is ignored: one removed, hidden, or locked, or one
+  `canDropInto` turns away. A mark takes drops only where a `canDropInto` dep says so.
+- A move's target that would put a dragged node inside itself is ignored; a clone's copy may land in its original. Staying in the captured container follows the
   slot under the pointer; leaving it withdraws the target (`snap: null`).
 - The dwell timer calls `ctx.refresh`, so capture shows without the pointer moving. `onCancel` and `onEnd` stop it.
 - The commit reparents each root under the container (onto its layer), appends `ctx.followerOps`, and refuses

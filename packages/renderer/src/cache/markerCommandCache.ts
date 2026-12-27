@@ -19,12 +19,13 @@ import type { Polyline } from '@weasel-js/geom/tessellate';
 import { createPart } from '@weasel-js/registry';
 import { strokeTrimKey, type CommandPaint, type MarkerDrawing, type MarkerRef, type CommandStroke } from '@weasel-js/paint';
 import { shapeDrawsFor, type ShapeDraw } from '../markerCommands';
+import { paintDrawKindRegistry } from '../paintKinds';
 import {
-  markerPlacementMap, markerPlacements, markerPolylines, ribbonAligns, markerReadsKey, markerShape, withResolvedWidth, type MarkerPlacement,
+  markerFlattening, markerPlacementMap, markerPlacements, markerPolylines, markerReadsKey, markerShape, withResolvedWidth, type MarkerPlacement,
 } from '@weasel-js/stroke';
 import { markerGeneration, markerOf } from '@weasel-js/stroke';
 import { STROKE_CONFIGS_PER_PATH } from './strokeMeshCache';
-import { screenSpaceKey, widestStrokeWidth, type StrokeSpaces } from '@weasel-js/stroke';
+import { screenSpaceKey, type StrokeSpaces } from '@weasel-js/stroke';
 
 type Role = MarkerPlacement['role'];
 
@@ -39,6 +40,8 @@ interface Entry {
   readonly polylines: Polyline[];
   readonly shapes: Map<Role, PolygonPath>;
   paint: CommandPaint | undefined;
+  /** The paint kinds' registry version `draws` was converted under. */
+  paintKinds: number;
   draws: Map<Role, ShapeDraw[]>;
   trimKey: string | null;
   placements: { at: MarkerPlacement; transform: GlMat3 }[];
@@ -108,31 +111,31 @@ export function cachedMarkerHeads(
   // Marker keys are any string, so the fields are JSON-encoded rather than joined.
   const key = JSON.stringify([
     strokeWidth,
-    // How finely the path is flattened, which is where a head sits on a curve.
-    widestStrokeWidth(strokeWidth, stroke.vertexWidths),
-    ribbonAligns(path, stroke, spaces.ribbon?.metric),
+    // How the path is flattened, which is where a head sits on a curve.
+    markerFlattening(path, stroke, strokeWidth, flattenTolerance, spaces.ribbon?.metric),
     flattenTolerance ?? '',
     markerGeneration(),
     refKey(stroke.markerStart),
     refKey(stroke.markerMid),
     refKey(stroke.markerEnd),
     reads ?? [stroke.dash, stroke.dashOffset],
-    // The ribbon's space, whose metric the flattening judges its edges through.
     screenSpaceKey(spaces.ribbon),
     screenSpaceKey(spaces.start),
     screenSpaceKey(spaces.mid),
     screenSpaceKey(spaces.end),
   ]);
+  const paintKinds = paintDrawKindRegistry.getVersion();
   let entry = map.get(key);
   if (entry === undefined) {
     entry = {
       polylines: markerPolylines(path, stroke, strokeWidth, flattenTolerance, spaces.ribbon?.metric),
-      shapes: new Map(), paint: stroke.paint, draws: new Map(), trimKey: null, placements: [],
+      shapes: new Map(), paint: stroke.paint, paintKinds, draws: new Map(), trimKey: null, placements: [],
     };
     if (map.size >= STROKE_CONFIGS_PER_PATH) map.clear();
     map.set(key, entry);
-  } else if (entry.paint !== stroke.paint) {
+  } else if (entry.paint !== stroke.paint || entry.paintKinds !== paintKinds) {
     entry.paint = stroke.paint;
+    entry.paintKinds = paintKinds;
     entry.draws = new Map();
   }
   const trimKey = strokeTrimKey(stroke.trim);

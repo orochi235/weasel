@@ -40,12 +40,18 @@ type Opened = ReturnType<typeof opened>;
 
 const leafAt = (rule: Rule, where: Where): Rule => (isByAxis(rule) ? (rule[where[rule.by as string] ?? ''] as Rule) : rule);
 
-/** The drawer opening on `name` at `where`: the Rule picker's options, and a step rule's Step options. */
+/** The drawer opening on `name` at `where`: the Rule picker's options, a step rule's Step options, and, in a version whose
+ *  search answers for them, the ramps or origins the rule can point at. */
 function open(o: Opened, where: Where): unknown {
   const leaf = leafAt(o.rule, where);
   if (search) {
     const s = search.ruleSearch({ draft: o.draft, lookup: o.lookup, chain: o.chain, name: o.name, rule: o.rule, where });
-    return [search.ruleKindOptions(s), 'step' in leaf ? s.steps(leaf.ramp as string) : undefined];
+    return [
+      search.ruleKindOptions(s),
+      'step' in leaf ? s.steps(leaf.ramp as string) : undefined,
+      search.rampOptions && 'ramp' in leaf ? search.rampOptions(s, leaf.ramp) : undefined,
+      search.originOptions && 'from' in leaf ? search.originOptions(s, leaf.from) : undefined,
+    ];
   }
   const here = sem.rampStepsFor(o.chain, o.name, where);
   const agrees = (v: { selection: Record<string, string> }) => Object.entries(where).every(([axis, value]) => v.selection[axis] === value);

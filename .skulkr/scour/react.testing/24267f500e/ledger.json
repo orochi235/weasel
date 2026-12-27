@@ -11,6 +11,7 @@
   "packages/react/src/cssPx.ts",
   "packages/react/src/elementRoots.ts",
   "packages/react/src/index.ts",
+  "packages/react/src/inertOutside.ts",
   "packages/react/src/kitSettings.ts",
   "packages/react/src/media.ts",
   "packages/react/src/pageStorage.ts",
@@ -22,8 +23,11 @@
   "packages/react/src/testing/abandonRender.tsx",
   "packages/react/src/testing/baselineOf.ts",
   "packages/react/src/testing/domResidue.ts",
+  "packages/react/src/testing/frameClock.ts",
   "packages/react/src/testing/giveKeys.ts",
-  "packages/react/src/testing/leakProbe.ts"
+  "packages/react/src/testing/hideable.tsx",
+  "packages/react/src/testing/leakProbe.ts",
+  "packages/react/src/testing/mediaList.ts"
  ],
  "occasions": [
   {
@@ -90,6 +94,66 @@
    "costUsd": 0.3157214,
    "minutes": 1.6136833333333334,
    "at": "2026-12-23T23:26:53.215Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.34382979999999996,
+   "minutes": 3.1237166666666667,
+   "at": "2026-12-27T05:41:41.872Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4217575,
+   "minutes": 3.153966666666667,
+   "at": "2026-12-27T05:45:33.859Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 21
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.47995449999999995,
+   "minutes": 3.4574833333333332,
+   "at": "2026-12-27T05:49:52.993Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3922965,
+   "minutes": 2.95825,
+   "at": "2026-12-27T05:53:52.986Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3553742,
+   "minutes": 2.3871333333333333,
+   "at": "2026-12-27T05:56:49.669Z",
    "matcher": "claude-opus-5-6",
    "findings": 15
   }
@@ -423,11 +487,13 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    7
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     7
     ]
    }
   },
@@ -953,6 +1019,694 @@
      6
     ]
    }
+  },
+  {
+   "id": "D37",
+   "claim": "Moving a kept element leaves its new siblings interactive",
+   "where": "packages/react/src/inertOutside.ts:38 (inertOutside)",
+   "severity": "medium",
+   "scenario": "Open a modal, then move its kept element into a sibling wrapper while it remains open. The observer releases inert on the wrapper when it notices the move, but never observes or settles the wrapper's children. Existing and newly inserted siblings inside the wrapper remain interactive while the modal is open.",
+   "size": "design",
+   "cause": "ancestor chain captured only at setup",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A dotted settings key overwrites a distinct nested setting",
+   "where": "packages/react/src/kitSettings.ts:44 (flatten)",
+   "severity": "medium",
+   "scenario": "Create a typed store with both `a: { b: 2 }` and `'a.b': 1` in that order, the collision shown in the path type's own documentation. Getting the advertised nested path `a.b` returns 1 instead of 2 because the override type still accepts the dotted key and flattening writes both to the same entry.",
+   "size": "line",
+   "cause": "type-level path exclusion missing from flattening",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A paint requested by an update can run before another due update",
+   "where": "packages/react/src/scheduledFrame.ts:75 (runUpdate)",
+   "severity": "medium",
+   "scenario": "An already-requested paint drains two updates on its clock. The first update requests a second paint. Its finally block immediately runs the second paint, which sees that updates are already being drained and skips the drain. This paint sees state before the second update, while the original paint sees state after it. Both same-frame paints should see the completed updates.",
+   "size": "design",
+   "cause": "paint queue drains on return from each individual update",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "renderWithKeys can press an existing canvas in a reused container",
+   "where": "packages/react/src/testing/giveKeys.ts:32 (renderWithKeys)",
+   "severity": "medium",
+   "scenario": "Render a canvas into a custom Testing Library container, then call renderWithKeys with the same container and a view that keeps that canvas and mounts a second one. The first in-container query picks the existing canvas and gives it keyboard scope, although the helper promises to press a canvas this render mounted.",
+   "size": "function",
+   "cause": "pre-render membership only checked on the portal fallback",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "baselineOf can measure text in a hidden preceding element",
+   "where": "packages/react/src/testing/baselineOf.ts:8 (baselineOf)",
+   "severity": "medium",
+   "scenario": "Measure a paragraph containing a hidden label followed by its visible text. The TreeWalker accepts the hidden label's text, and the probe under the hidden ancestor has an empty bounding rect. The returned zero is unrelated to the baseline of the first character drawn.",
+   "size": "function",
+   "cause": "first nonblank text is assumed to have a layout box",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "domResidue misses text moved across an element sibling",
+   "where": "packages/react/src/testing/domResidue.ts:19 (walk)",
+   "severity": "low",
+   "scenario": "A teardown moves an existing text node from before a span to after it without changing any contents or attributes. The snapshot still has the same parent text, span text and element index, although the document renders the two pieces in the opposite order.",
+   "size": "function",
+   "cause": "text and element sibling order serialized independently",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Leak-probe observation prevents real resize and intersection delivery",
+   "where": "packages/react/src/testing/leakProbe.ts:376 (watchObservers)",
+   "severity": "medium",
+   "scenario": "Watch a real same-origin browser iframe that provides ResizeObserver and IntersectionObserver, then mount a component that responds to iframe layout or visibility changes. The wrappers extend the inert stand-in even in that window, so neither observer ever calls back. The component takes a different path under the probe, which can hide registrations it would otherwise make.",
+   "size": "function",
+   "cause": "stand-in selected without checking native observer availability",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Closing a watched window leaves its callbacks reported and flushable",
+   "where": "packages/react/src/testing/leakProbe.ts:268 (watchTimer)",
+   "severity": "medium",
+   "scenario": "Schedule a timeout or frame in a watched same-origin popup, then close the popup as part of teardown. Its browser callbacks can no longer fire, but live still reports them and flush manually invokes them, potentially running component code against the closed window.",
+   "size": "function",
+   "cause": "clock records and flush ignore the owning window's lifetime",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Abort bookkeeping can outlive the native listener",
+   "where": "packages/react/src/testing/leakProbe.ts:222 (watchListeners)",
+   "severity": "low",
+   "scenario": "Register an abort handler on a shared signal that calls stopImmediatePropagation, then add a window listener using that signal. Aborting still removes the window listener through the platform's abort steps, but prevents the probe's later abort handler from dropping the record. The media-list stand-in uses the same abort-event bookkeeping and can also retain a removed subscription.",
+   "fix": [
+    "packages/react/src/testing/mediaList.ts"
+   ],
+   "size": "design",
+   "cause": "tracking depends on propagation of the public abort event",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A kept element inside a shadow root leaves the rest of the page interactive",
+   "where": "packages/react/src/inertOutside.ts:41 (inertOutside)",
+   "severity": "medium",
+   "scenario": "Mount a dialog directly under a custom element's shadow root and pass its overlay element to inertOutside with the default body root. The ancestor walk stops immediately because the overlay's parent is a ShadowRoot, which is not a parentElement. Shadow siblings and the rest of the document are never made inert.",
+   "size": "design",
+   "cause": "ancestor walk never crosses a shadow root",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Adding the overlay attribute to a later sibling leaves it inert",
+   "where": "packages/react/src/inertOutside.ts:46 (inertOutside)",
+   "severity": "medium",
+   "scenario": "While a modal is kept, append an unmarked sibling after it and let the observer mark it inert. A subsequent render adds data-weasel-overlay to the same node. The observer only watches child lists, so the overlay stays inert even though settle would release it if called.",
+   "size": "function",
+   "cause": "overlay marker changes are unwatched",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A kept element outside an explicit root can inert unrelated page content",
+   "where": "packages/react/src/inertOutside.ts:39 (inertOutside)",
+   "severity": "medium",
+   "scenario": "A dialog rendered in a body portal is passed to inertOutside with the canvas host as its explicit root. The ancestor walk never meets the host and reaches body and html, claiming siblings of the portal outside the requested root. The root argument is supposed to bound the operation.",
+   "size": "function",
+   "cause": "unbounded ancestor walk on root mismatch",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "System scheme treats the browser's default light match as an explicit light preference",
+   "where": "packages/react/src/colorScheme.ts:13 (systemColorScheme, useSystemColorScheme)",
+   "severity": "low",
+   "scenario": "In a browser where the user has expressed no color preference, prefers-color-scheme: light matches because the media feature includes no active preference in light. Both readers return light where their public contract promises the dark default. The media feature exposes no separate no-preference value, so the contract and behavior need to agree.",
+   "size": "design",
+   "cause": "light match conflates active and default preference",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A size query container can be mistaken for an overlay's containing block",
+   "where": "packages/react/src/containingBlock.ts:19 (holdsFixed)",
+   "severity": "medium",
+   "scenario": "An otherwise static ancestor uses only container-type: inline-size for responsive styling. In browsers implementing the current container-type semantics without implicit layout containment, fixed descendants continue to use the viewport or a qualifying outer ancestor. The helper returns true for the size container, so the UI overlay frame walk can use the wrong coordinate origin.",
+   "fix": [
+    "packages/react/src/containingBlock.test.ts"
+   ],
+   "size": "line",
+   "cause": "obsolete implicit layout containment assumption",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Viewport tracking misses a slotted element's move into a different scroll root",
+   "where": "packages/react/src/elementRoots.ts:78 (trackElement)",
+   "severity": "low",
+   "scenario": "A mounted element watched by useNearViewport stays in the same light DOM tree while a child update assigns it to a slot in an open shadow root. Its physical roots and owner document are unchanged, and the assignment attribute alone does not trigger the child-list observer anyway. If the element stays clipped, the hook keeps its old scroll listeners and cannot recheck promptly when that new shadow tree scrolls.",
+   "fix": [
+    "packages/react/src/useNearViewport.ts"
+   ],
+   "size": "design",
+   "cause": "tracking physical roots without tracking slot assignment",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Closed-shadow slots omit their scroll root from viewport tracking",
+   "where": "packages/react/src/elementRoots.ts:19 (laidOutIn)",
+   "severity": "low",
+   "scenario": "Pass useNearViewport a light-DOM element distributed into a closed shadow root with a scrolling wrapper. The browser exposes null for its assignedSlot, so layoutRootsOf follows light-DOM parents and misses the shadow root. Scrolls there cannot trigger the fast geometry recheck for a clipped element.",
+   "fix": [
+    "packages/react/src/useNearViewport.ts"
+   ],
+   "size": "design",
+   "cause": "slot traversal depends on an externally visible assignedSlot",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "The baseline probe skips nonbreaking spaces that occupy a line",
+   "where": "packages/react/src/testing/baselineOf.ts:19 (baselineOf)",
+   "severity": "low",
+   "scenario": "Measure text consisting of a nonbreaking space, a newline, then a label under white-space: pre-wrap. The nonbreaking space occupies the first line, but the probe skips it and the newline and reports the second line. A text node containing only nonbreaking spaces is rejected altogether.",
+   "size": "function",
+   "cause": "JavaScript whitespace classification used for CSS layout",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Leak probing replaces live media answers with constant false",
+   "where": "packages/react/src/testing/leakProbe.ts:388 (watchMedia)",
+   "severity": "medium",
+   "scenario": "Install the probe in a browser at a width matching a component's responsive media query, or after installing the repository's matchMedia stub with that answer. The queried list now answers false and never changes, so the responsive branch and its registrations can be omitted from the teardown being checked.",
+   "size": "design",
+   "cause": "stand-in installed even when matchMedia already exists",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A media list made for a watched frame has the ambient window's EventTarget prototype",
+   "where": "packages/react/src/testing/leakProbe.ts:388 (watchMedia)",
+   "severity": "low",
+   "scenario": "Watch a same-origin iframe and obtain a list through its window.matchMedia. The component uses the frame's EventTarget constructor to classify a media subscription target. The list fails that check because mediaList constructs an ambient EventTarget, so the component can take a different path under the probe.",
+   "fix": [
+    "packages/react/src/testing/mediaList.ts"
+   ],
+   "size": "function",
+   "cause": "stand-in created in the ambient realm",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A stopped abort event leaves an aborted listener counted by the media stub",
+   "where": "packages/react/src/testing/mediaList.ts:49 (mediaList)",
+   "severity": "low",
+   "scenario": "A signal already has an abort handler that stops immediate propagation. Add a media change listener with that signal and abort it. The wrapped native listener is removed through the signal option, but remove never updates the stub's bookkeeping. The subscription remains reported and re-registering that callback with a fresh signal is ignored as a duplicate.",
+   "size": "design",
+   "cause": "subscription bookkeeping relies on a cancelable delivery path",
+   "confidence": "sure",
+   "recurs": "D36",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Timer callbacks lose their window receiver under the probe",
+   "where": "packages/react/src/testing/leakProbe.ts:274 (watchTimer)",
+   "severity": "medium",
+   "scenario": "Code schedules a normal function that reads the scheduling window through this, for example a callback declared with this: Window that reads this.document. A browser timer supplies its window, including for a watched iframe. The probe calls the function bare in both the native and flush paths, so a strict callback receives undefined and throws.",
+   "size": "line",
+   "cause": "callback invoked without the native receiver",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A substituted animation-frame clock can cancel a pending native frame with the same handle",
+   "where": "packages/react/src/testing/frameClock.ts:97 (wrapGlobals)",
+   "severity": "low",
+   "scenario": "A test uses the supported request-only stub while a native frame is pending. Its request stub returns numbered handles, as the queued stubs in renderSettled.test.tsx do. Canceling a stub frame whose handle matches the native one first drops the stub callback, then calls the standing canceller with the same handle and cancels the unrelated native frame.",
+   "size": "function",
+   "cause": "stub cancellation forwarded into another handle pool",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Fixed positioning treats a transformed inline span as a containing block",
+   "where": "packages/react/src/containingBlock.ts:11 (holdsFixed)",
+   "severity": "medium",
+   "scenario": "A fixed overlay sits inside a plain inline span with `transform: translateX(10px)`. A non-replaced inline box cannot be transformed and does not establish the fixed containing block through transform. The helper reports that it does, so overlay frame lookup can use the span's rect in place of the viewport.",
+   "size": "function",
+   "cause": "Property checks ignore whether the box is transformable.",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Imported CSS silently disappears on the constructed-sheet path",
+   "where": "packages/react/src/adoptCss.ts:35 (placeCss)",
+   "severity": "medium",
+   "scenario": "Pass stylesheet text beginning with a valid `@import url(\"/theme.css\");` to adoptCss in a browser with constructed sheets. CSSStyleSheet.replaceSync drops the import, so the theme rules never load. The style-element fallback keeps the same import and loads it. The same divergence applies when write replaces the sheet text.",
+   "size": "function",
+   "cause": "Constructed sheets reject imports accepted by style elements.",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Direct ambient-window calls bypass parts of the leak probe in jsdom",
+   "where": "packages/react/src/testing/leakProbe.ts:448 (installLeakProbe)",
+   "severity": "medium",
+   "scenario": "In the configured jsdom environment, a mounted component calls window.setInterval and forgets to clear it. The probe patches the separate test global's timer functions and marks the actual Window as watched without patching its timer methods. The interval escapes live(), flush(), and restore(), and watch(window) cannot add coverage.",
+   "size": "design",
+   "cause": "The global scope and the ambient window are deduplicated as if patching either patched both.",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A synchronous frame clock throws when used under the leak probe",
+   "where": "packages/react/src/testing/leakProbe.ts:302 (watchFrames)",
+   "severity": "low",
+   "scenario": "Install the probe over a test frame stub that calls the callback before returning a handle, the order supported by useScheduledFrame and exercised by useVisibleRaf's synchronous-clock tests. The wrapper reaches frames.delete(id) while id is still in its temporal dead zone and throws before the requested callback runs.",
+   "size": "function",
+   "cause": "Callback cleanup assumes the request has already returned.",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "The keyboard helper misses canvases portaled into shadow roots",
+   "where": "packages/react/src/testing/giveKeys.ts:30 (renderWithKeys)",
+   "severity": "low",
+   "scenario": "Render a React component that portals its only canvas into an open shadow root attached to the page. Neither the render container's query nor the document's query crosses the shadow boundary. The helper sends no press, leaving the new canvas without the keyboard activation the helper promises for a portaled canvas.",
+   "size": "function",
+   "cause": "Canvas discovery only queries light DOM.",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "DOM residue snapshots miss content left in an open shadow root",
+   "where": "packages/react/src/testing/domResidue.ts:25 (walk)",
+   "severity": "medium",
+   "scenario": "Mount a component into an existing custom element's open shadow root. Leave an overlay or stylesheet in that root after unmount. The host and light DOM match the baseline, so the residue check passes despite the leaked markup.",
+   "size": "function",
+   "cause": "traversal stops at light-DOM children",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Flushing pending frames gives callbacks on the same clock different frame timestamps",
+   "where": "packages/react/src/testing/leakProbe.ts:303 (watchFrames)",
+   "severity": "medium",
+   "scenario": "Queue two frame callbacks in one window and flush them together. Each callback independently samples performance.now(), so the second can get a different timestamp from the first. Time-based frame batching such as scheduledFrame's update and paint draining then sees multiple frames where one native frame supplies a single timestamp.",
+   "size": "function",
+   "cause": "synthetic timestamps are sampled per callback",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A previous frame settle can release a later settle's frames",
+   "where": "packages/react/src/testing/frameClock.ts:109 (settleFrames)",
+   "severity": "low",
+   "scenario": "Release a settle, begin another and hold its frames, then call the first release again from a test's cleanup. The old release clears the second settle's global state and runs the second settle's callbacks early. Each handle should control only its own settle.",
+   "size": "function",
+   "cause": "settle handles do not check ownership",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -975,7 +1729,7 @@
   "lines": 1900
  },
  "firstArea": "react_1",
- "reviewAt": "f3f182f3e090a949a7e1f45d9a601e4cbcc288ff",
+ "reviewAt": "62927c601c9372539c6408f14051059ed950646e",
  "fixMoves": [
   {
    "run": 767,
@@ -992,7 +1746,79 @@
    "to": "f3f182f3e090a949a7e1f45d9a601e4cbcc288ff",
    "kept": 0.798,
    "gained": 5
+  },
+  {
+   "after": 6,
+   "from": "844321834557b122d2e564173206bcaa16409a21",
+   "to": "62927c601c9372539c6408f14051059ed950646e",
+   "kept": 0.907,
+   "gained": 4
   }
  ],
- "lines": 1009
+ "lines": 1009,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f3f182f3e090a949a7e1f45d9a601e4cbcc288ff",
+   "to": "844321834557b122d2e564173206bcaa16409a21",
+   "changed": true
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "844321834557b122d2e564173206bcaa16409a21",
+   "to": "844321834557b122d2e564173206bcaa16409a21",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "844321834557b122d2e564173206bcaa16409a21",
+   "to": "844321834557b122d2e564173206bcaa16409a21",
+   "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "844321834557b122d2e564173206bcaa16409a21",
+   "to": "844321834557b122d2e564173206bcaa16409a21",
+   "changed": false
+  },
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "844321834557b122d2e564173206bcaa16409a21",
+   "to": "844321834557b122d2e564173206bcaa16409a21",
+   "changed": false
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "844321834557b122d2e564173206bcaa16409a21",
+   "to": "844321834557b122d2e564173206bcaa16409a21",
+   "changed": false
+  },
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "844321834557b122d2e564173206bcaa16409a21",
+   "to": "844321834557b122d2e564173206bcaa16409a21",
+   "changed": false
+  }
+ ]
 }

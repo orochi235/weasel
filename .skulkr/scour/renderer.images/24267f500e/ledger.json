@@ -2,17 +2,16 @@
  "area": "renderer.images",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/renderer/src/images/bitmapHolds.ts",
+  "packages/renderer/src/images/bitmapNames.ts",
+  "packages/renderer/src/images/deferredCloses.ts",
+  "packages/renderer/src/images/imageBudget.ts",
   "packages/renderer/src/images/imageCache.ts",
   "packages/renderer/src/images/imageLoader.ts",
   "packages/renderer/src/images/imageReads.ts",
   "packages/renderer/src/images/imageTypes.ts",
-  "packages/renderer/src/images/vectorRaster.ts",
-  "packages/renderer/src/index.ts",
-  "packages/renderer/src/markerCommands.ts",
-  "packages/renderer/src/markerStrokes.bench.ts",
-  "packages/renderer/src/math/patternSpace.ts",
-  "packages/renderer/src/mesh.ts",
-  "packages/renderer/src/meshPaint/bake.ts"
+  "packages/renderer/src/images/openImage.ts",
+  "packages/renderer/src/images/vectorRaster.ts"
  ],
  "occasions": [
   {
@@ -196,6 +195,66 @@
    "at": "2026-12-26T02:08:58.444Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4318472,
+   "minutes": 2.539816666666667,
+   "at": "2026-12-26T16:17:33.304Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.44984540000000006,
+   "minutes": 3.182733333333333,
+   "at": "2026-12-26T16:20:49.171Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.4105647,
+   "minutes": 2.6055166666666665,
+   "at": "2026-12-26T16:23:39.712Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.4450191,
+   "minutes": 2.7565833333333334,
+   "at": "2026-12-26T16:26:27.988Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.41428929999999997,
+   "minutes": 2.5314833333333335,
+   "at": "2026-12-26T16:29:04.347Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -1292,6 +1351,572 @@
      16
     ]
    }
+  },
+  {
+   "id": "D49",
+   "claim": "Releasing a bitmap hold leaves textures uploaded during the hold alive",
+   "where": "packages/renderer/src/images/bitmapHolds.ts:39 (holdImageBitmaps)",
+   "severity": "medium",
+   "scenario": "Hold an export bitmap, release its cache entry while the hold is open, then draw the export's saved command on a live renderer. The draw uploads the still-open bitmap again after closeDropped freed its original texture. Releasing the final hold closes the bitmap but leaves the re-uploaded texture allocated until the bitmap is collected and the renderer begins another frame, or the renderer is disposed. A caller retaining its old command list keeps an unusable texture alive.",
+   "size": "line",
+   "cause": "deferred close skips texture cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.effects",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A long-running bitmap hold retains evictions from unrelated scenes",
+   "where": "packages/renderer/src/images/bitmapHolds.ts:14 (closeDropped)",
+   "severity": "medium",
+   "scenario": "While one export awaits resources, scroll through a large photo collection in another scene. Each decoded bitmap evicted from the global image cache is added to the strong closeLater set, even if no draw command still references it. The cache can repeatedly evict down to its budget while decoded memory grows with every unrelated eviction until the export releases its hold.",
+   "size": "function",
+   "cause": "deferred close strongly retains all global evictions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.effects",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D5",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Dropping one cache name closes a bitmap still stored under another",
+   "where": "packages/renderer/src/images/bitmapHolds.ts:12 (closeDropped)",
+   "severity": "medium",
+   "scenario": "A custom loader deduplicates two URLs for the same photo and returns the same ImageBitmap for both. Once both names are ready, release one. closeDropped closes the bitmap immediately, or on release of the last hold, although the second cache entry still returns it as ready. Drawing the second name then produces no image. The cache should keep the bitmap usable until its final owning entry goes away.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "design",
+   "cause": "bitmap disposal tracks drops without counting remaining owners",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.effects",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D6",
+    "sightings": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A canceled load can close a bitmap a live alias is about to install",
+   "where": "packages/renderer/src/images/bitmapHolds.ts:46 (closeUnlessOwned)",
+   "severity": "medium",
+   "scenario": "A custom image loader deduplicates two URL aliases onto the same pending bitmap promise, a sharing pattern the owner counts explicitly support. Request both aliases, then release the first before decoding finishes. When the first request's stale completion runs before the second completion, its temporary owner count falls to zero and closes the bitmap. The second request then installs that closed bitmap as ready and cannot draw the image.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "design",
+   "cause": "pending consumers are absent from the ownership decision",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.effects",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D14",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Retiring a runtime bitmap leaves its pixels in baked scene tiles",
+   "where": "packages/renderer/src/images/bitmapNames.ts:56 (retireBitmapName)",
+   "severity": "medium",
+   "scenario": "Draw a canvas snapshot named by bitmapSrc in a tiled scene layer. Call releaseImage for that name while keeping the scene and tile revision unchanged, then render again. An ordinary image read returns no bitmap and retained groups see the bitmap-name generation change, but the tile host only watches lateContentGeneration, which cannot see the retirement. It keeps compositing the previously baked copy of the image.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts",
+    "packages/core/src/canvas/lateContent.ts"
+   ],
+   "size": "function",
+   "cause": "retirement invalidation reaches only retained surfaces",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.effects",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D18",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "When a bitmap is garbage-collected and its name forgotten, retained surfaces that drew it are still treated as valid",
+   "where": "packages/renderer/src/images/bitmapNames.ts:16 (forget)",
+   "severity": "medium",
+   "scenario": "Draw a runtime canvas snapshot named by bitmapSrc inside a retained group, then drop the last strong bitmap reference while leaving the draw command and its src in place. After collection and finalization, a fresh draw cannot resolve that name, but the retained draw can keep showing the snapshot because retainStampFor sees the same bitmapNameGeneration. Both paths should stop showing the unavailable bitmap.",
+   "size": "function",
+   "cause": "finalizer deletes the name without invalidating retained pixels",
+   "confidence": "sure",
+   "fix": [
+    "packages/renderer/src/images/bitmapNames.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.effects",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D20",
+    "sightings": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Landing a mismatched SVG raster can replace the current one with a raster farther from the requested size",
+   "where": "packages/renderer/src/images/vectorRaster.ts:79 (landVectorRaster)",
+   "severity": "medium",
+   "scenario": "A custom SVG loader initially gives a 100×100 raster and answers a 200×200 grow request with an 800×800 raster, for example by selecting its only high-resolution variant → the cache replaces 100×100 with 800×800 because any grow is accepted, even though 800 is farther from 200. Its next draw at 200 cannot shrink to that target because the oversize answer also marked the target missed.",
+   "size": "function",
+   "cause": "direction-only comparison for mismatched raster sizes",
+   "confidence": "sure",
+   "recurs": "D46",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/images/openImage.ts",
+    "packages/renderer/src/images/vectorRaster.ts"
+   ]
+  },
+  {
+   "id": "D56",
+   "claim": "A scene with more than 256 broken images repeatedly reloads them",
+   "where": "packages/renderer/src/images/imageCache.ts:154 (startLoad)",
+   "severity": "medium",
+   "scenario": "Open a document with 257 distinct image URLs from an unavailable host → when the 257th failure lands, the oldest error entry is deleted and the ready notification requests a redraw. The redraw asks for that now-idle source again. Its failure evicts another visible error and triggers another redraw. The scene keeps issuing loads and showing transient loading placeholders for images that already failed.",
+   "size": "design",
+   "cause": "failed-image eviction has no protection for sources still in active use",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A later load can install a shared bitmap after its deferred close",
+   "where": "packages/renderer/src/images/bitmapHolds.ts:37 (closeAfterSettled)",
+   "severity": "medium",
+   "scenario": "A custom loader coalesces requests for two URLs that refer to the same decoded picture. The cache owns the bitmap under the first URL. While an unrelated load is pending, release the first URL, then ask the loader for the second before the deferred close has run. The loader captures the still-open bitmap and returns it after asynchronous work. If the unrelated load finishes first, the cutoff allows the bitmap to close while the second load is still pending. The second URL then becomes ready with a closed bitmap.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts",
+    "packages/renderer/src/images/deferredCloses.ts",
+    "packages/renderer/src/images/bitmapHolds.ts"
+   ],
+   "size": "design",
+   "cause": "a deferred close only considers loads already started when the bitmap was dropped",
+   "confidence": "sure",
+   "recurs": "D52",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Adopting a bitmap under an ordinary SVG URL silently disables vector sizing for it",
+   "where": "packages/renderer/src/images/imageCache.ts:235 (adoptBitmapSrc)",
+   "severity": "low",
+   "scenario": "Pass '/logo.svg' and a decoded thumbnail to adoptBitmapSrc, which accepts strings and only rejects locally minted names → the cache reports ready but replaces or bypasses the SVG entry with a raster-only entry. A later getImageBitmap('/logo.svg', { width: 800, height: 800 }) keeps returning the thumbnail. The adoption API describes foreign runtime bitmap names and should reject an ordinary URL if it cannot preserve its loading policy.",
+   "size": "design",
+   "cause": "adoption accepts sources outside its naming contract",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     20
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts",
+    "packages/renderer/src/images/bitmapNames.ts"
+   ]
+  },
+  {
+   "id": "D59",
+   "claim": "A re-entrant SVG loader can make the current read return a bitmap that is already closed",
+   "where": "packages/renderer/src/images/imageCache.ts:224 (getImageBitmap)",
+   "severity": "low",
+   "scenario": "A custom SVG loader checks its asset store when a larger raster is requested. If the asset was deleted, it synchronously calls releaseImage(src) and returns a rejected promise. The cache settles that re-raster and closes the old bitmap when there are no other loads or holds. The original getImageBitmap then reads the detached entry's bitmap and hands the caller the closed object instead of undefined. The same stale-entry read occurs if a loader synchronously adopts a replacement.",
+   "size": "function",
+   "cause": "the cache entry is not checked after invoking the loader",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Budget eviction drops an alias even when another protected alias retains all its bytes, so nothing is freed",
+   "where": "packages/renderer/src/images/imageBudget.ts:30 (nextToDrop)",
+   "severity": "low",
+   "scenario": "A custom loader returns one 64 MB bitmap for two source aliases. A non-GL consumer recently reads one alias, while the other was read before the last pass. Loading an unrelated image puts the cache over budget. The algorithm evicts the older alias even though its bitmap adds zero reclaimable bytes because the newer alias is spared. The next read of the deleted alias has to load again although the same decoded image remains resident.",
+   "size": "function",
+   "cause": "byte accounting groups shared bitmaps but victim selection operates independently on each alias",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     20
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/images/imageBudget.ts"
+   ]
+  },
+  {
+   "id": "D61",
+   "claim": "A headless SVG raster can stay at its regrown size indefinitely",
+   "where": "packages/renderer/src/images/vectorRaster.ts:131 (floorIdle)",
+   "severity": "low",
+   "scenario": "A headless consumer with no live GL renderer loads a 512×512 SVG, draws it at 64×64, then draws it at 512×512 once. The regrow sets a floor of 512. If it subsequently draws only at 64×64, the floor requires eight more budget passes to expire. With no other images and the floor itself blocking a shrink, there are no further passes however many renders occur, so the oversized raster stays resident.",
+   "size": "design",
+   "cause": "the headless idle clock advances only on bitmap landings that the floor can prevent",
+   "confidence": "sure",
+   "recurs": "D37",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Abandoning a load can close a bitmap its loader is about to return to the cache",
+   "where": "packages/renderer/src/images/imageCache.ts:346 (forget)",
+   "severity": "medium",
+   "scenario": "A custom loader shares one decoded bitmap between URLs. Start loading B while A holds that bitmap, release B and then A, and request B again while its memoized decode is still pending. Releasing B settles its ticket before the loader has answered, so releasing A closes the shared bitmap. The replacement B request can then install that now-closed bitmap as ready.",
+   "fix": [
+    "packages/renderer/src/images/bitmapHolds.ts"
+   ],
+   "size": "design",
+   "cause": "abandonment ends bitmap protection before the loader returns",
+   "confidence": "sure",
+   "recurs": "D52",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A rejected SVG raster lets another failed size retry without a replacement",
+   "where": "packages/renderer/src/images/vectorRaster.ts:85 (landVectorRaster)",
+   "severity": "low",
+   "scenario": "Two views draw the same 100×100 SVG at 200×200 and 400×400. The loader rejects 200×200 and can supply only the existing 100×100 raster in response to 400×400. The 400×400 completion clears the failure for 200×200 even though it leaves the current raster unchanged. On the next repaint, 200×200 is tried and fails again. The failed size should stay suppressed until a raster actually lands or the caller requests a retry.",
+   "size": "line",
+   "cause": "failure state cleared before accepting the replacement",
+   "confidence": "sure",
+   "recurs": "D41",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Replacing one alias inherits the draw protection of another alias",
+   "where": "packages/renderer/src/images/imageCache.ts:185 (maybeReraster), packages/renderer/src/images/imageCache.ts:244 (adoptBitmapSrc)",
+   "severity": "medium",
+   "scenario": "A custom loader supplies one shared placeholder bitmap for several sources. A stationary renderer draws one source. When an offscreen source receives its own raster, the cache copies the placeholder's latest-frame marker to the new raster. That raster remains protected from subsequent budget passes for as long as the stationary renderer keeps its frame, even though the renderer never drew that source. The same happens for each offscreen replacement of the shared placeholder.",
+   "fix": [
+    "packages/renderer/src/cache/GLImageCache.ts",
+    "packages/renderer/src/images/imageBudget.ts"
+   ],
+   "size": "design",
+   "cause": "replacement inherits draw history keyed only by shared bitmap identity",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Releasing a loaded alias can leave a runtime bitmap name ready with no pixels",
+   "where": "packages/renderer/src/images/bitmapHolds.ts:77 (closeDropped)",
+   "severity": "medium",
+   "scenario": "A caller makes a bitmap from a canvas, names it with `bitmapSrc` for an image node, and supplies the same bitmap for another source through `setImageLoader`. The caller keeps a strong reference. Releasing the loaded source closes the bitmap, while the runtime name still resolves and reports ready with a zero-sized bitmap. The two ownership APIs allow this combination, but the runtime name promises to remain drawable while its maker keeps the bitmap alive.",
+   "fix": [
+    "packages/renderer/src/images/bitmapNames.ts",
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "design",
+   "cause": "runtime names and loader ownership track the same bitmap independently",
+   "confidence": "sure",
+   "recurs": "D51",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "An unrelated pending load delays GPU cleanup past the release of the last export hold",
+   "where": "packages/renderer/src/images/bitmapHolds.ts:102 (holdImageBitmaps)",
+   "severity": "medium",
+   "scenario": "An export holds a bitmap while an unrelated image is loading. Release the exported source and draw the saved command, which uploads its bitmap again. The drop put the bitmap only in afterLoads, so releasing the last hold skips the re-uploaded texture. With a stalled load, that GPU allocation survives until the renderer collects the bitmap or is disposed. The last hold should free the re-uploaded texture even if bitmap close still has to wait.",
+   "size": "design",
+   "cause": "pending-load queue bypasses hold cleanup",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/images/bitmapHolds.ts",
+    "packages/renderer/src/images/imageCache.ts"
+   ]
+  },
+  {
+   "id": "D67",
+   "claim": "Correcting an SVG raster to a texture cap can discard the resolution another view still needs",
+   "where": "packages/renderer/src/images/vectorRaster.ts:160 (rasterTarget)",
+   "severity": "low",
+   "scenario": "A small view and a large view have already established a 4096-pixel floor, and the shared SVG raster is at 4096. A renderer with a 2048 texture limit opens, then the small view asks for its 128-pixel thumbnail first. The exceedsSide path ignores the floor and requests 128, leaving the large view with a blurry raster until it grows again. Correction should preserve the floor up to the new 2048-pixel cap.",
+   "size": "line",
+   "cause": "cap correction bypasses shared resolution floor",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A garbage-collected bitmap's name can return no bitmap while retained pixels that drew it still count as current",
+   "where": "packages/renderer/src/images/bitmapNames.ts:59 (namedBitmap)",
+   "severity": "low",
+   "scenario": "A runtime image pattern was drawn into a retained surface and its owner drops its last strong reference. Once the weak reference clears, an image lookup reports the name missing. The retained surface still sees the old generation until the finalizer runs, which can happen later or never. Observed collection should invalidate retained pixels as well.",
+   "fix": [
+    "packages/renderer/src/retain/retainStamp.ts",
+    "packages/core/src/canvas/tileHosts.ts"
+   ],
+   "size": "design",
+   "cause": "invalidation waits for asynchronous finalization",
+   "confidence": "likely",
+   "recurs": "D54",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "An SVG data URI with whitespace in its MIME type is not recognized as a vector source and takes the raster path",
+   "where": "packages/renderer/src/images/imageLoader.ts:30 (isVectorImageSrc)",
+   "severity": "low",
+   "scenario": "A caller supplies a browser-loadable SVG data URI with a space after the scheme, such as `data: image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"/>`. Data URL processing strips whitespace around the media type. The classifier rejects it as an SVG and the window cache never re-rasterizes it on zoom. The worker also tries to decode it as a raster instead of requesting a rasterized copy from the page.",
+   "size": "line",
+   "cause": "classifier omits data URL MIME whitespace trimming",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Resetting the image cache drops decoded bitmaps without releasing their resources",
+   "where": "packages/renderer/src/images/imageCache.ts:377 (_resetImageCacheForTests)",
+   "severity": "low",
+   "scenario": "The PDF browser test loads a real decoded bitmap through the cache and calls reset in its finally block. Reset clears the entries and ownership tracking without closing the decoded bitmap or releasing its textures. It also leaves existing imageLoadsSettled waiters attached to abandoned loads until their loaders settle. Reset should tear down each entry before replacing the cache bookkeeping.",
+   "fix": [
+    "packages/renderer/src/images/bitmapHolds.ts"
+   ],
+   "size": "function",
+   "cause": "reset bypasses entry teardown",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Releasing a ready URL image leaves image-node tiles valid with the old pixels",
+   "where": "packages/renderer/src/images/imageCache.ts:329 (releaseImage)",
+   "severity": "medium",
+   "scenario": "Render a URL image node into SceneViewCanvas tiles, release the source to reload it, then request a redraw with the same scene. If the URL is used only as an image node, no pattern texture registry entry is removed. There is no pending load to abandon, so releaseImage emits no event and leaves lateContentGeneration unchanged. The cached tile can keep drawing the old pixels without rereading the source and starting its replacement load.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "function",
+   "cause": "release notification depends on abandoned work rather than changed drawable content",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A custom loader's first SVG raster can stay above the per-bitmap pixel ceiling",
+   "where": "packages/renderer/src/images/vectorRaster.ts:157 (rasterTarget)",
+   "severity": "medium",
+   "scenario": "With an 8192-pixel texture limit, an SVG custom loader returns its natural-size 5000×5000 bitmap on the first request, then honors requested sizes. Drawing the image at 5000×5000 computes a capped 4096×4096 target. The old bitmap fits the texture side, however, so the fourfold shrink threshold blocks the capped request. The cache continues holding about 95 MiB for a vector raster whose documented ceiling is 64 MiB.",
+   "fix": [
+    "packages/renderer/src/images/openImage.ts",
+    "packages/renderer/src/images/vectorRaster.ts"
+   ],
+   "size": "function",
+   "cause": "compulsory downscaling checks the texture side but omits the pixel ceiling",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1314,7 +1939,7 @@
   "lines": 5384
  },
  "firstArea": "renderer.part1_5",
- "reviewAt": "73893aa7f08fd281afcb68054d68bf3515122954",
+ "reviewAt": "25296b63bb1fda8e3089eb0afa1ee5fd246c86f1",
  "fixMoves": [
   {
    "run": 715,
@@ -1343,6 +1968,13 @@
    "from": "85726499d24c5a5d8ba64b95524ad6b85f83689a",
    "to": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
    "changed": true
+  },
+  {
+   "run": 1879,
+   "after": 16,
+   "from": "73893aa7f08fd281afcb68054d68bf3515122954",
+   "to": "ed2ccd38ec0c980215d2b09a74b776d2b1006a8e",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1365,6 +1997,12 @@
    "to": "73893aa7f08fd281afcb68054d68bf3515122954",
    "kept": 0.933,
    "gained": 1
+  },
+  {
+   "after": 16,
+   "from": "ed2ccd38ec0c980215d2b09a74b776d2b1006a8e",
+   "to": "25296b63bb1fda8e3089eb0afa1ee5fd246c86f1",
+   "kept": 1
   }
  ],
  "lines": 994,
@@ -1421,6 +2059,24 @@
    "after": 11,
    "from": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
    "to": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+   "changed": false
+  },
+  {
+   "id": "D30",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "ed2ccd38ec0c980215d2b09a74b776d2b1006a8e",
+   "to": "ed2ccd38ec0c980215d2b09a74b776d2b1006a8e",
+   "changed": false
+  },
+  {
+   "id": "D33",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "ed2ccd38ec0c980215d2b09a74b776d2b1006a8e",
+   "to": "ed2ccd38ec0c980215d2b09a74b776d2b1006a8e",
    "changed": false
   }
  ]

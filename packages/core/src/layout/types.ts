@@ -302,8 +302,9 @@ export interface LayoutStrategy<TPose> {
    *  without this method gets; dropped outside the container's body, the
    *  child then leaves it for the plain container under the drop, or the top
    *  level. The child follows the pointer either way. It is asked on each move
-   *  there too, since a child it leaves out is shown leaving, so it answers from
-   *  its arguments alone. */
+   *  there too, since a child it leaves out is shown leaving and a refusal the
+   *  release would meet is drawn, so it only computes an answer from its
+   *  arguments and changes nothing. */
   releaseDrop?(
     container: LayoutContainer,
     children: ReadonlyArray<LayoutChild<TPose>>,

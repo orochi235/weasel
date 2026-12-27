@@ -4,12 +4,29 @@ import { closeRun, finiteFrame, runBehaviorCancel, runBehaviorSettled } from '@w
 import type { ClosingRun } from '@weasel-js/core';
 import type { Cancelable } from '../cancelQuietly';
 
+/** The frames a run has tried, as its release reads them. */
+export interface TriedFrames {
+  readonly press: InvocationCtx;
+  /** The move the last frame was tried for, a refused or throwing one included; null before any. */
+  readonly tried: InvocationCtx | null;
+  /** The move the last accepted frame was for; null before any. */
+  readonly accepted: InvocationCtx | null;
+}
+
+/** What a committing release runs one last frame for, or null for none. The scene, the constraints, and what a behavior
+ *  finds under the pointer may have changed since the last move, so a run that moved is always judged once more:
+ *  at the release, or at the last accepted move when the release has no point of its own. A frame just refused or
+ *  thrown is not tried again at the same point. */
+export function releaseFrameAt({ press, tried, accepted }: TriedFrames, end: InvocationCtx): InvocationCtx | null {
+  const ownPoint = end.drag !== undefined && end.unseenRelease !== true;
+  if (ownPoint && releaseMoved(tried ?? press, end, tried !== null)) return end;
+  return ownPoint && tried !== accepted ? null : accepted;
+}
+
 /** Whether a release at `end` differs from the frame `last` sampled: by its point, or, once a move has
- *  `sampled` one, by its modifiers. Such a release gets a frame of its own, so the run lands where and as it
- *  let go. A release the page never saw (`unseenRelease`) has no point of its own, only where the pointer came
- *  back, so the run lands as its last frame left it. */
-export function releaseMoved(last: InvocationCtx, end: InvocationCtx, sampled: boolean): boolean {
-  if (end.unseenRelease === true) return false;
+ *  `sampled` one, by its modifiers. One the page never saw (`unseenRelease`) has only the point the pointer came
+ *  back at, which is none of the drag's. */
+function releaseMoved(last: InvocationCtx, end: InvocationCtx, sampled: boolean): boolean {
   if (end.world.x !== last.world.x || end.world.y !== last.world.y) return true;
   const a = last.modifiers;
   const b = end.modifiers;
@@ -46,7 +63,7 @@ export function closeSnappedRun<TCtx>(snap: SnapSession | null, run: ClosingRun<
  *  would, every step running whatever the one before it throws. The start's own error is the one reported. A run
  *  with no pose hold or lifecycle (an insert) leaves them out. */
 export function abandonStart<TCtx>(
-  snap: Pick<SnapSession, 'end'>,
+  snap: Pick<SnapSession, 'end'> | null,
   run: Pick<ClosingRun<TCtx>, 'ctx'> & {
     behaviors: Cancelable<TCtx>;
     hold: ClosingRun<TCtx>['hold'] | undefined;
@@ -54,7 +71,7 @@ export function abandonStart<TCtx>(
   },
 ): void {
   const steps = [
-    () => snap.end(),
+    () => snap?.end(),
     () => runBehaviorCancel(run.behaviors, run.ctx),
     () => run.hold?.drop(),
     () => runBehaviorSettled(run.behaviors, run.ctx, false),

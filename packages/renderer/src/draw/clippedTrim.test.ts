@@ -5,6 +5,8 @@ import { dispatch } from '../draw';
 import { registerPaintDrawKind } from '../paintKinds';
 import { VERT_SRC } from '../shaders/pathFill';
 import { createRecorderCtx } from '../testing/recorderCtx';
+import { createGLRecorder } from '../testing/glRecorder';
+import { WeaselRenderer } from '../WeaselRenderer';
 import { glProgramHandle } from '../gpu/webgl/GlProgram';
 
 /** Longer than a batch run takes, so the stroke draws from its clipped ribbon. */
@@ -48,6 +50,16 @@ describe('a stroke drawn from its clipped ribbon', () => {
     expect(body[0].locations).toEqual([0]);
     const clear = calls.findIndex((c, i) => i > all[all.length - 1].at && c.name === 'clear' && c.args[0] === gl.STENCIL_BUFFER_BIT);
     expect(clear).toBeGreaterThan(0);
+  });
+
+  it.each([[0.25], [1], [2]])('stops the shader a device pixel short of a cut at %d device pixels to the CSS pixel', (dpr) => {
+    const recorder = createGLRecorder();
+    const r = new WeaselRenderer({ gl: recorder.gl, width: 1400, height: 40, dpr });
+    const line = polylineFromPoints(Array.from({ length: 1200 }, (_, k) => ({ x: k, y: 10 })));
+    r.render([{ kind: 'path', path: line, stroke: { width: 8, paint: { color: '#fff' }, trim: { end: { length: 642.6 } } } }]);
+    r.dispose();
+    const cuts = recorder.calls.filter((c) => c.name === 'uniform2f').map((c) => c.args[2] as number);
+    expect(cuts.some((to) => Math.abs(to - (642.6 - 1 / dpr)) < 1e-3)).toBe(true);
   });
 
   it('colors per vertex through the clip, so what the trim hides paints nothing', () => {

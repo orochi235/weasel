@@ -9,6 +9,84 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2188 (2026-12-27): the theme editor's rule fields and sliders
+
+- 2026-12-27 (the ruling's direction, scour fix 2188): the semantic drawer lists a ramp or an offset origin the rule
+  cannot use as disabled, with a reason, and the rule's own value always enabled. An origin is judged at offset 0.
+  Leaving the unusable ones out was the alternative (`apps.theme-editor.src.layers` D12, D24).
+- 2026-12-27 (the ruling's direction, scour fix 2188): a theme editor slider's readout shows up to four places, trailing
+  zeros dropped, so a gate of 3 reads `3` rather than `3.0`. The lightness ramps' sliders, which fixed their places per
+  parameter, follow the same rule, which the ruling did not name (`apps.theme-editor.src.layers` D21, D20).
+- 2026-12-27 (scour fix 2188): a slider drag that ends on a state equal to the one it began on leaves no undo step, in
+  the theme editor and the palette lab. Only the very same state object was dropped before
+  (`apps.theme-editor.src.layers` D28).
+## Audit scour fix 2195 (2026-12-27): the loupe's surface
+
+- 2026-12-27 (the ruling's direction, scour fix 2195): `LoupeSurface` has a required `inLens(p)`, whether the lens shows
+  something at `p` by its real outline, which is breaking. `pick(p)` answers `null` where it is false, in place of the
+  test against the box `lens()` gives, and so does `sourceAt(p)` where the lens covers such a point. An optional member
+  falling back to the box was the alternative, and left a round lens's corners picking what it magnifies (`loupe` D14).
+- 2026-12-27 (the ruling's direction, scour fix 2195): `LoupeSurface` holds `worldAt` and `pointFor` in one optional
+  `content`, which is breaking, so the type refuses one without the other. It replaces the `TypeError`
+  `createLoupeModel` threw for that, a call of 2026-11-23. A union of both or neither was the alternative, which no
+  interface can extend and no class implement (`loupe` D25).
+
+## Audit scour fix 2153 (2026-12-27): Select in a form, and its list's direction
+
+- 2026-12-27 (the ruling's direction, scour fix 2153): a `Select`'s list reads in its trigger's text direction, wherever
+  it is portaled, for `popup='over'` and `'below'` alike. Leaving it in the direction of React Aria's locale was the
+  alternative, and put the icons and labels in the opposite order from the trigger's (`ui.components.Select` D42).
+- 2026-12-27 (the ruling's direction, scour fix 2153): a `Select` that refuses changes, read-only included, does not
+  block its form's submit, whether it is required and blank, `invalid`, or failing its `validate`. It is still marked
+  required. A read-only field of the browser's own is let through the same way (`ui.components.Select` D43).
+- 2026-12-27 (the ruling's direction, scour fix 2153): a form's reset gives a `Select` back its `defaultSelectedKey`,
+  else the `selectedKey` it mounted with, and reports that through `onSelectionChange`, `null` for one that started
+  blank. The callback's type becomes `(key: T | null) => void`, as `ComboBox`'s is, which is breaking; clearing without
+  a report was the alternative and left a controlled owner holding the old key (`ui.components.Select` D44).
+- 2026-12-27 (the ruling's direction, scour fix 2153): a reset returns a `Select` to a default whose row is disabled,
+  since that is what it mounted with; a held `Select` refuses the reset (`ui.components.Select` D39).
+## Audit scour fix 2159 (2026-12-27): the loupe's readouts
+
+- 2026-12-27 (the ruling's direction, scour fix 2159): Contrast on a Pixels lens gives the ratio of the pixel at the aim
+  to the most different color within two pixels of it, with no AA or AAA verdict and no large-text claim, and says there
+  is no second color where those pixels are all one. A bitmap does not say whether there is text there, how large it is,
+  or whether the patch reached its background. A Live lens keeps its verdicts (`forge.shell.loupe.pixels` D34, D42).
+## Audit scour fix 2151 (2026-12-27): move and clone drops
+
+- 2026-12-27 (the ruling's direction, scour fix 2151): a release after a move always runs one last frame, the pointer
+  still or not, on move, clone, rotate, resize, and insert, so constraints and behaviors get an `onMove` more than
+  there were pointer moves. A layout drop whose container stopped taking it since the last move lands as it would with
+  no container there; sending the drag home was the alternative, and what the unreleased fix before this did
+  (`editing.actions.move.behaviors` D31, D33).
+- 2026-12-27 (the ruling's direction, scour fix 2151): `snapToContainer` drops only into a container `childVerdict`
+  admits, on a move and on a clone. So a mark needs a `canDropInto` dep that takes the drop, where any node took one
+  before. A clone asks with no ids, as an insert does (`editing.actions.move.behaviors` D27).
+- 2026-12-27 (the ruling's direction, scour fix 2151): with a `canDropInto` dep registered, a move asks the source
+  layouts' `releaseDrop` on every frame outside a layout container, to draw the refusal the release would meet. So
+  `releaseDrop` must only compute an answer (`editing.actions.move.behaviors` D30, D39).
+- 2026-12-27 (scour fix 2151): when a reflow transition's `settle` throws, the move calls its `stop` for that node, so
+  the node jumps to its document pose rather than staying held at its preview. The error is still thrown once every
+  other glide has settled (`editing.actions.move.behaviors` D38).
+
+## Audit scour fix 2106 (2026-12-26): the image cache and stroke crossings
+
+- 2026-12-26 (the ruling's direction, scour fix 2106): `adoptBitmapSrc` throws for a `src` that is not a `bitmapSrc`
+  name, as it does for a name minted in the same realm. Taking a URL would leave an SVG at the adopted bitmap's size
+  (`renderer.images` D58).
+- 2026-12-26 (the ruling's direction, scour fix 2106): where an SVG loader answers a size other than the one asked for,
+  sharpness decides before memory. An answer that covers the size asked for beats a raster that falls short of it, the
+  smaller of two that cover it wins, and the larger of two that fall short. So 100 px held, 200 asked, and 800 answered
+  takes the 800, and 800 held, 200 asked, and 100 answered keeps the 800 (`renderer.images` D55).
+- 2026-12-26 (the ruling's direction, scour fix 2106): the image cache remembers 256 failed loads as a target, not a
+  limit: one read within a live renderer's last two frames is kept, so a scene of more broken images than that does not
+  reload them. With no renderer live, one read since the last failure is kept (`renderer.images` D56).
+- 2026-12-26 (the ruling's direction, scour fix 2106): a path's stroke paints each pixel once, however it runs over
+  itself. One that is see-through, vertex-colored, or in a gradient or pattern, and whose ribbon covers some ground
+  twice, is marked in the stencil and painted there, whatever its size and whatever was drawn before it, so it leaves
+  the batch. Blending twice at a crossing was the alternative, which is what a small stroke did only after another
+  draw. Where vertex colors cross, the earlier part of the stroke shows, in small strokes as in large ones
+  (`renderer.draw.batching` D7).
+
 ## Audit scour fix 2033 (2026-12-26): the renderer's test stand-ins and parity harness
 
 - 2026-12-26 (the ruling's direction, scour fix 2033): the GL recorder gives a draw every uploaded float with at least
@@ -795,6 +873,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   its clock has begun runs in the next frame, not early from a paint later in this one. Only the first paint on a clock
   at a frame's time runs the updates due, and an update asked for from inside any frame callback on its clock is left
   out of that frame's drains, whether a paint follows or not.
+- 2026-12-27 (the ruling's direction, scour fix 2142): the first `useVisibleRaf` frame on a clock in an animation frame,
+  an update's or a paint's, runs every update due on that clock, and only then the paints those updates asked for. An
+  update's own frame therefore runs the other updates due early, and a paint an update asks for waits for all of them
+  (`react.testing` D39).
 ## Audit scour fix 1784 (2026-12-25): guides
 
 - 2026-12-25 (the ruling's direction, scour fix 1784): `RulersState` gains an optional `moving: string | null`, the id
@@ -3617,7 +3699,7 @@ Calls the round made:
 - Cmd-0 with no `recenter` resets to `HOME_VIEW`, not to the `defaultView` a canvas opened on. Left as is.
 - A WebGPU program binds only uniforms holding a struct; `var<uniform> t: f32` fails with "no struct undefined".
   Left as is: support it, or refuse it with a clear message.
-- Fill tessellation's `crossingParams` (`stroke/tessellate/sweep.ts`) keeps the exact-zero parallel test; edges
+- Fill tessellation's `crossingParams` (`geom/src/tessellate/outlineEdges.ts`) keeps the exact-zero parallel test; edges
   collinear only up to rounding can take the slower crossing path. Not folded into geom's `nearlyParallel`.
 - forge's CSS vars report updates only an overridden var, not the vars defined through it, now in-page as well as in
   frames (the 2026-09-13 no-rescan choice). Left as is.
@@ -5055,7 +5137,8 @@ Calls the lanes made without a ruling:
 
 - 2026-11-20 (the fixer's call): a nonzero fill whose resolved boundary would not close into loops draws its
   unresolved outline, as an even-odd one keeps the stencil, rather than drawing the loops that did close and dropping
-  the rest. No outline is known to reach it since boundary pieces are judged on a ray, not at an offset point.
+  the rest. Since 2026-12-27 an outline whose loops stay open is cut again where its pieces now meet, up to eight times;
+  only random outlines made to nearly meet at the contact tolerance are known to reach the fallback, under 1 in 1,000.
 - 2026-11-20 (the fixer's call): resolving a nonzero fill's crossings has no work cap. The even-odd cap falls back to
   the parity stencil, and the renderer has no nonzero stencil to fall back to, so a cap would draw a wrong fill rather
   than a slow one. A nonzero stencil pass (increment front faces, decrement back) is what would let it have one.
@@ -6074,9 +6157,6 @@ Calls the lanes made without a ruling:
   was the alternative.
 ## Audit round seventy-nine (2026-11-23): loupe
 
-- 2026-11-23 (the fixer's call): `createLoupeModel` throws a `TypeError` on a `LoupeSurface` that implements one of
-  `worldAt` and `pointFor` without the other. Treating such a surface as implementing neither, so a pin holds its
-  surface point, was the alternative.
 - 2026-11-23 (the fixer's call): loupe's `nearestStopIndex` throws a `RangeError` on an empty list of stops. Answering
   `-1`, as `indexOf` does for nothing found, was the alternative.
 ## Audit round eighty (2026-11-23): loupe
@@ -6358,8 +6438,8 @@ Calls the lanes made without a ruling:
 ## Audit scour fix thirty-eight (2026-11-28): labkit's clock
 
 - 2026-11-28 (the fixer's call): a `<HeldClock>` over a clock that is not seekable, held before the time the clock
-  opens at, warns once per declaration and shows where it opens. Throwing, or sweeping `<ClockFrames>` from the
-  clock's start rather than from 0, were the alternatives.
+  opens at, warns once per declaration and shows where it opens. Throwing was the alternative. `<ClockFrames>` starts at
+  the clock's opening instead (scour fix 2168, below).
 - 2026-11-28 (the fixer's call): a `<HeldClock>` over a clock that is not seekable runs a time past a run that ends to
   its end, and throws a `RangeError` for `Infinity` on an endless run, as `seek` does there. Running it as far as some
   cap of frames was the alternative.
@@ -10526,3 +10606,140 @@ Calls the lanes made without a ruling:
 - 2026-12-26 (the ruling's direction, scour fix 2054): on a Mac an Option chord typing anything but a Latin letter or
   digit reads as its key's letter or digit, shifted or not, beside the character it typed. Elsewhere a shifted digit-row
   key reads as what it typed alone, a dead key included (`gestures.ui_2` D28, D46).
+
+## Audit scour fix 2104 (2026-12-26): renderer text and caches
+
+- 2026-12-26 (the ruling's direction, scour fix 2104): `textCommandFromRunsInto` builds the new text apart and moves
+  it into the command in one step, so a subscriber drawing the command during a refill sees the whole old text. The
+  command and its `runs` array stay the same objects; the run objects in it alternate between two sets. Marking the
+  refill last while still writing in place was the alternative (`renderer.text` D37).
+- 2026-12-26 (the ruling's direction, scour fix 2104): text in a paint of a registered kind keeps its authored paints
+  and places them again whenever the paint kind registry changes, so a held command follows a kind that lands late, is
+  overridden, or is dropped. They answer to the run list, so a list put in place of the command's own keeps its
+  paints. Asking callers to rebuild was the alternative (`renderer.text` D35, D40).
+- 2026-12-26 (the ruling's direction, scour fix 2104): a text command copies the style it is given, and what it
+  remembers of its runs or pose copies their `{ px }` lengths and stroke dashes. Paints, and the strokes on the runs
+  it draws, are still the caller's objects, since the stroke caches key on them (`renderer.text` D36, D39).
+- 2026-12-26 (the ruling's direction, scour fix 2104): an image element's load counts from the first read made while
+  its `load` event is being dispatched, and each load of a registered element that has been drawn also fires
+  `subscribeImageReady`, so a canvas repaints after it. Registering the count's listener earlier was the alternative
+  (`renderer.text` D34).
+- 2026-12-26 (the ruling's direction, scour fix 2104): text ignores a stroke's markers as it does its trim:
+  `resolveRuns` drops them, `ResolvedRun.stroke` is typed without them, and a stroke with no paint resolves to none.
+  Drawing heads on glyph outlines was the alternative (`renderer.text` D45).
+- 2026-12-26 (the ruling's direction, scour fix 2104): a registered image element with no picture to show draws
+  nothing in a renderer holding no earlier copy, and a shader sampling it reads transparent black; one holding a copy
+  keeps drawing it. A placeholder was the alternative (`renderer.cache` D42).
+## Audit scour fix 2105 (2026-12-26): renderer patterns
+
+- 2026-12-26 (the ruling's direction, scour fix 2105): a tile refused for now, whose handle was handed out, stays on
+  record until it rasterizes or can no longer. `PATTERN_TILE_CACHE_LIMIT` bounds only the tiles that can never
+  rasterize, so nothing bounds how many refused ones are remembered, each an id and a few fields. A strict cap, which
+  could leave a retained surface blank for good, was the alternative (`renderer.patterns` D39, D47).
+- 2026-12-26 (the ruling's direction, scour fix 2105): the pattern tile cache goes past its limit while a texture
+  registry subscriber asks for every tile again as it is evicted: each pass spares the tiles built or revived during
+  it. Holding the limit, and answering such a lookup with nothing, was the alternative (`renderer.patterns` D40, D51).
+- 2026-12-26 (the ruling's direction, scour fix 2105): a refused pattern tile is retried on a timer of its own, one for
+  the whole cache at the earliest backoff (2 s at most), not only while something draws. A landing emits
+  `subscribeTileReady`, new API of the renderer and core, which every canvas and render worker redraws on; a failed
+  try wakes nothing. Documenting that an idle canvas stays without the tile was the alternative
+  (`renderer.patterns` D55).
+- 2026-12-26 (the ruling's direction, scour fix 2105): `createTilePattern` throws a `TypeError` for a `draw` that
+  returns a promise, whose later drawing the tile would lack. Awaiting it, which would make `createTilePattern`
+  asynchronous, was the alternative (`renderer.patterns` D48).
+- 2026-12-26 (the ruling's direction, scour fix 2105): `placedPaintThrough` returns a paint in `'bounds'` or `'screen'`
+  units, or in none, as it is, where it mapped a box's fractions or the viewport's pixels as coordinates. Its caller for
+  a `'bounds'` mesh gradient in the svg package relabels the paint for the call. Leaving callers to check the units was
+  the alternative (`renderer.patterns` D42).
+
+## Audit scour fix 2142 (2026-12-27): inert pages
+
+- 2026-12-27 (the ruling's direction, scour fix 2142): `inertOutside` marks nothing outside its `root`. With a kept
+  element elsewhere in the page, all of `root`'s children go inert but an overlay that follows that element in document
+  order; with one that contains `root`, none do. Leaving `root` live for a kept element outside it was the alternative
+  (`react.testing` D48).
+- 2026-12-27 (the fixer's call, scour fix 2142): while a kept element is out of the page, `inertOutside` holds nothing
+  on its account, and holds again when it is put back. Keeping the page inert with nothing live in it was the
+  alternative (`react.testing` D37).
+- 2026-12-27 (the ruling's direction, scour fix 2142): `adoptCss` puts css holding `@import` in a `<style>` even where the
+  root takes constructed sheets, which drop imports, and a `write` that adds or drops one moves the css between the two.
+  In a document that moves it in the cascade, since adopted sheets come after every `<style>` (`react.testing` D60).
+- 2026-12-27 (the ruling's direction, scour fix 2142): `KitSettingsOverrides` types a key holding a dot as unsettable, and
+  a store skips one, since it has no path to be read by (`react.testing` D38).
+## Audit scour fix 2116 (2026-12-27): geom's cuts and snaps
+
+- 2026-12-27 (the fixer's call): `snipPathsAtCrossings` cuts two paths that share a stretch at one point, where the first
+  of them in the list leaves it, so both end at the same place. Each path used to be cut where it left the stretch itself,
+  which is the other end for a path drawn the other way (`geom.booleans.crossings` D36).
+
+## Audit scour fix 2138 (2026-12-27): sequence diagrams
+
+- 2026-12-27 (the ruling's direction, scour fix 2138): `moveStep`, `reconnectMessage`, and `insertStep`, with
+  `insertMessage` and `insertNote` over it, return the data given where the edit would leave a `create` below a step
+  naming its participant. Data whose `create` already stands so stays editable. Carrying the mark along with the step
+  was the alternative (`diagram.sequence.layout~b1` D25, D26).
+- 2026-12-27 (the ruling's direction, scour fix 2138): an edit to a sequence that would remove a part a locked node
+  depends on leaves the sequence as it stands, with no undo entry, as one with a locked part does. A locked node
+  depending on a part that stays holds nothing (`diagram.sequence.layout~b1` D30).
+- 2026-12-27 (the fixer's call, scour fix 2138): a node depending on an activation bar follows the bar when an edit
+  renumbers it (`act:1` becoming `act:0`), a locked node included. Leaving it on the old id, where it would follow
+  another bar or be removed, was the alternative (`diagram.sequence.layout~b1` D28).
+- 2026-12-27 (the ruling's direction, scour fix 2138): diagram text nothing measures counts an em for each wide or
+  fullwidth code point (`isFullEm`), and 0.6 em for every other, a halfwidth kana included. A
+  sequence and every other diagram text estimate read it, so unmeasured layouts holding such text grow
+  (`diagram.sequence.layout~b2` D23).
+## Audit scour fix 2172 (2026-12-27): the quantity and paint pref kinds
+
+- 2026-12-27 (the ruling's direction, scour fix 2172): `prefQuantityWith` given a number or a unit its leaf cannot hold
+  changes nothing: it returns the held value as it reads, or the default, or 0 of the base unit held to the bounds where
+  the default is in a unit the leaf does not have. Throwing, inside a field's change handler, was the alternative
+  (`prefs-schema.kinds~b1` D41, D45).
+- 2026-12-27 (the ruling's direction, scour fix 2172): a paint field over a `paint` pref offers opacity only where the
+  leaf has `alpha: true`, as the color field and the paint menu row do; it used to offer it always. `PaintInput` and
+  `PaintField` used directly take `alpha`, on by default. A gradient's stops keep the opacity each has a slider for.
+  Removing the option from the leaf was the alternative (`prefs-schema.kinds~b1` D36).
+## Audit scour fix 2168 (2026-12-27): labkit's clocks
+
+- 2026-12-27 (the fixer's call): a transport that pauses, steps, or turns a clock partway along a ramp acts on the rate
+  the ramp has reached, so Play carries on at that rate. A ramp to 0 counts as a pause on its way, and Play comes back
+  to the speed held before it. Coming back to the ramp's target, or to the speed held as it began, was the alternative
+  (`labkit.clock.hooks` D50).
+- 2026-12-27 (the fixer's call): a trial's clock replaced for a config change, whose new run ends before where it stood,
+  goes on from the nearest time the run has, as `declare` leaves a clock it keeps. Only a clock already waiting for a
+  stored position goes on waiting. Having the replacement pause and wait for a longer run was the alternative
+  (`labkit.clock.hooks` D37, D38, D45).
+- 2026-12-27 (the fixer's call): a paused clock's replacement keeps the speed its transport held, a rate written to it
+  included, where the declared speed stays the same. Going back to the declared speed was the alternative
+  (`labkit.clock.hooks` D46).
+- 2026-12-27 (the ruling's direction, scour fix 2168): a clock that is not seekable, reopened past its run, stands
+  paused until the run reaches the time, and `Clock.owed` reports it. A rate, a ramp, a `runTo`, or a reset drops the
+  time (`labkit.clock.hooks` D42).
+- 2026-12-27 (the ruling's direction, scour fix 2168): `<ClockFrames>` over a clock that is not seekable walks from the
+  time it opens, and shows only that frame where the clock has no `step`. Captioning the cells it cannot reach was the
+  alternative (`labkit.clock.transport` D36).
+- 2026-12-27 (the ruling's direction, scour fix 2168): a trial's Reset drops its stored clock position, so a trial that
+  is not mounted opens afresh too (`labkit.clock.hooks` D48).
+
+## Audit scour fix 2191 (2026-12-27): avoid routing and labels on line jumps
+
+- 2026-12-27 (the ruling's direction, scour fix 2191): an edge label stands on its edge's route as routed, without the
+  line jumps the edge is drawn with, so turning jumps on moves no label, and a label at a jump sits on the straight run
+  under it. A label dragged there is read back the same way. Routing around the jumps was the alternative, and cannot
+  work: they are worked out from the routes routing has just made (`diagram.avoid.obstacles~b1` D20).
+- 2026-12-27 (the ruling's direction, scour fix 2191): a drag frame moves a connector's labels with the line it previews
+  and reroutes what they land on, each connector once a frame, and tries every unlocked connector holding no route
+  again. All of it stays within `frameBudgetMs`, the routeless ones last (`diagram.avoid.obstacles~b1` D17, D27).
+
+## Audit scour fix 2200 (2026-12-27): font tables cut short, and kerning turned off
+
+- 2026-12-27 (the ruling's direction, scour fix 2200): a font whose default LangSys tables name a `kern` feature that
+  lists no lookups, as a feature variation can make it, kerns nothing. Reading its legacy `kern` table, as for a font
+  with no `kern` feature, was the alternative (`font.outline.tables~b1` D22, D29).
+- 2026-12-27 (the ruling's direction, scour fix 2200): a GPOS pair subtable whose header sizes a PairSet list or class
+  matrix past the end of the table is passed over whole, the pairs that could be read included, and a font with no other
+  is kerned by its legacy `kern` table (`font.outline.tables~b1` D24).
+- 2026-12-27 (the ruling's direction, scour fix 2200): the outline parser refuses a font whose CFF charset, Encoding, or
+  FDSelect runs past its table, or whose `cmap` subtable names segments, groups, or glyph ids past its own declared
+  length. A font that understates that length, which other readers may open, is refused too; none of the 884 `cmap` tables
+  in one Mac's system fonts and this repo is (`font.outline.tables~b1` D21, D23, D26, D30).
+- 2026-12-27 (the fixer's call, scour fix 2200): a format 0 `cmap` subtable is held to its declared length the same way.

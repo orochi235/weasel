@@ -5,7 +5,8 @@
  * expects an offset, which it adds to a number as a string, and an INDEX at that "offset" then reads byte 0 tens of
  * thousands of times while the string grows. A 2.6 KB face held the parser for a minute. So every INDEX and DICT
  * opentype.js follows from the header, the FDArray's Font DICTs included, is checked here first: inside the table,
- * offsets in order, and each offset operator holding the one integer (two, for `Private`) the format gives it.
+ * offsets in order, and each offset operator holding the one integer (two, for `Private`) the format gives it. The
+ * charset, Encoding, and FDSelect are held to the table too: opentype.js reads one cut short on into the next table.
  */
 
 /** Top DICT operators whose operands opentype.js reads as offsets, with how many each takes. */
@@ -21,9 +22,9 @@ const TOP_OFFSETS = new Map<number, number>([
 const CFF2_TOP_OFFSETS = [17, 1236, 1237, 24] as const;
 /** Private DICT `Subrs`, an offset from the Private DICT's start. */
 const SUBRS = 19;
-/** `charset` and `Encoding` values below these name a predefined set, not an offset. */
 /** The CFF2 DICT operator `blend`. */
 const BLEND = 23;
+/** `charset` and `Encoding` values below these name a predefined set, not an offset. */
 const PREDEFINED: Record<number, number> = { 15: 3, 16: 2 };
 
 const bad = (what: string): Error => new Error(`the font's CFF table is damaged: ${what}`);
@@ -43,20 +44,79 @@ export function checkCff(cff: DataView): void {
   readIndex(cff, strings.end, 'Global Subr INDEX', reads);
   if (tops.items.length !== 1) throw bad(`it holds ${tops.items.length} fonts`);
   const top = readDict(cff, tops.items[0]!, 'Top DICT');
+  let glyphs = 0;
   for (const [op, count] of TOP_OFFSETS) {
     const operands = top.get(op);
     if (operands === undefined) continue;
     if (operands.length !== count || !operands.every(Number.isInteger)) throw bad(`Top DICT operator ${op} holds ${operands.join(' ')}`);
-    if (Object.hasOwn(PREDEFINED, op) && operands[0]! >= 0 && operands[0]! < PREDEFINED[op]!) continue;
+    if (isPredefined(op, operands[0]!)) continue;
     if (op === 18) checkPrivate(cff, operands[1]!, operands[0]!, reads);
     else if (operands[0]! < 0 || operands[0]! >= cff.byteLength) throw bad(`Top DICT operator ${op} points past the table`);
-    if (op === 17) readIndex(cff, operands[0]!, 'CharStrings INDEX', reads);
+    if (op === 17) glyphs = readIndex(cff, operands[0]!, 'CharStrings INDEX', reads).items.length;
     // opentype.js reads each FDArray item as it reads the Top DICT, following its Private and Subrs.
     if (op === 1236) {
       for (const item of readIndex(cff, operands[0]!, 'FDArray INDEX', reads).items) checkFontDict(cff, item, reads);
     }
   }
   if (!top.has(17)) throw bad('it has no CharStrings');
+  const [charset, encoding, fdSelect] = [15, 16, 1237].map((op) => top.get(op)?.[0]);
+  if (charset !== undefined && !isPredefined(15, charset)) checkCharset(cff, charset, glyphs);
+  if (encoding !== undefined && !isPredefined(16, encoding)) checkEncoding(cff, encoding);
+  if (fdSelect !== undefined) readFdSelect(cff, fdSelect, glyphs, 1);
+}
+
+const isPredefined = (op: number, value: number): boolean =>
+  Object.hasOwn(PREDEFINED, op) && value >= 0 && value < PREDEFINED[op]!;
+
+/** Throws unless the custom charset at `at` names every one of `glyphs` inside the table. */
+function checkCharset(cff: DataView, at: number, glyphs: number): void {
+  const past = () => bad('its charset runs past the table');
+  const format = cff.getUint8(at);
+  // `.notdef` is in no charset.
+  let left = glyphs - 1;
+  if (format === 0) {
+    if (at + 1 + left * 2 > cff.byteLength) throw past();
+  } else if (format === 1 || format === 2) {
+    const size = 2 + format;
+    for (let range = at + 1; left > 0; range += size) {
+      if (range + size > cff.byteLength) throw past();
+      left -= 1 + (format === 1 ? cff.getUint8(range + 2) : cff.getUint16(range + 2));
+    }
+  } else throw bad(`its charset has format ${format}`);
+}
+
+/** Throws unless the custom Encoding at `at`, with the supplement its format's high bit announces, lies in the table. */
+function checkEncoding(cff: DataView, at: number): void {
+  const past = () => bad('its Encoding runs past the table');
+  const format = cff.getUint8(at);
+  if ((format & 0x7f) > 1) throw bad(`its Encoding has format ${format}`);
+  if (at + 2 > cff.byteLength) throw past();
+  let end = at + 2 + cff.getUint8(at + 1) * ((format & 0x7f) + 1);
+  if (format & 0x80) {
+    if (end + 1 > cff.byteLength) throw past();
+    end += 1 + cff.getUint8(end) * 3;
+  }
+  if (end > cff.byteLength) throw past();
+}
+
+/** The FDSelect at `at`, which covers `glyphs`: its format, how many entries follow (a glyph's each in format 0, a
+ *  range's in 3 and CFF2's 4), and where they start. Throws unless they lie in the table, the ranges' sentinel too. */
+export function readFdSelect(
+  cff: DataView, at: number, glyphs: number, version: 1 | 2,
+): { format: 0 | 3 | 4; count: number; first: number } {
+  const past = () => bad('its FDSelect runs past the table');
+  const format = cff.getUint8(at);
+  if (format === 0) {
+    if (at + 1 + glyphs > cff.byteLength) throw past();
+    return { format, count: glyphs, first: at + 1 };
+  }
+  if (format !== 3 && !(format === 4 && version === 2)) throw bad(`its FDSelect has format ${format}`);
+  const [countBytes, rangeBytes] = format === 4 ? [4, 6] as const : [2, 3] as const;
+  const first = at + 1 + countBytes;
+  if (first > cff.byteLength) throw past();
+  const count = format === 4 ? cff.getUint32(at + 1) : cff.getUint16(at + 1);
+  if (first + count * rangeBytes + countBytes > cff.byteLength) throw past();
+  return { format, count, first };
 }
 
 /** CFF2 (`version` 2): a Top DICT the header sizes, then the Global Subr INDEX, with INDEX counts four bytes wide. */
@@ -68,18 +128,21 @@ function checkCff2(cff: DataView): void {
   const reads = createReads(cff);
   readIndex(cff, topEnd, 'Global Subr INDEX', reads, 2);
   const top = readDict(cff, [headerSize, topEnd], 'Top DICT', 2);
+  let glyphs = 0;
   for (const op of CFF2_TOP_OFFSETS) {
     const operands = top.get(op);
     if (operands === undefined) continue;
     if (operands.length !== 1 || !Number.isInteger(operands[0])) throw bad(`Top DICT operator ${op} holds ${operands.join(' ')}`);
     if (operands[0]! < 0 || operands[0]! >= cff.byteLength) throw bad(`Top DICT operator ${op} points past the table`);
-    if (op === 17) readIndex(cff, operands[0]!, 'CharStrings INDEX', reads, 2);
+    if (op === 17) glyphs = readIndex(cff, operands[0]!, 'CharStrings INDEX', reads, 2).items.length;
     if (op === 1236) {
       for (const item of readIndex(cff, operands[0]!, 'FDArray INDEX', reads, 2).items) checkFontDict(cff, item, reads, 2);
     }
   }
   if (!top.has(17)) throw bad('it has no CharStrings');
   if (!top.has(1236)) throw bad('it has no FDArray');
+  const fdSelect = top.get(1237)?.[0];
+  if (fdSelect !== undefined) readFdSelect(cff, fdSelect, glyphs, 2);
 }
 
 /**

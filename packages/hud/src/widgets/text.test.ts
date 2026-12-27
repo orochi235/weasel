@@ -51,8 +51,12 @@ describe('text widget', () => {
     t.setText('b');
     expect(t.draw(ctx)[0]).toBe(cmd);
     expect(cmd.runs).toBe(runs);
+    expect(runs[0].text).toBe('b');
+    // A refill is built apart from the text it replaces, in the runs of the one before.
+    t.setText('c');
+    t.draw(ctx);
     expect(runs[0]).toBe(run);
-    expect(run.text).toBe('b');
+    expect(run.text).toBe('c');
   });
 
   it('onChange fires when state mutates', () => {

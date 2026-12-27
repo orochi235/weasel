@@ -76,31 +76,36 @@ export interface PathSnapQuery {
 /** A target that stands whatever the probe: an anchor, a center, a crossing,
  *  a midpoint, an extremum or a quadrant point. */
 export interface PathSnapTarget {
-  kind: StaticPathSnapKind;
-  x: number;
-  y: number;
-  paths: readonly number[];
+  readonly kind: StaticPathSnapKind;
+  readonly x: number;
+  readonly y: number;
+  readonly paths: readonly number[];
 }
 
 /** A set of paths, prepared for repeated snapping. Static targets are
- *  computed on first use and kept. */
+ *  computed on first use and kept, so neither the paths nor the targets change: one that moves
+ *  means a new index. */
 export interface PathSnapIndex {
   readonly paths: readonly Path[];
   /** Each path's segments. */
   readonly segments: readonly (readonly PathSegment[])[];
-  /** The targets that do not depend on the probe, of one kind. */
+  /** The targets that do not depend on the probe, of one kind. A list returned
+   *  never changes, nor do its entries; an index of your own whose targets move
+   *  returns a new list. */
   targets(kind: StaticPathSnapKind): readonly PathSnapTarget[];
 }
 
 /** Prepare `paths` for {@link findPathSnap}. Build one per set of paths and
  *  reuse it while they stand: the first query for a kind finds every target of it.
  *  `extra` adds targets of the caller's own — the center of a box, a point
- *  with no segment at it — each naming the path it belongs to. */
+ *  with no segment at it — each naming the path it belongs to. They are copied as
+ *  they stand, so moving one takes a new index. */
 export function createPathSnapIndex(paths: readonly Path[], extra: readonly PathSnapTarget[] = []): PathSnapIndex {
   const segments = paths.map(pathSegments);
+  const own = extra.map((t): PathSnapTarget => ({ ...t, paths: t.paths.slice() }));
   const cache = new Map<string, PathSnapTarget[]>();
   const build = (kind: string): PathSnapTarget[] => {
-    const out: PathSnapTarget[] = extra.filter((t) => t.kind === kind);
+    const out: PathSnapTarget[] = own.filter((t) => t.kind === kind);
     if (kind === 'center') return out;
     if (kind === 'anchor') {
       paths.forEach((p, path) => {

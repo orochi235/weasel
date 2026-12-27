@@ -61,6 +61,41 @@ export function hosts() {
   return { a, b };
 }
 
+/** Records what each `ResizeObserver` watches. `resize` tells those watching `el`. */
+export function resizes() {
+  const observers: { fn: () => void; watched: Set<Element> }[] = [];
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      watched = new Set<Element>();
+      constructor(public fn: () => void) {
+        observers.push(this);
+      }
+      observe(el: Element) {
+        this.watched.add(el);
+      }
+      unobserve(el: Element) {
+        this.watched.delete(el);
+      }
+      disconnect() {}
+    },
+  );
+  const watching = (el: Element) => observers.filter((o) => o.watched.has(el));
+  return { watching, resize: (el: Element) => watching(el).forEach((o) => o.fn()) };
+}
+
+/** One trial host whose width the test sets. */
+export function resizableHost(width: number) {
+  const host = document.body.appendChild(document.createElement('div'));
+  host.dataset.fgHost = 'trial-a';
+  const size = { width };
+  Object.defineProperty(host, 'offsetWidth', { configurable: true, get: () => size.width });
+  Object.defineProperty(host, 'offsetHeight', { value: 100 });
+  host.getBoundingClientRect = () => new DOMRect(0, 0, size.width, 100);
+  document.elementsFromPoint = () => [host];
+  return { host, size };
+}
+
 /** A capture endpoint: GET says it is available, each POST is held until the test lets it answer, or refuses it. */
 export function endpoint() {
   const posts: { body: CapturePayload; answer: () => void; refuse: () => void }[] = [];

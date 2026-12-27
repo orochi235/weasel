@@ -7,6 +7,7 @@
   "packages/labkit/src/clock/HeldClock.tsx",
   "packages/labkit/src/clock/TrialTransport.tsx",
   "packages/labkit/src/clock/contexts.ts",
+  "packages/labkit/src/clock/heldMix.ts",
   "packages/labkit/src/clock/hooks.ts",
   "packages/labkit/src/clock/index.ts",
   "packages/labkit/src/clock/runTo.ts",
@@ -68,6 +69,18 @@
    "at": "2026-12-06T04:32:13.783Z",
    "matcher": "gpt-6.2-sol",
    "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4763592,
+   "minutes": 3.123666666666667,
+   "at": "2026-12-27T05:05:52.302Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -107,14 +120,16 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    },
    "carried": {
@@ -127,7 +142,10 @@
      25
     ]
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "fix": [
+    "packages/labkit/src/clock/trialClock.ts"
+   ]
   },
   {
    "id": "D3",
@@ -828,6 +846,124 @@
      19
     ]
    }
+  },
+  {
+   "id": "D33",
+   "claim": "Play in the forward direction can restart a completed run backward",
+   "where": "packages/labkit/src/clock/transportControl.ts:80 (transportControl)",
+   "severity": "medium",
+   "scenario": "Open a seekable 1,000 ms trial with `rate: -1` and the default start at 0. Pause, switch direction to forward, then play to the end. Press Play again. The handle's restart uses the declared negative rate, reopens at 1,000 ms, and sets rate to -1. The next played-out check sees the same end and returns before applying the selected forward rate. The run should restart from the beginning and play forward.",
+   "fix": [
+    "packages/clock/src/clock.ts"
+   ],
+   "size": "design",
+   "cause": "restart uses declared direction instead of transport direction",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Held mix reads retain every stepped subject for the lifetime of the source",
+   "where": "packages/labkit/src/clock/heldMix.ts:91 (heldMixRun)",
+   "severity": "medium",
+   "scenario": "Keep a HeldClock mounted as a preview of a stepped patch and inspect successive scene objects by their IDs through `useTrialMix().probe(id)`. Adding and removing objects and selecting their replacements keeps adding subjects to `followed` with no removal. Each later replay probes every old subject on every step, even after its object and preview are gone.",
+   "size": "design",
+   "cause": "permanent subject set on reusable run",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Held mix projection throws for a clock-compatible wrapper around a blits mix",
+   "where": "packages/labkit/src/clock/heldMix.ts:21 (readable)",
+   "severity": "medium",
+   "scenario": "Declare a nonseekable stepped clock whose factory returns a wrapper exposing `now` and forwarding `probe` and `project` to its inner blits mix. The live clock accepts it because its time follows the supplied transport. HeldClock accepts it as a readable blits mix, then passes the wrapper to `TransportProjection.of`. Blits indexes the actual mix by identity and throws because the wrapper is absent. The held clock should use its per-frame fallback for that factory.",
+   "size": "design",
+   "cause": "duck typing cannot establish transport membership",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "ClockFrames labels unreachable times as distinct held frames",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:244 (ClockFrames)",
+   "severity": "low",
+   "scenario": "Use `spec={{ duration: 1000, start: 500, seekable: false, step: 100 }}` and `every={250}`. The 0 ms and 250 ms captions and render callback arguments describe two times, but both child clocks stand at 500 ms. The sequence should start at a reachable time or explicitly report the unreachable cells.",
+   "size": "function",
+   "cause": "sweep ignores the opening position of forward-only clocks",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Delayed replay overrides a ramp that is starting away from an endpoint",
+   "where": "packages/labkit/src/clock/TrialTransport.tsx:55 (TrialTransport)",
+   "severity": "medium",
+   "scenario": "Let an untouched forward clock finish with `replay={3000}`. Just before the timer expires, start an application-driven reverse ramp from rest with `clock.ramp(-1, 500)`. If the timer fires before the next sync, the hold is still forward and elapsed is still at the end. Replay restarts the clock forward and replaces the active ramp instead of letting the requested reverse motion begin.",
+   "size": "function",
+   "cause": "replay checks endpoint and held direction without checking active motion",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Disabling clock hooks still adds listeners to the lab registry",
+   "where": "packages/labkit/src/clock/hooks.ts:44 (useTrialClockHandle)",
+   "severity": "low",
+   "scenario": "A story uses `useTransportControl(null)` to leave an unrelated lab clock unread, as Forge's `usePlayMoves` does. Each handle lookup still registers a listener on the lab's registry, even though the snapshot always resolves to null. With many such readers, each trial registration or removal calls all of their listeners despite the disabled setting.",
+   "size": "line",
+   "cause": "registry subscription is unconditional when a registry exists",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1143,8 +1279,48 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 1020
  },
  "lines": 625,
- "firstArea": "labkit.clock_1"
+ "firstArea": "labkit.clock_1",
+ "reviewAt": "0b18dd5065038b37f6ffac07dc18f4faf682782d",
+ "fixMoves": [
+  {
+   "run": 734,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "f4c39471e7239b77020871c99264cd0f9db9af8d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "f4c39471e7239b77020871c99264cd0f9db9af8d",
+   "to": "0b18dd5065038b37f6ffac07dc18f4faf682782d",
+   "kept": 0.728,
+   "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "0b18dd5065038b37f6ffac07dc18f4faf682782d",
+   "to": "0b18dd5065038b37f6ffac07dc18f4faf682782d",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "0b18dd5065038b37f6ffac07dc18f4faf682782d",
+   "to": "0b18dd5065038b37f6ffac07dc18f4faf682782d",
+   "changed": false
+  }
+ ]
 }

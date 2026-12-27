@@ -15,8 +15,6 @@ function fixedUnder(style: string): { host: HTMLElement; overlay: HTMLElement } 
 
 describe('containingBlock', () => {
   it.each([
-    'container-type: inline-size',
-    'container-type: size',
     'content-visibility: auto',
     'content-visibility: hidden',
     'transform-style: preserve-3d',
@@ -27,7 +25,8 @@ describe('containingBlock', () => {
   });
 
   it.each([
-    'container-type: normal',
+    'container-type: inline-size',
+    'container-type: size',
     'content-visibility: visible',
     'transform-style: flat',
     'offset-path: none',

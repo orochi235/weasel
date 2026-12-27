@@ -24,6 +24,10 @@ vi.mock('@weasel-js/guides', async (original) => {
   return { ...real, useGuides: () => (held.guides = real.useGuides()) };
 });
 
+// Each test mounts the whole editor and drags in it: about a second of rendering alone, and over the default 5 s on a
+// fleet node that is also running the gate and the browser tests.
+vi.setConfig({ testTimeout: 20_000 });
+
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   cleanup();

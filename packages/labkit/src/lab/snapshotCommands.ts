@@ -1,15 +1,13 @@
 import { type ClockRegistry, clockPosition } from '@weasel-js/clock';
 import { freshId } from '@weasel-js/registry';
+import { awaitsPosition } from '../clock/recordPlayhead';
 import { trialClockDeclarations } from '../clock/trialDeclarations';
-import { markTrialLoaded } from '../clock/trialLoads';
 import type { LabStore } from '../state/store';
 import type { LabCommands } from './LabContext';
 
 /**
- * A lab's snapshot save and load, which also carry a trial's own clock: a save
- * records where the clock stands now, and a load has the trial reopen its clock
- * where the snapshot's stood, paused, in the pass it stood in, or fresh for a
- * snapshot with none.
+ * A lab's snapshot save and load. A save records where the trial's own clock stands now; the trial reopens its clock
+ * from what a load writes.
  */
 export function snapshotCommands(
   store: LabStore,
@@ -30,8 +28,9 @@ export function snapshotCommands(
       // Measured against the declaration the trial's clock took up, under its resolved config, as the clock's own
       // writes are: one worked out from the stored config would record an automatic duration as an override.
       const declared = trialClockDeclarations(store).get(trialId);
-      // The record lags a playing clock, and holds nothing for one never moved.
-      if (handle && declared?.kind === 'own') {
+      // The record lags a playing clock, and holds nothing for one never moved. One waiting for a stored position
+      // stands short of what the record holds.
+      if (handle && declared?.kind === 'own' && !awaitsPosition(handle)) {
         const { spec } = declared;
         current.updateTrialClock(
           trialId,
@@ -40,12 +39,6 @@ export function snapshotCommands(
       }
       store.getState().saveSnapshot(trialId, name ?? fallback);
     },
-    loadSnapshot: (trialId, snapshotId) => {
-      const before = store.getState().trials.find((w) => w.id === trialId);
-      store.getState().loadSnapshot(snapshotId, trialId);
-      const after = store.getState().trials.find((w) => w.id === trialId);
-      // The trial reopens its clock from the record the load wrote, in the commit that renders it.
-      if (after !== before) markTrialLoaded(store, trialId);
-    },
+    loadSnapshot: (trialId, snapshotId) => store.getState().loadSnapshot(snapshotId, trialId),
   };
 }

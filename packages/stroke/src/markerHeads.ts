@@ -6,7 +6,7 @@ import { scaleVertexWidth, type MarkerPaint, type MarkerRef, type Stroke } from 
 import {
   type Path, type PolygonPath, asPolygonPath, resolveCornersWithSources, transformPath, worldCoords,
 } from '@weasel-js/geom';
-import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
+import { extractPolylines, type ExtractOptions, type Polyline } from '@weasel-js/geom/tessellate';
 import { createWarnOnce } from '@weasel-js/registry';
 import { markerOf, type MarkerEntry } from './strokeMarkers';
 import { markerKeyOf, resolveMarkerSize, strokeInsets } from './markerInset';
@@ -237,15 +237,23 @@ function warnUnknownMarker(key: string): void {
     + 'check the spelling, or register it with registerMarker().');
 }
 
-/** The flattening of `path` heads sit on: the corner-resolved path, as the ribbon flattens it. An
- *  aligned stroke cut from a ribbon twice as wide flattens at that width, as the ribbon does. */
+/** How {@link markerPolylines} flattens `path`: everything about the stroke the polylines depend on, so a cache of
+ *  them keys on this. An aligned stroke cut from a ribbon twice as wide flattens at that width, as the ribbon does. */
+export function markerFlattening(
+  path: Path, stroke: Stroke, strokeWidth: number, flattenTolerance: number | undefined,
+  metric?: StrokeMetric,
+): ExtractOptions {
+  const k = ribbonAligns(path, stroke, metric) ? 1 : 2;
+  const widths = stroke.vertexWidths && k !== 1 ? stroke.vertexWidths.map((w) => scaleVertexWidth(w, k)) : stroke.vertexWidths;
+  return strokeFlattening(flattenTolerance, k * strokeWidth, widths, metric);
+}
+
+/** The flattening of `path` heads sit on: the corner-resolved path, as the ribbon flattens it. */
 export function markerPolylines(
   path: Path, stroke: Stroke, strokeWidth: number, flattenTolerance: number | undefined,
   metric?: StrokeMetric,
 ): Polyline[] {
-  const k = ribbonAligns(path, stroke, metric) ? 1 : 2;
-  const widths = stroke.vertexWidths && k !== 1 ? stroke.vertexWidths.map((w) => scaleVertexWidth(w, k)) : stroke.vertexWidths;
-  return extractPolylines(path, strokeFlattening(flattenTolerance, k * strokeWidth, widths, metric));
+  return extractPolylines(path, markerFlattening(path, stroke, strokeWidth, flattenTolerance, metric));
 }
 
 /** The runs heads sit on: `polylines`, windowed as the ribbon is under a trim,

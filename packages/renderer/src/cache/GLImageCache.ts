@@ -35,7 +35,12 @@ const DEFAULT_MAX_TEXTURE_SIDE = 4096;
 export interface DrawnSize { readonly width: number; readonly height: number }
 
 /** What a draw that does not say its size counts as: large enough for any raster. */
-const UNSIZED: DrawnSize = { width: Infinity, height: Infinity };
+export const UNSIZED: DrawnSize = { width: Infinity, height: Infinity };
+
+/** The size covering a draw at `a` and one at `b`: the larger of each side. */
+export const largerOf = (a: DrawnSize, b: DrawnSize): DrawnSize => (
+  { width: Math.max(a.width, b.width), height: Math.max(a.height, b.height) }
+);
 
 /** The last frame a source was drawn in, and the largest it was drawn there. */
 interface LastDrawn { frame: number; width: number; height: number }

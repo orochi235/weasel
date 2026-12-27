@@ -1,0 +1,440 @@
+{
+ "run": 2142,
+ "areas": [
+  {
+   "area": "react.testing",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "75d4ef8f250af1308c8202b6eff2db932cf5e438",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": true,
+       "files": [
+        "packages/react/src/testing/mediaList.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/mediaList.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/leakProbe.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/leakProbe.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/leakProbe.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/leakProbe.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": true,
+       "files": [
+        "packages/react/src/testing/leakProbe.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/leakProbe.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/mediaList.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/leakProbe.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/react/src/inertOutside.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/inertOutside.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/inertOutside.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/inertOutside.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/containingBlock.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/containingBlock.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Abort bookkeeping outlives the native listener (scour): fixed 729edd6387",
+       "sha": "729edd6387"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Stopped abort event leaves a media listener counted (scour): fixed 729edd6387",
+       "sha": "729edd6387"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Closed window's callbacks reported and flushable (scour): fixed 26990ca25b. The closed popout is tested by setting `closed` on a frame's window, since jsdom opens no popups.",
+       "sha": "26990ca25b"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Timer callbacks lose their window receiver (scour): fixed a9755559f6",
+       "sha": "a9755559f6"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Synchronous frame clock throws under the probe (scour): fixed d3f3f7c056. `watchTimer` had the same fault and is fixed too.",
+       "sha": "d3f3f7c056"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Frames of one flush get different timestamps (scour): fixed 319ff2f369",
+       "sha": "319ff2f369"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Probe blocks real resize and intersection delivery (scour): fixed 034481f123",
+       "sha": "034481f123"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Probe answers every media query false (scour): fixed 034481f123. jsdom 31.2.0 has its own `matchMedia`, so jsdom tests now get its real lists.",
+       "sha": "034481f123"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] A watched frame's media list has the ambient `EventTarget` (scour): fixed 034481f123",
+       "sha": "034481f123"
+      },
+      {
+       "id": "D61",
+       "verdict": "not a defect",
+       "line": "[D61] Ambient-window calls bypass the probe in jsdom (scour): not a defect (the two objects it needs do not exist here). Every jsdom project runs `vmThreads`, where I measured `globalThis`, `window`, and `document.defaultView` as one object with the same timer, frame, and media functions, so patching one patches all. It would apply only if a project moved to a pool that keeps them apart, so I did not build the ruling's per-alias patching.",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] A moved kept element leaves its new siblings interactive (scour): fixed a27f94fbc5. While a kept element is out of the page, nothing is held inert for it; that is my call, recorded in `docs/unruled.md`.",
+       "sha": "a27f94fbc5"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] A kept element outside `root` makes unrelated content inert (scour): fixed a27f94fbc5, recorded in `docs/unruled.md`",
+       "sha": "a27f94fbc5"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] A kept element in a shadow root leaves the page interactive (scour): fixed a27f94fbc5",
+       "sha": "a27f94fbc5"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] A sibling later marked as an overlay stays inert (scour): fixed a27f94fbc5",
+       "sha": "a27f94fbc5"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] A transformed inline span counted as a containing block (scour): fixed 4020992c05",
+       "sha": "4020992c05"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] A size container counted as a containing block (scour): fixed 4020992c05. ui's `clippedAt` now uses `isContainingBlock`. Tests in ui and routing that asserted the old rule were changed to match.",
+       "sha": "4020992c05"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2142-react.testing-b1",
+     "verify": {
+      "ok": true,
+      "files": 52,
+      "testFiles": {
+       "failed": 0,
+       "passed": 840,
+       "total": 840
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.0546292,
+     "minutes": 30.11655
+    },
+    {
+     "n": 2,
+     "on": "595cd4b99286d68c41d3302ef6ff10ffb91e449e",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": true,
+       "files": [
+        "packages/react/src/testing/baselineOf.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/baselineOf.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/domResidue.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/domResidue.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/frameClock.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/frameClock.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/giveKeys.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/testing/giveKeys.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/adoptCss.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/colorScheme.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useNearViewport.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/react/src/kitSettings.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/react/src/scheduledFrame.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] baselineOf measures text in a hidden preceding element (scour): fixed 4dde843fe9. Its browser test is unrun, so this isn't yet confirmed by a test.",
+       "sha": "4dde843fe9"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] baselineOf skips nonbreaking spaces that hold a line (scour): fixed 4dde843fe9. Its browser test is unrun, as for D41.",
+       "sha": "4dde843fe9"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] domResidue misses text moved past an element sibling (scour): fixed f71b9e3dfe",
+       "sha": "f71b9e3dfe"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "- [D64] domResidue misses content left in an open shadow root (scour): fixed f71b9e3dfe",
+       "sha": "f71b9e3dfe"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "- [D58] a stub's cancel reaches a native frame with the same handle (scour): fixed 18b03bc281",
+       "sha": "18b03bc281"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "- [D66] an earlier settle's release frees a later settle's frames (scour): fixed 0c7fc7742c. `hold` called after release does nothing now either.",
+       "sha": "0c7fc7742c"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "- [D63] renderWithKeys misses a canvas portaled into an open shadow root (scour): fixed 674bd63541",
+       "sha": "674bd63541"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] renderWithKeys presses a canvas the container already held (scour): fixed 674bd63541. This is D8's rule again, so one finder now decides which canvases are new, wherever they are mounted.",
+       "sha": "674bd63541"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "- [D60] `@import` is dropped on the constructed-sheet path (scour): fixed 0cc4f75bd8, recorded in `docs/unruled.md`. Its browser test is unrun, so this isn't yet confirmed by a test.",
+       "sha": "0cc4f75bd8"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] color scheme comments promise dark for no stated preference (scour): fixed da355dca75. Comments and a test title only; behavior is unchanged.",
+       "sha": "da355dca75"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] viewport tracking misses a move to a slot in another scroll root (scour): fixed 532ac7df87. It also covers an element that goes from no slot into one.",
+       "sha": "532ac7df87"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] a dotted settings key overwrites a nested setting (scour): fixed c7ee86878b, recorded in `docs/unruled.md`. `KitSettingsOverrides` no longer accepts such a key, which is a published type change the ruling called for.",
+       "sha": "c7ee86878b"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] a paint runs before another update due in the same frame (scour): fixed 69509dd7a9, recorded in `docs/unruled.md`",
+       "sha": "69509dd7a9"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2142-react.testing-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 52,
+      "testFiles": {
+       "failed": 0,
+       "passed": 840,
+       "total": 840
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 3.9706198000000006,
+     "minutes": 28.253916666666665
+    }
+   ]
+  }
+ ],
+ "commit": "75d4ef8f250af1308c8202b6eff2db932cf5e438",
+ "on": "main",
+ "started": "2026-12-27T08:13:29.973Z"
+}

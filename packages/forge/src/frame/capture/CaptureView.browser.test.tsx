@@ -58,6 +58,23 @@ it("renders the patch the screen's scroller stood at, not the story's top", asyn
   expect(marker.left - box.left).toBe(0);
 });
 
+it('stands at the patch at once for a story whose scroller scrolls smoothly', async () => {
+  let at: number[] = [];
+  const smooth = { ...story, render: () => <><style>{'.fg-story__scroll { scroll-behavior: smooth }'}</style>{story.render({} as never)}</> };
+  const { container } = render(
+    <CaptureView
+      subject={{ kind: 'story', story: smooth }}
+      payload={payload}
+      setup={{}}
+      onRendered={() => {
+        const scroller = container.querySelector('.fg-story__scroll')!;
+        at = [scroller.scrollLeft, scroller.scrollTop];
+      }}
+    />,
+  );
+  await expect.poll(() => at).toEqual([40, 300]);
+});
+
 it("renders an isolated story at the patch its frame's document stood at", async () => {
   let rendered = false;
   const isolated = { ...payload, isolate: true };

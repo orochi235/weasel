@@ -34,6 +34,8 @@ export interface PaintFieldProps extends OverlayPortalProps, HoldProps {
   kinds?: readonly PaintKind[];
   /** Offer "None" in the editor. Default `true`. */
   allowNone?: boolean;
+  /** Offer an opacity control in the editor. Default `true`. Off, a paint keeps the opacity it has. */
+  alpha?: boolean;
   /** What the control is pointed at: a selection key, a node id. Switching
    *  kinds brings back the paint last seen for that kind, and that memory is
    *  dropped when this changes, so one subject is never offered another's
@@ -71,7 +73,7 @@ function kindLabel(paint: Paint | Inherit | null | undefined, mixed: boolean, la
  */
 export function PaintField(props: PaintFieldProps): ReactElement {
   const {
-    value, mixed = false, unset = false, kinds, allowNone = true,
+    value, mixed = false, unset = false, kinds, allowNone = true, alpha = true,
     onInput, onChange, onCancel, className, portalContainer,
   } = props;
   const ariaLabel = props['aria-label'];
@@ -111,6 +113,7 @@ export function PaintField(props: PaintFieldProps): ReactElement {
           unset={unset}
           kinds={kinds}
           allowNone={allowNone}
+          alpha={alpha}
           inherit={props.inherit}
           onInput={onInput}
           onChange={onChange}

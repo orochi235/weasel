@@ -4,9 +4,10 @@ import type { KitSettings } from './index';
 /** A value a settings leaf can hold. */
 export type KitSettingLeaf = number | string | boolean;
 
-/** `T` with every area and leaf optional: what a provider sets. */
+/** `T` with every area and leaf optional: what a provider sets. A key holding a dot has no path ({@link KitSettingPath}),
+ *  so it cannot be set. */
 export type KitSettingsOverrides<T = KitSettings> = {
-  [K in keyof T]?: T[K] extends KitSettingLeaf ? T[K] : KitSettingsOverrides<T[K]>;
+  [K in keyof T]?: K extends `${string}.${string}` ? never : T[K] extends KitSettingLeaf ? T[K] : KitSettingsOverrides<T[K]>;
 };
 
 /**
@@ -40,7 +41,8 @@ export interface WritableKitSettingsStore<T = KitSettings> extends KitSettingsSt
 function flatten(tree: unknown, prefix: string, out: Map<string, unknown>): Map<string, unknown> {
   if (tree === null || typeof tree !== 'object') return out;
   for (const [key, value] of Object.entries(tree)) {
-    if (value === undefined) continue;
+    // A key holding a dot has no path; joined, it would read as another leaf's.
+    if (value === undefined || key.includes('.')) continue;
     const path = prefix === '' ? key : `${prefix}.${key}`;
     if (value !== null && typeof value === 'object') flatten(value, path, out);
     else out.set(path, value);

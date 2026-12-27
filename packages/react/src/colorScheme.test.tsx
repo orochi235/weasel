@@ -13,7 +13,7 @@ describe('systemColorScheme', () => {
     expect(systemColorScheme()).toBe('dark');
   });
 
-  it('is dark with no matchMedia, and with no stated preference', () => {
+  it('is dark with no matchMedia, and in an engine that matches neither scheme', () => {
     expect(DEFAULT_COLOR_SCHEME).toBe('dark');
     vi.stubGlobal('matchMedia', undefined);
     expect(systemColorScheme()).toBe('dark');

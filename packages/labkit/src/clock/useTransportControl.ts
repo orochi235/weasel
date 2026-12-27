@@ -28,11 +28,18 @@ export function useTransportControl(trialId?: string | null): TransportControl |
   const touching =
     <K extends Act>(name: K) =>
     (...args: Parameters<TransportControl[K]>): void => {
-      const was = [clock.rate, clock.ramping, clock.elapsed, clock.pass, hold.get()];
+      const state = () => [
+        clock.rate,
+        clock.ramping,
+        clock.elapsed,
+        clock.pass,
+        hold.get(),
+        hold.chosen(),
+      ];
+      const was = state();
       const now = transportControl(clock, hold.get(), hold.set, hold.touch, handle?.restart);
       (now[name] as (...a: Parameters<TransportControl[K]>) => void)(...args);
-      const after = [clock.rate, clock.ramping, clock.elapsed, clock.pass, hold.get()];
-      if (after.some((v, i) => !Object.is(v, was[i]))) hold.touch();
+      if (state().some((v, i) => !Object.is(v, was[i]))) hold.touch();
     };
   return {
     ...control,

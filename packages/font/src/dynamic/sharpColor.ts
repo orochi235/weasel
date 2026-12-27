@@ -82,7 +82,7 @@ function requestLevel(source: Source, level: number): SharperColorGlyph | null {
   const sharp: SharperColorGlyph | null = raster && {
     level,
     glyph: {
-      id: 0, x: 0, y: 0, width: 0, height: 0,
+      id: 0, x: 0, y: 0, width: raster.width, height: raster.height,
       xoffset: raster.left / k,
       yoffset: source.base - raster.top / k,
       xadvance: raster.advance / k,

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MenuColorEntry, MenuEntry, MenuNumberEntry, MenuTextEntry } from '@weasel-js/menu';
 import { pref, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
-import { decimal, percent } from '@weasel-js/quantity';
+import { decimal, METRIC_MM, percent } from '@weasel-js/quantity';
 import { resolveSchemaMenu, type MenuSources } from './resolveMenu';
 
 function valued(initial: Record<string, unknown>, withChange = true): MenuSources & { onChange: ReturnType<typeof vi.fn> } {
@@ -92,6 +92,17 @@ describe('resolveSchemaMenu: number leaves', () => {
 
   it('is left out without onChange, as a boolean is', () => {
     expect(resolveSchemaMenu(menu({ a: pref.number('A', 1) }), valued({ a: 1 }, false))).toEqual([]);
+  });
+});
+
+describe('resolveSchemaMenu: quantity leaves', () => {
+  it('changes unit from the base where neither the value nor the default is in a unit the leaf has', () => {
+    const src = valued({});
+    const es = resolveSchemaMenu(menu({ margin: pref.quantity('Margin', { value: 1, unit: 'lb' }, METRIC_MM, { min: 20 }) }), src);
+    const units = es[1] as Extract<MenuEntry, { kind: 'submenu' }>;
+    const cm = units.entries.find((e) => e.key.endsWith('/cm')) as Extract<MenuEntry, { kind: 'item' }>;
+    cm.run();
+    expect(src.onChange).toHaveBeenCalledWith('margin', { value: 2, unit: 'cm' });
   });
 });
 

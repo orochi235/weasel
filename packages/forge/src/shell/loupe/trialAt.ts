@@ -26,12 +26,12 @@ const stackAt = (client: LoupePoint, doc: Document): readonly Element[] =>
 
 /**
  * The topmost story host under `client`, an in-document story's or an isolated one's frame host, skipping a lens's
- * copies, which only ever show some host beneath them.
+ * copies, which only ever show some host beneath them, and a story not revealed yet, whose content can still be hit.
  */
 export function trialAt(client: LoupePoint, doc: Document = document): TrialHit | null {
   for (const el of stackAt(client, doc)) {
     const host = el.closest<HTMLElement>('[data-fg-host]');
-    if (!host || host.hasAttribute('data-fg-copy')) continue;
+    if (!host || host.hasAttribute('data-fg-copy') || host.hasAttribute('data-pending')) continue;
     const { left, top, width, height, scale } = layoutBoxOf(host);
     return {
       trialId: host.dataset.fgHost ?? '',

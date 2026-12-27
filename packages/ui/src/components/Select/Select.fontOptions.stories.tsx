@@ -11,7 +11,7 @@ function FontPickers({ initialFamily }: { initialFamily?: string }) {
   const weightOptions = useFontWeightOptions({ family, value: weight });
   return (
     <div className={st.row}>
-      <Select<string> aria-label="Font" options={familyOptions} selectedKey={family ?? null} onSelectionChange={setFamily} />
+      <Select<string> aria-label="Font" options={familyOptions} selectedKey={family ?? null} onSelectionChange={(next) => setFamily(next ?? undefined)} />
       <Select<string>
         aria-label="Weight"
         options={weightOptions}
