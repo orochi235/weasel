@@ -121,6 +121,7 @@ const bind = fc.nat({ max: 3 }).map((k) => k > 0).map((on) => cmd(on ? 'bind' : 
     m.bound = true;
   } else {
     r.hud.unbind();
+    if (m.bound) setFocus(m, null, false);
     m.bound = false;
   }
 }));

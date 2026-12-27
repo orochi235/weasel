@@ -26,6 +26,43 @@ describe('an inset box-shadow', () => {
     for (const x of [1, 4.5, 5, 5.5, 9]) expect(pathContainsPoint(path, x, 5)).toBe(true);
   });
 
+  describe('with a blur', () => {
+    const big = { x: 0, y: 0, width: 40, height: 40 };
+
+    /** How much of the color a blurred inset layer lays down at a point: what its stacked rings add up to. */
+    function coverage(s: { x?: number; spread?: number }, x: number, y: number): number {
+      const [layer] = boxShadowCommands(big, 0, [{ ...shadow(0), blur: 6, ...s }], 'black').over;
+      const [stack] = (layer as { children: { children: Stacked[] }[] }).children;
+      return 1 - stack!.children.reduce((left, c) => {
+        const { alpha = 1, path } = c.children ? { alpha: c.alpha, path: c.children[0]!.path } : { path: c.path! };
+        return pathContainsPoint(path, x, y) ? left * (1 - alpha) : left;
+      }, 1);
+    }
+    interface Stacked { alpha?: number; path?: Path; children?: { path: Path }[] }
+
+    it('falls off inward from every edge, to nothing half the blur in, with no offset or spread', () => {
+      const depths = [0.5, 1.5, 2.5, 3.5];
+      for (const at of [(d: number) => [d, 20], (d: number) => [40 - d, 20], (d: number) => [20, d], (d: number) => [20, 40 - d]]) {
+        const seen = depths.map((d) => { const [x, y] = at(d); return coverage({}, x!, y!); });
+        [3 / 7, 2 / 7, 1 / 7, 0].forEach((want, i) => { expect(seen[i]).toBeCloseTo(want, 10); });
+      }
+    });
+
+    it('reaches its full color past its spread, less half the blur', () => {
+      expect(coverage({ spread: 10 }, 6.5, 20)).toBeCloseTo(1, 10);
+      expect(coverage({ spread: 10 }, 13.5, 20)).toBeCloseTo(0, 10);
+    });
+
+    it('covers the whole box once its spread passes the middle', () => {
+      expect(coverage({ spread: 30 }, 20, 20)).toBeCloseTo(1, 10);
+    });
+
+    it('stays clear on the side its offset moves it off', () => {
+      expect(coverage({ x: 10 }, 5, 20)).toBeCloseTo(1, 10);
+      expect(coverage({ x: 10 }, 39.5, 20)).toBeCloseTo(0, 10);
+    });
+  });
+
   it.each([3, 0, -20])('is one shadow for every radius that draws the same pill, at spread %s', (spread) => {
     const pill = { x: 0, y: 0, width: 100, height: 10 };
     const padding = { x: 2, y: 2, width: 96, height: 6 };

@@ -9,6 +9,24 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2236 (2026-12-27): the HUD's focus and inset shadows
+
+- 2026-12-27 (the ruling's direction, scour fix 2236): a press that is not the primary one leaves HUD focus as it is,
+  neither focusing the widget under it nor blurring the focused one. Focusing on every press, as a browser does, was
+  the alternative (`hud.host` D27).
+- 2026-12-27 (scour fix 2236): `hud.unbind()` blurs, where only `attachHud`'s detach did, and nothing takes focus while
+  it does. A HUD on a host of its own loses focus with it too (`hud.host` D31).
+- 2026-12-27 (the ruling's direction, scour fix 2236): a HUD the canvas does not paint gives up its focus for good, so
+  showing it again does not bring focus back (`hud.host` D18).
+- 2026-12-27 (scour fix 2236): a press that a layer over the HUD takes blurs the HUD, as a press on the scene does.
+  Leaving focus alone was the alternative, and with two HUDs on a canvas left a focused widget in each (`hud.host` D18).
+- 2026-12-27 (scour fix 2236): Tab steps from a widget that was hidden while focused however long ago that was, until
+  something else takes focus, a press lands, or the canvas loses DOM focus. A widget removed while focused leaves no
+  place to step from, so Tab starts from the first, as before (`hud.host` D26).
+- 2026-12-27 (the ruling's direction, scour fix 2236): a HUD's blurred inset shadow is drawn with a falloff, a stack of
+  hard-edged rings as an outer one is, where every inset layer was hard-edged whatever its blur. The renderer exports
+  the two parts of that stack, `shadowReaches` and `shadowStackCommand` (`hud.host` D24).
+
 ## Audit scour fix 2188 (2026-12-27): the theme editor's rule fields and sliders
 
 - 2026-12-27 (the ruling's direction, scour fix 2188): the semantic drawer lists a ramp or an offset origin the rule

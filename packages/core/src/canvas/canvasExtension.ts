@@ -225,6 +225,12 @@ export interface CanvasExtensionApi {
    *  registration of it is released. */
   registerLayer(layer: RenderLayer<unknown>): () => void;
   /**
+   * Whether the canvas paints `layer`, one registered here, by its `layerVisibility` and `layerOrder` as they are now:
+   * the test painting and {@link hitTestExtras} hold it to. False for a layer that is not registered. For what a
+   * layer's owner does outside the canvas's input, such as taking keys, which a hidden layer should not.
+   */
+  isLayerPainted(layer: RenderLayer<unknown>): boolean;
+  /**
    * Hit-test the registered layers and the `layers` map's painted slot layers (topmost-first, last-registered wins) at a
    * world-space point. Returns the id of the layer that claimed the point and
    * whatever its `hitTest` resolved, or `null` when none did.

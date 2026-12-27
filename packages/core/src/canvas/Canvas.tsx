@@ -110,7 +110,7 @@ function CanvasInner<TPose>(
   // One view's overlay-aware state. A hook, so N views are N components each
   // calling it once — not a loop in this body.
   const { stack: layers, slots } = useSlotLayers(props.layers, tools, props.backgroundFill, props.decorationLayer);
-  const { extrasRef, extrasVersion, registerLayer, painted, paintedExtras, hitTestExtrasIn, pressIn } = useExtraLayers(gateRef, useLatest(slots));
+  const { extrasRef, extrasVersion, registerLayer, painted, paintedExtras, isLayerPainted, hitTestExtrasIn, pressIn } = useExtraLayers(gateRef, useLatest(slots));
   const layerGate = useViewLayerGate(layerVisibility, layerOrder, () => layers);
   const { helpers: viewHelpers } = useViewHelpers<TPose>({
     adapter: props.adapter, geometry, boundsOf: props.boundsOf, boundsOfPose: props.boundsOfPose,
@@ -141,7 +141,7 @@ function CanvasInner<TPose>(
   });
   const readIdsRef = useCanvasHandle(ref, { ...elements, inputElement, paintCanvas: paintInto?.canvas }, frame, {
     hitTestExtrasIn, clientToWorld: toWorld, requestRedraw, subscribeFrame, subscribeBeforePaint,
-    subscribeResume, registerLayer, getView, setView, subscribeView,
+    subscribeResume, registerLayer, isLayerPainted, getView, setView, subscribeView,
     getPaintedVersion, paintedCursor, cursorSink, getDebug, canvasKey,
   }, handleWorker);
 

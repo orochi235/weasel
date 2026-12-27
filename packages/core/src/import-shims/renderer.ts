@@ -32,6 +32,8 @@ export {
   registerProgram,
   registerTexture,
   releaseImageSource,
+  shadowReaches,
+  shadowStackCommand,
   spreadRadius,
   subscribeGlyphReady,
   tessellate,

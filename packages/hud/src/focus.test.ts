@@ -117,6 +117,56 @@ describe('Hud focus', () => {
   });
 });
 
+describe('Hud focus moved again by what hears it move', () => {
+  /** A widget recording each focus change it is told of, and running `on` as it hears one. */
+  function listening(id: string, log: string[], on: (focused: boolean) => void = () => {}): Widget {
+    return widget(id, { onFocusChange: (f) => { log.push(`${id} ${f ? 'gained' : 'lost'}`); on(f); } });
+  }
+
+  it('drops a change a losing widget overtakes: the widget it was for hears nothing, and focus says so', () => {
+    const hud = createHud();
+    const log: string[] = [];
+    const c = listening('c', log);
+    const a = listening('a', log, (f) => { if (!f) hud.focus(c); });
+    const b = listening('b', log);
+    for (const w of [a, b, c]) hud.add(w);
+    hud.focus(a);
+    const reports: (string | undefined)[] = [];
+    hud.subscribeFocus((w) => { reports.push(w?.id); });
+    log.length = 0;
+    expect(hud.focus(b)).toBe(false);
+    expect(hud.focused).toBe(c);
+    expect(log).toEqual(['a lost', 'c gained']);
+    expect(reports).toEqual(['c']);
+  });
+
+  it('tells a widget once when an overtaking change ends on it too', () => {
+    const hud = createHud();
+    const log: string[] = [];
+    const c = listening('c', log);
+    const b = listening('b', log);
+    const a = listening('a', log, (f) => { if (!f) { hud.focus(c); hud.focus(b); } });
+    for (const w of [a, b, c]) hud.add(w);
+    hud.focus(a);
+    const reports: (string | undefined)[] = [];
+    hud.subscribeFocus((w) => { reports.push(w?.id); });
+    log.length = 0;
+    expect(hud.focus(b)).toBe(true);
+    expect(log).toEqual(['a lost', 'c gained', 'c lost', 'b gained']);
+    expect(reports).toEqual(['c', 'b']);
+  });
+
+  it('answers with what holds focus once a listener that declines it is done', () => {
+    const hud = createHud();
+    const b = widget('b');
+    hud.add(b);
+    hud.subscribeFocus((w) => { if (w === b) hud.focus(null); });
+    expect(hud.focus(b)).toBe(false);
+    expect(hud.moveFocus('next')).toBeNull();
+    expect(hud.focused).toBeNull();
+  });
+});
+
 describe('Hud tab order', () => {
   it('falls back to document order, skipping what cannot take focus', () => {
     const hud = createHud();

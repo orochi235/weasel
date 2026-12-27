@@ -2,7 +2,8 @@ import type { Affine } from '@weasel-js/geom';
 import { hull, type Pt } from './markHull';
 import { parseMarkup, parseStyle, writeElement, type MarkupElement } from './markup';
 import { stretches } from './markValues';
-import { walkMark, type InkChild } from './markWalk';
+import { inkOf } from './markInk';
+import { walkGlyph, type GlyphChild } from './markWalk';
 import { ICON_FRAME, ICON_SLOTS, ICON_STROKE, type IconBox, type MarkLayers } from './frame';
 
 /** The width of the band cleared around a mark, on the frame. */
@@ -50,7 +51,7 @@ const matrix = (m: Affine) => `matrix(${m.map(num).join(' ')})`;
  * own opaque paint, as wide as it is drawn plus `band` measured on the frame, and every nested viewport grows by
  * half the band each way, so the clearance reaches past its edge.
  */
-function outlineCut(nodes: readonly InkChild[], band: number): string {
+function outlineCut(nodes: readonly GlyphChild[], band: number): string {
   return nodes.map((n): string => {
     if (typeof n === 'string') return n;
     const inner = outlineCut(n.children, band);
@@ -105,16 +106,29 @@ export function markLayers(markBody: string, box: IconBox = ICON_SLOTS.mark): Ma
   const k = box.size / ICON_FRAME;
   const markStroke = ICON_STROKE / k;
   const band = (2 * GAP) / k;
-  const walk = walkMark(parseMarkup(markBody), ICON_FRAME, markStroke, FLATNESS);
+  const walk = walkGlyph(parseMarkup(markBody), ICON_FRAME, markStroke);
+  const ink = walk.readable ? inkOf(walk.nodes, FLATNESS) : { points: [], shortfall: 0 };
   const layers: MarkLayers = {
     box,
     mark: { attrs: `stroke-width="${markStroke}" fill-opacity="1"`, body: markBody },
     cut: {
       attrs: `fill="currentColor" stroke="currentColor" fill-opacity="1" stroke-width="${(ICON_STROKE + 2 * GAP) / k}"`,
-      body: walk.readable ? hullCut(walk.ink, band + 2 * (FLATNESS + walk.shortfall)) : outlineCut(walk.nodes, band),
+      body: walk.readable ? hullCut(ink.points, band + 2 * (FLATNESS + ink.shortfall)) : outlineCut(walk.nodes, band),
     },
   };
   if (cache.size >= CACHED) cache.delete(cache.keys().next().value!);
   cache.set(key, layers);
   return layers;
+}
+
+export type { GlyphChild, GlyphNode, GlyphPaint } from './markWalk';
+export type { MarkupElement, MarkupNode } from './markup';
+
+/**
+ * A glyph's body resolved to the elements that draw, as `<Icon>` draws them: each part's outline and paint, under the
+ * transforms, opacity, and nested viewports around it. For a renderer that is not SVG. What it cannot read, such as
+ * text or `<use>`, stands as a part with no `path`; a `clip-path`, `mask`, or `filter` is not applied.
+ */
+export function glyphNodes(body: string): GlyphChild[] {
+  return walkGlyph(parseMarkup(body), ICON_FRAME, ICON_STROKE).nodes;
 }

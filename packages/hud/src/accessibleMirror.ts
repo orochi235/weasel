@@ -1,4 +1,5 @@
 import type { Hud } from './hud';
+import { treeRootOf } from './treeRoot';
 import type { HudAccessibleNode, Widget } from './widget';
 
 /** Give `el` the standard visually-hidden declarations. No stylesheet ships with this package. */
@@ -32,6 +33,13 @@ function activeIn(node: HudAccessibleNode, id: string, within = id): { id: strin
   return null;
 }
 
+/** Roles that take their name only from the author, so text inside one does not name it. */
+const AUTHOR_NAMED: ReadonlySet<string> = new Set([
+  'combobox', 'dialog', 'grid', 'group', 'img', 'list', 'listbox', 'menu', 'menubar', 'meter', 'progressbar',
+  'radiogroup', 'region', 'scrollbar', 'searchbox', 'separator', 'slider', 'spinbutton', 'tablist', 'textbox',
+  'toolbar', 'tree', 'treegrid',
+]);
+
 /** `node` and its children as elements, with ids under `id`. */
 function build(doc: Document, node: HudAccessibleNode, id: string): HTMLElement {
   const el = doc.createElement('div');
@@ -53,18 +61,17 @@ function build(doc: Document, node: HudAccessibleNode, id: string): HTMLElement 
     el.setAttribute('aria-haspopup', 'menu');
     el.setAttribute('aria-expanded', String(node.expanded));
   }
-  if (node.children?.length) {
-    if (node.label) el.setAttribute('aria-label', node.label);
-    for (const [i, child] of node.children.entries()) el.appendChild(build(doc, child, childIdOf(id, i)));
-  } else if (node.label) {
-    el.textContent = node.label;
+  if (node.label) {
+    if (node.children?.length || AUTHOR_NAMED.has(node.role)) el.setAttribute('aria-label', node.label);
+    else el.textContent = node.label;
   }
+  for (const [i, child] of (node.children ?? []).entries()) el.appendChild(build(doc, child, childIdOf(id, i)));
   return el;
 }
 
 /**
- * Mirror the focused widget's `accessibleTree` as hidden DOM beside `element`, the canvas that
- * holds DOM focus, which owns the mirror (`aria-owns`) and points at its active node
+ * Mirror the focused widget's `accessibleTree` as hidden DOM in the tree of `element`, the canvas that
+ * holds DOM focus, whose references by id reach no further, which owns the mirror (`aria-owns`) and points at its active node
  * (`aria-activedescendant`) for as long as the widget keeps focus. Returns a detach.
  */
 export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
@@ -86,12 +93,13 @@ export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
     wroteActive = null;
   };
   const pointActive = (id: string) => {
-    if (wroteActive === null) hostActive = element.getAttribute('aria-activedescendant');
+    const now = element.getAttribute('aria-activedescendant');
+    if (wroteActive === null || now !== wroteActive) hostActive = now;
     element.setAttribute('aria-activedescendant', id);
     wroteActive = id;
   };
   const unown = (id: string) => {
-    const rest = (element.getAttribute('aria-owns') ?? '').split(' ').filter((t) => t && t !== id);
+    const rest = (element.getAttribute('aria-owns') ?? '').split(/[\t\n\f\r ]+/).filter((t) => t && t !== id);
     if (rest.length) element.setAttribute('aria-owns', rest.join(' '));
     else element.removeAttribute('aria-owns');
   };
@@ -115,14 +123,16 @@ export function mirrorFocusedTree(element: HTMLElement, hud: Hud): () => void {
       root = build(doc, node, prefix);
       shape = next;
       hideVisually(root);
-      doc.body.appendChild(root);
+      const tree = treeRootOf(element);
+      ('body' in tree ? tree.body : tree).appendChild(root);
       const owns = element.getAttribute('aria-owns');
       element.setAttribute('aria-owns', owns ? `${owns} ${root.id}` : root.id);
     }
-    for (const el of [root, ...root.querySelectorAll('[aria-activedescendant]')]) el.removeAttribute('aria-activedescendant');
+    const mirrored = [root, ...root.querySelectorAll('[id]')];
+    for (const el of mirrored) el.removeAttribute('aria-activedescendant');
     const active = node.active ? { id: prefix, container: null } : activeIn(node, prefix);
     if (active) {
-      if (active.container) doc.getElementById(active.container)?.setAttribute('aria-activedescendant', active.id);
+      mirrored.find((el) => el.id === active.container)?.setAttribute('aria-activedescendant', active.id);
       pointActive(active.id);
     } else {
       unpointActive();

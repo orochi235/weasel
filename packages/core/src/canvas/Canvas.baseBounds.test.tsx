@@ -103,6 +103,29 @@ describe('Canvas baseBoundsOf synthesis', () => {
     expect(ref.current?.hitTestExtras(0, 0)?.layerId).toBe('probe');
   });
 
+  it('isLayerPainted follows layerVisibility and layerOrder, and is false of a layer not registered', async () => {
+    const layer = (): RenderLayer<unknown> => ({ id: 'probe', label: 'probe', space: 'screen', draw: () => [] });
+    const probe = layer();
+    const ref = React.createRef<CanvasExtensionApi>();
+    const canvas = (gate: { layerVisibility?: Record<string, boolean>; layerOrder?: string[] } = {}) => (
+      <Canvas ref={ref} width={100} height={100} layers={{}} {...gate} />
+    );
+    const { rerender } = render(canvas());
+    await waitForFrame();
+    let release = () => {};
+    act(() => { release = ref.current!.registerLayer(probe); });
+    expect(ref.current!.isLayerPainted(probe)).toBe(true);
+    expect(ref.current!.isLayerPainted(layer())).toBe(false);
+    rerender(canvas({ layerVisibility: { probe: false } }));
+    expect(ref.current!.isLayerPainted(probe)).toBe(false);
+    rerender(canvas({ layerOrder: [] }));
+    expect(ref.current!.isLayerPainted(probe)).toBe(false);
+    rerender(canvas({ layerOrder: ['probe'] }));
+    expect(ref.current!.isLayerPainted(probe)).toBe(true);
+    act(() => { release(); });
+    expect(ref.current!.isLayerPainted(probe)).toBe(false);
+  });
+
   it('hitTestExtras still consults an alwaysOn layer hidden by the map', async () => {
     const probe: RenderLayer<unknown> = {
       id: 'probe', label: 'probe', space: 'screen', alwaysOn: true,

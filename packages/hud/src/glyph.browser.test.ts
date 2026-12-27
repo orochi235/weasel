@@ -45,6 +45,13 @@ describe('glyphCommands, in a real context', () => {
     expect(at(8, 20)).toBe(0);
   });
 
+  it("composites a faded group once, so its crossing strokes show at the group's opacity", () => {
+    const at = paint(glyphCommands(glyph('<g opacity="0.5" stroke-width="4"><path d="M2 10H18"/><path d="M10 2V18"/></g>'),
+      { x: 0, y: 0, size: SIZE, color: '#ff0000' }));
+    expect(Math.abs(at(20, 20) - 128)).toBeLessThanOrEqual(2);
+    expect(Math.abs(at(8, 20) - 128)).toBeLessThanOrEqual(2);
+  });
+
   it('erases the subject in a band around a mark and draws the mark over it', () => {
     const table: Record<string, ReturnType<typeof glyph>> = {
       'test:block': glyph('<rect x="0" y="0" width="20" height="20" fill="currentColor" stroke="none"/>'),
