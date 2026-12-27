@@ -982,12 +982,13 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   D46, which fixed the start).** End the compositor run at the value the setter stored. Closes when a test with a
   rounding setter sees no jump between the run's last frame and the commit.
 
-- **(P2) [agent] Target offsets on quaternion axes recompose their move and rest in the wrong order: retargeting a
-  spring (offsetPhysics setTarget's shift), canceling a split spring under a hold (offsets.ts commitOffset/keep), and
-  switching a spring to a coast (setTarget(null)) each treat rotation factors as commuting, so the visible orientation
-  jumps (scour animator.engine.offsets D35, D37, D40).** State which end of a target's offset the move sits on, apply
-  it in commitOffset, keep, stoppedAt, setTarget and the coast switch, and test each with noncommuting X and Y
-  rotations. Closes when those three scenarios keep the shown orientation continuous in a test.
+- **(P3) [agent] Steering or stopping one of two animations on a rotation still jumps, as does steering or stopping one
+  under a hold of partial weight.** Measured 2026-12-26 with springs to X 90° and Y 90°: canceling, retargeting, or
+  coasting the first turns what shows by 1.13 rad on the next frame, and under a hold at weight 0.5 a lone spring
+  jumps 0.18 rad canceled and 0.37 rad retargeted. An offset leaving from outside another's has to be turned into the
+  frame inside it, which needs the codec to answer what the voices cued after it show; and a partial hold's fold does
+  not carry a move through as it does on a plain axis, so what is left over needs a place to go. Closes when the
+  property in `offsetRotations.test.ts` passes with a second animation running and with hold weights between 0 and 1.
 - **(P3) [agent] A target tween's preflight path (offsetTween.ts startOffsetTween, `early`) is built from the
   predicted standing value, but after the interrupt the path is rebuilt from the committed value a normalizing setter
   rounded, so a path that throws only at the rounded start still stops the animation it was replacing (scour

@@ -1,7 +1,9 @@
 import type { Behind, TargetState } from '../target';
 import type { Codec, Own } from './codec';
 import { bump, bumpOn, runsOn, seat } from './offsets';
-import { composeOffsets, composeVelocities, rotationBlocks, scaleOffsetBy, velocityUnder, zeroOffset } from './offsetMath';
+import {
+  composeOffsets, composeVelocities, rotationBlocks, scaleOffsetBy, scaleVelocityBy, velocityOver, wholeOffset, zeroOffset,
+} from './offsetMath';
 
 /** What {@link createSpringVoices} takes. */
 export interface SpringVoicesOptions {
@@ -40,10 +42,10 @@ export interface SpringVoices {
   /** Starts the rest over at `from` and `velocity`, toward nothing left or, for a coast, free.
    *  Cued afresh with `replaces`, it takes over that tag's voices on the target at their velocity. */
   rest(from: readonly number[], velocity: readonly number[], coast: boolean, replaces?: string): void;
-  /** Adds `delta` to the rest: an offset that shows on top of the target's holds. */
+  /** Adds `delta` under the rest: what waited beside the target's holds, now on top of them in the rest. */
   lift(delta: readonly number[]): void;
-  /** Both voices' velocity with the move's taken at `ws` axis by axis, a rotation's by its first
-   *  axis's: how fast it moves what shows, where only that share of the move does. */
+  /** The velocity at which the rest alone would move what shows as both voices do, where only `ws` of the
+   *  move shows, axis by axis, a rotation's by its first axis's: for a rest that goes on once the move stops. */
   velocityShowing(ws: readonly number[]): number[];
   /** Sets the animation's velocity, by way of the rest. */
   push(velocity: readonly number[]): void;
@@ -99,11 +101,17 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     adjust(v, from, 1);
   };
 
-  /** `velocity` taken at `ws` axis by axis, a rotation's by its first axis's. */
-  const scaled = (velocity: readonly number[], ws: readonly number[]): number[] => {
-    const out = velocity.map((x, i) => x * ws[i]!);
-    for (const at of rotationBlocks(ax) ?? []) for (let i = at; i < at + 4; i++) out[i] = velocity[i]! * ws[at]!;
-    return out;
+  /** Whether the move's voice has to stay the last cued: rotations compose in cue order, on one subject. */
+  const ordered = rotationBlocks(ax) !== null && runsOn(s, o.behind) === s;
+  /** Cues the rest, and the move's voice again after it where the order counts. */
+  const cueRest = (from: readonly number[], velocity: readonly number[], replaces?: string): void => {
+    const to = coasting ? null : rest();
+    if (!ordered || moving.id < 0) { cue(resting, from, velocity, to, replaces); return; }
+    const m = codec.own(moving.id)!;
+    adjust(moving, m.value, -1);
+    cue(resting, from, velocity, to, replaces);
+    codec.recue(moving.id, m.value, m.velocity, rest(), settleFor(rest()));
+    adjust(moving, m.value, 1);
   };
 
   const drop = (v: { id: number }): void => {
@@ -116,38 +124,40 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
 
   return {
     own() {
-      const a = of(moving);
-      const b = of(resting);
-      return { value: composeOffsets(ax, a.value, b.value), velocity: composeVelocities(ax, a.value, a.velocity, b.value, b.velocity) };
+      const r = of(resting);
+      const m = of(moving);
+      return { value: wholeOffset(ax, r.value, m.value), velocity: composeVelocities(ax, r.value, r.velocity, m.value, m.velocity) };
     },
     moved: () => of(moving).value,
     move(delta) {
       const m = of(moving);
-      cue(moving, composeOffsets(ax, delta, m.value), m.velocity, rest());
+      cue(moving, composeOffsets(ax, m.value, delta), composeVelocities(ax, m.value, m.velocity, delta, still()), rest());
     },
     settleMove: () => drop(moving),
     scaleMove(ws) {
       if (moving.id < 0) return;
       const m = of(moving);
-      cue(moving, scaleOffsetBy(ax, m.value, ws), scaled(m.velocity, ws), rest());
+      cue(moving, scaleOffsetBy(ax, m.value, ws), scaleVelocityBy(ax, m.value, m.velocity, ws), rest());
     },
     velocityShowing(ws) {
-      const a = of(moving);
-      const b = of(resting);
-      return composeVelocities(ax, scaleOffsetBy(ax, a.value, ws), scaled(a.velocity, ws), b.value, b.velocity);
+      const r = of(resting);
+      const m = of(moving);
+      const share = scaleOffsetBy(ax, m.value, ws);
+      const v = composeVelocities(ax, r.value, r.velocity, share, scaleVelocityBy(ax, m.value, m.velocity, ws));
+      return velocityOver(ax, r.value, share, still(), v);
     },
     rest(from, velocity, coast, replaces) {
       coasting = coast;
-      cue(resting, from, velocity, coast ? null : rest(), replaces);
+      cueRest(from, velocity, replaces);
     },
     lift(delta) {
       const r = of(resting);
-      cue(resting, composeOffsets(ax, delta, r.value), r.velocity, coasting ? null : rest());
+      cueRest(composeOffsets(ax, r.value, delta), composeVelocities(ax, r.value, r.velocity, delta, still()));
     },
     push(velocity) {
       const m = of(moving);
-      const v = velocityUnder(ax, m.value, m.velocity, of(resting).value, velocity);
-      if (resting.id < 0) cue(resting, rest(), v, coasting ? null : rest());
+      const v = velocityOver(ax, of(resting).value, m.value, m.velocity, velocity);
+      if (resting.id < 0) cueRest(rest(), v);
       else codec.push(resting.id, v);
     },
     landsIn: () => Math.max(moving.id < 0 ? 0 : codec.landsIn(moving.id), resting.id < 0 ? 0 : codec.landsIn(resting.id)),
