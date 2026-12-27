@@ -1,6 +1,6 @@
 import type { Path, GlMat3, Rect } from '@weasel-js/geom';
 import type { CommandStroke, CommandFill } from '@weasel-js/paint';
-import type { TextAlign, TextDirection, TextStyle } from '@weasel-js/text';
+import type { InkCells, TextAlign, TextDirection, TextStyle } from '@weasel-js/text';
 import type { ResolvedRun } from '@weasel-js/text';
 import type { TextVerticalAlign } from '@weasel-js/text';
 import type { ShaderProgramHandle, ShaderUniform } from './shaders/registerProgram';
@@ -208,6 +208,9 @@ export interface TextDrawCommand {
   height?: number;
   /** Default 'top' — the legacy top-anchored behavior. */
   verticalAlign?: TextVerticalAlign;
+  /** The cells of the laid-out text that put ink down, for drawing some of its glyphs exactly where the whole text
+   *  has them. The rest are laid out as ever and draw nothing. Not to be written to once drawn. Default all of them. */
+  inkCells?: InkCells;
 }
 
 /**

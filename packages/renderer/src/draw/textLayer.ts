@@ -200,7 +200,9 @@ export class TextLayers {
       }
       const { laid, dx, dy } = laidOutText(text);
       layer.outlineSize = Math.max(layer.outlineSize, outlineSizeOf(laid, text.runs));
-      const { groups, decorations } = cachedPaintRuns(laid, text.runs, NO_OUTLINES, 'read');
+      const { groups, decorations } = cachedPaintRuns(
+        laid, text.runs, text.inkCells ? { ...NO_OUTLINES, inkCells: text.inkCells } : NO_OUTLINES, 'read',
+      );
       if (decorations.length > 0) return this.fallBack(layer);
       for (const group of groups) {
         if (group.source === 'outline' || group.source === 'color') return this.fallBack(layer);

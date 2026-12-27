@@ -1,6 +1,7 @@
 /** A glyph's whole outline at an instance, its components placed, and the path that draws it. */
 
-import { ARGS_ARE_XY, type Bounds, type Component, type Points } from './glyf';
+import { OUTLINE_PRECISION } from '../OutlineFace';
+import { ARGS_ARE_XY, type Bounds, type Component, type GlyphReader, type Points } from './glyf';
 import type { GlyfInstance } from './glyfInstance';
 
 const SCALED_COMPONENT_OFFSET = 0x0800;
@@ -13,7 +14,7 @@ const MAX_POINTS = 1 << 18;
 
 /** The outline of glyph `gid`, or `null` when it, or a glyph it is built from, cannot be read. `spend` hears how many
  *  points each component placed takes. */
-export function outlineOf(glyf: GlyfInstance, gid: number, spend: (points: number) => void = () => {}): Points | null {
+export function outlineOf(glyf: Pick<GlyfInstance, 'glyph'>, gid: number, spend: (points: number) => void = () => {}): Points | null {
   let left = MAX_COMPONENTS;
   let points = 0;
   const read = (id: number): Points | null => {
@@ -99,4 +100,26 @@ export function drawOutline({ xs, ys, on, ends }: Points, scale: number, path: P
     }
     first = last + 1;
   }
+}
+
+/**
+ * Glyph `gid` as em-space SVG path data, y down with the pen at the origin, as `glyphOutline` answers it for a code
+ * point: the empty string for a glyph with no contours, and `null` for one that cannot be read or is built of too many
+ * parts to be other than damage. `unitsPerEm` is the font's, from its `head` table.
+ */
+export function glyphPathData(glyphs: GlyphReader, gid: number, unitsPerEm: number): string | null {
+  const points = outlineOf({ glyph: glyphs.read }, gid);
+  if (!points) return null;
+  const unit = 10 ** OUTLINE_PRECISION;
+  const at = (...ns: number[]) => ns.map((n) => Math.round(n * unit) / unit + 0).join(' ');
+  let d = '';
+  // Each contour comes back to its start, so a `Z` after its last curve adds no line.
+  const close = () => { if (d !== '') d += 'Z'; };
+  drawOutline(points, 1 / unitsPerEm, {
+    moveTo: (x, y) => { close(); d += `M${at(x, y)}`; },
+    lineTo: (x, y) => { d += `L${at(x, y)}`; },
+    quadraticCurveTo: (cx, cy, x, y) => { d += `Q${at(cx, cy, x, y)}`; },
+  });
+  close();
+  return d;
 }

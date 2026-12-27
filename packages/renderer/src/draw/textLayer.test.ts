@@ -5,11 +5,14 @@ import { GLYPH_INSTANCE_FLOATS } from '../shaders/glyphLayer';
 import type { DrawContext } from './drawContext';
 
 /** The group the paint cache last handed out, which a real cache pools and may give to another painting. */
-const handed = vi.hoisted(() => ({ group: null as null | Record<string, unknown>, generation: 0 }));
+const handed = vi.hoisted(() => ({ group: null as null | Record<string, unknown>, generation: 0, inkCells: [] as unknown[] }));
 
 vi.mock('@weasel-js/text', async (real) => ({
   ...(await real<typeof import('@weasel-js/text')>()),
-  cachedPaintRuns: (laid: { family: string; decorate: boolean; quads?: Float32Array }) => {
+  cachedPaintRuns: (
+    laid: { family: string; decorate: boolean; quads?: Float32Array }, _runs: unknown, opts: { inkCells?: unknown },
+  ) => {
+    handed.inkCells.push(opts.inkCells);
     handed.group = {
       source: 'atlas', family: laid.family, weight: 400, style: 'normal', page: 0,
       fill: { paint: { kind: 'solid', color: '#000' } },
@@ -59,6 +62,15 @@ describe('a text layer that falls back', () => {
     expect(layer.spans).toHaveLength(0);
     layers.dispose();
     expect(live.size).toBe(0);
+  });
+});
+
+describe('a text layer\'s texts', () => {
+  it('each ink their own cells', () => {
+    handed.inkCells.length = 0;
+    const some = [[0, 1]] as const;
+    new TextLayers(countingGpu().gpu).layerFor({} as DrawContext, [text('a'), { ...text('b'), inkCells: some }, text('c')]);
+    expect(handed.inkCells).toEqual([undefined, some, undefined]);
   });
 });
 

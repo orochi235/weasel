@@ -1,4 +1,4 @@
-import { type GlMat3, mat3, type Path, transformPath } from '@weasel-js/geom';
+import { type GlMat3, mat3, transformPath } from '@weasel-js/geom';
 import { type CommandFill, type CommandStroke, fillHasInk, strokeHasInk, type Stroke } from '@weasel-js/paint';
 import type { GroupDrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import { glyphOutlineAt, glyphTurn, type PlacedGlyph, SYNTHETIC_ITALIC_RADIANS } from '@weasel-js/text';
@@ -41,22 +41,15 @@ export function skipNoOutline(ctx: PageCtx, g: PlacedGlyph, none: NoOutline, why
   skipGlyph(ctx, g, none.threw === undefined ? why : `has no outline: its font source threw "${none.threw}"`);
 }
 
-/** The glyph's outline where the renderer's outline tier places it, faked bold and oblique as it fakes them. */
-export function placedOutline(ctx: PageCtx, g: PlacedGlyph, dx: number, dy: number): Path | NoOutline {
+/** The glyph's em-space path data from the document's font source, or why there is none. */
+export function sourceOutline(ctx: PageCtx, g: PlacedGlyph): string | NoOutline {
   const { family, weight, style } = g.resolved.resolved;
-  let d: string | null;
   try {
     // A shaped code point draws its cluster's glyphs, not the one its code point maps to.
-    d = g.shaped ? g.shaped.d : ctx.opts.fonts.outline(family, weight, style, g.cp);
+    return (g.shaped ? g.shaped.d : ctx.opts.fonts.outline(family, weight, style, g.cp)) ?? {};
   } catch (e) {
     return { threw: e instanceof Error ? e.message : String(e) };
   }
-  if (d === null) return {};
-  return glyphOutlineAt(d, g, dx, dy);
-}
-
-export function hasOutline(p: Path | NoOutline): p is Path {
-  return 'kind' in p;
 }
 
 /**
@@ -72,23 +65,22 @@ function slantAt(g: PlacedGlyph, dx: number, dy: number): GlMat3 {
 }
 
 /**
- * The glyph as a command painted as its run paints it (or only stroked), or why there is no outline for it.
- * Synthetic italic shears the glyph and its ribbon in the text paint frame.
+ * The glyph as a command painted as its run paints it (or only stroked), from `d`, its em-space path data, where the
+ * renderer's outline tier places it. Synthetic italic shears the glyph and its ribbon in the text paint frame.
  */
 export function outlineCommand(
-  ctx: PageCtx,
+  d: string,
   g: PlacedGlyph,
   cmd: TextDrawCommand,
   dx: number,
   dy: number,
   state: DrawState,
   paint: 'all' | 'stroke' = 'all',
-): PathDrawCommand | GroupDrawCommand | NoOutline {
+): PathDrawCommand | GroupDrawCommand {
   const run = cmd.runs[g.run];
   const slanted = g.resolved.synthetic.italic && strokeHasInk(run.stroke);
   const upright = slanted ? { ...g, resolved: { ...g.resolved, synthetic: { ...g.resolved.synthetic, italic: false } } } : g;
-  const path = placedOutline(ctx, upright, dx, dy);
-  if (!hasOutline(path)) return path;
+  const path = glyphOutlineAt(d, upright, dx, dy);
   const slant = slanted ? slantAt(g, dx, dy) : undefined;
   const shear = slant && mat3.toAffine(slant);
   const out: PathDrawCommand = { kind: 'path', path: shear ? transformPath(path, shear) : path };

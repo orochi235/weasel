@@ -9,6 +9,7 @@ import { glyphGeneration } from '@weasel-js/font';
 import { paintKey, strokeKey } from '@weasel-js/paint';
 import type { ResolvedRun } from '../runs/resolveRuns';
 import { giveDoubles, truncate } from './arrayPool';
+import type { InkCells } from './inkCells';
 import type { CacheUse } from './layoutCache';
 import { LineBox } from './layoutColumns';
 import type { LaidOutRuns } from './layoutRuns';
@@ -30,6 +31,8 @@ export interface Painting {
    *  painted for, held until `key` is built from them. */
   bucket: number;
   runs: readonly ResolvedRun[] | null;
+  /** The cells it paints. */
+  ink: InkCells | undefined;
   painted: PaintedRuns;
   /** Whether a caller was handed it to keep, which bars its quad arrays from
    *  going back to the pool with its layout. */
@@ -77,11 +80,12 @@ function painting(
   const p = spare.pop();
   if (p === undefined) {
     return {
-      generation, key, bucket, runs: key === null ? runs : null,
+      generation, key, bucket, runs: key === null ? runs : null, ink: opts.inkCells,
       painted: paintRunsInto(laid, runs, opts, { groups: [], decorations: [] }), pinned: false,
     };
   }
   p.generation = generation; p.key = key; p.bucket = bucket; p.runs = key === null ? runs : null;
+  p.ink = opts.inkCells;
   p.pinned = false;
   paintRunsInto(laid, runs, opts, p.painted);
   return p;
@@ -109,9 +113,9 @@ function outlineBucket(runs: readonly ResolvedRun[], min: number | undefined): n
   return n;
 }
 
-/** Everything `paintRuns` reads from the runs that their layout does not. */
-function variantKey(runs: readonly ResolvedRun[], bucket: number): string {
-  let out = `${bucket}`;
+/** Everything `paintRuns` reads that the layout does not. */
+function variantKey(runs: readonly ResolvedRun[], bucket: number, ink: InkCells | undefined): string {
+  let out = ink === undefined ? `${bucket}` : `${bucket}:${ink.join(';')}`;
   for (const r of runs) {
     out += `|${r.underline ? 1 : 0}${r.strikethrough ? 1 : 0}${r.overline ? 1 : 0}`
       + `${paintKey(r.fill?.paint)}|${strokeKey(r.stroke)}`;
@@ -121,15 +125,15 @@ function variantKey(runs: readonly ResolvedRun[], bucket: number): string {
 
 function keyOf(p: Painting): string {
   if (p.key === null) {
-    p.key = variantKey(p.runs!, p.bucket);
+    p.key = variantKey(p.runs!, p.bucket, p.ink);
     p.runs = null;
   }
   return p.key;
 }
 
 /**
- * {@link paintRuns}, reusing the previous result while the paints, the outline
- * threshold's effect, and the glyphs available are what they were. `laid` must
+ * {@link paintRuns}, reusing the previous result while the paints, the cells
+ * inked, the outline threshold's effect, and the glyphs available are what they were. `laid` must
  * be the layout of `runs`, as for `paintRuns`.
  *
  * **The result is shared and must be treated as immutable.** `use` is as for
@@ -144,11 +148,11 @@ export function cachedPaintRuns(
 ): PaintedRuns {
   checkPaintOpts(opts);
   const generation = glyphGeneration();
-  const min = opts.outlineMinSize;
+  const { outlineMinSize: min, inkCells: ink } = opts;
   const mine = entryOf(runs);
   const stamp = stampOf(laid);
   const own = mine !== undefined && mine.paintedOn === laid && mine.paintedStamp === stamp ? mine.painting : null;
-  const mineHere = own !== null && own.generation === generation;
+  const mineHere = own !== null && own.generation === generation && own.ink === ink;
   if (mineHere && mine!.paintMin === min) return handOut(own, use);
 
   const bucket = outlineBucket(runs, min);
@@ -160,7 +164,7 @@ export function cachedPaintRuns(
   const list = listOf(laid);
   let p: Painting | null = null;
   if (list.length > 0) {
-    const key = variantKey(runs, bucket);
+    const key = variantKey(runs, bucket, ink);
     for (let i = 0; i < list.length; i++) {
       const held = list[i];
       if (held.bucket !== bucket || keyOf(held) !== key) continue;
@@ -218,6 +222,7 @@ export function recyclePaintings(laid: LaidOutRuns): void {
     truncate(p.painted.decorations, 0);
     p.runs = null;
     p.key = null;
+    p.ink = undefined;
     if (spare.length < SPARE_MAX) spare.push(p);
   }
   truncate(list, 0);

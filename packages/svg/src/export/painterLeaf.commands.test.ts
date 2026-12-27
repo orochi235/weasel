@@ -86,6 +86,26 @@ describe("a painter's text command", () => {
     expect(resolvedOf(text)).toEqual(faded);
   });
 
+  it('paints nothing with the cells it does not ink, and keeps their text', () => {
+    const cmd = {
+      ...textCommandFromRuns(0, 0, [{ text: 'ab\ncd' }, { text: 'ef', underline: true, stroke: { paint: solid('#f00'), width: 1 } }],
+        { fontFamily: 'bars', fontSize: 20, underline: true }, 200, 40, undefined, INK),
+      inkCells: [[1, 3], [5, 6]] as const,
+    } as TextDrawCommand;
+    const text = lowered([cmd]).nodes[0] as SvgTextNode;
+    expect(text.text).toBe('ab\ncdef');
+    const runs = resolvedOf(text).map((r) => ({
+      text: r.text, inked: r.fill !== null, stroked: r.stroke !== undefined, ruled: r.underline,
+    }));
+    expect(runs).toEqual([
+      { text: 'a', inked: false, stroked: false, ruled: false },
+      { text: 'b\nc', inked: true, stroked: false, ruled: true },
+      { text: 'd', inked: false, stroked: false, ruled: false },
+      { text: 'e', inked: false, stroked: false, ruled: false },
+      { text: 'f', inked: true, stroked: true, ruled: true },
+    ]);
+  });
+
   it('takes a world gradient back through the group around it, on its fill and its stroke, so it lands where the canvas paints it', () => {
     const world = { kind: 'linear-gradient' as const, units: 'world' as const, from: { x: 0, y: 0 }, to: { x: 100, y: 0 }, stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff' }] };
     const cmd = textCommandFromRuns(0, 0, [{ text: 'ab', stroke: { paint: world, width: 1 } }], { fontFamily: 'bars', fontSize: 20 }, 100, 40, undefined, { fill: { paint: world } });
