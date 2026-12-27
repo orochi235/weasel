@@ -65,6 +65,8 @@ export class TileCache<K, P> {
   private readonly held = new Map<string, HeldTile<K, P>>();
   private readonly floor = new Set<string>();
   private total = 0;
+  /** Goes up with each tile put, dropped, or marked stale. */
+  private revision = 0;
 
   constructor(readonly scheme: TileScheme<K, unknown>, private readonly opts: TileCacheOptions<P>) {}
 
@@ -107,6 +109,7 @@ export class TileCache<K, P> {
     };
     if (was?.fade) tile.fade = was.fade;
     this.held.set(id, tile);
+    this.revision++;
     this.total += bytes - (was?.bytes ?? 0);
     if (was && was.payload !== payload) this.opts.release(was.payload);
     return this.held.get(id);
@@ -145,6 +148,7 @@ export class TileCache<K, P> {
       if (tileMeets(this.scheme, tile.key, box, padTexels)) {
         tile.stale = true;
         tile.dirtiedAt = frame;
+        this.revision++;
         n++;
       }
     }
@@ -156,6 +160,7 @@ export class TileCache<K, P> {
     for (const tile of this.held.values()) {
       tile.stale = true;
       tile.dirtiedAt = frame;
+      this.revision++;
     }
   }
 
@@ -167,17 +172,21 @@ export class TileCache<K, P> {
    * Each tile is judged when the walk reaches it, so a tile a release pins to the floor is kept and one it
    * unpins can be evicted, by a further walk if the walk had passed it. A release that throws stops
    * nothing: the walk goes on, and the first error is rethrown once the bounds are met or nothing more can go.
+   *
+   * Answers whether a release changed what is held or stale, past the evictions this trim made itself.
    */
-  trim(frame: number, workingSet: number): void {
+  trim(frame: number, workingSet: number): boolean {
     const maxCount = Math.max(2 * workingSet, this.opts.minCount ?? DEFAULT_MIN_TILE_COUNT);
     const maxBytes = this.maxBytes;
     const over = () => this.held.size > maxCount || this.total > maxBytes;
-    if (!over()) return;
+    if (!over()) return false;
+    const before = this.revision;
+    let evictions = 0;
     let order = [...this.held.values()].sort((a, b) => a.drawnAt - b.drawnAt);
     const failed: Failure = {};
     while (over()) {
       const kept: HeldTile<K, P>[] = [];
-      let evicted = false;
+      const evicted = evictions;
       for (const tile of order) {
         if (!over()) break;
         if (this.held.get(tile.id) !== tile) continue;
@@ -185,13 +194,14 @@ export class TileCache<K, P> {
           kept.push(tile);
           continue;
         }
-        evicted = true;
+        evictions++;
         this.dropNoting(tile, failed);
       }
-      if (!evicted) break;
+      if (evictions === evicted) break;
       order = kept;
     }
     if ('error' in failed) throw failed.error;
+    return this.revision !== before + evictions;
   }
 
   /** Free every tile, every one even when a release throws, and any a release puts meanwhile; the first error is
@@ -219,6 +229,7 @@ export class TileCache<K, P> {
   private drop(tile: HeldTile<K, P>): void {
     if (this.held.get(tile.id) !== tile) return;
     this.held.delete(tile.id);
+    this.revision++;
     this.total -= tile.bytes;
     this.opts.release(tile.payload);
   }
