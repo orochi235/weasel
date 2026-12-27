@@ -26,9 +26,12 @@ const FALLBACK_HEIGHT = 150;
  *  at; everything else decodes once. A `blob:` URL carries no type and counts
  *  as raster. */
 export function isVectorImageSrc(src: string): boolean {
-  // As the URL parser does, skip leading spaces and control characters. A long `data:` URI is never parsed.
-  if (/^[^!-\uffff]*data:image\/svg\+xml[;,]/i.test(src)) return true;
-  if (/^[^!-\uffff]*(data|blob):/i.test(src)) return false;
+  // The header alone, so a long `data:` URI is never parsed, read as a browser reads it: the URL parser skips leading
+  // spaces and control characters and drops tabs and newlines, and a media type is trimmed.
+  const end = src.search(/[;,]/);
+  const header = (end < 0 ? src : src.slice(0, end)).replace(/^[^!-\uffff]+|[\t\n\r]/g, '');
+  if (/^data: *image\/svg\+xml *$/i.test(header)) return end >= 0;
+  if (/^(data|blob):/i.test(header)) return false;
   try {
     return /\.svgz?$/i.test(new URL(src, 'https://base.invalid/').pathname);
   } catch {

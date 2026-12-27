@@ -166,6 +166,15 @@ describe('isVectorImageSrc', () => {
     expect(isVectorImageSrc('//images.svg')).toBe(false);
   });
 
+  it('reads a data URI header with whitespace in it as a browser does', () => {
+    for (const src of [
+      'data: image/svg+xml,<svg/>', 'data:image/svg+xml ;base64,AA', 'da\nta:image/\tsvg+xml,<svg/>', ' data:\r\n image/SVG+xml ,x',
+    ]) expect(isVectorImageSrc(src)).toBe(true);
+    for (const src of ['data: image/png;base64,AA', 'data:\nimage/png,x.svg', 'data: ,logo.svg']) {
+      expect(isVectorImageSrc(src)).toBe(false);
+    }
+  });
+
   it('rejects raster sources', () => {
     expect(isVectorImageSrc('data:image/png;base64,AAAA')).toBe(false);
     expect(isVectorImageSrc('https://x.test/photo.png')).toBe(false);
