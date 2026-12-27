@@ -9,6 +9,7 @@ import {
   DEFAULT_TEXT_STYLE, graphemeEnds, hasOwnSmallCaps, resolveRunFace, smallCapsScaleFor, smallCapsText, transformRunTexts, SMALL_CAPS_SCALE,
   type FontVariantCaps, type ResolvedTextStyle, type TextTransform,
 } from '@weasel-js/text';
+import type { ScreenLength } from '@weasel-js/paint';
 import { appendOverlayText } from './overlayBreaks';
 import { BREAK_ATTR, SHOWS_ATTR, walkOverlayNodes } from './overlayLines';
 import { docOf, isHtmlElement, isText } from './ownDocument';
@@ -16,11 +17,11 @@ import { endsInHolder } from './overlayHolder';
 import { appendHung, HANG_ATTR, hungSpans, isHangPiece } from './overlayHang';
 import { cssFontVariant, cssTextTransform, EMPTY_STYLE, isSmallCapsPiece, styleStateFromElement, toRun, type StyleState } from './runStyle';
 
-/** What a run inherits from its node, for the overlay's small caps: which
- *  runs have it, and the face and transform that decide their pieces. */
+/** What a run inherits from its node as the overlay writes it: small caps, the face and transform that decide their
+ *  pieces, its script, and the font size its rise is a share of, which may be a `{ px }` one as authored. */
 export type OverlayRunBase = Pick<
   ResolvedTextStyle, 'fontFamily' | 'fontWeight' | 'fontStyle' | 'textTransform' | 'fontVariantCaps' | 'lang' | 'script'
->;
+> & { fontSize: ScreenLength };
 
 /** The custom property carrying a small-caps run's scale down to its pieces. */
 export const SMALL_CAPS_SCALE_PROPERTY = '--weasel-small-caps';

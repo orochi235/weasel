@@ -10815,3 +10815,29 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the fixer's call, scour fix 2216): a value handed to an effect runner as a source while it still holds it
   as an earlier run's output or preview becomes the caller's to free. Closing it with the last run that shows it was
   the alternative (`diagram.effect.runner~b2` D22).
+
+## Audit scour fix 2250 (2026-12-27): what a paste reads from markup
+
+- 2026-12-27 (the ruling's direction, scour fix 2250): a pasted block or row that is itself `visibility: hidden` ends no
+  line, as `innerText` has it, while a hidden table cell still gives its tab (`text-dom.runs~b1` D34, D41).
+- 2026-12-27 (the ruling's direction, scour fix 2250): a break that ends a pasted table cell draws nothing in any cell, a
+  row's first included, where only later cells followed that. By the fixer's call, a row whose cells hold breaks alone
+  pastes as one blank line; dropping it was the alternative (`text-dom.runs~b1` D33, D54).
+- 2026-12-27 (the ruling's direction, scour fix 2250): headings and table headers paste bold, and `<b>` and `<strong>`
+  are `bolder`, so one inside text at 300 pastes regular. By the fixer's call `<ins>` pastes underlined, as browsers
+  draw it, and an open edit's overlay reads a `<b>` nested in bold text as weight 900
+  (`text-dom.runs~b1` D35, D42, D43, D45, D46, D50).
+- 2026-12-27 (the ruling's direction, scour fix 2250): a paste reads inline SVG text, each `<text>` on lines of its own,
+  and MathML tokens in their line. A page that carries a formula both as MathML and as styled HTML, as KaTeX's does,
+  then pastes it twice; skipping MathML was the alternative (`text-dom.runs~b1` D49).
+
+## Audit scour fix 2250 (2026-12-27): what an open text edit styles and where its caret goes
+
+- 2026-12-27 (the ruling's direction, scour fix 2250): `OverlayRunBase` has a required `fontSize`, which is breaking.
+  `runsToDom` called with no base raises an absolute-size run by a share of the default 16 rather than of the size it is
+  written into, which CSS cannot name there (`text-dom.runs~b2` D40).
+- 2026-12-27 (the fixer's call, scour fix 2250): a caret that `startEdit` is given inside a surrogate pair opens ahead of
+  it, as a splice there lands. `runStyleAt` takes an optional `end` for the style of the first character replaced, in
+  place of callers asking at `start + 1` (`text-dom.runs~b2` D39, D57).
+- 2026-12-27 (the fixer's call, scour fix 2250): bold armed at a caret and toggled off again goes back to the weight it
+  was armed over, where a selection toggled twice loses that weight (`text-dom.runs~b2` D36).

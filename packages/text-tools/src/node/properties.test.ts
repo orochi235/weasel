@@ -200,6 +200,14 @@ describe('the text style leaf', () => {
     expect(italic.encoding!.write(false, undefined)).toBeUndefined();
   });
 
+  it('types into the Text of a node whose runs split an emoji in the style the emoji draws in', () => {
+    const data = { text: '😀', runs: [{ text: '\ud83d', bold: true }, { text: '\ude00' }] };
+    const settle = (text: string) =>
+      (TEXT_PROPERTIES.settle!({ pose: {}, data: { ...data, text } }, { pose: {}, data }).data as { runs: unknown }).runs;
+    expect(settle('😀!')).toEqual([{ text: '😀!', bold: true }]);
+    expect(settle('😁')).toEqual([{ text: '😁', bold: true }]);
+  });
+
   it('respells the runs of a node whose Text is edited, keeping the styling of what was not retyped', () => {
     const runs = [{ text: 'hello ' }, { text: 'bold', bold: true }, { text: ' world' }];
     const prev = { pose: {}, data: { text: 'hello bold world', runs } };

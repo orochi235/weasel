@@ -1,11 +1,12 @@
 /** The styling commands an edit takes from shortcuts and chrome: a patch over the selection, or a toggle of one flag. */
 import { useCallback, useRef } from 'react';
 import {
-  applyStyleToRange, clearScriptOverRange, rangeWeight, runsToPlainText, setFlagOverRange, styleAtRange, styleHasFlag,
+  applyStyleToRange, clearScriptOverRange, rangeWeight, setFlagOverRange, styleAtRange, styleHasFlag,
   unboldOverRange, unboldPatch,
-  type FlagKey, type RangeRuns, type RangeStyle, type RunStylePatch, type StyledRun, type TextStyle,
+  type FlagKey, type RangeRuns, type RangeStyle, type RunStylePatch, type SetFlagResult, type StyledRun, type TextStyle,
 } from '@weasel-js/text';
-import { armedOver, armPatch } from './armedStyle';
+import { deepEqual } from '@weasel-js/registry';
+import { armedOver, armPatch, withArmed } from './armedStyle';
 import { domToRuns, type OverlayRunBase } from './domRuns';
 import { isPlainText, savedBy, type EditDraft, type EditSavers } from './overlayDraft';
 import type { OverlayHistory } from './overlayHistory';
@@ -60,17 +61,26 @@ function nodeKeysUnset(patch: RunStylePatch, nodeStyle: TextStyle): (FlagKey | '
 }
 
 /**
- * Whether the edit can lower what its node sets over `range`: that writes the node style, and the flag raised on the
- * runs outside `range`, so it needs `onChange`, or `setStyle` and `setRuns`, or `setStyle` alone where `range` covers
- * every character and no run is left to raise it on.
+ * The rewrite that lowers `key`, which the node's `style` sets, over `range`, or `null` where `opts` cannot save all of
+ * it. It writes the node style, and the runs wherever it raises `key` outside `range` or takes a run's own off inside.
+ * At a caret in text it is only for what is typed next, which takes a run of its own.
  */
-function canRewriteNode(
+function nodeRewrite(
   opts: EditSavers,
   runs: readonly StyledRun[],
+  style: TextStyle,
   range: TextEditSelection,
-): boolean {
+  key: FlagKey | 'script',
+): SetFlagResult | null {
   const saved = savedBy(opts);
-  return saved.style && (saved.runs || (range.start <= 0 && range.end >= runsToPlainText(runs).length));
+  if (!saved.style) return null;
+  const next = key !== 'script'
+    ? setFlagOverRange(runs, style, range.start, range.end, key, false)
+    : clearScriptOverRange(runs, style, range.start, range.end);
+  if (saved.runs) return next;
+  const before = applyStyleToRange(runs, 0, 0, {});
+  if (range.start === range.end && before.length > 0) return null;
+  return deepEqual(next.runs, before, { undefinedAsAbsent: true }) ? next : null;
 }
 
 /** What the styling commands read and write of the edit they style. */
@@ -125,21 +135,18 @@ export function useSelectionStyling(host: SelectionStylingHost) {
       writeRunsPreservingSelection(overlay, next, range, base);
       holder?.wrote(overlay, null);
     };
-    const canWriteStyle = canRewriteNode(optsRef.current, own, range);
     const unbolding = patch.bold === false && !('fontWeight' in patch);
-    const nodeUnsets = id === null ? [] : nodeKeysUnset(patch, styleOf(id) ?? {});
-    // With nowhere to write the node style, lowering what the node sets is declined; the rest of the patch still applies.
-    if (!canWriteStyle && nodeUnsets.length > 0) {
-      patch = { ...patch };
-      for (const key of nodeUnsets) delete patch[key];
-      if (Object.keys(patch).length === 0) return false;
-    }
-    const key = canWriteStyle ? nodeUnsets[0] : undefined;
-    if (key !== undefined && id !== null) {
-      const r = key !== 'script'
-        ? setFlagOverRange(own, styleOf(id) ?? {}, range.start, range.end, key, false)
-        : clearScriptOverRange(own, styleOf(id) ?? {}, range.start, range.end);
-      const resolved = restyleNode(overlay, id, r.style);
+    const nodeStyle = (id !== null ? styleOf(id) : undefined) ?? {};
+    for (const key of id === null ? [] : nodeKeysUnset(patch, nodeStyle)) {
+      const r = nodeRewrite(optsRef.current, own, nodeStyle, range, key);
+      const rest = { ...patch };
+      delete rest[key];
+      // Lowering what the node sets is declined where the rewrite cannot be saved; the rest of the patch still applies.
+      if (r === null) {
+        patch = rest;
+        continue;
+      }
+      const resolved = restyleNode(overlay, id!, r.style);
       rewrite(r.runs, resolved);
       publishRange(overlay, range);
       // The rewrite raised the key on every existing run, so a caret sitting
@@ -151,24 +158,27 @@ export function useSelectionStyling(host: SelectionStylingHost) {
       }
       restoreOverlayFocus(overlay, range, focusRef.current);
       // Whatever else the patch carried still applies on its own terms.
-      const rest = { ...patch };
-      delete rest[key];
       if (Object.keys(rest).length > 0) applyStyle(rest);
       return true;
     }
+    if (Object.keys(patch).length === 0) return false;
 
     // A collapsed caret has no run to restyle, so the styling is armed for
     // the next character instead of silently doing nothing.
     if (range.start === range.end) {
-      const armed = unbolding ? { ...patch, ...unboldPatch((id !== null ? styleOf(id) : undefined) ?? {}) } : patch;
-      armPending(armPatch(runStyleAt(runs, range.start), pendingAt(range.start), armed), range.start);
+      const caret = runStyleAt(runs, range.start);
+      const pending = pendingAt(range.start);
+      // Bold armed here comes back off to the weight it was armed over.
+      const weighed = pending.bold === true ? caret : withArmed(caret, pending);
+      const armed = unbolding ? { ...patch, ...unboldPatch(nodeStyle, weighed) } : patch;
+      armPending(armPatch(caret, pending, armed), range.start);
       restoreOverlayFocus(overlay, range, focusRef.current);
       return false;
     }
 
     const next = unbolding
       ? unboldOverRange(applyStyleToRange(own, range.start, range.end, withoutBold(patch)),
-        (id !== null ? styleOf(id) : undefined) ?? {}, range.start, range.end)
+        nodeStyle, range.start, range.end)
       : applyStyleToRange(own, range.start, range.end, patch);
     rewrite(next, baseRef.current);
     restoreOverlayFocus(overlay, range, focusRef.current);

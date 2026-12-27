@@ -12,10 +12,13 @@
 
 import { isHardLineBreak, type StyledRun } from '@weasel-js/text';
 import { createPasteCells, type PasteCells } from './pasteCells';
-import { boxOf, isVisible, shownChildren, spaceMode, type Box, type SpaceMode } from './pasteElements';
+import { boxOf, isVisible, shownChildren, spaceMode, stopsDecoration, type Box, type SpaceMode } from './pasteElements';
 import { BREAK_ATTR, restoreBreak } from './overlayBreaks';
 import { SHOWS_ATTR } from './overlayLines';
+import { isElement } from './ownDocument';
+import { drawsText } from './pasteForeign';
 import { createPasteWriter, type PasteWriter } from './pasteWriter';
+import { inheritedScriptOf } from './runEmphasis';
 import { EMPTY_STYLE, styleStateFromElement, type StyleState } from './runStyle';
 
 /**
@@ -24,35 +27,54 @@ import { EMPTY_STYLE, styleStateFromElement, type StyleState } from './runStyle'
  * browser collapses it unless the markup says to keep it.
  */
 export function htmlToRuns(html: string): StyledRun[] {
-  const body = new DOMParser().parseFromString(html, 'text/html').body;
+  const { body, documentElement: root } = new DOMParser().parseFromString(html, 'text/html');
   const out = createPasteWriter();
-  const cells = createPasteCells(out, false);
+  const outer = inheritedFrom(root, { style: EMPTY_STYLE, mode: 'collapse', visible: true, drawn: true });
   // The body's edges are the fragment's, so they end no line.
-  if (boxOf(body) !== 'none') visitChildren(out, body, { style: EMPTY_STYLE, mode: 'collapse', visible: true }, cells);
-  cells.finish();
+  if (boxOf(root) !== 'none' && boxOf(body) !== 'none') {
+    const inherited = inheritedFrom(body, outer);
+    const cells = createPasteCells(out, undefined, inherited.visible);
+    visitChildren(out, body, inherited, cells);
+    cells.finish();
+  }
   return mergedRuns(out.finish());
 }
 
 /** What a node takes from the element it is in. */
-interface Inherited { style: StyleState; mode: SpaceMode; visible: boolean }
+interface Inherited {
+  style: StyleState;
+  mode: SpaceMode;
+  visible: boolean;
+  /** Whether text directly in the element is drawn at all, as it is not between a drawing's shapes. */
+  drawn: boolean;
+}
 
-/** Write the children of `el`, which fall in `cells`. */
-function visitChildren(out: PasteWriter, el: HTMLElement, outer: Inherited, cells: PasteCells): void {
-  const inherited: Inherited = {
-    style: styleStateFromElement(el, outer.style),
+/** What the children of `el` take from it, given what it takes from `outer`. */
+function inheritedFrom(el: Element, outer: Inherited): Inherited {
+  const around = stopsDecoration(el) ? { ...outer.style, underline: false, strikethrough: false, overline: false } : outer.style;
+  const style = styleStateFromElement(el, around);
+  const script = inheritedScriptOf(el);
+  return {
+    style: script ? { ...style, script } : style,
     mode: spaceMode(el, outer.mode),
     visible: isVisible(el, outer.visible),
+    drawn: drawsText(el, outer.drawn),
   };
+}
+
+/** Write the children of `el`, which take `inherited` from it and fall in `cells`. */
+function visitChildren(out: PasteWriter, el: Element, inherited: Inherited, cells: PasteCells): void {
   for (const child of shownChildren(el)) {
     if (child.nodeType === Node.TEXT_NODE) {
+      if (!inherited.drawn) continue;
       const { data } = child as Text;
       if (cells.between() && /^[ \t\r\n\f]*$/.test(data)) continue;
       cells.enter('inline');
       if (inherited.visible) out.text(toLineFeeds(data), inherited.style, inherited.mode);
-    } else if (child instanceof HTMLElement) {
+    } else if (isElement(child)) {
       const box = boxOf(child);
       if (box === 'none') continue;
-      if (box === 'contents') { visitChildren(out, child, inherited, cells); continue; }
+      if (box === 'contents') { visitChildren(out, child, inheritedFrom(child, inherited), cells); continue; }
       cells.enter(box);
       visitElement(out, child, box, inherited);
       cells.leave(box);
@@ -60,11 +82,13 @@ function visitChildren(out: PasteWriter, el: HTMLElement, outer: Inherited, cell
   }
 }
 
-function visitElement(out: PasteWriter, el: HTMLElement, box: Box, inherited: Inherited): void {
-  const { style, visible } = inherited;
+function visitElement(out: PasteWriter, el: Element, box: Box, outer: Inherited): void {
+  const inherited = inheritedFrom(el, outer);
+  const { visible } = inherited;
+  const { style } = outer;
   if (el.tagName === 'BR') {
     // Chrome ends a copied fragment with one that stands for no text. A hidden one is left out, as `innerText` leaves it.
-    if (!el.classList.contains('Apple-interchange-newline') && isVisible(el, visible)) out.lineBreak(style);
+    if (!el.classList.contains('Apple-interchange-newline') && visible) out.lineBreak(style);
     return;
   }
   // The overlay's own stand-in for a hard break the browser would not break at, copied from it.
@@ -78,13 +102,14 @@ function visitElement(out: PasteWriter, el: HTMLElement, box: Box, inherited: In
     if (visible) out.text(el.firstChild?.textContent ?? '', style, 'keep');
     return;
   }
-  const ownLines = box === 'block' || box === 'row';
+  // A box that is not visible ends no line, as `innerText` has it, though what is visible in it still does.
+  const ownLines = visible && (box === 'block' || box === 'row');
   if (ownLines) out.boundary();
-  const closeRow = box === 'row' ? out.openRow() : undefined;
-  const cells = createPasteCells(out, box === 'row');
+  const row = box === 'row' ? out.openRow() : undefined;
+  const cells = createPasteCells(out, row, visible);
   visitChildren(out, el, inherited, cells);
   cells.finish();
-  closeRow?.();
+  row?.close();
   if (ownLines) out.boundary();
 }
 

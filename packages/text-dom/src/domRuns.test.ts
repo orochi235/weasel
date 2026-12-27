@@ -4,6 +4,7 @@ import {
   SMALL_CAPS_SCALE_PROPERTY, appendOverlayText,
 } from './domRuns';
 import { DEFAULT_TEXT_STYLE, scriptMetricsFor, SMALL_CAPS_SCALE, type StyledRun } from '@weasel-js/text';
+import type { ScreenLength } from '@weasel-js/paint';
 
 describe('runsToDom', () => {
   let parent: HTMLDivElement;
@@ -527,10 +528,13 @@ describe('domRuns round-trip — decoration and tracking', () => {
   });
 
   it('raises a run with its own size by its baseline shift, a fraction of the node\'s size', () => {
-    runsToDom([{ text: 'a', fontSize: 32, baselineShift: 0.25 }], parent);
-    const a = parent.firstElementChild as HTMLElement;
-    expect(a.style.verticalAlign).toBe('calc(var(--weasel-node-size, 1em) * 0.25 - var(--weasel-node-rise, 0px))');
-    expect(domToRuns(parent)).toEqual([{ text: 'a', fontSize: 32, baselineShift: 0.25 }]);
+    const rise = (fontSize: ScreenLength) => {
+      runsToDom([{ text: 'a', fontSize: 32, baselineShift: 0.25 }], parent, { ...DEFAULT_TEXT_STYLE, fontSize });
+      expect(domToRuns(parent)).toEqual([{ text: 'a', fontSize: 32, baselineShift: 0.25 }]);
+      return (parent.firstElementChild as HTMLElement).style.verticalAlign;
+    };
+    expect(rise(20)).toBe('calc(var(--weasel-node-size, 20px) * 0.25 - var(--weasel-node-rise, 0px))');
+    expect(rise({ px: 20 })).toBe('calc(var(--weasel-node-size, calc(20px / var(--weasel-zoom, 1))) * 0.25 - var(--weasel-node-rise, 0px))');
   });
 
   it('raises a run by its baseline shift, a fraction of the node\'s size from the node\'s own baseline', () => {

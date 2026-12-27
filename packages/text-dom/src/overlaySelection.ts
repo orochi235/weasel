@@ -99,6 +99,9 @@ function inDialog(el: Element | null): boolean {
   return false;
 }
 
+/** Whether `range` is a caret at `at`. */
+export const isCaretAt = (range: TextEditSelection | null, at: number): boolean => range?.start === at && range.end === at;
+
 /** Whether two published ranges are the same, either being none. */
 export function sameSelection(a: TextEditSelection | null, b: TextEditSelection | null): boolean {
   if (a === null || b === null) return a === b;

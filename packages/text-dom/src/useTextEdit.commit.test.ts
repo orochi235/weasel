@@ -177,6 +177,23 @@ describe('useTextEdit — one write per session', () => {
     expect(setStyle).toHaveBeenCalledWith('a', { fontSize: 16 });
   });
 
+  it.each([
+    ['underline', { underline: true }, { underline: false }],
+    ['script', { script: 'super' }, { script: undefined }],
+  ] as const)('declines lowering a node %s a run sets too, with setStyle and no setRuns', (_key, set, lower) => {
+    const h = makeRichHarness({ a: { text: 'one two', runs: [{ text: 'one ' }, { text: 'two', ...set }] } }, { fontSize: 16, ...set });
+    const setStyle = vi.fn();
+    h.opts.setStyle = setStyle;
+    delete h.opts.setRuns;
+    const { result } = renderHook(() => useTextEdit(h.opts));
+    act(() => result.current.startEdit('a'));
+    act(() => result.current.applyStyleToSelection(lower));
+    expect(result.current.nodeStyle).toBeNull();
+    expect(result.current.effectiveStyle).toMatchObject(set);
+    act(() => result.current.commitEdit());
+    expect(setStyle).not.toHaveBeenCalled();
+  });
+
   it('leaves runs and style out of a plain edit handed to an onChange option', () => {
     const h = makeRichHarness({ a: { text: 'abc' } });
     const commit = vi.fn();
@@ -309,7 +326,7 @@ describe('useTextEdit — commit routes on the styling the edit produced', () =>
     expect(h.textCommits).toEqual([{ id: 'a', text: 'one\n' }]);
   });
 
-  for (const [text, caret, want] of [['ab', 2, 'abx\n'], ['ab\n', 3, 'ab\nx\n'], ['ab', 1, 'ax\nb']] as const) {
+  for (const [text, caret, want] of [['ab', 2, 'abx\n'], ['ab\n', 3, 'ab\nx\n'], ['ab', 1, 'ax\nb'], ['a😀', 2, 'ax\n😀']] as const) {
     it(`keeps the line break a paste of "x\\n" at ${caret} into ${JSON.stringify(text)} brings`, () => {
       const h = makeHarness({ a: text });
       const { result } = renderHook(() => useTextEdit(h.opts));

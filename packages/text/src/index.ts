@@ -143,4 +143,4 @@ export type {
   TextOutlineSource, TextNodeSource, TextPaintPath, TextPaintLayer, TextToPathOptions, TextOutlinesFailure,
 } from './textToPath';
 
-export { rejoinSplitPairs, type PairRun } from './runs/codePointCuts';
+export { rejoinSplitPairs, snapToCodePoints, type PairRun } from './runs/codePointCuts';
