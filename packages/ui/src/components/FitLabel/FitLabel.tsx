@@ -95,8 +95,8 @@ const sameDepths = (a: readonly number[], b: readonly number[]): boolean => a.le
 /**
  * Steps a scope's labels again whenever its element is resized. Only the element is observed: its parent can be
  * resized by any observer deeper in the page, which turns watching it into a ResizeObserver loop. A step leaves the
- * element's box as it was, since its CSS holds the box to its room; marking it spent can move it, so that waits for
- * `recheck`'s render, outside the observer's delivery.
+ * element's box as it was, since its CSS holds the box to its room. Marking it spent can move it, and so can measuring
+ * it again once it joins or leaves a flex line, so those wait for `recheck`'s render, outside the observer's delivery.
  */
 function useRoomObserver(
   el: HTMLElement | null,
@@ -114,8 +114,6 @@ function useRoomObserver(
     const room = roomRef.current;
     return watchResize(el, () => {
       if (lineChanged(el, room, axis) && !waits()) {
-        forgetRoom(el, room);
-        flushSync(() => setOwn(0));
         recheck();
         return;
       }
@@ -241,7 +239,8 @@ export function useFitScope(
     // Given `moves`, a label remounted elsewhere in the scope, as a bar's cell moving into its lane, which leaves and
     // rejoins in one commit, is the same label: what changed in it reaches the scope as a mutation.
     const changedLabels = previous.labels !== labels && !(moves.current !== undefined && sameDepths(previous.labels, labels));
-    if (previous.el !== el || ((changedLabels || changedPredicate) && !waits())) {
+    const changedLine = el !== null && lineChanged(el, room, axis);
+    if (previous.el !== el || ((changedLabels || changedPredicate || changedLine) && !waits())) {
       forgetRoom(el, room);
       if (own !== 0) {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- measures layout
