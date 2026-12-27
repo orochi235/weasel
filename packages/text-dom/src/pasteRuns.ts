@@ -24,11 +24,12 @@ import { EMPTY_STYLE, styleStateFromElement, type StyleState } from './runStyle'
  * browser collapses it unless the markup says to keep it.
  */
 export function htmlToRuns(html: string): StyledRun[] {
-  const body = new DOMParser().parseFromString(html, 'text/html').body;
+  const { body, documentElement: root } = new DOMParser().parseFromString(html, 'text/html');
   const out = createPasteWriter();
   const cells = createPasteCells(out, false);
+  const outer = inheritedFrom(root, { style: EMPTY_STYLE, mode: 'collapse', visible: true });
   // The body's edges are the fragment's, so they end no line.
-  if (boxOf(body) !== 'none') visitChildren(out, body, { style: EMPTY_STYLE, mode: 'collapse', visible: true }, cells);
+  if (boxOf(root) !== 'none' && boxOf(body) !== 'none') visitChildren(out, body, inheritedFrom(body, outer), cells);
   cells.finish();
   return mergedRuns(out.finish());
 }
@@ -36,13 +37,17 @@ export function htmlToRuns(html: string): StyledRun[] {
 /** What a node takes from the element it is in. */
 interface Inherited { style: StyleState; mode: SpaceMode; visible: boolean }
 
-/** Write the children of `el`, which fall in `cells`. */
-function visitChildren(out: PasteWriter, el: HTMLElement, outer: Inherited, cells: PasteCells): void {
-  const inherited: Inherited = {
+/** What the children of `el` take from it, given what it takes from `outer`. */
+function inheritedFrom(el: HTMLElement, outer: Inherited): Inherited {
+  return {
     style: styleStateFromElement(el, outer.style),
     mode: spaceMode(el, outer.mode),
     visible: isVisible(el, outer.visible),
   };
+}
+
+/** Write the children of `el`, which take `inherited` from it and fall in `cells`. */
+function visitChildren(out: PasteWriter, el: HTMLElement, inherited: Inherited, cells: PasteCells): void {
   for (const child of shownChildren(el)) {
     if (child.nodeType === Node.TEXT_NODE) {
       const { data } = child as Text;
@@ -52,7 +57,7 @@ function visitChildren(out: PasteWriter, el: HTMLElement, outer: Inherited, cell
     } else if (child instanceof HTMLElement) {
       const box = boxOf(child);
       if (box === 'none') continue;
-      if (box === 'contents') { visitChildren(out, child, inherited, cells); continue; }
+      if (box === 'contents') { visitChildren(out, child, inheritedFrom(child, inherited), cells); continue; }
       cells.enter(box);
       visitElement(out, child, box, inherited);
       cells.leave(box);
@@ -82,7 +87,7 @@ function visitElement(out: PasteWriter, el: HTMLElement, box: Box, inherited: In
   if (ownLines) out.boundary();
   const closeRow = box === 'row' ? out.openRow() : undefined;
   const cells = createPasteCells(out, box === 'row');
-  visitChildren(out, el, inherited, cells);
+  visitChildren(out, el, inheritedFrom(el, inherited), cells);
   cells.finish();
   closeRow?.();
   if (ownLines) out.boundary();

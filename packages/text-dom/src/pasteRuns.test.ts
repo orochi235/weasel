@@ -160,6 +160,13 @@ describe('htmlToRuns, an element by its own styles', () => {
     }
   });
 
+  it('reads what the document root sets, which the body inherits', () => {
+    expect(htmlToRuns('<html style="font-style:italic; white-space:pre"><body>a  b</body></html>'))
+      .toEqual([{ text: 'a  b', italic: true }]);
+    expect(htmlToRuns('<html style="visibility:hidden"><body>a<b style="visibility:visible">b</b></body></html>'))
+      .toEqual([{ text: 'b', bold: true }]);
+  });
+
   it('reads tabs as spaces where markup preserves spaces only', () => {
     expect(htmlToRuns('<span style="white-space-collapse: preserve-spaces">a\tb\nc</span>')).toEqual([{ text: 'a b c' }]);
   });
