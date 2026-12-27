@@ -4,7 +4,8 @@
  *
  * @packageDocumentation
  */
-export { clockPosition, createClock, declaredSpeed, historyKept } from './clock';
+export { clockPosition, createClock, declaredSpeed } from './clock';
+export { historyKept } from './history';
 export {
   type HeldPosition,
   holdAt,
