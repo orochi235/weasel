@@ -154,11 +154,12 @@ function dimmed(data: DiagramSpec['data']): DiagramSpec['data'] {
     if (paint === undefined) return part;
     return { ...(part as object), paint: { ...paint, opacity: (paint.opacity ?? 1) * DIM } };
   };
-  const d = data as { fill?: unknown; stroke?: unknown };
+  const d = data as { fill?: unknown; stroke?: unknown; background?: unknown };
   return {
     ...data,
     ...(d.fill !== undefined ? { fill: fade(d.fill) } : {}),
     ...(d.stroke !== undefined ? { stroke: fade(d.stroke) } : {}),
+    ...(d.background !== undefined ? { background: fade(d.background) } : {}),
   } as DiagramSpec['data'];
 }
 
