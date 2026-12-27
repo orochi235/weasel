@@ -3,7 +3,7 @@ import { afterEach, expect, it } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { DecisionPath } from './DecisionPath';
-import { broadcastHover, nothingMatched, predictedHover } from './FallthroughDiagram.fixtures';
+import { broadcastHover, closedKeymap, nothingMatched, predictedHover, takenInFlight } from './FallthroughDiagram.fixtures';
 
 afterEach(cleanup);
 
@@ -37,4 +37,11 @@ it('names the modifiers an input held, and none for a bare key or a modifier key
   expect(path()).toMatch(/^key Space/);
   rerender(pressing('Shift', true));
   expect(path()).toMatch(/^key Shift/);
+});
+
+it('names what settled an input with no binding asked, whether or not any matched', () => {
+  const { rerender } = renderWithIcons(<DecisionPath record={closedKeymap} />);
+  expect(path()).toMatch(/^key Esc\w*\s*the open keymap settled the input\s*handled$/);
+  rerender(<DecisionPath record={takenInFlight} />);
+  expect(path()).toMatch(/a gesture in flight took the input\s*would handle$/);
 });

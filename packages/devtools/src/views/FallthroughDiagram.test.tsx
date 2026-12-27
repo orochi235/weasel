@@ -64,6 +64,13 @@ describe('FallthroughDiagram', () => {
     expect(screen.queryByText('nothing survived the filters')).toBeNull();
   });
 
+  it('says the keymap settled an input it matched nothing on, not that nothing matched', () => {
+    renderWithIcons(<FallthroughDiagram record={fixtures.closedKeymap} />);
+    expect(fixtures.closedKeymap).toMatchObject({ matched: [], outcome: 'handled' });
+    expect(screen.getByText('not walked: the open keymap settled the input')).toBeTruthy();
+    expect(screen.queryByText('Nothing matched this input.')).toBeNull();
+  });
+
   it('labels each row with the step that placed it', () => {
     const { container } = renderWithIcons(<FallthroughDiagram record={fixtures.escapeInPathEdit} />);
     const text = rankedRows(container).map((r) => r.textContent ?? '');

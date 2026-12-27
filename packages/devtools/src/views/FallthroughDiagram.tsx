@@ -16,6 +16,7 @@ import { GestureRoute } from './GestureRoute';
 import { KeyCap, KeySequence } from '@weasel-js/ui/components/Keycaps';
 import { heldMods, modLegends } from './modLegends';
 import { keyName } from './keyName';
+import { SETTLED_BY } from './skipped';
 import s from './FallthroughDiagram.module.css';
 
 function placedByLabel(p: PlacedBy): string {
@@ -185,10 +186,7 @@ const PASS_TITLES: Record<RankedPass, string> = {
   outside: 'Ranked outside the keymap',
 };
 
-const SKIPPED_NOTES: Record<WalkSkipped, string> = {
-  'in-flight': 'not walked: a gesture in flight took the input',
-  keymap: 'not walked: the open keymap settled the input',
-};
+const skippedNote = (skipped: WalkSkipped): string => `not walked: ${SETTLED_BY[skipped]}`;
 
 /** The ranked candidates split into the passes that ranked them, in walk order. */
 function passesOf(ranked: readonly RankedCandidate[]): { pass: RankedPass; rows: RankedCandidate[] }[] {
@@ -203,7 +201,7 @@ function passesOf(ranked: readonly RankedCandidate[]): { pass: RankedPass; rows:
 
 function RankedStage({ ranked, skipped }: { ranked: readonly RankedCandidate[]; skipped: WalkSkipped | undefined }) {
   if (ranked.length === 0) {
-    return <Stage title="Ranked" note={skipped !== undefined ? SKIPPED_NOTES[skipped] : 'nothing survived the filters'} />;
+    return <Stage title="Ranked" note={skipped !== undefined ? skippedNote(skipped) : 'nothing survived the filters'} />;
   }
   return <>{passesOf(ranked).map(({ pass, rows }, i) => <RankedPassStage key={i} pass={pass} ranked={rows} />)}</>;
 }
@@ -269,7 +267,7 @@ export function FallthroughDiagram({ record, className }: FallthroughDiagramProp
     <div className={cls} data-outcome={record.outcome} data-predicted={record.predicted || undefined}>
       <InputLine input={record.input} predicted={record.predicted} />
       {record.matched.length === 0 ? (
-        <p className={s.nothing}>Nothing matched this input.</p>
+        <p className={s.nothing}>{record.skipped !== undefined ? skippedNote(record.skipped) : 'Nothing matched this input.'}</p>
       ) : (
         <>
           <MatchedStage matched={record.matched} />

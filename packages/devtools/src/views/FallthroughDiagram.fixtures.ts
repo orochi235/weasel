@@ -59,19 +59,27 @@ export const broadcastHover: DispatchRecord = predicted(53528500, {
   viewId: 'main',
 }, hoverAt(64, 96));
 
-const three: GestureSpec = { kind: 'key', key: '3' };
-const loupe: Contribution<never> = {
-  id: 'loupe', eligibility: { keymap: { unbound: 'cascade' } }, bindings: [{ spec: three, actionId: 'loupe.zoom' }],
-};
+const digit = (key: string): GestureSpec => ({ kind: 'key', key });
+const loupe = (key: string): Contribution<never> => ({
+  id: 'loupe', eligibility: { keymap: { unbound: 'cascade' } }, bindings: [{ spec: digit(key), actionId: 'loupe.zoom' }],
+});
 
 /** 3 pressed with a cascading keymap open: the keymap's own binding declines, and the key passes on to a fresh
  *  ranking of the bindings outside it, where the ambient action fires. */
 export const cascadingKeymap: DispatchRecord = dispatched(53529400, {
-  actions: [{ ...sample('loupe.zoom'), enabled: () => 'off' as never }, sample('viewport.zoomPreset', three)],
-  entries: [loupe],
+  actions: [{ ...sample('loupe.zoom'), enabled: () => 'off' as never }, sample('viewport.zoomPreset', digit('3'))],
+  entries: [loupe('3')],
   keymap: 'loupe',
   viewId: 'main',
 }, pressKey('3'));
+
+/** Escape with a keymap open that binds only 2: closing the keymap handles it, and no binding is asked. */
+export const closedKeymap: DispatchRecord = dispatched(53529500, {
+  actions: [sample('loupe.zoom')],
+  entries: [loupe('2')],
+  keymap: 'loupe',
+  viewId: 'main',
+}, pressKey('Escape'));
 
 const spaceDown = { kind: 'keyHeld', key: ' ', phase: 'down', altKey: false, ctrlKey: false, metaKey: false, shiftKey: false } as const;
 
