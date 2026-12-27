@@ -38,6 +38,18 @@ describe('an SVG re-raster answered at another size', () => {
     expect(asked).toEqual([1024]);
   });
 
+  it('keeps a raster that covers the size asked for over one short of it, and takes one that covers it closer', async () => {
+    const answers = [100, 400];
+    const asked = loader({ width: 800, height: 800 }, () => {
+      const side = answers.shift()!;
+      return sized({ width: side, height: side });
+    });
+    const held = await drawnAt(800, 800);
+    expect(await drawnAt(200, 200)).toBe(held);
+    expect(await drawnAt(50, 50)).toMatchObject({ width: 400 });
+    expect(asked).toEqual([200, 50]);
+  });
+
   it('leaves the raster it has open when that is the answer', async () => {
     const held = sized({ width: 512, height: 512 });
     __setImageLoaderForTests(async () => held);

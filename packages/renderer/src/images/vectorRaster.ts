@@ -74,14 +74,27 @@ export function createVectorRaster(
   };
 }
 
+const exceedsCap = ({ width, height }: ImageRasterSize): boolean =>
+  Math.max(width, height) > maxImageTextureSide() || width * height > MAX_VECTOR_RASTER_PIXELS;
+
+/** Whether `answer` serves a picture asked for at `target` better than `held`. One a renderer may be unable to upload
+ *  loses to any that fits; then one covering `target` beats one short of it, the smaller of two that cover it wins,
+ *  and the larger of two short of it. `held` keeps a tie. */
+function servesBetter(natural: ImageRasterSize, target: number, answer: ImageBitmap, held: ImageBitmap): boolean {
+  const over = exceedsCap(answer);
+  if (over !== exceedsCap(held)) return !over;
+  const [to, from] = [fitOf(natural, answer), fitOf(natural, held)];
+  if ((to >= target) !== (from >= target)) return to >= target;
+  return to >= target ? to < from : to > from;
+}
+
 /** Record that `bitmap` answered the re-raster asked at `target` while `held` was the raster. Returns whether it
- *  takes `held`'s place: one of another size than asked does only if it is nearer what was asked for. */
+ *  takes `held`'s place: one of another size than asked does only if it {@link servesBetter}. */
 export function landVectorRaster(
   raster: VectorRaster, target: number, bitmap: ImageBitmap, held: ImageBitmap | undefined,
 ): boolean {
   const { natural, missed } = raster;
   const landed = landedScale(natural, target, bitmap);
-  const grow = target > raster.scale;
   raster.failed.clear();
   if (landed === target) {
     // It shows the loader can answer this size, and says nothing of a larger one. Two sizes both answered short
@@ -89,10 +102,9 @@ export function landVectorRaster(
     for (const scale of missed.keys()) if (scale <= target) missed.delete(scale);
   } else {
     missed.set(target, landed);
-    const from = held ? fitOf(natural, held) : raster.scale;
-    if (grow ? landed <= from : landed >= from) return false;
+    if (held && !servesBetter(natural, target, bitmap, held)) return false;
   }
-  raster.shrunkTo = grow ? undefined : landed;
+  raster.shrunkTo = target > raster.scale ? undefined : landed;
   raster.scale = landed;
   return true;
 }

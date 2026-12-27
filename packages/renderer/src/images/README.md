@@ -71,8 +71,10 @@ scene showing more than the budget therefore stays over it rather than
 reloading on every paint. `releaseImage(src)` drops one entry and its GL
 textures at once. Either way a later read loads it again. A failed load stays `'error'` until `retryImage(src)`.
 An SVG size whose re-raster failed is not asked for again until another raster lands or `retryImage(src)`.
-One answered at another size replaces the raster held only if it is nearer the size asked for, and is not asked for
-again until a raster that large lands or `retryImage(src)`.
+One answered at another size is not asked for again until a raster that large lands or `retryImage(src)`, and its
+answer replaces the raster held only if it serves that size better: one that covers it beats one that falls short, the
+smaller of two that cover it wins, and the larger of two that fall short. A raster past the size limits loses to any
+answer within them.
 
 The cache owns every bitmap it loads or adopts, and closes one when it drops it:
 to fit the budget, on `releaseImage`, when a sharper SVG raster replaces it, or

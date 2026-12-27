@@ -14,6 +14,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 2106): `adoptBitmapSrc` throws for a `src` that is not a `bitmapSrc`
   name, as it does for a name minted in the same realm. Taking a URL would leave an SVG at the adopted bitmap's size
   (`renderer.images` D58).
+- 2026-12-26 (the ruling's direction, scour fix 2106): where an SVG loader answers a size other than the one asked for,
+  sharpness decides before memory. An answer that covers the size asked for beats a raster that falls short of it, the
+  smaller of two that cover it wins, and the larger of two that fall short. So 100 px held, 200 asked, and 800 answered
+  takes the 800, and 800 held, 200 asked, and 100 answered keeps the 800 (`renderer.images` D55).
 
 ## Audit scour fix 2033 (2026-12-26): the renderer's test stand-ins and parity harness
 
