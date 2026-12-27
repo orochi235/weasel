@@ -4,23 +4,32 @@
 import { isPrefScope, PREF_ELSE } from '@weasel-js/prefs-schema';
 import { PREF_NO_MEMBER } from '@weasel-js/prefs-schema/internal';
 import { ownMemberOf, withMember } from './scopeReset';
+import type { LayerSnapshots } from './layeredSource';
 import type { LayerQueries } from './layerQueries';
 import type { LayerCache, StoreLayer } from './layers';
 import type { SnapshotSource } from './snapshot';
+import type { LeafEdits } from './storeResets';
 import { ownHeldOf, type OwnHeld, pinnedOf } from './storeWrites';
 
 /** What the layers of a store are asked over. */
-interface HeldSource {
+export interface HeldSource {
   source: SnapshotSource;
   caches: readonly LayerCache[];
   layersNow: () => readonly StoreLayer[];
   from: LayerQueries['from'];
+  /** The layers' snapshots, in a store of several. */
+  several: LayerSnapshots | undefined;
+  /** The edits the store makes of the layer at `index`, made in `cache` instead. */
+  editsOf(cache: LayerCache, index: number): LeafEdits;
 }
 
 const known = new WeakMap<object, HeldSource>();
 
 /** Lets a form over `store` ask what each layer itself holds. */
 export const answerHeldIn = (store: object, over: HeldSource): void => void known.set(store, over);
+
+/** What a form over `store` was let ask over. */
+export const sourceOf = (store: object): HeldSource | undefined => known.get(store);
 
 const heldIn = (store: object, path: string, layer: string): OwnHeld | undefined => {
   const over = known.get(store);

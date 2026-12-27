@@ -6,7 +6,7 @@ import {
 } from '@weasel-js/prefs-schema';
 import { useLatest } from '@weasel-js/react';
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
-import { createFormReader, type FormShown } from './formReader';
+import { createFormReader, type FormReader, type FormShown } from './formReader';
 import type { PrefsFormLayer } from './formLayer';
 import { schemaLeaves } from './formPlace';
 import { optionsNamed, type PrefsFormScope, type PrefsScopeOptions, scopeLabel, withoutHidden } from './formScope';
@@ -107,6 +107,7 @@ export interface PrefsStateOptions {
   layer?: string;
 }
 
+const NOTHING: Partial<FormShown> = {};
 const NO_FORM = { subscribe: () => () => {}, shown: () => undefined };
 
 type ScopeName = readonly [option: string, name: string | null];
@@ -115,8 +116,9 @@ const namesIn = (schema: PrefGroup, options: PrefsScopeOptions, rows: NonNullabl
   JSON.stringify([...new Set([PREF_ELSE, options.option ?? PREF_ELSE, ...optionsNamed(rows)])].map((id): ScopeName => [id, scopeLabel(schemaLeaves(schema), options, id) ?? null]));
 const hiddenIn = (names: string): string => JSON.stringify((JSON.parse(names) as ScopeName[]).filter(([, name]) => name === null).map(([id]) => id));
 
-/** `rows` under the names `options` gives their options. The same object until a row changes, or an answer of `label`. */
-function useFormScope(schema: PrefGroup, options: PrefsScopeOptions | undefined, rows: FormShown['rows']): PrefsFormScope | undefined {
+/** The rows of `form` under the names `options` gives their options. The same object until a row changes, or an answer of
+ *  `label`, or what `canEditAt` answers by. */
+function useFormScope(schema: PrefGroup, options: PrefsScopeOptions | undefined, { rows, grounds }: Partial<FormShown>, reader: FormReader | undefined): PrefsFormScope | undefined {
   const { selector, option } = options ?? {};
   const latest = useLatest(options);
   // As text, since an inline `label` is another function at each render and may answer as it did.
@@ -127,11 +129,13 @@ function useFormScope(schema: PrefGroup, options: PrefsScopeOptions | undefined,
     return rows && withoutHidden(rows, (id) => left.has(id));
   }, [rows, hidden]);
   return useMemo(() => {
-    if (selector === undefined || !shown) return undefined;
+    if (selector === undefined || !shown || !reader) return undefined;
     const names = new Map(JSON.parse(answers) as ScopeName[]);
     const label = (id: string): string | undefined => (names.has(id) ? names.get(id) ?? undefined : scopeLabel(schemaLeaves(schema), latest.current ?? { selector }, id));
-    return { selector, option, rows: shown, label };
-  }, [schema, selector, option, shown, answers, latest]);
+    // Another function each time, so that what is drawn by its answers is drawn again.
+    return { selector, option, rows: shown, label, canEditAt: (path, at) => reader.canEditAt(path, at) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `grounds` is what the answers turn on
+  }, [schema, selector, option, shown, answers, latest, reader, grounds]);
 }
 
 /** The whole of `store` as React state: `values`, `set`, `auto` (the leaves now unpinned) and `setAuto`,
@@ -142,9 +146,10 @@ function useFormScope(schema: PrefGroup, options: PrefsScopeOptions | undefined,
  *  `scope` binds `form` to one option of a selector, and in a store of several layers it is always bound to one of them,
  *  `layer`: its `values`, `auto`, and `scopes` are what that reads, itself and what lies behind it, and its writes go there
  *  alone. A leaf another layer locks shows the value in force. Each selector shows the option the layer itself has, whatever
- *  scope the form is on. Below the shared value, `onReset` passes over a leaf the scope's selector does not split, and nothing
- *  is written to a row that is `held`, but by an `onChangeAt` naming the outer selector that holds it. An edit of a leaf that
- *  is auto turns that off, and each other option keeps the auto value it has of its own. The other fields stay the whole store's. `form` is the same object until something it shows changes. */
+ *  scope the form is on. Below the shared value, `onReset` passes over a leaf the scope's selector does not split. `onChange`
+ *  writes nothing to a row that is `held`, and `onChangeAt` nothing where the scope's `canEditAt` says no. An edit of a leaf
+ *  that is auto turns that off, and each other option keeps the auto value it has of its own. The other fields stay the whole
+ *  store's. `form` is the same object until something it shows changes. */
 export function usePrefsState<S extends PrefGroup>(store: PrefsStore<S>, options?: PrefsStateOptions): {
   values: Record<string, unknown>;
   set: (path: string, value: unknown) => void;
@@ -183,7 +188,7 @@ export function usePrefsState<S extends PrefGroup>(store: PrefsStore<S>, options
   );
   const read = reader ?? NO_FORM;
   const shown = useSyncExternalStore<FormShown | undefined>(read.subscribe, read.shown, read.shown);
-  const scope = useFormScope(store.schema, options?.scope, shown?.rows);
+  const scope = useFormScope(store.schema, options?.scope, shown ?? NOTHING, reader);
   const whole = useMemo<PrefsFormBinding<S>>(
     () => ({ schema: store.schema, values, onChange: set, auto, onAutoChange: setAuto, onReset: reset, isAtReset, scopes, onChangeAt: setAt, chainOf: store.chainOf }),
     [store, values, set, auto, setAuto, reset, isAtReset, scopes, setAt],

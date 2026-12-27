@@ -14,7 +14,8 @@ export interface PrefLayerRow {
   /** Whether this layer holds a value here, or marks the leaf auto: with a scope, at the form's option. */
   own: boolean;
   /** The label of the layer that supplies the value, this one where it does at an option the form's follows. Absent where
-   *  the schema does, or the row is `own`. */
+   *  the schema does, or the row is `own`; but a row the scope says is held by a selector may be `own` for a value hidden
+   *  there, so its supplier is always named, this layer included. */
   from?: string;
   /** What the form reads after a reset, and the label of the layer that supplies it, absent for the schema. Absent where a
    *  reset would change nothing, or is not offered. */
@@ -56,7 +57,7 @@ export function layerRowsOf(store: PrefsStore<PrefGroup>, { layers, layer, asked
   for (const [path, leaf] of leaves) {
     const { place, origin, isAtReset, afterReset: then } = leaf;
     const own = (origin.layer === layer.name && (!place.split || leaf.from === asked)) || !isAtReset;
-    const from = own ? undefined : labelOf(origin.layer);
+    const from = own && leaf.held?.why !== 'selector' ? undefined : labelOf(origin.layer);
     const over = overOf(path, leaf);
     const block = store.blocked(path as never, { layer: layer.name });
     const thenFrom = labelOf(then?.origin.layer);

@@ -7,6 +7,7 @@ import { usePrefsState } from './react';
 import type { PrefsScopeOptions } from './react';
 import type { PrefsStore } from './store';
 import { MODE, number, WHERE } from './store.notices.fixture';
+import { emptyRecord } from './stamp';
 import { at } from './store.origin.fixture';
 
 const where = ($in: Record<string, unknown>, ...rest: [unknown?]) => ({ $by: 'where', $in, ...(rest.length ? { [PREF_ELSE]: rest[0] } : {}) });
@@ -139,6 +140,28 @@ describe('a form bound to one layer', () => {
     expect(scopeRow()!.held).toBeUndefined();
     act(() => form().onChange('n', 6));
     expect(form().values.n).toBe(6);
+  });
+
+  it('names the layer that supplies the value of a row a selector holds, though the row holds one of its own elsewhere', () => {
+    const n = scoped('mode', 'where');
+    const schema = group({ mode: MODE, n });
+    const user = { n: mode({ dark: where({ skulkr: 3 }) }, where({ weasel: 5 })) };
+    const rowIn = (held: Parameters<typeof make>[1]) => {
+      const { row, scopeRow, form } = bind(make(schema, held).store, { scope: { selector: 'where', option: 'weasel' } });
+      return [scopeRow()!.held?.why, form().values.n, row()!.own, row()!.from];
+    };
+    expect(rowIn({ user, shipped: { n: 9 } })).toEqual(['selector', 9, true, 'Shipped']);
+    expect(rowIn({ user })).toEqual(['selector', n.default, true, undefined]);
+    expect(rowIn({ user: { n: mode({ dark: 4 }, where({ weasel: 5 })) }, shipped: { n: 9 } })).toEqual(['selector', 4, true, 'User']);
+  });
+
+  it('asks again whether a pref left empty takes an edit, once a layer behind has a value the edit would let the others read', () => {
+    const { store } = make(group({ n: number({ default: undefined, scopes: [{ selector: 'where' }] }) }), { project: { n: emptyRecord(0) } });
+    const { form } = bind(store, { layer: 'project', scope: { selector: 'where', option: 'weasel' } });
+    const before = form();
+    expect(before.scope!.canEditAt('n', {})).toBe(true);
+    act(() => store.set('n', 9, { layer: 'user' }));
+    expect([form().values.n, form() === before, form().scope!.canEditAt('n', {})]).toEqual([undefined, false, false]);
   });
 
   it('holds no row for a branch of a record split in another order, which an edit makes over', () => {

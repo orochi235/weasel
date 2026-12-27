@@ -1,7 +1,8 @@
 // The rows of a form bound to one scope: whether each leaf holds its own value
 // at the option, and where it comes from. Pure.
 
-import { type PrefGroup, PREF_ELSE } from '@weasel-js/prefs-schema';
+import { getOwn } from '@weasel-js/registry';
+import { type PrefGroup, type PrefSelection, PREF_ELSE } from '@weasel-js/prefs-schema';
 import { type FormLeaf, formLeaves, optionLabel, type PrefScopeHeld } from './formLeaf';
 import { type FormPlaces, formPlaces } from './formPlace';
 import type { PrefsStore } from './store';
@@ -34,7 +35,8 @@ export interface PrefScopeRow {
   afterReset?: { value: unknown; from: string; proposed: boolean };
   /** The options below that hold a value of their own, less those `label` leaves out. */
   differ: readonly string[];
-  /** Why an edit could not stay in the scope. The form writes nothing to such a row. */
+  /** Why an edit could not stay in the scope: `onChange` writes nothing to such a row. The values it is split into have
+   *  answers of their own, in `PrefsFormScope.canEditAt`. */
   held?: PrefScopeHeld;
 }
 
@@ -48,6 +50,11 @@ export interface PrefsFormScope {
   /** What to call an option, and `PREF_ELSE`: `undefined` for one the app leaves out. A row's `from` may still name it, and is
    *  then shown by its id. */
   label: (id: string) => string | undefined;
+  /** Whether the form can edit the value the leaf at `path` has under the options `at` names of its other selectors, as a
+   *  split row opens to one for each: whether an edit there is read back, and changes what no option reads that doesn't
+   *  follow the form's. `onChangeAt` does nothing where it can't. A row held by a selector may still have values that can be
+   *  edited; one held for any other reason, or by its layer, has none. Another function once an answer may differ. */
+  canEditAt: (path: string, at: PrefSelection) => boolean;
 }
 
 /** The scope rows of what a form reads, each `differ` whole. */
@@ -56,7 +63,7 @@ export function scopeRowsOf(store: PrefsStore<PrefGroup>, { selector, asked, lay
   for (const [path, { place, origin, from, isAtReset, afterReset: then, held }] of leaves) {
     if (selector === undefined || !place.split) continue;
     const isHere = from === asked && (origin.from === 'proposed' || (origin.from === 'value' && origin.layer === layer?.name));
-    const afterReset = then && { value: then.value, from: then.origin.at[selector] ?? PREF_ELSE, proposed: then.origin.from === 'proposed' };
+    const afterReset = then && { value: then.value, from: getOwn(then.origin.at, selector) ?? PREF_ELSE, proposed: then.origin.from === 'proposed' };
     rows.set(path, {
       own: isHere || !isAtReset, from, ...(afterReset ? { afterReset } : {}),
       differ: store.overrides(path as never, selector, place.read), ...(held ? { held } : {}),

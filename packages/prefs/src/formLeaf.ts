@@ -31,8 +31,6 @@ export interface FormLeaf extends PrefReading {
   isAtReset: boolean;
   /** What the form reads after a reset, where one is offered. */
   afterReset?: PrefReading;
-  /** The outer selector that holds it, by path, beside `held`. */
-  heldBy?: string;
   held?: PrefScopeHeld;
 }
 
@@ -82,7 +80,7 @@ function outerHolding(store: PrefsStore<PrefGroup>, path: string, place: LeafPla
 }
 
 /** Why the leaf can't be edited at the option the form is on, for one its selector splits. */
-function heldAt(store: PrefsStore<PrefGroup>, places: FormPlaces, path: string, place: LeafPlace, from: string): Pick<FormLeaf, 'held' | 'heldBy'> {
+function heldAt(store: PrefsStore<PrefGroup>, places: FormPlaces, path: string, place: LeafPlace, from: string): Pick<FormLeaf, 'held'> {
   const { selector, asked, option } = places;
   const list = prefOverridesOf(place.leaf, selector!);
   if (asked !== PREF_ELSE && (asked !== option || (list && !prefOverrideOptions(list).includes(asked)))) return { held: { why: 'unlisted', option: from } };
@@ -90,7 +88,7 @@ function heldAt(store: PrefsStore<PrefGroup>, places: FormPlaces, path: string, 
   const outer = outerHolding(store, path, place);
   if (!outer) return {};
   const name = places.leaves.get(outer.selector)?.name ?? outer.selector;
-  return { heldBy: outer.selector, held: { why: 'selector', selector: name, option: optionLabel(places, outer.selector, outer.option) } };
+  return { held: { why: 'selector', selector: name, option: optionLabel(places, outer.selector, outer.option) } };
 }
 
 /** Where a form at `places` reads, writes, and resets the leaf at `path`. Auto is a state of the whole leaf, so a reset of the

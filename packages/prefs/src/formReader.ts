@@ -7,6 +7,7 @@ import { assignPrefValueAt } from '@weasel-js/prefs-schema/internal';
 import { type FormLeaf, formLeaves } from './formLeaf';
 import { layerRowsOf, type PrefsFormLayer } from './formLayer';
 import { chosenSelectors, type FormChoice, formPlaces } from './formPlace';
+import { canEditMember, memberGrounds } from './formMember';
 import { type PrefScopeRow, scopeRowsOf } from './formScope';
 import { leavesUnder } from './layers';
 import type { LayerRead } from './layerQueries';
@@ -19,6 +20,8 @@ export interface FormShown {
   scopes: ReadonlyMap<string, PrefScope>;
   /** The rows of its scope, each `differ` whole; absent for a form bound to none. */
   rows?: ReadonlyMap<string, PrefScopeRow>;
+  /** Beside `rows`: what the answers of `canEditAt` turn on. */
+  grounds?: ReadonlyMap<string, unknown>;
   /** Absent for a store with one layer. */
   layer?: PrefsFormLayer;
 }
@@ -32,7 +35,10 @@ export interface FormReader {
   onAutoChange: (path: string, next: boolean) => void;
   onReset: (path: string) => void;
   isAtReset: (path: string) => boolean;
+  /** Does nothing where `canEditAt` says no. */
   onChangeAt: (path: string, value: unknown, at: PrefSelection) => void;
+  /** Whether `onChangeAt` there is read back, and moves no option that doesn't follow the form's. */
+  canEditAt: (path: string, at: PrefSelection) => boolean;
 }
 
 const lackingOf = createPart((_store: PrefsStore<PrefGroup>) => new Set<string>());
@@ -55,14 +61,15 @@ function keptShown(was: FormShown | undefined, next: FormShown): FormShown {
   const auto = keptSet(was.auto, next.auto);
   const scopes = keptMap(was.scopes, next.scopes);
   const rows = next.rows && keptMap(was.rows, next.rows);
+  const grounds = next.grounds && keptMap(was.grounds, next.grounds);
   let layer = next.layer;
   if (layer) {
     const [layerRows, selection] = [keptMap(was.layer?.rows, layer.rows), keptValue(was.layer?.selection, layer.selection)];
     const isSame = was.layer?.name === layer.name && was.layer.label === layer.label && was.layer.rows === layerRows && was.layer.selection === selection;
     layer = isSame ? was.layer : { ...layer, rows: layerRows, selection };
   }
-  if (values === was.values && auto === was.auto && scopes === was.scopes && rows === was.rows && layer === was.layer) return was;
-  return { values, auto, scopes, ...(rows ? { rows } : {}), ...(layer ? { layer } : {}) };
+  if (values === was.values && auto === was.auto && scopes === was.scopes && rows === was.rows && grounds === was.grounds && layer === was.layer) return was;
+  return { values, auto, scopes, ...(rows ? { rows, grounds } : {}), ...(layer ? { layer } : {}) };
 }
 
 /** What a form on `choice` shows of `leaves`, which it reads. */
@@ -78,7 +85,10 @@ function shownOf(store: PrefsStore<PrefGroup>, places: ReturnType<typeof formPla
     if (isPrefScope(scope)) scopes.set(path, scope);
   }
   const shown: FormShown = { values, auto, scopes };
-  if (places.selector !== undefined) shown.rows = scopeRowsOf(store, places, leaves);
+  if (places.selector !== undefined) {
+    shown.rows = scopeRowsOf(store, places, leaves);
+    shown.grounds = new Map([...leaves].map(([path, leaf]) => [path, memberGrounds(store, places, path, leaf)] as const));
+  }
   if (places.layer) {
     const selection: Record<string, string> = {};
     for (const by of chosenSelectors(store.schema)) setOwn(selection, by, store.get(by as never) as string);
@@ -96,14 +106,14 @@ export function createFormReader(store: PrefsStore<PrefGroup>, choice: FormChoic
     console.warn(`[prefs] a form names the layer "${layer}", which the store does not have (${names.join(', ')}); showing the one it writes to`);
   }
   let heard = 0;
-  let made: { by: readonly unknown[]; leaves: ReadonlyMap<string, FormLeaf>; places: ReturnType<typeof formPlaces>; shown: FormShown } | undefined;
+  let made: { by: readonly unknown[]; leaves: ReadonlyMap<string, FormLeaf>; places: ReturnType<typeof formPlaces>; shown: FormShown; canEdit: Map<string, boolean> } | undefined;
   /** What the store reads as now. A change of parents is known only from its notice: it may leave every current value alone. */
   const current = () => {
     const by = [heard, store.stored(), store.values(), store.scopes()];
     if (made && by.every((each, i) => each === made!.by[i])) return made;
     const places = formPlaces(store, choice);
     const leaves = formLeaves(store, places);
-    made = { by, places, leaves, shown: keptShown(made?.shown, shownOf(store, places, leaves)) };
+    made = { by, places, leaves, shown: keptShown(made?.shown, shownOf(store, places, leaves)), canEdit: new Map() };
     return made;
   };
   const leafAt = (path: string): FormLeaf | undefined => current().leaves.get(path);
@@ -117,6 +127,16 @@ export function createFormReader(store: PrefsStore<PrefGroup>, choice: FormChoic
       store.setAuto(path as never, false, { layer });
       set();
     });
+  };
+
+  const canEditAt = (path: string, at: PrefSelection): boolean => {
+    const { places, leaves, canEdit } = current();
+    const leaf = leaves.get(path);
+    if (!leaf) return false;
+    const key = JSON.stringify([path, ...Object.entries(at).sort(([a], [b]) => (a < b ? -1 : 1))]);
+    let answer = canEdit.get(key);
+    if (answer === undefined) canEdit.set(key, (answer = canEditMember(store, places, path, leaf, at)));
+    return answer;
   };
 
   return {
@@ -152,10 +172,10 @@ export function createFormReader(store: PrefsStore<PrefGroup>, choice: FormChoic
       const { leaves } = current();
       return leavesUnder(leaves.keys(), path).every((each) => leaves.get(each)!.afterReset === undefined);
     },
+    canEditAt,
     onChangeAt: (path, value, at) => {
       const leaf = leafAt(path);
-      // An edit that names the outer selector holding the row is made where it is read.
-      if (leaf?.held && !(leaf.heldBy !== undefined && Object.hasOwn(at, leaf.heldBy))) return;
+      if (leaf && !canEditAt(path, at)) return;
       write(path, value, { ...leaf?.place.edit, at: { ...leaf?.place.edit.at, ...at } });
     },
   };

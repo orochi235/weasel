@@ -5,6 +5,7 @@
 import * as fc from 'fast-check';
 import { afterEach, expect, it, vi } from 'vitest';
 import { type PrefGroup, type PrefSelection, PREF_ELSE } from '@weasel-js/prefs-schema';
+import type { OwnedRecordCache } from '@weasel-js/storage';
 import { runs, tally, timeoutFor } from '@weasel-js/prefs-schema/testing/pbt.fixture';
 import { type PrefLayerRow, prefLayerRows, prefScopeRows } from './index';
 import { createFormReader } from './formReader';
@@ -22,6 +23,10 @@ const countCompared = (what: string): void => {
   t.count(what);
   compared.set(what, (compared.get(what) ?? 0) + 1);
 };
+/** How many values of a split row the form said it can edit, and can't. */
+const answers = new Map<string, number>();
+/** The caches of the case being checked. */
+const opened: OwnedRecordCache[] = [];
 const N = 'g.n';
 /** A value no store of the fixture holds. */
 const WRITTEN = 1234;
@@ -73,6 +78,7 @@ interface Case { w: World; choice: FormChoice & { selector: string }; ops: Op[] 
 /** A store as `ops` leave it, and a form on it. */
 function made({ w, choice, ops }: Case) {
   const { store, caches } = storeOf(w);
+  opened.push(...caches);
   const reader = createFormReader(store, choice);
   const stop = reader.subscribe(() => {});
   reader.shown();
@@ -89,8 +95,8 @@ function made({ w, choice, ops }: Case) {
     const origin = store.origin(N as never, { at, layer });
     const isPast = (place: Steps): boolean => place.some(([by, id]) => by === selector && isBelow(id));
     if (isBelow(origin.at[selector]!)) {
-      // Pinning an auto value that is nothing at every option leaves none apart.
-      if (origin.from === 'auto') return layer === undefined || heldBy(w, w.auto!.value) !== NONE;
+      // An option whose auto value is nothing is left so by no record of a leaf that isn't clearable, and has no default to be pinned at.
+      if (origin.from === 'auto') return layer === undefined || !w.noDefault || w.clearable || store.get(N as never, { at, layer }) !== undefined;
       if (layer === undefined || origin.layer !== undefined) return origin.layer === layer;
       // The schema's value, at an option that a layer behind may be the only one to name.
       return isPast(walk(w, schemaScope(w), at, undefined).place) || isPast(stepsOf(w, now(), w.layers.findIndex(({ name }) => name === layer), at));
@@ -104,14 +110,20 @@ function made({ w, choice, ops }: Case) {
   const grid = others.reduce<PrefSelection[]>((all, { by, ids }) => all.flatMap((at) => [...ids, PREF_ELSE].map((id) => ({ ...at, [by]: id }))), [{}]);
   const ats = grid.flatMap((rest) => [...s.ids, PREF_ELSE].map((id): PrefSelection => ({ ...rest, [selector]: id })));
   const apart = ats.filter((at) => at[selector] !== option && (!isBelow(at[selector]!) || isApart(at)));
+  const readsAt = (places: readonly PrefSelection[]) => (): Record<string, unknown> => own(places.map((at): [string, unknown] => [JSON.stringify(at), store.get(N as never, { at, layer })]));
   /** What the layer reads at every option the form's does not supply. */
-  const elsewhere = (): Record<string, unknown> => own(apart.map((at): [string, unknown] => [JSON.stringify(at), store.get(N as never, { at, layer })]));
-  return { store, reader, stop, now, layer, ats, isBelow, elsewhere, ownBelow: apart.filter((at) => isBelow(at[selector]!)).length, read: { at: { [selector]: selector === 'where' || s.ids.includes(option) ? option : PREF_ELSE }, layer } };
+  const elsewhere = readsAt(apart);
+  /** The same, under each option of a selector the pref has dropped too, where a record is still split by it. */
+  const old = selectorsOf(w).at(-1)!;
+  const isSplitByOld = now().some((records) => JSON.stringify(records[N] ?? null).includes(`"$by":"${old.by}"`));
+  const everywhere = readsAt(!isSplitByOld ? apart : ats.flatMap((at) => [...old.ids, PREF_ELSE].map((id): PrefSelection => ({ ...at, [old.by]: id })))
+    .filter((at) => at[selector] !== option && (!isBelow(at[selector]!) || isApart(at))));
+  return { store, reader, stop, now, layer, s, grid, ats, isBelow, elsewhere, everywhere, ownBelow: apart.filter((at) => isBelow(at[selector]!)).length, read: { at: { [selector]: selector === 'where' || s.ids.includes(option) ? option : PREF_ELSE }, layer } };
 }
 
 /** What the row of the form's layer says, against what the store answers. */
-function checkLayerRow({ w, ...each }: Case, { store, row, value, isAsked, isHolding, isReset, isExcused, layer, at, now }: {
-  store: PrefsStore<PrefGroup>; row: PrefLayerRow; value: unknown; isAsked: boolean; isHolding: boolean; isReset: boolean; isExcused: boolean; layer: string; at: PrefSelection; now: Now;
+function checkLayerRow({ w, ...each }: Case, { store, row, value, isAsked, isHolding, isReset, isExcused, isHeldBySelector, layer, at, now }: {
+  store: PrefsStore<PrefGroup>; row: PrefLayerRow; value: unknown; isAsked: boolean; isHolding: boolean; isReset: boolean; isExcused: boolean; isHeldBySelector: boolean; layer: string; at: PrefSelection; now: Now;
 }): void {
   const say = JSON.stringify({ w, ...each });
   const layers = store.layers();
@@ -123,7 +135,9 @@ function checkLayerRow({ w, ...each }: Case, { store, row, value, isAsked, isHol
   expect(row.afterReset !== undefined, say).toBe(isReset);
   expect(row.own, say).toBe(isHolding || (origin.layer === layer && isAsked));
   if (row.own && !isReset) expect(isExcused, say).toBe(true);
-  expect(row.from, say).toBe(row.own ? undefined : layers.find(({ name }) => name === origin.layer)?.label);
+  // A row held by a selector says whose value it shows even where it holds one of its own, for another option of that selector.
+  expect(row.from, say).toBe(row.own && !isHeldBySelector ? undefined : layers.find(({ name }) => name === origin.layer)?.label);
+  if (row.own && isHeldBySelector) t.count('held, own');
   // The value in force in place of the one shown is a nearer layer's, or a layer's behind one that only pins an auto leaf.
   const inForce = store.get(N as never, { at }) as unknown;
   const by = layers.findIndex(({ name }) => name === store.origin(N as never, { at }).layer);
@@ -132,10 +146,54 @@ function checkLayerRow({ w, ...each }: Case, { store, row, value, isAsked, isHol
   if (row.over) t.count('over');
 }
 
+/**
+ * What the form answers of each value a split row opens to, against the edit itself. One it can make is read back there, and
+ * moves no option that doesn't follow the form's; the store's own write of one it can't would move one, or not be read back.
+ * `isShut` is a row no value of which can be edited: a layer takes no write to it, or the option can hold none of its own.
+ */
+function checkMembers(each: Case, isShut: boolean): void {
+  const say = JSON.stringify(each);
+  const { grid, stop: end } = made(each);
+  end();
+  for (const rest of grid) {
+    const { store, reader, stop, now, layer, read, everywhere } = made(each);
+    const said = `${JSON.stringify(rest)} ${say}`;
+    const [was, before] = [everywhere(), now()];
+    const isYes = reader.canEditAt(N, rest);
+    const answer = isYes ? 'yes' : isShut ? 'no, of a row held whole' : 'no';
+    reader.onChangeAt(N, WRITTEN, rest);
+    t.count(isYes ? 'value: yes' : 'value: no');
+    answers.set(answer, (answers.get(answer) ?? 0) + 1);
+    if (isShut) expect(isYes, said).toBe(false);
+    if (!isYes) expect(now(), said).toEqual(before);
+    if (!isYes && !isShut) {
+      store.batch(() => {
+        if (layer !== undefined && store.isAuto(N as never, { layer })) store.setAuto(N as never, false, { layer });
+        store.set(N as never, WRITTEN as never, { at: { ...read.at, ...rest }, layer });
+      });
+    }
+    const isRead = Object.is(store.get(N as never, { at: { ...read.at, ...rest }, layer }), WRITTEN);
+    const moved = Object.entries(everywhere()).filter(([at, value]) => !Object.is(value, was[at]));
+    if (isYes) expect([isRead, moved], said).toEqual([true, []]);
+    else if (!isShut) expect(isRead && moved.length === 0, said).toBe(false);
+    stop();
+  }
+  // A form that has drawn an answer hears of another.
+  const { store, reader, stop } = made({ ...each, ops: [] });
+  const askAll = () => grid.map((rest) => reader.canEditAt(N, rest));
+  const [shown, first] = [reader.shown(), askAll()];
+  for (const op of each.ops) apply(store, op);
+  if (JSON.stringify(askAll()) !== JSON.stringify(first)) {
+    expect(reader.shown(), say).not.toBe(shown);
+    t.count('answer changed');
+  }
+  stop();
+}
+
 function check(each: Case): void {
   const { w, choice } = each;
   const say = JSON.stringify(each);
-  const { store, reader, stop, now, layer, ats, isBelow, elsewhere, ownBelow, read } = made(each);
+  const { store, reader, stop, now, layer, s, ats, isBelow, elsewhere, ownBelow, read } = made(each);
   const shown = reader.shown();
   expect(shown, say).toEqual(createFormReader(store, choice).shown());
   expect(reader.shown(), say).toBe(shown);
@@ -200,7 +258,7 @@ function check(each: Case): void {
   const isAsked = row.from === (choice.option ?? PREF_ELSE);
   expect(row.own, say).toBe(isHolding || (isAsked && (origin.from === 'proposed' || (origin.from === 'value' && origin.layer === (layer ?? origin.layer)))));
   const layerRow = shown.layer?.rows.get(N);
-  if (layerRow) checkLayerRow(each, { store, row: layerRow, value: valueIn(shown.values), isAsked, isHolding, isReset: row.afterReset !== undefined, isExcused: isBlocked || row.held !== undefined || isBeyondReset, layer: layer!, at: read.at, now: before });
+  if (layerRow) checkLayerRow(each, { store, row: layerRow, value: valueIn(shown.values), isAsked, isHolding, isReset: row.afterReset !== undefined, isExcused: isBlocked || row.held !== undefined || isBeyondReset, isHeldBySelector: row.held?.why === 'selector', layer: layer!, at: read.at, now: before });
 
   reader.onReset(N);
   if (!row.afterReset) { expect(now(), say).toEqual(before); expect(reader.shown(), say).toBe(shown); }
@@ -263,7 +321,13 @@ function check(each: Case): void {
       const isKept = layer === undefined || current.layer === layer;
       for (const [at, value] of changed) {
         const place = JSON.parse(at) as PrefSelection;
-        if (value === WRITTEN) expect(isBelow(place[choice.selector]!), `${at} ${say}`).toBe(true);
+        if (value === WRITTEN) {
+          const asked = place[choice.selector]!;
+          expect(isBelow(asked), `${at} ${say}`).toBe(true);
+          // In one layer only a list stops an option: the record made over holds nothing the schema's split gave.
+          const isGiven = layer !== undefined && walk(w, schemaScope(w), selected(w, before, place), undefined).place.some(([by, id]) => by === choice.selector && isBelow(id));
+          expect(isGiven || chainOf(s, asked).some((id) => isBelow(id) && s.list?.get(id) !== undefined), `${at} ${say}`).toBe(false);
+        }
         else expect(value, `${at} ${say}`).toBe(isKept ? wasCurrent : none.store.get(N as never, { at: place, layer }));
       }
       none.stop();
@@ -273,6 +337,7 @@ function check(each: Case): void {
     t.count(layer === undefined ? 'edit alone' : 'edit in a layer');
   }
   edited.stop();
+  checkMembers(each, isBlocked || (row.held !== undefined && row.held.why !== 'selector'));
   if (isPinnedEmpty) t.count('pinned empty');
 
   if (row.held?.why === 'selector' && !isBlocked) {
@@ -306,13 +371,30 @@ it('an edit is read back unless the row is held, and a reset leaves what the row
       fc.tuple(fc.nat(w.layers.length - 1), fc.boolean()).chain(([index, isMarked]) =>
         caseOf(autoIn(w, index, isMarked), fc.constant([]), 8).map((each) => ({ ...each, choice: { ...each.choice, layer: w.layers[index]!.name } })))) },
   );
+  const plain = (by: string): Selector => ({ by, ids: ['a', 'b'], parents: new Map(), list: undefined, options: 2 });
+  const known = (...held: unknown[]): Case => ({
+    w: { selectors: [plain('mode'), plain('where')], defaultScope: undefined, clearable: false, noDefault: false, auto: undefined, holders: undefined, writes: 'l0',
+      layers: held.map((record, i) => ({ name: `l${i}`, readOnly: false, canLock: false, records: { [N]: record } })) },
+    choice: { selector: 'where', option: 'a', layer: undefined }, ops: [],
+  });
+  const byMode = (first: string, member: unknown, shared: unknown) => ({ $by: 'mode', $in: { [first]: member }, [PREF_ELSE]: { $by: 'where', $in: { a: 5 }, ...(shared === undefined ? {} : { [PREF_ELSE]: shared }) } });
+  const examples: [Case][] = [
+    // Its value for one option of an outer selector is split no further, so an edit there at the form's option would be every option's.
+    [known(byMode('b', 9, 40))],
+    // The layer's own value for the form's option is hidden, and the one shown is the layer's behind.
+    [known(byMode('a', { $by: 'where', $in: { b: 3 } }, undefined), 9)],
+  ];
   let ran = 0;
-  await fc.assert(fc.property(cases, (each) => {
+  await fc.assert(fc.asyncProperty(cases, async (each) => {
     ran++;
-    check(each);
-    warn.mockClear();
-  }), runs(1000));
-  for (const what of ['reset alone', 'reset in a layer', 'edit alone', 'edit in a layer', 'held alone', 'held in a layer', 'held while auto', 'pinned empty', 'over', 'reset of a mark', 'compared after an edit at All', 'compared after an edit at All, auto', 'compared after a reset at All']) t.atLeast(what, 5);
+    try { check(each); } finally {
+      warn.mockClear();
+      // An open cache listens to the window, which holds it: thousands left open fill the memory.
+      await Promise.all(opened.splice(0).map((cache) => cache.close()));
+    }
+  }), { ...runs(1000), examples });
+  for (const what of ['reset alone', 'reset in a layer', 'edit alone', 'edit in a layer', 'held alone', 'held in a layer', 'held while auto', 'pinned empty', 'over', 'reset of a mark', 'compared after an edit at All', 'compared after an edit at All, auto', 'compared after a reset at All', 'value: yes', 'value: no', 'answer changed']) t.atLeast(what, 5);
+  t.atLeast('held, own', 1);
   // eslint-disable-next-line no-console -- how much a deep run compared is known only from its log
-  console.log(`[form.pbt] ran ${ran} cases; ${[...compared].map(([what, n]) => `${what}: ${n}`).join('; ')}`);
+  console.log(`[form.pbt] ran ${ran} cases; ${[...compared, ...[...answers].map(([what, n]) => [`values answered ${what}`, n] as const)].map(([what, n]) => `${what}: ${n}`).join('; ')}`);
 }, timeoutFor(1000, 60));

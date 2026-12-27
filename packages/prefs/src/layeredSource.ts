@@ -133,7 +133,7 @@ export function keptOf(source: SnapshotSource, leaf: PrefLeaf, stored: unknown, 
 }
 
 /** What `stored` holds for `leaf`, repaired, with what does not fit it left out: {@link FOLD_NOTHING} where that is no value. */
-function fittingValue(source: SnapshotSource, leaf: PrefLeaf, stored: unknown): unknown {
+export function fittingValue(source: SnapshotSource, leaf: PrefLeaf, stored: unknown): unknown {
   const kept = keptOf(source, leaf, stored, (value) =>
     (fitsPrefLeaf(leaf, value, source.validators) ? repairPrefValue(leaf, value, source.validators) : FOLD_NOTHING));
   return holdsValue(kept) ? kept : FOLD_NOTHING;

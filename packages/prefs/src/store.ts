@@ -330,7 +330,8 @@ export function createPrefsStore<S extends PrefGroup>(
     }),
   });
   const caches = layersNow().map((_, index) => cacheOf(index));
-  const edits = caches.map((cache, index) => (several ? layerEdits({ source, cache, current, version, index, snapshots: several, layered }) : editsOfOne(cache)));
+  const editsOf = (cache: LayerCache, index: number): LeafEdits => (several ? layerEdits({ source, cache, current, version, index, snapshots: several, layered }) : editsOfOne(cache));
+  const edits = caches.map(editsOf);
   const written = layerWrites({ source, layered, opened, layersNow, edits, caches, batch: telling.batch, warnIfClosed });
   const locks = storeLocks({ leaves, layersNow, version, warnIfClosed });
   const sources = layerReplacing({ opened, open: 'layers' in given ? given.open : undefined, snapshots, tell: telling.tellReplaced, isClosed: () => closed });
@@ -390,6 +391,6 @@ export function createPrefsStore<S extends PrefGroup>(
       return closing;
     },
   };
-  answerHeldIn(store, { source, caches, layersNow, from: layered.from });
+  answerHeldIn(store, { source, caches, layersNow, from: layered.from, several, editsOf });
   return store;
 }

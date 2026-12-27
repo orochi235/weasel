@@ -85,13 +85,64 @@ describe('a form bound to one scope', () => {
     expect([made.store.get('plain'), made.store.get('max'), shared.form().isAtReset('')]).toEqual([40, 40, true]);
   });
 
-  it('onChangeAt writes at the option, with what it names over it', () => {
+  it('onChangeAt writes at the option, with what it names over it, and at no other option', () => {
     const made = make(inner(), [['max', where({ weasel: mode({ dark: 1 }, 2) })]]);
     const { form } = bind(made, 'weasel');
     act(() => form().onChangeAt('max', 3, { mode: 'light' }));
     expect(['dark', 'light'].map((id) => made.store.get('max', { at: { where: 'weasel', mode: id } }))).toEqual([1, 3]);
+    const before = made.store.scope('max');
     act(() => form().onChangeAt('max', 4, { mode: 'light', where: PREF_ELSE }));
-    expect(made.store.get('max', { at: { where: PREF_ELSE, mode: 'light' } })).toBe(4);
+    expect([form().scope!.canEditAt('max', { mode: 'light', where: PREF_ELSE }), made.store.scope('max')]).toEqual([false, before]);
+  });
+});
+
+describe('the values a split row opens to', () => {
+  const answers = ({ form }: ReturnType<typeof bind>, path = 'max') => ['dark', 'light'].map((id) => form().scope!.canEditAt(path, { mode: id }));
+
+  it('take no edit where the option of an outer selector holds a plain value, which it would be for every option', () => {
+    const made = make(outer(), [['mode', 'light'], ['max', mode({ dark: 9 }, where({ weasel: 5 }, 40))]]);
+    const bound = bind(made, 'weasel');
+    const before = made.store.scope('max');
+    expect([bound.row()!.held, answers(bound)]).toEqual([undefined, [false, false]]);
+    act(() => { for (const id of ['dark', 'light']) bound.form().onChangeAt('max', 77, { mode: id }); });
+    expect(made.store.scope('max')).toEqual(before);
+  });
+
+  it('take one where the option is split by the form’s selector too, though the row be held', () => {
+    const made = make(outer(), [['max', mode({ dark: where({ weasel: 3 }, 9) }, where({ weasel: 5 }, 40))]]);
+    const bound = bind(made, 'weasel');
+    expect([bound.row()!.held?.why, answers(bound)]).toEqual(['selector', [true, false]]);
+    act(() => bound.form().onChangeAt('max', 77, { mode: 'dark' }));
+    expect(made.store.scope('max')).toEqual(mode({ dark: where({ weasel: 77 }, 9) }, where({ weasel: 5 }, 40)));
+  });
+
+  it('take one of a selector inside the form’s, whatever is stored there', () => {
+    const made = make(inner(), [['max', where({ weasel: 5 }, mode({ dark: 9 }, 40))]]);
+    const bound = bind(made, 'weasel');
+    expect(answers(bound)).toEqual([true, true]);
+    act(() => bound.form().onChangeAt('max', 77, { mode: 'dark' }));
+    expect(made.store.scope('max')).toEqual(where({ weasel: 77 }, mode({ dark: 9 }, 40)));
+  });
+
+  it('take one at All only where no option holds a value apart from it', () => {
+    const made = make(outer(), [['max', mode({ dark: 9 }, where({ weasel: 5 }, 40))]]);
+    const bound = bind(made);
+    expect(answers(bound)).toEqual([true, false]);
+    act(() => bound.form().onChangeAt('max', 77, { mode: 'dark' }));
+    expect(made.store.scope('max')).toEqual(mode({ dark: 77 }, where({ weasel: 5 }, 40)));
+  });
+
+  it('take none in a row held whole', () => {
+    expect(answers(bind(make(inner({ scopes: [{ selector: 'where', overrides: ['weasel'] }, { selector: 'mode' }] })), 'weasel/ui'))).toEqual([false, false]);
+    expect(answers(bind(make(inner({ auto: { on: true, value: 6 } })), 'weasel'))).toEqual([false, false]);
+  });
+
+  it('are asked again where the answer is another', () => {
+    const made = make(outer(), [['mode', 'light'], ['max', mode({ dark: 9 }, where({ weasel: 5 }, 40))]]);
+    const bound = bind(made, 'weasel');
+    const before = bound.form();
+    act(() => made.store.set('max', mode({ dark: where({ skulkr: 3 }, 9) }, where({ weasel: 5 }, 40))));
+    expect([answers(bound), bound.form() === before]).toEqual([[true, false], false]);
   });
 });
 
