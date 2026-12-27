@@ -46,7 +46,7 @@ export function useCanvasHandle(
   const { viewRef, dimsRef, helpersRef } = frame;
   const {
     hitTestExtrasIn, clientToWorld, requestRedraw, subscribeFrame, subscribeBeforePaint,
-    subscribeResume, registerLayer, getView, setView, subscribeView,
+    subscribeResume, registerLayer, isLayerPainted, getView, setView, subscribeView,
     getPaintedVersion, paintedCursor, cursorSink, getDebug, canvasKey,
   } = api;
   const readIdsRef = useRef<IdReaders>(NO_READERS);
@@ -82,6 +82,7 @@ export function useCanvasHandle(
     subscribeBeforePaint,
     subscribeResume,
     registerLayer,
+    isLayerPainted,
     hitTestExtras,
     getView,
     setView,
@@ -97,7 +98,7 @@ export function useCanvasHandle(
     worker: worker?.handle ?? null,
   }), [worker, canvasRef, ownCanvasRef, detached, inputElement, paintCanvas,
        getSurfaceRect, clientToWorld, requestRedraw, subscribeFrame, subscribeBeforePaint, subscribeResume,
-       registerLayer,
+       registerLayer, isLayerPainted,
        hitTestExtras, getView, setView, subscribeView, getPaintedVersion,
        paintedCursor, cursorSink, getDebug, canvasKey, pickAt, readIds, readIdsSync]);
   return readIdsRef;

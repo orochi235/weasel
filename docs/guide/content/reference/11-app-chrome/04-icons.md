@@ -110,6 +110,7 @@ then draw `mark`, both placed in `box`. `<Icon>` erases with an SVG mask; hud's 
 | `GlyphLayer` | `{ attrs, body }`: the attributes of one `<g>` and what it holds. |
 | `MarkLayers` | `{ box, mark, cut }`, each layer on the mark's own 20×20 frame. |
 | `markLayers(markBody, box = ICON_SLOTS.mark)` | `MarkLayers`, from `@weasel-js/icons/mark`. |
+| `glyphNodes(body)` | `GlyphChild[]`, from `@weasel-js/icons/mark`: a glyph's markup resolved to the parts that draw, each with its outline, paint, transform, and opacity, for a renderer that is not SVG. hud's `glyphCommands` draws from it. |
 | `layerMarkup(layer)` | `` `<g ${attrs}>${body}</g>` ``. |
 
 `mark` strokes the mark at `ICON_STROKE / k`, where `k = box.size / ICON_FRAME`, so once scaled into

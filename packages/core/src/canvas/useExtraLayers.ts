@@ -29,6 +29,8 @@ export interface ExtraLayers {
   /** Registered layers the surface paints, in the order it paints them: over `view`, the layer of a view it
    *  paints, when one is given. */
   paintedExtras(view?: RenderLayer<unknown>): RenderLayer<unknown>[];
+  /** Whether `layer` is registered and among those the surface paints. */
+  isLayerPainted(layer: RenderLayer<unknown>): boolean;
   hitTestExtrasIn: HitTestExtrasIn;
   pressIn: SurfaceHandle['pressIn'];
 }
@@ -76,6 +78,11 @@ export function useExtraLayers(
     return stack.slice(stack.indexOf(view) + 1);
   }, [painted]);
 
+  // Asked of the whole stack by identity: under a `layerOrder`, one of several layers sharing an id paints.
+  const isLayerPainted = useCallback((layer: RenderLayer<unknown>): boolean => (
+    extrasRef.current.has(layer) && painted([...slotLayersRef.current, ...extrasRef.current]).includes(layer)
+  ), [painted, slotLayersRef]);
+
   // Registered layers paint above every slot unless `layerOrder` says otherwise;
   // the topmost painted gets first refusal. `<SceneCanvas>` folds this into its
   // `affordanceAt` thunk; Canvas has the layers but not the dispatcher.
@@ -113,5 +120,5 @@ export function useExtraLayers(
     return null;
   }, [gateRef, slotLayersRef]);
 
-  return { extrasRef, extrasVersion, registerLayer, painted, paintedExtras, hitTestExtrasIn, pressIn };
+  return { extrasRef, extrasVersion, registerLayer, painted, paintedExtras, isLayerPainted, hitTestExtrasIn, pressIn };
 }

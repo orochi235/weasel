@@ -4,12 +4,12 @@
  * geometry; the hover reports a pointer's moves and leaves give through a stack that changes under it; and the
  * layer's commands, cached a frame to the next, against every widget drawn afresh.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { CanvasExtensionApi, ClaimableGesture, LayerHit, RenderLayer } from '@weasel-js/core';
-import { createPaintedCursorState } from '@weasel-js/core';
+import type { ClaimableGesture, LayerHit } from '@weasel-js/core';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { attachHud } from './attach';
+import { stubCanvas } from './canvasApi.fixture';
 import { hudColor } from './colors';
 import { createHud, type Hud } from './hud';
 import type { HudHitPayload } from './tool';
@@ -21,24 +21,10 @@ const RUNS = 150;
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
 function attached() {
-  let layer: RenderLayer<unknown> | undefined;
-  const api: CanvasExtensionApi = {
-    element: null, surface: null,
-    getSurfaceRect: () => ({ x: 0, y: 0, width: 0, height: 0 }),
-    clientToWorld: (x: number, y: number): [number, number] => [x, y],
-    requestRedraw: vi.fn(), subscribeFrame: vi.fn(() => () => {}),
-    subscribeBeforePaint: vi.fn(() => () => {}), subscribeResume: vi.fn(() => () => {}),
-    hitTestExtras: vi.fn(() => null),
-    registerLayer: vi.fn((l: RenderLayer<unknown>) => { layer = l; return () => {}; }),
-    getView: vi.fn(() => VIEW), setView: vi.fn(), subscribeView: vi.fn(() => () => {}),
-    getPaintedVersion: vi.fn(() => 0), paintedCursor: createPaintedCursorState(),
-    cursorSink: { setBase() {}, setOverride() {} }, getDebug: () => null, canvasKey: {},
-    pickAt: async () => 0,
-    readIds: async () => ({ x: 0, y: 0, width: 0, height: 0, data: new Uint32Array(0) }), readIdsSync: () => null, worker: null,
-  };
+  const api = stubCanvas();
   const hud = createHud();
   const detach = attachHud(api, hud, { font: 'sans-serif' });
-  return { hud, layer: layer!, detach };
+  return { hud, layer: api._layer!, detach };
 }
 
 type Kind = 'rect' | 'image' | 'button' | 'window';

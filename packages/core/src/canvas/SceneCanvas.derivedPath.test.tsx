@@ -74,6 +74,7 @@ vi.mock('./Canvas', async (importOriginal) => {
         pickAt: async () => 0,
         readIds: async () => ({ x: 0, y: 0, width: 0, height: 0, data: new Uint32Array(0) }), readIdsSync: () => null, worker: null,
         registerLayer: () => () => {},
+        isLayerPainted: () => false,
         hitTestExtras: () => null,
       } satisfies CanvasExtensionApi;
       const set = (v: unknown) => {

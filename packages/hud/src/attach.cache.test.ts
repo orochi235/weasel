@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { CanvasExtensionApi, RenderLayer } from '@weasel-js/core';
-import { createPaintedCursorState } from '@weasel-js/core';
+import type { RenderLayer } from '@weasel-js/core';
+import { drawOneLayer } from '@weasel-js/core';
 import { attachHud } from './attach';
+import { stubCanvas } from './canvasApi.fixture';
 import { createHud } from './hud';
 import { createText } from './widgets/text';
 import type { Widget } from './widget';
@@ -9,35 +10,12 @@ import type { Widget } from './widget';
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const DIMS = { width: 400, height: 300, dpr: 1 };
 
-function attached() {
-  let layer: RenderLayer<unknown> | undefined;
-  const api: CanvasExtensionApi = {
-    element: null,
-    surface: null,
-    getSurfaceRect: () => ({ x: 0, y: 0, width: 0, height: 0 }),
-    clientToWorld: (x: number, y: number): [number, number] => [x, y],
-    requestRedraw: vi.fn(),
-    subscribeFrame: vi.fn(() => () => {}),
-    subscribeBeforePaint: vi.fn(() => () => {}),
-    subscribeResume: vi.fn(() => () => {}),
-    hitTestExtras: vi.fn(() => null),
-    registerLayer: vi.fn((l: RenderLayer<unknown>) => { layer = l; return () => {}; }),
-    getView: vi.fn(() => VIEW),
-    setView: vi.fn(),
-    subscribeView: vi.fn(() => () => {}),
-    getPaintedVersion: vi.fn(() => 0),
-    paintedCursor: createPaintedCursorState(),
-    cursorSink: { setBase() {}, setOverride() {} },
-    getDebug: () => null,
-    canvasKey: {},
-    pickAt: async () => 0,
-    readIds: async () => ({ x: 0, y: 0, width: 0, height: 0, data: new Uint32Array(0) }), readIdsSync: () => null, worker: null,
-  };
-  const hud = createHud();
-  attachHud(api, hud, { font: 'sans-serif' });
-  const paint = (dims = DIMS) => layer!.draw(null, VIEW, { ...dims });
-  const layerDeps = (dims = DIMS) => layer!.deps!(null, VIEW, { ...dims });
-  return { hud, paint, layerDeps };
+function attached(hud = createHud()) {
+  const api = stubCanvas();
+  const detach = attachHud(api, hud, { font: 'sans-serif' });
+  const paint = (dims = DIMS) => api._layer!.draw(null, VIEW, { ...dims });
+  const layerDeps = (dims = DIMS) => api._layer!.deps!(null, VIEW, { ...dims });
+  return { hud, paint, layerDeps, detach, layer: api._layer! };
 }
 
 function plain(extra: Partial<Widget> = {}): Widget {
@@ -216,6 +194,31 @@ describe('attachHud: widget command cache', () => {
 });
 
 describe('attachHud: layer deps', () => {
+  /** What a canvas paints of each layer, through one command cache keyed by layer id. */
+  const painter = () => {
+    const cache = new Map();
+    return (l: RenderLayer<unknown>) => drawOneLayer(l, null, VIEW, DIMS, cache);
+  };
+  const boxAt = (x: number) => ({ id: 'box', x, y: 0, width: 10, height: 10, fill: '#123456' });
+
+  it('draws a HUD attached in place of another between two paints', () => {
+    const paint = painter();
+    const a = attached(), b = attached();
+    a.hud.rect(boxAt(0));
+    b.hud.rect(boxAt(50));
+    paint(a.layer);
+    a.detach();
+    expect(paint(b.layer)).toEqual(b.layer.draw(null, VIEW, DIMS));
+  });
+
+  it('draws two HUDs attached at once, each its own widgets', () => {
+    const paint = painter();
+    const a = attached(), b = attached();
+    a.hud.rect(boxAt(0));
+    b.hud.rect(boxAt(50));
+    for (let i = 0; i < 2; i++) for (const { layer } of [a, b]) expect(paint(layer)).toEqual(layer.draw(null, VIEW, DIMS));
+  });
+
   it('reads a widget\'s deps with the focus ring\'s visibility, as its draw does', () => {
     const { hud, layerDeps } = attached();
     let state = 0;

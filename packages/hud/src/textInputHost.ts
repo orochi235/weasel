@@ -1,25 +1,22 @@
 import { contentBoxOf } from '@weasel-js/core';
 import { imeKey } from '@weasel-js/ui-input';
 import type { Hud } from './hud';
-import { isFocusable, type HudTextInput, type Widget } from './widget';
+import { treeRootOf } from './treeRoot';
+import type { HudTextInput, Widget } from './widget';
 
 /** What the hidden input hands back to the canvas's own focus wiring. */
 export interface TextInputHandlers {
+  /** Whether a widget can hold focus as things stand: it is focusable, on a HUD the canvas shows. */
+  canHold(w: Widget): boolean;
   keydown(e: KeyboardEvent): void;
   keyup(e: KeyboardEvent): void;
   /** DOM focus left both the input and the canvas. */
   blur(): void;
 }
 
-/** The document, or the shadow root `el` is in, whose `activeElement` says whether `el` holds DOM focus. */
-function focusRootOf(el: Element): Document | ShadowRoot {
-  const root = el.getRootNode();
-  return 'activeElement' in root ? root as Document | ShadowRoot : el.ownerDocument;
-}
-
 /** Whether `el` holds DOM focus, in a shadow root as in the document. */
 export function holdsFocus(el: Element): boolean {
-  return focusRootOf(el).activeElement === el;
+  return treeRootOf(el).activeElement === el;
 }
 
 /** Whether `t` is the host of a shadow root `el` is inside: a focus event outside that tree names only the host. */
@@ -55,7 +52,7 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
   doc.body.appendChild(input);
 
   let source: { widget: Widget; text: HudTextInput; off(): void } | null = null;
-  const target = () => (source && isFocusable(source.widget) ? source.text : undefined);
+  const target = () => (source && on.canHold(source.widget) ? source.text : undefined);
 
   let rect: { x: number; y: number; width: number; height: number } | null = null;
   // The input is the page's, fixed in client px; the widget's rect is the canvas's CSS px.
@@ -82,7 +79,7 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
 
   const sync = () => {
     const w = hud.focused;
-    const state = w && source?.widget === w && isFocusable(w) ? source.text.read() : null;
+    const state = w && source?.widget === w && on.canHold(w) ? source.text.read() : null;
     if (!state) { release(); return; }
     rect = state.rect;
     layout.start();

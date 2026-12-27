@@ -13,29 +13,36 @@ export interface Hover {
 /**
  * `redraw` hears every change of the hovered widget but the one `clear` makes. `live` answers whether a widget
  * is still on the HUD: one taken off it, or disposed, while hovered is let go of without a `hoverleave`.
+ *
+ * The change is complete before a widget hears of it, since a widget's `hoverleave` can detach the HUD, move the hover
+ * again, or take away the widget the pointer went to.
  */
 export function createHover(redraw: () => void, live: (w: Widget) => boolean): Hover {
   let hovered: Widget | null = null;
-  const release = (): boolean => {
-    if (!hovered) return false;
-    if (live(hovered)) hovered.onPointer({ type: 'hoverleave', native: null } satisfies HudPointerEvent);
-    hovered = null;
+  // Whether `hovered` has heard a `hovermove`, and so is owed a `hoverleave`.
+  let entered = false;
+  /** Makes `next` the hovered widget, then tells the last one it was left. False when it already was. */
+  const turnTo = (next: Widget | null, native: PointerEvent | null): boolean => {
+    if (next === hovered) return false;
+    const left = entered ? hovered : null;
+    hovered = next;
+    entered = false;
+    if (left && live(left)) left.onPointer({ type: 'hoverleave', native } satisfies HudPointerEvent);
     return true;
   };
 
   return {
     move(hit, sx, sy, native) {
-      if (hit !== hovered) {
-        if (hovered && live(hovered)) hovered.onPointer({ type: 'hoverleave', native } satisfies HudPointerEvent);
-        hovered = hit;
-        redraw();
-      }
+      if (turnTo(hit, native)) redraw();
+      if (!hit || hovered !== hit) return;
+      if (hit.hidden || !live(hit)) { hovered = null; return; }
+      entered = true;
       // Every move inside the widget, not only the one that entered it: the
       // event carries `x`/`y`, and a widget tracking hover position reads a
       // frozen point otherwise.
-      if (hit) hit.onPointer({ type: 'hovermove', x: sx, y: sy, native } satisfies HudPointerEvent);
+      hit.onPointer({ type: 'hovermove', x: sx, y: sy, native } satisfies HudPointerEvent);
     },
-    leave() { if (release()) redraw(); },
-    clear() { release(); },
+    leave() { if (turnTo(null, null)) redraw(); },
+    clear() { turnTo(null, null); },
   };
 }

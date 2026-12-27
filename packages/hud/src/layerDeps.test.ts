@@ -65,6 +65,19 @@ describe('the HUD layer\'s deps', () => {
     expect(deps(ctx())).not.toBe(focused);
   });
 
+  it('move when the focused widget turns its host ring off or on', () => {
+    const { hud, deps } = setup();
+    let ring = true;
+    const w = plain({ focusable: true, deps: () => [1] });
+    Object.defineProperty(w, 'focusRing', { get: () => ring });
+    hud.add(w);
+    hud.focus(w, { visible: true });
+    const ringed = deps(ctx());
+    expect(deps(ctx())).toBe(ringed);
+    ring = false;
+    expect(deps(ctx())).not.toBe(ringed);
+  });
+
   it('move when the theme or its colors change', () => {
     const { hud, deps } = setup();
     hud.add(plain({ deps: () => [] }));

@@ -1,6 +1,6 @@
 import { roundRectPath, type Path, type Rect } from '@weasel-js/geom';
 import { parseColor } from '@weasel-js/paint';
-import type { DrawCommand } from './DrawCommand';
+import type { DrawCommand, GroupDrawCommand } from './DrawCommand';
 
 /** A shadow a box casts, as CSS `box-shadow` measures one: offset, blur, and how far it grows past the box. */
 export interface DropShadow {
@@ -15,6 +15,25 @@ export interface DropShadow {
 // whose overlap builds the falloff.
 const BLUR_LAYERS = 7;
 const BLUR_LAYER_ALPHA = 0.16;
+
+/**
+ * How far past its box each shape of a shadow reaches, the largest first: `spread` alone for no blur, else even steps
+ * from `blur / 2` past it to `blur / 2` short of it. Filled through {@link shadowStackCommand}, the shapes fall off
+ * across the blur. An inset shadow takes these as how far in from the box each shape's hole starts.
+ */
+export function shadowReaches(spread: number, blur: number): number[] {
+  if (blur <= 0) return [spread];
+  const step = blur / (BLUR_LAYERS - 1);
+  return Array.from({ length: BLUR_LAYERS }, (_, i) => spread + blur / 2 - i * step);
+}
+
+/** The opacity of each of `n` nested shapes, largest first, that together cover the smallest at `colorAlpha`, the
+ *  alpha of the color they are filled in, and fall off in even steps to the largest. */
+function stackAlphas(n: number, colorAlpha: number): number[] {
+  // Over the i layers outside it, coverage is a·i / n; this layer takes it to a·(i + 1) / n.
+  const a = Math.min(1, Math.max(0, colorAlpha));
+  return Array.from({ length: n }, (_, i) => 1 / (n - a * i));
+}
 
 /** The layers of a shadow, outermost first, and the opacity each is filled at. */
 export interface DropShadowLayers {
@@ -59,22 +78,10 @@ export function dropShadowLayers(
     const h = box.height + e * 2;
     return w > 0 && h > 0 ? roundRectPath(box.x + s.x - e, box.y + s.y - e, w, h, Math.max(0, spreadR + e - spread)) : null;
   };
-  if (s.blur <= 0) {
-    const p = rect(spread);
-    return p ? { paths: [p], alphas: [1], alpha: 1 } : { paths: [], alphas: [], alpha: 1 };
-  }
-  const paths: Path[] = [];
-  const step = s.blur / (BLUR_LAYERS - 1);
-  for (let i = 0; i < BLUR_LAYERS; i++) {
-    const p = rect(spread + s.blur / 2 - i * step);
-    if (p) paths.push(p);
-  }
-  // Over the i layers outside it, coverage is a·i / n; this layer takes it to a·(i + 1) / n. Counted over the layers
-  // a small box leaves, so the deepest one still reaches the color's own alpha.
-  const n = paths.length;
-  const a = Math.min(1, Math.max(0, colorAlpha));
-  const alphas = paths.map((_, i) => 1 / (n - a * i));
-  return { paths, alphas, alpha: BLUR_LAYER_ALPHA };
+  const paths = shadowReaches(spread, s.blur).map(rect).filter((p) => p !== null);
+  if (s.blur <= 0) return { paths, alphas: paths.map(() => 1), alpha: 1 };
+  // Counted over the layers a small box leaves, so the deepest one still reaches the color's own alpha.
+  return { paths, alphas: stackAlphas(paths.length, colorAlpha), alpha: BLUR_LAYER_ALPHA };
 }
 
 /** A color matrix that paints coverage in `color`: its rgb wherever anything is drawn, its alpha scaling the coverage. */
@@ -83,16 +90,14 @@ function coverageColor([r, g, b, alpha]: readonly [number, number, number, numbe
 }
 
 /**
- * {@link dropShadowLayers} as a draw command, filled in `color`. A stack is built as opaque coverage and colored once,
- * as a whole, by its group's color matrix: a faint layer on its own can round to nothing in an 8-bit buffer.
+ * Nested shapes, largest first, filled in `color` as one shadow: at the color's own alpha where they all overlap, and
+ * falling off in even steps to the edge of the largest. One shape is filled as it is.
+ *
+ * A stack is built as opaque coverage and colored once, as a whole, by its group's color matrix: a faint layer on its
+ * own can round to nothing in an 8-bit buffer.
  */
-export function dropShadowCommand(
-  box: Rect,
-  radius: number,
-  s: DropShadow,
-  color: string,
-): DrawCommand {
-  const { paths, alphas } = dropShadowLayers(box, radius, s);
+export function shadowStackCommand(paths: readonly Path[], color: string): GroupDrawCommand {
+  const alphas = stackAlphas(paths.length, 1);
   const stacked = paths.length > 1;
   const fill = { paint: { kind: 'solid' as const, color: stacked ? '#000000' : color } };
   return {
@@ -103,4 +108,14 @@ export function dropShadowCommand(
       return alphas[i] < 1 ? { kind: 'group', alpha: alphas[i], children: [cmd] } : cmd;
     }),
   };
+}
+
+/** {@link dropShadowLayers} as a draw command, filled in `color` as {@link shadowStackCommand} fills them. */
+export function dropShadowCommand(
+  box: Rect,
+  radius: number,
+  s: DropShadow,
+  color: string,
+): DrawCommand {
+  return shadowStackCommand(dropShadowLayers(box, radius, s).paths, color);
 }

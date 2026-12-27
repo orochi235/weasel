@@ -2,38 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useRef } from 'react';
 import { useHud, useHudContribution } from './useHud';
+import { stubCanvas } from '../canvasApi.fixture';
 import type { CanvasExtensionApi } from '@weasel-js/core';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
-import { createPaintedCursorState } from '@weasel-js/core';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import type { ReactNode } from 'react';
-
-const IDENTITY_VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
-
-function makeApi(): CanvasExtensionApi {
-  return {
-    element: null,
-    surface: null,
-    getSurfaceRect: () => ({ x: 0, y: 0, width: 0, height: 0 }),
-    clientToWorld: (x: number, y: number): [number, number] => [x, y],
-    requestRedraw: vi.fn(),
-    subscribeFrame: vi.fn(() => () => {}),
-    subscribeBeforePaint: vi.fn(() => () => {}),
-    subscribeResume: vi.fn(() => () => {}),
-    hitTestExtras: vi.fn(() => null),
-    registerLayer: vi.fn(() => () => {}),
-    getView: vi.fn(() => IDENTITY_VIEW),
-    setView: vi.fn(),
-    subscribeView: vi.fn(() => () => {}),
-    getPaintedVersion: vi.fn(() => 0),
-    paintedCursor: createPaintedCursorState(),
-    cursorSink: { setBase() {}, setOverride() {} },
-    getDebug: () => null,
-    canvasKey: {},
-    pickAt: async () => 0,
-    readIds: async () => ({ x: 0, y: 0, width: 0, height: 0, data: new Uint32Array(0) }), readIdsSync: () => null, worker: null,
-  };
-}
 
 describe('useHud', () => {
   beforeEach(() => {
@@ -43,7 +16,7 @@ describe('useHud', () => {
   });
 
   it('attaches on mount when ref is populated', () => {
-    const api = makeApi();
+    const api = stubCanvas();
     function useHarness() {
       const ref = useRef<CanvasExtensionApi>(api);
       const hud = useHud(ref);
@@ -55,8 +28,8 @@ describe('useHud', () => {
   });
 
   it('moves to the canvas a different ref holds', () => {
-    const a = makeApi();
-    const b = makeApi();
+    const a = stubCanvas();
+    const b = stubCanvas();
     const refA = { current: a };
     const refB = { current: b };
     const { rerender } = renderHook(({ ref }) => useHud(ref), { initialProps: { ref: refA } });
@@ -65,7 +38,7 @@ describe('useHud', () => {
   });
 
   it('detaches on unmount', () => {
-    const api = makeApi();
+    const api = stubCanvas();
     function useHarness() {
       const ref = useRef<CanvasExtensionApi>(api);
       const hud = useHud(ref);
@@ -78,7 +51,7 @@ describe('useHud', () => {
   });
 
   it('returns the same Hud across re-renders', () => {
-    const api = makeApi();
+    const api = stubCanvas();
     function useHarness() {
       const ref = useRef<CanvasExtensionApi>(api);
       const hud = useHud(ref);
@@ -91,7 +64,7 @@ describe('useHud', () => {
   });
 
   it('stays attached across re-renders when the font is an object written inline', () => {
-    const api = makeApi();
+    const api = stubCanvas();
     const { rerender } = renderHook(() => {
       const ref = useRef<CanvasExtensionApi>(api);
       return useHud(ref, { font: { metricsUrl: '/inter.json', atlasUrl: '/inter.png' } });
@@ -111,7 +84,7 @@ describe('useHud', () => {
   });
 
   it('attaches through its contribution when given no ref', () => {
-    const api = makeApi();
+    const api = stubCanvas();
     const { result } = renderHook(() => {
       const hud = useHud();
       return { hud, entry: useHudContribution(hud) };
@@ -134,7 +107,7 @@ describe('useHud', () => {
   });
 
   it('restyles in place on a theme change, keeping the canvas, the entry, and focus', () => {
-    const api = makeApi();
+    const api = stubCanvas();
     let mode = 'light';
     const wrapper = ({ children }: { children: ReactNode }) => <ThemeProvider selection={{ mode }}>{children}</ThemeProvider>;
     const { result, rerender } = renderHook(() => {

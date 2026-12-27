@@ -1,28 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { createEmitter } from '@weasel-js/registry';
-import type { CanvasExtensionApi } from '@weasel-js/core';
-import { createPaintedCursorState } from '@weasel-js/core';
 import { attachHud } from './attach';
+import { stubCanvas } from './canvasApi.fixture';
 import { createHud, type Hud } from './hud';
 import type { HudKeyEvent, HudTextInput, Widget } from './widget';
 
 const theme = resolveTheme(weaselTheme);
-
-function makeApi(element: HTMLElement): CanvasExtensionApi {
-  return {
-    element, surface: null,
-    getSurfaceRect: () => ({ x: 0, y: 0, width: 200, height: 200 }),
-    clientToWorld: (x: number, y: number): [number, number] => [x, y],
-    requestRedraw: vi.fn(), subscribeFrame: vi.fn(() => () => {}), subscribeBeforePaint: vi.fn(() => () => {}),
-    subscribeResume: vi.fn(() => () => {}), hitTestExtras: vi.fn(() => null),
-    registerLayer: vi.fn(() => () => {}),
-    getView: vi.fn(() => ({ x: 0, y: 0, scale: { x: 1, y: 1 } })), setView: vi.fn(), subscribeView: vi.fn(() => () => {}),
-    getPaintedVersion: vi.fn(() => 0), paintedCursor: createPaintedCursorState(),
-    cursorSink: { setBase() {}, setOverride() {} }, getDebug: () => null, canvasKey: {}, pickAt: async () => 0,
-    readIds: async () => ({ x: 0, y: 0, width: 0, height: 0, data: new Uint32Array(0) }), readIdsSync: () => null, worker: null,
-  };
-}
 
 /** A focusable widget that runs a text edit while `editing` is set, recording keys and composition. */
 function editor() {
@@ -61,7 +45,7 @@ beforeEach(() => {
   document.body.appendChild(el);
   el.focus();
   hud = createHud();
-  detach = attachHud(makeApi(el), hud, { font: 'sans-serif', theme });
+  detach = attachHud(stubCanvas(el, 200, 200), hud, { font: 'sans-serif', theme });
 });
 
 afterEach(() => {
@@ -278,7 +262,7 @@ describe('the hidden text input', () => {
     el.tabIndex = 0;
     host.attachShadow({ mode: 'open' }).appendChild(el);
     el.focus();
-    detach = attachHud(makeApi(el), hud, { font: 'sans-serif', theme });
+    detach = attachHud(stubCanvas(el, 200, 200), hud, { font: 'sans-serif', theme });
     const e = editor();
     hud.add(e.w);
     hud.focus(e.w);

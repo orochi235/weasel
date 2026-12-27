@@ -1,4 +1,4 @@
-export { createHud, type Hud, type HudFocusOptions } from './hud';
+export { createHud, type Hud, type HudFocusOptions, type HudMoveOptions } from './hud';
 export { attachHud, type AttachHudOptions } from './attach';
 export { createHudContribution, HUD_AFFORDANCE_KIND, type HudHitPayload } from './tool';
 export type { HudPointParams, HudWheelParams } from './actionParamSchema';

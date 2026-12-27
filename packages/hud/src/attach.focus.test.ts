@@ -1,44 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
-import type { CanvasExtensionApi, RenderLayer } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import { boundsOfPath, type Path } from '@weasel-js/geom';
-import { createPaintedCursorState } from '@weasel-js/core';
 import { attachHud } from './attach';
+import { stubCanvas } from './canvasApi.fixture';
 import { createHud, type Hud } from './hud';
 import type { HudKeyEvent, Widget } from './widget';
 
 const IDENTITY_VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const theme = resolveTheme(weaselTheme);
-
-function makeApi(element: HTMLElement): CanvasExtensionApi & { _layer?: RenderLayer<unknown> } {
-  const api: CanvasExtensionApi & { _layer?: RenderLayer<unknown> } = {
-    element,
-    surface: null,
-    getSurfaceRect: () => ({ x: 0, y: 0, width: 200, height: 200 }),
-    clientToWorld: (x: number, y: number): [number, number] => [x, y],
-    requestRedraw: vi.fn(),
-    subscribeFrame: vi.fn(() => () => {}),
-    subscribeBeforePaint: vi.fn(() => () => {}),
-    subscribeResume: vi.fn(() => () => {}),
-    hitTestExtras: vi.fn(() => null),
-    registerLayer: vi.fn((layer: RenderLayer<unknown>) => {
-      api._layer = layer;
-      return () => { api._layer = undefined; };
-    }),
-    getView: vi.fn(() => IDENTITY_VIEW),
-    setView: vi.fn(),
-    subscribeView: vi.fn(() => () => {}),
-    getPaintedVersion: vi.fn(() => 0),
-    paintedCursor: createPaintedCursorState(),
-    cursorSink: { setBase() {}, setOverride() {} },
-    getDebug: () => null,
-    canvasKey: {},
-    pickAt: async () => 0,
-    readIds: async () => ({ x: 0, y: 0, width: 0, height: 0, data: new Uint32Array(0) }), readIdsSync: () => null, worker: null,
-  };
-  return api;
-}
 
 /** A focusable box at `x`, 20px square, recording the keys it is handed. */
 function box(id: string, x: number, handles: readonly string[] = [], extra: Partial<Widget> = {}) {
@@ -62,15 +32,15 @@ function key(el: HTMLElement, k: string, init: KeyboardEventInit = {}, type = 'k
   return ev;
 }
 
-function press(el: HTMLElement, x: number, y: number): void {
+function press(el: HTMLElement, x: number, y: number, button = 0): void {
   const ev = new Event('pointerdown', { bubbles: true }) as PointerEvent;
-  Object.assign(ev, { clientX: x, clientY: y, pointerId: 1, button: 0 });
+  Object.assign(ev, { clientX: x, clientY: y, pointerId: 1, button });
   el.dispatchEvent(ev);
 }
 
 let el: HTMLCanvasElement;
 let hud: Hud;
-let api: ReturnType<typeof makeApi>;
+let api: ReturnType<typeof stubCanvas>;
 let detach: () => void;
 
 beforeEach(() => {
@@ -79,7 +49,7 @@ beforeEach(() => {
   document.body.appendChild(el);
   el.focus();
   hud = createHud();
-  api = makeApi(el);
+  api = stubCanvas(el, 200, 200);
   detach = attachHud(api, hud, { font: 'sans-serif', theme });
 });
 
@@ -125,6 +95,18 @@ describe('focus from the pointer', () => {
     hud.focus(a.w);
     press(el, 150, 150);
     expect(hud.focused).toBeNull();
+  });
+
+  it.each([[1, 'middle'], [2, 'secondary']])('a press of button %i, the %s one, leaves focus where it is', (button) => {
+    const a = box('a', 0);
+    hud.add(a.w);
+    hud.add(box('b', 40).w);
+    press(el, 45, 5, button);
+    expect(hud.focused).toBeNull();
+    hud.focus(a.w);
+    press(el, 45, 5, button);
+    press(el, 150, 150, button);
+    expect(hud.focused).toBe(a.w);
   });
 
   it('a press on a widget that is not focusable blurs', () => {
@@ -217,6 +199,42 @@ describe('the key arm', () => {
   });
 });
 
+describe('a HUD the canvas stops painting', () => {
+  it('blurs on the next frame', () => {
+    const a = box('a', 0);
+    hud.add(a.w);
+    hud.focus(a.w);
+    api.shown = false;
+    for (const [frame] of vi.mocked(api.subscribeFrame).mock.calls) frame(0);
+    expect(hud.focused).toBeNull();
+  });
+});
+
+describe('a press another layer over the HUD takes', () => {
+  it('focuses nothing under it', () => {
+    hud.add(box('a', 0).w);
+    api.registerLayer({ id: 'over', label: 'Over', draw: () => [], hitTest: () => ({ initialScratch: {} }) });
+    press(el, 5, 5);
+    expect(hud.focused).toBeNull();
+  });
+});
+
+describe('detaching', () => {
+  it('leaves nothing focused, whatever hears the blur, and lets the HUD take focus again after', () => {
+    const a = box('a', 0), b = box('b', 40);
+    hud.add(a.w);
+    hud.add(b.w);
+    hud.focus(a.w);
+    const took: unknown[] = [];
+    const off = hud.subscribeFocus((w) => { if (w === null) took.push(hud.focus(b.w), hud.moveFocus('next')); });
+    detach();
+    expect(took).toEqual([false, null]);
+    expect(hud.focused).toBeNull();
+    off();
+    expect(hud.focus(b.w)).toBe(true);
+  });
+});
+
 describe('Tab', () => {
   it('walks the tab order and leaves the canvas past the end', () => {
     const a = box('a', 0);
@@ -244,6 +262,51 @@ describe('Tab', () => {
     expect(key(el, 'Tab', { shiftKey: true }).defaultPrevented).toBe(true);
     expect(hud.focused).toBeNull();
     expect(key(el, 'Tab', { shiftKey: true }).defaultPrevented).toBe(false);
+  });
+
+  describe.each([['before', false], ['after', true]])('when the focused widget is hidden, %s a frame notices', (_when, frame) => {
+    const row = () => {
+      const [a, b, c] = [box('a', 0), box('b', 40), box('c', 80)];
+      for (const x of [a, b, c]) hud.add(x.w);
+      hud.focus(b.w);
+      (b.w as { hidden: boolean }).hidden = true;
+      if (frame) for (const [fn] of vi.mocked(api.subscribeFrame).mock.calls) fn(0);
+      return { a: a.w, b: b.w, c: c.w };
+    };
+
+    it('goes on from its place', () => {
+      const { c } = row();
+      expect(key(el, 'Tab').defaultPrevented).toBe(true);
+      expect(hud.focused).toBe(c);
+    });
+
+    it('goes back from its place too', () => {
+      const { a } = row();
+      expect(key(el, 'Tab', { shiftKey: true }).defaultPrevented).toBe(true);
+      expect(hud.focused).toBe(a);
+    });
+
+    it('starts over once the canvas has lost DOM focus', () => {
+      const { a } = row();
+      el.blur();
+      el.focus();
+      key(el, 'Tab');
+      expect(hud.focused).toBe(a);
+    });
+
+    it('starts over once a press has landed elsewhere', () => {
+      const { a } = row();
+      press(el, 150, 150);
+      key(el, 'Tab');
+      expect(hud.focused).toBe(a);
+    });
+  });
+
+  it('leaves the canvas when what Tab reached gives focus up at once', () => {
+    const a = box('a', 0);
+    hud.add(a.w);
+    hud.subscribeFocus((w) => { if (w === a.w) hud.focus(null); });
+    expect(key(el, 'Tab').defaultPrevented).toBe(false);
   });
 
   it('a widget that handles Tab keeps it', () => {
@@ -344,6 +407,16 @@ describe('assistive tech', () => {
     expect(region()?.textContent).toBe('a box');
     hud.focus(null);
     expect(region()?.textContent).toBe('');
+  });
+
+  it('announces a widget focused before the HUD was attached, ahead of any frame', () => {
+    detach();
+    const a = box('a', 0);
+    hud.add(a.w);
+    hud.focus(a.w);
+    detach = attachHud(api, hud, { font: 'sans-serif', theme });
+    expect(hud.focused).toBe(a.w);
+    expect(region()?.textContent).toBe('a box');
   });
 
   it('announces the focused widget again when its name changes', () => {

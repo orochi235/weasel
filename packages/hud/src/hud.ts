@@ -2,6 +2,7 @@ import { tabBefore, tabSort, tabStep } from '@weasel-js/ui-input';
 import { type FocusScope, type FocusScopeOptions } from '@weasel-js/ui-logic';
 import { createEmitter } from '@weasel-js/registry';
 import { isFocusable, type Widget } from './widget';
+import { createFocusState } from './focusState';
 import type { HudHost } from './host';
 import { createRect, type RectOptions, type RectWidget } from './widgets/rect';
 import { createText, type TextOptions, type TextWidget } from './widgets/text';
@@ -16,6 +17,13 @@ export interface HudFocusOptions extends FocusScopeOptions {
   /** A pointer press focused the widget, ahead of the press; passed on as `onFocusChange`'s `how.pointer`. Default
    *  false. */
   readonly pointer?: boolean;
+}
+
+/** How {@link Hud.moveFocus} steps. */
+export interface HudMoveOptions extends FocusScopeOptions {
+  /** The widget to step from in place of the focused one: one that lost focus by being hidden still has its place in
+   *  the tab order. One that is not on the HUD counts as none. */
+  readonly from?: Widget;
 }
 
 /**
@@ -37,6 +45,8 @@ export interface Hud extends FocusScope<Widget> {
   /** Ask the bound host to paint again. A no-op while unbound. */
   requestRedraw(): void;
   bind(host: HudHost): void;
+  /** Let the host go, blurring first: focus belongs to the keyboard of the canvas the HUD was on. Nothing that hears
+   *  the blur can focus a widget; once unbound, focus can be given again. */
   unbind(): void;
   /** Run `fn` after every paint the host lands. Survives bind/unbind: a
    *  subscription taken before the HUD is bound starts firing when it is.
@@ -56,9 +66,12 @@ export interface Hud extends FocusScope<Widget> {
   /** The widget holding keyboard focus, or null. One per HUD. */
   readonly focused: Widget | null;
   /** Focus `widget`, or blur with `null`. Returns whether `widget` now holds
-   *  focus — false when it is not in this HUD or cannot take focus
-   *  (see `isFocusable`), in which case focus is unchanged. */
+   *  focus: false when it is not in this HUD or cannot take focus
+   *  (see `isFocusable`), in which case focus is unchanged, and false when
+   *  what heard the change moved focus on. */
   focus(widget: Widget | null, options?: HudFocusOptions): boolean;
+  /** Move focus one Tab step, and return the widget that holds it once done, or null where focus left the HUD. */
+  moveFocus(direction: 'next' | 'prev', options?: HudMoveOptions): Widget | null;
   /** The widgets Tab visits, in order: those declaring `tabOrder` first,
    *  ascending, then the rest in the order they were added. */
   tabOrder(): Widget[];
@@ -78,27 +91,6 @@ export interface Hud extends FocusScope<Widget> {
   list(opts: ListOptions): ListWidget;
 }
 
-type FocusListener = (focused: Widget | null) => void;
-
-/** Focus change reports that pass none on once focus has moved past it: a listener that moves focus mid-report
- *  has had the newer report reach every listener already. */
-function focusReports(current: () => Widget | null): { emit: FocusListener; subscribe(fn: FocusListener): () => void } {
-  const subs = createEmitter<[Widget | null]>();
-  const reporters = new WeakMap<FocusListener, FocusListener>();
-  return {
-    emit: subs.emit,
-    subscribe(fn) {
-      let r = reporters.get(fn);
-      if (!r) { const own: FocusListener = (w) => { if (w === current()) fn(w); }; reporters.set(fn, own); r = own; }
-      return subs.subscribe(r);
-    },
-  };
-}
-
-/** How focus came onto a widget, as `onFocusChange`'s arguments after `true`: nothing when it came no particular way. */
-const focusHow = (step: 'next' | 'prev' | undefined, pointer: boolean): [] | [{ step?: 'next' | 'prev'; pointer?: boolean }] =>
-  (step || pointer ? [{ ...(step ? { step } : {}), ...(pointer ? { pointer } : {}) }] : []);
-
 /** Create an empty, unbound HUD. */
 export function createHud(): Hud {
   const list: Widget[] = [];
@@ -108,24 +100,9 @@ export function createHud(): Hud {
 
   const requestRedraw = () => { host?.requestRedraw(); };
 
-  let focused: Widget | null = null;
-  let focusVisible = false;
-  const focusSubs = focusReports(() => focused);
-
-  const setFocus = (next: Widget | null, visible: boolean, step?: 'next' | 'prev', pointer = false): void => {
-    const was = focused;
-    const wasVisible = focusVisible;
-    focused = next;
-    focusVisible = next !== null && visible;
-    if (was === next) {
-      if (wasVisible !== focusVisible) requestRedraw();
-      return;
-    }
-    was?.onFocusChange?.(false);
-    next?.onFocusChange?.(true, ...focusHow(step, pointer));
-    focusSubs.emit(next);
-    requestRedraw();
-  };
+  const focus = createFocusState(requestRedraw);
+  // Set while an unbind blurs, when nothing takes focus.
+  let leaving = false;
 
   const tabOrder = (): Widget[] => tabSort(list.filter(isFocusable), (w) => w.tabOrder);
   const inTabOrder = tabBefore<Widget>((w) => w.tabOrder, (a, b) => list.indexOf(a) < list.indexOf(b));
@@ -136,7 +113,7 @@ export function createHud(): Hud {
     const i = list.indexOf(w);
     if (i === -1) return false;
     list.splice(i, 1);
-    if (focused === w) setFocus(null, false);
+    if (focus.focused === w) focus.set(null, false);
     return true;
   };
 
@@ -177,22 +154,24 @@ export function createHud(): Hud {
       requestRedraw();
     },
     widgets() { return list; },
-    get focused() { return focused; },
-    get focusVisible() { return focusVisible; },
+    get focused() { return focus.focused; },
+    get focusVisible() { return focus.visible; },
     focus(widget, options) {
-      if (widget === null) { setFocus(null, false); return false; }
-      if (!list.includes(widget) || !isFocusable(widget)) return false;
-      setFocus(widget, options?.visible ?? false, undefined, options?.pointer === true);
-      return true;
+      if (widget === null) { focus.set(null, false); return false; }
+      if (leaving || !list.includes(widget) || !isFocusable(widget)) return false;
+      focus.set(widget, options?.visible ?? false, { pointer: options?.pointer });
+      return focus.focused === widget;
     },
     moveFocus(direction, options) {
+      if (leaving) return null;
       // A focused widget hidden since it took focus is out of the order; it steps from its place in it.
-      const next = tabStep(tabOrder(), focused, direction, inTabOrder);
-      setFocus(next, options?.visible ?? true, direction);
-      return next;
+      const from = options?.from ? (list.includes(options.from) ? options.from : null) : focus.focused;
+      const next = tabStep(tabOrder(), from, direction, inTabOrder);
+      focus.set(next, options?.visible ?? true, { step: direction });
+      return focus.focused;
     },
     tabOrder,
-    subscribeFocus: focusSubs.subscribe,
+    subscribeFocus: focus.subscribe,
     requestRedraw,
     bind(h) {
       if (host) throw new Error('weasel-hud: HUD is already bound to a host.');
@@ -201,6 +180,9 @@ export function createHud(): Hud {
       if (list.length > 0) requestRedraw();
     },
     unbind() {
+      if (!host || leaving) return;
+      leaving = true;
+      try { focus.set(null, false); } finally { leaving = false; }
       hostFrameSub?.();
       hostFrameSub = null;
       host = null;

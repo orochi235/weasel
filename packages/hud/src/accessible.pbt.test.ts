@@ -126,8 +126,9 @@ function checkMirror(canvas: HTMLElement, focused: Live | null): HTMLElement | n
     const el = els[i]!;
     expect(el.getAttribute('role')).toBe(n.role);
     expect(el.children).toHaveLength(n.children?.length ?? 0);
-    if (n.children?.length) expect(el.getAttribute('aria-label')).toBe(n.label || null);
-    else expect(el.textContent).toBe(n.label ?? '');
+    const labeled = Boolean(n.children?.length) || n.role === 'menu' || n.role === 'separator';
+    expect(el.getAttribute('aria-label')).toBe((labeled && n.label) || null);
+    if (!n.children?.length) expect(el.textContent).toBe(labeled ? '' : n.label ?? '');
     expect(el.getAttribute('aria-checked')).toBe(n.checked === undefined ? null : String(n.checked));
     expect(el.getAttribute('aria-selected')).toBe(n.selected === undefined ? null : String(n.selected));
     expect(el.getAttribute('aria-disabled')).toBe(n.disabled ? 'true' : null);

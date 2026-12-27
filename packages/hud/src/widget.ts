@@ -239,7 +239,8 @@ export interface HudAccessibleNode {
   role: string;
   /** Unique among its siblings, and the same from one read to the next while it stands for the same thing. */
   key: string;
-  /** Text content for a leaf, the accessible name of a node with children. */
+  /** The node's accessible name: the text of a leaf whose role is named by its text, such as `menuitem`, and
+   *  `aria-label` on any other. */
   label?: string;
   /** Read after the name: what the node does, or why it is disabled. */
   description?: string;

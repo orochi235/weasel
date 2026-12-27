@@ -6,29 +6,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import type { CanvasExtensionApi, OpenMenu } from '@weasel-js/core';
-import { createPaintedCursorState } from '@weasel-js/core';
+import type { OpenMenu } from '@weasel-js/core';
 import { isApplePlatform } from '@weasel-js/gestures';
 import type { MenuTextEntry } from '@weasel-js/menu';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { attachHud, createHud, type Hud, createMenuWidget } from '@weasel-js/hud';
 import type { Widget } from '../widget';
+import { stubCanvas } from '../canvasApi.fixture';
 import { measureBy } from './menu.fixture';
-
-function makeApi(element: HTMLElement): CanvasExtensionApi {
-  return {
-    element, surface: null,
-    getSurfaceRect: () => ({ x: 0, y: 0, width: 400, height: 300 }),
-    clientToWorld: (x: number, y: number): [number, number] => [x, y],
-    requestRedraw: vi.fn(), subscribeFrame: vi.fn(() => () => {}), subscribeBeforePaint: vi.fn(() => () => {}),
-    subscribeResume: vi.fn(() => () => {}), hitTestExtras: vi.fn(() => null),
-    registerLayer: vi.fn(() => () => {}),
-    getView: vi.fn(() => ({ x: 0, y: 0, scale: { x: 1, y: 1 } })), setView: vi.fn(), subscribeView: vi.fn(() => () => {}),
-    getPaintedVersion: vi.fn(() => 0), paintedCursor: createPaintedCursorState(),
-    cursorSink: { setBase() {}, setOverride() {} }, getDebug: () => null, canvasKey: {}, pickAt: async () => 0,
-    readIds: async () => ({ x: 0, y: 0, width: 0, height: 0, data: new Uint32Array(0) }), readIdsSync: () => null, worker: null,
-  };
-}
 
 let el: HTMLCanvasElement;
 let hud: Hud;
@@ -44,7 +29,7 @@ beforeEach(() => {
   document.body.appendChild(el);
   el.focus();
   hud = createHud();
-  detach = attachHud(makeApi(el), hud, { font: 'sans-serif', theme: resolveTheme(weaselTheme) });
+  detach = attachHud(stubCanvas(el, 400, 300), hud, { font: 'sans-serif', theme: resolveTheme(weaselTheme) });
   row = { kind: 'text', key: 'name', label: 'Name', value: 'Layer', set: vi.fn() };
   const open: OpenMenu = { seq: 1, source: 'keyboard', client: { x: 10, y: 10 }, entries: [row] };
   menu = createMenuWidget({

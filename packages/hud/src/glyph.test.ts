@@ -62,6 +62,49 @@ describe('glyphCommands', () => {
     expect(nested!.clip).toEqual({ kind: 'rect', x: 2, y: 0, width: 5, height: 20 });
   });
 
+  it("reads skews and a style's transform", () => {
+    const [skewed, styled] = paths(glyphCommands(glyph(
+      '<rect width="4" height="4" transform="skewX(45)"/><rect width="4" height="4" style="transform: translate(3px, 2px)"/>'), at));
+    const t = skewed!.above.at(-1)!.transform!;
+    expect([t[0], t[1], t[3], t[4]].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([1, 0, 1, 1]);
+    expect([...styled!.above.at(-1)!.transform!].slice(6, 8)).toEqual([3, 2]);
+  });
+
+  it('starts a dash where stroke-dashoffset says, inherited or its own', () => {
+    const [own, inherited] = paths(glyphCommands(glyph('<path d="M0 0H20" stroke-dasharray="4 4" stroke-dashoffset="2"/>'
+      + '<g stroke-dasharray="3" stroke-dashoffset="1"><path d="M0 0H20"/></g>'), at));
+    expect(own!.cmd.stroke).toMatchObject({ dash: [4, 4], dashOffset: 2 });
+    expect(inherited!.cmd.stroke).toMatchObject({ dash: [3, 3], dashOffset: 1 });
+  });
+
+  it('leaves a nested svg with visible overflow unclipped', () => {
+    const [found] = paths(glyphCommands(glyph('<svg width="10" height="10" overflow="visible"><path d="M5 5H20"/></svg>'), at));
+    expect(found!.above.some((g) => g.clip)).toBe(false);
+  });
+
+  it("scales a nested svg's viewBox into its viewport, inside the clip", () => {
+    const [found] = paths(glyphCommands(glyph(
+      '<svg x="10" width="10" height="10" viewBox="0 0 20 20"><rect width="20" height="20"/></svg>'), at));
+    const [, viewport, content] = found!.above;
+    expect(viewport!.clip).toEqual({ kind: 'rect', x: 10, y: 0, width: 10, height: 10 });
+    const t = content!.transform!;
+    expect([t[0], t[4], t[6], t[7]]).toEqual([0.5, 0.5, 10, 0]);
+  });
+
+  it("takes currentColor from a color the glyph sets, and the placement's elsewhere", () => {
+    const found = paths(glyphCommands(glyph('<g color="#ff0000"><path d="M0 0H4"/></g><path d="M0 0H4"/>'), at));
+    expect(found.map((f) => f.cmd.stroke!.paint)).toMatchObject([{ color: '#ff0000' }, { color: '#123456' }]);
+  });
+
+  it('fades what a group holds as one surface where its parts can overlap, and a lone path directly', () => {
+    const top = (body: string) => (glyphCommands(glyph(body), at)[0] as GroupDrawCommand).children[0];
+    expect(top('<g opacity="0.5"><path d="M4 4L16 16"/><path d="M16 4L4 16"/></g>')).toMatchObject({ alpha: 0.5, isolate: true });
+    expect(top('<circle cx="10" cy="10" r="5" fill="currentColor" opacity="0.5"/>')).toMatchObject({ alpha: 0.5, isolate: true });
+    const lone = top('<g opacity="0.5"><g transform="scale(2)"><path d="M4 4L8 8"/></g></g>') as GroupDrawCommand;
+    expect(lone.alpha).toBe(0.5);
+    expect(lone.isolate).toBeUndefined();
+  });
+
   it('keeps fill-opacity to the fill and paints nothing for none', () => {
     const found = paths(glyphCommands(glyph('<path d="M0 0 H4 V4 Z" fill="currentColor" fill-opacity="0.4" stroke="none"/>'), at));
     expect(found).toHaveLength(1);
@@ -92,6 +135,12 @@ describe('iconCommands', () => {
     const [{ cmd, above }] = paths([mark!]);
     const scaled = above.reduce((k, g) => k * (g.transform?.[0] ?? 1), 1);
     expect(Number(cmd!.stroke!.width) * scaled).toBeCloseTo(1.5 * 0.8);
+  });
+
+  it('clears the subject under the mark whole when the ink is translucent', () => {
+    const [cutGroup] = iconCommands(icons, spec('test:page', 'test:plus'), { ...at, color: '#0008' });
+    const cut = paths([(cutGroup as GroupDrawCommand).children[1]!]);
+    expect(cut.map(({ cmd }) => (cmd.fill ?? cmd.stroke)!.paint)).toMatchObject([{ color: '#000' }, { color: '#000' }]);
   });
 
   it('draws the subject alone when the mark is missing, and nothing when the subject is', () => {

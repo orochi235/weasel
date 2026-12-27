@@ -1,33 +1,47 @@
-import { dropShadowCommand, spreadRadius, type DrawCommand } from '@weasel-js/core/renderer';
-import { pathFromD, roundRectPath } from '@weasel-js/geom';
+import { dropShadowCommand, shadowReaches, shadowStackCommand, spreadRadius, type DrawCommand } from '@weasel-js/core/renderer';
+import { pathFromD, roundRectPath, type Path } from '@weasel-js/geom';
 import { resolveCurrentColor, type BoxShadow } from '@weasel-js/theme';
 import type { WidgetBounds } from './widget';
-import { arcRectD } from './glyph';
 import { solidFill } from '@weasel-js/paint';
 
 function roundRectD(x: number, y: number, w: number, h: number, r: number): string {
   const k = Math.max(0, Math.min(r, w / 2, h / 2));
-  return arcRectD(x, y, w, h, k, k);
+  if (k === 0) return `M ${x} ${y} H ${x + w} V ${y + h} H ${x} Z`;
+  return `M ${x + k} ${y} H ${x + w - k} A ${k} ${k} 0 0 1 ${x + w} ${y + k} V ${y + h - k} `
+    + `A ${k} ${k} 0 0 1 ${x + w - k} ${y + h} H ${x + k} A ${k} ${k} 0 0 1 ${x} ${y + h - k} `
+    + `V ${y + k} A ${k} ${k} 0 0 1 ${x + k} ${y} Z`;
 }
 
 function outer(b: WidgetBounds, radius: number, s: BoxShadow, color: string): DrawCommand {
   return dropShadowCommand(b, radius, s, color);
 }
 
-/** An inset layer, hard-edged whatever its blur: the box less itself moved by the offset and shrunk by the spread. */
+/**
+ * An inset layer: the box less a hole, itself moved by the offset and shrunk by the spread. A blurred one stacks such
+ * rings, their holes stepping from half the blur further in to half the blur further out, as `dropShadowCommand`
+ * stacks an outer shadow's shapes.
+ */
 function inset(b: WidgetBounds, radius: number, s: BoxShadow, color: string): DrawCommand {
-  const margin = Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.spread) + 1;
-  const w = b.width - s.spread * 2;
-  const h = b.height - s.spread * 2;
-  // A spread past the middle leaves no inner box, and the layer covers the whole box.
-  const hole = w > 0 && h > 0
-    ? roundRectD(b.x + s.x + s.spread, b.y + s.y + s.spread, w, h, spreadRadius(radius, -s.spread))
-    : '';
-  const ring = pathFromD(`${roundRectD(b.x - margin, b.y - margin, b.width + margin * 2, b.height + margin * 2, 0)} ${hole}`);
+  // Past every hole, so the ring's own outer edge stays outside the clip.
+  const margin = Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.spread) + s.blur + 1;
+  const outerD = roundRectD(b.x - margin, b.y - margin, b.width + margin * 2, b.height + margin * 2, 0);
+  const holeRadius = spreadRadius(radius, -s.spread);
+  const ring = (reach: number): Path => {
+    const w = b.width - reach * 2;
+    const h = b.height - reach * 2;
+    // A reach past the middle leaves no inner box, and the ring covers the whole box.
+    const hole = w > 0 && h > 0
+      ? roundRectD(b.x + s.x + reach, b.y + s.y + reach, w, h, holeRadius - (reach - s.spread))
+      : '';
+    const path = pathFromD(`${outerD} ${hole}`);
+    return path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path;
+  };
   return {
     kind: 'group',
     clip: roundRectPath(b.x, b.y, b.width, b.height, radius),
-    children: [{ kind: 'path', path: ring.kind === 'polygon' ? { ...ring, fillRule: 'evenodd' } : ring, fill: solidFill(color) }],
+    children: [s.blur > 0
+      ? shadowStackCommand(shadowReaches(s.spread, s.blur).map(ring), color)
+      : { kind: 'path', path: ring(s.spread), fill: solidFill(color) }],
   };
 }
 
