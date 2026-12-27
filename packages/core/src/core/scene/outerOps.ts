@@ -80,7 +80,10 @@ export function createOuterOps(env: OuterOpsEnv): OuterOps {
       get replayMemory() { return op.replayMemory; },
       apply(adapter) {
         const { result, ops } = env.recorder().capturing(() => given.apply(adapter));
-        if (ops.length > 0) caused = ops.map((kit) => keyed(kit, op.coalesceKey));
+        if (ops.length > 0) {
+          const key = op.coalesceKey;
+          caused = ops.map((kit) => keyed(kit, key));
+        }
         return result;
       },
       caused: () => caused,

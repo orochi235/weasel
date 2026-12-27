@@ -273,7 +273,9 @@ export interface LayoutStrategy<TPose> {
    *  `childPoses` when there is none. Absent, or returning `undefined` to
    *  decline this call, the container is arranged once, by `arrive` when the
    *  edit also brought children and by `fit` or `childPoses` otherwise, as for
-   *  any other change. Applied in the same undo step as the departure. */
+   *  any other change. Applied in the same undo step as the departure. A drag
+   *  shows what it answers, and asks again only once something it was given
+   *  changes, so it answers from its arguments alone. */
   depart?(
     container: LayoutContainer,
     children: ReadonlyArray<LayoutChild<TPose>>,

@@ -10,6 +10,15 @@ describe('createArrangeOp', () => {
     };
     expect(keyOf(['a,b'])).not.toBe(keyOf(['a', 'b']));
     expect(keyOf(['b', 'a'])).toBe(keyOf(['a', 'b']));
+    expect(keyOf(['a1', 'b2'])).not.toBe(keyOf(['a2', 'b1']));
+    expect(keyOf(['a'])).not.toBe(keyOf(['a', 'a']));
+  });
+
+  it('keeps its key short however many nodes it writes, since each write it causes is recorded under it', () => {
+    const placed = Array.from({ length: 5000 }, (_, i) => ({ id: `node-${i}`, from: 0, to: 1 }));
+    const key = createArrangeOp({ placed }).coalesceKey!;
+    expect(key.length).toBeLessThan(40);
+    expect(createArrangeOp({ placed: placed.map((p, i) => (i === 4999 ? { ...p, id: 'node-5000' } : p)) }).coalesceKey).not.toBe(key);
   });
 
   it('writes through setLayoutPose, built fresh or rebuilt by its registered factory', () => {

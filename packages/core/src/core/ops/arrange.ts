@@ -28,6 +28,27 @@ export interface ArrangeArgs {
   arranged?: readonly string[];
 }
 
+/** A short name for the set of ids `placed` writes, the same in any order. Every write the op causes is recorded under
+ *  it, so a key that listed the ids would cost their number squared. */
+function digestOf(placed: readonly ArrangedPose[]): string {
+  let a = 0;
+  let b = 0;
+  for (const { id } of placed) {
+    let h = 0x811c9dc5;
+    let k = 0x9e3779b9;
+    for (let i = 0; i < id.length; i++) {
+      const c = id.charCodeAt(i);
+      h = Math.imul(h ^ c, 0x01000193);
+      k = Math.imul(k ^ c, 0x85ebca6b);
+      k ^= k >>> 13;
+    }
+    // Mixed before they are added, so two sets of like ids do not add up alike.
+    a = (a + Math.imul(h ^ (h >>> 15), 0x2c1b3c6d)) >>> 0;
+    b = (b + Math.imul(k ^ (k >>> 16), 0xc2b2ae35)) >>> 0;
+  }
+  return `${placed.length}:${a.toString(36)}:${b.toString(36)}`;
+}
+
 /**
  * Op: write a set of poses decided when the op first applies, not when it is
  * built. The scene appends one to an edit that moves nodes into a container,
@@ -54,7 +75,7 @@ export function createArrangeOp(
     // Names what it moved, so a coalesced entry never undoes to a pose only
     // a later push wrote.
     get coalesceKey() {
-      return self.placed === undefined ? undefined : `arrange:${JSON.stringify(self.placed.map((p) => p.id).sort())}`;
+      return self.placed === undefined ? undefined : `arrange:${digestOf(self.placed)}`;
     },
     apply(adapter) {
       const planned = self.placed ?? compute?.() ?? [];
