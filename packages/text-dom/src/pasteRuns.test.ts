@@ -222,6 +222,24 @@ describe('htmlToRuns, an element by its own styles', () => {
     });
   }
 
+  it('ends a block at any hard break the text ends in, as at a line feed', () => {
+    for (const brk of ['\u2028', '\u2029', '\u000b', '\u0085']) {
+      expect(htmlToRuns(`<pre>a${brk}</pre><p>b</p>`)).toEqual([{ text: `a${brk}b` }]);
+      expect(htmlToRuns(`<p>a ${brk} b</p>`)).toEqual([{ text: `a${brk}b` }]);
+      const el = document.createElement('div');
+      runsToDom([{ text: `a${brk}` }], el);
+      expect(htmlToRuns(`<p>${el.innerHTML}</p><p>b</p>`)).toEqual([{ text: `a${brk}b` }]);
+    }
+  });
+
+  it('reads a CRLF copied from the overlay as one break, wherever it falls', () => {
+    for (const [text, joined] of [['a\r\n', 'a\r\nb'], ['\r\n', '\r\nb'], ['a\r\r\n', 'a\r\r\nb'], ['a\r\n\n', 'a\r\n\nb']]) {
+      const el = document.createElement('div');
+      runsToDom([{ text: text! }], el);
+      expect(htmlToRuns(`<div style="white-space: pre">${el.innerHTML}</div><p>b</p>`)).toEqual([{ text: joined }]);
+    }
+  });
+
   it('reads an element with a break code that is no hard break as markup', () => {
     expect(htmlToRuns('<span data-break="41">x</span><span data-break="zz">y</span>')).toEqual([{ text: 'xy' }]);
   });
