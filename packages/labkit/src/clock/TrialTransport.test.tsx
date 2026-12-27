@@ -233,6 +233,23 @@ describe('<TrialTransport>', () => {
     expect(c().elapsed).toBe(1000);
   });
 
+  it('holds a run that finishes again before a render for the whole of its replay', async ({
+    mount,
+  }) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await mount({ duration: 1000 }, { replay: 3000 });
+    act(() => c().seek(1000));
+    act(() => vi.advanceTimersByTime(2500));
+    act(() => {
+      c().seek(400);
+      c().seek(1000);
+    });
+    act(() => vi.advanceTimersByTime(2999));
+    expect([c().elapsed, c().rate]).toEqual([1000, 0]);
+    act(() => vi.advanceTimersByTime(1));
+    expect([c().elapsed, c().rate]).toEqual([0, 1]);
+  });
+
   it('replays nothing once the clock is worked by hand before the transport renders again', async ({
     mount,
   }) => {
