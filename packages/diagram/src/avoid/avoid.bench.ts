@@ -71,22 +71,23 @@ function dragFrames(): void {
   process.stdout.write(`1/${CASES} drag frame   200 shapes  300 connectors  dirty ${String(Math.max(...dirty)).padStart(3)}  median ${fmt(median(times))} ms  max ${fmt(Math.max(...times))} ms  budget    4.00 ms\n`);
 }
 
+/** `rewritten` counts every route a commit answers: those it searched for, and those it only moved to share a channel. */
 function commits(): void {
   const base = layout(2, 200, 300);
   const router = createAvoidRouter();
   let input = stored(base, router.update(base));
   const id = busiest(input);
   const times: number[] = [];
-  const dirty: number[] = [];
+  const rewritten: number[] = [];
   for (let c = 1; c <= 10; c++) {
     const next = moved(input, base, id, c * 25, (c % 3) * 20);
     const t0 = performance.now();
     const routes = router.update(next);
     times.push(ms(t0));
-    dirty.push(routes.size);
+    rewritten.push(routes.size);
     input = stored(next, routes);
   }
-  process.stdout.write(`2/${CASES} commit       200 shapes  300 connectors  dirty ${String(Math.max(...dirty)).padStart(3)}  median ${fmt(median(times))} ms  max ${fmt(Math.max(...times))} ms  budget   30.00 ms\n`);
+  process.stdout.write(`2/${CASES} commit       200 shapes  300 connectors  rewritten ${String(Math.max(...rewritten)).padStart(3)}  median ${fmt(median(times))} ms  max ${fmt(Math.max(...times))} ms  budget   30.00 ms\n`);
 }
 
 function fullRoute(): void {
