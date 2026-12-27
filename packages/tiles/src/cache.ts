@@ -21,7 +21,8 @@ export interface HeldTile<K, P> {
   /** The last frame an edit marked it stale in. */
   dirtiedAt: number;
   /** Its own fade, once a frame drew it partway in: begun at `start` (on the frame clock) to last `ms`. A change
-   *  of fade time moves `start` so the fade carries on from where it stood; `bornAt` stays its arrival. */
+   *  of fade time moves `start` so the fade carries on from where it stood; `bornAt` stays its arrival. An `ms` of 0 is a fade that is over:
+   *  the tile was shown whole, and no later fade time dims it. */
   fade?: { readonly start: number; readonly ms: number };
 }
 
