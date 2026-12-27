@@ -60,7 +60,7 @@ function fontPart(word: string): 'font-style' | 'font-variant' | 'font-weight' |
 /** The word of `s` at `at`, up to a space, a slash, or a string outside any brackets. */
 function wordAt(s: string, at: number): string {
   let end = at;
-  for (let t = tokenAt(s, at); t && t.kind !== 'space' && t.kind !== 'string' && !isDelim(t, '/'); t = tokenAt(s, end)) {
+  for (let t = tokenAt(s, at); t && t.kind !== 'space' && t.kind !== 'string' && t.kind !== 'bad-string' && !isDelim(t, '/'); t = tokenAt(s, end)) {
     end = closerOf(t) ? closeOf(s, t.start) ?? s.length : t.end;
   }
   return s.slice(at, end);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { keyframesOf, ownProp } from '../cascade/cascade';
-import { selectorText } from './cssScan';
+import { parseDeclarations, selectorText } from './cssScan';
 import { specificity, specificityFor } from './specificity';
 import { parseStylesheet } from './stylesheet';
 
@@ -10,6 +10,12 @@ const fill = (css: string, attrs = ''): string | null => {
     `<svg xmlns="http://www.w3.org/2000/svg"><style>${css}</style><rect id="r" ${attrs}/></svg>`, 'image/svg+xml',
   );
   return ownProp(doc.getElementById('r')!, 'fill');
+};
+
+const keyframeNames = (css: string): string[] => {
+  const names: string[] = [];
+  parseStylesheet(css, 0, { onKeyframes: (name) => names.push(name) });
+  return names;
 };
 
 describe('stylesheet scanning', () => {
@@ -45,6 +51,24 @@ describe('stylesheet tokens', () => {
     expect(fill('rect { f\\69 ll: #f00 }')).toBe('#f00');
   });
 
+  it('reads a last at-rule that no semicolon ends', () => {
+    const warnings: string[] = [];
+    parseStylesheet('@import "theme.css"', 0, { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toEqual(['@import "theme.css" is not fetched; its rules do not apply']);
+    expect(fill('@layer a { @layer x, y } @layer a.y { rect { fill: #f00 } } @layer a.x { rect { fill: #00f } }')).toBe('#f00');
+  });
+
+  it('reads !important by its tokens, escaped or not', () => {
+    expect(fill('rect { fill: #f00 !\\69 mportant; fill: #00f }')).toBe('#f00');
+    expect(parseDeclarations('font-family: Rock\\!important')).toEqual([{ prop: 'font-family', value: 'Rock\\!important', important: false }]);
+  });
+
+  it('drops only the declaration whose string a newline cuts off', () => {
+    expect(fill('rect { font-family: "broken\n; fill: #f00 } circle { fill: #00f }')).toBe('#f00');
+    expect(keyframeNames('@keyframes "a\n { from { x: 1px } }')).toEqual([]);
+    expect(parseDeclarations('font-family: "a;b\n; fill: red')).toEqual([{ prop: 'fill', value: 'red', important: false }]);
+  });
+
   it('ends a prelude only outside url() and brackets', () => {
     const warnings: string[] = [];
     parseStylesheet(
@@ -61,11 +85,29 @@ describe('stylesheet tokens', () => {
     parseStylesheet('@keyframes f\\61 de {} @keyframes "f\\61 de" {} @-webkit-keyframes/**/x {}', 0, { onKeyframes: (n) => names.push(n) });
     expect(names).toEqual(['fade', 'fade', 'x']);
   });
+
+  it('refuses a reserved word as a bare keyframes name, and takes it quoted', () => {
+    expect(keyframeNames('@keyframes "none" {} @keyframes none {} @keyframes n\\6fne {} @keyframes Initial {} @keyframes "initial" {}'))
+      .toEqual(['none', 'initial']);
+  });
 });
 
 describe('layer names', () => {
   it('opens a layer whose name starts with a double hyphen', () => {
     expect(fill('@layer --theme { rect { fill: #f00 } }')).toBe('#f00');
+  });
+
+  it('drops a layer rule named by a CSS-wide keyword in any segment, escaped or not', () => {
+    for (const name of ['initial', 'INHERIT', 'a.unset', 'r\\65 vert']) {
+      expect([name, fill(`@layer base { rect { fill: #f00 } } @layer ${name} { rect { fill: #00f } }`)]).toEqual([name, '#f00']);
+    }
+    expect(fill('@layer b, initial; @layer a { rect { fill: #00f } } @layer b { rect { fill: #f00 } }')).toBe('#f00');
+  });
+
+  it('opens an anonymous layer where its prelude is only a comment', () => {
+    expect(fill('@layer /* vendor */ { rect { fill: #f00 } }')).toBe('#f00');
+    expect(fill('@layer a /* 1 */ , b /* 2 */ ; @layer b { rect { fill: #f00 } } @layer a { rect { fill: #00f } }')).toBe('#f00');
+    expect(fill('rect { fill: #f00 } @layer /* vendor */ { rect { fill: #00f } }')).toBe('#f00');
   });
 
   it('opens one layer for a name and its escaped spelling', () => {
