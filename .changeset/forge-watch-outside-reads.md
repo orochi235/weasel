@@ -2,6 +2,6 @@
 "@weasel-js/forge": patch
 ---
 
-The workshop follows edits to components outside the vite root before their stories are opened, and files added there that an import now resolves to.
+The workshop follows edits and added files outside the vite root before any story that uses them is opened.
 
 <!-- entry: fix -->
