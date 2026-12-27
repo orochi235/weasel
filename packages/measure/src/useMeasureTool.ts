@@ -35,6 +35,14 @@ export interface UseMeasureToolOptions {
 export function useMeasureTool(options: UseMeasureToolOptions): Tool {
   const { measurements: ms, keybinding } = options;
   const actions = useMemo(() => [measureCreateAction(ms), measurePickAtAction(ms)], [ms]);
+  // Apart from the tool's memo: new hooks end the active tool and start it again, and `keybinding` is often inline.
+  const focusHooks = useMemo(() => ({
+    onActivate: () => ms.measuring.set(true),
+    onDeactivate: () => {
+      ms.measuring.set(false);
+      ms.draft.set(null);
+    },
+  }), [ms]);
   const angleStep = useLatest(options.angleStep);
   // Shared, so an end dragged under any tool (`createMeasurementsContribution`'s edit) turns at the same step.
   const step = options.angleStep;
@@ -51,11 +59,7 @@ export function useMeasureTool(options: UseMeasureToolOptions): Tool {
     presentation: { label: 'Measure', icon: icon('core:measure'), group: 'view' },
     ...(keybinding === null ? {} : { keybinding: keybinding ?? { key: 'M' } }),
     actions,
-    onActivate: () => ms.measuring.set(true),
-    onDeactivate: () => {
-      ms.measuring.set(false);
-      ms.draft.set(null);
-    },
+    ...focusHooks,
     bindings: [
       { spec: { kind: 'click' }, actionId: MEASURE_ACTION_IDS.pickAt, opts: { id: 'measure.pick' } },
       {
@@ -67,5 +71,5 @@ export function useMeasureTool(options: UseMeasureToolOptions): Tool {
       { spec: { kind: 'key', key: 'Delete' }, actionId: MEASURE_ACTION_IDS.delete, opts: { id: 'measure.delete' } },
       { spec: { kind: 'key', key: 'Backspace' }, actionId: MEASURE_ACTION_IDS.delete, opts: { id: 'measure.backspace' } },
     ],
-  }), [actions, keybinding, ms, angleStep]);
+  }), [actions, focusHooks, keybinding, angleStep]);
 }

@@ -91,10 +91,10 @@ describe('measurements through <SceneCanvas>', () => {
     return null;
   }
 
-  function Harness() {
+  function Harness({ shortcut }: { shortcut?: string }) {
     const [m] = useState(ms0);
     ms = m;
-    const measure = useMeasureTool({ measurements: m });
+    const measure = useMeasureTool({ measurements: m, ...(shortcut ? { keybinding: { key: shortcut } } : {}) });
     const eyedropper = useEyedropperTool({ onPick, colorOf: () => '#7fb069' });
     const hand = useHandTool();
     const [s] = useState(() => {
@@ -146,6 +146,24 @@ describe('measurements through <SceneCanvas>', () => {
     drag(canvas, [20, 200], [120, 200]);
     return canvas;
   }
+
+  it.each([['the same', 'M'], ['another', 'K']])('keeps the drawing in progress when a render hands it %s shortcut, inline', (_, next) => {
+    const { container, rerender } = render(<Harness shortcut="M" />);
+    const canvas = container.querySelector('canvas')!;
+    press('m', 'KeyM');
+    act(() => {
+      pointer(canvas, 'pointerdown', 20, 20);
+      pointer(canvas, 'pointermove', 50, 60);
+      pointer(canvas, 'pointermove', 80, 100);
+    });
+    const draft = ms.draft.get();
+    expect(draft).not.toBeNull();
+    rerender(<Harness shortcut={next} />);
+    expect(ms.draft.get()).toBe(draft);
+    expect(ms.measuring.get()).toBe(true);
+    act(() => { pointer(canvas, 'pointerup', 80, 100); });
+    expect(ids()).toHaveLength(1);
+  });
 
   it('keeps the measurements, and the pick, when the tool changes', () => {
     mountWithTwo();
