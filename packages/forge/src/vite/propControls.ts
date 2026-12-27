@@ -1,10 +1,9 @@
-import { type Stats, unwatchFile, watchFile } from 'node:fs';
 import type { Plugin, ViteDevServer } from 'vite';
 import { posixResolve } from './posixPath.ts';
 import { PROP_ARG_TYPES_EXPORT } from '../csf/propArgTypes.ts';
 import { API_EXPORT } from '../story/api.ts';
 import { createPropReader, type PropControlsOptions, type PropReader } from './propTypes.ts';
-import { type TypedocDocs, type TypedocHref, typedocSource, withTypedoc } from './typedoc/index.ts';
+import { mtimeOf, type TypedocDocs, type TypedocHref, typedocSource, withTypedoc } from './typedoc/index.ts';
 import { messageOf } from '../messageOf.ts';
 
 /** TypeDoc's JSON, at `file`, as it now reads. */
@@ -90,21 +89,24 @@ export function storyExports(
 const TYPEDOC_POLL_MS = 1000;
 
 /**
- * Reloads each of `stories` the dev server has served when the JSON at `file` is written. Polled, because vite's
- * watcher ignores the build's output directory, where the JSON is by default, and a file not there yet. Returns the
- * stop.
+ * Reloads each story in `served` once the JSON at `file` is no longer the one it was served with, by the modification
+ * time `served` holds for it. Polled, because vite's watcher ignores the build's output directory, where the JSON is by
+ * default, and a file not there yet. Returns the stop.
  */
-function reloadOnTypedoc(server: ViteDevServer, file: string, stories: ReadonlySet<string>): () => void {
+function reloadOnTypedoc(server: ViteDevServer, file: string, served: Map<string, number | undefined>): () => void {
   const client = server.environments.client;
-  const reload = (now: Stats, before: Stats) => {
-    if (now.mtimeMs === before.mtimeMs) return;
-    for (const id of stories) {
-      const mod = client.moduleGraph.getModuleById(id);
-      if (mod) client.reloadModule(mod).catch((err: unknown) => server.config.logger.error(`[forge] ${messageOf(err)}`));
+  const poll = setInterval(() => {
+    if (served.size === 0) return;
+    const now = mtimeOf(file);
+    for (const [id, before] of served) {
+      const mod = now === before ? undefined : client.moduleGraph.getModuleById(id);
+      if (!mod) continue;
+      served.set(id, now);
+      client.reloadModule(mod).catch((err: unknown) => server.config.logger.error(`[forge] ${messageOf(err)}`));
     }
-  };
-  watchFile(file, { interval: TYPEDOC_POLL_MS, persistent: false }, reload);
-  return () => unwatchFile(file, reload);
+  }, TYPEDOC_POLL_MS);
+  poll.unref();
+  return () => clearInterval(poll);
 }
 
 /**
@@ -124,8 +126,8 @@ export function propControls(
   /** Built on the first story module served, so the TypeScript program costs nothing until a story is opened. */
   let reader: Promise<PropReader | null> | null = null;
   let serving = false;
-  /** The story modules served with an API reading, which a new TypeDoc JSON reloads. */
-  const served = new Set<string>();
+  /** The story modules served with an API reading, and when the TypeDoc JSON each was read with was written. */
+  const served = new Map<string, number | undefined>();
   /** Each open server's stop for its TypeDoc poll, oldest first, as a restart opens the new before closing the old. */
   const stops: (() => void)[] = [];
   return {
@@ -162,11 +164,13 @@ export function propControls(
       }
       const props = await reader;
       if (!props) return undefined;
+      // Taken before the JSON is read, so a write landing in between reloads the story rather than passing for read.
+      const written = typedoc && mtimeOf(typedoc.file);
       const added = storyExports(props, id, fallbackOf(id), readings, (message) => this.warn(message), typedoc);
       // A props type imported as a type is not in the module graph, so an edit to it would not reach the story.
       for (const source of new Set(added.sources)) if (!(serving && source === typedoc?.file)) this.addWatchFile(source);
       if (!added.code) return undefined;
-      if (serving && typedoc) served.add(id);
+      if (serving && typedoc) served.set(id, written);
       return { code: code + added.code, map: null };
     },
   };
