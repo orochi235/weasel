@@ -95,7 +95,6 @@ export function landVectorRaster(
 ): boolean {
   const { natural, missed } = raster;
   const landed = landedScale(natural, target, bitmap);
-  raster.failed.clear();
   if (landed === target) {
     // It shows the loader can answer this size, and says nothing of a larger one. Two sizes both answered short
     // would clear each other, and ask again every frame.
@@ -104,6 +103,7 @@ export function landVectorRaster(
     missed.set(target, landed);
     if (held && !servesBetter(natural, target, bitmap, held)) return false;
   }
+  raster.failed.clear();
   raster.shrunkTo = target > raster.scale ? undefined : landed;
   raster.scale = landed;
   return true;
