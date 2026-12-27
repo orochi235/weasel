@@ -39,7 +39,7 @@ export interface DepsFeedOptions {
 export interface DepsFeed {
   /** The graph builder, made on first use. */
   componentGraph(): ComponentGraphBuilder;
-  /** The `deps.js` module's source, remembered as what the page now holds; built again when `reset` lands mid-build. */
+  /** The `deps.js` module's source; built again when `reset` lands mid-build. */
   module(resolveImport: ResolveImport): Promise<string>;
   /** After an edit, rebuilds the graph and pushes it when it changed, once a page has asked for it. */
   redeps(server: ViteDevServer): void;
@@ -51,13 +51,16 @@ export interface DepsFeed {
 export function createDepsFeed({ root, index, logError }: DepsFeedOptions): DepsFeed {
   let deps: ComponentGraphBuilder | null = null;
   let history: HistoryReader | null = null;
-  /** The graph last served or pushed; null until a page first asks for it, so no edit rebuilds it before then. */
-  let depsSent: string | null = null;
+  /** The graph of the latest-started build that finished; null until a page first asks, so no edit rebuilds it before then. */
+  let newest: { json: string; graph: ComponentGraph; build: number } | null = null;
+  /** The graph last pushed to every page, or the first served. */
+  let pushed: string | null = null;
+  /** Whether some page was served a graph other than `pushed`, so the next rebuild pushes even an unchanged one. */
+  let owed = false;
   /** Bumped by `reset`, so a rebuild running or queued for the old root drops what it built. */
   let generation = 0;
-  /** How many builds have started, and which of them `depsSent` came from: a build started earlier never replaces it. */
+  /** How many builds have started. */
   let started = 0;
-  let sentBuild = 0;
   /** How many `module` builds are running, and the server of an edit landing during one, rebuilt for once all are served. */
   let serving = 0;
   let editedWhileServing: ViteDevServer | null = null;
@@ -76,17 +79,27 @@ export function createDepsFeed({ root, index, logError }: DepsFeedOptions): Deps
     return graph;
   }
 
-  /** Rebuilds the graph after an edit and pushes it when it changed. Edits landing while one runs share the next. */
+  /** The newer of `newest` and what `build` made, which is then `newest`. */
+  const keepNewest = (graph: ComponentGraph, build: number) => {
+    if (newest === null || build > newest.build) newest = { json: JSON.stringify(graph), graph, build };
+    return newest;
+  };
+
+  /**
+   * Rebuilds the graph after an edit and pushes the newest one when some page may not hold it. Edits landing while one
+   * runs share the next.
+   */
   const rebuild = coalesced(async ({ server, at }: { server: ViteDevServer; at: number }) => {
     if (at !== generation) return;
     const build = ++started;
     const graph = await graphOf(clientResolver(server));
-    const json = JSON.stringify(graph);
-    if (at !== generation || build < sentBuild || json === depsSent) return;
-    depsSent = json;
-    sentBuild = build;
+    if (at !== generation) return;
+    const latest = keepNewest(graph, build);
+    if (!owed && latest.json === pushed) return;
+    pushed = latest.json;
+    owed = false;
     invalidateVirtual(server, ['deps.js']);
-    server.ws.send({ type: 'custom', event: 'forge:deps', data: graph });
+    server.ws.send({ type: 'custom', event: 'forge:deps', data: latest.graph });
   }, logError);
 
   return {
@@ -99,33 +112,33 @@ export function createDepsFeed({ root, index, logError }: DepsFeedOptions): Deps
           const build = ++started;
           const graph = await graphOf(resolveImport);
           if (at !== generation) continue;
-          // A build started since and already served or pushed holds the newer graph, which this page gets too.
-          if (build > sentBuild || depsSent === null) {
-            depsSent = JSON.stringify(graph);
-            sentBuild = build;
-          }
-          return jsonModule(depsSent);
+          const { json } = keepNewest(graph, build);
+          pushed ??= json;
+          if (json !== pushed) owed = true;
+          return jsonModule(json);
         }
       } finally {
         serving--;
         const edited = editedWhileServing;
         if (serving === 0 && edited) {
           editedWhileServing = null;
-          if (depsSent !== null) rebuild({ server: edited, at: generation });
+          if (newest !== null) rebuild({ server: edited, at: generation });
         }
       }
     },
     redeps(server) {
       // While deps.js is served, a rebuild finishing first would be overwritten by the older graph it serves.
       if (serving > 0) editedWhileServing = server;
-      else if (depsSent !== null) rebuild({ server, at: generation });
+      else if (newest !== null) rebuild({ server, at: generation });
     },
     reset() {
       generation++;
       editedWhileServing = null;
       deps = null;
       history = null;
-      depsSent = null;
+      newest = null;
+      pushed = null;
+      owed = false;
     },
   };
 }

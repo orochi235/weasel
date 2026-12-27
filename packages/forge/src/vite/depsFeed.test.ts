@@ -130,7 +130,7 @@ describe('createDepsFeed', () => {
     expect(send).toHaveBeenCalledWith(expect.objectContaining({ event: 'forge:deps', data: graph('after.tsx') }));
   });
 
-  it('drops a rebuild that finishes after a deps.js build started later was served', async () => {
+  it('pushes the newer graph served since a rebuild started, never the older one the rebuild made', async () => {
     const feed = createDepsFeed({ root: () => '/repo', index: () => [], logError: (err) => { throw err; } });
     const send = vi.fn();
     const server = { ws: { send } } as unknown as ViteDevServer;
@@ -145,7 +145,22 @@ describe('createDepsFeed', () => {
     expect(await served).toContain('new.tsx');
     rebuilding(graph('old.tsx'));
     await settle();
-    expect(send).not.toHaveBeenCalled();
+    expect(send.mock.calls.map(([message]) => message.data)).toEqual([graph('new.tsx')]);
+  });
+
+  it('pushes a graph put back as it was, when a page was served the one between', async () => {
+    const feed = createDepsFeed({ root: () => '/repo', index: () => [], logError: (err) => { throw err; } });
+    const send = vi.fn();
+    const server = { ws: { send } } as unknown as ViteDevServer;
+    for (const source of ['first.tsx', 'between.tsx']) {
+      const served = feed.module(async () => null);
+      builds.shift()!(graph(source));
+      await served;
+    }
+    feed.redeps(server);
+    builds.shift()!(graph('first.tsx'));
+    await settle();
+    expect(send.mock.calls.map(([message]) => message.data)).toEqual([graph('first.tsx')]);
   });
 
   it('serves a component titled `__proto__` as an entry of the graph', async () => {
