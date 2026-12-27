@@ -53,7 +53,7 @@ export interface SerializeLimits {
   items?: number;
   /** Strings longer than this many UTF-16 units are cut, ending in `…`, never inside a surrogate pair. Object keys,
    *  class and function names, symbol descriptions, and a bigint's digits count as strings. Keys that read the same
-   *  once cut are told apart by a number: `long…`, `long… (2)`. */
+   *  once cut are told apart by a number: `long…`, `long… (2)`. A key short enough to stay whole keeps its own name. */
   chars?: number;
   /** Values the whole call writes before each further array, map, set, or object is written as a `cut` tag, 10,000 by
    *  default: what bounds an object the value refers to many times over, which is written out each time. */
@@ -178,12 +178,19 @@ class Writer {
     return s.length > this.chars ? `${s.slice(0, codePointFloor(s, this.chars))}…` : s;
   }
 
-  /** The key `out` takes for an own key: clipped, then escaped, and numbered when another key already reads the same. */
-  private keyIn(out: { [key: string]: SerializedValue }, key: string): string {
-    const clipped = this.clip(key);
-    let free = escapeKey(clipped);
-    for (let n = 2; Object.hasOwn(out, free); n++) free = escapeKey(`${clipped} (${n})`);
-    return free;
+  /** The name each of an object's own `keys` takes beside those `out` has: its own, escaped, when it fits the limit
+   *  and is free. Any other is clipped and numbered past every name taken, and past every key that fits. */
+  private namer(out: { [key: string]: SerializedValue }, keys: readonly string[]): (key: string) => string {
+    let whole: Set<string> | undefined;
+    return (key) => {
+      const clipped = this.clip(key);
+      const own = escapeKey(clipped);
+      if (clipped === key && !Object.hasOwn(out, own)) return own;
+      whole ??= new Set(keys.filter((k) => k.length <= this.chars).map(escapeKey));
+      let free = own;
+      for (let n = 2; Object.hasOwn(out, free) || whole.has(free); n++) free = escapeKey(`${clipped} (${n})`);
+      return free;
+    };
   }
 
   private array(obj: readonly unknown[], level: number): SerializedValue[] {
@@ -224,9 +231,11 @@ class Writer {
     for (const [key, value] of held ? [...props, held] : props) setOwn(out, key, this.walk(value, level + 1));
     // A boxed string's characters are own keys, listed first.
     const keys = Object.keys(obj).slice(typeof held?.[1] === 'string' ? held[1].length : 0);
-    for (const key of keys.slice(0, this.items)) {
+    const shown = keys.slice(0, this.items);
+    const nameOfKey = this.namer(out, shown);
+    for (const key of shown) {
       const repeats = props.some(([prop]) => prop === key);
-      setOwn(out, repeats ? key : this.keyIn(out, key), this.walk(read(obj, key), level + 1));
+      setOwn(out, repeats ? key : nameOfKey(key), this.walk(read(obj, key), level + 1));
     }
     const symbols = symbolKeysOf(obj);
     const kept = symbols.slice(0, Math.max(0, this.items - keys.length));

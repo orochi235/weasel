@@ -243,6 +243,14 @@ describe('serialize', () => {
     expect(serialize(Object.assign(new Number(1), { value: 'mine' }))).toEqual({ $class: 'Number', value: 1, 'value (2)': 'mine' });
   });
 
+  it('leaves a key that fits the limit its own name, whichever comes first', () => {
+    const expected = { 'abc…': 2, 'abc… (2)': 1 };
+    expect(serialize({ 'abc😀def': 1, 'abc…': 2 }, { chars: 4 })).toEqual(expected);
+    expect(serialize({ 'abc…': 2, 'abc😀def': 1 }, { chars: 4 })).toEqual(expected);
+    expect(serialize(Object.assign(new Number(1), { value: 'mine', 'value (2)': 'two' })))
+      .toEqual({ $class: 'Number', value: 1, 'value (3)': 'mine', 'value (2)': 'two' });
+  });
+
   it('writes enumerable symbol keys as pairs, counted with the string keys against the cap', () => {
     const [a, b] = [Symbol('meta'), Symbol('meta')];
     const tag = { $type: 'symbol', value: 'Symbol(meta)' };
