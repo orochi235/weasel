@@ -1,6 +1,6 @@
 /** What one canvas has registered — its tools, actions, deps and node kinds — as plain data for `get-registry`. */
 import {
-  actionBindings, actionShortcuts, TOOL_OFFHAND_ID, createActionDeps, checkActive, checkEnabled, heldToolBindings, overriddenBindings,
+  actionBindings, actionShortcuts, TOOL_OFFHAND_ID, createActionDeps, checkActive, enabledFor, heldToolBindings, overriddenBindings,
   routesForSpec,
   type Action, type ActionDeps, type ActionSource, type Contribution, type DepRegistry, type GestureBinding, type ResolvedBindingOverrides,
   type ToolShortcuts,
@@ -74,8 +74,9 @@ function toolOf(
 
 type ActionState = Pick<DevtoolsActionEntry, 'enabled' | 'active'>;
 
-/** Tells whether `action` is enabled and active now for given params. Reading its deps can throw, and must not cost
- *  the panel the registry; `checkEnabled` and `checkActive` catch a predicate's own throw. */
+/** Tells whether `action` is enabled, asked as a run with the given params would ask it, and active now. Reading its
+ *  deps can throw, and must not cost the panel the registry; `enabledFor` and `checkActive` catch a predicate's own
+ *  throw. */
 function stateReader(action: Action, deps: DepRegistry | null): (params?: Readonly<Record<string, unknown>>) => ActionState {
   let bag: ActionDeps | undefined;
   try {
@@ -85,7 +86,7 @@ function stateReader(action: Action, deps: DepRegistry | null): (params?: Readon
     return () => ({ enabled, active: null });
   }
   return (params) => {
-    const enabled = checkEnabled(action, bag, undefined, params);
+    const enabled = enabledFor(action, bag, params);
     return { enabled: enabled.enabled ? true : (enabled.reason ?? 'disabled'), active: checkActive(action, bag, params) ?? null };
   };
 }
