@@ -137,13 +137,14 @@ function near(px: number, py: number, ax: number, ay: number, bx: number, by: nu
   return pointSegmentDistance(px, py, ax, ay, bx, by) <= eps;
 }
 
+/** Whether the segments cross inside both, away from their ends, which `near` answers for. */
 function properCross(
   ax: number, ay: number, bx: number, by: number,
   cx: number, cy: number, dx: number, dy: number,
 ): boolean {
   const o1 = orient(ax, ay, bx, by, cx, cy), o2 = orient(ax, ay, bx, by, dx, dy);
   const o3 = orient(cx, cy, dx, dy, ax, ay), o4 = orient(cx, cy, dx, dy, bx, by);
-  return o1 * o2 <= 0 && o3 * o4 <= 0;
+  return o1 * o2 < 0 && o3 * o4 < 0;
 }
 
 const orient = (ax: number, ay: number, bx: number, by: number, px: number, py: number): number =>

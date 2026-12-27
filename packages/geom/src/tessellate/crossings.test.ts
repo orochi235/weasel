@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { nonzeroContours, resolveEvenOdd, type FlattenedContours } from './crossings';
+import { anyContact } from './evenOdd';
 
 const contours = (...rings: number[][]): FlattenedContours => {
   const flat: FlattenedContours = { coords: [], contourStarts: [], anchorA: [], anchorB: [], anchorT: [] };
@@ -138,6 +139,24 @@ describe('the contact tolerance', () => {
     for (const resolved of [nonzeroContours(flat).contours, resolveEvenOdd(flat)!]) {
       expect(Math.abs(thin(resolved))).toBeCloseTo(0.005, 6);
     }
+  });
+});
+
+describe('contact between outlines', () => {
+  const rect = (x0: number, y0: number, x1: number, y1: number) => [x0, y0, x1, y0, x1, y1, x0, y1];
+
+  it('needs edges on one line to come within the tolerance', () => {
+    // Each tolerance is about 1e-8, so the grown boxes overlap though the gap is wider than either.
+    expect(anyContact(contours(rect(0, 0, 10, 5), rect(10 + 1.5e-8, 0, 20, 5)))).toBe(false);
+    expect(anyContact(contours(rect(0, 0, 10, 5), rect(10 + 0.5e-8, 0, 20, 5)))).toBe(true);
+  });
+
+  it.each([
+    ['overlapping edges on one line', rect(4, 5, 20, 9)],
+    ['a corner on an edge', [10, 2, 15, 0, 15, 4]],
+    ['a crossing', rect(4, 2, 20, 3)],
+  ])('is %s', (_name, other) => {
+    expect(anyContact(contours(rect(0, 0, 10, 5), other))).toBe(true);
   });
 });
 
