@@ -95,10 +95,12 @@ export function tinyFont(postScriptName: string): Uint8Array {
   return out;
 }
 
-/** A `ttcf` collection of `fonts`, each whole font's table directory rewritten to its new offset. */
+/** A `ttcf` collection of `fonts`, each whole font's table directory rewritten to its new offset. Each font starts on a
+ *  four-byte boundary, as a collection's tables have to. */
 export function collectionOf(fonts: readonly Uint8Array[]): ArrayBuffer {
   const header = 12 + fonts.length * 4;
-  const out = new Uint8Array(header + fonts.reduce((n, f) => n + f.length, 0));
+  const padded = (f: Uint8Array): number => (f.length + 3) & ~3;
+  const out = new Uint8Array(header + fonts.reduce((n, f) => n + padded(f), 0));
   const view = new DataView(out.buffer);
   [...'ttcf'].forEach((ch, i) => view.setUint8(i, ch.charCodeAt(0)));
   view.setUint16(4, 1);
@@ -112,7 +114,7 @@ export function collectionOf(fonts: readonly Uint8Array[]): ArrayBuffer {
       const offset = at + 12 + t * 16 + 8;
       view.setUint32(offset, view.getUint32(offset) + at);
     }
-    at += font.length;
+    at += padded(font);
   });
   return out.buffer;
 }
@@ -164,6 +166,22 @@ export function dataFork(resources: ReadonlyArray<{ type: string; data: Uint8Arr
       view.setUint8(ref + 7, off & 0xff);
     });
     refAt += offsets.length * 12;
+  });
+  return out;
+}
+
+/** A version 0 `kern` table of one format 0 subtable holding `pairs`. */
+export function kernTable(pairs: readonly [number, number, number][]): Uint8Array {
+  const out = new Uint8Array(4 + 14 + pairs.length * 6);
+  const v = new DataView(out.buffer);
+  v.setUint16(2, 1);
+  v.setUint16(4 + 2, 14 + pairs.length * 6);
+  v.setUint16(4 + 4, 0x0001);
+  v.setUint16(4 + 6, pairs.length);
+  pairs.forEach(([l, r, value], i) => {
+    v.setUint16(18 + i * 6, l);
+    v.setUint16(18 + i * 6 + 2, r);
+    v.setInt16(18 + i * 6 + 4, value);
   });
   return out;
 }

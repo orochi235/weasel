@@ -1,4 +1,4 @@
-import { classOf, coverageIndex, pairValue } from './gposPairValue.ts';
+import { classOf, coverageIndex, isPairPos, pairValue } from './gposPairValue.ts';
 import { substitutionAt } from './variation/featureSubstitution.ts';
 
 /**
@@ -38,8 +38,10 @@ export type ValueDelta = (outer: number, inner: number) => number;
 /**
  * Read the `kern` feature's pair lookups from a single-font sfnt (not a
  * collection), at the instance `deltaOf` reads GDEF's variation store for, or
- * the default one without it. `null` when the font has no GPOS table, no `kern` feature, no
- * pair lookup under one, or lists naming more lookups than its size allows — the caller then falls back to {@link legacyPairKerning}.
+ * the default one without it. `null` when the font has no GPOS table, no `kern` feature its scripts' default text
+ * takes, a `kern` feature naming lookups of which none holds a readable pair subtable, or lists naming more lookups than
+ * its size allows — the caller then falls back to {@link legacyPairKerning}. A font whose default text takes a `kern`
+ * feature that names no lookups, as a feature variation can make it, has kerning turned off: every pair answers 0.
  */
 export function gposPairKerning(
   bytes: ArrayBuffer, deltaOf: ValueDelta | null = null, coords?: readonly number[],
@@ -94,7 +96,9 @@ function readPairKerning(
   const subtablesOf = new Map<number, PairLookup>();
   const subtablesAt = new Map<number, PairLookup>();
   const lookupSets: PairLookup[][] = [];
-  for (const indexes of lookupIndexSets(v, kernLookups, spend)) {
+  const indexSets = lookupIndexSets(v, kernLookups, spend);
+  if (!indexSets) return () => 0;
+  for (const indexes of indexSets) {
     const set: PairLookup[] = [];
     for (const index of indexes) {
       if (!subtablesOf.has(index)) subtablesOf.set(index, pairSubtables(v, lookupList, index, subtablesAt, spend, gdef));
@@ -125,11 +129,11 @@ function readPairKerning(
  * carries no language, so a language's LangSys, which a shaper applies only to text in that language, adds no set; a
  * script with no default LangSys takes one tagged `dflt`, as HarfBuzz does. A font whose ScriptList names no `kern`
  * feature in any LangSys has every `kern` feature's lookups taken as one set; one whose languages alone name one has
- * none.
+ * none. `null` when the `kern` features so chosen name no lookups: kerning is turned off.
  */
 function lookupIndexSets(
   v: DataView, kernLookups: Map<number, number[]>, spend: (steps: number) => void,
-): number[][] {
+): number[][] | null {
   const scripts = scriptsOf(v, spend);
   const featuresAt = (at: number): number[] => inRange(() => {
     const features: number[] = [];
@@ -145,11 +149,14 @@ function lookupIndexSets(
   const sets: number[][] = [];
   const seen = new Set<string>();
   const langSysSeen = new Set<number>();
+  let named = false;
   for (const { defaultAt } of scripts) {
     if (defaultAt === null || langSysSeen.has(defaultAt)) continue;
     langSysSeen.add(defaultAt);
     const lookups = new Set<number>();
-    for (const indexes of new Set(featuresAt(defaultAt).map((f) => kernLookups.get(f) ?? []))) {
+    const kernFeatures = featuresAt(defaultAt).filter((f) => kernLookups.has(f));
+    if (kernFeatures.length > 0) named = true;
+    for (const indexes of new Set(kernFeatures.map((f) => kernLookups.get(f)!))) {
       spend(indexes.length);
       for (const l of indexes) lookups.add(l);
     }
@@ -161,6 +168,7 @@ function lookupIndexSets(
     sets.push(set);
   }
   if (sets.length > 0) return sets;
+  if (named) return null;
   for (const { languagesAt } of scripts) {
     for (const at of languagesAt) {
       if (langSysSeen.has(at)) continue;
@@ -170,7 +178,7 @@ function lookupIndexSets(
   }
   const all = new Set<number>();
   for (const indexes of new Set(kernLookups.values())) for (const l of indexes) all.add(l);
-  return [[...all].sort((a, b) => a - b)];
+  return all.size > 0 ? [[...all].sort((a, b) => a - b)] : null;
 }
 
 interface ScriptEntry {
@@ -234,15 +242,16 @@ function workBudget(bytes: number): (steps: number) => void {
   };
 }
 
-/**
- * The PairPos subtables of lookup `index`, extensions unwrapped. Indexes sharing one lookup share its walk, kept in
- * `walked` by the lookup's offset, and each walk is charged to `spend`.
- */
+/** One lookup's pair subtables, and the glyphs its flags have it pass over. */
 interface PairLookup {
   offsets: number[];
   ignores?: (glyph: number) => boolean;
 }
 
+/**
+ * The readable PairPos subtables of lookup `index`, extensions unwrapped. Indexes sharing one lookup share its
+ * walk, kept in `walked` by the lookup's offset, and each walk is charged to `spend`.
+ */
 function pairSubtables(
   v: DataView, lookupList: number, index: number, walked: Map<number, PairLookup>, spend: (steps: number) => void,
   gdef: DataView | null,
@@ -273,7 +282,7 @@ function pairSubtables(
         subType = v.getUint16(sub + 2);
         sub += v.getUint32(sub + 4);
       }
-      if (subType === 2) subtables.offsets.push(sub);
+      if (subType === 2 && isPairPos(v, sub)) subtables.offsets.push(sub);
     }
   });
   return subtables;

@@ -79,10 +79,7 @@ describe.skipIf(!existsSync(INTER_TTF))('opentype parser, bundled Inter subset',
     expect(face.glyphD(32)).toBeNull();
   });
 
-  it('never emits exponential notation, which the `d` tokenizer would misread', () => {
-    // `pathFromD` splits argument runs on letters, so a coordinate printed as
-    // `1e-7` would tokenize as the command `e`. Five decimals cannot produce
-    // one — assert it across the whole charset rather than trusting that.
+  it('writes every coordinate in positional notation', () => {
     for (let cp = 0x20; cp <= 0xff; cp++) {
       const d = face.glyphD(cp);
       if (d) expect(d).not.toMatch(/[eE]/);

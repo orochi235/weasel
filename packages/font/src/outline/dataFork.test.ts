@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { sfntFromCollection } from './sfnt';
-import { sfntResources } from './dataFork';
+import { isDataForkFont, sfntResources } from './dataFork';
 import { dataFork, tinyFont } from './fontFiles.fixture';
 
 const INTER_TTF = resolve(import.meta.dirname, '../../../../assets/fonts/inter/inter.ttf');
@@ -87,6 +87,20 @@ describe('a .dfont\'s sfnt resources', () => {
     const fork = dataFork([{ type: 'sfnt', data: REGULAR }]);
     new DataView(fork).setUint32(256, REGULAR.length + 4096);
     expect(() => sfntFromCollection(fork)).toThrow(/\.dfont.*truncated/);
+  });
+
+  it.each([['its type-list pointer', 24], ['its type list', 28]])('refuses a map cut short of %s, rather than reading it as holding none', (_what, length) => {
+    const fork = FORK.slice(0, new DataView(FORK).getUint32(4) + length);
+    new DataView(fork).setUint32(12, length);
+    expect(isDataForkFont(fork)).toBe(true);
+    expect(() => sfntFromCollection(fork)).toThrow(/\.dfont.*truncated/);
+  });
+
+  it('reads a map whose type list is empty as holding none', () => {
+    const fork = FORK.slice(0);
+    const view = new DataView(fork);
+    view.setUint16(view.getUint32(4) + 28, 0xffff);
+    expect(sfntResources(fork)).toEqual([]);
   });
 
   it('refuses two references to one resource, rather than copying it once for each', () => {

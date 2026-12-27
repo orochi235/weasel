@@ -24,7 +24,22 @@ function deviceDelta(v: DataView, at: number, parent: number, deltaOf: ValueDelt
   }) ?? 0;
 }
 
-/** The subtable's adjustment for this pair, or `null` when it does not apply. */
+/** Whether a PairPos subtable starts at `sub`: format 1 or 2, with its header, the array that header sizes, and its
+ *  Coverage table's header inside the table. */
+export function isPairPos(v: DataView, sub: number): boolean {
+  return inRange(() => {
+    const format = v.getUint16(sub);
+    const coverage = sub + v.getUint16(sub + 2);
+    const recordSize = valueSize(v.getUint16(sub + 4)) + valueSize(v.getUint16(sub + 6));
+    const end = format === 1 ? sub + 10 + v.getUint16(sub + 8) * 2
+      : format === 2 ? sub + 16 + v.getUint16(sub + 12) * v.getUint16(sub + 14) * recordSize
+        : Infinity;
+    return end <= v.byteLength && coverage + 4 <= v.byteLength;
+  }) ?? false;
+}
+
+/** The subtable's adjustment for this pair, or `null` when it does not apply: a pair whose record runs past the table
+ *  has none, whichever fields the record holds. */
 export function pairValue(
   v: DataView, sub: number, left: number, right: number, deltaOf: ValueDelta | null,
 ): number | null {
@@ -44,7 +59,7 @@ export function pairValue(
       const mid = (lo + hi) >> 1;
       const rec = pairSet + 2 + mid * recordSize;
       const second = v.getUint16(rec);
-      if (second === right) return xAdvance(v, rec + 2, vf1, pairSet, deltaOf);
+      if (second === right) return rec + recordSize <= v.byteLength ? xAdvance(v, rec + 2, vf1, pairSet, deltaOf) : null;
       if (second < right) lo = mid + 1; else hi = mid - 1;
     }
     return null;
@@ -56,7 +71,7 @@ export function pairValue(
     const class2Count = v.getUint16(sub + 14);
     if (class1 >= class1Count || class2 >= class2Count) return null;
     const rec = sub + 16 + (class1 * class2Count + class2) * (recordSize - 2);
-    return xAdvance(v, rec, vf1, sub, deltaOf);
+    return rec + recordSize - 2 <= v.byteLength ? xAdvance(v, rec, vf1, sub, deltaOf) : null;
   }
   return null;
 }
