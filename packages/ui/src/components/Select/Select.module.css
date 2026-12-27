@@ -146,6 +146,8 @@
 
 .popover > [role='listbox'] {
   min-height: 0;
+  /* The list is placed by how far it is scrolled, so only the user and the placement scroll it. */
+  overflow-anchor: none;
 }
 
 .option {
