@@ -1,12 +1,13 @@
 import {
-  type AnyScene, type LayerHit, nodeGates, type NodeId, type RenderLayer, shownLookup, viewToTransform,
+  type AnyScene, type LayerHit, type RenderLayer, shownLookup, viewToTransform,
   worldToScreen,
 } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { rectPath } from '@weasel-js/geom';
 import { MEASURE_COLOR, measureDrawCommands } from './measurePainter';
 import { measureEndsOf, type MeasurePoint } from './measurement';
-import { isMeasureOf, type Measurements } from './measurements';
+import type { Measurements } from './measurements';
+import { measureEditable } from './measureEdits';
 import { measureHitAt, type MeasureHit } from './measureHit';
 import { MEASURE_HIT_PX } from './measureActions';
 
@@ -25,11 +26,6 @@ const HANDLE_PX = 3.5;
  * only the picked measurement's ends, so a drag from anywhere else measures.
  */
 export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLayer<unknown> {
-  // Handles only where a drag can take them: the gates `measureHitAt` passes over.
-  const editable = (id: NodeId): boolean => {
-    const gates = nodeGates(scene);
-    return isMeasureOf(scene, ms, id) && !gates.hidden(id) && !gates.locked(id);
-  };
   return {
     id: MEASURE_LAYER_ID,
     label: 'Measurements',
@@ -48,7 +44,8 @@ export function createMeasureLayer(scene: AnyScene, ms: Measurements): RenderLay
       const draft = ms.draft.get();
       if (draft) out.push(...measureDrawCommands(toScreen(draft.start), toScreen(draft.end), { x: 1, y: 1 }));
       const picked = ms.picked.get();
-      const ends = picked !== null && editable(picked) ? measureEndsOf(shownLookup(scene).get(picked)) : null;
+      // Handles only where a drag can take them.
+      const ends = picked !== null && measureEditable(scene, ms, picked) ? measureEndsOf(shownLookup(scene).get(picked)) : null;
       if (ends) {
         const stroke = { paint: { color: MEASURE_COLOR }, width: 1 };
         for (const p of [ends.start, ends.end].map(toScreen)) {

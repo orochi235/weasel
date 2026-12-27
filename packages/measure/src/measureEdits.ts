@@ -1,10 +1,12 @@
+import { ActionDisabledReason } from '@weasel-js/routing';
 import {
-  type AnyNode, type AnyScene, type NodeId, type Op, type RectPose,
+  type AnyNode, type AnyScene, nodeGates, type NodeId, type Op, type RectPose,
 } from '@weasel-js/core';
 import {
   measureEndsOf, measureNode, measurePose, sameMeasure, samePoint, withMeasureEnd,
   type MeasureData, type MeasureEnd, type MeasureFrameAt, type MeasureFrames, type MeasurePoint,
 } from './measurement';
+import { isMeasureOf, type Measurements } from './measurements';
 import * as coreOps from '@weasel-js/core/ops';
 
 /** The labels measurement edits land in history under. */
@@ -16,18 +18,35 @@ export const MEASURE_LABELS = {
   clear: 'Clear Measurements',
 } as const;
 
-/** What a measurement edit writes to: an existing measurement by id, or the layer a new one is added to. */
-export type MeasureEditTarget = { readonly id: NodeId } | { readonly layer: string };
+/** The measurement a drag pressed, `id` on `scene`, told from a later node that takes its id. */
+export interface PressedMeasure {
+  readonly id: NodeId;
+  /** `scene.incarnation(id)` at the press. */
+  readonly incarnation: number | undefined;
+}
 
-/** Whether an edit may write to `target` now: the measurement is still in the scene and not locked, by its own
- *  flag, a group holding it, or its layer; or the layer a new one goes on is not locked. Asked when a gesture
- *  commits, as well as when it starts, since a lock can land while it runs. */
-export function measureEditAllowed(
-  scene: Pick<AnyScene, 'get' | 'isLocked' | 'layers'>,
-  target: MeasureEditTarget,
+/** Why a new measurement may not be added to `ms.layer` now, or null where it may: the layer is gone or hidden, which
+ *  would show nothing drawn on it, or it is locked. Asked when a drawing commits as well as when it starts. */
+export function measureAddRefusal(scene: Pick<AnyScene, 'layers'>, ms: Pick<Measurements, 'layer'>): ActionDisabledReason | null {
+  const layer = scene.layers.find((l) => l.id === ms.layer);
+  if (!layer?.visible) return ActionDisabledReason.NotApplicable;
+  return layer.locked ? ActionDisabledReason.Locked : null;
+}
+
+/** Whether a drag may edit `id` now: it is one of `ms`'s measurements, neither hidden nor locked, by its own flag, a
+ *  group holding it, or its layer. */
+export function measureEditable(scene: Pick<AnyScene, 'get' | 'layers'>, ms: Pick<Measurements, 'layer'>, id: NodeId): boolean {
+  const gates = nodeGates(scene);
+  return isMeasureOf(scene, ms, id) && !gates.hidden(id) && !gates.locked(id);
+}
+
+/** Whether a drag may still write to the measurement it pressed: {@link measureEditable}, and the same node. */
+export function pressedEditable(
+  scene: Pick<AnyScene, 'get' | 'layers' | 'incarnation'>,
+  ms: Pick<Measurements, 'layer'>,
+  pressed: PressedMeasure,
 ): boolean {
-  if ('id' in target) return scene.get(target.id) !== undefined && !scene.isLocked(target.id);
-  return scene.layers.find((l) => l.id === target.layer)?.locked !== true;
+  return scene.incarnation(pressed.id) === pressed.incarnation && measureEditable(scene, ms, pressed.id);
 }
 
 /** The op adding a measurement from `start` to `end` on `layer`, at the top,

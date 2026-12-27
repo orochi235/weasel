@@ -1,5 +1,5 @@
 import type { Action, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
-import { ActionDisabledReason, defineAction, resolveParams } from '@weasel-js/routing';
+import { defineAction, resolveParams } from '@weasel-js/routing';
 import {
   type AnyScene, commitOps, createBareSnapSession, type NodeId, SNAP_ANGLE_STEP, SNAP_ROLES, type SnapBegin, type SnapSession, snapMods,
   createSpanSnap, createUnitFrameLookup,
@@ -10,7 +10,10 @@ import {
 } from './measurement';
 import type { Measurements } from './measurements';
 import { measureHitAt, type MeasureHit } from './measureHit';
-import { addMeasureOp, endMovedMeasure, measureEditAllowed, moveEndOps, moveMeasureOps, translatedMeasure } from './measureEdits';
+import {
+  addMeasureOp, endMovedMeasure, measureAddRefusal, measureEditable, moveEndOps, moveMeasureOps, pressedEditable,
+  translatedMeasure,
+} from './measureEdits';
 import { MEASURE_ACTION_IDS } from './actionIds';
 import type {} from './actionParamSchema';
 
@@ -47,8 +50,8 @@ function framesOf(scene: AnyScene | undefined): MeasureFrameAt {
  * meets a target. Each end records the unit-scope frame it lands in
  * (`createUnitFrameLookup`), so the measurement reads in that frame's units. The drawing
  * shows in `ms.draft`; on release it becomes a measurement node, one undo
- * step, and the picked one. Disabled while `ms.layer` is locked; a lock that
- * lands mid-drag discards the drawing on release.
+ * step, and the picked one. Disabled while `ms.layer` is locked, hidden, or
+ * not in the scene; becoming so mid-drag discards the drawing on release.
  */
 export function measureCreateAction(ms: Measurements): Action {
   return defineAction({
@@ -58,7 +61,7 @@ export function measureCreateAction(ms: Measurements): Action {
     requires: ['snap', 'scene', 'applyOps', 'operands'],
     enabled: (deps) => {
       const scene = deps?.scene as AnyScene | undefined;
-      return scene && !measureEditAllowed(scene, { layer: ms.layer }) ? ActionDisabledReason.Locked : true;
+      return (scene && measureAddRefusal(scene, ms)) ?? true;
     },
     invoker: {
       timing: 'ongoing',
@@ -82,7 +85,7 @@ export function measureCreateAction(ms: Measurements): Action {
               ms.draft.set(null);
               if (reason !== 'commit' || !scene) return;
               const end = endAt(endCtx);
-              if (samePoint(start, end) || !measureEditAllowed(scene, { layer: ms.layer })) return;
+              if (samePoint(start, end) || measureAddRefusal(scene, ms) !== null) return;
               const { id, op } = addMeasureOp(scene, ms.layer, start, end, between(end).frames);
               if (commitOps(deps, [op], 'Measure')) ms.picked.set(id);
             } finally {
@@ -150,8 +153,8 @@ function nodeOf(scene: AnyScene | undefined, id: NodeId) {
  * the binding param `angleStep` (radians), else `ms.angleStep`, else 15°. Anywhere else on a
  * measurement it carries the whole measurement with the pointer. Either way
  * each moved end records the unit-scope frame it lands in. Previewed while it
- * runs; one undo step on release, unless the measurement was deleted or
- * locked while the drag ran.
+ * runs; one undo step on release, unless the measurement was deleted,
+ * replaced, hidden, locked, or moved off `ms.layer` while the drag ran.
  */
 export function measureDragAction(ms: Measurements): Action {
   return {
@@ -166,7 +169,9 @@ export function measureDragAction(ms: Measurements): Action {
         const deps = ctx.deps;
         const scene = deps.scene as AnyScene | undefined;
         const pressed = hit ? nodeOf(scene, hit.id) : undefined;
-        if (!hit || !pressed || !measureEditAllowed(scene!, { id: hit.id })) return {};
+        if (!hit || !scene || !pressed || !measureEditable(scene, ms, hit.id)) return {};
+        const target = { id: hit.id, incarnation: scene.incarnation(hit.id) };
+        const editable = () => pressedEditable(scene, ms, target);
         // Read on every event: anything but the grabbed end can be edited while the drag runs.
         const node = () => nodeOf(scene, hit.id) ?? pressed;
         const end: MeasureEnd | null = hit.part !== 'line' && ms.picked.get() === hit.id ? hit.part : null;
@@ -203,13 +208,14 @@ export function measureDragAction(ms: Measurements): Action {
           const snap = snapAt();
           landed = snap ? snap.at(held, snapMods(c)).point : held;
         };
+        const shown = () => (editable() ? [hit.id] : []);
         ms.picked.set(hit.id);
         return {
           kind: MEASURE_ACTION_IDS.drag,
           onMove: follow,
           onEnd: (endCtx, reason) => {
             try {
-              if (reason !== 'commit' || !scene || !measureEditAllowed(scene, { id: hit.id })) return;
+              if (reason !== 'commit' || !editable()) return;
               follow(endCtx);
               const ops = end
                 ? moveEndOps(node(), end, landed, frameAt(landed))
@@ -219,8 +225,8 @@ export function measureDragAction(ms: Measurements): Action {
               session?.end();
             }
           },
-          previewIds: () => [hit.id],
-          previewOpaqueIds: () => [hit.id],
+          previewIds: shown,
+          previewOpaqueIds: shown,
           previewPose: () => next()?.pose ?? null,
           previewData: () => next()?.data,
         };
