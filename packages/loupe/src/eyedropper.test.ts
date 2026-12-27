@@ -116,7 +116,12 @@ describe('eyedropper model', () => {
     const sample = (p: { x: number; y: number }) => `#${String(Math.round(p.x)).padStart(6, '0')}`;
     const loupe = createLoupeModel({
       factor: 2,
-      surface: { ...surface(sample), lens: () => ({ x: 100, y: 0, width: 100, height: 100 }), covers: (p) => p.x >= 100 && p.x <= 200 },
+      surface: {
+        ...surface(sample),
+        lens: () => ({ x: 100, y: 0, width: 100, height: 100 }),
+        inLens: (p) => p.x >= 100 && p.x <= 200,
+        covers: (p) => p.x >= 100 && p.x <= 200,
+      },
     });
     loupe.aimAt(at(40, 50));
     const onPick = vi.fn();

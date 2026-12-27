@@ -4,7 +4,7 @@
 "@weasel-js/labkit": major
 ---
 
-A `LoupeSurface` says where its lens shows something with a new required `inLens(p)`, so a pick in the clipped corner of a round lens takes nothing.
+A `LoupeSurface` says where its lens shows something with a new required `inLens(p)`, so a pick in a round lens's corner takes nothing.
 
 `LoupeModel.pick(p)` answers `null` where `inLens(p)` is false, and `sourceAt(p)` does too where the lens covers `p`. The loupes in `@weasel-js/hud` and `@weasel-js/labkit` supply it; a surface of your own answers for the outline it draws:
 

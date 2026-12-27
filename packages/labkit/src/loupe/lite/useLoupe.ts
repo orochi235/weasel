@@ -158,6 +158,17 @@ function useCurrentColor(
   }, [visible, sample, subscribeResample, model]);
 }
 
+/** Whether a host point falls inside the lens as last drawn. Stable. */
+function useInLens(
+  lensRef: { readonly current: LoupeLens },
+  hostRefRef: { readonly current: RefObject<HTMLElement | null> },
+): (p: LoupePoint) => boolean {
+  return useCallback(
+    (p) => insideLens(lensRef.current, p, squareRadiusOf(hostRefRef.current.current)),
+    [lensRef, hostRefRef],
+  );
+}
+
 /** The one pick through the lens, a gesture's or a caller's: `holds` says whether the lens as drawn covers a host point,
  *  and `pick` is the model's, which takes nothing at a point it does not. `throughRef` holds the lens while the model
  *  samples through it. */
@@ -168,10 +179,7 @@ function useLensPick(
   lensRef: { readonly current: LoupeLens },
   throughRef: { current: LoupeLens | null },
 ) {
-  const holds = useCallback(
-    (p: LoupePoint): boolean => shown() && inLens(p),
-    [shown, inLens],
-  );
+  const holds = useCallback((p: LoupePoint): boolean => shown() && inLens(p), [shown, inLens]);
   const pick = useCallback(
     (p?: LoupePoint): string | null => {
       if (!p) return model.pick();
@@ -298,11 +306,7 @@ export function useLoupe({
 
   const lens = lensOf(options, model, visible);
   const lensRef = useLatest(lens);
-  const inLens = useCallback(
-    (p: LoupePoint): boolean =>
-      insideLens(lensRef.current, p, squareRadiusOf(hostRefRef.current.current)),
-    [lensRef, hostRefRef],
-  );
+  const inLens = useInLens(lensRef, hostRefRef);
 
   useLensReport(options.onLens, visible ? lens : null);
   useCurrentColor(model, visible, { sample, subscribeResample });

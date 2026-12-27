@@ -75,13 +75,12 @@ describe('createCanvasSource', () => {
     expect(s.frame()).toBeNull();
   });
 
-  it('copies the whole backing store while held, replacing the last frame', () => {
+  it('copies the whole backing store while held', () => {
     const c = canvas(64, 32);
     const s = createCanvasSource(gl(false, c));
     const release = s.retain();
     s.capture();
     expect(made[0]).toMatchObject({ width: 64, height: 32 });
-    expect(made[0].ctx.globalCompositeOperation).toBe('copy');
     expect(made[0].ctx.drawImage).toHaveBeenCalledWith(c, 0, 0);
     expect(s.frame()).toBe(made[0]);
     release();

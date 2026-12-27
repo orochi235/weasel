@@ -2,6 +2,6 @@
 "@weasel-js/loupe": patch
 ---
 
-A `leave`, a `dispose`, or another `hover` made while an eyedropper's hover is aiming its loupe or sampling is no longer overwritten by that hover.
+A `leave`, a `dispose`, or another `hover` made while an eyedropper hover aims its loupe or samples is no longer overwritten by it.
 
 <!-- entry: fix -->
