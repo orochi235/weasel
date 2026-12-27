@@ -9,6 +9,18 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2188 (2026-12-27): the theme editor's rule fields and sliders
+
+- 2026-12-27 (the ruling's direction, scour fix 2188): the semantic drawer lists a ramp or an offset origin the rule
+  cannot use as disabled, with a reason, and the rule's own value always enabled. An origin is judged at offset 0.
+  Leaving the unusable ones out was the alternative (`apps.theme-editor.src.layers` D12, D24).
+- 2026-12-27 (the ruling's direction, scour fix 2188): a theme editor slider's readout shows up to four places, trailing
+  zeros dropped, so a gate of 3 reads `3` rather than `3.0`. The lightness ramps' sliders, which fixed their places per
+  parameter, follow the same rule, which the ruling did not name (`apps.theme-editor.src.layers` D21, D20).
+- 2026-12-27 (scour fix 2188): a slider drag that ends on a state equal to the one it began on leaves no undo step, in
+  the theme editor and the palette lab. Only the very same state object was dropped before
+  (`apps.theme-editor.src.layers` D28).
+
 ## Audit scour fix 2153 (2026-12-27): Select in a form, and its list's direction
 
 - 2026-12-27 (the ruling's direction, scour fix 2153): a `Select`'s list reads in its trigger's text direction, wherever
