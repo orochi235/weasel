@@ -75,9 +75,10 @@ export interface MissedResolveResult extends ResolveResultBase {
   readonly outlineFace?: undefined;
   readonly substituted?: undefined;
   /**
-   * Set on a miss that is only late because the face the fallback policy
-   * substitutes is still loading: that face, which serves the text once it
-   * lands. `resolved` still names the requested family meanwhile.
+   * Set on a miss that is only late: the face still loading that serves the
+   * text once it lands. It may be another variant of the family, or a face of
+   * the one the fallback policy substitutes, where `resolved` still names what
+   * was asked for.
    */
   readonly awaiting?: FaceIdentity;
 }

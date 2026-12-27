@@ -107,6 +107,19 @@ describe('layoutRuns — a family with no metrics at all', () => {
     warn.mockRestore();
   });
 
+  it('stays quiet for an unregistered family while the default that stands in for it loads', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const loaded = registerFont('inter', {}, '/i.json', '/i.png', { lazy: true });
+    setDefaultFontFamily('inter');
+
+    expect(layoutAndPaint([run('AB')], OPTS).groups).toHaveLength(0);
+    expect(warn).not.toHaveBeenCalled();
+
+    await loaded;
+    expect(layoutAndPaint([run('AB')], OPTS).groups).toHaveLength(1);
+    warn.mockRestore();
+  });
+
   it('stays quiet while an outline face is still loading', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     registerFontOutlines('pending-outline', {}, () => new Promise<ArrayBuffer>(() => {}));
