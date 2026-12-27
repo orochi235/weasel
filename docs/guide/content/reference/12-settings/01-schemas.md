@@ -97,7 +97,7 @@ also takes `readout`, drawn showing its value but not editable (`PrefValueBase`)
 | `boolean` | `PrefBoolean` | On or off. | `control`: `'checkbox'`, `'switch'`, or `'toggle'`. `encoding`. |
 | `string` | `PrefString` | Free text. | `control`: `'input'` or `'textarea'`. `placeholder`. `maxLength`, counted as an `<input>` counts; a longer stored value reads cut, one shorter where the cut would split a surrogate pair (`prefStringHeld`). |
 | `enum` | `PrefEnum` | One option's `value`. | `options`, `control` (`'select'`, `'radio'`, `'toggle'`, `'menu'`), `encoding`, `clearable`. |
-| `color` | `PrefColor` | `#rrggbb`, or `#rrggbbaa` with `alpha`. | `alpha`, which offers an opacity control. |
+| `color` | `PrefColor` | Any CSS color string the kit parses, kept as written. The control writes `#rrggbb`, or `#rrggbbaa` with `alpha`. | `alpha`, which offers an opacity control. |
 | `paint` | `PrefPaint` | A whole `Paint`: a solid color, a pattern, or a gradient. `null` is no paint. | `alpha`. Edit a paint as a paint, never through `…fill.color`, which reads nothing off a gradient and writes a hybrid. |
 | `quantity` | `PrefQuantity` | A number with its unit, `{ value: 12, unit: 'mm' }`, kept in the unit it was given in. A bare number is in the base unit of `units`. | `units` (a `UnitSystem`), `min` and `max` in its base unit, `step` in the unit shown, `display`, `placeholder`. See [Quantities](#quantities). |
 | `object` | `PrefObject` | One object; every edit commits it whole. | `children`: leaves and sections by keys relative to the object, a dotted key naming a field of a field. `fromScalar` lifts a scalar a consumer may hold into the object form. |

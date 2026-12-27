@@ -20,18 +20,19 @@ declare module '@weasel-js/prefs-kernel' {
   }
 }
 
-/** A single color, stored as a hex string. For a value that may also be a
- *  gradient or a pattern, use {@link PrefPaint} instead. */
+/** A single color: any CSS color string the kit parses, kept as written. For a
+ *  value that may also be a gradient or a pattern, use {@link PrefPaint}
+ *  instead. */
 export interface PrefColor extends PrefValueBase<'color', string> {
-  /** Value is `#rrggbb`, or `#rrggbbaa` when `alpha` is set (UIs then
-   *  offer an opacity control). */
+  /** Offer an opacity control. The color control writes `#rrggbbaa` with it,
+   *  and `#rrggbb` without. */
   alpha?: boolean;
 }
 
 /**
  * A whole `Paint`, not a color inside one. Use it wherever the value is
  * the tagged paint union — a solid color, a pattern, a gradient — rather
- * than a hex string.
+ * than one CSS color string.
  *
  * Addressing `…fill.color` instead reads `undefined` off a gradient (so the
  * control shows its default and claims the text is black) and writes a
