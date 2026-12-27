@@ -1,4 +1,4 @@
-import type { Doubt, Mix, Transport, TransportProjection } from '@msb235/blits';
+import type { Mix, Transport, TransportProjection } from '@msb235/blits';
 import { declaredSpeed, historyKept } from '@weasel-js/clock';
 import { createReaders } from './heldMixReaders';
 import { runs, runTo, type SteppedClock } from './runTo';
@@ -133,8 +133,11 @@ export function heldMixRun(spec: ClockCapability): HeldMixRun | null {
       note(subject);
       return found;
     }
-    const doubts: Doubt[] = Object.values(found.assess(subject));
-    if (!doubts.includes('stepped')) return found;
+    // Asked at a time the run has played: past it, a channel's doubt says the read is a guess, whatever the state it is
+    // made from. A `held` one hides whether the state was made in one leap, so it counts as if it were.
+    const { elapsed } = run.handle.clock;
+    const played = at > elapsed ? run.transport.project(elapsed).of(run.mix) : found;
+    if (Object.values(played.assess(subject)).every((doubt) => doubt === 'exact')) return found;
     note(subject, true);
     replay(at);
     return reading(at);
