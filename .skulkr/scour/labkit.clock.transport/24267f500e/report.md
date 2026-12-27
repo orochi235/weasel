@@ -1,11 +1,11 @@
 # labkit.clock.transport: saturation
 
-Repeated blind reviews of the area `labkit.clock.transport` (10 files, 625 lines) at the frozen commit
+Repeated blind reviews of the area `labkit.clock.transport` (12 files, 625 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.12. `skulkr ledger report labkit.clock.transport` rewrites this file from the ledger.
+Stopped: D41 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.27. `skulkr ledger report labkit.clock.transport` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |       11 |   1 |       15 |   3 |   8 |       15.4 |    0.4 |     3.5% | $0.19 |    $0.04 |     1.7 |
 |   5 | codex  |       12 |   2 |       17 |   4 |   4 |       18.6 |    1.6 |     6.2% | $0.28 |    $0.05 |     2.1 |
 |   6 | codex  |        7 |   6 |       23 |  10 |   4 |       33.4 |   10.4 |    17.2% | $0.48 |    $0.06 |     3.1 |
+|   7 | codex  |       10 |   9 |       32 |  19 |   4 |       70.7 |   38.7 |    29.6% | $0.55 |    $0.06 |     3.3 |
+|   8 | codex  |        8 |   4 |       36 |  19 |   8 |       55.7 |   19.7 |    24.9% | $0.52 |    $0.07 |     3.1 |
+|   9 | codex  |        7 |   3 |       39 |  22 |   4 |       92.8 |   53.8 |    28.1% | $0.52 |    $0.08 |     3.1 |
+|  10 | codex  |       11 |   2 |       41 |  20 |   8 |       63.5 |   22.5 |    21.4% | $0.54 |    $0.09 |     2.8 |
+|  11 | codex  |       10 |   1 |       42 |  18 |   8 |       60.4 |   18.4 |    17.2% | $0.55 |    $0.10 |     3.0 |
 
 ## Estimates
 
@@ -29,8 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         1 |        7 |          – |      – |        – |       – |
-| all sources | Chao2     |        34 |       38 |        6.0 |   27.7 |    21.8% |       – |
+| codex       | Chao2     |         5 |       20 |       26.4 |    6.4 |    13.9% |       – |
+| all sources | Chao2     |        39 |       57 |       11.0 |   34.7 |    20.2% |       – |
 
 ## Defects
 
@@ -39,7 +44,7 @@ Each source's column counts the occasions that found the defect.
 | id  | defect                                                                                                                                                | where                                                                                                             | first | codex | severity |
 |-----|-------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|------:|------:|----------|
 | D1  | A held clock that is not seekable replays its whole run from the start on every frame, so ClockFrames over a long run takes quadratic time            | packages/labkit/src/clock/runTo.ts:8 (runTo), called from HeldClock.tsx:31 (holdAt)                               |     – |     0 | low      |
-| D2  | A held clock keeps the first mix factory it was given, so ClockFrames and HeldClock keep showing the old mix after the spec's mix changes             | packages/labkit/src/clock/HeldClock.tsx:41 (sameDeclaration), :56 (useDeclared)                                   |     2 |     5 | medium   |
+| D2  | A held clock keeps the first mix factory it was given, so ClockFrames and HeldClock keep showing the old mix after the spec's mix changes             | packages/labkit/src/clock/HeldClock.tsx:41 (sameDeclaration), :56 (useDeclared)                                   |     2 |     8 | medium   |
 | D3  | Advancing a held clock can invoke frame callbacks during React rendering.                                                                             | packages/labkit/src/clock/HeldClock.tsx (createHeldKeeper, HeldClock); packages/labkit/src/clock/runTo.ts (runTo) |     1 |     2 | medium   |
 | D4  | Rendering a new held time mutates the clock still used by the committed tree.                                                                         | packages/labkit/src/clock/HeldClock.tsx:119 (HeldClock)                                                           |     2 |     4 | medium   |
 | D5  | Changing a held mix's history window leaves its previous seek limit in effect.                                                                        | packages/labkit/src/clock/HeldClock.tsx:96 (sameDeclaration)                                                      |     2 |     4 | medium   |
@@ -76,3 +81,22 @@ Each source's column counts the occasions that found the defect.
 | D36 | ClockFrames labels unreachable times as distinct held frames                                                                                          | packages/labkit/src/clock/HeldClock.tsx:244 (ClockFrames)                                                         |     6 |     1 | low      |
 | D37 | Delayed replay overrides a ramp that is starting away from an endpoint                                                                                | packages/labkit/src/clock/TrialTransport.tsx:55 (TrialTransport)                                                  |     6 |     1 | medium   |
 | D38 | Disabling clock hooks still adds listeners to the lab registry                                                                                        | packages/labkit/src/clock/hooks.ts:44 (useTrialClockHandle)                                                       |     6 |     1 | low      |
+| D39 | Moving a forward-only HeldClock publishes intermediate simulation frames                                                                              | packages/labkit/src/clock/HeldClock.tsx:143 (createHeldKeeper.keep)                                               |     7 |     1 | medium   |
+| D40 | A retained HeldClock can miss the requested time when seeking back through a mix                                                                      | packages/labkit/src/clock/HeldClock.tsx:138 (createHeldKeeper.take)                                               |     7 |     2 | medium   |
+| D41 | A live held mix retains every subject read at an unchanged time                                                                                       | packages/labkit/src/clock/heldMix.ts:57 (createReaders.note)                                                      |     7 |     5 | medium   |
+| D42 | Seeking progressively later in an endless held mix grows retained history without limit                                                               | packages/labkit/src/clock/heldMix.ts:84 (open)                                                                    |     7 |     2 | medium   |
+| D43 | Changing frame spacing indefinitely accumulates dead view references                                                                                  | packages/labkit/src/clock/heldMix.ts:53 (createReaders.add)                                                       |     7 |     5 | medium   |
+| D44 | Choosing a speed while a backward ramp starts from rest sends the clock forward                                                                       | packages/labkit/src/clock/transportControl.ts:75 (transportControl.going)                                         |     7 |     4 | medium   |
+| D45 | An old replay timer can fire early after a second finish                                                                                              | packages/labkit/src/clock/TrialTransport.tsx:55 (TrialTransport)                                                  |     7 |     1 | medium   |
+| D46 | Reaching a stored playhead can write the position twice                                                                                               | packages/labkit/src/clock/recordPlayhead.ts:40 (recordPlayhead)                                                   |     7 |     4 | low      |
+| D47 | Reopening a waiting clock can reinterpret its saved position using a runtime duration                                                                 | packages/labkit/src/clock/carriedPosition.ts:62 (carriedPosition)                                                 |     7 |     3 | medium   |
+| D48 | Play cannot start a forward-only clock that opens at its end                                                                                          | packages/labkit/src/clock/transportControl.ts:81 (transportControl.restart)                                       |     8 |     2 | medium   |
+| D49 | Replacing a forward-only clock with a seekable one remaps elapsed time                                                                                | packages/labkit/src/clock/carriedPosition.ts:69 (carriedPosition)                                                 |     8 |     1 | medium   |
+| D50 | ClockFrames scans all frame times before a late opening                                                                                               | packages/labkit/src/clock/HeldClock.tsx:249 (reachableSweep.walk)                                                 |     8 |     1 | medium   |
+| D51 | A held clock loses per-frame state for a supported mix wrapper                                                                                        | packages/labkit/src/clock/HeldClock.tsx:75 (openPlaced)                                                           |     8 |     2 | medium   |
+| D52 | Reopening a clock can resume a ramp that the stored-position hold already canceled                                                                    | packages/labkit/src/clock/carriedPosition.ts:54 (carriedPosition)                                                 |     9 |     1 | medium   |
+| D53 | A newly mounted frame listener misses the current held frame                                                                                          | packages/labkit/src/clock/HeldClock.tsx:211 (HeldAt)                                                              |     9 |     3 | medium   |
+| D54 | Reverse Play cannot restart after exhausting a mix clock's history                                                                                    | packages/labkit/src/clock/transportControl.ts:43 (playedOut)                                                      |     9 |     3 | medium   |
+| D55 | A rounded sweep sample in ClockFrames can land on the wrong side of a pass boundary                                                                   | packages/labkit/src/clock/HeldClock.tsx:266 (ClockFrames)                                                         |    10 |     1 | low      |
+| D56 | A projection can conceal the need to replay a stepped subject in a held mix                                                                           | packages/labkit/src/clock/heldMix.ts:152 (heldMixRun.readingFor)                                                  |    10 |     1 | medium   |
+| D57 | Replacing a forward-only clock changes which side of a pass boundary it shows                                                                         | packages/labkit/src/clock/carriedPosition.ts:49 (carriedPosition)                                                 |    11 |     1 | low      |

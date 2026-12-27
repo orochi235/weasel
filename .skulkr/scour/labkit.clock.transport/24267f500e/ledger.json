@@ -6,10 +6,12 @@
   "packages/labkit/src/clock/ClockFrames.stories.tsx",
   "packages/labkit/src/clock/HeldClock.tsx",
   "packages/labkit/src/clock/TrialTransport.tsx",
+  "packages/labkit/src/clock/carriedPosition.ts",
   "packages/labkit/src/clock/contexts.ts",
   "packages/labkit/src/clock/heldMix.ts",
   "packages/labkit/src/clock/hooks.ts",
   "packages/labkit/src/clock/index.ts",
+  "packages/labkit/src/clock/recordPlayhead.ts",
   "packages/labkit/src/clock/runTo.ts",
   "packages/labkit/src/clock/transportControl.ts"
  ],
@@ -81,6 +83,66 @@
    "at": "2026-12-27T05:05:52.302Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5479981,
+   "minutes": 3.34845,
+   "at": "2026-12-27T13:11:53.711Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5204242,
+   "minutes": 3.108016666666667,
+   "at": "2026-12-27T13:15:06.080Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5160812,
+   "minutes": 3.0801166666666666,
+   "at": "2026-12-27T13:18:19.220Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5426107,
+   "minutes": 2.83575,
+   "at": "2026-12-27T13:21:12.400Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5457402,
+   "minutes": 2.9566500000000002,
+   "at": "2026-12-27T13:24:17.209Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -121,7 +183,10 @@
     3,
     4,
     5,
-    6
+    6,
+    7,
+    10,
+    11
    ],
    "sources": {
     "codex": [
@@ -129,7 +194,10 @@
      3,
      4,
      5,
-     6
+     6,
+     7,
+     10,
+     11
     ]
    },
    "carried": {
@@ -964,6 +1032,455 @@
      6
     ]
    }
+  },
+  {
+   "id": "D39",
+   "claim": "Moving a forward-only HeldClock publishes intermediate simulation frames",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:143 (createHeldKeeper.keep)",
+   "severity": "medium",
+   "scenario": "Mount a held clock at 300 ms with seekable: false and step: 100, then change at to 700 ms with a useClockFrame listener already mounted. The keeper calls place on the published handle, so runTo invokes the listener at intermediate times and the passive sync invokes it again at 700. The held component promises one sync per held time and the simulated frames are supposed to be unshown. A renderer or measurement listener observes those intermediate states.",
+   "fix": [
+    "packages/labkit/src/clock/runTo.ts",
+    "packages/clock/src/sync.ts"
+   ],
+   "size": "design",
+   "cause": "simulation uses the published frame emitter",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A retained HeldClock can miss the requested time when seeking back through a mix",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:138 (createHeldKeeper.take)",
+   "severity": "medium",
+   "scenario": "Use a seekable clock with a blits mix and an explicit short keep window, hold it late in a long run, then change at back to zero after the transport's history horizon has advanced. The keeper decides that any seekable clock can reach the target and calls seek on it, which clamps to the horizon. A fresh held clock can open at zero.",
+   "size": "function",
+   "cause": "seekability treated as unrestricted history",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A live held mix retains every subject read at an unchanged time",
+   "where": "packages/labkit/src/clock/heldMix.ts:57 (createReaders.note)",
+   "severity": "medium",
+   "scenario": "Keep a HeldClock at 500 ms while a selection or search switches the subject its mix probes. Extend the stepped-patch reader from heldMix.test.tsx to switch subject IDs without changing at. The current-time set never rolls over, so every previously selected ID stays followed. Each newly needed stepped subject can replay the run with every previous subject, increasing both memory and replay work for a single view.",
+   "size": "design",
+   "cause": "subject lifetime tied to timestamp changes",
+   "confidence": "sure",
+   "recurs": "D34",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Seeking progressively later in an endless held mix grows retained history without limit",
+   "where": "packages/labkit/src/clock/heldMix.ts:84 (open)",
+   "severity": "medium",
+   "scenario": "Declare a stepped forward-only blits mix with loop: true and a finite keep window, and move a HeldClock forward as an elapsed-time slider or preview advances. Once a child probes its mix at each requested time, cover extends the run and the hard-coded infinite history retains snapshots from every step since opening, even when there is only one view. The caller's finite history setting cannot bound memory in this mode.",
+   "size": "design",
+   "cause": "infinite snapshot retention over an unbounded run",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Changing frame spacing indefinitely accumulates dead view references",
+   "where": "packages/labkit/src/clock/heldMix.ts:53 (createReaders.add)",
+   "severity": "medium",
+   "scenario": "In ClockFrames for a long run, vary every while the child reads the same stepped subject at each frame. Each newly mounted frame adds a WeakRef to the same source's set. Dead entries are removed only by subjects(), which runs when a new stepped subject requires replay. With one subject throughout, old reference wrappers accumulate even after the old views are collected.",
+   "size": "function",
+   "cause": "weak-reference pruning gated on a new subject",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Choosing a speed while a backward ramp starts from rest sends the clock forward",
+   "where": "packages/labkit/src/clock/transportControl.ts:75 (transportControl.going)",
+   "severity": "medium",
+   "scenario": "Pause a seekable clock mid-run with its held direction forward. Start clock.ramp(-1, 500), then choose speed 2 before the first advancing sync. The clock is ramping so setSpeed changes its active rate, but going falls back to the forward hold because the sampled rate is still zero. The rate becomes +2 even though the speed action is supposed to preserve direction.",
+   "size": "function",
+   "cause": "zero-rate ramp direction ignored",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "An old replay timer can fire early after a second finish",
+   "where": "packages/labkit/src/clock/TrialTransport.tsx:55 (TrialTransport)",
+   "severity": "medium",
+   "scenario": "With replay={3000}, wait 2500 ms after a run ends, then programmatically seek away and back to its end in one event, or restart and run a nonseekable clock back to its end synchronously. React can observe only the final due=true, so the original timer stays armed. Its callback sees an eligible clock and replays after 500 ms at the new finish, instead of the requested 3000 ms.",
+   "size": "design",
+   "cause": "timer keyed by eligibility instead of the finish transition",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Reaching a stored playhead can write the position twice",
+   "where": "packages/labkit/src/clock/recordPlayhead.ts:40 (recordPlayhead)",
+   "severity": "low",
+   "scenario": "Reopen a trial waiting for a saved position and grow its duration so it reaches that position. restorePosition's earlier clock subscriber releases the hold and calls write. The regular recorder subscriber then sees pending() return null and calls write again for the same notification. The trial store replaces its record and notifies subscribers on both writes.",
+   "size": "function",
+   "cause": "overlapping restore-completion and clock-change writes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/clock/trialClock.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "Reopening a waiting clock can reinterpret its saved position using a runtime duration",
+   "where": "packages/labkit/src/clock/carriedPosition.ts:62 (carriedPosition)",
+   "severity": "medium",
+   "scenario": "Save elapsed 1750 in pass 1 of a two-pass clock with 1000 ms passes. Reopen with 500 ms passes so it waits, set clock.duration to 600 while it still waits, then change step to reopen the handle while keeping the declared duration. The carried position has measured: 1000 and duration: 600. The hold interprets the saved elapsed using duration before measured, so it records the end of a 600 ms pass as the source position. Growing the new clock to 1000 ms passes then restores at 1600 instead of 1750.",
+   "fix": [
+    "packages/clock/src/hold.ts"
+   ],
+   "size": "design",
+   "cause": "runtime duration overrides the saved position's measurement",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Play cannot start a forward-only clock that opens at its end",
+   "where": "packages/labkit/src/clock/transportControl.ts:81 (transportControl.restart)",
+   "severity": "medium",
+   "scenario": "Mount TrialTransport over { duration: 1000, start: 'end', seekable: false }. Play asks the handle to restart forward. The handle's nonseekable branch restarts at the declared opening of 1000 ms, so play sees an ended clock again and returns. The transport offers Play but can never play the available run. Setting replay also returns the clock to the same end.",
+   "fix": [
+    "packages/clock/src/clock.ts"
+   ],
+   "size": "function",
+   "cause": "forward restart honors an opening with no playable time remaining",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Replacing a forward-only clock with a seekable one remaps elapsed time",
+   "where": "packages/labkit/src/clock/carriedPosition.ts:69 (carriedPosition)",
+   "severity": "medium",
+   "scenario": "Run a forward-only clock with duration 1000 and three passes to elapsed 1500. Change the declaration to seekable with duration 2000 and keep three passes. The current clock's declaration path would keep 1500 because the current clock is forward-only. The replacement carries pass 1 and a measured duration of 1000 into positionOn, which opens in pass 1 at 2500 ms. The change jumps the playhead by a second.",
+   "size": "function",
+   "cause": "carry uses destination seekability to choose the position mapping",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "ClockFrames scans all frame times before a late opening",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:249 (reachableSweep.walk)",
+   "severity": "medium",
+   "scenario": "Show an endless forward-only clock with a step and start it at an eight-hour elapsed position, sampling every millisecond with a cap of 10. The iterator yields the opening, then generates and discards 28.8 million earlier frame times before it can yield the second displayed cell. The cap limits the displayed frames but leaves this synchronous work on the render path.",
+   "fix": [
+    "packages/ui-input/src/sweep.ts"
+   ],
+   "size": "function",
+   "cause": "reachable frames filtered after enumeration from zero",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A held clock loses per-frame state for a supported mix wrapper",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:75 (openPlaced)",
+   "severity": "medium",
+   "scenario": "Use the wrapper pattern covered by heldMix.test.tsx, returning now and an x() that probes the inner mix, but cue the test's stepped spring. Mount HeldClock at 500 ms with step 10 and let a child call x() through useTrialMix. The wrapper fails the transport projection check, so openPlaced runs all the steps before the child can probe the subject. The spring is first evaluated at the held time in one leap, yielding a different state from probing the same subject on each 10 ms frame.",
+   "fix": [
+    "packages/labkit/src/clock/heldMix.ts",
+    "packages/clock/src/types.ts"
+   ],
+   "size": "design",
+   "cause": "fallback run has no subject reader during its simulated frames",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Reopening a clock can resume a ramp that the stored-position hold already canceled",
+   "where": "packages/labkit/src/clock/carriedPosition.ts:54 (carriedPosition)",
+   "severity": "medium",
+   "scenario": "Save a clock at 800 ms partway through a positive rate ramp. Load it under a 500 ms declaration, which leaves the stored position pending and stops the ramp. Expand the declaration to 1000 ms while changing its step, so the clock reopens. The waiting record contributes its old ramp even though the live clock supplies rate 0. The replacement takes off on the old ramp. Expanding the duration on the existing clock releases the hold at 800 ms and leaves it paused.",
+   "size": "function",
+   "cause": "waiting record supplies live motion fields",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A newly mounted frame listener misses the current held frame",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:211 (HeldAt)",
+   "severity": "medium",
+   "scenario": "Mount a HeldClock at 500 ms with an imperative preview hidden by a toggle. After its initial sync, show a preview whose renderer is driven by useClockFrame, with the same spec and held time. The child subscribes, but the parent's sync effect does not run again. The preview receives no frame until the held time changes, even though the clock already stands at the time it should draw.",
+   "fix": [
+    "packages/labkit/src/clock/hooks.ts"
+   ],
+   "size": "design",
+   "cause": "held frame delivery is tied to placement instead of listener attachment",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Reverse Play cannot restart after exhausting a mix clock's history",
+   "where": "packages/labkit/src/clock/transportControl.ts:43 (playedOut)",
+   "severity": "medium",
+   "scenario": "Play a 10-second mix clock with 1 second of history forward to the end, then reverse it. The clock stops at its history horizon above 0 ms, as covered by the clock package's history tests. Pressing Play again applies a negative rate without restarting, so it stops at the same position again. A transport with replay enabled likewise never schedules the next run. The restart decision should recognize the boundary that actually stopped reverse playback.",
+   "fix": [
+    "packages/clock/src/types.ts",
+    "packages/clock/src/clock.ts",
+    "packages/labkit/src/clock/TrialTransport.tsx"
+   ],
+   "size": "design",
+   "cause": "reverse exhaustion is inferred only from elapsed zero",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A rounded sweep sample in ClockFrames can land on the wrong side of a pass boundary",
+   "where": "packages/labkit/src/clock/HeldClock.tsx:266 (ClockFrames)",
+   "severity": "low",
+   "scenario": "Walk all passes of a clock with duration 0.1 ms, loop 4, and every 0.1 ms. The sweep rounds the third step to 0.3 ms, which is less than the clock's third boundary at 3 × 0.1. The frame reads near the end of pass 2 instead of at the start of pass 3, even though ClockFrames asks for the start side.",
+   "fix": [
+    "packages/ui-input/src/sweep.ts"
+   ],
+   "size": "function",
+   "cause": "the sweep rounds timestamps independently of the clock's pass boundaries",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A projection can conceal the need to replay a stepped subject in a held mix",
+   "where": "packages/labkit/src/clock/heldMix.ts:152 (heldMixRun.readingFor)",
+   "severity": "medium",
+   "scenario": "Read subject A first so it is followed, then read subject B in the same held mix. Give B both a frame-stepped voice and a voice with a host-input weight on the same channel. The latter can yield a held doubt, which ranks above stepped in the projection's per-channel assessment. The exact-match check for stepped then skips replay, so B's frame-stepped voice is evaluated across the historical gap in one leap.",
+   "size": "design",
+   "cause": "the highest per-channel doubt is treated as a complete list of reasons to replay",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Replacing a forward-only clock changes which side of a pass boundary it shows",
+   "where": "packages/labkit/src/clock/carriedPosition.ts:49 (carriedPosition)",
+   "severity": "low",
+   "scenario": "Run a nonseekable 1000 ms one-pass trial to its end with the default start side, then change loop to 2 and change its step so the trial reopens it. The record names pass 0 at elapsed 1000, which recordedPlace interprets as its end. Reopening shows phase 1 of pass 0. An in-place declaration leaves the start side intact and shows phase 0 of pass 1. A renderer keyed to the current pass draws different content depending on whether step changed.",
+   "fix": [
+    "packages/clock/src/clock.ts",
+    "packages/clock/src/types.ts"
+   ],
+   "size": "design",
+   "cause": "the recorded end of a finite run cannot distinguish the underlying sides",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1284,13 +1801,20 @@
  },
  "lines": 625,
  "firstArea": "labkit.clock_1",
- "reviewAt": "0b18dd5065038b37f6ffac07dc18f4faf682782d",
+ "reviewAt": "7809ae3bea58aad305abc5df55b5b8610ac80045",
  "fixMoves": [
   {
    "run": 734,
    "after": 5,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "f4c39471e7239b77020871c99264cd0f9db9af8d",
+   "changed": true
+  },
+  {
+   "run": 2168,
+   "after": 6,
+   "from": "0b18dd5065038b37f6ffac07dc18f4faf682782d",
+   "to": "82dea4e886e7da456708da4479e80012bdf6d507",
    "changed": true
   }
  ],
@@ -1301,6 +1825,12 @@
    "to": "0b18dd5065038b37f6ffac07dc18f4faf682782d",
    "kept": 0.728,
    "gained": 1
+  },
+  {
+   "after": 6,
+   "from": "82dea4e886e7da456708da4479e80012bdf6d507",
+   "to": "7809ae3bea58aad305abc5df55b5b8610ac80045",
+   "kept": 1
   }
  ],
  "spotFixes": [
