@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { ActionDisabledReason, type ActionsRegistry } from '@weasel-js/routing';
 import {
   ActionsProvider,
@@ -155,6 +156,25 @@ describe('each specimen control answers', () => {
     fireEvent.click(redo);
     expect(screen.getByText('1 edit, unsaved')).toBeInTheDocument();
     expect(redo).toBeDisabled();
+  });
+
+  it('toggles the Callout from its button, which says so, and closes it on Escape there', async () => {
+    const user = userEvent.setup();
+    renderWithIcons(<OverlaysAndFeedback />);
+    const button = screen.getByRole('button', { name: 'Callout' });
+    const expectOpen = (open: boolean) => {
+      expect(button).toHaveAttribute('aria-expanded', String(open));
+      expect(screen.queryAllByText('Neutral guidance.')).toHaveLength(open ? 1 : 0);
+    };
+    act(() => button.focus());
+    expectOpen(false);
+    await user.keyboard('{Enter}');
+    expectOpen(true);
+    await user.keyboard('{Enter}');
+    expectOpen(false);
+    await user.keyboard('{Enter}');
+    await user.keyboard('{Escape}');
+    expectOpen(false);
   });
 });
 

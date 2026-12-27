@@ -41,9 +41,9 @@ export interface CalloutDismissal {
 }
 
 /**
- * Closes a callout on Escape, reporting `onDismiss`, and a non-modal one on a press outside it, reporting only through
- * its state. Both are decided where the event is handled, in React's tree, so content the callout portals elsewhere
- * counts as inside it.
+ * Closes a callout on Escape, pressed in it or, for a non-modal one, on its trigger, reporting `onDismiss`; and a
+ * non-modal one on a press outside it, reporting only through its state. Both are decided where the event is handled,
+ * in React's tree, so content the callout portals elsewhere counts as inside it.
  */
 export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDismissal {
   const { state, modal, popover } = options;
@@ -71,11 +71,8 @@ export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDi
     // opened from the callout, which is above it. It stops the event so an enclosing overlay stays up.
     onKeyDown: (e: ReactKeyboardEvent) => {
       const { isKeyboardDismissDisabled, onDismiss, popover: root } = latest.current;
-      if (e.key !== 'Escape' || isKeyboardDismissDisabled || e.repeat || e.nativeEvent.isComposing) return;
-      if (e.defaultPrevented) return;
-      if (fromAnotherOverlay(e.target, root)) return;
+      if (fromAnotherOverlay(e.target, root) || !takesEscape(e.nativeEvent, isKeyboardDismissDisabled)) return;
       e.stopPropagation();
-      e.preventDefault();
       latestWatched.current.close();
       onDismiss?.();
     },
@@ -84,9 +81,11 @@ export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDi
     },
   }), [latest, latestWatched]);
 
+  const isOpen = state.isOpen;
+  useTriggerEscape(!modal && isOpen && popover !== null, latest, latestWatched);
+
   // React Aria's non-modal popover closes only as focus leaves it, and the callout leaves focus where it was when it
   // opened; so it hears an outside press itself, in its own document.
-  const isOpen = state.isOpen;
   useEffect(() => {
     if (modal || !isOpen || !popover) return;
     const doc = popover.ownerDocument;
@@ -120,6 +119,35 @@ export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDi
   }, [modal, isOpen, popover, latest, latestWatched]);
 
   return { watched, keysProps };
+}
+
+/** Closes the callout on an Escape pressed on its trigger while `on`: a non-modal callout leaves focus there, outside its
+ *  own tree. */
+function useTriggerEscape(
+  on: boolean,
+  latest: { readonly current: CalloutDismissalOptions },
+  latestWatched: { readonly current: OverlayTriggerState },
+): void {
+  useEffect(() => {
+    const el = latest.current.trigger?.current;
+    if (!on || !el) return;
+    const onKeyDown = (e: Event) => {
+      const { isKeyboardDismissDisabled, onDismiss } = latest.current;
+      if (!takesEscape(e as KeyboardEvent, isKeyboardDismissDisabled)) return;
+      latestWatched.current.close();
+      onDismiss?.();
+    };
+    el.addEventListener('keydown', onKeyDown);
+    return () => el.removeEventListener('keydown', onKeyDown);
+  }, [on, latest, latestWatched]);
+}
+
+/** Whether the callout takes `e`, an Escape that would dismiss it; a taken one is stopped and its default prevented. */
+function takesEscape(e: KeyboardEvent, disabled: boolean | undefined): boolean {
+  if (e.key !== 'Escape' || disabled || e.repeat || e.isComposing || e.defaultPrevented) return false;
+  e.stopPropagation();
+  e.preventDefault();
+  return true;
 }
 
 function isElement(target: EventTarget | null): target is Element {

@@ -1,18 +1,17 @@
 import { Badge } from '@weasel-js/ui/components/Badge';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { Button } from '@weasel-js/ui/components/Button';
-import { Callout } from '@weasel-js/ui/components/Callout';
+import { Callout, CalloutTrigger } from '@weasel-js/ui/components/Callout';
 import { Dialog } from '@weasel-js/ui/components/Dialog';
 import { Powerline } from '@weasel-js/ui/components/Powerline';
+import { Pressable } from '@weasel-js/ui/components/Pressable';
 import { createToastQueue, ToastRegion } from '@weasel-js/ui/components/Toast';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Cell } from './Cell';
 import { Section } from './Section';
 
 export function OverlaysAndFeedback() {
-  const calloutAnchor = useRef<HTMLButtonElement>(null);
-  const [calloutOpen, setCalloutOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const toasts = useMemo(() => createToastQueue(), []);
   return (
@@ -25,18 +24,14 @@ export function OverlaysAndFeedback() {
             </Focusable>
             <Tooltip placement="bottom">Duplicates the selected layer</Tooltip>
           </TooltipTrigger>
-          <button type="button" ref={calloutAnchor} onClick={() => setCalloutOpen(true)}>
-            Callout
-          </button>
-          <Callout
-            triggerRef={calloutAnchor}
-            open={calloutOpen}
-            onOpenChange={setCalloutOpen}
-            grade="info"
-            title="Info"
-          >
-            Neutral guidance.
-          </Callout>
+          <CalloutTrigger>
+            <Pressable>
+              <button type="button">Callout</button>
+            </Pressable>
+            <Callout grade="info" title="Info">
+              Neutral guidance.
+            </Callout>
+          </CalloutTrigger>
           <Button onClick={() => setDialogOpen(true)}>Dialog</Button>
           <Dialog
             open={dialogOpen}
