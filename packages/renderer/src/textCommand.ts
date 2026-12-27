@@ -23,6 +23,7 @@ import type { StyledRun } from '@weasel-js/text';
 import type { TextVerticalAlign, ResolvedTextStyle } from '@weasel-js/text';
 import { noteTextRefill } from './textBounds';
 import { layoutOptsOf } from './textLayout';
+import { ownStyle } from './textInputs';
 import { rememberAuthoredRuns, rememberPoseRuns } from './textRuns';
 import { outlineGeneration } from './cache/outlineGeneration';
 import { forgetTextPaints, paintPlaceOf, paintsNeedPlacing, placeTextPaints } from './textPaints';
@@ -58,7 +59,7 @@ export function textCommandFromRuns(
     direction: resolved.direction,
     justify: resolved.align === 'justify',
     maxWidth,
-    style: style ?? {},
+    style: ownStyle(style),
     height,
     verticalAlign,
     width,
@@ -94,7 +95,7 @@ export function textCommandFromRunsInto(
   cmd.direction = resolved.direction;
   cmd.justify = resolved.align === 'justify';
   cmd.maxWidth = maxWidth;
-  cmd.style = style ?? {};
+  cmd.style = ownStyle(style, cmd.style);
   cmd.height = height;
   cmd.verticalAlign = verticalAlign;
   cmd.width = width;
@@ -152,7 +153,7 @@ export function textCommandFromPose(pose: TextPose, scale = 1): TextDrawCommand 
     justify: opts.justify,
     maxWidth: opts.maxWidth,
     width: opts.alignWidth,
-    style: pose.style ?? {},
+    style: ownStyle(pose.style),
     height: pose.height,
     verticalAlign: pose.verticalAlign,
   };

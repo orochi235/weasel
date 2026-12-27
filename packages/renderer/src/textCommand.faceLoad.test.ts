@@ -122,4 +122,41 @@ describe('a pose command built before its face loads', () => {
     pose.style!.fontVariantCaps = 'small-caps';
     expect(cmd.runs).toEqual(textCommandFromPose(pose).runs);
   });
+
+describe('a command\'s inputs edited after it is built', () => {
+  it.each<[string, (style: TextStyle) => TextDrawCommand]>([
+    ['runs', (style) => build([{ text: 'a\nb' }], style)],
+    ['a refill', (style) => textCommandFromRunsInto(build([{ text: 'x' }]), 0, 0, [{ text: 'a\nb' }], { fontFamily: family, fontSize: 20, ...style })],
+    ['a pose', (style) => textCommandFromPose(posed({ text: 'a\nb', style }))],
+  ])('leave the line height of one built from %s', (_, make) => {
+    const style: TextStyle = { fontFamily: family, fontSize: 20, lineHeight: 1 };
+    const before = laidOutText(make({ ...style })).laid.bounds.height;
+    const cmd = make(style);
+    style.lineHeight = 3;
+    expect(laidOutText(cmd).laid.bounds.height).toBe(before);
+  });
+
+  const edited: [string, () => { cmd: TextDrawCommand; edit: () => void }][] = [
+    ['a run\'s size', () => {
+      const fontSize = { px: 16 };
+      return { cmd: build([{ text: 'x2', script: 'super', fontSize }]), edit: () => { fontSize.px = 24; } };
+    }],
+    ['a pose\'s style and run sizes', () => {
+      const style = { fontFamily: family, fontSize: { px: 16 }, letterSpacing: { px: 1 } }, fontSize = { px: 12 };
+      const cmd = textCommandFromPose(posed({ style, runs: [{ text: 'x' }, { text: '2', script: 'super' }, { text: 'y', fontSize }] }));
+      return { cmd, edit: () => { style.fontSize.px = 24; style.letterSpacing.px = 9; fontSize.px = 30; } };
+    }],
+    ['a shrunk pose\'s stroke', () => {
+      const stroke = { paint: { color: '#000' }, width: { px: 2 }, dash: [3, 1], dashOffset: 1 };
+      const cmd = textCommandFromPose(posed({ width: 40, fit: 'shrink', stroke }));
+      return { cmd, edit: () => { stroke.width.px = 9; stroke.dash[0] = 30; stroke.dashOffset = 7; } };
+    }],
+  ];
+  it.each(edited)('leave %s as it was once the face lands', async (_, make) => {
+    const { cmd, edit } = make();
+    edit();
+    await landed(cmd);
+    expect(cmd.runs).toEqual(make().cmd.runs);
+  });
+});
 });
