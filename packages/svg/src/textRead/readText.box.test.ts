@@ -13,4 +13,13 @@ describe('the box of a text no loaded face measures', () => {
     expect(tracked.x).toBeCloseTo(200 - tracked.width);
     expect(node('<text letter-spacing="10">RO<tspan letter-spacing="3">OM</tspan></text>').width - plain.width).toBeCloseTo(26);
   });
+
+  it('counts a line at each break text layout takes, a CR LF once', () => {
+    const one = node('<text xml:space="preserve">A</text>');
+    for (const sep of ['&#x2028;', '&#x2029;', '&#x85;', '&#10;', '&#13;', '&#13;&#10;', '&#13;<tspan fill="red">&#10;</tspan>']) {
+      const two = node(`<text xml:space="preserve">A${sep}B</text>`);
+      expect(two.height, sep).toBeCloseTo(one.height * 2);
+      expect(two.width, sep).toBeCloseTo(one.width);
+    }
+  });
 });

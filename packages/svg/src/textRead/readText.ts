@@ -15,6 +15,7 @@ import { readFirstLength } from '../properties/lengths';
 import { DEFAULT_FONT_SIZE, fontSizeOf } from '../properties/fontSize';
 import { ALIGN_ATTR, DEFAULT_LINE_HEIGHT, DIRECTION_ATTR, LINE_HEIGHT_ATTR, LineTracker, writtenByWeasel } from '../text/tspanLines';
 import { LAID_ATTR } from '../text/laidLines';
+import { breaksIn, splitAtBreaks } from '../text/hardBreaks';
 import { readRuns } from './readRuns';
 import { inheritedLang } from './textLang';
 import { shiftInEms } from '../properties/properties';
@@ -56,18 +57,18 @@ function laidOutWidth(runs: readonly StyledRun[], style: TextStyle, plain: strin
 function estimatedWidth(runs: readonly StyledRun[], node: { fontSize: number; letterSpacing: number }): number {
   let widest = 0;
   let line = 0;
-  for (const run of runs) {
+  const split = splitAtBreaks(runs.map((run) => run.text));
+  runs.forEach((run, k) => {
     const size = run.fontSize != null ? resolveScreenLength(run.fontSize, 1) : node.fontSize * (run.fontScale ?? 1);
     const spacing = run.letterSpacing != null ? resolveScreenLength(run.letterSpacing, 1) : node.letterSpacing;
-    const parts = run.text.split('\n');
-    parts.forEach((part, i) => {
+    split[k]!.lines.forEach((part, i) => {
       if (i > 0) {
         widest = Math.max(widest, line);
         line = 0;
       }
       line += Array.from(part).length * (size * ESTIMATED_GLYPH_ADVANCE_EM + spacing);
     });
-  }
+  });
   return Math.max(widest, line);
 }
 
@@ -200,8 +201,7 @@ export function parseTextElement(
   const dataW = num(el.getAttribute('data-weasel-width'), NaN);
   const dataH = num(el.getAttribute('data-weasel-height'), NaN);
   const width = Number.isFinite(dataW) ? dataW : laidOutWidth(runs, textStyle, plain);
-  // Newlines in the text drive line count for height estimation.
-  const lines = (plain.match(/\n/g)?.length ?? 0) + 1;
+  const lines = breaksIn(plain).length + 1;
   const height = Number.isFinite(dataH) ? dataH : fontSize * lineHeight * lines;
 
   const opacity = ownOf(el, 'text', 'opacity');
