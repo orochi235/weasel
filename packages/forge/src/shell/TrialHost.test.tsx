@@ -168,7 +168,7 @@ describe('TrialHost', () => {
   it('keeps an audit still running when the trial swaps stories off the next story’s frame', async () => {
     let settle!: () => void;
     const ready = new Promise<void>((resolve) => { settle = resolve; });
-    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+    Object.defineProperty(document, 'fonts', { configurable: true, value: Object.assign(new EventTarget(), { ready }) });
     const frames = createTrialFrames();
     const hosted = (story: string) => (
       <TrialFramesContext.Provider value={frames}>
@@ -196,7 +196,7 @@ describe('TrialHost', () => {
   it('waits for its first render before auditing, so an audit asked for on connect sees the story', async () => {
     let settle!: () => void;
     const ready = new Promise<void>((resolve) => { settle = resolve; });
-    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+    Object.defineProperty(document, 'fonts', { configurable: true, value: Object.assign(new EventTarget(), { ready }) });
     let report!: (isIntersecting: boolean) => void;
     vi.stubGlobal(
       'IntersectionObserver',
@@ -239,7 +239,7 @@ describe('TrialHost', () => {
   it('audits a pending host only once it is revealed, and never lifts its inert itself', async () => {
     let settle!: () => void;
     const ready = new Promise<void>((resolve) => { settle = resolve; });
-    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+    Object.defineProperty(document, 'fonts', { configurable: true, value: Object.assign(new EventTarget(), { ready }) });
     const frames = createTrialFrames();
     try {
       const { container } = render(
@@ -278,7 +278,7 @@ describe('TrialHost', () => {
 
   it('answers that the story went away when the host unmounts while an audit waits for its reveal', async () => {
     const ready = new Promise<void>(() => {});
-    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+    Object.defineProperty(document, 'fonts', { configurable: true, value: Object.assign(new EventTarget(), { ready }) });
     const frames = createTrialFrames();
     try {
       const { unmount } = render(
@@ -477,7 +477,7 @@ describe('TrialHost', () => {
   it('keeps its controls out of the tab order until it is shown', async () => {
     let settle!: () => void;
     const ready = new Promise<void>((resolve) => { settle = resolve; });
-    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+    Object.defineProperty(document, 'fonts', { configurable: true, value: Object.assign(new EventTarget(), { ready }) });
     try {
       const onRendered = vi.fn();
       const { container } = render(
@@ -499,7 +499,7 @@ describe('TrialHost', () => {
   it('still unhides itself when it left view and came back before its fonts settled', async () => {
     let settle!: () => void;
     const ready = new Promise<void>((resolve) => { settle = resolve; });
-    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+    Object.defineProperty(document, 'fonts', { configurable: true, value: Object.assign(new EventTarget(), { ready }) });
     let report!: (isIntersecting: boolean) => void;
     vi.stubGlobal(
       'IntersectionObserver',
@@ -534,7 +534,7 @@ describe('TrialHost', () => {
     // Fonts that settle only once the abandoned render has come and gone.
     let settle!: () => void;
     const ready = new Promise<void>((resolve) => { settle = resolve; });
-    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+    Object.defineProperty(document, 'fonts', { configurable: true, value: Object.assign(new EventTarget(), { ready }) });
     const committed = vi.fn();
     const abandoned = vi.fn();
     try {

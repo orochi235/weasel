@@ -34,7 +34,7 @@ describe.each(frames)('%s', (_name, start) => {
 
   /** A frame given `init`, its animation frames held until `runFrame`. */
   async function open() {
-    Object.defineProperty(document, 'fonts', { value: { ready: Promise.resolve() }, configurable: true });
+    Object.defineProperty(document, 'fonts', { value: Object.assign(new EventTarget(), { ready: Promise.resolve() }), configurable: true });
     const held: FrameRequestCallback[] = [];
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => held.push(callback));
     vi.stubGlobal('cancelAnimationFrame', () => {});
