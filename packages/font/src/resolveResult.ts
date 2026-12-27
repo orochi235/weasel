@@ -32,9 +32,10 @@ interface ResolveResultBase {
 
 interface ServedBase extends ResolveResultBase {
   /**
-   * Set when the requested family was not registered and the fallback policy
-   * substituted a different one, so a UI can say "Inter — not loaded, showing
-   * Roboto".
+   * Set when no face of the requested family could serve the variant and the
+   * fallback policy drew it in another one, so a UI can say "Inter — not
+   * loaded, showing Roboto". The family may still be registered: its atlas may
+   * have failed to load, or its only face be an outline of another weight.
    */
   readonly substituted?: { readonly requested: string; readonly resolved: string };
   readonly awaiting?: undefined;
