@@ -19,8 +19,8 @@ const held = fc.constantFrom(METRIC_MM, IMPERIAL_INCHES, ANGLE_RADIANS, KELVIN).
 });
 
 describe('a quantity, properties', () => {
-  it('reads as an amount inside its bounds, and what it reads as reads as itself', () => {
-    fc.assert(fc.property(held, ({ units, value, to, bounds }) => {
+  it('reads as an amount inside its bounds, and what it reads as reads as itself', async () => {
+    await fc.assert(fc.property(held, ({ units, value, to, bounds }) => {
       const leaf = pref.quantity('Q', 0, units, bounds);
       const read = repairPrefValue(leaf, value) as { value: number; unit: string };
       const moved = prefQuantityIn(leaf, read, to);
@@ -38,8 +38,8 @@ describe('a quantity, properties', () => {
     }), runs(400));
   }, timeoutFor(400, 5));
 
-  it('keeps its amount in another unit', () => {
-    fc.assert(fc.property(held, ({ units, value, to }) => {
+  it('keeps its amount in another unit', async () => {
+    await fc.assert(fc.property(held, ({ units, value, to }) => {
       const before = resolveUnit(value, units);
       const after = resolveUnit(prefQuantityIn(pref.quantity('Q', 0, units), value, to), units);
       expect(Math.abs(after - before)).toBeLessThanOrEqual(1e-14 * Math.max(Math.abs(before), 1000));
