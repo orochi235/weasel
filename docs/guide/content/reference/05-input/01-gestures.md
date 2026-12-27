@@ -105,7 +105,7 @@ element's content box, through `view` when one is given. It answers `null` while
 
 | Option | Default | Meaning |
 |---|---|---|
-| `initScratch` | `{}` | Builds the per-gesture `scratch` value. |
+| `initScratch` | `{}` | Builds the per-gesture `scratch` value. Required when the hook's `TScratch` is a type `{}` does not satisfy, such as `{ points: Point[] }`. |
 | `onStart`, `onMove`, `onCancel` | none | Lifecycle callbacks, each given the live ctx. |
 | `onEnd` | none | Given the end ctx. A pending release commits only when this returns `true`. An active release commits unless this returns `false`. |
 | `onGestureStart`, `onGestureEnd(committed)` | none | Once per gesture. A `start()` during a live gesture replaces it as the same gesture: `onGestureStart` does not fire again, and the replaced one gets no `onCancel` or `onEnd`. |
@@ -113,6 +113,7 @@ element's content box, through `view` when one is given. It answers `null` while
 | `minBounds` (`useDragRect`) | `{ width: 0, height: 0 }` | The end ctx's `isSubThreshold` is true when the box is at or below it on either axis. |
 | `minRadius` (`useDragRadial`) | 0 | The same for the radius. |
 
+Every ctx is read-only except the contents of its `scratch`.
 `DragRectCtx` also has `setStart(p)` and `setCurrent(p)`, which move a corner mid-gesture and redraw the overlay;
 a tool re-anchors a drag this way without restarting it. A hook unmounting with a gesture live cancels it.
 

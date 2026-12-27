@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useDragGesture, type DragGestureController } from './dragGesture';
@@ -126,6 +127,29 @@ describe('useDragGesture ended from inside or outside', () => {
     unmount();
     expect(onCancel).toHaveBeenCalledOnce();
     expect(onGestureEnd).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it('an onCancel that restarts during unmount opens no gesture', () => {
+    const ref: { c: DragGestureController | null } = { c: null };
+    const onGestureStart = vi.fn();
+    const onGestureEnd = vi.fn();
+    const { result, unmount } = renderHook(() => useDragGesture({
+      onCancel: () => ref.c!.start(P(5, 5), NO_MODS),
+      onGestureStart,
+      onGestureEnd,
+    }));
+    ref.c = result.current;
+    act(() => result.current.start(P(0, 0), NO_MODS));
+    unmount();
+    expect(onGestureStart).toHaveBeenCalledOnce();
+    expect(onGestureEnd).toHaveBeenCalledExactlyOnceWith(false);
+    expect(ref.c.phase).toBe('idle');
+  });
+
+  it('starts gestures under StrictMode, whose cleanup leaves the hook mounted', () => {
+    const { result } = renderHook(() => useDragGesture(), { wrapper: StrictMode });
+    act(() => result.current.start(P(0, 0), NO_MODS));
+    expect(result.current.phase).toBe('active');
   });
 
   it('unmounting while idle fires nothing', () => {

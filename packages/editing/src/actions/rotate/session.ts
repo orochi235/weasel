@@ -115,7 +115,7 @@ function buildGestureContext(
   selectionMethods: CommitSelectionMethods | undefined,
 ): GestureContext<unknown> {
   return {
-    draggedIds: [...origins.keys()] as string[],
+    draggedIds: [...origins.keys()],
     origin: new Map([...origins].map(([id, o]) => [id as string, o.world])),
     current: new Map([...origins].map(([id, o]) => [id as string, o.world])),
     snap: null,

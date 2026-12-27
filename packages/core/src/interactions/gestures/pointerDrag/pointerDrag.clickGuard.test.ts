@@ -110,6 +110,7 @@ it('lifts a blurred mouse drag guard on a move with no buttons', () => {
   const { row, onClick } = startDrag();
   window.dispatchEvent(new Event('blur'));
   firePointer('pointermove', { buttons: 0 });
+  firePointer('pointerdown', { buttons: 1 });
   row.click();
   expect(onClick).toHaveBeenCalledOnce();
   row.remove();
@@ -132,4 +133,53 @@ it('leaves the second handle clickable when another pointer owns the ghost', () 
   firePointer('pointercancel', { pointerType: 'touch' });
   second.remove();
   first.row.remove();
+});
+
+const clickOf = (pointerId: number) => new PointerEvent('click', { bubbles: true, cancelable: true, pointerId });
+
+it('swallows the click a release sends to an ancestor of the source and the drop zone', () => {
+  const { row } = startDrag();
+  const onClick = vi.fn();
+  document.body.addEventListener('click', onClick);
+  firePointer('pointerup', { clientX: 50 });
+  document.body.dispatchEvent(clickOf(1));
+  document.body.removeEventListener('click', onClick);
+  expect(onClick).not.toHaveBeenCalled();
+  row.remove();
+});
+
+it("lets a second finger's tap on the row through, during the drag and after its release", () => {
+  const { row, onClick } = startDrag('touch');
+  row.dispatchEvent(clickOf(2));
+  expect(onClick).toHaveBeenCalledTimes(1);
+  firePointer('pointerup', { clientX: 50, pointerType: 'touch' });
+  row.dispatchEvent(clickOf(2));
+  expect(onClick).toHaveBeenCalledTimes(2);
+  row.dispatchEvent(clickOf(1));
+  expect(onClick).toHaveBeenCalledTimes(2);
+  row.remove();
+});
+
+it('ends its wait at the release of the dragging button, whatever others are held', () => {
+  const { row, onClick } = startDrag();
+  window.dispatchEvent(new Event('blur'));
+  firePointer('pointermove', { buttons: 2 });
+  row.click();
+  expect(onClick).not.toHaveBeenCalled();
+  row.click();
+  expect(onClick).toHaveBeenCalledOnce();
+  row.remove();
+});
+
+it.each(['the drag is live', 'a blur canceled the drag'])('waits for no release once the row is gone: %s', (when) => {
+  const { row, unmount } = startDrag();
+  const added = vi.spyOn(document, 'addEventListener');
+  const removed = vi.spyOn(document, 'removeEventListener');
+  if (when !== 'the drag is live') window.dispatchEvent(new Event('blur'));
+  row.remove();
+  unmount();
+  const left = added.mock.calls.filter(([type, on]) => !removed.mock.calls.some(([t, off]) => t === type && off === on));
+  expect(left).toEqual([]);
+  added.mockRestore();
+  removed.mockRestore();
 });

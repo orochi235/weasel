@@ -21,6 +21,22 @@ describe('useDragRadial', () => {
     expect(result.current.overlay?.rotation).toBeCloseTo(Math.PI / 2);
   });
 
+  it('a move made from onGestureStart shows in the first overlay', () => {
+    const ref: { move?: () => void } = {};
+    const { result } = renderHook(() => useDragRadial({ onGestureStart: () => ref.move!() }));
+    ref.move = () => { result.current.move(10, 15, NO_MODS); };
+    act(() => result.current.start(10, 10, NO_MODS));
+    expect(result.current.overlay).toEqual({ center: { x: 10, y: 10 }, radius: 5, rotation: Math.PI / 2 });
+  });
+
+  it('editing the first overlay in place leaves the drag where it was', () => {
+    const { result } = renderHook(() => useDragRadial());
+    act(() => result.current.start(0.5, 0, NO_MODS));
+    (result.current.overlay!.center as { x: number }).x = 0;
+    act(() => { result.current.move(3.5, 0, NO_MODS); });
+    expect(result.current.overlay).toEqual({ center: { x: 0.5, y: 0 }, radius: 3, rotation: 0 });
+  });
+
   it('calls onEnd with the final radial state and clears overlay on commit', () => {
     let endArgs: { center: { x: number; y: number }; radius: number; rotation: number } | null = null;
     const { result } = renderHook(() =>

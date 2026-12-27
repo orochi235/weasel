@@ -50,7 +50,7 @@ export function captureTargets(
   if (expanded.length === 0) return null;
   const isGroupPath =
     ids.length === 1 && (expanded.length !== 1 || expanded[0] !== (ids[0] as string));
-  const writeIds = (isGroupPath || ids.length > 1 ? expanded : (ids as unknown as string[])) as NodeId[];
+  const writeIds = (isGroupPath || ids.length > 1 ? expanded : (ids)) as NodeId[];
   return { writeIds, isGroupPath };
 }
 
@@ -157,7 +157,7 @@ export function buildGestureContext(
   readers: GestureReaders,
 ): ResizeGestureContext<Bounds> {
   return {
-    draggedIds: ids as unknown as string[],
+    draggedIds: ids,
     startBox: ruleOrigin,
     currentBox: ruleOrigin,
     snap: null,

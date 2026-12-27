@@ -10712,6 +10712,14 @@ Calls the lanes made without a ruling:
   alternative (`labkit.clock.transport` D36).
 - 2026-12-27 (the ruling's direction, scour fix 2168): a trial's Reset drops its stored clock position, so a trial that
   is not mounted opens afresh too (`labkit.clock.hooks` D48).
+## Audit scour fix 2210 (2026-12-27): drag handles
+
+- 2026-12-27 (the fixer's call): Escape pressed while one `useDragHandle` drag is on screen and another handle is held
+  short of its threshold cancels both. Leaving the second press able to start a drag was the alternative
+  (`core.interactions.gestures.drags~b1` D33).
+- 2026-12-27 (the fixer's call): a `useDragHandle` press stops every native drag begun inside it, an element with
+  `draggable="true"` included. Leaving those to the browser was the alternative
+  (`core.interactions.gestures.drags~b1` D32).
 
 ## Audit scour fix 2191 (2026-12-27): avoid routing and labels on line jumps
 

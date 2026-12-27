@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { rectBetween, type Rect } from '@weasel-js/geom';
 import { useLatest } from '@weasel-js/react';
 import { useDragGesture } from '../dragGesture';
+import { newDragScratch, type DragHookArgs, type DragScratchInit } from '../shared/dragScratch';
 import type { ModifierState } from '../types';
 import type { WorldPoint } from '@weasel-js/routing';
 import { dlog } from '../../../debug/flag';
@@ -16,16 +17,17 @@ export type DragRectBounds = Rect;
  *  corner can be moved mid-gesture, which is how a tool re-anchors a drag
  *  without restarting it. */
 export interface DragRectCtx<TScratch = unknown> {
-  start: DragRectPoint;
-  current: DragRectPoint;
-  bounds: DragRectBounds;
-  modifiers: ModifierState;
-  scratch: TScratch;
+  readonly start: Readonly<DragRectPoint>;
+  readonly current: Readonly<DragRectPoint>;
+  readonly bounds: Readonly<DragRectBounds>;
+  readonly modifiers: Readonly<ModifierState>;
+  /** The consumer's own per-gesture value. The reference is fixed; its contents are the consumer's to change. */
+  readonly scratch: TScratch;
   /** Override the start point mid-gesture. Recomputes bounds and updates the
    *  live overlay so the next move (and the end ctx) reflect the new value. */
-  setStart(p: DragRectPoint): void;
+  setStart(p: Readonly<DragRectPoint>): void;
   /** Override the current point mid-gesture (between start and end). */
-  setCurrent(p: DragRectPoint): void;
+  setCurrent(p: Readonly<DragRectPoint>): void;
 }
 
 /** The context handed to `onEnd`, adding whether the final box is too small
@@ -38,16 +40,15 @@ export interface DragRectEndCtx<TScratch = unknown> extends DragRectCtx<TScratch
 }
 
 /** Options for `useDragRect`. */
-export interface UseDragRectOptions<TScratch = unknown> {
+export type UseDragRectOptions<TScratch = unknown> = DragScratchInit<TScratch> & {
   minBounds?: { width: number; height: number };
-  initScratch?: () => TScratch;
   onStart?: (ctx: DragRectCtx<TScratch>) => void;
   onMove?: (ctx: DragRectCtx<TScratch>) => void;
   onEnd?: (ctx: DragRectEndCtx<TScratch>) => boolean | void;
   onCancel?: (ctx: DragRectCtx<TScratch>) => void;
   onGestureStart?: () => void;
   onGestureEnd?: (committed: boolean) => void;
-}
+};
 
 /** Drives a rectangle drag and publishes the live box for overlay drawing. */
 export interface DragRectController {
@@ -55,7 +56,11 @@ export interface DragRectController {
   move(worldX: number, worldY: number, modifiers: ModifierState): boolean;
   end(): void;
   cancel(): void;
-  overlay: { start: DragRectPoint; current: DragRectPoint; bounds: DragRectBounds } | null;
+  readonly overlay: {
+    readonly start: Readonly<DragRectPoint>;
+    readonly current: Readonly<DragRectPoint>;
+    readonly bounds: Readonly<DragRectBounds>;
+  } | null;
   readonly isActive: boolean;
 }
 
@@ -72,13 +77,13 @@ interface DragRectScratch<TConsumer> {
 
 function rectCtx<T>(s: DragRectScratch<T>, onCorner: () => void): DragRectCtx<T> {
   return {
-    get start() { return s.start; },
-    get current() { return s.current; },
+    get start() { return { ...s.start }; },
+    get current() { return { ...s.current }; },
     get bounds() { return boundsFrom(s.start, s.current); },
     get modifiers() { return s.modifiers; },
     get scratch() { return s.consumer; },
-    setStart(p) { s.start = p; onCorner(); },
-    setCurrent(p) { s.current = p; onCorner(); },
+    setStart(p) { s.start = { ...p }; onCorner(); },
+    setCurrent(p) { s.current = { ...p }; onCorner(); },
   };
 }
 
@@ -90,8 +95,12 @@ function rectCtx<T>(s: DragRectScratch<T>, onCorner: () => void): DragRectCtx<T>
  * means is entirely up to whoever consumes it. Marquee selection, cropping and
  * shape insertion all sit on top of the same gesture.
  */
+export function useDragRect<TScratch = unknown>(options: UseDragRectOptions<TScratch>): DragRectController;
 export function useDragRect<TScratch = unknown>(
-  options: UseDragRectOptions<TScratch> = {},
+  ...args: DragHookArgs<TScratch, UseDragRectOptions<TScratch>>
+): DragRectController;
+export function useDragRect<TScratch>(
+  options = {} as UseDragRectOptions<TScratch>,
 ): DragRectController {
   const optsRef = useLatest(options);
 
@@ -104,8 +113,8 @@ export function useDragRect<TScratch = unknown>(
     const s = scratchRef.current;
     if (!s) return;
     setOverlay({
-      start: s.start,
-      current: s.current,
+      start: { ...s.start },
+      current: { ...s.current },
       bounds: boundsFrom(s.start, s.current),
     });
   }, []);
@@ -118,23 +127,19 @@ export function useDragRect<TScratch = unknown>(
   const gesture = useDragGesture<DragRectScratch<TScratch>>({
     initScratch: () => {
       const { point, modifiers } = pressRef.current!;
-      const init = optsRef.current.initScratch
-        ? optsRef.current.initScratch()
-        : ({} as TScratch);
       const scratch: DragRectScratch<TScratch> = {
         start: point,
-        current: point,
+        current: { ...point },
         modifiers,
-        consumer: init,
+        consumer: newDragScratch<TScratch>(optsRef.current),
       };
       scratchRef.current = scratch;
       return scratch;
     },
     onStart: (ctx) => {
       const opts = optsRef.current;
-      const p = ctx.scratch.start;
-      dlog('drag-rect', 'start', p);
-      setOverlay({ start: p, current: p, bounds: { x: p.x, y: p.y, width: 0, height: 0 } });
+      dlog('drag-rect', 'start', ctx.scratch.start);
+      writeOverlay();
       opts.onStart?.(buildConsumerCtx(ctx.scratch));
     },
     onMove: (ctx) => {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
+import { newDragScratch, type DragHookArgs, type DragScratchInit } from '../shared/dragScratch';
 import type { ModifierState } from '../types';
 
 /** Pointer position in both world (gesture-coord) and client (CSS-px) space. */
@@ -17,12 +18,13 @@ export type DragGesturePhase = 'idle' | 'pending' | 'active';
  *  reflects the moment the callback fires (e.g. ctx.phase is 'active' inside
  *  onActivate, even though the move that triggered it was during 'pending'). */
 export interface DragGestureCtx<TScratch = unknown> {
-  start: DragGesturePoint;
-  current: DragGesturePoint;
-  modifiers: ModifierState;
-  scratch: TScratch;
+  readonly start: Readonly<DragGesturePoint>;
+  readonly current: Readonly<DragGesturePoint>;
+  readonly modifiers: Readonly<ModifierState>;
+  /** The consumer's own per-gesture value. The reference is fixed; its contents are the consumer's to change. */
+  readonly scratch: TScratch;
   /** 'pending' or 'active'. Never 'idle' inside a callback. */
-  phase: 'pending' | 'active';
+  readonly phase: 'pending' | 'active';
 }
 
 /** The context handed to `onEnd`, adding whether the gesture ever passed its
@@ -31,13 +33,12 @@ export interface DragGestureEndCtx<TScratch = unknown>
   extends DragGestureCtx<TScratch> {
   /** True if phase never reached 'active'. Wrappers without thresholdReached
    *  always see false here (their gesture activates at start()). */
-  wasSubThreshold: boolean;
+  readonly wasSubThreshold: boolean;
 }
 
 /** Options for `useDragGesture`: when the gesture becomes active, and what to
  *  do at each point in its lifecycle. */
-export interface UseDragGestureOptions<TScratch = unknown> {
-  initScratch?: () => TScratch;
+export type UseDragGestureOptions<TScratch = unknown> = DragScratchInit<TScratch> & {
   /** Predicate consulted on each move while phase === 'pending'. Return true
    *  to transition to 'active'. The transition fires onActivate before the
    *  triggering move's onMove. When omitted, the gesture activates at start(), or on the next move
@@ -55,7 +56,7 @@ export interface UseDragGestureOptions<TScratch = unknown> {
   onGestureStart?: () => void;
   /** Fired once per `onGestureStart`, when that gesture ends or cancels. */
   onGestureEnd?: (committed: boolean) => void;
-}
+};
 
 /** Drives a drag gesture. The owner feeds it pointer positions; it decides
  *  when the drag has really begun and calls back accordingly. */
@@ -95,11 +96,17 @@ function ctxOf<TScratch>(s: InternalState<TScratch>): DragGestureCtx<TScratch> {
  * what that should do. `useDragRect` and `useDragRadial` build on it, and
  * actions decide what to make of the result.
  */
+export function useDragGesture<TScratch = unknown>(options: UseDragGestureOptions<TScratch>): DragGestureController;
 export function useDragGesture<TScratch = unknown>(
-  options: UseDragGestureOptions<TScratch> = {},
+  ...args: DragHookArgs<TScratch, UseDragGestureOptions<TScratch>>
+): DragGestureController;
+export function useDragGesture<TScratch>(
+  options = {} as UseDragGestureOptions<TScratch>,
 ): DragGestureController {
   const optsRef = useLatest(options);
   const stateRef = useRef<InternalState<TScratch> | null>(null);
+  // Unmounted: a callback the unmount's cancel runs can no longer start a gesture, as nothing would be left to end it.
+  const closedRef = useRef(false);
   const [, setPhaseTick] = useState(0);
   const bumpPhase = useCallback(() => {
     setPhaseTick((n) => n + 1);
@@ -108,8 +115,9 @@ export function useDragGesture<TScratch = unknown>(
   const buildCtx = useCallback((): DragGestureCtx<TScratch> => ctxOf(stateRef.current!), []);
 
   const start = useCallback((point: DragGesturePoint, modifiers: ModifierState) => {
+    if (closedRef.current) return;
     const opts = optsRef.current;
-    const scratch = opts.initScratch ? opts.initScratch() : ({} as TScratch);
+    const scratch = newDragScratch<TScratch>(opts);
     const initialPhase: 'pending' | 'active' = opts.thresholdReached ? 'pending' : 'active';
     const restart = stateRef.current !== null;
     const s: InternalState<TScratch> = { phase: initialPhase, start: point, current: point, modifiers, scratch };
@@ -173,7 +181,13 @@ export function useDragGesture<TScratch = unknown>(
     }
   }, [bumpPhase, optsRef]);
 
-  useEffect(() => cancel, [cancel]);
+  useEffect(() => {
+    closedRef.current = false;
+    return () => {
+      closedRef.current = true;
+      cancel();
+    };
+  }, [cancel]);
 
   return useMemo<DragGestureController>(() => ({
     start, move, end, cancel,
