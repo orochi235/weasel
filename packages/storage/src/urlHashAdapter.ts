@@ -3,10 +3,11 @@ import type { StorageAdapter } from './types';
 import { createUrlHashRecords } from './urlHashRecords';
 
 const warnLoss = jsonLossWarner('the URL fragment');
-const records = createUrlHashRecords((held) => warnLoss.prune((key) => held.has(key)));
+const records = createUrlHashRecords();
 
 function write(key: string, value: unknown): void {
-  const landed = warnLoss.writing(key, value, () => records.read().has(key));
+  const held = records.read();
+  const landed = warnLoss.writing(key, value, (k) => held.has(k));
   records.edit(key, value === undefined ? undefined : toJson(value));
   landed();
 }

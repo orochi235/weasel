@@ -57,6 +57,39 @@ describe('createIndexedDbAdapter — reopening', () => {
   });
 });
 
+describe('createIndexedDbAdapter — closing', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each(['open', 'still opening'])('closes a connection %s, after the write already asked for lands', async (state) => {
+    const open = vi.spyOn(indexedDB, 'open');
+    const adapter = createIndexedDbAdapter({ database: fresh() });
+    if (state === 'open') await adapter.list('');
+    const writing = adapter.set('a', 1);
+    adapter.close();
+    await writing;
+    const opens = open.mock.calls.length;
+    const db = connection(open, opens - 1);
+    expect(() => db.transaction('records')).toThrow();
+    expect(await adapter.get('a')).toBe(1);
+    expect(open.mock.calls.length).toBeGreaterThan(opens);
+    adapter.close();
+  });
+
+  it('keeps the connection it opens next when the closed one hears of a version change', async () => {
+    const open = vi.spyOn(indexedDB, 'open');
+    const adapter = createIndexedDbAdapter({ database: fresh() });
+    await adapter.set('a', 1);
+    const first = connection(open, open.mock.calls.length - 1);
+    adapter.close();
+    await adapter.get('a');
+    const opens = open.mock.calls.length;
+    first.onversionchange?.(new Event('versionchange') as IDBVersionChangeEvent);
+    await adapter.get('a');
+    expect(open).toHaveBeenCalledTimes(opens);
+    adapter.close();
+  });
+});
+
 describe('createIndexedDbAdapter — stores and versions', () => {
   it('adds a second store to a database that already has one', async () => {
     const database = fresh();
@@ -389,6 +422,38 @@ describe('createIndexedDbAdapter — a subscriber whose adapter also writes', ()
     await adapter.set('k', 'ours');
     await createIndexedDbAdapter({ database }).set('k', key);
     await vi.waitFor(() => expect(heard).toHaveLength(1));
+    stop();
+  });
+});
+
+describe('createIndexedDbAdapter — a database that is gone while a subscriber listens', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('reads an announced change at the next announcement, not on a timer', async () => {
+    const database = fresh();
+    const open = vi.spyOn(indexedDB, 'open');
+    const adapter = createIndexedDbAdapter({ database });
+    const heard: string[] = [];
+    const stop = adapter.subscribe!('', (changes) => heard.push(...changes.map(([key]) => key)));
+    await adapter.list('');
+    const db = connection(open);
+    const channel = new BroadcastChannel(channelName(database, 'records'));
+    const real = indexedDB;
+    vi.stubGlobal('indexedDB', undefined);
+    db.close();
+    db.onclose?.(new Event('close'));
+    channel.postMessage([['a', 1]]);
+    await new Promise((r) => setTimeout(r, 20));
+    vi.stubGlobal('indexedDB', real);
+    // Past the 100 ms a retry first waits.
+    await new Promise((r) => setTimeout(r, 200));
+    expect(heard).toEqual([]);
+    channel.postMessage([['b', 2]]);
+    await vi.waitFor(() => expect(heard).toEqual(['a', 'b']));
+    channel.close();
     stop();
   });
 });

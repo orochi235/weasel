@@ -1,5 +1,5 @@
 export { createDefaultStorage, defaultStorage, fallbackStorage } from './defaultStorage';
-export { type IndexedDbAdapterOptions, createIndexedDbAdapter, indexedDbAdapter } from './indexedDb';
+export { type IndexedDbAdapter, type IndexedDbAdapterOptions, createIndexedDbAdapter, indexedDbAdapter } from './indexedDb';
 export { createMemoryAdapter, noneAdapter } from './memory';
 export { urlHashAdapter } from './urlHashAdapter';
 export { localStorageAdapter, readLocal, sessionStorageAdapter, type StorageArea, writeLocal } from './webStorage';

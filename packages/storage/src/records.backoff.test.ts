@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cloneEqual, cloneEqualNow } from './cloneEqual';
+import { StorageAbsentError } from './absent';
 import { createMemoryAdapter } from './memory';
 import { createRecordCache, openRecords } from './records';
 import { createRemote } from './remote';
@@ -137,5 +138,69 @@ describe('the warning for a rejected write', () => {
     stopping.answers[0]!(false);
     await vi.advanceTimersByTimeAsync(0);
     expect(said()).toContain('will not be sent again');
+  });
+});
+
+describe('a batch holding a write whose storage is absent and one that failed for now', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const open = () => {
+    const set = vi.fn(async (key: string, _value: unknown): Promise<void> => {
+      throw key === 'p:view' ? new StorageAbsentError('no view store') : new Error('offline');
+    });
+    const cache = createRecordCache({ storage: { ...createMemoryAdapter(), set }, prefix: 'p:' });
+    cache.set('doc', 1);
+    cache.set('view', 1);
+    const sends = (): string[] => set.mock.calls.splice(0).map(([key]) => key).sort();
+    return { cache, set, sends };
+  };
+
+  it('retries only the one that failed, until it lands, and sends both at a flush', async () => {
+    const { cache, set, sends } = open();
+    expect(await cache.flush()).toBe(false);
+    expect(sends()).toEqual(['p:doc', 'p:view']);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(sends()).toEqual(['p:doc', 'p:doc']);
+    expect(await cache.flush()).toBe(false);
+    expect(sends()).toEqual(['p:doc', 'p:view']);
+    set.mockImplementation(async () => {});
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sends()).toEqual(['p:doc']);
+    expect([cache.pending('doc'), cache.pending('view')]).toEqual([false, true]);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(await cache.flush()).toBe(true);
+    expect(sends()).toEqual(['p:view']);
+    await cache.close();
+  });
+
+  it('sends the absent one again with the next edit', async () => {
+    const { cache, sends } = open();
+    await cache.flush();
+    sends();
+    await vi.advanceTimersByTimeAsync(900);
+    // The retry comes due inside this edit's debounce.
+    cache.set('other', 1);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(sends()).toContain('p:view');
+    cache.stopWriting();
+  });
+
+  it('retries a newer write to the absent record once that fails for now', async () => {
+    const { cache, set, sends } = open();
+    await cache.flush();
+    set.mockImplementation(async () => { throw new Error('offline'); });
+    cache.set('view', 2);
+    await vi.advanceTimersByTimeAsync(300);
+    sends();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(sends()).toContain('p:view');
+    cache.stopWriting();
   });
 });

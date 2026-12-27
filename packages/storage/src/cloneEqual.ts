@@ -2,13 +2,13 @@ import { getOwn } from '@weasel-js/registry';
 
 /** Whether `b` is what a structured clone of `a` could read back as: an object by its own enumerable keys, in order,
  *  an array by its elements and its other own enumerable keys, in order, a `Map` or `Set` by its entries in order, a
- *  `Date` by its time, a buffer by its bytes, a typed array or `DataView` by its buffer and where in it the view sits, a
- *  `RegExp` by its source and flags, a boxed primitive by its value, an `Error` by its name, message, and cause, a
- *  `DOMException` by its name and message, a `Blob` or `File` by its type, name, and bytes, a `FileList` by its files,
- *  an `ImageData` by its size, color space, and bytes, and a `DOMPoint`, `DOMRect`, `DOMQuad`, or `DOMMatrix`, or a
- *  read-only one, by its numbers. An array's hole reads as `undefined`. Each is taken as a clone writes it: by its kind
- *  and not a string tag a class set, so an instance of a class with a tag of its own compares as a plain object, and an
- *  error by the name a clone keeps, any name but a built-in one being `Error`.
+ *  `Date` by its time, a buffer by its bytes and, for a resizable one, how far it can grow, a typed array or `DataView`
+ *  by its buffer and where in it the view sits, a `RegExp` by its source and flags, a boxed primitive by its value, an
+ *  `Error` by its name, message, and cause, a `DOMException` by its name and message, a `Blob` or `File` by its type,
+ *  name, and bytes, a `FileList` by its files, an `ImageData` by its size, color space, and bytes, and a `DOMPoint`,
+ *  `DOMRect`, `DOMQuad`, or `DOMMatrix`, or a read-only one, by its numbers. An array's hole reads as `undefined`. Each
+ *  is taken as a clone writes it: by its kind and not a string tag a class set, so an instance of a class with a tag of
+ *  its own compares as a plain object, and an error by the name a clone keeps, any name but a built-in one being `Error`.
  *  Identity is part of the value, as a clone keeps it: each object in `a` matches one object in `b` throughout, so two
  *  references to one object match only two references to one object, and a cycle in both matches itself. Anything
  *  else, such as a `CryptoKey`, whose state cannot be read, equals only itself, as does a value a clone refuses, such
@@ -45,28 +45,50 @@ interface Seen {
   ba: Map<object, object>;
 }
 
-const VIEWS = [
-  'Int8Array', 'Uint8Array', 'Uint8ClampedArray', 'Int16Array', 'Uint16Array', 'Int32Array', 'Uint32Array',
-  'Float16Array', 'Float32Array', 'Float64Array', 'BigInt64Array', 'BigUint64Array', 'DataView',
-];
-const PLATFORM = [
-  'DOMException', 'FileList', 'ImageData', 'DOMPoint', 'DOMPointReadOnly', 'DOMRect', 'DOMRectReadOnly', 'DOMQuad',
-  'DOMMatrix', 'DOMMatrixReadOnly',
-];
-/** The tags whose kind the walk knows without asking a clone. */
-const KNOWN = new Set(
-  ['Object', 'Array', 'Date', 'Number', 'String', 'Boolean', 'BigInt', 'RegExp', 'Map', 'Set', 'ArrayBuffer', 'Error',
-    'File', 'Blob', ...VIEWS, ...PLATFORM].map((name) => `[object ${name}]`),
-);
+/** Per kind with a string tag of its own, a prototype member that throws on any object not of the kind, in any realm. */
+const BRANDS = new Map([
+  ['Map', 'size'], ['Set', 'size'], ['BigInt', 'valueOf'], ['ArrayBuffer', 'byteLength'], ['DataView', 'buffer'],
+  ['Blob', 'size'], ['File', 'name'], ['DOMException', 'code'], ['FileList', 'length'], ['ImageData', 'width'],
+  ['DOMPoint', 'x'], ['DOMPointReadOnly', 'x'], ['DOMRect', 'x'], ['DOMRectReadOnly', 'x'], ['DOMQuad', 'p1'],
+  ['DOMMatrix', 'm11'], ['DOMMatrixReadOnly', 'm11'],
+]);
+/** The kinds whose members take an object of a narrower kind too. */
+const NARROWER = new Map([
+  ['Blob', 'File'], ['DOMPointReadOnly', 'DOMPoint'], ['DOMRectReadOnly', 'DOMRect'],
+  ['DOMMatrixReadOnly', 'DOMMatrix'],
+]);
 
 const tagOf = (value: object): string => Object.prototype.toString.call(value);
 
+/** A typed array's own name, read from what it is; undefined for anything else. */
+const viewName = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype), Symbol.toStringTag)!.get!;
+
+/** Whether the platform itself takes `value` for a `name`. False where it cannot say. */
+function isBranded(value: object, name: string): boolean {
+  if (viewName.call(value) === name) return true;
+  const member = BRANDS.get(name);
+  const kind = member && getOwn(globalThis as unknown as Record<string, { prototype: object } | undefined>, name);
+  const found = kind && Object.getOwnPropertyDescriptor(kind.prototype, member);
+  const read: unknown = found && (found.get ?? found.value);
+  if (typeof read !== 'function') return false;
+  try {
+    read.call(value);
+  } catch {
+    return false;
+  }
+  const narrower = NARROWER.get(name);
+  return narrower === undefined || !isBranded(value, narrower);
+}
+
 /**
- * The tag the platform's own clone of `value` reads back with, asked where a held value's tag is not one the walk
- * knows or differs from the other side's: a string tag is any class's to set and a clone ignores it, so a class with a
- * tag reads back as a plain object and one extending `Error` as an error. Undefined where a clone refuses the value.
+ * The tag of the kind a clone writes `value` as; undefined where a clone refuses it. A string tag is any class's to
+ * set and a clone ignores it, so one is taken at its word only where no class can have set it or the platform agrees,
+ * and otherwise a clone is asked: a class with a tag reads back as a plain object, one extending `Error` as an error.
  */
-function cloneTag(value: object): string | undefined {
+function kindOf(value: object): string | undefined {
+  if (Array.isArray(value)) return '[object Array]';
+  const tag = tagOf(value);
+  if (Reflect.has(value, Symbol.toStringTag) ? isBranded(value, tag.slice(8, -1)) : tag !== '[object Arguments]') return tag;
   try {
     return tagOf(structuredClone(value));
   } catch {
@@ -81,15 +103,9 @@ function walk(a: unknown, b: unknown, seen: Seen, blobs: [Blob, Blob][]): boolea
   if (matched !== undefined || seen.ba.has(b)) return matched === b;
   seen.ab.set(a, b);
   seen.ba.set(b, a);
-  // By tag, not prototype: a clone may come back from another realm.
-  let tag = tagOf(a);
-  const other = tagOf(b);
-  if (a !== b && (tag !== other || !KNOWN.has(tag))) {
-    // `b` is what a clone read back, so a tag the walk knows is the kind it was written as.
-    const kind = cloneTag(a);
-    if (kind === undefined || kind !== (KNOWN.has(other) ? other : cloneTag(b))) return false;
-    tag = kind;
-  }
+  // By kind, not prototype: a clone may come back from another realm.
+  const tag = kindOf(a);
+  if (tag === undefined || (a !== b && tag !== kindOf(b))) return a === b;
   // A clone refuses a detached buffer and any view over one: such a value equals only itself.
   if (detachedIn(a, tag) || detachedIn(b, tag)) return a === b;
   const eq = (x: unknown, y: unknown): boolean => walk(x, y, seen, blobs);
@@ -108,13 +124,16 @@ function walk(a: unknown, b: unknown, seen: Seen, blobs: [Blob, Blob][]): boolea
     case '[object Set]':
       return listEqual([...(a as Set<unknown>)], [...(b as Set<unknown>)], eq);
     case '[object ArrayBuffer]':
-      return a === b || bytesEqual(new Uint8Array(a as ArrayBuffer), new Uint8Array(b as ArrayBuffer));
+      return a === b || buffersEqual(a as ArrayBuffer, b as ArrayBuffer);
     case '[object Error]':
       return errorParts(a as Error).every((part, i) => part === errorParts(b as Error)[i])
         && 'cause' in a === 'cause' in b && eq((a as Error).cause, (b as Error).cause);
     case '[object File]':
     case '[object Blob]':
-      return a === b || (blobMetaEqual(a as Blob, b as Blob) && blobs.push([a as Blob, b as Blob]) > 0);
+      return blobEqual(a as Blob, b as Blob, blobs);
+    case '[object FileList]':
+      // A clone writes a list's files, as a quad's corners, by value: one also held beside it is a separate object there.
+      return listEqual([...(a as FileList)], [...(b as FileList)], (x, y) => blobEqual(x as File, y as File, blobs));
     case '[object Object]':
       // A clone reads any object's own enumerable keys back onto a plain one, whatever its prototype was.
       return keysEqual(Object.keys(a), b, a, eq);
@@ -170,8 +189,6 @@ function platformParts(tag: string, value: object): unknown[] | undefined {
       const { name, message } = value as DOMException;
       return [name, message];
     }
-    case '[object FileList]':
-      return Array.from(value as FileList);
     case '[object ImageData]': {
       const { width, height, colorSpace, data } = value as ImageData;
       // Its bytes alone, copied: a browser's clone does not keep the buffer they sit in.
@@ -190,7 +207,7 @@ function platformParts(tag: string, value: object): unknown[] | undefined {
     }
     case '[object DOMQuad]': {
       const { p1, p2, p3, p4 } = value as DOMQuad;
-      return [p1, p2, p3, p4];
+      return [p1, p2, p3, p4].flatMap(({ x, y, z, w }) => [x, y, z, w]);
     }
     case '[object DOMMatrix]':
     case '[object DOMMatrixReadOnly]': {
@@ -234,8 +251,19 @@ function listEqual(a: unknown[], b: unknown[], eq: (x: unknown, y: unknown) => b
   return true;
 }
 
+function buffersEqual(a: ArrayBuffer, b: ArrayBuffer): boolean {
+  const growth = ({ resizable, maxByteLength }: ArrayBuffer & { resizable?: boolean; maxByteLength?: number }): unknown =>
+    resizable ? maxByteLength : undefined;
+  return growth(a) === growth(b) && bytesEqual(new Uint8Array(a), new Uint8Array(b));
+}
+
 function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+/** Whether two files may be equal, their bytes left in `blobs` to read. */
+function blobEqual(a: Blob, b: Blob, blobs: [Blob, Blob][]): boolean {
+  return a === b || (blobMetaEqual(a, b) && blobs.push([a, b]) > 0);
 }
 
 function blobMetaEqual(a: Blob, b: Blob): boolean {

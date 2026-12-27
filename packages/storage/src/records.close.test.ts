@@ -44,6 +44,21 @@ describe('closing a record cache', () => {
     expect(started).toEqual(['p:a']);
   });
 
+  it.each(['flush', 'close'] as const)('sends no more of the batch %s sent once the adapter stops writing during it', async (call) => {
+    const inner = createMemoryAdapter();
+    const set = vi.fn((key: string, value: unknown) => {
+      cache.stopWriting();
+      return inner.set(key, value);
+    });
+    const cache: OwnedRecordCache = createRecordCache({ storage: { ...inner, set }, prefix: 'p:' });
+    cache.set('a', 1);
+    cache.set('b', 2);
+    expect(await cache[call]()).toBe(false);
+    expect(set.mock.calls).toEqual([['p:a', 1]]);
+    expect(cache.pending('b')).toBe(false);
+    expect(await cache.flush()).toBe(false);
+  });
+
   it.each(['flush', 'close'] as const)('answers %s false after a stop drops a write still in its debounce', async (call) => {
     const backing = new Map<string, unknown>();
     const cache = createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p:' });
@@ -239,5 +254,15 @@ describe('a closed record cache', () => {
     expect(await cache.flush()).toBe(false);
     expect(await cache.close()).toBe(false);
     expect(backing.size).toBe(0);
+  });
+
+  it.each(['delete', 'set'] as const)('says a %s of a record it never held was lost', async (how) => {
+    const backing = new Map<string, unknown>([['p:a', 1]]);
+    const cache = createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p:' });
+    await cache.close();
+    if (how === 'delete') cache.delete('a');
+    else cache.set('a', undefined);
+    expect(await cache.flush()).toBe(false);
+    expect(await cache.close()).toBe(false);
   });
 });

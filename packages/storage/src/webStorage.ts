@@ -67,7 +67,6 @@ function webStorage(area: () => Storage, name: string): WebStorage {
     const heard = (e: StorageEvent): StorageChange[] => {
       const store = e.storageArea;
       if (store === null || store !== area()) return [];
-      if (e.newValue === null) warnLoss.prune((key) => store.getItem(key) !== null);
       if (e.key === null) {
         const gone = [...sub.keys].filter((key) => store.getItem(key) === null);
         for (const key of gone) sub.keys.delete(key);
@@ -158,7 +157,7 @@ export function writeLocal(key: string, value: unknown, area?: StorageArea): boo
 }
 
 function writeArea(area: StorageArea, warnLoss: JsonLossWarner, key: string, value: unknown): void {
-  const landed = warnLoss.writing(key, value, () => area.getItem(key) !== null);
+  const landed = warnLoss.writing(key, value, (k) => area.getItem(k) !== null);
   if (value === undefined) area.removeItem(key);
   else area.setItem(key, toJson(value));
   landed();

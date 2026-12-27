@@ -1,4 +1,5 @@
 import { after } from '@weasel-js/registry';
+import { isStorageAbsent } from './absent';
 import { createBackoff } from './backoff';
 import { cloneEqual } from './cloneEqual';
 import { createTransactions } from './indexedDbConnection';
@@ -12,6 +13,14 @@ export interface IndexedDbAdapterOptions {
   /** Default `'records'`. A database that exists without this store gets it
    *  by an upgrade, which waits on other connections to it closing. */
   store?: string;
+}
+
+/** What `createIndexedDbAdapter` returns: an adapter whose connection to the database can be closed. */
+export interface IndexedDbAdapter extends StorageAdapter {
+  /** Close the adapter's connection, which otherwise stays open for as long as the page does. Whoever created the
+   *  adapter calls it, once every cache over it has closed. Reads and writes already asked for still finish, and
+   *  using the adapter again opens a new connection. */
+  close(): void;
 }
 
 interface NodeChannel extends BroadcastChannel {
@@ -95,12 +104,13 @@ function createAdapterChannel(name: string): AdapterChannel {
 /** Persist to IndexedDB, which stores structured-clone values natively — typed
  *  arrays, `Map`s, `Blob`s — and holds far more than localStorage. Other tabs
  *  hear writes through a `BroadcastChannel`, each read back from the database
- *  as it arrives. The database opens on first use. */
+ *  as it arrives. The database opens on first use, and stays open until the
+ *  adapter's `close` is called. */
 export function createIndexedDbAdapter({
   database = 'weasel',
   store = 'records',
-}: IndexedDbAdapterOptions = {}): StorageAdapter {
-  const run = createTransactions(database, store);
+}: IndexedDbAdapterOptions = {}): IndexedDbAdapter {
+  const { run, close } = createTransactions(database, store);
   const channel = createAdapterChannel(channelName(database, store));
   let warned = false;
   // Called once the write has committed, so a failure here must not reject it.
@@ -126,7 +136,7 @@ export function createIndexedDbAdapter({
     announce([[key, value]]);
   };
 
-  const adapter: StorageAdapter = {
+  const adapter: IndexedDbAdapter = {
     get: (key) =>
       run('readonly', (s) => {
         const request = s.get(key);
@@ -150,6 +160,7 @@ export function createIndexedDbAdapter({
       await write(key, stored, (s) => s.put(stored, key));
     },
     delete: (key) => write(key, undefined, (s) => s.delete(key)),
+    close,
   };
   // What the database holds under `keys` now, read in one transaction.
   const readStored = (keys: string[], live: () => boolean): Promise<StorageChange[]> =>
@@ -231,11 +242,13 @@ function createSubscribe(
       let changes: StorageChange[];
       try {
         changes = await foreign(await readStored([...announced.keys()], () => live), announced, unsure);
-      } catch {
+      } catch (error) {
         reading = false;
         if (!live) return;
         for (const key of unsure) dropped.add(key);
         for (const [key, values] of announced) remember(key, values);
+        // No wait brings back storage that does not exist here; the next announcement tries again.
+        if (isStorageAbsent(error)) return;
         cancel = after(waits.next(), () => {
           cancel = undefined;
           void read();

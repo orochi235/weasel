@@ -12,16 +12,20 @@ export interface Recent {
 }
 
 export function createRecent(ms: number): Recent {
-  const forgetting = new Map<string, () => void>();
+  const names = new Map<string, { at: number; forget: () => void }>();
   return {
-    has: (name) => forgetting.has(name),
+    // By the clock: a tab suspended past the deadline may ask before the timer that forgets the name has run.
+    has: (name) => {
+      const added = names.get(name);
+      return added !== undefined && Date.now() - added.at < ms;
+    },
     add: (name) => {
-      forgetting.get(name)?.();
-      forgetting.set(name, after(ms, () => forgetting.delete(name)));
+      names.get(name)?.forget();
+      names.set(name, { at: Date.now(), forget: after(ms, () => names.delete(name)) });
     },
     clear: () => {
-      for (const cancel of forgetting.values()) cancel();
-      forgetting.clear();
+      for (const { forget } of names.values()) forget();
+      names.clear();
     },
   };
 }

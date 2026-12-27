@@ -75,8 +75,8 @@ export interface OwnedRecordCache extends RecordCache {
   /** Hold these records without writing them back. */
   seed(entries: Iterable<[string, unknown]>): void;
   /** `set`, or `delete` for `undefined`, by a write that changes part of the record. The first read landing after it
-   *  makes it again on the record it finds, so the rest of that record is kept; any other write to the record drops
-   *  it. Once the records are read it is a plain `set`. */
+   *  makes it again on the record it finds, so the rest of that record is kept, unless the record has been written
+   *  whole since. Once the records are read it is a plain `set`. */
   edit(name: string, value: unknown, edit: RecordEdit): void;
   /** Hear another writer's changes this cache did not take, because its own
    *  write to the record was queued or on its way: each a name and the value
@@ -138,8 +138,12 @@ function buildCache(
   // clears `stopped`, which is the opener's choice.
   let stopped = !(options.writable ?? true);
   let closed = false;
-  const closing = createClosing(async () => {
+  const endFirstRead = (): void => {
     firstRead.stopRetrying();
+    local.forget();
+  };
+  const closing = createClosing(async () => {
+    endFirstRead();
     try {
       return await queue.close();
     } finally {
@@ -157,7 +161,7 @@ function buildCache(
     listen: () => subscription.start(),
     unlisten: () => subscription.stop(),
     take: (records) => {
-      const landed = local.land(() => new Map(records.map(([key, value]) => [key.slice(prefix.length), value])));
+      const landed = local.land(records.map(([key, value]) => [key.slice(prefix.length), value]));
       // Skips every name with a write queued while unread, so those win.
       remote.apply(records);
       emitChanges(stillHeld(landed, values));
@@ -215,7 +219,7 @@ function buildCache(
   });
 
   const detach = (): void => {
-    firstRead.stopRetrying();
+    endFirstRead();
     remote.stop();
     subscription.stop();
     stopFlushingOnLeave();

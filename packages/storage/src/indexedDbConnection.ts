@@ -55,44 +55,47 @@ export type RunTransaction = <T>(
   canceled?: () => T | undefined,
 ) => Promise<T>;
 
+/** Transactions on one store, and the end of the connection they share. */
+export interface Transactions {
+  run: RunTransaction;
+  /** Close the connection, one still opening included, once the transactions already asked for have begun, which
+   *  IndexedDB lets finish. A later `run` opens another. */
+  close(): void;
+}
+
 /** Transactions on `store` in `database`, over one connection opened on first use and again whenever it closes. */
-export function createTransactions(database: string, store: string): RunTransaction {
+export function createTransactions(database: string, store: string): Transactions {
   let opened: Promise<IDBDatabase> | null = null;
-  let connection: IDBDatabase | null = null;
-  const forget = (db: IDBDatabase): void => {
-    if (connection !== db) return;
-    connection = null;
-    opened = null;
+  const forget = (opening: Promise<IDBDatabase>): void => {
+    if (opened === opening) opened = null;
   };
   const open = (): Promise<IDBDatabase> => {
     if (opened) return opened;
-    const mine = (async (): Promise<IDBDatabase> => {
+    const mine: Promise<IDBDatabase> = (async (): Promise<IDBDatabase> => {
       const live = await openWithStore(database, store);
-      connection = live;
       // The browser closing the connection: site data cleared, or evicted.
-      live.onclose = () => forget(live);
+      live.onclose = () => forget(mine);
       // Another connection wants to delete or upgrade the database, and
       // waits for as long as this one stays open.
       live.onversionchange = () => {
         live.close();
-        forget(live);
+        forget(mine);
       };
       return live;
     })();
     opened = mine;
     // A failed open is not kept, so the next call tries again.
-    mine.catch(() => {
-      if (opened === mine) opened = null;
-    });
+    mine.catch(() => forget(mine));
     return mine;
   };
 
-  return async <T>(
+  const run = async <T>(
     mode: IDBTransactionMode,
     body: (s: IDBObjectStore) => () => T,
     canceled?: () => T | undefined,
   ): Promise<T> => {
-    let db = await open();
+    const opening = open();
+    let db = await opening;
     const abandoned = canceled?.();
     if (abandoned !== undefined) return abandoned;
     let tx: IDBTransaction;
@@ -100,7 +103,7 @@ export function createTransactions(database: string, store: string): RunTransact
       tx = db.transaction(store, mode);
     } catch {
       // A connection that closed without saying so. One more, on a new one.
-      forget(db);
+      forget(opening);
       db = await open();
       const abandoned = canceled?.();
       if (abandoned !== undefined) return abandoned;
@@ -117,4 +120,13 @@ export function createTransactions(database: string, store: string): RunTransact
       tx.onabort = () => reject(tx.error);
     });
   };
+
+  const close = (): void => {
+    const closing = opened;
+    opened = null;
+    // Queued behind every `run` waiting on the same opening, so each has begun its transaction by then.
+    closing?.then((db) => db.close(), () => {});
+  };
+
+  return { run, close };
 }

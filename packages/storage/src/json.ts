@@ -35,19 +35,19 @@ const bigintAsDigits = (_: string, v: unknown): unknown => (typeof v === 'bigint
 export interface JsonLossWarner {
   /** Call before writing `value` under `key`, `undefined` for a delete, and what it returns once the write landed:
    *  that warns, once about a key, and again only after the key held nothing or a value JSON keeps. `held` answers
-   *  whether the store holds the key now; it is asked only about a key already warned about. */
-  writing(key: string, value: unknown, held: () => boolean): () => void;
-  /** Forget the keys another writer removed, which `held` says the store no longer holds. */
-  prune(held: (key: string) => boolean): void;
+   *  whether the store holds a key now; it is asked only about keys already warned about, when `value` loses data. */
+  writing(key: string, value: unknown, held: (key: string) => boolean): () => void;
 }
 
 export function jsonLossWarner(substrate: string): JsonLossWarner {
-  // Only keys whose value now loses data, so the set shrinks as records are deleted.
+  // Keys warned about, less those this page has since deleted or written whole. Others may remove one unheard, so each
+  // new warning first drops every key the store no longer holds, which bounds the set by the store.
   const warned = new Set<string>();
   return {
     writing: (key, value, held) => {
       const loses = value !== undefined && !isJsonSafe(value);
-      const known = loses && warned.has(key) && held();
+      const known = loses && warned.has(key) && held(key);
+      if (loses && !known) for (const other of [...warned]) if (!held(other)) warned.delete(other);
       return () => {
         if (!loses) warned.delete(key);
         if (!loses || known) return;
@@ -56,9 +56,6 @@ export function jsonLossWarner(substrate: string): JsonLossWarner {
           `[storage] "${key}" holds a value JSON cannot keep exactly; ${substrate} stores what JSON keeps. Use IndexedDB for binary or non-JSON state.`,
         );
       };
-    },
-    prune: (held) => {
-      for (const key of [...warned]) if (!held(key)) warned.delete(key);
     },
   };
 }

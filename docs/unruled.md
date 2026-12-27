@@ -23,6 +23,30 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 2033): on a lost context the GL recorder logs a call and does nothing
   else. A `create…` still answers a handle, dead from birth as the WebGL spec has it, and the other queries answer as
   the spec says, `getContextAttributes()` `null` among them (`renderer.testing.parity` D86).
+## Audit scour fix 2039 (2026-12-26): storage
+
+- 2026-12-26 (the ruling's direction, scour fix 2039): a `RecordEdit` whose `onto` throws while a late first read makes
+  it again is reported as an uncaught error and skipped: the record keeps what storage held with the writes before the
+  edit, and that is written in place of the partial value queued. Failing the read was the alternative; every retry
+  would meet the same throw (`storage` D131).
+- 2026-12-26 (the ruling's direction, scour fix 2039): URL fragment storage treats every edit as one the events of
+  earlier navigations may still change, for 250 ms after its fragment was first seen; an event later than that is an
+  ordinary navigation. A timer with no delay was the alternative, but nothing promises it runs after a `hashchange`
+  already queued (`storage` D126, D127).
+- 2026-12-26 (the ruling's direction, scour fix 2039): when the browser refuses to write records that a `hashchange`
+  changed, URL fragment storage keeps them, tells its subscribers, warns once, and tries again at the next edit, the
+  next event, and on a backoff from 1 s to 30 s. An edit the browser refuses still rejects and changes nothing
+  (`storage` D136).
+- 2026-12-26 (the ruling's direction, scour fix 2039): with no window, URL fragment storage rejects every read, and
+  every delete, as it has every set since 2026-12-22, so a cache opened in a server render stays unread and holds its
+  writes. Reading as an empty store was the alternative (`storage` D125).
+- 2026-12-26 (the ruling's direction, scour fix 2039): `createIndexedDbAdapter` returns an `IndexedDbAdapter`, whose
+  `close()` closes its connection; whoever created the adapter calls it. A record cache does not, since caches may
+  share an adapter, and `StorageAdapter` does not name it. Using the adapter again opens a new connection. Closing one
+  left idle was the alternative, but nobody has said how long is idle (`storage` D128).
+- 2026-12-26 (the fixer's call, scour fix 2039): `downloadBlob` cuts a name past 239 bytes of UTF-8 before its
+  extension: the 255 a file system takes, less the 16 Chromium keeps free on Windows. An ending longer than 32 bytes
+  counts as part of the name. Leaving each browser to cut or refuse the name was the alternative (`storage` D117).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 
