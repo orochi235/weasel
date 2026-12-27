@@ -1,13 +1,14 @@
 import { runEvery, type Op, type NodeId } from '@weasel-js/core';
 import type { BehaviorResult, MoveBehavior, ReflowTransition } from '@weasel-js/core/engine';
 import { layoutDropOps } from '../commit/layoutDrop';
-import { decideLayoutRelease, layoutReleaseOps } from '../commit/layoutRelease';
+import { layoutReleaseOps } from '../commit/layoutRelease';
+import { createDepartures } from '../layout/departures';
 import { runDropPass } from '../layout/dropPass';
-import { landReleased, releasedPoses, stepGlide, type Released } from '../layout/glide';
+import { holdersOf, landReleased, releasedPoses, stepGlide, type Released } from '../layout/glide';
 import type { DropPass } from '../layout/types';
 import type { MoveFrame, MoveGesture, MoveSession } from '../session';
 import { claimDrop, dropPreempted } from '../dropClaim';
-import { refusalOverlays, type MoveRefusal } from '../refusal';
+import { refusalOverlays } from '../refusal';
 
 /**
  * The move behavior that drops the selection into the layout container under
@@ -28,11 +29,12 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> {
   // The pass, once its frame was accepted and nothing has been tried since:
   // a frame that failed before reaching this behavior's onMove withdraws the drop of the one before it.
   const held = (): DropPass | null => (move.frame() !== basis && dropTry === move.tries() ? drop : null);
+  const departures = createDepartures();
   const gliding = new Set<NodeId>();
   // The transition carrying `gliding`, which settles them even after the canvas is handed another.
   let carrier: ReflowTransition | null = null;
   const settleGliding = (): void => {
-    if (carrier) stepGlide(carrier, gliding, new Map());
+    if (carrier) stepGlide(carrier, gliding, new Map(), holdersOf(move.session()));
   };
   const reflowNow = (session: MoveSession): ReflowTransition | null => {
     const reflow = session.layout?.reflow ?? null;
@@ -47,7 +49,7 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> {
   };
 
   return {
-    onMove(ctx, proposed): BehaviorResult<unknown> | void {
+    onMove(ctx): BehaviorResult<unknown> | void {
       drop = null;
       dropTry = move.tries();
       basis = move.frame();
@@ -58,21 +60,16 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> {
         return undefined;
       }
       const at = { x: ctx.pointer.worldX, y: ctx.pointer.worldY };
-      drop = runDropPass(session, { dx: proposed.dx, dy: proposed.dy }, at);
-      let refused: MoveRefusal | null = drop?.refused ?? null;
-      let claims = drop !== null && (drop.pass !== null || refused !== null);
-      // Only a `canDropInto` dep refuses with a reason, so without one what the release decides waits for it.
-      if (drop !== null && !claims && session.mayRefuse) {
-        const release = decideLayoutRelease(session, { dx: proposed.dx, dy: proposed.dy }, drop.dropCenter, at);
-        claims = release !== undefined;
-        if (release !== undefined && 'refused' in release) refused = release.refused;
-      }
-      if (claims) claimDrop(ctx, owner);
-      const opaque = drop?.pass?.reflowIds;
-      const overlays = refused ? refusalOverlays(refused, at) : undefined;
+      drop = runDropPass(session, move.proposed(), at, departures);
+      if (drop?.claims) claimDrop(ctx, owner);
+      const opaque = drop ? new Set(drop.reflow.keys()) : undefined;
+      const overlays = drop?.refused ? refusalOverlays(drop.refused, at) : undefined;
       if (!reflow) return { poses: drop?.reflow, opaque, overlays };
-      stepGlide(reflow, gliding, drop?.reflow ?? new Map());
-      return { opaque, overlays };
+      const holders = holdersOf(session);
+      const targets = drop?.reflow ?? new Map<NodeId, unknown>();
+      stepGlide(reflow, gliding, targets, holders);
+      const placed = new Map([...targets].filter(([id]) => holders.has(id)));
+      return { ...(placed.size > 0 ? { poses: placed } : {}), opaque, overlays };
     },
 
     onEnd(_ctx, end): Op[] | null | void {

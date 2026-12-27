@@ -1,4 +1,4 @@
-import type { NodeId, Op } from '@weasel-js/core';
+import type { ArrangeArgs, NodeId, Op } from '@weasel-js/core';
 import type { GeometryProjection, PoseDescriptor } from '@weasel-js/core/engine';
 import { invert, multiply, rotate, scale, type Affine, type PoseLinear } from '@weasel-js/geom';
 import { framedBounds, isPlainObject, sameValue } from '@weasel-js/core';
@@ -62,6 +62,7 @@ export function landingDataOps(session: Pick<MoveSession, 'scene' | 'descriptorO
   const written = new Map<string, unknown>();
   const landed = new Map<string, unknown>();
   for (const op of ops) {
+    if (op.name === 'arrange') for (const p of (op.args as ArrangeArgs).placed ?? []) landed.set(p.id, p.to);
     const a = op.args as { id?: string; to?: unknown } | undefined;
     if (a?.id === undefined) continue;
     if (op.name === 'setData') written.set(a.id, a.to);

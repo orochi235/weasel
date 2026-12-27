@@ -7,6 +7,7 @@ import {
   makeCtx,
 } from './testing/moveLayoutStubs';
 import { moveAction } from '@weasel-js/editing';
+import { tileGrid } from './tileGrid';
 
 describe('moveAction with a reflow transition', () => {
   /** Records what the action asks of the transition, and when. */
@@ -39,10 +40,12 @@ describe('moveAction with a reflow transition', () => {
   };
   const into = { start: { x: 25, y: 50 }, current: { x: 75, y: 50 }, delta: { x: 50, y: 0 } };
   const outside = { start: { x: 25, y: 50 }, current: { x: 400, y: 50 }, delta: { x: 375, y: 0 } };
-  const start = (scene: StubScene, reflow: ReflowTransition<unknown>) => {
+  /** Takes back a child let go outside every container. */
+  const homing = { C: { ...tileGrid<P>({ cols: 2, rows: 1 }), releaseDrop: () => [] } };
+  const start = (scene: StubScene, reflow: ReflowTransition<unknown>, layouts?: typeof homing) => {
     const invoker = moveAction.invoker;
     if (!invoker || invoker.timing !== 'ongoing') throw new Error('expected ongoing');
-    return invoker.start(withReflow(makeCtx(scene, ['a']), reflow));
+    return invoker.start(withReflow(makeCtx(scene, ['a'], undefined, layouts), reflow));
   };
 
   it('glides a displaced sibling instead of previewing it, and publishes nothing for it', () => {
@@ -56,10 +59,18 @@ describe('moveAction with a reflow transition', () => {
     expect(scene.overrides.has('b' as NodeId)).toBe(false);
   });
 
-  it('settles a sibling that stops reflowing mid-drag', () => {
+  it('keeps a sibling closed up while the child is outside every container', () => {
     const scene = twoCells();
     const { calls, reflow } = recorder(scene);
     const handle = start(scene, reflow);
+    handle.onMove!(makeCtx(scene, ['a'], outside));
+    expect(calls).toEqual(['glide:b:0']);
+  });
+
+  it('settles a sibling that stops reflowing mid-drag', () => {
+    const scene = twoCells();
+    const { calls, reflow } = recorder(scene);
+    const handle = start(scene, reflow, homing);
     handle.onMove!(makeCtx(scene, ['a'], into));
     handle.onMove!(makeCtx(scene, ['a'], outside));
     expect(calls).toEqual(['glide:b:0', 'settle:b:after0']);

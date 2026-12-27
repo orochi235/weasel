@@ -273,7 +273,9 @@ export interface LayoutStrategy<TPose> {
    *  `childPoses` when there is none. Absent, or returning `undefined` to
    *  decline this call, the container is arranged once, by `arrive` when the
    *  edit also brought children and by `fit` or `childPoses` otherwise, as for
-   *  any other change. Applied in the same undo step as the departure. */
+   *  any other change. Applied in the same undo step as the departure. A drag
+   *  shows what it answers, and asks again only once something it was given
+   *  changes, so it answers from its arguments alone. */
   depart?(
     container: LayoutContainer,
     children: ReadonlyArray<LayoutChild<TPose>>,
@@ -299,10 +301,10 @@ export interface LayoutStrategy<TPose> {
    *  the drop stand where the pointer left it, which is also what a strategy
    *  without this method gets; dropped outside the container's body, the
    *  child then leaves it for the plain container under the drop, or the top
-   *  level. The drag preview follows the pointer either way; this decides the
-   *  release. A drag that a `canDropInto` dep may refuse asks it on every
-   *  frame as well, to show the refusal the release would meet, so it only
-   *  computes an answer and changes nothing. */
+   *  level. The child follows the pointer either way. It is asked on each move
+   *  there too, since a child it leaves out is shown leaving and a refusal the
+   *  release would meet is drawn, so it only computes an answer from its
+   *  arguments and changes nothing. */
   releaseDrop?(
     container: LayoutContainer,
     children: ReadonlyArray<LayoutChild<TPose>>,

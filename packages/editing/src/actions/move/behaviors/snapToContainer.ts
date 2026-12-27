@@ -1,4 +1,4 @@
-import { definesFrame } from '@weasel-js/core/engine';
+import { sameValue } from '@weasel-js/core';
 import type { Op } from '@weasel-js/core';
 import type { SnapTarget, BehaviorResult, CloneBehavior, MoveBehavior, MoveEnd, GestureContext } from '@weasel-js/core/engine';
 import { scratchKey, getScratch, setScratch, type ScratchKey } from '@weasel-js/routing';
@@ -9,10 +9,13 @@ import { landingOps } from '../commit/reparent';
 import { announcedSnap, announceSnap, claimDrop } from '../dropClaim';
 import { draggedRoots } from './draggedRoots';
 
-/** A snap that has captured the drag: its target, and each dragged node's slot in it, as the last frame found them. */
+/** A snap that has captured the drag, as the last frame found it. */
 interface Held<TPose> {
   target: SnapTarget<TPose>;
+  /** Each dragged node's slot in it: a world pose, in the plane of the target's layer. */
   slots: ReadonlyMap<string, TPose>;
+  /** What the frame posed each node with, as stored. */
+  posed: ReadonlyMap<string, TPose>;
 }
 
 interface SnapState<TPose> {
@@ -114,7 +117,7 @@ export function snapToContainer<TPose>(args: {
   };
   // A slot is a world pose in the container's plane, a preview is in the frame and plane the node is stored in now,
   // and the drag is measured in the edited plane. A move's origin is as stored; a clone's is in the edited world.
-  const snapped = (ctx: GestureContext<TPose>, { target: snap, slots }: Held<TPose>, gesture: Gesture): BehaviorResult<TPose> => {
+  const snapped = (ctx: GestureContext<TPose>, { target: snap, slots }: Pick<Held<TPose>, 'target' | 'slots'>, gesture: Gesture): BehaviorResult<TPose> & { poses: Map<string, TPose> } => {
     const id = draggedRoots(ctx)[0];
     const inLayer = layerOf(ctx, snap.parentId);
     const start = ctx.origin.get(id);
@@ -163,9 +166,11 @@ export function snapToContainer<TPose>(args: {
     s.captured = captured ? target.parentId : null;
     // Letting go withdraws the target it announced, which the commit reads, unless another has announced one since.
     if (!captured || !claimDrop(ctx, s)) return before && announcedSnap(ctx, s) ? { snap: null } : undefined;
-    s.held = { target, slots: slotsFor(ctx, target) };
+    const slots = slotsFor(ctx, target);
+    const answer = snapped(ctx, { target, slots }, gesture);
+    s.held = { target, slots, posed: answer.poses };
     announceSnap(ctx, s);
-    return snapped(ctx, s.held, gesture);
+    return answer;
   };
   const cancel = (ctx: GestureContext<TPose>): void => { stopDwell(getState<TPose>(ctx, key)); };
 
@@ -175,7 +180,9 @@ export function snapToContainer<TPose>(args: {
     onEnd(ctx, end) {
       if (end.answered) return cancel(ctx);
       const held = released<TPose>(ctx, key, 'clone');
-      return held ? end.copyOps({ parentId: held.target.parentId, poses: held.slots }) : undefined;
+      if (!held) return undefined;
+      // The clone lands each copy where its frame posed it, which a singular frame leaves its slot out of.
+      return end.copyOps({ parentId: held.target.parentId, poses: new Map([...held.slots].filter(([id]) => !held.posed.has(id))) });
     },
   };
 
@@ -186,9 +193,24 @@ export function snapToContainer<TPose>(args: {
     onEnd(ctx, end) {
       if (end.answered) return cancel(ctx);
       const held = released<TPose>(ctx, key, 'move');
-      return held ? plantOps(ctx, end, held, moveLabel, reparentLabel) : undefined;
+      return held ? plantOps(ctx, end, held.target, landings(ctx, held), moveLabel, reparentLabel) : undefined;
     },
   };
+}
+
+/** Where a move's release puts each node with a slot: there, or where the frame shows it once a later behavior moved
+ *  it off that. World poses, in the plane of the container's layer. */
+function landings<TPose>(ctx: GestureContext<TPose>, { target, slots, posed }: Held<TPose>): Map<string, TPose> {
+  return new Map([...slots].map(([id, slot]) => {
+    const shown = ctx.current.get(id);
+    const held = shown === undefined || !posed.has(id) || sameValue(shown, posed.get(id));
+    return [id, held ? slot : inContainersPlane(ctx, target, id, shown)];
+  }));
+}
+
+/** `id`'s stored pose `shown` in world, in the plane of the layer `snap`'s container is on. */
+function inContainersPlane<TPose>(ctx: GestureContext<TPose>, snap: SnapTarget<TPose>, id: string, shown: TPose): TPose {
+  return across(ctx, id, ctx.frames?.toWorld(id, shown) ?? shown, layerOf(ctx, id), layerOf(ctx, snap.parentId));
 }
 
 /** What this behavior's own snap lets a drag go into, if anything: another behavior's snap, or a container that no
@@ -209,7 +231,8 @@ function released<TPose>(ctx: GestureContext<TPose>, key: StateKey, gesture: Ges
 function plantOps<TPose>(
   ctx: GestureContext<TPose>,
   end: MoveEnd,
-  { target: snap, slots }: Held<TPose>,
+  snap: SnapTarget<TPose>,
+  slots: ReadonlyMap<string, TPose>,
   moveLabel: string,
   reparentLabel: string,
 ): Op[] | null {
@@ -235,17 +258,16 @@ function plantOps<TPose>(
     ops.push(coreOps.setPose<TPose>({ id, from: ctx.adapter.getPose(id), to, label: moveLabel }));
     reparent(id);
   }
-  // A node with no slot of its own lands where the preview drew it.
+  // A node with no slot of its own lands where the preview drew it, and what is under it with it.
   const rest = roots.filter((id) => !slots.has(id));
-  const moved = end.translateOps(rest);
-  ops.push(...moved);
+  ops.push(...end.translateOps(rest.filter((id) => ctx.adapter.getParent(id) === snap.parentId)));
   for (const id of rest) {
-    const was = ctx.adapter.getParent(id);
+    const shown = ctx.current.get(id);
+    if (ctx.adapter.getParent(id) === snap.parentId || shown === undefined) continue;
+    const to = ctx.frames ? ctx.frames.toLocalUnder(snap.parentId, inContainersPlane(ctx, snap, id, shown)) : shown;
+    if (to === null) return null;
+    ops.push(coreOps.setPose<TPose>({ id, from: ctx.adapter.getPose(id), to, label: moveLabel }));
     reparent(id);
-    if (was === snap.parentId) continue;
-    const kept = keptInPlace(ctx, snap.parentId, id, moved, reparentLabel);
-    if (kept === null) return null;
-    ops.push(...kept);
   }
   if (landed.size > 0 && ctx.followerOps) {
     // What each landed node carries moves as it does: onto its slot, or where the drag leaves it.
@@ -264,40 +286,4 @@ function plantOps<TPose>(
     ops.push(...followers);
   }
   return ops;
-}
-
-/**
- * The ops that keep `id`, reparented into `parentId`, where `moved` left it:
- * its pose carried into the plane of the layer it lands on and made local to the new frame, and through an envelope, the poses of
- * what shares its frame. `null` when `parentId`'s frame is singular.
- */
-function keptInPlace<TPose>(
-  ctx: GestureContext<TPose>,
-  parentId: string,
-  id: string,
-  moved: readonly Op[],
-  label: string,
-): Op[] | null {
-  const frames = ctx.frames;
-  if (frames === undefined) return [];
-  const translated = new Map(moved.filter((op) => op.name === 'transform')
-    .map((op) => [(op.args as { id: string }).id, (op.args as { to: TPose }).to]));
-  const ops: Op[] = [];
-  const inLayer = layerOf(ctx, parentId);
-  // A root changing layer takes everything under it along; one already on the container's leaves each on its own.
-  const relayered = inLayer !== null && layerOf(ctx, id) !== inLayer;
-  const keep = (at: string): boolean => {
-    const from = translated.get(at) ?? ctx.adapter.getPose(at);
-    const own = layerOf(ctx, at);
-    const to = frames.toLocalUnder(parentId, across(ctx, at, frames.toWorld(at, from), own, relayered ? inLayer : own));
-    if (to === null) return false;
-    ops.push(coreOps.setPose<TPose>({ id: at, from, to, label }));
-    const node = ctx.adapter.getNode(at) as { dependsOn?: unknown; derivePose?: unknown } | undefined;
-    if (node === undefined || definesFrame(node)) return true;
-    for (const child of ctx.adapter.getNodes()) {
-      if ((child as { parent?: string | null }).parent === at && !keep(child.id)) return false;
-    }
-    return true;
-  };
-  return keep(id) ? ops : null;
 }

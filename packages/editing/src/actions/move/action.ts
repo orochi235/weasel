@@ -4,7 +4,7 @@ import type { InvocationCtx } from '@weasel-js/routing';
 import { createTransformPreview, runBehaviorCancel, inPlane, selectionLayer, recordTransform, forgetTransform } from '@weasel-js/core';
 import { cancelQuietly } from '../../cancelQuietly';
 import { abandonStart, acceptFrame, closeSnappedRun, releaseFrameAt } from '../endRun';
-import { beginMove, type MoveFrame, type MoveSession } from './session';
+import { beginMove, UNMOVED, type MoveFrame, type MoveSession } from './session';
 import type { NodeId, PoseHold, ReparentOnDrop } from '@weasel-js/core';
 import { nextFrame } from './frame';
 import { worldLeadOf } from './delta';
@@ -48,7 +48,7 @@ export const moveAction: Action = onPressedBody(inPlane(defineAction({
     timing: 'ongoing',
     // A start that goes nowhere answers an empty handle, so the drag passes on and `onPressedBody` puts the selection back.
     start: (ctx, opts) => (() => {
-        let frame: MoveFrame = { delta: { dx: 0, dy: 0 }, dragged: false, previews: new Map(), opaque: new Set(), overlays: [] };
+        let frame: MoveFrame = { delta: UNMOVED, dragged: false, previews: new Map(), holders: new Set(), opaque: new Set(), overlays: [] };
         // How many frames were tried, a refused or throwing one included.
         let tries = 0;
         const begun = beginMove(ctx, opts, { frame: () => frame, tries: () => tries });
@@ -109,8 +109,9 @@ export const moveAction: Action = onPressedBody(inPlane(defineAction({
                 committed = commit.committed;
                 // A swap, a delete, or a slot or page placement moved nothing by the delta, so it cannot repeat as one.
                 if (commit.translated) {
-                  const lead = worldLeadOf(session, frame.delta.dx, frame.delta.dy);
-                  recordTransform(session.scene, { kind: 'translate', ...frame.delta, ...(lead ? { lead } : {}) }, subject, ctx.deps);
+                  const { dx, dy } = frame.delta;
+                  const lead = worldLeadOf(session, dx, dy);
+                  recordTransform(session.scene, { kind: 'translate', dx, dy, ...(lead ? { lead } : {}) }, subject, ctx.deps);
                 }
                 else if (committed) forgetTransform(session.scene);
               } else {
@@ -129,7 +130,8 @@ export const moveAction: Action = onPressedBody(inPlane(defineAction({
               closeSnappedRun(session.snap, { hold, previews: frame.previews, behaviors: session.behaviors, ctx: session.gestureCtx, lifecycle: session.lifecycle }, committed);
             }
           },
-          previewIds: preview.previewIds,
+          previewIds: () => (frame.holders.size === 0 ? preview.previewIds()
+            : [...preview.previewIds()].filter((id) => !frame.holders.has(id as NodeId))),
           previewData: preview.previewData,
           previewAdds: preview.previewAdds,
           previewRemoves: preview.previewRemoves,

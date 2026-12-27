@@ -1,35 +1,51 @@
 import type { Op, NodeId } from '@weasel-js/core';
-import { translateNodeOps } from '@weasel-js/core';
+import { sameValue, translateNodeOps } from '@weasel-js/core';
+import * as coreOps from '@weasel-js/core/ops';
 import { holderOf } from '@weasel-js/select';
-import { localDelta, storedLeadFor } from './delta';
-import type { MoveSession } from './session';
+import { draggedStoredPose, localDelta, reshapedStored, storedLeadFor, translationOf } from './delta';
+import type { MoveDelta, MoveSession } from './session';
 
-/** The default translate commit: one transform op per id, plus the data-held
+/** The default commit: one transform op per id for where `delta` takes it, plus the data-held
  *  geometry op when the `geometryProjection` seam is wired. */
-export function translateOps(session: MoveSession, ids: Iterable<NodeId>, delta: { dx: number; dy: number }): Op[] {
-  return translateNodeOps(
-    session.scene,
-    ids,
+export function translateOps(session: MoveSession, ids: Iterable<NodeId>, delta: MoveDelta): Op[] {
+  const { scene, startPoses, carried } = session;
+  const posed: Op[] = [];
+  const translated: NodeId[] = [];
+  for (const id of ids) {
+    const node = scene.get(id);
+    // A derived pose is never written over the authored one: what a behavior gave it moves that by as much.
+    if (!node || node.derivePose !== undefined || carried.has(id)
+      || (!delta.posed.has(id) && reshapedStored(session, id, startPoses.get(id), delta) === undefined)) {
+      translated.push(id);
+      continue;
+    }
+    const to = draggedStoredPose(session, id, startPoses.get(id), delta);
+    if (!sameValue(node.pose, to)) posed.push(coreOps.setPose<unknown>({ id: id as string, from: node.pose, to, label: session.lifecycle.label }));
+  }
+  return [...posed, ...translateNodeOps(
+    scene,
+    translated,
     (id) => {
-      if (!session.startPoses.has(id)) return null;
+      if (!startPoses.has(id)) return null;
       const c = session.caught.get(id);
       // A moving frame carries the drag; a catch mid-glide is the node's own.
-      if (session.carried.has(id)) return c ?? null;
-      const l = localDelta(session, id, delta.dx, delta.dy);
+      if (carried.has(id)) return c ?? null;
+      const { dx, dy } = translationOf(session, id, delta);
+      const l = localDelta(session, id, dx, dy);
       if (l === null) return c ?? null;
       if (c) return { dx: l.dx + c.dx, dy: l.dy + c.dy };
-      const lead = storedLeadFor(session, id, delta.dx, delta.dy);
+      const lead = storedLeadFor(session, id, dx, dy);
       return lead ? { ...l, lead } : l;
     },
     session.descriptorOf,
     session.geometryProjection,
     session.lifecycle.label,
-  );
+  )];
 }
 
-/** The default translate commit for the dragged roots among `roots` and the
+/** The default commit for the dragged roots among `roots` and the
  *  descendants that follow them, dragged ones included. Anything else in `roots` is ignored. */
-export function rootTranslateOps(session: MoveSession, roots: Iterable<string>, delta: { dx: number; dy: number }): Op[] {
+export function rootTranslateOps(session: MoveSession, roots: Iterable<string>, delta: MoveDelta): Op[] {
   return translateOps(session, followingIds(session, roots), delta);
 }
 

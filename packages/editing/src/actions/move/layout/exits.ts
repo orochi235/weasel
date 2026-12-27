@@ -2,7 +2,7 @@ import type { NodeId } from '@weasel-js/core';
 import { poseDescriptorForNode, toPlane, composeWorldPose, sceneViewPoseAdapter, isPaged, pageIdOf, pageNodeOf, refusalOf, isPageStructure } from '@weasel-js/core/engine';
 import type { LayoutStrategy } from '@weasel-js/core/engine';
 import { planeOf, pasteboardOn } from '@weasel-js/core';
-import type { MoveSession } from '../session';
+import type { MoveDelta, MoveSession } from '../session';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
 import { landingPages, type PageBox } from '../commit/pageRule';
 import { worldBoundsOf, type MoveRefusal } from '../refusal';
@@ -20,7 +20,7 @@ import { clipShows, poseHoldsPoint } from './view';
  *  pass's to move; `reparentOnDrop` decides for those. */
 export function resolveLayoutExits(
   session: MoveSession, dropCenter: { x: number; y: number } | null, ids: Iterable<NodeId>,
-  delta: { dx: number; dy: number },
+  delta: MoveDelta,
 ): Map<NodeId, NodeId | null> | { refused: MoveRefusal } {
   const out = new Map<NodeId, NodeId | null>();
   const layoutDep = session.layout;
@@ -57,13 +57,15 @@ export function resolveLayoutExits(
     let best: NodeId | null = null;
     let bestDepth = -1;
     let reason: string | null = null;
+    // With no `canDropInto` to say otherwise only a group takes a child, so no mark is measured.
+    const mayTake = (node: { kind: string }): boolean => session.mayRefuse || node.kind === 'group';
     const walk = (parentId: NodeId | null, depth: number): void => {
       for (const id of parentId === null ? scene.roots : scene.childrenOf(parentId)) {
         if (excluded.has(id)) continue;
         const node = scene.get(id);
         if (!node) continue;
         // A page is not a plain container: which page takes a root is the page rule's, applied below.
-        if (node.layer === layer && depth >= bestDepth && !isPageStructure(node) && layoutDep.getLayout(id as string) === null && holds(id, null)) {
+        if (mayTake(node) && node.layer === layer && depth >= bestDepth && !isPageStructure(node) && layoutDep.getLayout(id as string) === null && holds(id, null)) {
           const verdict = session.verdict(id, asked);
           const refused = refusalOf(verdict);
           if (verdict === true || refused !== null) {

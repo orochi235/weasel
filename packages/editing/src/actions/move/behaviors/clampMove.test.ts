@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clampMove } from './clampMove';
-import type { GestureContext, GroupTransform } from '@weasel-js/core/engine';
+import type { GestureContext, GroupTransform, MoveBehavior } from '@weasel-js/core/engine';
 
 interface Pose { x: number; y: number; width: number; height: number }
 
@@ -19,19 +19,25 @@ function ctx(origin: Record<string, Pose>): GestureContext<Pose> {
 }
 
 const t = (dx: number, dy: number): GroupTransform => ({ kind: 'translate', dx, dy });
+
+/** What `b` answers the drag `p`, told every node where that drag shows it: `scales` is its layer's plane's. */
+function answer(b: Pick<MoveBehavior<Pose>, 'onMove'>, c: GestureContext<Pose>, p: GroupTransform, scales: Record<string, number> = {}) {
+  c.current = new Map([...c.origin].map(([id, o]) => [id, { ...o, x: o.x + p.dx * (scales[id] ?? 1), y: o.y + p.dy * (scales[id] ?? 1) }]));
+  return b.onMove!(c, p);
+}
 const BOX = { x: 0, y: 0, width: 100, height: 50 };
 
 describe('clampMove', () => {
   it('leaves a translation that stays inside alone', () => {
     const b = clampMove<Pose>({ bounds: BOX });
-    expect(b.onMove!(ctx({ a: { x: 10, y: 10, width: 10, height: 10 } }), t(20, 5))).toBeUndefined();
+    expect(answer(b, ctx({ a: { x: 10, y: 10, width: 10, height: 10 } }), t(20, 5))).toBeUndefined();
   });
 
   it('stops the dragged box at each edge', () => {
     const b = clampMove<Pose>({ bounds: BOX });
     const c = ctx({ a: { x: 10, y: 10, width: 10, height: 10 } });
-    expect(b.onMove!(c, t(500, -500))).toEqual({ transform: t(80, -10) });
-    expect(b.onMove!(c, t(-500, 500))).toEqual({ transform: t(-10, 30) });
+    expect(answer(b, c, t(500, -500))).toEqual({ transform: t(80, -10) });
+    expect(answer(b, c, t(-500, 500))).toEqual({ transform: t(-10, 30) });
   });
 
   it('clamps a multi-node drag by the box around all of them', () => {
@@ -40,7 +46,7 @@ describe('clampMove', () => {
       a: { x: 10, y: 10, width: 10, height: 10 },
       b: { x: 60, y: 20, width: 10, height: 10 },
     });
-    expect(b.onMove!(c, t(100, 0))).toEqual({ transform: t(30, 0) });
+    expect(answer(b, c, t(100, 0))).toEqual({ transform: t(30, 0) });
   });
 
   it('measures a node on a layer with its own plane where the drag is measured, as the move carries it', () => {
@@ -53,20 +59,20 @@ describe('clampMove', () => {
       planeOf: (layer: string) => (layer === 'back' ? { scale: { x: 0.5, y: 0.5 }, offset: { x: 0, y: 0 } } : null),
     } as never;
     c.adapter = { getNode: (id: string) => ({ id, layer: layers[id] }) } as never;
-    expect(b.onMove!(c, t(50, 0))).toEqual({ transform: t(0, 0) });
+    expect(answer(b, c, t(50, 0), { far: 0.5 })).toEqual({ transform: t(0, 0) });
   });
 
   it('holds a span wider than the bounds where it started along that axis', () => {
     const b = clampMove<Pose>({ bounds: BOX });
     const wide = ctx({ a: { x: -10, y: 10, width: 120, height: 10 } });
-    expect(b.onMove!(wide, t(0, 20))).toBeUndefined();
-    expect(b.onMove!(wide, t(30, 20))).toEqual({ transform: t(0, 20) });
+    expect(answer(b, wide, t(0, 20))).toBeUndefined();
+    expect(answer(b, wide, t(30, 20))).toEqual({ transform: t(0, 20) });
   });
 });
 
 describe('clampMove with turned boxes', () => {
   const run = (bounds: Parameters<typeof clampMove<Pose>>[0]['bounds'], node: Pose, dx: number, dy: number) =>
-    clampMove<Pose>({ bounds }).onMove!(ctx({ a: node }), t(dx, dy)) as { transform: { dx: number; dy: number } } | undefined;
+    answer(clampMove<Pose>({ bounds }), ctx({ a: node }), t(dx, dy)) as { transform: { dx: number; dy: number } } | undefined;
 
   it('holds a node inside bounds drawn turned a quarter, as they are drawn', () => {
     // A 200 × 50 box turned a quarter about (100, 25) is drawn over x 75..125, y -75..125.
@@ -95,6 +101,6 @@ describe('clampMove with turned boxes', () => {
     const b = clampMove<Pose>({ bounds: BOX });
     const c = ctx({ a: { x: 10, y: 10, width: 10, height: 10 } });
     c.frames = { toWorld: (_id: string, p: Pose) => ({ ...p, x: p.x + 1000 }) } as never;
-    expect(b.clone!.onMove!(c, t(500, 0))).toEqual({ transform: t(80, 0) });
+    expect(answer(b.clone as MoveBehavior<Pose>, c, t(500, 0))).toEqual({ transform: t(80, 0) });
   });
 });

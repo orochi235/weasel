@@ -1,20 +1,20 @@
 import { followerOpsFor } from '@weasel-js/core';
-import { asNodeId, composeWorldPose, rebaseLocalPose, sceneViewPoseAdapter, pageIdOf, translatePoseViaDescriptor } from '@weasel-js/core/engine';
+import { asNodeId, composeWorldPose, sceneViewPoseAdapter, pageIdOf, translatePoseViaDescriptor } from '@weasel-js/core/engine';
 import type { NodeId, Op } from '@weasel-js/core';
 import { grabbedPoseAdapter } from '../delta';
 import type { LayoutPass } from '../layout/types';
-import type { MoveSession } from '../session';
+import type { MoveDelta, MoveSession } from '../session';
 import { rebaseTransformOp } from './rebase';
 import { opInWorld } from '../layout/view';
 import { landOps } from './reparent';
 import { stayingOps } from '../landing';
-import * as coreOps from '@weasel-js/core/ops';
+import { withDeparture } from './departure';
 
 /** The ops of a drop a layout container accepted: reparents, then each
- *  container's `commitDrop` for the whole drop, then the source containers' reflow, then the
- *  followers whose page the reparents change (`followerMoves`). `null` when a
+ *  container's `commitDrop` for the whole drop, then the followers whose page the reparents change
+ *  (`followerMoves`), then what the source containers do about it ({@link withDeparture}). `null` when a
  *  pose would land in a singular frame, so the drop refuses whole. */
-export function layoutDropOps(session: MoveSession, pass: LayoutPass, delta: { dx: number; dy: number }): Op[] | null {
+export function layoutDropOps(session: MoveSession, pass: LayoutPass, delta: MoveDelta): Op[] | null {
   const lp = pass;
   const pc = session.pc;
   const commitAdapter = sceneViewPoseAdapter(session.scene);
@@ -58,21 +58,6 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass, delta: { d
     if (stored === null) return null;
     if (stored !== undefined) dropOps.push(stored);
   }
-  const reflowOps: Op[] = [];
-  for (const [cid, worldPose] of lp.sourceReflow) {
-    const sibling = session.scene.get(asNodeId(cid));
-    if (sibling === undefined) continue;
-    const parent = sibling.parent ?? null;
-    // Source-reflow siblings keep their parent; only `to`, a world pose, is rebased to local.
-    const to = rebaseLocalPose(commitAdapter, worldPose, parent, pc.compose, pc.decompose);
-    if (to === null) return null;
-    reflowOps.push(coreOps.setPose<unknown>({
-      id: cid,
-      from: sibling.pose,
-      to,
-      label: 'Source reflow',
-    }));
-  }
   // A follower nested in a member goes where the drop carries the member: its place at the press, moved as the member is.
   const grabbed = grabbedPoseAdapter(session, commitAdapter);
   const pressWorld = (id: string) => composeWorldPose(grabbed, id, pc.compose);
@@ -84,5 +69,6 @@ export function layoutDropOps(session: MoveSession, pass: LayoutPass, delta: { d
     return translatePoseViaDescriptor(pressWorld(id), at.x - from.x, at.y - from.y, session.descriptorOf(id));
   };
   const followerOps = followerOpsFor(session.scene, landed, session.lifecycle.label, carried);
-  return followerOps === null ? null : [...reparentOps, ...dropOps, ...reflowOps, ...followerOps, ...stayingOps(session, delta, followerOps)];
+  return followerOps === null ? null
+    : withDeparture(session, [...reparentOps, ...dropOps, ...followerOps, ...stayingOps(session, delta, followerOps)], delta, asNodeId(destId));
 }

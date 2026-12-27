@@ -23,6 +23,15 @@ export function catchGliding(
   return { dx: at.x - home.x, dy: at.y - home.y };
 }
 
+/** Every node above a dragged one that is not dragged itself. */
+export function holdersOf({ scene, ids, startPoses }: Pick<MoveSession, 'scene' | 'ids' | 'startPoses'>): Set<NodeId> {
+  const out = new Set<NodeId>();
+  for (const id of ids) {
+    for (let at = scene.get(id)?.parent ?? null; at !== null; at = scene.get(at)?.parent ?? null) if (!startPoses.has(at)) out.add(at);
+  }
+  return out;
+}
+
 /** Settle `id`, or stop showing it anywhere else when the transition cannot, so no failed glide keeps its override. */
 function settleOrStop(reflow: ReflowTransition, id: NodeId, ...opts: [] | [{ from: unknown }]): void {
   try {
@@ -38,15 +47,18 @@ export function settleAll(reflow: ReflowTransition, ids: Iterable<NodeId>): void
   runEvery(ids, (id) => settleOrStop(reflow, id));
 }
 
-/** Send this frame's reflow targets gliding and settle what stopped reflowing. */
-export function stepGlide(reflow: ReflowTransition, gliding: Set<NodeId>, targets: ReadonlyMap<NodeId, unknown>): void {
+/** Send this frame's reflow targets gliding and settle what stopped reflowing. One of `holders` goes there and back at
+ *  once: what is dragged is stored in it, and is placed against it where it stands. */
+export function stepGlide(
+  reflow: ReflowTransition, gliding: Set<NodeId>, targets: ReadonlyMap<NodeId, unknown>, holders: ReadonlySet<NodeId>,
+): void {
   for (const [id, pose] of targets) {
-    reflow.glide(id as string, pose);
+    reflow.glide(id as string, pose, holders.has(id) ? { from: pose } : undefined);
     gliding.add(id);
   }
   const done = [...gliding].filter((id) => !targets.has(id));
   for (const id of done) gliding.delete(id);
-  settleAll(reflow, done);
+  runEvery(done, (id) => (holders.has(id) ? reflow.stop(id as string) : settleOrStop(reflow, id)));
 }
 
 /** Where a dragged id was shown when the gesture ended: that pose in world, in
@@ -63,7 +75,8 @@ export function releasedPoses(session: MoveSession, previews: ReadonlyMap<NodeId
   const shown = scenePoseFrame(scene, previews);
   for (const id of session.startPoses.keys()) {
     const node = scene.get(id);
-    if (!previews.has(id) || node === undefined) continue;
+    // One a dragged frame carries glides with it.
+    if (!previews.has(id) || node === undefined || session.carried.has(id)) continue;
     out.set(id, { world: shown.world(id), layer: node.layer });
   }
   return out;
