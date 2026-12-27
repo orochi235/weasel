@@ -2,7 +2,9 @@
  *  and helpers that drive them the way the dispatcher does. */
 import type { Action, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { checkEnabled } from '@weasel-js/routing';
-import { type AnyScene, createScene, type NodeId, type RectPose, type SelectionApi } from '@weasel-js/core';
+import {
+  type AnyScene, createScene, type NodeId, type ParallaxOptions, type RectPose, type SelectionApi, type View,
+} from '@weasel-js/core';
 import { MEASURE_ACTION_IDS } from '../actionIds';
 import { measureEndsOf } from '../measurement';
 import { createMeasurements, measureIds } from '../measurements';
@@ -13,9 +15,15 @@ import { MEASURE_AFFORDANCE_KIND } from '../measureLayer';
 
 type Pt = { x: number; y: number };
 
-export function setup() {
+/** What a rig's canvas is like: the notes layer's parallax and the camera, which publishes a `view` dep. */
+export interface RigOptions {
+  parallax?: ParallaxOptions;
+  view?: View;
+}
+
+export function setup({ parallax, view }: RigOptions = {}) {
   const scene = createScene<object, 'main' | 'notes', RectPose>({
-    systemLayers: [{ id: 'main' }, { id: 'notes', annotation: true }],
+    systemLayers: [{ id: 'main' }, { id: 'notes', annotation: true, ...(parallax ? { parallax } : {}) }],
   });
   const box = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 20, height: 10, rotation: 0 } }) as string;
   let current: string[] = [box];
@@ -29,6 +37,7 @@ export function setup() {
   ];
   const action = (id: string): Action => actions.find((a) => a.id === id)!;
   const deps: Record<string, unknown> = { scene: scene as unknown as AnyScene, operands: selection };
+  if (view) deps['view'] = { get: () => view, set: () => {} };
   const pose = (id: string) => scene.get(id as never)!.pose as RectPose;
 
   const ctx = (world: Pt, from: Pt, extra: Partial<InvocationCtx> = {}): InvocationCtx => ({

@@ -104,8 +104,8 @@ function remove(ms: Measurements): Action {
       run: (deps, params) => {
         const id = deleted(deps, ms, params);
         if (id === null || removesLocked(deps, [id])) return;
-        commitOps(deps, deleteMeasureOps(deps.scene as AnyScene, [id], MEASURE_LABELS.delete), MEASURE_LABELS.delete);
-        if (ms.picked.get() === id) ms.picked.set(null);
+        const ops = deleteMeasureOps(deps.scene as AnyScene, [id], MEASURE_LABELS.delete);
+        if (commitOps(deps, ops, MEASURE_LABELS.delete) && ms.picked.get() === id) ms.picked.set(null);
       },
     },
   };
@@ -131,8 +131,8 @@ function clearAll(ms: Measurements): Action {
       run: (deps) => {
         const ids = all(deps);
         if (ids.length === 0 || removesLocked(deps, ids)) return;
-        commitOps(deps, deleteMeasureOps(deps.scene as AnyScene, ids, MEASURE_LABELS.clear), MEASURE_LABELS.clear);
-        ms.picked.set(null);
+        const ops = deleteMeasureOps(deps.scene as AnyScene, ids, MEASURE_LABELS.clear);
+        if (commitOps(deps, ops, MEASURE_LABELS.clear)) ms.picked.set(null);
       },
     },
   };

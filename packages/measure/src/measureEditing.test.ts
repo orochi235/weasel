@@ -138,4 +138,20 @@ describe('editing a measurement', () => {
     rig.run(MEASURE_ACTION_IDS.unpick);
     expect(rig.ms.picked.get()).toBeNull();
   });
+
+  it('keeps the pick when the canvas refuses a drawing, a deletion, or a clear', () => {
+    const rig = setup();
+    rig.measure({ x: 0, y: 0 }, { x: 10, y: 0 });
+    rig.measure({ x: 0, y: 20 }, { x: 10, y: 20 });
+    const [older] = rig.ids();
+    rig.ms.picked.set(older!);
+    rig.deps['applyOps'] = () => false;
+    rig.measure({ x: 0, y: 40 }, { x: 10, y: 40 });
+    expect(rig.ms.picked.get()).toBe(older);
+    rig.run(MEASURE_ACTION_IDS.delete);
+    expect(rig.ms.picked.get()).toBe(older);
+    rig.run(MEASURE_ACTION_IDS.clear);
+    expect(rig.ms.picked.get()).toBe(older);
+    expect(rig.ids()).toHaveLength(2);
+  });
 });

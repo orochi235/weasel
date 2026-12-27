@@ -75,8 +75,7 @@ export function measureCreateAction(ms: Measurements): Action {
               const end = endAt(endCtx);
               if (samePoint(start, end) || !measureEditAllowed(scene, { layer: ms.layer })) return;
               const { id, op } = addMeasureOp(scene, ms.layer, start, end, between(end).frames);
-              commitOps(deps, [op], 'Measure');
-              ms.picked.set(id);
+              if (commitOps(deps, [op], 'Measure')) ms.picked.set(id);
             } finally {
               snap.close();
             }
