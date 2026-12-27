@@ -31,11 +31,11 @@ const node = (id: string) => fc.record({
 }));
 
 describe('fullRoute', () => {
-  it('is the line the connector is drawn along', () => {
+  it('is the line the connector is drawn along', async () => {
     const seen = tally();
     const draw = edgeRouter<never>();
     const points = fc.option(fc.array(point(), { maxLength: 2 }), { nil: undefined });
-    fc.assert(fc.property(node('a'), node('b'), points, points, fc.boolean(), (a, b, waypoints, bends, kept) => {
+    await fc.assert(fc.property(node('a'), node('b'), points, points, fc.boolean(), (a, b, waypoints, bends, kept) => {
       const held = { ...(waypoints === undefined ? {} : { waypoints }) };
       const from = avoidEndOf(a.node, a.pose, a.end.port);
       const to = avoidEndOf(b.node, b.pose, b.end.port);
