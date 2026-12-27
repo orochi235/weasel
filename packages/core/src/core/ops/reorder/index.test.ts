@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createReorderOp, createMoveToIndexOp, type ReorderDirection } from './index';
-import { fitOrder } from './setChildOrder';
+import { createSetChildOrderOp, fitOrder } from './setChildOrder';
 import { defaultOpRegistry } from '../registry';
 import { createHistory } from '../createHistory';
 import type { Op } from '../types';
@@ -201,6 +201,24 @@ describe('what an op rebuilt from its args undoes', () => {
     a.children.ROOT = ['a', 'b'];
     again.apply(a);
     expect(a.children.ROOT).toEqual(['b', 'a']);
+  });
+
+  it.each([
+    ['moveToIndex', () => createMoveToIndexOp({ ids: ['b'], parentId: null, index: 0 })],
+    ['setChildOrder', () => createSetChildOrderOp({ orders: [{ parentId: null, ids: ['b', 'a'] }] })],
+  ] as const)('%s undoes to nothing after a redo that found the order in place', (_name, make) => {
+    const a = roots('a', 'b');
+    const op = make();
+    op.apply(a);
+    op.invert().apply(a);
+    a.children.ROOT = ['b', 'a'];
+    expect(op.apply(a)).toBe(false);
+    for (const each of [op, rebuild(op)]) {
+      each.invert().apply(a);
+      expect(a.children.ROOT).toEqual(['b', 'a']);
+      each.invert().invert().apply(a);
+      expect(a.children.ROOT).toEqual(['b', 'a']);
+    }
   });
 });
 

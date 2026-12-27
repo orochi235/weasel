@@ -18,9 +18,11 @@ export interface ChildOrder {
 export interface SetChildOrderArgs {
   orders: ChildOrder[];
   label?: string;
-  /** Each parent's order before the write. Refreshed after each successful apply;
-   *  arrives populated when the op is rebuilt from a snapshot. */
+  /** Each parent's order before the write. Refreshed by each apply, empty after one that
+   *  changed nothing; arrives populated when the op is rebuilt from a snapshot. */
   prevOrders?: ChildOrder[];
+  /** The orders the last apply wrote, which `fit` can make differ from `orders`. Written by `apply`. */
+  wrote?: ChildOrder[];
   /** Read each order as a snapshot to put back, fitted to the children there now: an id no longer a child is left
    *  out, a child added since keeps its place after the sibling it followed, and a parent that is gone is skipped.
    *  Every inverse sets it. Without it, an order naming a node that is not a child throws, as the adapter's
@@ -54,9 +56,9 @@ export function fitOrder(snapshot: readonly string[], live: readonly string[]): 
  *  current relative order, this states every position. */
 export function createSetChildOrderOp(args: SetChildOrderArgs): Op {
   const { orders, label, fit } = args;
-  const argsForSerial: SetChildOrderArgs = { orders, label, prevOrders: args.prevOrders, ...(fit ? { fit } : {}) };
+  const argsForSerial: SetChildOrderArgs = { orders, label, prevOrders: args.prevOrders, ...(args.wrote ? { wrote: args.wrote } : {}), ...(fit ? { fit } : {}) };
   let before: ChildOrder[] | null = args.prevOrders ?? null;
-  let wrote: ChildOrder[] | null = null;
+  let wrote: ChildOrder[] | null = args.wrote ?? null;
   return {
     name: 'setChildOrder',
     args: argsForSerial,
@@ -78,11 +80,11 @@ export function createSetChildOrderOp(args: SetChildOrderArgs): Op {
           after.set(parentId, { parentId, ids: ids.slice() });
         }
       });
-      if (written.size === 0) return false;
       before = [...written.values()];
       wrote = [...after.values()];
       argsForSerial.prevOrders = before;
-      return true;
+      argsForSerial.wrote = wrote;
+      return written.size > 0;
     },
     invert: () => createSetChildOrderOp({ orders: before ?? [], label, prevOrders: wrote ?? orders, fit: true }),
   };

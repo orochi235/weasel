@@ -187,7 +187,13 @@ export function createMoveToIndexOp(args: MoveToIndexArgs): Op {
       const eligible = ids.filter((id) => a.getParent(id) === parentId);
       const current = a.getChildren(parentId).slice();
       const after = moveToIndex(current, eligible, index);
-      if (sameList(current, after)) return false;
+      if (sameList(current, after)) {
+        // Nothing to take back: what an earlier apply replaced is that apply's to undo.
+        before = null;
+        delete argsForSerial.prevPositions;
+        delete argsForSerial.wrote;
+        return false;
+      }
       a.setChildOrder(parentId, after);
       before = current;
       argsForSerial.prevPositions = current.slice();
