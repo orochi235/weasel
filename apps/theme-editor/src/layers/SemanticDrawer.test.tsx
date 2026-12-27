@@ -118,6 +118,18 @@ describe('<SemanticDrawer>', () => {
     expect(onRule.mock.calls.at(-1)![0]).toEqual({ ramp: 'tint', step: { by: 'density', comfortable: '200', compact: '200' } });
   });
 
+  it('writes a whole offset for a fraction typed, and keeps the field', () => {
+    const { onRule, rerender } = renderDrawer({ from: 'gray-100', offset: 1, dir: 'away' } as SemanticRule, { gray: ['100', '200', '300'] });
+    const field = screen.getByRole('spinbutton', { name: 'Offset' });
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: '1.5' } });
+    fireEvent.blur(field);
+    const next = onRule.mock.calls.at(-1)![0] as SemanticRule;
+    expect(next).toMatchObject({ offset: 2 });
+    rerender(next);
+    expect(screen.getByRole('spinbutton', { name: 'Offset' })).toHaveValue('2');
+  });
+
   it('disables a ramp the rule lands on no step of, wherever it applies', async () => {
     const split = { by: 'mode', light: ['a'], dark: ['b'] } as Varying<readonly string[]>;
     renderDrawer({ ramp: 'gray', step: '100' } as SemanticRule, { gray: ['100'], split });

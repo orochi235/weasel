@@ -127,7 +127,7 @@ function RuleFields({
           options={originOptions(search, rule.from)}
           onChange={(from) => onChange({ ...rule, from }, 'from')}
         />
-        <PropertyField kind="number" label="Offset" value={rule.offset} min={0} step={1} onChange={(offset) => onChange({ ...rule, offset }, 'offset')} />
+        <PropertyField kind="number" label="Offset" value={rule.offset} min={0} step={1} onChange={(offset) => onChange({ ...rule, offset: Math.round(offset) }, 'offset')} />
         <PropertyField kind="enum" control="toggle" label="Direction" value={rule.dir} options={DIRECTIONS} onChange={(dir) => onChange({ ...rule, dir }, 'dir')} />
       </>
     );
