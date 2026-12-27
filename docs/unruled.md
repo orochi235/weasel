@@ -10663,3 +10663,17 @@ Calls the lanes made without a ruling:
   leaf has `alpha: true`, as the color field and the paint menu row do; it used to offer it always. `PaintInput` and
   `PaintField` used directly take `alpha`, on by default. A gradient's stops keep the opacity each has a slider for.
   Removing the option from the leaf was the alternative (`prefs-schema.kinds~b1` D36).
+
+## Audit scour fix 2200 (2026-12-27): font tables cut short, and kerning turned off
+
+- 2026-12-27 (the ruling's direction, scour fix 2200): a font whose default LangSys tables name a `kern` feature that
+  lists no lookups, as a feature variation can make it, kerns nothing. Reading its legacy `kern` table, as for a font
+  with no `kern` feature, was the alternative (`font.outline.tables~b1` D22, D29).
+- 2026-12-27 (the ruling's direction, scour fix 2200): a GPOS pair subtable whose header sizes a PairSet list or class
+  matrix past the end of the table is passed over whole, the pairs that could be read included, and a font with no other
+  is kerned by its legacy `kern` table (`font.outline.tables~b1` D24).
+- 2026-12-27 (the ruling's direction, scour fix 2200): the outline parser refuses a font whose CFF charset, Encoding, or
+  FDSelect runs past its table, or whose `cmap` subtable names segments, groups, or glyph ids past its own declared
+  length. A font that understates that length, which other readers may open, is refused too; none of the 884 `cmap` tables
+  in one Mac's system fonts and this repo is (`font.outline.tables~b1` D21, D23, D26, D30).
+- 2026-12-27 (the fixer's call, scour fix 2200): a format 0 `cmap` subtable is held to its declared length the same way.
