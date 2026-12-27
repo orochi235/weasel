@@ -315,7 +315,7 @@ stroke.trim, 17 defects) landed and pushed at a3f68d221a. 1692 (plot.xychart wit
 D24/D31 binning is slower on a line that leaves the plot at every sample (100k samples: 31.9 → 57.9 ms, teitou,
 runs in `/private/tmp/claude-501/s/914385021829/scratchpad/bench1692/`), the price of not joining pieces, stated in
 its commit. 1693 (ui.components.LayerList with Along.lab, 18 defects) was landing again at the handoff after its
-first verify went red on stale node blits; check `skulkr drive ls`. Not landed means take the area up again with `skulkr drive open <area>` and `--land`.
+first verify went red on stale node blits; check `skulkr drive ls`. Not landed means take the area up again with `skulkr drive open <area>` and `skulkr drive land <area>`.
 `fix/stroke-tiny-dash` is unblocked now that 1689 landed (reapply the stroke half of 1917df7704 on a new branch);
 asked Mike whether this account takes it or leaves it for the pw account.
 **Standing order (Mike, 2026-12-24 evening): "we should be running multiple parallel guided fix rounds and passing the
@@ -328,10 +328,10 @@ onto's vitest call when the file list arrives as one filter). A repair brief: th
 lines from `~/.local/state/weasel-skulkr/scour/fix-<N>/jobs/<area>~b<k>/verify-guided-<sha>/verify.log` (grep
 `^onto: fail` and `FAIL .*ci-checks`), take the drive back up, fix, fleet-run what failed, report the new tip.
 
-**If `--land` is ever resumed, launch it under setsid**, never `nohup … &`: `perl -e 'use POSIX; setsid(); exec @ARGV' skulkr drive land <N>
+**If `drive land` is ever resumed, launch it under setsid**, never `nohup … &`: `perl -e 'use POSIX; setsid(); exec @ARGV' skulkr drive land <N>
 --land --tenant weasel >> <scratchpad>/land-<N>.log 2>&1 < /dev/null &`. A nohup'd landing dies with the shell's session
 or Monitor: 1710, 1713, 1717 and 1718 went `orphaned` when the session before this one closed. After any baton pass,
-`skulkr drive ls` and relaunch every `orphaned` drive with `--land`. A verify that "timed out" (GUI nodes are
+`skulkr drive ls` and relaunch every `orphaned` drive with `skulkr drive land <area>`. A verify that "timed out" (GUI nodes are
 scarce while many land at once) just needs `--land` again: `<scratchpad>/retry-timeouts.sh` does that up to 3 times
 per drive, run as a Monitor. A stale `.git/index.lock` (no process in `lsof`, minutes old) failed 1722's final
 fast-forward at 22:10; removed, relaunched.
@@ -514,7 +514,7 @@ These change an approved spec, a public contract or how something feels. None of
 
 ## Left from three TODO picks, and Codex's permissions (2026-12-20)
 
-- **Codex:** only weasel has been granted, so blits, windease, perch, and astv still need `node ~/src/skulkr/bin/skulkr.mjs grant --tenant <name>`. The sandbox was probed; no real guided round has been run
+- **Codex:** only weasel has been granted, so blits, windease, perch, and astv still need `node ~/src/skulkr/bin/skulkr.mjs config grant --tenant <name>`. The sandbox was probed; no real guided round has been run
   under it. Codex reads its config at start, so a session open before the grant lacks it.
 - **Calls made unasked, for Mike to confirm or reverse:** under a worker, a node being dragged is sampled where the scene holds it, not at its ghost;
   a lens's copy of a story never drives its trial's controls; a newly opened isolated trial shows every control until its own frame answers.
@@ -562,7 +562,7 @@ peer on each other exactly. Drop the `vitest` and `@vitest/*` entries from `pack
 
 **Next:** Mike's word on the release, the highlight picks (`npm run release:pick`), and q-1296.
 
-## Landed, calls not yet acknowledged: the architecture specs from the skulkr round show --json (2026-12-16)
+## Landed, calls not yet acknowledged: the architecture specs from the skulkr defects (2026-12-16)
 
 **For Mike to answer:** q-1296, whether a saved SVG should keep a page's own lock, hiding, units, level of detail and layout. Today it reports them as lost.
 
