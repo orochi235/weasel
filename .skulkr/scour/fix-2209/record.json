@@ -1,0 +1,446 @@
+{
+ "run": 2209,
+ "areas": [
+  {
+   "area": "forge.vite.entries",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "da21447deb46d77aafe1fce612014c150bf895a2",
+     "defects": [
+      {
+       "id": "D64",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/nativeExports.ts",
+        "packages/forge/src/vite/indexFile.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/foreignStories.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/foreignStories.ts",
+        "packages/forge/src/vite/indexFile.ts",
+        "packages/forge/src/vite/nativeExports.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/indexFile.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/indexFile.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/foreignStories.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/indexFile.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/indexFile.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/foreignStories.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/nativeExports.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/ast.ts",
+        "packages/forge/src/vite/nativeExports.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/nativeExports.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/indexFile.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/indexFile.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/indexFile.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/plugin.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "- [D64] an import and a re-export of one name overwrite each other's metadata (scour): fixed 46da9ae066",
+       "sha": "46da9ae066"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "- [D92] a computed `isolate` is not refused for a story re-exported from a helper (scour): fixed 46da9ae066. The exporting file now gets the documented error. Recorded in `docs/unruled.md`.",
+       "sha": "46da9ae066"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "- [D71] a factory-returned story's literal `isolate`, name, viewport, and tags miss the index (scour): fixed 46da9ae066. An `isolate` that is computed, or differs between the stories a function may return, is refused, as the ruling says. A name, viewport, or tags that differ read as not set, which was my call. Both are in `docs/unruled.md`.",
+       "sha": "46da9ae066"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "- [D82] CSF2 annotations are lost through a local alias (scour): fixed 46da9ae066",
+       "sha": "46da9ae066"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "- [D72] one property assignment erases an imported story's other metadata (scour): fixed 46da9ae066",
+       "sha": "46da9ae066"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "- [D63] a local alias chain drops an imported story's metadata (scour): fixed 46da9ae066",
+       "sha": "46da9ae066"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "- [D65] a re-exported destructured story loses its metadata (scour): fixed 93eb6be2b9",
+       "sha": "93eb6be2b9"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "- [D77] `export { X }` of a destructured binding skips spec reading (scour): fixed 93eb6be2b9",
+       "sha": "93eb6be2b9"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "- [D81] a helper's renamed namespace wrapper is misclassified (scour): fixed bad32bc979. `wrappersIn` is gone; following an import now also says whether it is forge's `meta` or `story`.",
+       "sha": "bad32bc979"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "- [D78] namespace imports bypass foreign classification (scour): fixed bad32bc979, for members read as values as well as calls",
+       "sha": "bad32bc979"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "- [D73] an aliased `meta` makes a native file read as CSF (scour): fixed bad32bc979. The API and prop readers follow the same aliases, with a test.",
+       "sha": "bad32bc979"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "- [D74] an aliased imported factory bypasses foreign classification (scour): fixed bad32bc979",
+       "sha": "bad32bc979"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "- [D80] ambient variable declarations are indexed as CSF stories (scour): fixed 8e4d3bb636. This also covers types, `declare const`, and type-only imports exported by name.",
+       "sha": "8e4d3bb636"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "- [D86] an indirect default re-export loses the unread-meta warning (scour): fixed 536c0bd995. The warning now says the meta \"is declared in another module\".",
+       "sha": "536c0bd995"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "- [D88] forge's reserved exports are listed as CSF stories (scour): fixed 83151e4758. The index and the loader now share one list.",
+       "sha": "83151e4758"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "- [D66] serving a fresh graph leaves open tabs stale (scour): fixed 628edbb8a6. The older test now expects the newer graph to be pushed, as the ruling says.",
+       "sha": "628edbb8a6"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour2209-forge.vite.entries-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 309,
+       "total": 309
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.1616670000000004,
+     "minutes": 21.854183333333335
+    },
+    {
+     "n": 2,
+     "on": "548c4d9f79a80ed7dbd76112b2c2af062210a3c1",
+     "defects": [
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/freeNames.ts",
+        "packages/forge/src/vite/moduleInfo.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/bindings.ts",
+        "packages/forge/src/vite/freeNames.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/bindings.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/componentReach.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/history.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/history.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/history.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/history.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/componentOf.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/componentOf.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/componentOf.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/gitRefs.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/issues/endpoint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "- [D67] a namespace destructure hides dependencies beside a direct member read (scour): fixed 242ddb3032",
+       "sha": "242ddb3032"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "- [D75] named imports of re-exported namespaces lose their edges (scour): fixed 242ddb3032",
+       "sha": "242ddb3032"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "- [D79] documented components reached through compound members are missed (scour): fixed 242ddb3032",
+       "sha": "242ddb3032"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "- [D83] a local alias of a namespace import loses the dependency (scour): fixed 242ddb3032",
+       "sha": "242ddb3032"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "- [D69] a merge replaces a file's original creation date (scour): fixed f943b27c02",
+       "sha": "f943b27c02"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "- [D85] a merged side-branch deletion erases the kept file's history (scour): fixed f943b27c02",
+       "sha": "f943b27c02"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "- [D87] non-release tag suffixes are read as versions (scour): fixed 86f7e569e7",
+       "sha": "86f7e569e7"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "- [D89] a package rename during a history read caches the old name's versions (scour): fixed 344e43644d",
+       "sha": "344e43644d"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "- [D84] type arguments on a story's component are lost in the inferred controls (scour): fixed 4e9ede9f82",
+       "sha": "4e9ede9f82"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "- [D68] string-key component access loses its API (scour): fixed 4ed52d2542",
+       "sha": "4ed52d2542"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "- [D90] a local alias of a namespace component has no API declaration (scour): fixed 4ed52d2542",
+       "sha": "4ed52d2542"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "- [D70] ref polling misses commits and tags in a reftable (scour): fixed 232f3356b5",
+       "sha": "232f3356b5"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "- [D91] the issues answer loses the branch before the first commit (scour): fixed 22a235579b",
+       "sha": "22a235579b"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2209-forge.vite.entries-b2",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 309,
+       "total": 309
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.8188991999999997,
+     "minutes": 29.578166666666668
+    }
+   ]
+  }
+ ],
+ "commit": "da21447deb46d77aafe1fce612014c150bf895a2",
+ "on": "main",
+ "started": "2026-12-27T13:14:50.904Z"
+}

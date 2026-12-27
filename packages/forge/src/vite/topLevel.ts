@@ -1,12 +1,16 @@
 import type * as t from '@babel/types';
-import { type Bindings, isTransparent } from './ast.ts';
+import { type Bindings, isTransparent, isUndefined, keyOf, objectOf, prop, targetOf, valueOf, type Wrappers } from './ast.ts';
 
 /** The local a default export that names no binding of its own is declared as. */
 export const DEFAULT_LOCAL = '*default*';
 
-/** `program`'s bindings, exported or not, a default export's under its own name or `DEFAULT_LOCAL`. */
-export function bindingsOf(program: t.Program): Bindings {
+/**
+ * `program`'s bindings, exported or not, a default export's under its own name or `DEFAULT_LOCAL`. `wrappers` are
+ * its callees that are forge's, whose object a name may be destructured from.
+ */
+export function bindingsOf(program: t.Program, wrappers: Wrappers = new Map()): Bindings {
   const bindings: Bindings = new Map();
+  const destructured: t.VariableDeclarator[] = [];
   let reassigned: ReadonlySet<string> | undefined;
   for (const stmt of program.body) {
     if (stmt.type === 'ExportDefaultDeclaration') {
@@ -24,7 +28,11 @@ export function bindingsOf(program: t.Program): Bindings {
         const fixed = decl.kind === 'const' || !reassigned?.has(d.id.type === 'Identifier' ? d.id.name : '');
         if (d.id.type === 'Identifier' && d.init && fixed) bindings.set(d.id.name, d.init);
         // A destructured, uninitialized or reassigned local is still a local, though nothing here can read its value.
-        else for (const name of patternNames(d.id)) bindings.set(name, d);
+        else {
+          const names = patternNames(d.id);
+          for (const name of names) bindings.set(name, d);
+          if (d.id.type !== 'Identifier' && (decl.kind === 'const' || !names.some((name) => reassigned?.has(name)))) destructured.push(d);
+        }
       }
     } else if ((decl?.type === 'FunctionDeclaration' || decl?.type === 'ClassDeclaration') && decl.id) {
       bindings.set(decl.id.name, decl);
@@ -32,7 +40,55 @@ export function bindingsOf(program: t.Program): Bindings {
       bindings.set(decl.id.name, decl);
     }
   }
+  for (const d of destructured) {
+    const taken = [...takenOut(d.id, d.init ?? undefined, bindings, wrappers), ...membersTakenOut(d, bindings)];
+    for (const [name, value] of taken) {
+      // A `var` declared again since is bound to that.
+      if (bindings.get(name) === d) bindings.set(name, value);
+    }
+  }
   return bindings;
+}
+
+/** Each name `d` takes off a name the file does not bind itself, such as a namespace import, as the member it reads. */
+function membersTakenOut(d: t.VariableDeclarator, bindings: Bindings): [string, t.Node][] {
+  const from = targetOf(d.init ?? undefined, bindings);
+  if (from.name === undefined || from.node?.type !== 'Identifier' || d.id.type !== 'ObjectPattern') return [];
+  const object = from.node;
+  return d.id.properties.flatMap((p): [string, t.Node][] => {
+    if (p.type !== 'ObjectProperty' || p.value.type !== 'Identifier') return [];
+    return [[p.value.name, { type: 'MemberExpression', object, property: p.key, computed: p.computed || p.key.type !== 'Identifier' } as t.MemberExpression]];
+  });
+}
+
+/** Each name `pattern` binds out of `value`, with the expression written for it, where the object or array is written out. */
+function takenOut(pattern: t.Node, value: t.Node | undefined, bindings: Bindings, wrappers: Wrappers): [string, t.Node][] {
+  if (!value) return [];
+  switch (pattern.type) {
+    case 'Identifier':
+      return [[pattern.name, value]];
+    case 'AssignmentPattern':
+      return isUndefined(value, bindings) ? [] : takenOut(pattern.left, value, bindings, wrappers);
+    case 'ObjectPattern': {
+      const object = objectOf(value, bindings, wrappers);
+      return pattern.properties.flatMap((p) => {
+        const key = p.type === 'ObjectProperty' ? keyOf(p) : undefined;
+        const held = key === undefined ? undefined : prop(object, key, bindings, wrappers);
+        // A getter's value is not the function that answers it.
+        const readable = held?.type !== 'ObjectMethod' || held.kind === 'method';
+        return p.type === 'ObjectProperty' && readable ? takenOut(p.value, held, bindings, wrappers) : [];
+      });
+    }
+    case 'ArrayPattern': {
+      const array = valueOf(value, bindings);
+      const items = array?.type === 'ArrayExpression' ? array.elements : [];
+      const spread = items.findIndex((item) => item?.type === 'SpreadElement');
+      const known = spread === -1 ? items : items.slice(0, spread);
+      return pattern.elements.flatMap((e, i) => (e ? takenOut(e, known[i] ?? undefined, bindings, wrappers) : []));
+    }
+    default:
+      return [];
+  }
 }
 
 const FUNCTIONS: ReadonlySet<string> = new Set([

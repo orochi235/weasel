@@ -10720,6 +10720,26 @@ Calls the lanes made without a ruling:
   alternative (`labkit.clock.transport` D36).
 - 2026-12-27 (the ruling's direction, scour fix 2168): a trial's Reset drops its stored clock position, so a trial that
   is not mounted opens afresh too (`labkit.clock.hooks` D48).
+## Audit scour fix 2209 (2026-12-27): forge's component props and graph
+
+- 2026-12-27 (the ruling's direction, scour fix 2209): forge reads a generic component's props as the story's meta
+  specializes it (`component: Picker<'small' | 'large'>`, or a local `const` of that), in the prop controls and the
+  API panel alike. The component as declared, its type parameter open, was the alternative
+  (`forge.vite.entries` D84).
+- 2026-12-27 (the fixer's call, scour fix 2209): a namespace a component uses whole (`draw(Parts)`, `Parts[name]`)
+  counts every listed component it exports, `export *` included, as one the component uses, wherever the namespace is
+  imported from. Its other helpers are still entered only through a relative import in the component's own directory.
+  Counting only a namespace inside that directory was the alternative (`forge.vite.entries` D67, D83).
+
+## Audit scour fix 2209 (2026-12-27): forge's story index
+
+- 2026-12-27 (the ruling's direction, scour fix 2209): a story a function returns, whose `isolate` is computed or
+  differs between the stories the function may return, is refused with "isolate must be a string literal", in the file
+  exporting it, as is one re-exported from a helper no story glob matches. Listing it as an inline story, which mounts
+  it in the wrong document, was the alternative (`forge.vite.entries` D71, D92).
+- 2026-12-27 (the fixer's call): a name, a viewport, or tags that differ between the stories a function may return read
+  as not set, so the story takes its name from its export. Taking the first one's was the alternative
+  (`forge.vite.entries` D71).
 
 ## Audit scour fix 2191 (2026-12-27): avoid routing and labels on line jumps
 

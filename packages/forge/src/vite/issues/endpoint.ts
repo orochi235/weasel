@@ -113,15 +113,16 @@ export function serveIssues(
 ): void {
   const answer = async (component: string): Promise<{ status: number; body: IssuesAnswer }> => {
     const cwd = root();
-    const [remote, head, commit] = await Promise.all([
+    const [remote, branch, commit] = await Promise.all([
       attempt(() => git(['remote', 'get-url', '--push', 'origin'], cwd)),
-      attempt(() => git(['rev-parse', '--abbrev-ref', 'HEAD'], cwd)),
+      // Empty on a detached HEAD, and answered on a branch with no commit yet, where `rev-parse` fails.
+      attempt(() => git(['branch', '--show-current'], cwd)),
       attempt(() => git(['rev-parse', 'HEAD'], cwd)),
     ]);
     const found = remote === null ? null : repoOf(remote);
     const context: IssuesAnswer = {
       repo: found && { slug: found.slug, url: found.url },
-      branch: head === 'HEAD' ? null : head,
+      branch,
       commit,
     };
     if (!found) return { status: 200, body: { ...context, unavailable: 'This checkout’s origin is not a GitHub repository.' } };

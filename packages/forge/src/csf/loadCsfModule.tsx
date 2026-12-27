@@ -29,8 +29,8 @@ import { isPlainObject } from '@weasel-js/core';
 import { createGlobalAnswers } from './globalAnswers';
 import { choiceLabel, restoreArg } from './choiceArgs';
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { API_EXPORT } from '../story/api';
 import { PROP_ARG_TYPES_EXPORT } from './propArgTypes';
+import { RESERVED_CSF_EXPORTS } from './reservedExports';
 import { timelineOf } from '../timeline/declare';
 
 type Args = Record<string, unknown>;
@@ -215,8 +215,7 @@ export function loadCsfModule(
   const propArgTypes = isPlainObject(mod[PROP_ARG_TYPES_EXPORT]) ? (mod[PROP_ARG_TYPES_EXPORT] as Record<string, ArgType>) : undefined;
 
   for (const [exportName, value] of Object.entries(mod)) {
-    if (exportName === PROP_ARG_TYPES_EXPORT || exportName === API_EXPORT) continue;
-    if (exportName === 'default' || exportName === '__namedExportsOrder' || exportName === '__esModule') continue;
+    if (RESERVED_CSF_EXPORTS.has(exportName)) continue;
     if (meta.includeStories && !matches(exportName, meta.includeStories)) continue;
     if (meta.excludeStories && matches(exportName, meta.excludeStories)) continue;
     if (!value || (typeof value !== 'object' && typeof value !== 'function')) continue;

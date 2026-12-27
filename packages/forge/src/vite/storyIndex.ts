@@ -50,7 +50,7 @@ export interface StoryIndex {
 
 const unreadMessage = (what: UnreadExport, file: string): string =>
   what === 'meta'
-    ? `[forge] ${file}: its meta is re-exported, so its title, includeStories and excludeStories are not read; declare the meta in this file`
+    ? `[forge] ${file}: its meta is declared in another module, so its title, includeStories, and excludeStories are not read; declare the meta in this file`
     : `[forge] ${file}: stories re-exported by export * are not listed; export them by name`;
 
 /** The files the story globs match under `root`, each once. */

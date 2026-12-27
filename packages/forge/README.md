@@ -13,8 +13,8 @@ loaded story takes its title from that list. So a meta's `title`,
 for the filters an array of strings or a regex), a template with no
 expression, or a `const` of the same file holding one. Any other title, such as
 an imported constant, is passed over for the title the file's path gives it. A
-meta re-exported from another module (`export { default } from './settings'`)
-is not read at all, and the plugin warns of it: declare the meta in the story
+meta declared in another module (`export { default } from './settings'`, or an
+import exported as the default) is not read at all, and the plugin warns of it: declare the meta in the story
 file. Stories an `export *` re-exports are not listed either, with a warning:
 export them by name. In a file whose meta is
 forge's `meta`, a story is an export that calls `story`, directly or through
@@ -48,7 +48,9 @@ shows the reason and a link to the story rather than a specimen. The frame path
 gets no new features; `npm run check:forge-isolate`
 lists the isolated stories and fails when their number goes above the one the
 script holds, so the count only goes down. The value is read from the source
-without running it, and must be a string literal.
+without running it, and must be a string literal. A story a function returns is
+held to that too: every story the function may return has to give the same
+literal, so one built from the function's arguments is refused.
 
 If the count ever reaches
 zero, the frame side goes: `FrameView`, `framePool`, `keptFrame`, `trialFrames`,

@@ -94,4 +94,70 @@ export const Gone = null;
 `;
     expect(index(code).map((e) => e.exportName)).toEqual(['Primary']);
   });
+
+  it('leaves out of a CSF file the exports the loader keeps for itself', () => {
+    const code = `export default { title: 'ui/A' };
+export const Primary = {};
+export const __forgeApi = { props: [] };
+export const __forgeArgTypes = {};
+export const __esModule = {};
+`;
+    expect(index(code).map((e) => e.exportName)).toEqual(['Primary']);
+  });
+
+  it('leaves out an export with nothing at runtime: an ambient variable, a type, a type-only import', () => {
+    const code = `import type { Args } from './args';
+export default { title: 'ui/A' };
+declare const Version: string;
+interface Shape {}
+export declare const FixtureVersion: string;
+export const Primary = {};
+export { Args, Shape, Version };
+`;
+    expect(index(code).map((e) => e.exportName)).toEqual(['Primary']);
+  });
+
+  it('reads a destructured story the same whether it is exported where it is declared or by name', () => {
+    const csf = (body: string) => index(`export default { title: 'ui/A' };\n${body}`).map((e) => [e.exportName, e.name]);
+    const declared = "const { Basic } = { Basic: { name: 'First step' } };";
+    expect(csf(`export ${declared}`)).toEqual([['Basic', 'First step']]);
+    expect(csf(`${declared}\nexport { Basic };`)).toEqual([['Basic', 'First step']]);
+    expect(csf("const { set: { Basic }, more: [, Last] } = { set: { Basic: { name: 'First step' } }, more: [{}, { name: 'End' }] };\nexport { Basic, Last };")).toEqual([
+      ['Basic', 'First step'],
+      ['Last', 'End'],
+    ]);
+  });
+
+  it('reports a default that ends at an import as unread meta, however it is exported, and none read here', () => {
+    const unreadOf = (code: string) => {
+      const unread: string[] = [];
+      indexFile(`${code}\nexport const Primary = {};`, FILE, 'ui/Auto', new Map([['define', 'meta']]), undefined, (what) => unread.push(what));
+      return unread;
+    };
+    for (const code of [
+      "export { default } from './settings';",
+      "import settings from './settings'; export { settings as default };",
+      "import settings from './settings'; export default settings;",
+      "import settings from './settings'; const own = settings as object; export default own;",
+      "import * as all from './settings'; export default all.settings;",
+    ]) {
+      expect(unreadOf(code), code).toEqual(['meta']);
+    }
+    expect(unreadOf("import { define } from './define'; export default define({ title: 'ui/A' });")).toEqual([]);
+    expect(unreadOf("const own = { title: 'ui/A' }; export { own as default };")).toEqual([]);
+  });
+
+  it('reads a CSF2 annotation set through one name of a story under every other', () => {
+    const code = `export default { title: 'ui/A' };
+const Primary = () => null;
+Primary.storyName = 'Default button';
+export const Preview = Primary;
+Preview.tags = ['new'];
+export { Primary };
+`;
+    expect(index(code).map((e) => [e.exportName, e.name, e.tags])).toEqual([
+      ['Preview', 'Default button', ['new']],
+      ['Primary', 'Default button', ['new']],
+    ]);
+  });
 });

@@ -4,10 +4,10 @@ import { indexFile } from './indexFile.ts';
 
 describe('foreignFrom', () => {
   it('does not know an import named for an Object member until it is found', () => {
-    const foreign = foreignFrom({ values: {}, calls: {}, reexports: { constructor: true }, specs: {} });
+    const foreign = foreignFrom({ values: {}, calls: {}, reexports: { constructor: { story: true } } });
     expect(foreign.value('toString')).toBeUndefined();
     expect(foreign.call('constructor')).toBeUndefined();
-    expect(foreign.reexport('constructor')).toBe(true);
+    expect(foreign.reexport('constructor')).toEqual({ story: true });
   });
 });
 
