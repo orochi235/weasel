@@ -30,6 +30,12 @@ describe('a quantity leaf', () => {
     expect(setValue).toHaveBeenLastCalledWith({ value: 3, unit: 'cm' });
   });
 
+  it('measures its default in the unit picked where nothing is held', () => {
+    const { props, setValue } = field({ value: undefined, unset: true });
+    props.onUnitChange('cm');
+    expect(setValue).toHaveBeenLastCalledWith({ value: 1.2, unit: 'cm' });
+  });
+
   it('gives each node of a mixed selection its own length in the unit picked', () => {
     const held: unknown[] = [{ value: 10, unit: 'mm' }, { value: 2, unit: 'cm' }];
     let after: unknown[] = [];
