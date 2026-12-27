@@ -32,6 +32,26 @@ export interface StorySession {
   dispose(): void;
 }
 
+/** The globals a story renders under, its own over the trial's. `apply` puts them on the document and the story's answers
+ *  unless they are there already, so globals that failed to apply are tried again by the next input. */
+function followGlobals(story: LoadedStory, applyGlobals: (globals: StoryGlobals) => void) {
+  let globals: StoryGlobals = {};
+  let applied = false;
+  return {
+    current: () => globals,
+    receive(next: StoryGlobals) {
+      globals = withStoryGlobals(next, story.globals);
+      applied = false;
+    },
+    apply() {
+      if (applied) return;
+      applyGlobals(globals);
+      story.answers?.setGlobals?.(null, globals);
+      applied = true;
+    },
+  };
+}
+
 /** Holds one story's config, state and globals, and renders it each time the trial changes one. */
 export function createStorySession({
   story,
@@ -46,7 +66,7 @@ export function createStorySession({
   let cancelAnnounce: (() => void) | undefined;
   let config: unknown;
   let state: unknown = null;
-  let globals: StoryGlobals = {};
+  const globals = followGlobals(story, applyGlobals);
   let answeredKey: string | null = null;
   let resetKey = 0;
   let seq = 0;
@@ -59,7 +79,7 @@ export function createStorySession({
   };
 
   const render = () => {
-    const ctx: StoryContext = { config, setConfig, state, setState, globals, title: story.title, name: story.name };
+    const ctx: StoryContext = { config, setConfig, state, setState, globals: globals.current(), title: story.title, name: story.name };
     const at = seq;
     root.render(
       <StoryHost
@@ -81,28 +101,24 @@ export function createStorySession({
     send({ type: 'answers', answers: { configKey: key, ...answers } });
   };
 
-  // Input from the trial commits synchronously, so `rendered` and the vars report describe the story it produced. A
-  // throw while applying it faults like a render would; otherwise the trial would wait on a frame that never answers.
-  const applyStoryGlobals = () => {
-    applyGlobals(globals);
-    story.answers?.setGlobals?.(null, globals);
-  };
-
   const initialize = () => {
     const needsState = state === null && story.initialState !== null;
     const initialState = needsState ? openingState(story, config) : state;
-    applyStoryGlobals();
+    globals.apply();
     state = initialState;
     initialized = true;
     if (needsState) send({ type: 'setState', state });
   };
 
+  // Input from the trial commits synchronously, so `rendered` and the vars report describe the story it produced. A
+  // throw while applying it faults like a render would; otherwise the trial would wait on a frame that never answers.
   const input = (apply: () => void) => {
     seq += 1;
     try {
       apply();
       if (!receivedInit) return;
       if (!initialized) initialize();
+      else globals.apply();
       resetKey += 1;
       flushSync(render);
     } catch (error) {
@@ -129,9 +145,8 @@ export function createStorySession({
         receivedInit = true;
         initialized = false;
         config = msg.config;
-        globals = withStoryGlobals(msg.globals, story.globals);
+        globals.receive(msg.globals);
         state = msg.state;
-
       }),
     setConfig: (next) =>
       input(() => {
@@ -142,10 +157,7 @@ export function createStorySession({
         state = next;
       }),
     setGlobals: (next) =>
-      input(() => {
-        globals = withStoryGlobals(next, story.globals);
-        if (initialized) applyStoryGlobals();
-      }),
+      input(() => globals.receive(next)),
     runAction: (path) => {
       if (!initialized) return;
       const run = schemaActionAt(story.config, path);

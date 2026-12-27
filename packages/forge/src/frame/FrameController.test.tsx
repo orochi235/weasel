@@ -333,6 +333,30 @@ describe('startFrame', () => {
     expect(of('fault')[0]?.stack).toContain('no such mode');
   });
 
+  it('applies globals that failed again on the next input, whatever it is', async () => {
+    let broken = false;
+    const applyGlobals = vi.fn(() => {
+      if (broken) throw new Error('theme not loaded');
+    });
+    const { shell, of } = start(counter, { applyGlobals });
+    shell.send(init);
+    await flush();
+    broken = true;
+    shell.send({ type: 'globals', globals: { mode: 'dark' } });
+    shell.send({ type: 'config', config: { label: 'taps', gated: 1 } });
+    await flush();
+    expect(of('fault').map((m) => m.seq)).toEqual([2, 3]);
+    broken = false;
+    shell.send({ type: 'config', config: { label: 'hits', gated: 1 } });
+    await flush();
+    expect(applyGlobals).toHaveBeenCalledTimes(4);
+    expect(applyGlobals).toHaveBeenLastCalledWith({ mode: 'dark' }, expect.anything());
+    shell.send({ type: 'config', config: { label: 'taps', gated: 1 } });
+    await flush();
+    expect(applyGlobals).toHaveBeenCalledTimes(4);
+    expect(of('fault')).toHaveLength(2);
+  });
+
   it('faults when a story’s initialState throws on init', async () => {
     const throwing: LoadedStory = {
       ...counter,

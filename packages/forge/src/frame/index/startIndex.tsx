@@ -13,6 +13,7 @@ import { fault } from '../fault';
 import { frameDecorators } from '../frameDecorators';
 import { startFrameServices } from '../frameServices';
 import { createGlobalsTarget } from '../globalsTarget';
+import { releaseAll } from '../releaseAll';
 import { indexEnvOf } from './indexEnv';
 import { IndexPage } from './IndexPage';
 
@@ -127,12 +128,9 @@ export function startIndex(options: StartIndexOptions): () => void {
     }
   });
 
-  return () => {
-    off();
-    cancelAnnounce?.();
-    services.dispose();
-    globalsTarget.dispose();
-    root.unmount();
-    wrapper.remove();
-  };
+  return () =>
+    releaseAll(
+      [off, () => cancelAnnounce?.(), globalsTarget.dispose, services.dispose, () => root.unmount(), () => wrapper.remove()],
+      'Index disposal failed',
+    );
 }

@@ -1,162 +1,31 @@
-import { withStoryGlobals } from '../../shell/globals';
 // The components' own entries, not the barrel: the barrel would bring every weasel-ui component into each frame.
 import { Badge } from '@weasel-js/ui/components/Badge';
-import {
-  Fragment,
-  type MouseEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { formatRoute } from '../../route/url';
+import { Fragment, type ReactNode, useId } from 'react';
 import type { IndexFailure } from '../../story/indexBundle';
 import { indexId } from '../../story/indexPages';
-import { openingState } from '../../story/openingState';
-import type { IndexContext, IndexStoryProps, LoadedStory, StoryContext } from '../../story/types';
-import { StoryBoundary, StoryHost } from '../StoryHost';
-import { useNearViewport, watchResize } from '@weasel-js/react';
-import { mergeConfig, variantRows, withValueAt } from './variants';
+import type { IndexContext, LoadedStory } from '../../story/types';
 import './index.css';
 import { Description } from './Description';
-import { useFullscreenFit } from './useFullscreenFit';
+import { apartFrom } from './embedding';
 import { type IndexEnv, IndexEnvContext, useEnv } from './envContext';
 import { IndexApi } from './IndexApi';
 import { LabBadge } from './LabBadge';
+import { IndexVariants, StoryVariants, useFirstOfEachControlSet } from './IndexVariants';
 import { LibraryBadge } from './LibraryBadge';
+import { OpenLink } from './OpenLink';
+import { IndexStory } from './StoryCell';
+import type { StoryRows } from './variants';
 import num from '@weasel-js/theme/numeric.module.css';
-import { deepEqual, getOwn } from '@weasel-js/registry';
+import { getOwn } from '@weasel-js/registry';
 
 export { type IndexEnv, IndexEnvContext } from './envContext';
-
-/** How far past the viewport a cell stays mounted. */
-const NEAR_MARGIN = '100%';
-
-/** In place of an isolated story's specimen, which would lack the document the story says it needs. */
-function OwnDocument({ story, label }: Pick<IndexStoryProps, 'story' | 'label'>) {
-  return (
-    <figure className="fg-index-cell">
-      <p className="fg-index-cell__apart">
-        This story renders in a document of its own: {story.isolate}.{' '}
-        <OpenLink className="fg-index-deps__link" id={story.id}>
-          Open {story.name}
-        </OpenLink>
-      </p>
-      {label === undefined ? null : <figcaption className="fg-index-cell__label">{label}</figcaption>}
-    </figure>
-  );
-}
-
-/** One story, interactive, or for an isolated one a link to it. */
-export function IndexStory(props: IndexStoryProps) {
-  return props.story.isolate === null ? <StoryCell {...props} /> : <OwnDocument {...props} />;
-}
-
-/**
- * One story at its defaults with `config` over them. It keeps its own config and state, so it stays interactive, and
- * it mounts only while near the viewport, so a page of canvas stories stays under the browser's WebGL context cap.
- */
-function StoryCell({ story, config: over, label }: IndexStoryProps) {
-  const env = useEnv();
-  const [seed, setSeed] = useState({ story, over, revision: 0 });
-  if (seed.story !== story || !deepEqual(seed.over, over)) {
-    setSeed({ story, over, revision: seed.revision + 1 });
-  }
-  const cell = useRef<HTMLElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  // Starts unmounted, so a page of canvas stories never mounts every cell at once.
-  const near = useNearViewport(cell, NEAR_MARGIN, false);
-  // Held while unmounted, so scrolling past a cell does not move everything after it.
-  const [height, setHeight] = useState<number | null>(null);
-  useEffect(() => {
-    const el = cell.current;
-    if (!near || !el) return;
-    return watchResize(el, () => setHeight(el.getBoundingClientRect().height));
-  }, [near]);
-  useFullscreenFit(stage, near && story.layout === 'fullscreen');
-  return (
-    <figure
-      ref={cell}
-      className={`fg-index-cell fg-index-cell--${story.layout}`}
-      style={!near && height !== null ? { minHeight: height } : undefined}
-    >
-      <div ref={stage} className="fg-index-cell__stage">
-        <StoryBoundary key={seed.revision} resetKey={seed.revision} onError={env.onError}>
-          <IndexSpecimen story={story} over={over} near={near} />
-        </StoryBoundary>
-      </div>
-      {label === undefined ? null : <figcaption className="fg-index-cell__label">{label}</figcaption>}
-    </figure>
-  );
-}
-
-function IndexSpecimen({ story, over, near }: { story: LoadedStory; over: IndexStoryProps['config']; near: boolean }) {
-  const env = useEnv();
-  const [config, setConfig] = useState(() => mergeConfig(story.config.defaults(), over));
-  const [state, setState] = useState<unknown>(() => openingState(story, config));
-  const ctx: StoryContext = {
-    config,
-    setConfig: (path, value) => setConfig((prev: unknown) => withValueAt(prev, path, value)),
-    state,
-    setState: (next) =>
-      setState((prev: unknown) => (typeof next === 'function' ? (next as (p: unknown) => unknown)(prev) : next)),
-    globals: withStoryGlobals(env.globals, story.globals),
-    title: story.title,
-    name: story.name,
-  };
-  return near ? <StoryHost story={story} ctx={ctx} decorators={env.decorators} resetKey={0} onError={env.onError} /> : null;
-}
-
-/** `story` once per value of each boolean and enum control, every other control at its default. Each row is headed one
- *  level below the story's `h2`, and named for the story as well, since every story's rows share labels. */
-export function IndexVariants({ story }: { story: LoadedStory }) {
-  const rows = useMemo(() => variantRows(story.config), [story]);
-  const defaults = useMemo(() => story.config.defaults(), [story]);
-  if (rows.length === 0) return null;
-  if (story.isolate !== null) return <OwnDocument story={story} />;
-  return (
-    <div className="fg-index-variants">
-      {rows.map((row) => (
-        <section key={row.path} className="fg-index-variants__row" aria-label={`${story.name}: ${row.label}`}>
-          <h3 className="fg-index-variants__label">{row.label}</h3>
-          <div className="fg-index-variants__cells">
-            {row.values.map((v) => (
-              <IndexStory
-                key={String(v.value)}
-                story={story}
-                config={withValueAt(defaults, row.path, v.value) as Record<string, unknown>}
-                label={v.label}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
-  );
-}
+export { IndexStory } from './StoryCell';
 
 function GalleryBadge() {
   return (
     <Badge emphasis="high" variant="subtle" size="sm">
       Gallery
     </Badge>
-  );
-}
-
-/** A link to `id` in the workshop. A plain click opens it in place; a modified one is left to the browser. */
-function OpenLink({ id, className, children }: { id: string; className: string; children: ReactNode }) {
-  const env = useEnv();
-  const follow = (event: MouseEvent) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    env.open(id);
-  };
-  return (
-    <a className={className} href={env.href?.(id) ?? formatRoute({ story: id, params: {} })} onClick={follow}>
-      {children}
-    </a>
   );
 }
 
@@ -257,16 +126,16 @@ function StoryText({ id, name, headingId }: { id: string; name: string; headingI
   );
 }
 
-function StorySection({ story, variants }: { story: LoadedStory; variants: boolean }) {
+function StorySection({ story, variants }: { story: LoadedStory; variants: StoryRows | undefined }) {
   const env = useEnv();
   const headingId = useId();
   return (
     <section className="fg-index-story" aria-labelledby={headingId}>
       <div className="fg-index-story__main">
         <StoryText id={story.id} name={story.name} headingId={headingId} />
-        {env.labs?.includes(story.id) ? null : <IndexStory story={story} />}
+        {apartFrom(story, env)?.kind === 'lab' ? null : <IndexStory story={story} />}
       </div>
-      {variants ? <IndexVariants story={story} /> : null}
+      {variants ? <StoryVariants story={story} of={variants} /> : null}
     </section>
   );
 }
@@ -287,27 +156,11 @@ function FailedStories({ failures }: { failures: readonly IndexFailure[] }) {
   return failures.map((failure) => <FailedStory key={failure.id} failure={failure} />);
 }
 
-/** Which of `stories` show their variants: the first of each set of controls, leaving out labs
- *  and isolated stories, which the page does not embed. Stories of one CSF
- *  file share their meta's controls, and the same rows under every story would only repeat. */
-function firstOfEachControlSet(stories: readonly LoadedStory[], labs: readonly string[]): Set<string> {
-  const seen = new Set<string>();
-  const shown = new Set<string>();
-  for (const story of stories) {
-    if (labs.includes(story.id) || story.isolate !== null) continue;
-    const key = JSON.stringify(variantRows(story.config));
-    if (seen.has(key)) continue;
-    seen.add(key);
-    shown.add(story.id);
-  }
-  return shown;
-}
-
 /** The generated page: the component's title and description, then each story, with the variants of the first of
  *  each set of controls. */
 export function DefaultIndex() {
   const env = useEnv();
-  const withVariants = useMemo(() => firstOfEachControlSet(env.stories, env.labs ?? []), [env.stories, env.labs]);
+  const withVariants = useFirstOfEachControlSet(env.stories);
   const { failures = [] } = env;
   const segments = env.title.split('/');
   const name = segments.pop();
@@ -337,7 +190,7 @@ export function DefaultIndex() {
           {env.stories.map((story, i) => (
             <Fragment key={story.id}>
               <FailedStories failures={failures.filter((f) => f.before === i)} />
-              <StorySection story={story} variants={withVariants.has(story.id)} />
+              <StorySection story={story} variants={withVariants.get(story)} />
             </Fragment>
           ))}
           <FailedStories failures={failures.filter((f) => f.before >= env.stories.length)} />

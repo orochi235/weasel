@@ -1,3 +1,5 @@
+import { releaseAll } from './releaseAll';
+
 /** What a setup's `applyGlobals` is handed: the element the globals apply to, and a way to style it alone. */
 export interface GlobalsTarget {
   /** A frame document's root, or one story's host in the workshop document. */
@@ -46,16 +48,7 @@ export function createGlobalsTarget(
       }
       const ran = undos;
       undos = [];
-      const errors: unknown[] = [];
-      for (const undo of ran.reverse()) {
-        try {
-          undo();
-        } catch (error) {
-          errors.push(error);
-        }
-      }
-      if (errors.length === 1) throw errors[0];
-      if (errors.length > 1) throw new AggregateError(errors, 'Globals disposal failed');
+      releaseAll(ran.reverse(), 'Globals disposal failed');
     },
   };
 }

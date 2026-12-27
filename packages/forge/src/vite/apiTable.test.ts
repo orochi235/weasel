@@ -270,7 +270,7 @@ export const Input = (_props: InputProps) => null;
     const table = api('chart');
     expect(table?.ref?.type).toBe('ChartHandle');
     expect(table?.ref?.members).toEqual([
-      { name: 'toModel', kind: 'method', signature: '(pt: Point) => Point', readonly: false, description: 'Maps a plot point to the model.' },
+      { name: 'toModel', kind: 'method', signature: '(pt: Point) => Point', readonly: false, description: 'Maps a plot point to the model.', signatureRefs: [{ start: 5, end: 10, type: 'Point' }, { start: 15, end: 20, type: 'Point' }] },
       { name: 'width', kind: 'property', signature: 'number', readonly: true },
       { name: 'label', kind: 'property', signature: 'string', readonly: false },
       { name: 'reset', kind: 'method', signature: '() => void', readonly: false, deprecated: 'use clear' },

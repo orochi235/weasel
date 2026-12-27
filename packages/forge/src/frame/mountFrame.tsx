@@ -41,6 +41,16 @@ export interface MountFrameOptions {
 
 export { indexRenderOf, loadStories } from '../story/load';
 
+/** The id the document's hash names, or null. The browser percent-encodes what a fragment cannot hold as it is. */
+function hashId(): string | null {
+  const raw = location.hash.slice(1);
+  try {
+    return decodeURIComponent(raw) || null;
+  } catch {
+    return raw;
+  }
+}
+
 function waitForHandoff():Promise<{ port: MessagePort; id: string | null }> {
   return new Promise((resolve) => {
     const onMessage = (event: MessageEvent) => {
@@ -78,7 +88,7 @@ export async function mountFrame(options: MountFrameOptions): Promise<void> {
     const pages = pageIds(options.index);
     return options.index.filter((e) => pages.get(e.title) === id);
   };
-  const early = location.hash.slice(1) || null;
+  const early = hashId();
   // Only starts the fetch; whoever awaits the import later sees its outcome.
   for (const file of new Set(early === null ? [] : entriesOf(early).map((e) => e.file))) {
     if (Object.hasOwn(options.importers, file)) loadImport(file).catch(() => {});

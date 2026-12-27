@@ -487,9 +487,10 @@ describe('withTypedoc', () => {
   });
   const docs = readTypedoc(project, 1000, href);
   const older = () => 500;
+  const pointIn = (text: string) => [...text.matchAll(/\bPoint\b/g)].map(({ index }) => ({ start: index, end: index + 5, type: 'Point' }));
 
   it("keeps the live rows and types, and takes TypeDoc's comments, overloads and page", () => {
-    const merged = withTypedoc(live(), docs, older);
+    const merged = withTypedoc(live(), docs, pointIn, older);
     expect(merged.href).toBe('ref:@demo/ui/Chart');
     expect(merged.props.map((p) => p.name)).toEqual(['label', 'size', 'loud', 'fresh']);
     expect(merged.props[0]?.description).toMatch(/\[`Point`\]\(ref:@demo\/ui\/Point\)/);
@@ -503,6 +504,7 @@ describe('withTypedoc', () => {
       readonly: false,
       description: 'Maps a plot point to the model.',
       overloads: ['<T>(x: number, ...rest: (number | T)[]) => Point'],
+      overloadRefs: [[{ start: 43, end: 48, type: 'Point' }]],
     });
     expect(merged.inherited).toEqual([{ from: 'DomProps', count: 2 }]);
     expect(merged.types).toEqual(live().types);
@@ -513,17 +515,17 @@ describe('withTypedoc', () => {
       mtime: 1000,
       component: () => ({ props: new Map(), members: new Map([['width', { deprecated: 'use `size`', signatures: [] }]]) }),
     };
-    expect(withTypedoc(live(), deprecating, older).ref?.members[1]?.deprecated).toBe('use `size`');
+    expect(withTypedoc(live(), deprecating, pointIn, older).ref?.members[1]?.deprecated).toBe('use `size`');
   });
 
   it('reads the live API alone when a file it was read from changed after the JSON was written', () => {
-    expect(withTypedoc(live(), docs, () => 2000)).toEqual(live());
+    expect(withTypedoc(live(), docs, pointIn, () => 2000)).toEqual(live());
   });
 
   it('reads the live API alone without a JSON, or where TypeDoc does not document the component', () => {
-    expect(withTypedoc(live(), null, older)).toEqual(live());
+    expect(withTypedoc(live(), null, pointIn, older)).toEqual(live());
     const elsewhere = { ...live(), component: { name: 'Chart', file: '/repo/Other.tsx' } };
-    expect(withTypedoc(elsewhere, docs, older)).toEqual(elsewhere);
+    expect(withTypedoc(elsewhere, docs, pointIn, older)).toEqual(elsewhere);
   });
 });
 

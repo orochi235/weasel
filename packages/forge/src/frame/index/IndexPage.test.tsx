@@ -183,6 +183,39 @@ describe('IndexPage', () => {
       expect(screen.getByText('At the edge')).toBeTruthy();
       expect(container.querySelector('.fg-index-cell__stage')).toBeNull();
     });
+
+    it('does so in Variants for a story with no variants to show', () => {
+      const [bare] = loadNativeModule(
+        { default: meta({ title: 'ui/Menu' }), Bare: story({ isolate: 'scrolls the window', render: () => <p>bare</p> }) },
+        'ui/Menu',
+      );
+      render(<IndexPage env={envOf({ stories: [bare!] })} render={({ Variants }) => <Variants story={bare!} />} />);
+      expect(screen.getByText(/scrolls the window/)).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Open Bare' })).toBeTruthy();
+    });
+  });
+
+  it("links to a lab story rather than embed it in a custom page's Story and Variants", () => {
+    const [lab] = loadNativeModule(
+      {
+        default: meta({ title: 'ui/Bar' }),
+        Screen: story({ layout: 'fullscreen', config: f.schema({ dense: f.boolean(false) }), render: () => <p>whole screen</p> }),
+      },
+      'ui/Bar',
+    );
+    render(
+      <IndexPage
+        env={envOf({ stories: [lab!], labs: [lab!.id] })}
+        render={({ Story, Variants }) => (
+          <>
+            <Story story={lab!} />
+            <Variants story={lab!} />
+          </>
+        )}
+      />,
+    );
+    expect(screen.getAllByRole('link', { name: 'Open Screen' })).toHaveLength(2);
+    expect(screen.queryByText('whole screen')).toBeNull();
   });
 
   it('shows each story that failed to load in its place, with its error, and ahead of a custom page', () => {

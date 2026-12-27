@@ -1,5 +1,6 @@
-import { type ConfigSchema, type ConfigShape, isConfigBranch, isConfigNodeShown, resolveConfigSchema, titleCase } from '@weasel-js/labkit/config';
+import { type ConfigAsker, type ConfigSchema, type ConfigShape, isConfigBranch, isConfigNodeShown, resolveConfigSchema, schemaNodeAt } from '@weasel-js/labkit/config';
 import { isPlainObject } from '@weasel-js/core';
+import type { PrefEnum } from '@weasel-js/prefs-schema';
 import { getOwn } from '@weasel-js/registry';
 
 export interface VariantValue {
@@ -15,18 +16,19 @@ export interface VariantRow {
   values: VariantValue[];
 }
 
+/** What asking a story for its rows came to: its rows, or what its controls threw. */
+export type StoryRows = { rows: VariantRow[] } | { error: unknown };
+
 /** Above this many choices a row stops being something to scan. */
 export const MAX_ENUM_OPTIONS = 8;
 export const MAX_ROWS = 6;
 
-const labelOf = (key: string, name: string | undefined): string => name ?? titleCase(key);
-
 /**
  * The boolean and enum controls of `schema` a story can be shown varying along, in schema order: skipped are
  * controls that draw their own row, controls hidden at the defaults, and enums with more than
- * `MAX_ENUM_OPTIONS` choices. At most `MAX_ROWS`.
+ * `MAX_ENUM_OPTIONS` choices. At most `MAX_ROWS`. `asker` is who a control's own `showIf` is asked for.
  */
-export function variantRows(schema: ConfigSchema<unknown>): VariantRow[] {
+export function variantRows(schema: ConfigSchema<unknown>, asker?: ConfigAsker): VariantRow[] {
   const defaults = schema.defaults() as Record<string, unknown>;
   const { group, over } = resolveConfigSchema(schema);
   const rows: VariantRow[] = [];
@@ -34,17 +36,19 @@ export function variantRows(schema: ConfigSchema<unknown>): VariantRow[] {
     for (const [key, entry] of Object.entries(shape)) {
       if (rows.length >= MAX_ROWS) return;
       const path = at === '' ? key : `${at}.${key}`;
-      if (!isConfigNodeShown(entry, defaults, group, over, path)) continue;
+      if (!isConfigNodeShown(entry, defaults, group, over, path, asker)) continue;
       if (isConfigBranch(entry)) {
         walk(entry.children, path);
         continue;
       }
-      if (entry.annotations.hidden || entry.options.render) continue;
-      const label = labelOf(key, entry.annotations.name);
-      if (entry.kind === 'boolean') {
+      // As the controls panel draws it: a kind, a name, or options the entry leaves out are settled by the config rules.
+      const leaf = schemaNodeAt(group, path);
+      if (!leaf || !('kind' in leaf) || leaf.hidden || entry.options.render) continue;
+      const label = leaf.name;
+      if (leaf.kind === 'boolean') {
         rows.push({ path, label, values: [false, true].map((value) => ({ value, label: String(value) })) });
-      } else if (entry.kind === 'enum') {
-        const options = entry.annotations.options ?? [];
+      } else if (leaf.kind === 'enum') {
+        const { options } = leaf as PrefEnum;
         if (options.length < 2 || options.length > MAX_ENUM_OPTIONS) continue;
         rows.push({ path, label, values: options.map((o) => ({ value: o.value, label: o.label })) });
       }
@@ -66,12 +70,4 @@ function mergeOverride(base: unknown, over: unknown): unknown {
   return Object.fromEntries(
     keys.map((key) => [key, Object.hasOwn(over, key) ? mergeOverride(getOwn(base, key), getOwn(over, key)) : getOwn(base, key)]),
   );
-}
-
-/** `config` with `value` at dotted `path`, copying each object along the way. */
-export function withValueAt(config: unknown, path: string, value: unknown): unknown {
-  const [head, ...rest] = path.split('.');
-  if (head === undefined) return value;
-  const record = isPlainObject(config) ? config : {};
-  return { ...record, [head]: rest.length === 0 ? value : withValueAt(getOwn(record, head), rest.join('.'), value) };
 }

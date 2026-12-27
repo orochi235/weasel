@@ -30,6 +30,11 @@ function ThrowInitializationFault({ error }: { error: unknown }): never {
   throw error;
 }
 
+/** What a story threw, in place of what threw it. */
+export function Fault({ error }: { error: unknown }) {
+  return <pre className="fg-frame__fault">{error instanceof Error ? error.message : String(error)}</pre>;
+}
+
 interface BoundaryState {
   error: unknown;
   failed: boolean;
@@ -55,8 +60,7 @@ export class StoryBoundary extends Component<BoundaryProps, BoundaryState> {
 
   override render(): ReactNode {
     if (this.state.failed) {
-      const { error } = this.state;
-      return <pre className="fg-frame__fault">{error instanceof Error ? error.message : String(error)}</pre>;
+      return <Fault error={this.state.error} />;
     }
     return this.props.children;
   }

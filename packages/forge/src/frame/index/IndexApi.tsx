@@ -56,7 +56,7 @@ function PropEntry({ prop, types }: { prop: ApiProp; types: Types }) {
   return (
     <Entry name={prop.name} badge={prop.required ? 'required' : undefined} loud={prop.required}>
       <code className="fg-index-api__type">
-        <TypeText text={prop.type} types={types} />
+        <TypeText text={prop.type} refs={prop.typeRefs} types={types} />
       </code>
       {prop.default === undefined ? null : (
         <p className="fg-index-api__default">
@@ -75,7 +75,7 @@ function MemberEntry({ member, types }: { member: ApiMember; types: Types }) {
     <Entry name={member.name} badge={member.readonly ? 'readonly' : undefined}>
       {[member.signature, ...(member.overloads ?? [])].map((signature, i) => (
         <code key={i} className="fg-index-api__type fg-index-api__signature">
-          <TypeText text={signature} types={types} />
+          <TypeText text={signature} refs={i === 0 ? member.signatureRefs : member.overloadRefs?.[i - 1]} types={types} />
         </code>
       ))}
       <Deprecated text={member.deprecated} />
@@ -100,7 +100,7 @@ function RefSection({ handle, types }: { handle: ApiRef; types: Types }) {
       <h2 className="fg-index-api__heading">Ref</h2>
       <p className="fg-index-api__ref">
         <code className="fg-index-api__type">
-          <TypeText text={handle.type} types={types} />
+          <TypeText text={handle.type} refs={handle.typeRefs} types={types} />
         </code>
       </p>
       {handle.members.length === 0 ? null : (

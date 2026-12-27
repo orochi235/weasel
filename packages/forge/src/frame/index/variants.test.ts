@@ -1,6 +1,6 @@
 import { f } from '@weasel-js/labkit/config';
 import { describe, expect, it } from 'vitest';
-import { mergeConfig, variantRows, withValueAt } from './variants';
+import { mergeConfig, variantRows } from './variants';
 
 describe('variantRows', () => {
   it('varies booleans and enums, in schema order, labeled as the controls panel labels them', () => {
@@ -46,6 +46,13 @@ describe('variantRows', () => {
     expect(variantRows(schema).map((row) => row.path)).toEqual(['mode', 'shown']);
   });
 
+  it('varies a control whose kind comes from its default value', () => {
+    const schema = f.schema({ on: f.value(true), size: f.value(2) });
+    expect(variantRows(schema)).toEqual([
+      { path: 'on', label: 'On', values: [{ value: false, label: 'false' }, { value: true, label: 'true' }] },
+    ]);
+  });
+
   it('stops at six rows', () => {
     const shape = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`flag${i}`, f.boolean(false)]));
     expect(variantRows(f.schema(shape))).toHaveLength(6);
@@ -68,14 +75,6 @@ describe('mergeConfig', () => {
 
   it('keeps the base where there is nothing to merge', () => {
     expect(mergeConfig({ a: 1 }, undefined)).toEqual({ a: 1 });
-  });
-});
-
-describe('withValueAt', () => {
-  it('sets a dotted path without touching the original', () => {
-    const config = { grid: { snap: false, size: 4 } };
-    expect(withValueAt(config, 'grid.snap', true)).toEqual({ grid: { snap: true, size: 4 } });
-    expect(config.grid.snap).toBe(false);
   });
 });
 

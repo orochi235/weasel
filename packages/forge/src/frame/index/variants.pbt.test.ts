@@ -1,14 +1,13 @@
 /**
  * An index page's config: `mergeConfig` against a model of deep merging, own keys named like `Object.prototype`
- * members included, and `withValueAt` writing one dotted path and leaving everything off it alone; and the variant
- * rows of random schemas naming only boolean and enum leaves, in schema order, at most `MAX_ROWS` of them.
+ * members included; and the variant rows of random schemas naming only boolean and enum leaves, in schema order, at most `MAX_ROWS` of them.
  */
 import { isPlainObject } from '@weasel-js/core';
 import { f } from '@weasel-js/labkit/config';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { json, key, runs, tally } from '../../pbt.fixture';
-import { MAX_ENUM_OPTIONS, MAX_ROWS, mergeConfig, variantRows, withValueAt } from './variants';
+import { MAX_ENUM_OPTIONS, MAX_ROWS, mergeConfig, variantRows } from './variants';
 
 const RUNS = 300;
 
@@ -49,37 +48,6 @@ describe('mergeConfig', () => {
       }),
       runs(RUNS),
     );
-  });
-});
-
-describe('withValueAt', () => {
-  it('writes the value at its dotted path, copies the objects along it, and leaves the rest alone', async () => {
-    const seen = tally();
-    await fc.assert(
-      fc.property(nested, fc.array(key.filter((k) => !k.includes('.')), { minLength: 1, maxLength: 3 }), json, fc.boolean(), (drawn, segments, value, along) => {
-        // Half the time the path already runs through objects holding other keys.
-        const config = along ? segments.slice(0, -1).reduceRight<unknown>((inner, k) => setOwn({ zz: 1 }, k, inner), drawn) : drawn;
-        const before = JSON.stringify(keysDeep(config));
-        const got = withValueAt(config, segments.join('.'), value);
-        expect(JSON.stringify(keysDeep(config))).toBe(before);
-        let at: unknown = got;
-        let was: unknown = config;
-        for (const [i, segment] of segments.entries()) {
-          expect(isPlainObject(at) && Object.hasOwn(at, segment)).toBe(true);
-          const holder = at as Record<string, unknown>;
-          const old = isPlainObject(was) ? was : {};
-          // Every other key at this level is as it was.
-          for (const [k, v] of Object.entries(old)) if (k !== segment) expect(keysDeep(holder[k])).toEqual(keysDeep(v));
-          expect(Object.keys(holder).filter((k) => k !== segment).sort()).toEqual(Object.keys(old).filter((k) => k !== segment).sort());
-          if (i === segments.length - 1) expect(holder[segment]).toBe(value);
-          at = holder[segment];
-          was = Object.hasOwn(old, segment) ? old[segment] : undefined;
-          if (isPlainObject(was) && i < segments.length - 1) seen.count('went through');
-        }
-      }),
-      runs(RUNS),
-    );
-    seen.atLeast('went through', 10);
   });
 });
 

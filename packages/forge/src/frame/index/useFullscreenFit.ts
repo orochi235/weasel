@@ -8,7 +8,10 @@ const VAR = '--fg-cell-fit';
  * by default (`index.css`), as the story would get alone; this measures what the story's content needs at that height
  * and sets it as the stage's floor, so a document-like story is shown whole while one that fills its box keeps its own
  * scrolling panes. Measuring at the trial's height every time, never at the grown one, is what keeps a story sized by
- * its box from growing it without end.
+ * its box from growing it without end, and what makes a fit answer the resize it caused with the same height.
+ *
+ * It fits again when either input changes: the content, or the space it is given (the stage's own box, the trial's, and
+ * the window's, which a media query can answer with no box changing).
  */
 export function useFullscreenFit(stage: RefObject<HTMLElement | null>, active: boolean) {
   useEffect(() => {
@@ -27,6 +30,8 @@ export function useFullscreenFit(stage: RefObject<HTMLElement | null>, active: b
       pending = setTimeout(fit, 0);
     };
     const watchContent = () => watchResize(el.querySelectorAll('*'), schedule);
+    const unwatchSpace = watchResize([el, el.closest('.fg-story__scroll')], schedule);
+    window.addEventListener('resize', schedule);
     let unwatch = watchContent();
     const children = new MutationObserver((records) => {
       if (records.some(({ type }) => type === 'childList')) {
@@ -41,6 +46,8 @@ export function useFullscreenFit(stage: RefObject<HTMLElement | null>, active: b
       clearTimeout(pending);
       children.disconnect();
       unwatch();
+      unwatchSpace();
+      window.removeEventListener('resize', schedule);
       el.style.removeProperty(VAR);
     };
   }, [stage, active]);

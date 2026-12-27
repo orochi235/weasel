@@ -1,8 +1,9 @@
 import { readFileSync, statSync } from 'node:fs';
 import { relative } from 'node:path';
 import { packageRootOf } from '../packageName.ts';
-import type { ApiMember, ApiProp } from '../../story/api.ts';
+import type { ApiMember, ApiProp, ApiTypeRef } from '../../story/api.ts';
 import type { ReadApi } from '../apiTable.ts';
+import { overloadRefsOf } from '../typeDefs.ts';
 import { collect, handleOf, membersOf, propsTypeOf } from './collect.ts';
 import { indexProject, Kind, type TdIndex, type TdReflection, type TdType, type TypedocHref } from './json.ts';
 import { descriptionOf, type Linker, signatureText, tagOf, unfenced } from './print.ts';
@@ -178,11 +179,13 @@ export function mtimeOf(file: string): number | undefined {
  * The API `live` read from the component's types, with what TypeDoc's comments say where TypeDoc documents the
  * component and none of the files it was read from changed after the JSON was written. The rows, their types and
  * their defaults stay the live reader's, so an edit shows at once; descriptions, deprecations, where a prop is
- * inherited from, a method's overloads and the component's page come from TypeDoc.
+ * inherited from, a method's overloads and the component's page come from TypeDoc. `refsIn` finds the references in
+ * those overloads to the definitions `live` carries.
  */
 export function withTypedoc(
   live: ReadApi,
   docs: TypedocDocs | null,
+  refsIn: (text: string) => ApiTypeRef[],
   modified: (file: string) => number | undefined = mtimeOf,
 ): ReadApi {
   if (!docs || !live.component) return live;
@@ -204,12 +207,16 @@ export function withTypedoc(
   const member = (row: ApiMember): ApiMember => {
     const found = component.members.get(row.name);
     if (!found) return row;
+    const { overloads, overloadRefs, ...rest } = row;
+    const documented = found.signatures.length > 1 ? found.signatures.slice(1) : undefined;
     return {
-      ...row,
+      ...rest,
       ...(found.description ? { description: found.description } : {}),
       ...(found.deprecated !== undefined ? { deprecated: found.deprecated } : {}),
       ...(found.inheritedFrom ? { inheritedFrom: found.inheritedFrom } : {}),
-      ...(found.signatures.length > 1 ? { overloads: found.signatures.slice(1) } : {}),
+      ...(documented
+        ? { overloads: documented, ...overloadRefsOf(documented, refsIn) }
+        : { ...(overloads ? { overloads } : {}), ...(overloadRefs ? { overloadRefs } : {}) }),
     };
   };
   return {

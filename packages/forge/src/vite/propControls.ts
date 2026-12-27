@@ -61,7 +61,7 @@ export function storyExports(
     try {
       const live = reader.api(file, fallback);
       const docs = typedoc?.docs() ?? null;
-      const read = live && docs ? withTypedoc(live, docs) : live;
+      const read = live && docs ? withTypedoc(live, docs, (text) => reader.typeRefs(text, live.types)) : live;
       const table = read && {
         props: read.props,
         inherited: read.inherited,

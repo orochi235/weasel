@@ -56,9 +56,10 @@ export interface IndexContext {
   stories: readonly LoadedStory[];
   globals: StoryGlobals;
   /** One story, interactive, at its defaults with `config` over them. An isolated story shows its reason and a link
-   *  to it instead, here and in `Variants`. */
+   *  to it instead, and one tagged `lab` a link to it, here and in `Variants`. */
   Story: ComponentType<IndexStoryProps>;
-  /** One story rendered once per value of each of its boolean and enum controls, the rest at their defaults. */
+  /** One story rendered once per value of each of its boolean and enum controls, the rest at their defaults,
+   *  or a link to a story `Story` would not embed, whatever controls it has. */
   Variants: ComponentType<{ story: LoadedStory }>;
   /** The whole generated page. */
   DefaultIndex: ComponentType;

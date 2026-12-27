@@ -79,6 +79,33 @@ test('a fullscreen story that stops rendering anything goes back to the trial’
   await expect.poll(() => Math.abs(stage.getBoundingClientRect().height - TRIAL_HEIGHT)).toBeLessThanOrEqual(1);
 });
 
+test('a fullscreen story whose media query changes only a margin is fitted again when the window resizes', async () => {
+  const { stage } = await indexOf('fullscreen', () => (
+    <>
+      <style>{'.fit-margin { height: 300px } @media (max-width: 1100px) { .fit-margin { margin-block-end: 900px } }'}</style>
+      <div data-body="" className="fit-margin" />
+    </>
+  ));
+  expect(Math.abs(stage.getBoundingClientRect().height - TRIAL_HEIGHT)).toBeLessThanOrEqual(1);
+  await page.viewport(1050, 900);
+  await expect.poll(() => Math.abs(stage.getBoundingClientRect().height - 1200)).toBeLessThanOrEqual(1);
+  expect(scrolls(stage)).toBe(false);
+  await page.viewport(1200, 900);
+  await expect.poll(() => Math.abs(stage.getBoundingClientRect().height - TRIAL_HEIGHT)).toBeLessThanOrEqual(1);
+});
+
+test('a grown fullscreen story is fitted again when only its trial resizes', async () => {
+  const { stage, stories } = await indexOf('fullscreen', () => (
+    <>
+      <style>{'.fit-trial { height: 700px } @container (height > 650px) { .fit-trial { margin-block-end: 200px } }'}</style>
+      <div data-body="" className="fit-trial" />
+    </>
+  ));
+  await expect.poll(() => Math.abs(stage.getBoundingClientRect().height - 700)).toBeLessThanOrEqual(1);
+  stories.closest<HTMLElement>('.fg-story')!.style.height = '680px';
+  await expect.poll(() => Math.abs(stage.getBoundingClientRect().height - 900)).toBeLessThanOrEqual(1);
+});
+
 test('a centered story stays compact beside its text', async () => {
   const { stage, stories } = await indexOf('centered', () => <div data-body="" style={{ width: 120, height: 40 }} />);
   expect(stage.getBoundingClientRect().height).toBeLessThan(200);
