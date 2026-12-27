@@ -28,10 +28,11 @@ function memberName(node: t.MemberExpression): string | undefined {
   return key && /^[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*$/u.test(key) ? key : undefined;
 }
 
-/** The dotted name of a chain of statically named member accesses. */
-export function dottedName(node: t.Node): string | undefined {
-  if (node.type === 'Identifier') return node.name;
-  if (node.type !== 'MemberExpression') return undefined;
+/** The dotted name of a chain of statically named member accesses, through casts. */
+export function dottedName(expr: t.Node): string | undefined {
+  const node = uncast(expr);
+  if (node?.type === 'Identifier') return node.name;
+  if (node?.type !== 'MemberExpression') return undefined;
   const member = memberName(node);
   const object = dottedName(node.object);
   return object === undefined || member === undefined ? undefined : `${object}.${member}`;

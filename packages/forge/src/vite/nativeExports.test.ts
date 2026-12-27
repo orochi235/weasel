@@ -26,6 +26,19 @@ export const settings = Object.freeze({ dense: true });
     expect(names(code)).toEqual(['Frozen', 'Sealed', 'Fixed']);
   });
 
+  it('reads a call through a cast on its callee or on the object the callee is a member of', () => {
+    const code = `
+export const Frozen = (Object.freeze as typeof Object.freeze)(story({ render: () => null }));
+export const Inner = (Object as any).freeze(story({ render: () => null }));
+export const Cast = (story as typeof story)({ render: () => null });
+export const Proxied = new (Proxy as any)(story({ render: () => null }), {});
+export const plain = (Object as any).freeze({ a: 1 });
+export const other = (meta as typeof meta)({ title: 'Other' });
+export const map = new (Map as any)();
+`;
+    expect(names(code)).toEqual(['Frozen', 'Inner', 'Cast', 'Proxied']);
+  });
+
   it('keeps an export reached through more steps than it reads', () => {
     const chain = Array.from({ length: 20 }, (_, i) => `const a${i + 1} = a${i} as typeof a${i};`).join('\n');
     const code = `const a0 = story({ render: () => null });\n${chain}\nexport const Deep = a20;\n`;

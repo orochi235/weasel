@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import type * as t from '@babel/types';
 import type { StoryViewport } from '../protocol/messages.ts';
-import { isLiteralValue, isPrimitiveValue, isUndefined, keyOf, stringOf } from './ast.ts';
+import { isLiteralValue, isPrimitiveValue, isUndefined, keyOf, stringOf, uncast } from './ast.ts';
 import {
   isFn,
   isGlobal,
@@ -77,10 +77,12 @@ function valueFields(node: t.Node, scope: Scope, as: As, depth: number): StoryFi
       if (wrapperNamed(reach(node.callee, scope))) return fieldsOf(node.arguments[0], scope, 'data', depth + 1);
       return calledFields(node.callee, scope, as, depth + 1);
     }
-    case 'NewExpression':
-      return node.callee.type === 'Identifier' && node.callee.name === 'Proxy' && isGlobal(node.callee, scope)
+    case 'NewExpression': {
+      const callee = uncast(node.callee);
+      return callee?.type === 'Identifier' && callee.name === 'Proxy' && isGlobal(callee, scope)
         ? fieldsOf(node.arguments[0], scope, as, depth + 1)
         : undefined;
+    }
     case 'ConditionalExpression':
       return either(node.consequent, node.alternate);
     case 'LogicalExpression':

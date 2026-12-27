@@ -1,7 +1,7 @@
 import type * as t from '@babel/types';
 import type { StoryFields } from './specReader.ts';
 import { getOwn } from './ownKeys.ts';
-import { type Bindings, isLiteralValue, isTransparent, prop, stringLiteral, type Target, targetOf, type Wrappers } from './ast.ts';
+import { type Bindings, isLiteralValue, isTransparent, prop, stringLiteral, type Target, targetOf, uncast, type Wrappers } from './ast.ts';
 import { patternNames } from './topLevel.ts';
 
 type Fn = t.ArrowFunctionExpression | t.FunctionExpression | t.FunctionDeclaration | t.ObjectMethod;
@@ -183,9 +183,10 @@ const memberName = (node: t.MemberExpression): string | undefined =>
 
 /** What an `Object.assign` call copies from, or what a pass-through `Object` call hands back; else null. */
 export function objectCallSources(node: t.CallExpression, scope: Scope): readonly t.Node[] | null {
-  const { callee } = node;
-  if (callee.type !== 'MemberExpression') return null;
-  if (callee.object.type !== 'Identifier' || callee.object.name !== 'Object' || !isGlobal(callee.object, scope)) return null;
+  const callee = uncast(node.callee);
+  if (callee?.type !== 'MemberExpression') return null;
+  const object = uncast(callee.object);
+  if (object?.type !== 'Identifier' || object.name !== 'Object' || !isGlobal(object, scope)) return null;
   const name = memberName(callee);
   if (name === 'assign') return node.arguments;
   return name !== undefined && PASS_THROUGH.has(name) ? node.arguments.slice(0, 1) : null;
@@ -269,11 +270,13 @@ export function mayBeStory(node: t.Node | undefined, scope: Scope, depth = 0): b
       if (at.locals?.has(rootOf(name))) return true;
       return at.imports.has(rootOf(name)) && (at.foreign?.value(name)?.story ?? true);
     }
-    case 'NewExpression':
+    case 'NewExpression': {
       // A constructor can hand back an object of its own, and no global one hands back a story but a `Proxy`, which
       // forwards every read, the brand among them, to its target.
-      if (!isGlobal(node.callee, scope)) return true;
-      return node.callee.type === 'Identifier' && node.callee.name === 'Proxy' && mayBeStory(node.arguments[0], scope, depth + 1);
+      const callee = uncast(node.callee) ?? node.callee;
+      if (!isGlobal(callee, scope)) return true;
+      return callee.type === 'Identifier' && callee.name === 'Proxy' && mayBeStory(node.arguments[0], scope, depth + 1);
+    }
     case 'CallExpression': {
       const sources = objectCallSources(node, scope);
       return sources ? copyMayBeStory(sources, scope, depth) : mayCallStory(node.callee, scope, depth);
