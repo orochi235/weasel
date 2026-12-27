@@ -4,12 +4,9 @@ import type { ReactElement } from 'react';
 import type { DispatchRecord } from '@weasel-js/core/routing';
 import { Badge } from '@weasel-js/ui/components/Badge';
 import { Powerline } from '@weasel-js/ui/components/Powerline';
-import { keyName } from './keyName';
+import { inputChord } from './inputChord';
 
-function inputText(record: DispatchRecord): string {
-  const { eventKind, key } = record.input;
-  return key === undefined ? eventKind : `${eventKind} ${keyName(key)}`;
-}
+const inputText = ({ input }: DispatchRecord): string => `${input.eventKind} ${inputChord(input)}`.trimEnd();
 
 export function DecisionPath({ record }: { record: DispatchRecord }): ReactElement {
   const winners = record.ranked.filter((r) => r.walk.kind === 'fired' || r.walk.kind === 'would-fire');

@@ -26,3 +26,15 @@ it('names the owner and action of every binding a broadcast hover would fire', (
   renderWithIcons(<DecisionPath record={broadcastHover} />);
   expect(path()).toMatch(/^hover\s*snap\s*snap\.guides\s*highlight\s*hover\.highlight\s*would handle$/);
 });
+
+it('names the modifiers an input held, and none for a bare key or a modifier key on its own', () => {
+  const pressing = (key: string, shift: boolean) => (
+    <DecisionPath record={{ ...nothingMatched, input: { ...nothingMatched.input, key, modifiers: { ...nothingMatched.input.modifiers, shift } } }} />
+  );
+  const { rerender } = renderWithIcons(<DecisionPath record={nothingMatched} />);
+  expect(path()).toMatch(/^key ⇧ Space/);
+  rerender(pressing(' ', false));
+  expect(path()).toMatch(/^key Space/);
+  rerender(pressing('Shift', true));
+  expect(path()).toMatch(/^key Shift/);
+});
