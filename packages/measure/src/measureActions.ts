@@ -26,9 +26,18 @@ function angleStepOf(params: Record<string, unknown> | (() => Record<string, unk
 
 const pointOf = (at: InvocationCtx): MeasurePoint => at.drag?.current ?? at.world;
 
-/** Where an end lands among `scene`'s unit-scope frames; the top of the tree
- *  without a scene. Built once per gesture: the scene holds still under it. */
-const framesOf = (scene: AnyScene | undefined): MeasureFrameAt => (scene ? createUnitFrameLookup(scene) : () => null);
+/** Where an end lands among `scene`'s unit-scope frames as they are now; the top of the tree without a scene. One
+ *  build answers until the scene is edited or scrolled. */
+function framesOf(scene: AnyScene | undefined): MeasureFrameAt {
+  if (!scene) return () => null;
+  let built: { version: number; scrolled: number; at: MeasureFrameAt } | null = null;
+  return (p) => {
+    const version = scene.getVersion();
+    const scrolled = scene.scroll?.getGeneration() ?? 0;
+    if (built?.version !== version || built.scrolled !== scrolled) built = { version, scrolled, at: createUnitFrameLookup(scene) };
+    return built.at(p);
+  };
+}
 
 /**
  * The measure tool's drag: from press to pointer, each end through a `point`
@@ -156,25 +165,27 @@ export function measureDragAction(ms: Measurements): Action {
         const hit = hitOf(ctx.drag?.affordance);
         const deps = ctx.deps;
         const scene = deps.scene as AnyScene | undefined;
-        const node = hit ? nodeOf(scene, hit.id) : undefined;
-        if (!hit || !node || !measureEditAllowed(scene!, { id: hit.id })) return {};
+        const pressed = hit ? nodeOf(scene, hit.id) : undefined;
+        if (!hit || !pressed || !measureEditAllowed(scene!, { id: hit.id })) return {};
+        // Read on every event: anything but the grabbed end can be edited while the drag runs.
+        const node = () => nodeOf(scene, hit.id) ?? pressed;
         const end: MeasureEnd | null = hit.part !== 'line' && ms.picked.get() === hit.id ? hit.part : null;
         const from = ctx.drag?.start ?? ctx.world;
-        const ends = measureEndsOf(node);
-        const grabbed = (end && ends?.[end]) || from;
-        const req: Omit<SnapBegin, 'constrain'> | null = end && ends ? {
-          gesture: 'point', press: grabbed, ids: [hit.id], origin: ends[end === 'start' ? 'end' : 'start'],
-        } : null;
-        // The end's session, reopened when the step changes mid-drag.
+        const grabbed = (end && measureEndsOf(pressed)?.[end]) || from;
+        const other = (): MeasurePoint | undefined => measureEndsOf(node())?.[end === 'start' ? 'end' : 'start'];
+        // The end's session, reopened when the step changes or the other end moves mid-drag.
         let session: SnapSession | null = null;
         let step = NaN;
+        let origin = other();
         const snapAt = (): SnapSession | null => {
-          if (!req) return null;
+          if (!end || !origin) return null;
           const now = angleStepOf(opts?.params, ms);
-          if (session && now === step) return session;
+          const about = other() ?? origin;
+          if (session && now === step && samePoint(about, origin)) return session;
           session?.end();
           step = now;
-          const begin: SnapBegin = { ...req, constrain: { step } };
+          origin = { ...about };
+          const begin: SnapBegin = { gesture: 'point', press: grabbed, ids: [hit.id], origin, constrain: { step } };
           session = deps.snap?.begin(begin) ?? createBareSnapSession(begin);
           return session;
         };
@@ -184,8 +195,8 @@ export function measureDragAction(ms: Measurements): Action {
         let landed = grabbed;
         // An end move the release would refuse previews the measurement as release leaves it.
         const next = () => (end
-          ? endMovedMeasure(node, end, landed, frameAt(landed)) ?? { data: node.data, pose: node.pose }
-          : translatedMeasure(node, at.x - from.x, at.y - from.y, frameAt));
+          ? endMovedMeasure(node(), end, landed, frameAt(landed)) ?? { data: node().data, pose: node().pose }
+          : translatedMeasure(node(), at.x - from.x, at.y - from.y, frameAt));
         const follow = (c: InvocationCtx) => {
           at = pointOf(c);
           const held = { x: grabbed.x + at.x - from.x, y: grabbed.y + at.y - from.y };
@@ -201,8 +212,8 @@ export function measureDragAction(ms: Measurements): Action {
               if (reason !== 'commit' || !scene || !measureEditAllowed(scene, { id: hit.id })) return;
               follow(endCtx);
               const ops = end
-                ? moveEndOps(node, end, landed, frameAt(landed))
-                : moveMeasureOps(node, at.x - from.x, at.y - from.y, frameAt);
+                ? moveEndOps(node(), end, landed, frameAt(landed))
+                : moveMeasureOps(node(), at.x - from.x, at.y - from.y, frameAt);
               commitOps(deps, ops, ops[0]?.label ?? 'Move Measurement');
             } finally {
               session?.end();

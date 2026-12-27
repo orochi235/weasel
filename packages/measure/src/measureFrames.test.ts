@@ -93,4 +93,25 @@ describe('a measurement records the frame each end lands in', () => {
     rig.move({ id, part: 'line' }, { x: 100, y: 40 }, { x: 300, y: 40 });
     expect(rig.frames(id)).toEqual({ start: SHELF, end: null });
   });
+
+  it('records the frame an end lands in where the frame is at release, drawing or editing', () => {
+    const rig = setup();
+    const press = (invoker: OngoingInvoker, from: Pt, affordance?: unknown) => {
+      const handle = invoker.start(rig.ctx(from, from, affordance));
+      return (to: Pt) => { handle.onMove?.(rig.ctx(to, from)); handle.onEnd?.(rig.ctx(to, from), 'commit'); };
+    };
+    const draw = press(measureCreateAction(rig.ms).invoker as OngoingInvoker, { x: 35, y: 40 });
+    // The drawer grows to twice its width, taking in x = 130.
+    rig.scene.setPose(DRAWER, { x: 0, y: 0, width: 300, height: 100, transform: [0.4, 0, 0, 0.4] } as RectPose);
+    draw({ x: 105, y: 40 });
+    expect(rig.frames()).toEqual({ start: DRAWER, end: DRAWER });
+
+    const id = rig.newest();
+    rig.ms.picked.set(id);
+    const edit = press(measureDragAction(rig.ms).invoker as OngoingInvoker, { x: 105, y: 40 },
+      { kind: MEASURE_AFFORDANCE_KIND, payload: { id, part: 'end' } });
+    rig.scene.setPose(SHELF, { x: 400, y: 0, width: 100, height: 100 });
+    edit({ x: 450, y: 40 });
+    expect(rig.frames(id)).toEqual({ start: DRAWER, end: SHELF });
+  });
 });
