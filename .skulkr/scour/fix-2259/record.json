@@ -1,0 +1,302 @@
+{
+ "run": 2259,
+ "areas": [
+  {
+   "area": "measure",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "bb46b408dfc4aa9304c2d66d02bfab8a6d766645",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/measureActions.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/measureActions.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/measureActions.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/measureActions.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/measureActions.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/measureActions.ts",
+        "packages/measure/src/measureLayer.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/measureActions.ts",
+        "packages/measure/src/measureHit.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/measure/src/measureActions.ts",
+        "packages/measure/src/measureHit.ts",
+        "packages/measure/src/measureLayer.ts",
+        "packages/measure/src/measurements.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/measurements.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/measure/src/measureCommands.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/measureCommands.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/MeasureReadout/MeasureReadout.module.css"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/MeasureReadout/MeasureReadout.module.css"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/MeasureReadout/MeasureReadout.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/MeasureReadout/MeasureReadout.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/MeasureReadout/MeasureReadout.stories.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] moving a unit frame mid-drag gave the released end the frame's old position (scour): fixed df79a815e0",
+       "sha": "df79a815e0"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] Shift held an end about where the opposite end used to be (scour): fixed df79a815e0",
+       "sha": "df79a815e0"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] a drag wrote the old measurement over a replacement at the same id (scour): fixed 8a2434881c",
+       "sha": "8a2434881c"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] a drag wrote to a node that had left the measurement layer (scour): fixed 8a2434881c",
+       "sha": "8a2434881c"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] removing the layer mid-drag still tried to insert into it (scour): fixed 8a2434881c",
+       "sha": "8a2434881c"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] a hidden layer still took drawings (scour): fixed 8a2434881c",
+       "sha": "8a2434881c"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] measurements on a parallax layer separated from their handles and hit area (scour): fixed e346a96ec7",
+       "sha": "e346a96ec7"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] a view hiding the layer still showed handles and took presses (scour): fixed c0c1223a76",
+       "sha": "c0c1223a76"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] restacking an older measurement made it the current one (scour): fixed d445ac90f2. A drawn measurement's saved `data` gains an optional `created` number.",
+       "sha": "d445ac90f2"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] a refused write still changed the pick (scour): fixed 8d1ea641ae",
+       "sha": "8d1ea641ae"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] a refused Delete or Clear all still dropped the pick (scour): fixed 8d1ea641ae",
+       "sha": "8d1ea641ae"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] a short host clipped the readout's command rows (scour): fixed 4cb843e9aa. The rows now scroll.",
+       "sha": "4cb843e9aa"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] the readout clipped values in narrow hosts (scour): fixed 4cb843e9aa",
+       "sha": "4cb843e9aa"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] a readout could run another canvas's commands (scour): fixed aef960e10e. Only the scene is compared, so two canvases on one scene, each with its own `Measurements`, are still not told apart.",
+       "sha": "aef960e10e"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] Delete could be enabled for one measurement and remove another (scour): fixed af1f66bafe",
+       "sha": "af1f66bafe"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] a narrow story viewport clipped the readout demo (scour): fixed e4fe8c53b2. It has no changeset because only the story's own stylesheet changed, and I did not open the story to check it.",
+       "sha": "e4fe8c53b2"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour2259-measure-b1",
+     "verify": {
+      "ok": true,
+      "files": 34,
+      "testFiles": {
+       "failed": 0,
+       "passed": 65,
+       "total": 65
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.2174488000000006,
+     "minutes": 29.75
+    },
+    {
+     "n": 2,
+     "on": "9eb187ecf5f839cb34c0cc80da5dcd0ab48331be",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/testing/rig.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/measure/src/useMeasureTool.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- `[D32]` the test rig cannot invoke the ambient measurement pick action (scour): fixed c92db31112. The rig now takes its actions from `createMeasurementsContribution(scene, ms).actions` plus the tool's two. A new test covers a pick made under another tool.",
+       "sha": "c92db31112"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- `[D31]` re-rendering an active measure tool with an inline shortcut clears its live readout (scour): fixed 10060ee262. The focus callbacks are now memoized on `ms` alone. The test re-renders mid-draw with a fresh shortcut object, once equal and once a different key. Changeset: `measure-inline-shortcut-keeps-drawing.md`.",
+       "sha": "10060ee262"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour2259-measure-b2",
+     "verify": {
+      "ok": true,
+      "files": 34,
+      "testFiles": {
+       "failed": 0,
+       "passed": 65,
+       "total": 65
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.5764388,
+     "minutes": 4.560133333333333
+    }
+   ]
+  }
+ ],
+ "commit": "bb46b408dfc4aa9304c2d66d02bfab8a6d766645",
+ "on": "main",
+ "started": "2026-12-27T17:19:17.762Z"
+}

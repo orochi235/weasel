@@ -157,6 +157,66 @@
    "at": "2026-12-24T01:01:01.303Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5794882,
+   "minutes": 3.98565,
+   "at": "2026-12-27T14:03:38.297Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5858333,
+   "minutes": 3.299233333333333,
+   "at": "2026-12-27T14:07:25.004Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5421279,
+   "minutes": 3.2845333333333335,
+   "at": "2026-12-27T14:10:51.927Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5491645,
+   "minutes": 3.395633333333333,
+   "at": "2026-12-27T14:15:06.939Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4887946,
+   "minutes": 2.8185,
+   "at": "2026-12-27T14:18:41.585Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -676,6 +736,446 @@
      12
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "The readout clips values in narrow canvas hosts",
+   "where": "packages/measure/src/MeasureReadout/MeasureReadout.module.css:35 (.cell)",
+   "severity": "low",
+   "scenario": "Put the readout in a 140px-wide canvas host with a normal Distance value. The outer flex container wraps between cells, but the Distance cell cannot shrink below its label, gap and 9ch value width. It overflows the available content width and can be clipped at the host edge. The readout promises to keep its values within the host.",
+   "size": "function",
+   "cause": "nonwrapping cells with an intrinsic minimum width",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A refused measurement write still changes the pick",
+   "where": "packages/measure/src/measureActions.ts:78 (measureCreateAction)",
+   "severity": "medium",
+   "scenario": "A canvas supplies an applyOps hook that returns false to veto a draw. Releasing the drag replaces the existing pick with the freshly minted id even though no node was inserted, so the readout falls back to the newest saved measurement. The same unchecked commit result in Delete and Clear all drops the existing pick when removal is refused. On refusal the existing pick should remain.",
+   "fix": [
+    "packages/measure/src/measureCommands.ts"
+   ],
+   "size": "function",
+   "cause": "ignored commitOps success result",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Removing a user annotation layer during a drag leaves creation trying to insert into the missing layer",
+   "where": "packages/measure/src/measureEdits.ts:30 (measureEditAllowed)",
+   "severity": "medium",
+   "scenario": "Set up the tool on a user-created annotation layer and remove that layer through scene.removeLayer while drawing. Release still passes the edit gate because a missing layer is treated as unlocked. The insertion then targets an unknown layer. The gesture should discard the draft when its destination is gone.",
+   "fix": [
+    "packages/measure/src/measureActions.ts"
+   ],
+   "size": "function",
+   "cause": "missing target layer treated as writable",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An in-flight drag writes the old measurement over a replacement at the same id",
+   "where": "packages/measure/src/measureActions.ts:202 (measureDragAction)",
+   "severity": "medium",
+   "scenario": "Start dragging a measurement, then remove it and insert a different measureNode with the same id before release. The commit gate checks only that the id now exists and is unlocked. Both end drags and whole drags build their writes from the old captured node and overwrite the replacement's pose and data. The stale drag should leave the replacement alone.",
+   "size": "function",
+   "cause": "no incarnation check at commit",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Measurements on a parallax annotation layer separate from their handles",
+   "where": "packages/measure/src/measureLayer.ts:42 (createMeasureLayer)",
+   "severity": "medium",
+   "scenario": "Use an annotation layer with parallax pan 0.5 and pan the camera. The saved measurement paints through the layer's derived camera, but its handles and hit zones use the unadjusted view. Releasing a new measurement also moves its line away from the draft position. The line, draft, handles, and hit zones should agree on the layer's plane.",
+   "fix": [
+    "packages/measure/src/measureActions.ts",
+    "packages/measure/src/measureHit.ts"
+   ],
+   "size": "design",
+   "cause": "annotation coordinates assumed to share the base camera",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A view can hide the measurement line while its hit area still steals presses",
+   "where": "packages/measure/src/measureLayer.ts:65 (createMeasureLayer)",
+   "severity": "medium",
+   "scenario": "Use the view's layerVisibility to hide notes while leaving the registered measurement overlay enabled. The scene painter omits the lines, but the overlay checks scene flags alone and can draw their handles or claim a drag over an invisible line. With the measure tool active the click fallback also uses only scene flags. The view's layer filter should govern those interactions.",
+   "fix": [
+    "packages/measure/src/measureActions.ts",
+    "packages/measure/src/measureHit.ts",
+    "packages/measure/src/measureLayer.ts",
+    "packages/measure/src/measurements.ts"
+   ],
+   "size": "design",
+   "cause": "interaction ignores view-specific layer visibility",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A measurement drag overwrites a label changed while the drag is active",
+   "where": "packages/measure/src/measureActions.ts:205 (measureDragAction)",
+   "severity": "medium",
+   "scenario": "Start moving a measurement and change its layer-list name before releasing, using the data.label update exercised by apps/draw/src/LayersPanel.test.tsx. The drag writes an entire data object derived from its press-time node, restoring the old label. It should preserve the current label when committing the new endpoints.",
+   "fix": [
+    "packages/measure/src/measureEdits.ts"
+   ],
+   "size": "function",
+   "cause": "press-time data reused as the base for a whole-object write",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Moving a unit frame during a drag can assign the released endpoint to the frame's old position",
+   "where": "packages/measure/src/measureActions.ts:62 (measureCreateAction)",
+   "severity": "medium",
+   "scenario": "Begin a measurement inside a frame with drawnAt 2, then move the frame during the drag so the release point lies inside the frame's new box but outside its old one. The start records the frame, but the end records the root using the press-time box, so the saved measurement reads world units instead of dividing by 2. The editing path freezes the same lookup at line 183. Releasing an end should record the frame it actually lands in.",
+   "size": "function",
+   "cause": "frame geometry captured once at press",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Re-rendering an active measure tool with an inline shortcut clears its live readout",
+   "where": "packages/measure/src/useMeasureTool.ts:55 (useMeasureTool)",
+   "severity": "medium",
+   "scenario": "Pass the documented keybinding option as an inline object, start drawing, and re-render the parent while holding the pointer still. The fresh keybinding object recreates the lifecycle callbacks, so useToolLifecycle deactivates and reactivates the same active tool. Deactivation clears the draft and the readout falls back to the saved measurement or disappears until another pointer move. An unchanged shortcut should leave the in-progress draft visible.",
+   "size": "function",
+   "cause": "lifecycle callback identity tied to shortcut object identity",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The test rig cannot invoke the ambient measurement pick action",
+   "where": "packages/measure/src/testing/rig.ts:27 (setup)",
+   "severity": "low",
+   "scenario": "Test a click under another tool by calling setup().run(MEASURE_ACTION_IDS.pick, { affordance: onHit({ id, part: 'line' }) }). The rig advertises every measure action but never adds measurePickAction, so run dereferences an undefined action and throws before reaching pick behavior.",
+   "size": "line",
+   "cause": "missing action in rig registration",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A rejected deletion or clear of measurements still drops the pick",
+   "where": "packages/measure/src/measureCommands.ts:107 (remove), packages/measure/src/measureCommands.ts:134 (clearAll)",
+   "severity": "medium",
+   "scenario": "Pick an older measurement and press Delete or Clear all while the canvas's applyOps refuses the batch. The measurement survives but the pick is cleared, moving the readout to the newest saved measurement and removing the picked handles. The pick should remain on the surviving measurement.",
+   "size": "line",
+   "cause": "ignored commit result",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The readout can enable Delete for one measurement and remove another",
+   "where": "packages/measure/src/MeasureReadout/MeasureReadout.tsx:95 (MeasureReadout)",
+   "severity": "medium",
+   "scenario": "Register a variant of measure.delete with params naming an older measurement, while the readout displays the newest one. The button uses the variant's target to decide whether Delete is enabled, then triggers without the params and removes the newest measurement. The check and invocation should address the same target.",
+   "size": "function",
+   "cause": "action item params dropped at invocation",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Hiding the measurement layer still allows drawing and saving invisible measurements",
+   "where": "packages/measure/src/measureEdits.ts:30 (measureEditAllowed)",
+   "severity": "medium",
+   "scenario": "Hide Notes with scene.setLayerVisible, then use Measure. The action accepts the layer, the screen overlay shows the draft, and release saves a measurement that immediately disappears into the hidden layer. The tool should decline to draw into a hidden destination, including one hidden during the drag.",
+   "fix": [
+    "packages/measure/src/measureActions.ts",
+    "packages/measure/src/measureLayer.ts"
+   ],
+   "size": "function",
+   "cause": "creation gate checks only locks",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A measurement drag can write to a node that left the measurement layer mid-drag",
+   "where": "packages/measure/src/measureActions.ts:202 (measureDragAction)",
+   "severity": "medium",
+   "scenario": "Begin an end drag, move the measurement onto the main layer via scene.setLayer while the gesture is live, then release. The package's current-measurement lookup has already stopped recognizing it, but the drag rewrites its ends and pose on the main layer. Release should revalidate that the target still belongs to these measurements.",
+   "size": "function",
+   "cause": "commit validates existence and lock but omits membership",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A narrow story viewport clips the readout demo horizontally",
+   "where": "packages/measure/src/MeasureReadout/MeasureReadout.stories.module.css:3 (stage)",
+   "severity": "low",
+   "scenario": "Open the MeasureReadout story in a roughly 320px preview. The stage remains 640px wide, so the readout lays itself out for 640px and can run beyond the visible preview. The stage should honor the available width so the readout can wrap.",
+   "size": "line",
+   "cause": "fixed story stage width",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The fallback measurement changes when an older node is reordered",
+   "where": "packages/measure/src/measurements.ts:83 (currentMeasureId)",
+   "severity": "low",
+   "scenario": "Add A and then B, clear the explicit pick, and use scene.reorder to bring A above B. The readout and Delete now target A because nodesOnLayer is in render order, even though B is still the newest measurement promised by the tool.",
+   "size": "design",
+   "cause": "render stacking order used as creation order",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A readout can run another canvas's measurement commands",
+   "where": "packages/measure/src/MeasureReadout/MeasureReadout.tsx:48 (useCommands)",
+   "severity": "high",
+   "scenario": "Mount two measured canvases with independent scenes and readouts under a common ActionsProvider. After pointer input in B activates its action scope, A's readout still renders the values from its props, but its Delete button uses B's registry entry and deletes B's current measurement. A button beside A's measurement should target A or be unavailable.",
+   "size": "design",
+   "cause": "display is scene-bound but commands follow the global active action scope",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A short canvas host clips the readout's command rows",
+   "where": "packages/measure/src/MeasureReadout/MeasureReadout.module.css:5 (.readout)",
+   "severity": "low",
+   "scenario": "Mount the readout in a 320px-wide, 80px-high positioned canvas host with overflow hidden, as can occur when resizing a split pane. The commands and four value cells wrap into several rows. The bottom inset stays fixed and the readout grows above the host, clipping the commands first. The host needs a height constraint or a layout that keeps those commands reachable.",
+   "size": "function",
+   "cause": "wrapped height is unconstrained",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "During an endpoint drag, Shift constrains the angle against the old opposite endpoint after that endpoint has changed",
+   "where": "packages/measure/src/measureActions.ts:166 (measureDragAction)",
+   "severity": "low",
+   "scenario": "Begin dragging the end of a selected horizontal measurement from (0, 0) to (100, 0). Update the stationary start to (0, 10) through scene.update while the pointer is held, then continue horizontally with Shift and a 90° step. The snap session still aligns the dragged end to y=0, while withMeasureEnd preserves the updated start at y=10. The preview and commit can therefore land off every allowed angle.",
+   "size": "function",
+   "cause": "snap origin captured once while the opposite end stays live",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "lines": 1250,
@@ -687,9 +1187,18 @@
    "after": 5,
    "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
    "to": "1ca251a38ce5ea842bc70e466f4e7580f0f52ac6"
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "1b14e5ae3114d7246abf1b8b631d4c12f1cbe036",
+   "to": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
+   "changed": true
   }
  ],
- "reviewAt": "1b14e5ae3114d7246abf1b8b631d4c12f1cbe036",
+ "reviewAt": "d44716344e5a965c81cd88a2ed3011566e7d6092",
  "fixMoves": [
   {
    "run": 749,
@@ -706,6 +1215,12 @@
    "to": "1b14e5ae3114d7246abf1b8b631d4c12f1cbe036",
    "kept": 0.983,
    "gained": 1
+  },
+  {
+   "after": 12,
+   "from": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
+   "to": "d44716344e5a965c81cd88a2ed3011566e7d6092",
+   "kept": 0.999
   }
  ]
 }
