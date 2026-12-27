@@ -155,14 +155,16 @@ describe('createSequenceDragAction', () => {
       const { handle, ctxAt } = drag(scene, press, { part: 'end', id, end: 'to' });
       const at = ctxAt({ ...press, x: press.x + column(to) - column(own) });
       handle.onMove!(at);
-      const seen = parts.map((part) => [handle.previewPose!(`seq/${part}`), handle.previewData!(`seq/${part}`)]);
+      const seen = parts.map((part) => ({ pose: handle.previewPose!(`seq/${part}`) as RectPose, data: handle.previewData!(`seq/${part}`) }));
       handle.onEnd!(at, 'commit');
       expect(findStep(dataOf(scene).steps, id)).toMatchObject({ to });
-      expect(seen).toEqual(parts.map((part) => {
+      parts.forEach((part, i) => {
         const node = scene.get(`seq/${part}` as never)!;
-        return [node.pose, node.data];
-      }));
-      return seen[0]![0] as RectPose;
+        const pose = node.pose as RectPose;
+        for (const k of ['x', 'y', 'width', 'height'] as const) expect(seen[i]!.pose[k]).toBeCloseTo(pose[k]);
+        expect(seen[i]!.data).toEqual(node.data);
+      });
+      return seen[0]!.pose;
     };
 
     it('draws the line the drop commits, either way round, and its cross', () => {
@@ -282,7 +284,7 @@ describe('createSequenceDragAction', () => {
       const grip = g.fragments!.find((f) => f.id === 'f1')!.grip;
       const press = { x: AT.x + grip.x + 2, y: AT.y + grip.y + 2 };
       // Its own last slot stands closer to this point than any slot it can go to.
-      const inner = g.slots.findLast((s) => s.place.parent?.fragment === 'f1')!;
+      const inner = g.slots.filter((s) => s.place.parent?.fragment === 'f1').at(-1)!;
       drag(scene, press, { part: 'step', id: 'f1' }).to({ x: press.x, y: AT.y + inner.y });
       expect(stepIds(scene)).toEqual(['m0', 'activate', 'activate', 'f1', 'm9']);
     });

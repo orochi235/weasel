@@ -3,10 +3,8 @@
 /** What a part's id opens with: what it draws, or for a text, a tab, or a cross, what it belongs to. */
 export type SeqPartPrefix = 'head' | 'life' | 'destroy' | 'act' | 'msg' | 'note' | 'frag' | 'box';
 
-const ESCAPED: Readonly<Record<string, string>> = { '%': '%25', '/': '%2F' };
-
 /** `id` with no `/` in it, distinct for every id; one holding neither `/` nor `%` is itself. */
-export const escapeSeqId = (id: string): string => id.replace(/[%/]/g, (c) => ESCAPED[c]!);
+export const escapeSeqId = (id: string): string => id.replaceAll('%', '%25').replaceAll('/', '%2F');
 
 /**
  * The id under its root of the part drawn for `id`, a participant's, step's, or box's (`msg:m1`), or for an activation
