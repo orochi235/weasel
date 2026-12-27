@@ -173,6 +173,66 @@
    "at": "2026-12-24T15:15:03.615Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.9032186000000001,
+   "minutes": 5.2092833333333335,
+   "at": "2026-12-26T17:53:04.041Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.7801149,
+   "minutes": 4.916316666666666,
+   "at": "2026-12-26T17:58:26.184Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.6523148,
+   "minutes": 3.8234666666666666,
+   "at": "2026-12-26T18:02:25.876Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.9301163000000001,
+   "minutes": 5.24085,
+   "at": "2026-12-26T18:07:53.082Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.6358950000000001,
+   "minutes": 3.484166666666667,
+   "at": "2026-12-26T18:11:30.112Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -575,7 +635,7 @@
    "where": "packages/renderer/src/targetRect.ts:43 (sizeCanvas)",
    "severity": "medium",
    "scenario": "A standalone renderer receives a 50 CSS pixel width and a DPR of 1.15. The product is 57.49999999999999, so the backing store is 57 pixels wide while deviceRectFor snaps the near tie to 57.5 and reports 58. The viewport consequently extends past the backing store, clipping its last column. Both paths should produce the same width.",
-   "size": "line",
+   "size": "design",
    "cause": "different rounding rules for the same edge",
    "confidence": "sure",
    "firstOccasion": 6,
@@ -584,7 +644,9 @@
     7,
     8,
     9,
-    11
+    11,
+    15,
+    18
    ],
    "sources": {
     "codex": [
@@ -592,7 +654,9 @@
      7,
      8,
      9,
-     11
+     11,
+     15,
+     18
     ]
    },
    "fix": [
@@ -896,7 +960,8 @@
    "severity": "low",
    "scenario": "A texture owner implements entry to supply a weakly held image and touched to update its eviction bookkeeping or swap in a newer raster. The first lookup after entry starts answering, and every subsequent successful direct lookup, return before touched runs. The same hook runs when the owner serves a registered texture, even though both paths have found a texture about to be drawn.",
    "fix": [
-    "packages/renderer/src/textures/registerTexture.test.ts"
+    "packages/renderer/src/textures/registerTexture.test.ts",
+    "packages/renderer/src/textures/registerTexture.ts"
    ],
    "size": "function",
    "cause": "early return bypasses the lookup notification",
@@ -904,12 +969,14 @@
    "firstOccasion": 12,
    "sightings": [
     12,
-    13
+    13,
+    16
    ],
    "sources": {
     "codex": [
      12,
-     13
+     13,
+     16
     ]
    }
   },
@@ -930,6 +997,300 @@
    "sources": {
     "codex": [
      14
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Unregistering a shader texture does not suppress the draw as the documentation promises",
+   "where": "packages/renderer/src/textures/registerTexture.ts:155 (unregisterTexture)",
+   "severity": "low",
+   "scenario": "Register an image for a shader that adds a sampled texture to an opaque base color, then unregister the handle and draw the same command. The shader still renders its base color because setUniform binds the unset transparent texture and continues drawing. The documented behavior says the draw command draws nothing, so a caller relying on unregister to hide it leaves visible pixels behind.",
+   "size": "line",
+   "cause": "lifetime documentation describes dropping the draw instead of clearing the sampler",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A same-URL image reload can draw stale pixels when the draw happens inside the image's load callback",
+   "where": "packages/renderer/src/textures/imageLoadCount.ts:5 (imageLoadCount)",
+   "severity": "low",
+   "scenario": "A caller registers an already loaded image and arranges for a one-shot render on each load with a capture listener installed before the first draw. Reload the image from the same URL with new content at the same dimensions. The preexisting listener renders before the counter's capture listener runs. GLTextureCache then sees the same URL, dimensions and load count and keeps the previous upload even though the new image has loaded. With event-driven rendering that can be the only frame for the new content.",
+   "fix": [
+    "packages/renderer/src/textures/registerTexture.ts",
+    "packages/renderer/src/cache/GLTextureCache.ts",
+    "packages/renderer/src/retain/RetainedSources.ts",
+    "packages/renderer/src/textures/imageLoadCount.ts"
+   ],
+   "size": "design",
+   "cause": "reload detection depends on load listener registration order",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Text commands never rebase a bounds paint when its lazily loaded paint kind finishes loading",
+   "where": "packages/renderer/src/textPaints.ts:52 (rememberTextPaints)",
+   "severity": "medium",
+   "scenario": "Build a label filled with a bounds-space mesh gradient before the lazy mesh kind from packages/paint-kinds/src/paintKinds.ts has loaded. paintToLocalUnits starts the loader and returns the unconverted fill. When the kind lands, the same command goes on passing that fill to the binder with its patch coordinates still in the unit box, so the gradient does not cover the label's box. Rebuilding the same command then maps those patches correctly. With explicit dimensions no original paint is saved, with measured dimensions the refresh checks only outline generation, and the pose builder only resolves once.",
+   "fix": [
+    "packages/renderer/src/textCommand.ts",
+    "packages/renderer/src/textPaints.ts"
+   ],
+   "size": "design",
+   "cause": "paint conversion does not track paint kind availability",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Refreshing a scripted run can read a font size edited on another command",
+   "where": "packages/renderer/src/textRuns.ts:28 (rememberAuthoredRuns)",
+   "severity": "low",
+   "scenario": "Build a command from a superscript run with fontSize set to a mutable { px: 16 } and reuse that authored run for a second command by setting its size object's px to 24. The first command's resolved run still contains 16 and the caller never edits the command. Once a face loads, refreshRuns resolves the first command from its shallow copy, reads 24 from the shared object, and changes the first label's size and wrap. The captured size should stay 16.",
+   "size": "function",
+   "cause": "authored run snapshot shares nested screen lengths",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Texture registration can expose a half-refilled text command to a render callback",
+   "where": "packages/renderer/src/textCommand.ts:101 (textCommandFromRunsInto)",
+   "severity": "low",
+   "scenario": "Refill text already used by a retained group and give it a hatch paint whose tile has never been rasterized. A textureRegistry subscriber renders the group synchronously when the tile registers. The refill counter has advanced and the runs already contain the new text, but the hatch is still the authored paint because commandFill has yet to return. The callback can bake the group without the hatch and file it under the new refill and texture versions. Completing the refill changes the paint to a texture handle without changing either version again.",
+   "fix": [
+    "packages/renderer/src/textCommand.ts",
+    "packages/renderer/src/textPaints.ts"
+   ],
+   "size": "design",
+   "cause": "the refill is published before paint conversion finishes",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Color-matrix composition corrupts its result when the output is an overlapping view created in another window",
+   "where": "packages/renderer/src/state/colorMatrix.ts:13 (composeColorMatrix)",
+   "severity": "low",
+   "scenario": "A same-origin iframe allocates 21 floats and hands its parent two twenty-float views of that buffer at offsets 0 and 1. The parent composes the first view with the identity into the second. The output view fails the parent's instanceof Float32Array check, so the first output write overwrites the next input coefficient before it is read. A separate output buffer yields the original matrix as expected.",
+   "size": "line",
+   "cause": "realm-sensitive check in overlapping-buffer detection",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Reusing a source style object can change the line spacing of an already built text command",
+   "where": "packages/renderer/src/textCommand.ts:152 (textCommandFromPose)",
+   "severity": "medium",
+   "scenario": "Build a two-line pose command with lineHeight 1.2, then reuse its style object for another pose and set lineHeight to 2 before drawing the first command. The first command draws with 2 because layoutOptsOf reads the aliased style, while its resolved font size, alignment, and remembered pose still come from the original build. The face-load test explicitly exercises rewriting the source pose style after building. The run-based builders also retain the supplied style object. This happens before the command is first drawn, without writing to the command.",
+   "fix": [
+    "packages/renderer/src/textLayout.ts"
+   ],
+   "size": "function",
+   "cause": "layout options read caller-owned style after command construction",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Replacing a text command's runs before drawing can crash paint refresh",
+   "where": "packages/renderer/src/textPaints.ts:68 (refreshTextPaints)",
+   "severity": "medium",
+   "scenario": "Build a two-run command with a measured bounds gradient while its font is loading, then replace the run list with one solid run before drawing. Replacing the original run list is exercised in textCommand.faceLoad.test.ts. After the face lands, the saved paints overwrite the replacement run's fill and the second saved paint writes to an undefined run, throwing. The replacement list should keep its own paints and draw.",
+   "size": "function",
+   "cause": "measured paints tracked by command without checking run-list identity",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A legal text refill can keep drawing the old GPU text layer",
+   "where": "packages/renderer/src/textCommand.ts:101 (textCommandFromRunsInto)",
+   "severity": "medium",
+   "scenario": "Draw a completed text layer containing a solid atlas-backed \"A\", evict its runs for refill, and refill the same command with \"B\" from the same loaded atlas. The documented refill exception promises that holders of the command see its new text. The refill reaches bounds and retained-group keys, but TextLayers.layerFor still serves the old instance buffer under the unchanged array and glyph generation. It should upload the B instances.",
+   "fix": [
+    "packages/renderer/src/draw/textLayer.ts"
+   ],
+   "size": "function",
+   "cause": "GPU layer cache omits the text refill generation",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Bounds frozen before a deferred glyph bake can clip the glyph after it lands",
+   "where": "packages/renderer/src/textBounds.ts:133 (layerBoxOf), packages/renderer/src/textBounds.ts:170 (settledTextBox)",
+   "severity": "medium",
+   "scenario": "Set the synchronous bake budget to zero and bound canvas-font text with a swash glyph whose ink extends more than half an em past its advance. The pending canvas glyph records its left offset and advance but has zero width until bakeQueue fills the atlas rectangle. If the pen is offscreen and the right swash extends onscreen beyond the fallback box and cull slack, the cached box still drops the text after baking. A retained surface can also crop the swash. The deferred bake changes glyphGeneration only, so both cached boxes should account for the final extent.",
+   "size": "function",
+   "cause": "cached bounds depend on mutable raster extents but track only face and engine changes",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Nested text measurement can file an outer layout under the inner layout's options",
+   "where": "packages/renderer/src/textLayout.ts:35 (laidOutText)",
+   "severity": "medium",
+   "scenario": "A registered shaper measures a separate reference text via laidOutText during its shape callback, a nested engine layout supported by layoutRuns. The outer text wraps at 100 and the reference text has width 500. The outer layout correctly uses its copied 100-unit options while shaping, but cachedLayoutRuns reads the caller options again to file the result. The nested call overwrote the shared options, so a later command sharing the outer runs and asking for width 500 can receive the wrapped 100-unit layout.",
+   "fix": [
+    "packages/text/src/layout/layoutCache.ts"
+   ],
+   "size": "function",
+   "cause": "shared command options overwritten before cache insertion",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Nested command construction can replace the outer command's inherited style",
+   "where": "packages/renderer/src/textCommand.ts:49 (textCommandFromRuns), packages/renderer/src/textCommand.ts:88 (textCommandFromRunsInto)",
+   "severity": "low",
+   "scenario": "A registered shaper's hasFeature callback builds an ordinary diagnostic text command while answering the small-caps query for a two-run heading. Give the diagnostic a different fill, alignment and font size. The inner command overwrites resolvedStyle while the outer resolveRuns is between choosing its first run's face and reading its paint. The outer heading can inherit the diagnostic's fill, direction and alignment, and its second run can take the diagnostic's size. Each command should use its own style.",
+   "size": "function",
+   "cause": "shared resolved style remains live across a shaper callback",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Text stroke accepts markers that glyph outlines silently discard",
+   "where": "packages/renderer/src/textCommand.ts:36 (textCommandFromRuns)",
+   "severity": "low",
+   "scenario": "Pass a painted Stroke with markerMid through a StyledRun to render a large outlined letter. The builder preserves the marker, and strokeReachAt includes its reach in the box, but outlineStrokeMeshCache explicitly removes the marker fields before tessellation. If glyph outlines are meant to have no heads, the text stroke type should reject marker options that drawing never uses.",
+   "fix": [
+    "packages/text/src/runs.ts",
+    "packages/text/src/textStyle.ts",
+    "packages/text/src/runs/resolveRuns.ts"
+   ],
+   "size": "design",
+   "cause": "text accepts the path stroke's marker fields",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
     ]
    }
   }
@@ -1115,7 +1476,7 @@
  },
  "lines": 1012,
  "firstArea": "renderer.part2_4",
- "reviewAt": "0049a1a6fa6953deacc53a6152f6604382f2b865",
+ "reviewAt": "72f2656dfcccbf102a384e5a53522b12797b72e5",
  "fixMoves": [
   {
    "run": 389,
@@ -1146,6 +1507,12 @@
    "to": "7d3756de06709090503ae6f14cd9872bab1c93ea",
    "kept": 0.965,
    "gained": 1
+  },
+  {
+   "after": 14,
+   "from": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
+   "to": "72f2656dfcccbf102a384e5a53522b12797b72e5",
+   "kept": 0.998
   }
  ],
  "spotFixes": [
@@ -1157,6 +1524,15 @@
    "from": "0049a1a6fa6953deacc53a6152f6604382f2b865",
    "to": "0049a1a6fa6953deacc53a6152f6604382f2b865",
    "changed": false
+  },
+  {
+   "id": "D27",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "0049a1a6fa6953deacc53a6152f6604382f2b865",
+   "to": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
+   "changed": true
   }
  ]
 }
