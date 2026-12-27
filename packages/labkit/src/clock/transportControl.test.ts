@@ -1,7 +1,7 @@
 import { kit, mix, sum } from '@msb235/blits';
 import { shownInPass } from '@weasel-js/clock';
 import { describe, expect, it } from 'vitest';
-import { playedOut, transportControl } from './transportControl';
+import { playedOut, type TransportControl, transportControl } from './transportControl';
 import { transportHoldOf } from './transportHold';
 import { createTrialClock } from './trialClock';
 
@@ -106,6 +106,42 @@ describe('transportControl starting a played-out run over', () => {
     ).play();
     expect(handle.clock.elapsed).toBe(500);
     expect(handle.clock.rate).toBe(1);
+  });
+});
+
+describe('transportControl playing forward a run declared backward', () => {
+  it.each([
+    ['0', 0, 0],
+    ['partway', 400, 400],
+    ['its end', 'end' as const, 0],
+  ])('starts one opened at %s over forward', (_, start, from) => {
+    const handle = createTrialClock({ duration: 1000, rate: -1, start });
+    const { clock } = handle;
+    const hold = transportHoldOf(clock);
+    const heard: boolean[] = [];
+    const press = (act: (c: TransportControl) => void) =>
+      act(transportControl(clock, hold.get(), hold.set, hold.touch, handle.restart));
+    press((c) => c.pause());
+    press((c) => c.setBackward(false));
+    clock.seek(1000);
+    hold.subscribe(() => heard.push(hold.get().backward));
+    press((c) => c.play());
+    expect([clock.elapsed, clock.rate]).toEqual([from, 1]);
+    expect(hold.get().backward).toBe(false);
+    expect(heard).not.toContain(true);
+  });
+
+  it('starts one whose mix kept too little history over at 0', () => {
+    const handle = createTrialClock({
+      duration: 10_000,
+      keep: 1000,
+      rate: -1,
+      start: 'end',
+      mix: (transport) =>
+        mix<string, { x: number }>(kit<{ x: number }>({ x: sum() }), { transport }),
+    });
+    transportControl(handle.clock, held, () => {}, undefined, handle.restart).play();
+    expect([handle.clock.elapsed, handle.clock.rate]).toEqual([0, 1]);
   });
 });
 

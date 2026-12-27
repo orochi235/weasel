@@ -176,8 +176,10 @@ export interface ClockHandle {
   reset(): void;
   /** Plays a run that is over again: a `reset`, but from the other end of the run for a seekable clock whose opening
    *  rate has nothing left to play where it opens: from 0 for one that opens at its end playing forward or paused,
-   *  and from the end for one that opens at 0 playing backward. */
-  restart(): void;
+   *  and from the end for one that opens at 0 playing backward. `direction` plays it forward (`1`) or backward (`-1`)
+   *  at the opening rate's speed, whichever way that rate goes, starting from the end that direction has a run left
+   *  from. Throws a `RangeError` on `-1` for a clock that is not seekable. */
+  restart(direction?: 1 | -1): void;
   /** Plays the clock forward to `elapsed` ms from the start, clamped to the run, in frames nothing shows, and leaves
    *  it paused there, exactly. How a clock that is not seekable reaches a time: where `seek` moves there at once, this
    *  runs what is built up by running. It never goes back: a time already passed only pauses it. The host times it

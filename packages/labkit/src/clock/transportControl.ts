@@ -1,4 +1,4 @@
-import { seekInPass, shownInPass } from '@weasel-js/clock';
+import { type ClockHandle, seekInPass, shownInPass } from '@weasel-js/clock';
 import { spanOf, type TrialClock } from './trialClock';
 
 /**
@@ -46,14 +46,14 @@ export function playedOut(clock: TrialClock, backward: boolean): boolean {
 }
 
 /** The control over `clock`, given the speed and direction it last ran at
- *  and where to keep a change to either. `startOver` is the clock handle's `restart`, which a play after its end
- *  calls; without one, such a play seeks to 0. */
+ *  and where to keep a change to either. `startOver` is the clock handle's `restart`, which a forward play after the
+ *  end calls; without one, such a play seeks to 0. */
 export function transportControl(
   clock: TrialClock,
   held: { speed: number; backward: boolean; touched?: boolean },
   hold: (next: { speed: number; backward: boolean }, chosen?: boolean) => void,
   touch: () => void = () => {},
-  startOver?: () => void,
+  startOver?: ClockHandle['restart'],
 ): TransportControl {
   const finite = Number.isFinite(clock.duration) && clock.duration > 0;
   const passStart = finite ? clock.pass * clock.duration : 0;
@@ -72,12 +72,12 @@ export function transportControl(
   };
   /** Starts a played-out run over, as a player's play does; a run with nowhere to start from stays where it is. */
   const restart = (): void => {
-    if (!clock.seekable) startOver?.();
+    if (!clock.seekable) startOver?.(1);
     else if (kept.backward) {
       // An endless run starts over from the end of its first pass; one with no length has no end to start from.
       const end = Number.isFinite(spanOf(clock)) ? spanOf(clock) : clock.duration;
       if (Number.isFinite(end)) clock.seek(end, 'end');
-    } else if (startOver) startOver();
+    } else if (startOver) startOver(1);
     else clock.seek(0);
   };
   const control: TransportControl = {
