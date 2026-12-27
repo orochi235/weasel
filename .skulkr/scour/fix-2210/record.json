@@ -1,0 +1,368 @@
+{
+ "run": 2210,
+ "areas": [
+  {
+   "area": "core.interactions.gestures.drags",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "355619473a54d4130ab2ef0e002d28f75e20e824",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/rotate/frame.ts",
+        "packages/editing/src/actions/clone/behaviors.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/resize/capture.ts",
+        "packages/editing/src/actions/move/capture.ts",
+        "packages/editing/src/actions/clone/behaviors.ts",
+        "packages/editing/src/actions/resize/resize.commit.test.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] Drop zones inside a shadow root never receive drops (scour): fixed 1adf1d8bf4. This exports `deepElementAt` from routing.",
+       "sha": "1adf1d8bf4"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] A detached winning drop zone hides an enclosing zone (scour): fixed d5563a063d",
+       "sha": "d5563a063d"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] Default ghosts can take keyboard focus (scour): fixed b733c16e1b. `inert` also takes the ghost out of hit-testing, checked in Chromium. I therefore removed the lookup past the ghost, including the shadow-root descent the D23 ruling asked for, and the jsdom test that mocked it. The browser tests still cover zones behind a ghost that catches the pointer.",
+       "sha": "b733c16e1b"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] Ghost keeps the portal host's geometry from the first move (scour): fixed b733c16e1b",
+       "sha": "b733c16e1b"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] A custom ghost starts from its normal layout position (scour): fixed b733c16e1b",
+       "sha": "b733c16e1b"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] Rotated portal hosts inflate the default ghost (scour): fixed 2caa8ed9f5. The same rule now covers a source with its own `rotate`, `scale`, or `zoom`.",
+       "sha": "2caa8ed9f5"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] Canceled drags retain listeners after an unseen release (scour): fixed 88b4bca293. If the hook unmounts while its row stays in the page, the wait still lasts until the next release or press, as the ruling keeps.",
+       "sha": "88b4bca293"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] Post-cancel guard misses a release while another button is held (scour): fixed 88b4bca293",
+       "sha": "88b4bca293"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] A second finger's tap is swallowed by the first finger's drag (scour): fixed 88b4bca293",
+       "sha": "88b4bca293"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] Drag release can click the common ancestor (scour): fixed 88b4bca293",
+       "sha": "88b4bca293"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] Unmounting a dragged row leaves document listeners (scour): fixed 88b4bca293",
+       "sha": "88b4bca293"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] A competing press consumes Escape without canceling the visible drag (scour): fixed db68cd459f. A second handle that is only pressed, short of its threshold, broke the same rule and is covered. Escape then cancels both, which is recorded in `docs/unruled.md`.",
+       "sha": "db68cd459f"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] Native image and link drags cancel the pointer drag (scour): fixed fa66b80254. In a real-mouse Chromium run, the old code ended in `pointercancel` and the new code drops. It also stops native drags of `draggable=\"true\"` children, which is recorded in `docs/unruled.md`.",
+       "sha": "fa66b80254"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] `GestureContext.current` docs disagree with move, clone, and rotate (scour): fixed 70ecaf33cc. Docs only, as ruled.",
+       "sha": "70ecaf33cc"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] Resize constraints can mutate the selection snapshot (scour): fixed e2ec1e9dd0. `draggedIds` is now `readonly string[]`, a breaking type change with a `major` changeset.",
+       "sha": "e2ec1e9dd0"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] Unmount cancellation can leave a new drag active (scour): fixed 06c8a5eb6d",
+       "sha": "06c8a5eb6d"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour2210-core.interactions.gestures.drags-b1",
+     "verify": {
+      "ok": true,
+      "files": 51,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4884,
+       "total": 4884
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.9404480000000004,
+     "minutes": 18.518283333333333
+    },
+    {
+     "n": 2,
+     "on": "9d48bd56740ba0ab0402a8d4630eefae02a14edc",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/interactions/gestures/dragRect/dragRect.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragRect/dragRect.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragRect/dragRect.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/interactions/gestures/dragRect/dragRect.ts",
+        "packages/core/src/interactions/gestures/dragRadial/dragRadial.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragRadial/dragRadial.ts",
+        "packages/core/src/interactions/gestures/dragRect/dragRect.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragRadial/dragRadial.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/gestures/dragRadial/dragRadial.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] Assigning a drag callback context field throws because the fields are getter-only (scour): fixed a8c5125734",
+       "sha": "a8c5125734"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] Rectangle callback context exposes getter-only fields as writable (scour): fixed a8c5125734",
+       "sha": "a8c5125734"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] In-place corner edits leave the rectangle overlay inconsistent (scour): fixed a8c5125734",
+       "sha": "a8c5125734"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] Typed drag scratch can start as an empty object that does not match its type (scour): fixed 955f1489ff",
+       "sha": "955f1489ff"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] Rectangle and radial hooks accept typed scratch with no initializer (scour): fixed 955f1489ff",
+       "sha": "955f1489ff"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] The first radial overlay shares its center object with the live drag (scour): fixed 52901cb3c0",
+       "sha": "52901cb3c0"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] Moving from `onGestureStart` leaves the rectangle and radial overlays at the press (scour): fixed 52901cb3c0",
+       "sha": "52901cb3c0"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour2210-core.interactions.gestures.drags-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 51,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4884,
+       "total": 4884
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.1474084,
+     "minutes": 9.92955
+    }
+   ]
+  }
+ ],
+ "commit": "355619473a54d4130ab2ef0e002d28f75e20e824",
+ "on": "main",
+ "started": "2026-12-27T13:22:45.475Z"
+}
