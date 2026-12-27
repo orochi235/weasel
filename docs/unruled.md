@@ -10941,3 +10941,6 @@ Calls the lanes made without a ruling:
   the owner did to it or to the others. A list that grew otherwise ends the edit and is left alone, rather than given a
   second point. A point the owner names keeps that id through the drag
   (`ui.components.CurveEditor.keyframes` D35, D41).
+- 2026-12-27 (the ruling's direction, scour fix 2283): showing one layer of a `LayerList` alone keeps the containers of
+  the rows it depends on, where a test held that they switch off. A row that only a layer inside the soloed one needs,
+  hidden with no toggle, does not stop the solo (`ui.components.LayerList` D14, D15, D17).

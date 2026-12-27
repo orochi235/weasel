@@ -22,7 +22,8 @@ export interface LayerListItem {
   children?: LayerListItem[];
   /** Ids of other rows whose visibility this row's content depends on, beyond the rows it is nested in: a node
    *  listed under its own layer while its parent, which hides it when hidden, sits in another row. Shown alone,
-   *  the row shows these with it, as it shows the rows it is nested in. */
+   *  the row shows these with it, as it shows the rows it is nested in, along with the rows each of these is nested
+   *  in and depends on. */
   dependsOn?: readonly string[];
   /** Not printed: an annotation — a measurement, a note — rather than
    *  content. Drawn dimmed, with a marker. */
