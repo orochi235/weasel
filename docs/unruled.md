@@ -4752,6 +4752,10 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the ruling's direction, scour fix 2225): a sequence message with a `cross` head and `both` draws a cross at
   each end. Narrowing `SeqArrow` to the heads that double, which would leave a loaded message still dropping one, was
   the alternative (`diagram.sequence.authoring~b2` D31).
+- 2026-12-27 (the ruling's direction, scour fix 2225): `insertStep` returns the data unchanged for a mark that would draw
+  nothing: a `deactivate` with no activation open there, or a second `create` of a participant, wherever it stands.
+  Storing the invisible mark was the alternative. A `deactivate` placed ahead of the one that ends the same activation
+  is taken, and the later one then ends nothing (`diagram.sequence.authoring~b2` D34, D40).
 - 2026-12-27 (the fixer's call, scour fix 2225): a note dragged across sequence lifelines names every one between its
   ends but those whose head is created further down, since naming one would undo its creation. Refusing such a note was
   the alternative (`diagram.sequence.authoring~b2` D17).

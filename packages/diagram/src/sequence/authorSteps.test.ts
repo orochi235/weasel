@@ -74,6 +74,41 @@ describe('insertNote and insertMark', () => {
   });
 });
 
+describe('inserting a mark that would draw nothing', () => {
+  const inSection = (...steps: SeqStep[]): SeqStep => ({ kind: 'fragment', id: 'fx', type: 'loop', sections: [{ steps }] });
+  const create = (participant: string): SeqStep => ({ kind: 'create', participant });
+  const deactivate = (participant: string): SeqStep => ({ kind: 'deactivate', participant });
+
+  it('refuses a second creation above or below the first, on its own or in a fragment', () => {
+    const made = insertStep(data, create('c'), top(2));
+    for (const step of [create('c'), inSection(create('c'))]) {
+      expect(insertStep(made, step, top(0))).toBe(made);
+      expect(insertStep(made, step, top(3))).toBe(made);
+    }
+  });
+
+  it('refuses a step above a creation that names its participant, a mark or a fragment holding one', () => {
+    const made = insertStep(data, create('c'), top(2));
+    expect(insertMark(made, { kind: 'activate', participant: 'c' }, top(0))).toBe(made);
+    expect(insertStep(made, inSection({ kind: 'destroy', participant: 'c' }), top(0))).toBe(made);
+    expect(insertMark(made, { kind: 'activate', participant: 'c' }, top(3))).not.toBe(made);
+  });
+
+  it('refuses a deactivation where no activation is open, counting marks and message flags', () => {
+    expect(insertMark(data, { kind: 'deactivate', participant: 'b' }, top(0))).toBe(data);
+    expect(insertMark(data, { kind: 'deactivate', participant: 'b' }, top(1)).steps[1]).toEqual(deactivate('b'));
+    expect(insertMark(data, { kind: 'deactivate', participant: 'b' }, top(4))).toBe(data);
+    expect(insertStep(data, inSection(deactivate('a')), top(1))).toBe(data);
+    expect(insertStep(data, inSection({ kind: 'activate', participant: 'a' }, deactivate('a')), top(1))).not.toBe(data);
+  });
+
+  it('takes any other step into data already holding a mark that draws nothing', () => {
+    const idle = { ...data, steps: [deactivate('a'), ...data.steps, create('b')] };
+    expect(insertMessage(idle, { from: 'a', to: 'b', at: top(0) })).not.toBe(idle);
+    expect(insertMark(idle, { kind: 'activate', participant: 'a' }, top(1))).not.toBe(idle);
+  });
+});
+
 describe('removing steps', () => {
   it('removes a step by id at any depth, a fragment with what it holds', () => {
     expect(findStep(removeStep(data, 'm3').steps, 'm3')).toBeNull();

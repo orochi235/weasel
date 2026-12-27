@@ -104,27 +104,25 @@ export function withList(steps: readonly SeqStep[], parent: StepPlace['parent'],
   });
 }
 
-/** The participants `data` has a `create` for that draws no head at its row, since a step above it draws on them. */
-function lateCreates(data: SequenceData): Set<string> {
+/** How many of each participant's `create`s draw no head: all of them where a step above draws on it, else all but the first. */
+function idleCreates(data: SequenceData): Map<string, number> {
   const created = createdHeads(data);
-  const late = new Set<string>();
+  const idle = new Map<string, number>();
   for (const s of flatSteps(data.steps)) {
-    if (s.kind === 'create' && !created.has(s.participant) && data.participants.some((p) => p.id === s.participant)) late.add(s.participant);
+    if (s.kind === 'create') idle.set(s.participant, (idle.get(s.participant) ?? (created.has(s.participant) ? -1 : 0)) + 1);
   }
-  return late;
+  return idle;
 }
 
 /**
- * `after`, or `before` where the edit between them leaves a `create` below a step that draws on its participant, which
- * would put the head back at the top. A `create` already standing so in `before`, as imported data may hold, refuses
- * nothing.
+ * `after`, or `before` where the edit between them leaves a `create` drawing no head that drew one, or adds one that
+ * draws none: below a step that draws on its participant, or below another `create` of it. Those already idle in
+ * `before`, as imported data may hold, refuse nothing.
  */
 export function keepingCreates(before: SequenceData, after: SequenceData): SequenceData {
   if (after === before) return before;
-  const late = lateCreates(after);
-  if (late.size === 0) return after;
-  const was = lateCreates(before);
-  return [...late].some((id) => !was.has(id)) ? before : after;
+  const was = idleCreates(before);
+  return [...idleCreates(after)].some(([id, count]) => count > (was.get(id) ?? 0)) ? before : after;
 }
 
 const contains = (step: SeqStep, id: string): boolean =>

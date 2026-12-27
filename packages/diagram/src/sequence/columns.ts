@@ -48,6 +48,35 @@ export function createdHeads(data: SequenceData): Set<string> {
   return created;
 }
 
+/**
+ * The places among `flatSteps` of `data`'s `deactivate` marks that end nothing, no activation being open on their
+ * participant there. A message starts its activation before it ends one, as layout reads it.
+ */
+export function idleDeactivates(data: SequenceData): Set<number> {
+  const known = new Set(data.participants.map((p) => p.id));
+  const open = new Map<string, number>();
+  const idle = new Set<number>();
+  const start = (id: string) => open.set(id, (open.get(id) ?? 0) + 1);
+  const end = (id: string): boolean => {
+    const depth = open.get(id) ?? 0;
+    if (depth > 0) open.set(id, depth - 1);
+    return depth > 0;
+  };
+  let at = -1;
+  for (const s of flatSteps(data.steps)) {
+    at++;
+    const drawn = drawnOn(s, known).length > 0;
+    if (s.kind === 'deactivate' && !(drawn && end(s.participant))) idle.add(at);
+    if (!drawn) continue;
+    if (s.kind === 'activate') start(s.participant);
+    else if (s.kind === 'message') {
+      if (s.activate !== undefined) start(s[s.activate]);
+      if (s.deactivate !== undefined) end(s[s.deactivate]);
+    }
+  }
+  return idle;
+}
+
 /** The room a note needs between lifelines, or past the first or last. */
 function noteNeeds(
   over: readonly number[], side: 'left' | 'right' | undefined, width: number, span: NoteSpan, half: (i: number) => number,

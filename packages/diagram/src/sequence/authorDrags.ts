@@ -29,10 +29,10 @@ export const WRAP_FRAGMENT_ACTION_ID = 'diagram.sequence.wrapFragment';
 /** What a drag proposes with the pointer at a point: the edit, and the chrome previewing it. */
 interface Proposal { data: SequenceData; label: string; overlay: OngoingOverlay[] }
 
-/** Builds a drag's proposal from its press, the pointer now, and its params: its binding's, its tool's options over them. */
 type Slot = NonNullable<ReturnType<typeof slotNear>>;
 /** Where the pressed slot stands now, and how far down that is from where it stood at the press. */
 interface Anchored { slot: Slot; shift: number }
+/** Builds a drag's proposal from its press, the pointer now, and its params: its binding's, its tool's options over them. */
 type Plan<P> = (
   press: SequenceHit, now: SequenceHit, anchored: Anchored, source: string | undefined, params: Readonly<Partial<P>>, scene: AnyScene,
 ) => Proposal | null;
