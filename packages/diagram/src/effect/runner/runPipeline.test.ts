@@ -293,6 +293,21 @@ it('stops between ports when its pass is abandoned during a preview, closing the
   expect(close).toHaveBeenCalledTimes(1);
 });
 
+for (const [where, ids] of [['after', ['up', 'down']], ['before', ['down', 'up']]] as const) {
+  it(`leaves the signal alone once every reachable stage has run, an untaken sink sorted ${where} the taken one`, async () => {
+    let signal!: AbortSignal;
+    const pass = createPass({
+      stages: [stage('src', 'two'), stage('test', 'sign', ['in'], ['pos', 'neg']), ...ids.map((id) => stage(id, 'sink', ['in'], []))],
+      wires: [wire('src', 'test'), wire('test', 'up', 'pos'), wire('test', 'down', 'neg')],
+    }, { evaluators: { ...EVAL, sink: (ctx) => { signal = ctx.signal; return { outputs: {} }; } } });
+    await pass.step();
+    await pass.step();
+    expect(await pass.step()).toBe('up');
+    pass.dispose();
+    expect(signal.aborted).toBe(false);
+  });
+}
+
 it('skips a sink whose only wire names an input it no longer has', async () => {
   const sink = vi.fn(() => ({ outputs: {} }));
   const run = await runPipeline({

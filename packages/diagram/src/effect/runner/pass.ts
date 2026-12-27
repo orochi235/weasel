@@ -107,19 +107,26 @@ export function createOwnedPass(
     }
   };
 
-  const advance = async (): Promise<string | undefined> => {
-    signal.throwIfAborted();
+  // The next stage a value reaches, or that asks for none. Everything that could feed the head of the queue has run or
+  // been passed over, so once this finds nothing the pass is at its end.
+  const reach = () => {
     while (queue.length > 0) {
       const stage = stages.get(queue.shift()!)!;
       const inputs = inputsOf(stage, wires, made);
-      if ((stage.inputs?.length ?? 0) > 0 && Object.keys(inputs).length === 0) continue;
-      await evaluate(stage, inputs);
-      signal.throwIfAborted();
-      if (queue.length === 0) end();
-      return stage.id;
+      if ((stage.inputs?.length ?? 0) === 0 || Object.keys(inputs).length > 0) return { stage, inputs };
     }
     end();
     return undefined;
+  };
+  let next: ReturnType<typeof reach>;
+  const advance = async (): Promise<string | undefined> => {
+    signal.throwIfAborted();
+    const at = next ?? reach();
+    if (at === undefined) return undefined;
+    await evaluate(at.stage, at.inputs);
+    signal.throwIfAborted();
+    next = reach();
+    return at.stage.id;
   };
   let tail = Promise.resolve();
   let active = false;
@@ -135,7 +142,7 @@ export function createOwnedPass(
   return {
     get run() { return run; },
     step() {
-      const next = tail.then(async () => {
+      const stepped = tail.then(async () => {
         if (disposed) return undefined;
         active = true;
         try {
@@ -145,8 +152,8 @@ export function createOwnedPass(
           if (disposed) release();
         }
       });
-      tail = next.then(() => {}, () => {});
-      return next;
+      tail = stepped.then(() => {}, () => {});
+      return stepped;
     },
     dispose() {
       if (disposed) return;
