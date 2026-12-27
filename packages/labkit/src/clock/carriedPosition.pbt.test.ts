@@ -135,7 +135,8 @@ describe('a clock opened in place of another', () => {
         ),
         runs(RUNS * 2),
       );
-      for (const kind of ['waits on', 'goes there', 'seekable', 'not seekable']) t.atLeast(kind, 20);
+      for (const kind of ['waits on', 'goes there', 'seekable', 'not seekable'])
+        t.atLeast(kind, 20);
     },
     timeoutFor(RUNS * 2, 20),
   );

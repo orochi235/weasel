@@ -181,7 +181,10 @@ describe('transportControl playing a mix clock backward past what its history ke
     const { clock } = handle;
     let t = 0;
     const run = (until: () => boolean) => {
-      for (let i = 0; i < 2000 && !until(); i++) clock.sync((t += 10));
+      for (let i = 0; i < 2000 && !until(); i++) {
+        t += 10;
+        clock.sync(t);
+      }
     };
     run(() => t >= played);
     clock.rate = -1;

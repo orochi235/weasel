@@ -193,7 +193,9 @@ describe('<TrialTransport>', () => {
     expect(c().rate).toBe(-1);
   });
 
-  it('replays a mix run played backward to the end of its history, from its end', async ({ mount }) => {
+  it('replays a mix run played backward to the end of its history, from its end', async ({
+    mount,
+  }) => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const mix = (transport: Transport) => makeMix(kit({}), { transport });
     await mount({ duration: 10_000, keep: 1000, rate: -1, start: 'end', mix }, { replay: 3000 });
