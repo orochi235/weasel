@@ -94,8 +94,8 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
     },
     invert() {
       if (gone) return { label, apply: () => 'noop', invert: () => self };
-      // The root's own placement keeps the anchor-bearing slot; every other
-      // detach root carries an anchor of its own in `captured`.
+      // `slot` places `node` where nothing was captured; every detach root
+      // carries an anchor of its own in `captured`.
       return createInsertOp<TNode>({
         node, label, slot,
         ...(captured.length > 0 ? { cascaded: captured } : {}),

@@ -28,7 +28,8 @@ export interface InsertArgs<TNode extends { id: string }> {
   /** Every node to insert, `node` itself included, each at its ordinal among
    *  its own parent's children and ordered so a parent precedes its children.
    *  What a delete's `cascaded` captures, and how its inverse brings the whole
-   *  set back; `node` still goes in at `slot`. One already present is skipped. */
+   *  set back. `node` goes in by its own entry's anchor, or at `slot` where that has none. One already present is
+   *  skipped. */
   cascaded?: PlacedNode<TNode>[];
   /** The ids the first apply inserted, leaving out entries it skipped as present. Written by `apply`. */
   inserted?: string[];
@@ -76,7 +77,8 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
           });
           for (const entry of cascaded) {
             if (a.getNode(entry.node.id)) continue;
-            if (entry.node.id === node.id) insertRoot();
+            // Its anchor stays through the removal, where `slot`'s can be a sibling that is not back yet.
+            if (entry.node.id === node.id && entry.before === undefined) insertRoot();
             else a.insertNode(entry.node, placeOf(a, entry));
             inserted.push(entry.node.id);
           }
