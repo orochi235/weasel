@@ -6,11 +6,12 @@
  */
 import type { Action, InvocationCtx, OngoingHandle, RectPose, SurfaceContribution, Vec2, AnyScene } from '@weasel-js/core';
 import { findStep, hasId, moveParticipant, moveStep, reconnectMessage } from './edit';
-import { slotNear } from './authorPlace';
+import { sequenceHitOf, slotNear } from './authorPlace';
 import { flatSteps } from './columns';
 import { sequenceCommitOf, type SequenceEditOptions } from './commit';
 import { SELECT_SEQUENCE_PART_ACTION_ID, selectSequencePartAction } from './select';
 import { SEQUENCE_AFFORDANCE_KIND, SEQUENCE_LAYER_ID, placedSequences, createSequenceLayer, sequenceScratchOf, type PlacedSequence, type SequenceScratch } from './layer';
+import { partNodesOf } from './parts';
 import { sequencePartOf, sequenceRootOf } from './trait';
 import type { DiagramSceneData } from '../dataTypes';
 import { messagePaths } from './specs';
@@ -27,6 +28,7 @@ interface Press {
   scene: AnyScene;
   root: PlacedSequence;
   data: SequenceData;
+  /** The press in the root's own frame, read once, so a container scrolled mid-drag leaves it on the part. */
   start: Vec2;
   /** The ids of the parts the drag carries, and their poses at the press. */
   carried: ReadonlyMap<string, RectPose>;
@@ -75,8 +77,8 @@ const nearest = (xs: readonly number[], x: number): number =>
 function proposed(p: Press, at: Vec2): { data: SequenceData; label: string } {
   const { geometry } = p.root;
   const local = p.root.toLocal(at);
-  const start = p.root.toLocal(p.start);
-  if (local === null || start === null) return { data: p.data, label: '' };
+  const { start } = p;
+  if (local === null) return { data: p.data, label: '' };
   const { scratch } = p;
   if (scratch.part === 'box' || scratch.part === 'mark') return { data: p.data, label: '' };
   if (scratch.part === 'head') {
@@ -99,8 +101,8 @@ function proposed(p: Press, at: Vec2): { data: SequenceData; label: string } {
 /** A carried part's pose with the pointer at `at`: along the drag's axis, or for an end, its line stretched to the pointer. */
 function previewOf(p: Press, pose: RectPose, at: Vec2): RectPose {
   const local = p.root.toLocal(at);
-  const start = p.root.toLocal(p.start);
-  if (local === null || start === null) return pose;
+  const { start } = p;
+  if (local === null) return pose;
   const dx = local.x - start.x;
   const dy = local.y - start.y;
   if (p.scratch.part === 'head') return { ...pose, x: pose.x + dx };
@@ -119,13 +121,14 @@ function endPreview(p: Press, at: Vec2): ReadonlyMap<string, { pose: RectPose; d
   const x1 = p.scratch.end === 'from' ? local.x : line.x1;
   const x2 = p.scratch.end === 'to' ? local.x : line.x2;
   const lost = message.head === 'cross';
+  const nodes = partNodesOf(p.scene, p.scratch.root);
   const original = messagePaths(geometry, lost);
   const next = messagePaths({ ...line, x1, x2, ...(x1 === line.x1 && x2 === line.x2 && loopY !== undefined ? { loopY } : {}) }, lost);
   for (const [index, part] of next.entries()) {
-    const id = `${p.scratch.root}/msg:${message.id}${part.suffix}`;
-    const pose = p.carried.get(id);
+    const id = nodes.get(`msg:${message.id}${part.suffix}`);
+    const pose = id === undefined ? undefined : p.carried.get(id);
     const data = p.scene.get(id as never)?.data as DiagramSceneData | undefined;
-    if (pose === undefined || data?.diagram === undefined || !('mark' in data.diagram)) continue;
+    if (id === undefined || pose === undefined || data?.diagram === undefined || !('mark' in data.diagram)) continue;
     const prior = original[index]!.box;
     result.set(id, {
       pose: { ...pose, ...part.box, x: pose.x + part.box.x - prior.x, y: pose.y + part.box.y - prior.y },
@@ -149,7 +152,10 @@ export function createSequenceDragAction(opts: SequenceEditOptions = {}): Action
       start(ctx: InvocationCtx): OngoingHandle {
         const scratch = sequenceScratchOf(ctx.drag?.affordance);
         if (scratch === null) return {};
-        const start = ctx.drag?.start ?? { x: ctx.world.x, y: ctx.world.y };
+        const pressed = ctx.drag?.start ?? { x: ctx.world.x, y: ctx.world.y };
+        const scene = ctx.deps.scene as AnyScene | undefined;
+        const start = scene === undefined ? undefined : sequenceHitOf(scene, scratch.root, pressed)?.local;
+        if (start === undefined) return {};
         const read = (live: InvocationCtx) => pressOf((live.deps.scene ?? ctx.deps.scene) as AnyScene | undefined, scratch, start);
         let p = read(ctx);
         if (p === null) return {};

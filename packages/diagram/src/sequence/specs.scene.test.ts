@@ -123,6 +123,16 @@ describe('editing a sequence in a scene', () => {
     expect(commit).not.toHaveBeenCalled();
     expect(scene.historyIndex()).toBe(before);
     expect((scene.get(textId as never)!.data as Painted).text).toBe('A');
+    expect(scene.canRedo()).toBe(false);
+  });
+
+  it('leaves nothing to redo where the host drops the folded edit', () => {
+    const scene = sceneOf();
+    const textId = 'seq/head:b/text';
+    scene.update(textId as never, { data: { ...(scene.get(textId as never)!.data as object), text: 'Robert' } });
+    foldSequenceText(scene, textId, () => {});
+    expect((scene.get(textId as never)!.data as Painted).text).toBe('Bob');
+    expect(scene.canRedo()).toBe(false);
   });
 
   it('draws the parts again in a new theme', () => {

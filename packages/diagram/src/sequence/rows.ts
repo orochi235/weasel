@@ -6,11 +6,12 @@
  */
 import { maxOf, minOf, type Rect } from '@weasel-js/geom';
 import { boxForContent, contentBox } from '../outline';
-import { createdHeads, type Columns } from './columns';
+import { createdHeads, drawnOn, type Columns } from './columns';
 import type {
   SeqActivationPlace, SeqFragmentPlace, SeqHeadPlace, SeqMessagePlace, SeqNotePlace, SeqSlot,
 } from './layout';
 import { SEQ, type SeqMeasure } from './metrics';
+import { barEdge, noteEdge, type StepSpans } from './spans';
 import type { SeqFragment, SeqMark, SeqMarkRef, SeqMessage, SeqNote, SeqStep, SequenceData, StepPlace } from './types';
 
 /** What {@link walkRows} places; a lifeline's `y1` is `null` when it runs to the foot. */
@@ -80,13 +81,13 @@ class RowWalk {
   readonly destroying = new Map<string, number>();
   readonly frames: Rect[][] = [];
   last: { y: number; ends: readonly string[] } | null = null;
-  number: number | undefined;
+  /** The place among `flatSteps` of the step being placed. */
+  at = -1;
   y: number;
 
-  constructor(readonly data: SequenceData, readonly m: SeqMeasure, readonly cols: Columns, top: number) {
+  constructor(readonly data: SequenceData, readonly m: SeqMeasure, readonly spans: StepSpans, readonly cols: Columns, top: number) {
     this.index = new Map(data.participants.map((p, i) => [p.id, i]));
-    this.created = createdHeads(data.steps);
-    this.number = data.autonumber;
+    this.created = createdHeads(data);
     const shown = data.participants.filter((p) => !this.created.has(p.id));
     const tall = Math.max(SEQ.headMinHeight, maxOf(shown, (p) => cols.heads[this.index.get(p.id)!]!.height));
     for (const p of shown) this.placeHead(p.id, top + tall - cols.heads[this.index.get(p.id)!]!.height, false);
@@ -115,13 +116,6 @@ class RowWalk {
     for (const f of this.frames) f.push(rect);
   }
 
-  /** Where a line meets `id`'s lifeline from `side`: the edge of its innermost open activation. */
-  endX(id: string, side: 1 | -1): number {
-    const depth = this.bars.get(id)?.length ?? 0;
-    if (depth === 0) return this.cx(id);
-    return this.cx(id) + side * (SEQ.barWidth / 2) + (depth - 1) * SEQ.barStep;
-  }
-
   open(id: string, y: number, opener: SeqMarkRef): void {
     const stack = this.bars.get(id) ?? [];
     stack.push({ y, opener });
@@ -135,7 +129,7 @@ class RowWalk {
     if (bar === undefined) return;
     const start = bar.y;
     const depth = stack!.length;
-    const x = this.cx(id) - SEQ.barWidth / 2 + depth * SEQ.barStep;
+    const x = this.cx(id) + barEdge(depth + 1, -1);
     const box = { x, y: start, width: SEQ.barWidth, height: Math.max(y, atCross ? start : start + 8) - start };
     this.out.activations.push({ participant: id, depth, box, opener: bar.opener, ...(closer ? { closer } : {}) });
   }
@@ -149,6 +143,7 @@ class RowWalk {
     };
     list.forEach((step, index) => {
       slot(index);
+      this.at++;
       if (step.kind === 'message') this.message(step);
       else if (step.kind === 'note') this.note(step);
       else if (step.kind === 'fragment') this.fragment(step);
@@ -159,32 +154,28 @@ class RowWalk {
   }
 
   message(s: SeqMessage): void {
-    if (!this.index.has(s.from) || !this.index.has(s.to)) return;
+    const span = this.spans.messages.get(this.at);
+    if (span === undefined) return;
     this.y += SEQ.rowGap;
-    const text = (s.text ?? '') === '' ? null : this.m.text(s.text!);
-    const n = this.number;
-    const badge = n === undefined ? 0 : Math.max(16, this.m.text(String(n), { fontSize: Math.max(8, this.m.font.fontSize - 2) }).width + 6);
+    const { text, number } = span;
+    const badge = number?.width ?? 0;
     const labelGap = Math.max(SEQ.textGap, badge / 2 + (badge > 0 ? SEQ.textGap : 0));
     const lineY = this.y + Math.max(badge / 2, text === null ? 0 : text.height + labelGap, 6);
     const self = s.from === s.to;
-    const dir = self ? 1 : Math.sign(this.cx(s.to) - this.cx(s.from)) as 1 | -1;
-    // Each end meets the bar open when it arrives: a bar started at the `to` end takes the line's arrival, not its
-    // departure, so a self-message's loop leaves the bar it was on and returns to the new one.
     const opener = { message: s.id, flag: 'activate' } as const;
-    if (s.activate === 'from') this.open(s.from, lineY, opener);
-    const x1 = this.endX(s.from, dir);
-    if (s.activate === 'to') this.open(s.to, lineY, opener);
-    const x2 = this.endX(s.to, self ? 1 : -dir as 1 | -1);
+    if (s.activate !== undefined) this.open(s[s.activate], lineY, opener);
+    const x1 = this.cx(s.from) + span.x1;
+    const x2 = this.cx(s.to) + span.x2;
     const place: SeqMessagePlace = { id: s.id, y: lineY, x1, x2 };
     if (self) place.loopY = lineY + SEQ.loopHeight;
     if (text !== null) {
-      const x = self ? x1 + SEQ.textGap + 2 : (x1 + x2) / 2 - text.width / 2;
+      const [left, right] = [this.cx(s.from), this.cx(s.to)].sort((p, q) => p - q);
+      const x = self ? x1 + SEQ.textGap + 2 : (left! + span.clear[0] + right! + span.clear[1] - text.width) / 2;
       place.text = { x, y: lineY - labelGap - text.height, ...text };
       this.touch(place.text);
     }
-    if (n !== undefined) {
-      place.number = { n, box: { x: x1 - badge / 2, y: lineY - badge / 2, width: badge, height: badge } };
-      this.number = n + 1;
+    if (number !== undefined) {
+      place.number = { n: number.n, box: { x: x1 - badge / 2, y: lineY - badge / 2, width: badge, height: badge } };
       this.touch(place.number.box);
     }
     this.out.messages.push(place);
@@ -203,15 +194,16 @@ class RowWalk {
   }
 
   note(s: SeqNote): void {
-    const over = s.over.filter((id) => this.index.has(id));
-    if (over.length === 0) return;
+    const span = this.spans.notes.get(this.at);
+    if (span === undefined) return;
+    const over = drawnOn(s, this.index);
     this.y += SEQ.rowGap;
     const t = this.m.text(s.text);
     const width = Math.max(SEQ.noteMinWidth, t.width + SEQ.notePad * 2);
     const xs = over.map((id) => this.cx(id));
     const [lo, hi] = [minOf(xs), maxOf(xs)];
-    const x = s.side === 'right' ? lo + SEQ.barWidth / 2 + SEQ.noteGap
-      : s.side === 'left' ? lo - SEQ.barWidth / 2 - SEQ.noteGap - width
+    const x = s.side === 'right' ? lo + noteEdge(span, 'right')
+      : s.side === 'left' ? lo - noteEdge(span, 'left') - width
       : lo === hi ? lo - width / 2
       : Math.min(lo - SEQ.noteOverhang, (lo + hi) / 2 - width / 2);
     const boxWidth = s.side === undefined && lo !== hi ? Math.max(width, hi - lo + SEQ.noteOverhang * 2) : width;
@@ -225,7 +217,7 @@ class RowWalk {
   }
 
   mark(s: SeqMark, at: StepPlace): void {
-    if (!this.index.has(s.participant)) return;
+    if (drawnOn(s, this.index).length === 0) return;
     this.touch(this.headRect(s.participant));
     const y = this.last?.ends.includes(s.participant) ? this.last.y : this.y + SEQ.rowGap / 2;
     if (s.kind === 'activate') this.open(s.participant, y, { place: at });
@@ -290,8 +282,8 @@ class RowWalk {
 }
 
 /** Each step's row, from `top` down, under heads placed at `top`. */
-export function walkRows(data: SequenceData, m: SeqMeasure, cols: Columns, top: number): Rows {
-  const walk = new RowWalk(data, m, cols, top);
+export function walkRows(data: SequenceData, m: SeqMeasure, spans: StepSpans, cols: Columns, top: number): Rows {
+  const walk = new RowWalk(data, m, spans, cols, top);
   walk.steps(data.steps, null);
   const bottom = walk.y + SEQ.rowGap;
   for (const [id, fallback] of walk.destroying) {

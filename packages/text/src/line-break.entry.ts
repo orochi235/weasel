@@ -7,7 +7,7 @@
  * @packageDocumentation
  */
 
-export { isHardLineBreak } from './layout/lineBreak/lineBreaks';
+export { isFullEm, isHardLineBreak } from './layout/lineBreak/lineBreaks';
 export { endsHyphenated, hangs, wrapLines } from './layout/lineBreak/wrapLines';
 export type { HyphenWidth, WrappedLine } from './layout/lineBreak/wrapLines';
 export type { LangAt } from './layout/lineBreak/wordBreaks';

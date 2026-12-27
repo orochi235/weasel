@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { findStep, moveParticipant, moveStep, placeOf, reconnectMessage, sequenceTextOf, setSequenceText } from './edit';
+import { insertMark, insertMessage, insertNote, removeStepAt } from './authorSteps';
 import { SEQ_FIXTURE as data } from './fixture';
-import type { SeqStep } from './types';
+import type { SeqStep, SequenceData } from './types';
 
 const ids = (steps: readonly SeqStep[]) => steps.map((s) => ('id' in s ? s.id : s.kind));
 
@@ -92,4 +93,34 @@ describe('moveParticipant beside boxes', () => {
 it('keeps the original data when clearing a default participant label', () => {
   const sequence = { participants: [{ id: 'a' }], steps: [] };
   expect(setSequenceText(sequence, { participant: 'a' }, '')).toBe(sequence);
+});
+
+describe('edits around a creation', () => {
+  const msg = (id: string, from: string, to: string) => ({ kind: 'message', id, from, to, line: 'solid', head: 'arrow' }) as const;
+  const top = (index: number) => ({ parent: null, index });
+  const made: SequenceData = {
+    participants: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    steps: [msg('m1', 'a', 'c'), { kind: 'create', participant: 'b' }, msg('m2', 'a', 'b')],
+  };
+
+  it('refuses one that names the participant above its creation', () => {
+    expect(moveStep(made, 'm2', top(0))).toBe(made);
+    expect(reconnectMessage(made, 'm1', 'to', 'b')).toBe(made);
+    expect(insertMessage(made, { from: 'b', to: 'a', at: top(0) })).toBe(made);
+    expect(insertNote(made, { over: ['b'], at: top(1) })).toBe(made);
+    expect(insertMark(made, { kind: 'activate', participant: 'b' }, top(0))).toBe(made);
+  });
+
+  it('takes one below the creation, one naming others, and the creation\'s removal', () => {
+    expect(moveStep(made, 'm1', top(3))).not.toBe(made);
+    expect(reconnectMessage(made, 'm1', 'to', 'a')).not.toBe(made);
+    expect(insertMessage(made, { from: 'b', to: 'a', at: top(2) })).not.toBe(made);
+    expect(removeStepAt(made, top(1)).steps).toHaveLength(2);
+  });
+
+  it('leaves data whose creation already draws nothing open to every edit', () => {
+    const late: SequenceData = { ...made, steps: [msg('m0', 'a', 'b'), ...made.steps] };
+    expect(moveStep(late, 'm2', top(0))).not.toBe(late);
+    expect(reconnectMessage(late, 'm1', 'to', 'b')).not.toBe(late);
+  });
 });

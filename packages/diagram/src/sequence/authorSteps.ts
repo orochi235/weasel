@@ -6,8 +6,8 @@
  */
 import { getOwn } from '@weasel-js/registry';
 import { freshSeqId, seqIdTaken, seqIdsOf } from './author';
-import { createdHeads, flatSteps } from './columns';
-import { findStep, hasId, mapSteps, placeOf, pruneSteps, stepListOf, withList } from './edit';
+import { flatSteps } from './columns';
+import { findStep, hasId, keepingCreates, mapSteps, placeOf, pruneSteps, stepListOf, withList } from './edit';
 import type { SeqFragment, SeqMark, SeqMarkRef, SeqMessage, SeqNote, SeqNoteAnchor, SeqStep, SequenceData, StepPlace } from './types';
 
 /** How a message is drawn: its line, its head, and whether it has a head at both ends or is sent without waiting. */
@@ -65,13 +65,14 @@ function idsFree(data: SequenceData, step: SeqStep): boolean {
 
 /**
  * `step` inserted at `at`, whose index is clamped to its list. Nothing changes where `at` names no list, or an id
- * the step holds, its own or one inside it, is taken or used twice.
+ * the step holds, its own or one inside it, is taken or used twice, or where a participant's `create` would stand
+ * below a step that names it.
  */
 export function insertStep(data: SequenceData, step: SeqStep, at: StepPlace): SequenceData {
   const list = stepListOf(data.steps, at.parent);
   if (list === null || !idsFree(data, step)) return data;
   const index = Math.max(0, Math.min(at.index, list.length));
-  return { ...data, steps: withList(data.steps, at.parent, (l) => [...l.slice(0, index), step, ...l.slice(index)]) };
+  return keepingCreates(data, { ...data, steps: withList(data.steps, at.parent, (l) => [...l.slice(0, index), step, ...l.slice(index)]) });
 }
 
 const known = (data: SequenceData, ...ids: string[]): boolean => ids.every((id) => data.participants.some((p) => p.id === id));
@@ -90,7 +91,7 @@ export interface NewSeqMessage {
 
 /**
  * A message from `from` to `to` (the same for a self-message) inserted at `at`. Nothing changes for an unknown
- * participant; an arrow name not in {@link SEQ_ARROWS} throws.
+ * participant, or above the `create` of either; an arrow name not in {@link SEQ_ARROWS} throws.
  */
 export function insertMessage(data: SequenceData, m: NewSeqMessage): SequenceData {
   if (!known(data, m.from, m.to)) return data;
@@ -110,7 +111,7 @@ export type NewSeqNote = SeqNoteAnchor & {
   id?: string;
 };
 
-/** Insert a note over one or more participants or beside exactly one. Invalid participant lists leave the data unchanged. */
+/** Insert a note over one or more participants or beside exactly one. Invalid participant lists, and a place above the `create` of one of them, leave the data unchanged. */
 export function insertNote(data: SequenceData, n: NewSeqNote): SequenceData {
   if ((n.over as readonly string[]).length === 0 || (n.side !== undefined && n.over.length !== 1) || !known(data, ...n.over)) return data;
   const id = n.id ?? freshSeqId(data, 'n');
@@ -130,8 +131,7 @@ export function insertNote(data: SequenceData, n: NewSeqNote): SequenceData {
 export function insertMark(data: SequenceData, mark: SeqMark, at: StepPlace): SequenceData {
   if (!known(data, mark.participant)) return data;
   if (mark.kind === 'create' && hasMark(data.steps, 'create', mark.participant)) return data;
-  const next = insertStep(data, { kind: mark.kind, participant: mark.participant }, at);
-  return mark.kind === 'create' && !createdHeads(next.steps).has(mark.participant) ? data : next;
+  return insertStep(data, { kind: mark.kind, participant: mark.participant }, at);
 }
 
 function hasMark(steps: readonly SeqStep[], kind: SeqMark['kind'], participant: string): boolean {

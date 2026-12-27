@@ -39,6 +39,15 @@ const isHard = (c: number): boolean => c === BK || c === CR || c === LF || c ===
 export function isHardLineBreak(cp: number): boolean {
   return isHard(lineBreakPropsOf(cp) & CLASS_MASK);
 }
+/**
+ * Whether `cp` is set a full em wide in East Asian type: its East_Asian_Width is Wide or Fullwidth, as an ideograph's,
+ * a kana's, a Hangul syllable's, and most emoji's are. Halfwidth kana, jamo, and symbols are not.
+ */
+export function isFullEm(cp: number): boolean {
+  return (lineBreakPropsOf(cp) & EAST_ASIAN) !== 0 && !isHalfwidth(cp);
+}
+/** The code points the table's `EAST_ASIAN` flag takes in as Halfwidth: the won sign, and the Halfwidth and Fullwidth Forms block's halfwidth runs. */
+const isHalfwidth = (cp: number): boolean => cp === 0x20a9 || (cp >= 0xff61 && cp <= 0xffdc) || (cp >= 0xffe8 && cp <= 0xffee);
 const isAlpha =(c: number): boolean => c === AL || c === HL;
 const isKorean = (c: number): boolean => c === JL || c === JV || c === JT || c === H2 || c === H3;
 const isIdeoLike = (c: number): boolean => c === ID || c === EB || c === EM;

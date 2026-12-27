@@ -8,6 +8,7 @@ import type { MeasureRowText } from '../body';
 import { columnsOf } from './columns';
 import { SEQ, seqMeasure } from './metrics';
 import { walkRows } from './rows';
+import { stepSpans } from './spans';
 import type { SeqFragment, SeqMarkRef, SequenceData, StepPlace } from './types';
 
 /** Options for {@link sequenceLayout}. */
@@ -64,24 +65,25 @@ export interface SequenceLayout {
  */
 export function sequenceLayout(data: SequenceData, opts: SequenceLayoutOptions = {}): SequenceLayout {
   const m = seqMeasure(opts.measure, opts.font);
-  const boxLabelHeight = Math.max(0, maxOf(data.boxes ?? [], (b) => ((b.label ?? '') === '' ? 0 : m.text(b.label!).height + 4)));
-  const cols = columnsOf(data, m, SEQ.margin);
-  const top = SEQ.margin + (data.boxes?.length ? SEQ.boxPad : 0) + boxLabelHeight;
-  const rows = walkRows(data, m, cols, top);
+  const known = new Set(data.participants.map((p) => p.id));
+  const held = (data.boxes ?? []).filter((b) => b.members.some((id) => known.has(id)));
+  const boxLabelHeight = Math.max(0, maxOf(held, (b) => ((b.label ?? '') === '' ? 0 : m.text(b.label!).height + 4)));
+  const spans = stepSpans(data, m);
+  const cols = columnsOf(data, m, spans, SEQ.margin);
+  const top = SEQ.margin + (held.length > 0 ? SEQ.boxPad : 0) + boxLabelHeight;
+  const rows = walkRows(data, m, spans, cols, top);
   const columns = data.participants.map((p, i) => ({ id: p.id, x: cols.x[i]! }));
   const foot = rows.bottom + SEQ.footer;
   const lifelines = rows.lifelines.map((l) => ({ ...l, y1: l.y1 ?? foot, destroyed: l.y1 !== null }));
-  const boxes = (data.boxes ?? []).flatMap((b): SeqBoxPlace[] => {
-    const heads = rows.heads.filter((h) => b.members.includes(h.id)).map((h) => h.box);
-    const around = unionRects(heads);
-    if (around === null) return [];
+  const boxes = held.map((b): SeqBoxPlace => {
+    const around = unionRects(rows.heads.filter((h) => b.members.includes(h.id)).map((h) => h.box))!;
     const label = (b.label ?? '') === '' ? null : m.text(b.label!);
     // Wide enough for its label, which `columnsOf` leaves room for beside its neighbors.
     const width = Math.max(around.width + SEQ.boxPad * 2, (label?.width ?? 0) + SEQ.boxPad * 2);
     const x = around.x + around.width / 2 - width / 2;
     const y = SEQ.margin;
     const box = { x, y, width, height: foot + SEQ.boxPad - y };
-    return [{ id: b.id, box, ...(label ? { label: { x: x + (width - label.width) / 2, y: y + 2, ...label } } : {}) }];
+    return { id: b.id, box, ...(label ? { label: { x: x + (width - label.width) / 2, y: y + 2, ...label } } : {}) };
   });
   const placed = [
     ...rows.heads.map((h) => h.box), ...rows.notes.map((n) => n.box), ...rows.fragments.map((f) => f.box), ...boxes.map((b) => b.box),
@@ -94,18 +96,19 @@ export function sequenceLayout(data: SequenceData, opts: SequenceLayoutOptions =
     const x = Math.min(m.x1, m.x2);
     return { x, y: m.y, width: (m.loopY === undefined ? Math.max(m.x1, m.x2) : m.x1 + SEQ.loopWidth) - x, height: (m.loopY ?? m.y) - m.y };
   });
-  const all = unionRects([...placed, ...lines, { x: 0, y: 0, width: cols.right, height: foot }])!;
-  if (all.x < 0) {
-    for (const rect of placed) rect.x -= all.x;
-    for (const point of [...columns, ...lifelines]) point.x -= all.x;
-    for (const msg of rows.messages) {
-      msg.x1 -= all.x;
-      msg.x2 -= all.x;
-    }
+  const ink = unionRects([...placed, ...lines]);
+  const shift = Math.max(0, SEQ.margin - (ink?.x ?? SEQ.margin));
+  for (const rect of placed) rect.x += shift;
+  for (const point of [...columns, ...lifelines]) point.x += shift;
+  for (const msg of rows.messages) {
+    msg.x1 += shift;
+    msg.x2 += shift;
   }
+  const right = Math.max(cols.right, ink === null ? 0 : ink.x + ink.width) + shift;
+  const bottom = Math.max(foot, ink === null ? 0 : ink.y + ink.height);
   return {
-    width: Math.ceil(all.width + SEQ.margin),
-    height: Math.ceil(Math.max(foot, all.y + all.height) + SEQ.margin),
+    width: Math.ceil(right + SEQ.margin),
+    height: Math.ceil(bottom + SEQ.margin),
     columns, heads: rows.heads, lifelines, messages: rows.messages, activations: rows.activations, notes: rows.notes,
     fragments: rows.fragments, boxes, slots: rows.slots,
   };

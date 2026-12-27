@@ -1,5 +1,5 @@
 import { cssFamilyName } from '@weasel-js/font/metrics';
-import { isHardLineBreak } from '@weasel-js/text/line-break';
+import { isFullEm, isHardLineBreak } from '@weasel-js/text/line-break';
 import type { MeasureRowText, RowTextStyle } from './body';
 
 /** What a row is worth when nothing measures its text, so a body laid out
@@ -9,13 +9,20 @@ export const FALLBACK_LINE = 16;
 /** The line height a row's scene text is set at: the text style's default, which a row leaves. */
 const TEXT_LINE_HEIGHT = 1.2;
 
-/** Advance width per character, in font sizes, where nothing measures text. */
+/** Advance width per character, in font sizes, where nothing measures text; a wide East Asian character or emoji (`isFullEm`) takes 1. */
 export const GLYPH = 0.6;
 
-/** `text`'s width where nothing measures it: {@link GLYPH} font sizes a code point, and its tracking. `style.fontSize`
- *  unset counts as {@link FALLBACK_LINE}. */
+/** `text`'s width where nothing measures it: {@link GLYPH} font sizes a code point, a whole one for one set
+ *  a full em wide (`isFullEm`), and its tracking. `style.fontSize` unset counts as {@link FALLBACK_LINE}. */
 export function estimatedWidth(text: string, style: RowTextStyle | undefined): number {
-  return Array.from(text).length * (style?.fontSize ?? FALLBACK_LINE) * GLYPH + trackingWidth(text, style);
+  const size = style?.fontSize ?? FALLBACK_LINE;
+  let narrow = 0;
+  let wide = 0;
+  for (const char of text) {
+    if (isFullEm(char.codePointAt(0)!)) wide++;
+    else narrow++;
+  }
+  return narrow * size * GLYPH + wide * size + trackingWidth(text, style);
 }
 
 /** The line box of one line of text where nothing measures it, as {@link filledMeasure} estimates it. `style.fontSize`
