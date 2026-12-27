@@ -141,11 +141,13 @@ export function useLabHistory<T>(initial: T, store?: LabHistoryStore<T>): LabHis
       setPreviewing(null);
       const open = journal.current;
       if (open) {
-        if (!Object.is(holder.current.value, next)) open.j.applyOps([swap(next, label, key)], label);
         journal.current = null;
         // A drag that ended where it began leaves no step.
-        if (Object.is(holder.current.value, open.base)) open.j.cancel();
-        else open.j.commit(label);
+        if (sameJson(next, open.base)) open.j.cancel();
+        else {
+          if (!Object.is(holder.current.value, next)) open.j.applyOps([swap(next, label, key)], label);
+          open.j.commit(label);
+        }
         rerender();
         return;
       }

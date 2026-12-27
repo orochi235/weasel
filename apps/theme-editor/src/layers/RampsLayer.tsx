@@ -139,6 +139,8 @@ function GatesEditor({
   merged,
   lookup,
   onChange,
+  onInput = onChange,
+  onCancelInput,
   onPreview,
   onCancelPreview,
   readOnly,
@@ -146,6 +148,7 @@ function GatesEditor({
   infeasibleAt,
   viewCount,
 }: EditorProps<CategoricalRampDef> &
+  Drag &
   Pick<RampsLayerProps, 'onPreview' | 'onCancelPreview'> & {
     readonly merged: ThemeDefinition;
     /** The selection the controls show: the primary one. */
@@ -184,7 +187,9 @@ function GatesEditor({
   }
   const edit = (update: (e: CategoricalRampDef) => CategoricalRampDef, key: string) =>
     onChange(setRamp(draft, lookup, name, (e) => update(e as CategoricalRampDef) as RampDef), key);
-  const setGate: SetConstraint = (key, value) => edit((e) => ({ ...e, gates: { ...(e.gates as object | undefined), [key]: value } as CategoricalRampDef['gates'] }),`ramps.${name}.gates.${String(key)}`);
+  const gateSetter = (send: EditorProps<CategoricalRampDef>['onChange']): SetConstraint => (key, value) =>
+    send(setRamp(draft, lookup, name, (e) => ({ ...e, gates: { ...((e as CategoricalRampDef).gates as object | undefined), [key]: value } }) as RampDef), `ramps.${name}.gates.${key}`);
+  const setGate = gateSetter(onChange);
   const report = explained ? infeasibility(explained, palette && !palette.feasible ? palette : null) : null;
   // Where only some modes fail, say which.
   const where = failing?.mode !== undefined && infeasibleAt.length < viewCount ? `In ${infeasibleAt.map((v) => v.mode).join(', ')}:` : '';
@@ -200,7 +205,7 @@ function GatesEditor({
   return (
     <div className={styles.gates}>
       <PropertyPanel title={`${name} gates`}>
-        <ConstraintsPanel c={c} onSet={setGate} fixedCount held={held} setRows={surface} />
+        <ConstraintsPanel c={c} onSet={setGate} onInput={gateSetter(onInput)} onCancel={onCancelInput} fixedCount held={held} setRows={surface} />
         <AnchorList
           anchors={entry.anchors ?? []}
           onChange={(anchors, key) => edit((e) => ({ ...e, anchors }), `ramps.${name}.anchors.${key}`)}
@@ -364,7 +369,7 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
             </div>
             {entry.kind === 'lightness' && <LightnessParams name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} onInput={onInput} onCancelInput={onCancelInput} readOnly={!own} />}
             {entry.kind === 'categorical' && editingGates === name && (
-              <GatesEditor name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} onPreview={onPreview} onCancelPreview={onCancelPreview} readOnly={!own} selection={derived.primary.selection} infeasibleAt={infeasibleAt} viewCount={derived.views.length} />
+              <GatesEditor name={name} entry={entry} draft={draft} merged={chain} lookup={lookup} onChange={onChange} onInput={onInput} onCancelInput={onCancelInput} onPreview={onPreview} onCancelPreview={onCancelPreview} readOnly={!own} selection={derived.primary.selection} infeasibleAt={infeasibleAt} viewCount={derived.views.length} />
             )}
           </section>
         );

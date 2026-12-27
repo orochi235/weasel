@@ -364,7 +364,7 @@ export function ThemeWorkbench({ api, themes, stored, start, onPick, onSaved, no
       case 'ramps':
         return <RampsLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} focused={comparing} onFocus={setFocusRamp} onChange={history.update} onInput={history.input} onCancelInput={history.cancelInput} onPreview={history.preview} onCancelPreview={history.cancelPreview} />;
       case 'scales':
-        return <ScalesLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} onChange={history.update} />;
+        return <ScalesLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} onChange={history.update} onInput={history.input} onCancelInput={history.cancelInput} />;
       case 'semantics':
         return <SemanticsLayer draft={draft} derived={derived} lookup={lookup} highlight={highlight} onChange={history.update} />;
       default:

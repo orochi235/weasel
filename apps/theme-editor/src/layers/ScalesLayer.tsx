@@ -2,7 +2,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { ThemeDefinition } from '@weasel-js/theme';
 import type { Lookup, ScaleDef } from '@weasel-js/theme/engine';
 import { Button } from '@weasel-js/ui/components/Button';
-import { PropertyField, PropertyGroup, PropertyPanel } from '@weasel-js/ui/components/Properties';
+import { PropertyField, PropertyGroup, PropertyPanel, type PropertyNumberFieldProps } from '@weasel-js/ui/components/Properties';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from '../ThemeEditor.module.css';
 import { draftChain, type DerivedDraft } from '../theme/draft';
@@ -17,6 +17,9 @@ export interface ScalesLayerProps {
   readonly lookup: Lookup;
   readonly highlight: readonly string[];
   readonly onChange: (next: ThemeDefinition, key: string, label?: string) => void;
+  /** A slider's drag in flight: drawn but not a step, until `onChange` commits it or `onCancelInput` takes it back. */
+  readonly onInput?: (next: ThemeDefinition, key: string, label?: string) => void;
+  readonly onCancelInput?: () => void;
 }
 
 const PARAMS = [
@@ -42,7 +45,9 @@ const OPEN = {} as const;
  * A parameter's slider, its bounds widened to reach the theme's own value. They only grow, so a drag back toward
  * the default range does not pull the track out from under the pointer.
  */
-function ScaleParam({ param, value, onWrite }: { param: Param; value: number; onWrite: (v: number) => void }) {
+type Edits = Pick<PropertyNumberFieldProps, 'onChange' | 'onInput' | 'onCancel'>;
+
+function ScaleParam({ param, value, ...edits }: { param: Param; value: number } & Edits) {
   const [reach, setReach] = useState({ min: Math.min(param.min, value), max: Math.max(param.max, value) });
   if (value < reach.min || value > reach.max) setReach({ min: Math.min(reach.min, value), max: Math.max(reach.max, value) });
   return (
@@ -55,8 +60,7 @@ function ScaleParam({ param, value, onWrite }: { param: Param; value: number; on
       max={Math.max(reach.max, value)}
       step={param.step}
       valueRange={OPEN}
-      onChange={onWrite}
-      onInput={onWrite}
+      {...edits}
     />
   );
 }
@@ -69,6 +73,8 @@ function ScaleSection({
   highlight,
   derived,
   onChange,
+  onInput = onChange,
+  onCancelInput,
 }: ScalesLayerProps & { name: string; entry: ScaleDef }) {
   // The draft may not derive mid-edit; the table then shows the last one that did.
   const table = useMemo(() => {
@@ -160,8 +166,8 @@ function ScaleSection({
                 </p>
               );
             }
-            const write = (v: number) => onChange(setScale(draft, lookup, name, (e) => ({ ...e, [p.key]: v })), `scales.${name}.${p.key}`);
-            return <ScaleParam key={p.key} param={p} value={raw} onWrite={write} />;
+            const write = (send: ScalesLayerProps['onChange']) => (v: number) => send(setScale(draft, lookup, name, (e) => ({ ...e, [p.key]: v })), `scales.${name}.${p.key}`);
+            return <ScaleParam key={p.key} param={p} value={raw} onChange={write(onChange)} onInput={write(onInput)} onCancel={onCancelInput} />;
           })}
         </PropertyGroup>
       </PropertyPanel>
@@ -169,7 +175,7 @@ function ScaleSection({
   );
 }
 
-export function ScalesLayer({ draft, derived, lookup, highlight, onChange }: ScalesLayerProps) {
+export function ScalesLayer({ draft, derived, lookup, highlight, onChange, onInput, onCancelInput }: ScalesLayerProps) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.querySelector('[data-highlight]')?.scrollIntoView?.({ block: 'nearest' });
@@ -180,7 +186,7 @@ export function ScalesLayer({ draft, derived, lookup, highlight, onChange }: Sca
   return (
     <div ref={ref} className={styles.ramps}>
       {scales.map(([name, entry]) => (
-        <ScaleSection key={name} name={name} entry={entry} draft={draft} derived={derived} lookup={lookup} highlight={highlight} onChange={onChange} />
+        <ScaleSection key={name} name={name} entry={entry} draft={draft} derived={derived} lookup={lookup} highlight={highlight} onChange={onChange} onInput={onInput} onCancelInput={onCancelInput} />
       ))}
     </div>
   );
