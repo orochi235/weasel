@@ -94,6 +94,16 @@ describe('carryTransportHold', () => {
     expect(transportHoldOf(next.clock).get().speed).toBe(2);
   });
 
+  it('holds a clock that cannot run backward forward, whatever the one it replaces did', () => {
+    const was = createTrialClock({ duration: 1000 }).clock;
+    transportHoldOf(was).set({ speed: 1, backward: true });
+    const { clock } = createTrialClock({ duration: 1000, seekable: false });
+    carryTransportHold(was, clock);
+    expect(transportHoldOf(clock).get().backward).toBe(false);
+    transportHoldOf(clock).set({ speed: 1, backward: true });
+    expect(transportHoldOf(clock).get().backward).toBe(false);
+  });
+
   it('leaves a replacing clock its own declared speed while no transport picked one', () => {
     const was = createTrialClock({ duration: 1000 }).clock;
     transportHoldOf(was).set({ speed: 1, backward: true });

@@ -6,6 +6,7 @@ import type { TrialClock } from './trialClock';
 export interface TransportHold {
   /** Unsigned. */
   readonly speed: number;
+  /** Never set over a clock that is not seekable, which plays only forward. */
   readonly backward: boolean;
   readonly touched: boolean;
 }
@@ -56,14 +57,14 @@ export const transportHoldOf = createPart((clock: TrialClock): TransportHoldStor
       replace({ ...hold, speed: Math.abs(rate), backward: rate < 0 });
   });
   const replace = (next: TransportHold): void => {
-    hold = next;
+    hold = next.backward && !clock.seekable ? { ...next, backward: false } : next;
     changed.emit();
   };
   const store: TransportHoldStore = {
     get: () => hold,
     set: ({ speed, backward }, chose = false) => {
       if (chose) chosen = true;
-      if (!Object.is(speed, hold.speed) || backward !== hold.backward)
+      if (!Object.is(speed, hold.speed) || (backward && clock.seekable) !== hold.backward)
         replace({ ...hold, speed, backward });
     },
     touch: () => {
@@ -94,5 +95,5 @@ export function carryTransportHold(from: TrialClock, to: TrialClock): void {
 export function resumeRateOf(clock: TrialClock): number {
   if (!holding.has(clock)) return clock.speed;
   const { speed, backward } = transportHoldOf(clock).get();
-  return backward && clock.seekable ? -speed : speed;
+  return backward ? -speed : speed;
 }
