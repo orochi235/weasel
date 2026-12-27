@@ -1227,7 +1227,7 @@ textures is the caller's: `releaseImageSource(old)` from
 `@weasel-js/core/renderer`.
 
 `checkPipeline(pipeline)` returns the problems without drawing anything, each
-`{ kind, message, stage?, port?, wire?, cluster?, clusters? }`, where `wire` is an index into
+`{ kind, message, stage?, port?, param?, wire?, cluster?, clusters? }`, where `wire` is an index into
 `pipeline.wires`. The shipped looks draw a pipeline with problems as far as
 they can:
 
@@ -1239,6 +1239,7 @@ they can:
 | `crowded-input` | A wire joins the same output to the same input as an earlier wire. Different outputs may feed one input, as a decision's branches do where they rejoin. `stage` and `port` name the input. | The wire is drawn in the warning color. |
 | `duplicate-stage` | Two stages share an id. | The first is drawn. |
 | `duplicate-port` | Two ports on one stage share an id. | Both are listed; wires attach to the first. |
+| `duplicate-param` | Two params of one stage are addressed by one key: an `id`, or the `label` of a param without one. `param` is the key. | Both are listed; a run reads the first. |
 | `duplicate-wire` | A wire's `id` repeats an earlier wire's, or is a stage's or a cluster's. | The wire is drawn in the warning color, without the id. |
 | `duplicate-cluster` | A cluster's id repeats an earlier cluster's, or is a stage's. | Only the first cluster with the id is drawn, and a cluster with a stage's id is not. |
 | `missing-member` | A cluster names something that is neither a stage nor a cluster. | The name is ignored. |

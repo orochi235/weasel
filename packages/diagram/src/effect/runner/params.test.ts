@@ -14,4 +14,9 @@ describe('paramValues', () => {
       }),
     ).toEqual({ f: 440, note: 'A4' });
   });
+
+  it('keeps the first of two params with one key, a label that repeats an id included', () => {
+    const params = [{ id: 'mix', label: 'Mix', value: '1' }, { label: 'mix', value: '2' }, { label: 'gain', value: '3' }, { label: 'gain', value: '4' }];
+    expect(paramValues({ id: 's', title: 'S', params })).toEqual({ mix: '1', gain: '3' });
+  });
 });

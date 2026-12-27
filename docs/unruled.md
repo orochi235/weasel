@@ -10737,3 +10737,10 @@ Calls the lanes made without a ruling:
   length. A font that understates that length, which other readers may open, is refused too; none of the 884 `cmap` tables
   in one Mac's system fonts and this repo is (`font.outline.tables~b1` D21, D23, D26, D30).
 - 2026-12-27 (the fixer's call, scour fix 2200): a format 0 `cmap` subtable is held to its declared length the same way.
+
+## Audit scour fix 2216 (2026-12-27): effect params with one key, and previews that are the value
+
+- 2026-12-27 (the ruling's direction, scour fix 2216): two params of an effect stage with one key, its `id` or else its
+  `label`, are a `duplicate-param` problem in `checkPipeline`, whose `EffectProblem` gains a `param` field, and a run
+  reads the first, where it read the last. `setParam` still reaches every param with the key
+  (`diagram.effect.runner~b2` D32).

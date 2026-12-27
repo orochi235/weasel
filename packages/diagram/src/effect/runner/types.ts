@@ -8,7 +8,8 @@ export interface EffectEvalContext {
    *  wire's value, in the pipeline's wire order, for the evaluator to combine. */
   inputs: Readonly<Record<string, unknown>>;
   /** Each param's control value (its display string when it has no
-   *  control), by param id, or by label for a param without one. */
+   *  control), by param id, or by label for a param without one. Of two
+   *  params with one key, the first's. */
   params: Readonly<Record<string, unknown>>;
   /** The values the run was handed (`RunPipelineOptions.sources`), for a
    *  source stage to read. */
