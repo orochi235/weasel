@@ -6,14 +6,13 @@
  * commit, by default one undo entry in the scene.
  */
 import { defineAction, resolveParams, type Action, type InvocationCtx, type OngoingOverlay, type Vec2, type AnyScene } from '@weasel-js/core';
-import { maxOf, minOf } from '@weasel-js/geom';
+import type { Rect } from '@weasel-js/geom';
 import { SEQ_ARROWS, insertMessage, seqArrowNamed, insertNote, wrapSteps, type SeqArrow } from './authorSteps';
 import { columnNear, sequenceAt, sequenceHitOf, slotNear, type SequenceHit } from './authorPlace';
 import { hasId, placeOf, sameList, stepListOf } from './edit';
 import { noteAt } from './authorActions';
-import { sequenceCommitOf, sequenceFaceOf, type SequenceEditOptions } from './commit';
+import { proposedLayout, sequenceCommitOf, type SequenceEditOptions } from './commit';
 import { freshSeqId } from './author';
-import { sequenceLayout } from './layout';
 import { SEQ } from './metrics';
 import type { SeqFragment, SequenceData, StepPlace } from './types';
 import type { DrawMessageParams, WrapFragmentParams } from '../actionParamSchema';
@@ -122,22 +121,24 @@ const arrowOf = (params: Readonly<DrawMessageParams>): SeqArrow =>
  * `params.arrow`. Released back on its own lifeline, it is a self-message.
  */
 export function createDrawMessageAction(opts: SequenceEditOptions = {}): Action {
-  return authorDrag<DrawMessageParams>(DRAW_MESSAGE_ACTION_ID, 'Draw message', opts, (press, now, slot, source, params) => {
+  return authorDrag<DrawMessageParams>(DRAW_MESSAGE_ACTION_ID, 'Draw message', opts, (press, now, slot, source, params, scene) => {
     const from = press.root.geometry.columns.find((column) => column.id === source);
     const to = columnNear(now.root, now.local.x);
     if (from === undefined || to === null) return null;
     const data = insertMessage(press.data, { from: from.id, to: to.id, at: slot.place, arrow: arrowOf(params) });
-    const y = slot.y;
-    const points = from.id === to.id
-      ? [world(press, from.x, y), world(press, from.x + SEQ.loopWidth, y), world(press, from.x + SEQ.loopWidth, y + SEQ.loopHeight), world(press, from.x, y + SEQ.loopHeight)]
-      : [world(press, from.x, y), world(press, now.local.x, y)];
+    const id = freshSeqId(press.data, 'm');
+    const m = proposedLayout(scene, press.root.id, data, opts).messages.find((message) => message.id === id);
+    if (m === undefined) return null;
+    const points = m.loopY !== undefined
+      ? [world(press, m.x1, m.y), world(press, m.x1 + SEQ.loopWidth, m.y), world(press, m.x1 + SEQ.loopWidth, m.loopY), world(press, m.x2, m.loopY)]
+      : [world(press, m.x1, m.y), world(press, m.x2, m.y)];
     return { data, label: 'Add message', overlay: [{ kind: 'polyline', points, role: 'connector' }] };
   }, SEQUENCE_MESSAGE_PARAMS);
 }
 
 /** A box's outline as a closed run of world points. */
-const outline = (hit: SequenceHit, x0: number, y0: number, x1: number, y1: number): Vec2[] =>
-  [world(hit, x0, y0), world(hit, x1, y0), world(hit, x1, y1), world(hit, x0, y1), world(hit, x0, y0)];
+const outline = (hit: SequenceHit, { x, y, width, height }: Rect): Vec2[] =>
+  [world(hit, x, y), world(hit, x + width, y), world(hit, x + width, y + height), world(hit, x, y + height), world(hit, x, y)];
 
 /**
  * The Note tool's drag: a note over every lifeline from the one nearest the
@@ -156,11 +157,9 @@ export function createDrawNoteAction(opts: SequenceEditOptions = {}): Action {
       : insertNote(press.data, { over: from.index < to.index ? [from.id, to.id] : [to.id, from.id], at: slot.place });
     if (data === press.data) return null;
     const id = freshSeqId(press.data, 'n');
-    const { font } = sequenceFaceOf(scene, press.root.id, opts.theme);
-    const layout = sequenceLayout(data, { font, ...(opts.measure ? { measure: opts.measure } : {}) });
-    const box = layout.notes.find((note) => note.id === id)?.box;
+    const box = proposedLayout(scene, press.root.id, data, opts).notes.find((note) => note.id === id)?.box;
     if (box === undefined) return null;
-    return { data, label: 'Add note', overlay: [{ kind: 'polyline', points: outline(press, box.x, box.y, box.x + box.width, box.y + box.height), role: 'insert' }] };
+    return { data, label: 'Add note', overlay: [{ kind: 'polyline', points: outline(press, box), role: 'insert' }] };
   });
 }
 
@@ -173,13 +172,13 @@ const FRAGMENT_TYPES: ReadonlySet<string> = new Set<SeqFragment['type']>(['loop'
  * empty fragment to drag rows into.
  */
 export function createWrapFragmentAction(opts: SequenceEditOptions = {}): Action {
-  return authorDrag<WrapFragmentParams>(WRAP_FRAGMENT_ACTION_ID, 'Wrap in fragment', opts, (press, now, first, _source, params) => {
+  return authorDrag<WrapFragmentParams>(WRAP_FRAGMENT_ACTION_ID, 'Wrap in fragment', opts, (press, now, first, _source, params, scene) => {
     const last = slotNear(press.root, now.local.y, (place) => sameList(place.parent, first.place.parent)) ?? first;
     const type = params.type !== undefined && FRAGMENT_TYPES.has(params.type) ? params.type : 'loop';
     const data = wrapSteps(press.data, first.place.parent, first.place.index, last.place.index, { type });
-    const xs = press.root.geometry.columns.map((c) => c.x);
-    const [x0, x1] = [Math.min(minOf(xs), press.local.x) - SEQ.fragmentPad, Math.max(maxOf(xs), press.local.x) + SEQ.fragmentPad];
-    const [y0, y1] = [Math.min(first.y, last.y), Math.max(first.y, last.y, Math.min(first.y, last.y) + SEQ.rowGap)];
-    return { data, label: 'Add fragment', overlay: [{ kind: 'polyline', points: outline(press, x0, y0, x1, y1), role: 'target' }] };
+    const id = freshSeqId(press.data, 'f');
+    const box = proposedLayout(scene, press.root.id, data, opts).fragments.find((fragment) => fragment.id === id)?.box;
+    if (box === undefined) return null;
+    return { data, label: 'Add fragment', overlay: [{ kind: 'polyline', points: outline(press, box), role: 'target' }] };
   }, SEQUENCE_FRAGMENT_PARAMS);
 }

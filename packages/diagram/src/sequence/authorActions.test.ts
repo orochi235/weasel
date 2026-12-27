@@ -1,4 +1,4 @@
-import { RIGID_POSE_COMPOSITION, createScene, type ActionDeps, type InvocationCtx, type OngoingHandle, type RectPose, type Vec2 } from '@weasel-js/core';
+import { RIGID_POSE_COMPOSITION, createScene, worldPoses, type ActionDeps, type InvocationCtx, type OngoingHandle, type RectPose, type Vec2 } from '@weasel-js/core';
 import { describe, expect, it, vi } from 'vitest';
 import { withDiagramRegistry } from '../edge';
 import { createAddMarkAction, createAddNoteAction, createAddParticipantAction } from './authorActions';
@@ -266,6 +266,34 @@ describe('the Message and Note actions', () => {
     const y = AT.y + geometry(scene).slots[0]!.y;
     drag(createDrawNoteAction(), scene, { x: col(scene, 'c'), y }, { x: col(scene, 'a'), y });
     expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'note', over: ['a', 'c'] });
+  });
+});
+
+describe('a drag\'s preview', () => {
+  const pointsOf = (overlay: unknown) => (overlay as { points: Vec2[] }[])[0]!.points.map((p) => ({ x: p.x - AT.x, y: p.y - AT.y }));
+
+  it('ends a message on the lifeline it lands on, past the last one too', () => {
+    const scene = sceneOf();
+    const y = AT.y + geometry(scene).slots[0]!.y;
+    const { overlay } = drag(createDrawMessageAction(), scene, { x: col(scene, 'a'), y }, { x: col(scene, 'c') + 70, y: y + 10 });
+    const m = geometry(scene).messages.find((q) => q.id === 'm6')!;
+    expect(pointsOf(overlay)).toEqual([{ x: m.x1, y: m.y }, { x: m.x2, y: m.y }]);
+  });
+
+  it('outlines the fragment it adds, over only the lifelines its rows touch', () => {
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),
+      initial: sequenceSpecs({ ...data, steps: [data.steps[0]!] }, { id: 'seq', at: AT }) as never,
+    });
+    const { slots } = geometry(scene);
+    const x = col(scene, 'a');
+    const { overlay } = drag(createWrapFragmentAction(), scene, { x, y: AT.y + slots[0]!.y }, { x, y: AT.y + slots[1]!.y });
+    const f = scene.get('seq/frag:f1' as never)!.pose as RectPose;
+    const points = pointsOf(overlay);
+    expect(points[0]!.x + AT.x).toBeCloseTo((worldPoses(scene as never, 'document')('seq/frag:f1' as never) as RectPose).x);
+    expect(points[2]!.x - points[0]!.x).toBeCloseTo(f.width);
+    expect(points[2]!.y - points[0]!.y).toBeCloseTo(f.height);
+    expect(points[2]!.x).toBeLessThan(geometry(scene).columns[2]!.x);
   });
 });
 

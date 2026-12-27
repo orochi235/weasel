@@ -8,7 +8,7 @@ import type { Action, InvocationCtx, OngoingHandle, RectPose, SurfaceContributio
 import { findStep, hasId, isInside, moveParticipant, moveStep, placeOf, reconnectMessage } from './edit';
 import { intoSlot, nearestIndex, sequenceHitOf, slotNear } from './authorPlace';
 import { flatSteps } from './columns';
-import { sequenceCommitOf, type SequenceEditOptions } from './commit';
+import { proposedLayout, sequenceCommitOf, type SequenceDrawOptions, type SequenceEditOptions } from './commit';
 import { SELECT_SEQUENCE_PART_ACTION_ID, selectSequencePartAction } from './select';
 import { SEQUENCE_AFFORDANCE_KIND, SEQUENCE_LAYER_ID, placedSequences, createSequenceLayer, sequenceScratchOf, type PlacedSequence, type SequenceScratch } from './layer';
 import { seqPartId } from './partId';
@@ -152,20 +152,20 @@ function previewOf(p: Press, { pose, edges }: Carried, at: Vec2): RectPose {
   return { ...pose, y, height: pose.y + pose.height - y };
 }
 
-function endPreview(p: Press, at: Vec2): ReadonlyMap<string, { pose: RectPose; data: DiagramSceneData }> {
+/** Where releasing an end drag at `at` would draw its message's line, loop, and cross. */
+function endPreview(p: Press, at: Vec2, opts: SequenceDrawOptions): ReadonlyMap<string, { pose: RectPose; data: DiagramSceneData }> {
   const result = new Map<string, { pose: RectPose; data: DiagramSceneData }>();
   if (p.scratch.part !== 'end') return result;
-  const local = p.root.toLocal(at);
   const message = findStep(p.data.steps, p.scratch.id);
   const geometry = p.root.geometry.messages.find((m) => m.id === p.scratch.id);
-  if (local === null || message?.kind !== 'message' || geometry === undefined) return result;
-  const { loopY, ...line } = geometry;
-  const x1 = p.scratch.end === 'from' ? local.x : line.x1;
-  const x2 = p.scratch.end === 'to' ? local.x : line.x2;
+  if (message?.kind !== 'message' || geometry === undefined) return result;
+  const { data: sequence } = proposed(p, at);
+  const lands = sequence === p.data ? geometry
+    : proposedLayout(p.scene, p.scratch.root, sequence, opts).messages.find((m) => m.id === message.id) ?? geometry;
   const lost = message.head === 'cross';
   const nodes = partNodesOf(p.scene, p.scratch.root);
   const original = messagePaths(geometry, lost);
-  const next = messagePaths({ ...line, x1, x2, ...(x1 === line.x1 && x2 === line.x2 && loopY !== undefined ? { loopY } : {}) }, lost);
+  const next = messagePaths(lands, lost);
   for (const [index, part] of next.entries()) {
     const id = nodes.get(seqPartId('msg', message.id, part.suffix));
     const pose = id === undefined ? undefined : p.carried.get(id)?.pose;
@@ -210,7 +210,7 @@ export function createSequenceDragAction(opts: SequenceEditOptions = {}): Action
           onMove(move: InvocationCtx): void {
             p = read(move);
             at = { x: move.world.x, y: move.world.y };
-            endpoints = p === null ? undefined : endPreview(p, at);
+            endpoints = p === null ? undefined : endPreview(p, at, opts);
           },
           previewIds: () => (open && at !== null && p !== null ? [...p.carried.keys()] : null),
           previewPose: (id) => {

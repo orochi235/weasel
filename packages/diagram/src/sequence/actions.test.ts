@@ -144,34 +144,46 @@ describe('createSequenceDragAction', () => {
     expect(m?.kind === 'message' && m.to).toBe('c');
   });
 
-  it('points the preview arrow at the moving end on either side of the sender', () => {
-    const scene = sceneOf();
-    const m = geometry(scene).messages.find((message) => message.id === 'm1')!;
-    const press = { x: AT.x + m.x2, y: AT.y + m.y };
-    const { handle, ctxAt } = drag(scene, press, { part: 'end', id: m.id, end: 'to' });
-    handle.onMove!(ctxAt({ ...press, x: AT.x + m.x1 - 12 }));
-    expect(handle.previewData?.('seq/msg:m1')).toMatchObject({ diagram: { mark: { d: 'M1 0H0' } } });
-    handle.onMove!(ctxAt(press));
-    expect(handle.previewData?.('seq/msg:m1')).toMatchObject({ diagram: { mark: { d: 'M0 0H1' } } });
-  });
+  describe('what an end drag previews', () => {
+    /** Drags message `id`'s destination to participant `to`, and checks each part's preview against where the drop draws it. */
+    const reconnected = (seq: SequenceData, id: string, to: string, parts: string[]) => {
+      const scene = sceneOf(seq);
+      const m = geometry(scene).messages.find((q) => q.id === id)!;
+      const column = (p: string) => geometry(scene).columns.find((c) => c.id === p)!.x;
+      const own = seq.steps.find((s): s is SeqMessage => s.kind === 'message' && s.id === id)!.to;
+      const press = { x: AT.x + m.x2, y: AT.y + (m.loopY ?? m.y) };
+      const { handle, ctxAt } = drag(scene, press, { part: 'end', id, end: 'to' });
+      const at = ctxAt({ ...press, x: press.x + column(to) - column(own) });
+      handle.onMove!(at);
+      const seen = parts.map((part) => [handle.previewPose!(`seq/${part}`), handle.previewData!(`seq/${part}`)]);
+      handle.onEnd!(at, 'commit');
+      expect(findStep(dataOf(scene).steps, id)).toMatchObject({ to });
+      expect(seen).toEqual(parts.map((part) => {
+        const node = scene.get(`seq/${part}` as never)!;
+        return [node.pose, node.data];
+      }));
+      return seen[0]![0] as RectPose;
+    };
 
-  it('opens a self-message loop when its destination moves to another participant', () => {
-    const scene = sceneOf();
-    const m = geometry(scene).messages.find((message) => message.id === 'm4')!;
-    const press = { x: AT.x + m.x2, y: AT.y + m.loopY! };
-    const { handle, ctxAt } = drag(scene, press, { part: 'end', id: m.id, end: 'to' });
-    handle.onMove!(ctxAt({ ...press, x: AT.x + geometry(scene).columns[2]!.x }));
-    expect(handle.previewPose?.('seq/msg:m4')).toMatchObject({ height: 0 });
-  });
+    it('draws the line the drop commits, either way round, and its cross', () => {
+      const seq = { ...data, steps: [message('m1', 'b', 'a'), message('m5', 'b', 'c', { head: 'cross' })] };
+      reconnected(seq, 'm1', 'c', ['msg:m1']);
+      reconnected(seq, 'm5', 'a', ['msg:m5', 'msg:m5/cross']);
+    });
 
-  it('moves a lost message cross with its destination', () => {
-    const scene = sceneOf();
-    const m = geometry(scene).messages.find((message) => message.id === 'm5')!;
-    const press = { x: AT.x + m.x2, y: AT.y + m.y };
-    const { handle, ctxAt } = drag(scene, press, { part: 'end', id: m.id, end: 'to' });
-    const cross = scene.get('seq/msg:m5/cross' as never)!.pose;
-    handle.onMove!(ctxAt({ ...press, x: press.x + 20 }));
-    expect(handle.previewPose?.('seq/msg:m5/cross')).toMatchObject({ x: cross.x + 20 });
+    it('draws a loop where the drop closes one, and a line where it opens one', () => {
+      expect(reconnected(data, 'm1', 'a', ['msg:m1']).height).toBeGreaterThan(0);
+      expect(reconnected(data, 'm4', 'c', ['msg:m4']).height).toBe(0);
+    });
+
+    it('leaves the message as it stands while the end is nearest its own lifeline', () => {
+      const scene = sceneOf();
+      const m = geometry(scene).messages.find((q) => q.id === 'm5')!;
+      const press = { x: AT.x + m.x2, y: AT.y + m.y };
+      const { handle, ctxAt } = drag(scene, press, { part: 'end', id: m.id, end: 'to' });
+      handle.onMove!(ctxAt({ ...press, x: press.x - 20 }));
+      for (const id of ['seq/msg:m5', 'seq/msg:m5/cross']) expect(handle.previewPose!(id)).toEqual(scene.get(id as never)!.pose);
+    });
   });
 
   it('commits nothing for a still press or a cancel, and hands a host commit the edit instead of writing it', () => {
