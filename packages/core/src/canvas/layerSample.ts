@@ -53,7 +53,8 @@ export function planLayerSample(args: LayerSampleArgs): LayerSamplePlan | null {
   return planCommandSample(() => layers.flatMap((layer) => drawOneLayer(layer, data, view, dims)), args);
 }
 
-/** {@link planLayerSample} of a frame's commands, in canvas CSS px. `build` is not called for a point off the canvas. */
+/** {@link planLayerSample} of a frame's commands, in canvas CSS px. `build` is not called for a point off the canvas.
+ *  Give the plan to {@link LayerSampler.rgbaOf}. */
 export function planCommandSample(
   build: () => DrawCommand[], at: Pick<LayerSampleArgs, 'view' | 'dims' | 'point'>,
 ): LayerSamplePlan | null {

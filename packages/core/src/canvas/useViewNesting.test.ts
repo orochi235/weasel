@@ -5,6 +5,7 @@ import type { View } from 'core/viewport/view';
 import type { SelectionApi } from '@weasel-js/routing';
 import { useViewNesting, type ViewNestingInputs } from './useViewNesting';
 import type { ViewRegistration, ViewRegistry } from './viewRegistry';
+import type { ViewShape } from './canvasViewProps';
 
 const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const layer = (id: string) => ({ id }) as unknown as RenderLayer<unknown>;
@@ -16,13 +17,14 @@ function harness(surface: readonly RenderLayer<unknown>[] = SURFACE) {
     get: (id: string) => regs.get(id),
     surface: () => ({ layers: () => surface }),
   } as unknown as ViewRegistry;
-  const mount = (id: string, inputs: Partial<ViewNestingInputs>) => {
+  const mount = (id: string, inputs: Partial<ViewNestingInputs>, shape?: ViewShape) => {
     const live = { current: { shared: {} as SelectionApi, bounds: { x: 0, y: 0, width: 10, height: 10 }, ...inputs } };
     const { result } = renderHook(() => useViewNesting(registry, live));
     regs.set(id, {
       id,
       layer: { resolvable: (outer: View, dims: { width: number; height: number }) => ({
         id, view: VIEW, rect: result.current.rectAt(outer, dims), clip: result.current.frameIn(outer, dims)?.clip,
+        within: result.current.frameIn(outer, dims)?.within, shape,
       }) },
       drawnLayers: () => result.current.drawnLayers(),
       layerIsPainted: (l: string) => result.current.layerIsPainted(l),
@@ -57,6 +59,16 @@ describe('useViewNesting', () => {
     mount('middle', { parent: 'outer', bounds: { x: 10, y: 10, width: 30, height: 200 } });
     const v = mount('v', { parent: 'middle', bounds: { x: 0, y: 0, width: 90, height: 90 } });
     expect(v.current.frameIn(VIEW, { width: 400, height: 400 })?.clip).toEqual({ x: 10, y: 10, width: 30, height: 90 });
+  });
+
+  it('cuts a view to the outline of every round view around it', () => {
+    const { mount } = harness();
+    mount('outer', { bounds: { x: 0, y: 0, width: 100, height: 100 } }, 'round');
+    mount('middle', { parent: 'outer', bounds: { x: 10, y: 10, width: 30, height: 40 } });
+    mount('inner', { parent: 'middle', bounds: { x: 5, y: 5, width: 20, height: 20 } }, 'round');
+    const v = mount('v', { parent: 'inner' });
+    expect(v.current.frameIn(VIEW, { width: 400, height: 400 })?.within)
+      .toEqual([{ x: 0, y: 0, width: 100, height: 100 }, { x: 15, y: 15, width: 20, height: 20 }]);
   });
 
   it('derives a camera against the same empty frame its rect collapses to while its parent is missing', () => {

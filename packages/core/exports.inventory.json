@@ -2599,6 +2599,7 @@
     "placedPage": "function",
     "placedPagesOf": "function",
     "placedPaintThrough": "function",
+    "planCommandSample": "function",
     "planLayerRaster": "function",
     "planLayerSample": "function",
     "planPixelRender": "function",

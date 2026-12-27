@@ -14,8 +14,11 @@ import type { ViewRegistration, ViewRegistry } from './viewRegistry';
 export const NO_RECT: ViewRect = { x: 0, y: 0, width: 0, height: 0 };
 
 /** What a view's `bounds` and `view` are measured against: the surface, or
- *  the view it is nested in. `origin` and `clip` are in canvas CSS px. */
-export interface OuterFrame { view: View; dims: Dims; origin: { x: number; y: number }; clip?: ViewRect }
+ *  the view it is nested in. `origin`, `clip`, and `within`, the rects of the round views around it, are in canvas
+ *  CSS px. */
+export interface OuterFrame {
+  view: View; dims: Dims; origin: { x: number; y: number }; clip?: ViewRect; within?: readonly ViewRect[];
+}
 
 /** Where `a` and `b` overlap, empty where they do not. */
 function overlapOf(a: ViewRect, b: ViewRect): ViewRect {
@@ -52,6 +55,7 @@ export function useViewNesting(
       const r = reg.layer.resolvable(outer, dims);
       return {
         view: r.view, dims: r.rect, origin: { x: r.rect.x, y: r.rect.y }, clip: r.clip ? overlapOf(r.rect, r.clip) : r.rect,
+        within: r.shape === 'round' ? [...(r.within ?? []), r.rect] : r.within ?? [],
       };
     } finally {
       measuring.current = false;

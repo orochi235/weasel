@@ -5,7 +5,7 @@ import type { Hud } from '../hud';
 import type { WindowShapeKind, WindowWidget } from '../widgets/window/window';
 import type { HudContentCtx, WidgetBounds } from '../widget';
 import { watchLoupeFrames } from './loupeFrames';
-import { createContentWatch } from './contentWatch';
+import { lensReadKey, type DrawnThrough } from './readKey';
 import { createLoupeColors } from './loupeColors';
 import { lensAimInput } from './aimInput';
 import { createPixelReadback } from './pixelReadback';
@@ -39,7 +39,8 @@ export interface LoupeBaseOptions {
    * The version of what the canvas paints, read on every landed frame: when it moves, a lens whose aim has not
    * reads the framebuffer and the color under it again. Pass `CanvasExtensionApi.getPaintedVersion`. Defaults to
    * `views.getPaintedVersion` when the lens is a view. Without one the lens follows an edit under a parked aim
-   * only in vector mode, or when told through `refresh()`; a camera move it follows either way.
+   * only when told through `refresh()`, save that vector mode's picture always does. A move of the camera, of the
+   * view under the aim or of the lens, and a change of the canvas's size or density, it follows either way.
    */
   contentVersion?: () => number;
   /** The canvas's camera, read live, which a pin holds its world point through. Pass `CanvasExtensionApi.getView`.
@@ -79,11 +80,15 @@ export interface LoupeBaseOptions {
    *  `interactive` lens, a grip strip across its top does. */
   titlebar?: boolean;
   /** Called with the hex color under the aim point whenever it changes.
-   *  Vector mode with a `source` samples exactly: the source layers drawn
-   *  again at the aim, at the canvas's own view and pixel ratio, so nothing
-   *  painted over them answers. Otherwise — pixel mode, or a lens over the
-   *  canvas's whole stack — it reads the framebuffer, chrome and all. `null`
-   *  where nothing is drawn under the aim. */
+   *  Vector mode with a `source` reads the source layers as the glass draws
+   *  them: through the lens's magnified view, at the canvas's pixel ratio, at
+   *  the point the lens is aimed at. So a layer that changes with zoom gives
+   *  its magnified color, as `pick()` does, and nothing painted over the
+   *  canvas answers. A lens over the canvas's whole stack reads its glass so
+   *  only while it covers its own aim, as under Glass. Otherwise, and where
+   *  the layers cannot be drawn again, it reads the framebuffer, chrome and
+   *  all. `null` where nothing is drawn under the aim, and on WebGPU while the
+   *  framebuffer is still being read back. */
   onColorChange?: (hex: string | null) => void;
   /** Fired when a click inside the lens picks a color — an eyedropper on the
    *  magnified surface. Where the color goes is the consumer's: the loupe
@@ -118,7 +123,9 @@ export type LoupeOptions = LoupeBaseOptions & (
        * gets the canvas's camera and stack wherever it aims.
        */
       views: Pick<SceneCanvasApi, 'addView' | 'getSurfaceRect'> & Partial<Pick<SceneCanvasApi, 'getPaintedVersion' | 'viewAt'>>;
-      /** Narrows what vector mode paints. Defaults to the canvas's stack. */
+      /** Narrows what vector mode paints, and what an `interactive` lens picks, to these layers, matched by id, of
+       *  those the canvas or the panel under the aim paints, in its order. One that is not painted there does not show:
+       *  for layers of the lens's own, pass `source` without `views`. Defaults to all of them. */
       source?: RenderLayer<unknown>[];
       /**
        * Route input inside the lens to what it shows: a press selects the node
@@ -139,8 +146,8 @@ const backdropOf = (ctx: HudContentCtx, color: string): DrawCommand => ({
 /** What the loupe model reads of the window it magnifies into. `changed` hears that the model changed what the lens
  *  shows; `camera` is the canvas's, which a pin is held in the world of. */
 function createLensSurface(
-  win: WindowWidget, sample: LoupeSurface['sample'], changed: () => void, subscribeFrame: Hud['subscribeFrame'],
-  camera: () => View,
+  win: WindowWidget, sample: LoupeSurface['sample'], samplesUnder: () => boolean, changed: () => void,
+  subscribeFrame: Hud['subscribeFrame'], camera: () => View,
 ): LoupeSurface {
   return {
     worldAt: (p) => viewScreenToWorld(camera(), p),
@@ -148,6 +155,7 @@ function createLensSurface(
     lens: () => win.contentRect,
     covers: (p) => win.hitTest(p.x, p.y) || (win.passes?.(p.x, p.y) ?? false),
     sample,
+    samplesUnder,
     hidden: () => win.hidden,
     gone: () => win.disposed === true,
     changed,
@@ -166,9 +174,10 @@ export interface LoupeHandle {
    *  now. */
   readonly aim: { x: number; y: number };
   /** Hex color under the aim point, on the first frame to land after the aim:
-   *  drawn again from the source layers in vector mode with a `source`, otherwise
-   *  read off the framebuffer. `null` until then, or when the GL context
-   *  is unavailable. */
+   *  in vector mode with a `source`, that of the source layers as the glass
+   *  draws them, magnified; otherwise read off the framebuffer. When each
+   *  answers, and when it is `null`, is as `onColorChange` says. `null` too
+   *  before that frame, or when the GL context is unavailable. */
   readonly color: string | null;
   setMode(mode: LoupeMode): void;
   setFactor(factor: number): void;
@@ -182,9 +191,11 @@ export interface LoupeHandle {
   aimAt(p: { x: number; y: number }): void;
   /** Sample the color the lens is showing at `p` — a screen point inside the
    *  lens — and report it to `onPick`. Omit `p` to pick at the aim point.
-   *  Returns the hex, or `null` when the framebuffer cannot answer for that
-   *  point, including before any frame has landed. Leaves the aim, and
-   *  `color`, alone. */
+   *  Returns the hex, or `null` where the lens shows nothing but its backdrop,
+   *  before it has drawn a picture, and where that picture cannot be sampled:
+   *  vector mode draws it again in a WebGL 2 context of its own. A change made
+   *  since the last frame counts from the next. At the aim point it reads what
+   *  `color` does. Leaves the aim, and `color`, alone. */
   pick(p?: { x: number; y: number }): string | null;
   /** Ask for a paint, and on the frame that lands read the picture and the color under the aim again: what is
    *  under the aim changed in a way no `contentVersion` reports. */
@@ -205,7 +216,7 @@ const DEFAULT_BOUNDS: Record<WindowShapeKind, WidgetBounds> = {
 /** The HUD window a lens lives in: titled or bare, round or not, its interior claimed for picking or passed through. */
 function lensWindow(
   opts: LoupeOptions, interactive: boolean, content: (ctx: HudContentCtx) => DrawCommand[],
-  resized: () => void, pick: (p: { x: number; y: number }) => void,
+  pick: (p: { x: number; y: number }) => void,
 ): WindowWidget {
   const shape = opts.shape ?? 'round';
   const b = opts.bounds ?? DEFAULT_BOUNDS[shape];
@@ -217,7 +228,6 @@ function lensWindow(
     titlebar: opts.titlebar,
     content,
     interior: interactive ? 'pass' : 'claim',
-    onResize: resized,
     ...(interactive ? {} : { onContentClick: pick }),
     ...(opts.onClose ? { onClose: opts.onClose } : {}),
   });
@@ -241,38 +251,53 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
 
   const shape = opts.shape ?? 'round';
 
-  /** The canvas's camera, as the lens last drew through it. */
-  let drewThrough: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
-  const watch = createContentWatch(opts.contentVersion ?? host?.getPaintedVersion);
+  /** The cameras the lens last drew through. */
+  let drawn: DrawnThrough = { outer: { x: 0, y: 0, scale: { x: 1, y: 1 } }, under: null };
+  const region = () => (opts.region ?? host?.getSurfaceRect)?.();
+  const version = () => (opts.contentVersion ?? host?.getPaintedVersion)?.();
 
+  // See-through while the lens has nothing under its aim to show; a color still being read back leaves it as it was.
+  let empty = true;
+  /** The picture on show: a pick answers for it, whatever the lens has been set to since. */
+  let shown: { mode: LoupeMode; rect: Rect } | null = null;
   const content = (ctx: HudContentCtx): DrawCommand[] => {
-    watch.drew(ctx.view);
-    drewThrough = ctx.view;
+    shown = { mode: model.mode, rect: ctx.rect };
+    drawn = { outer: ctx.view, under: vector.aimedView() };
     const picture = model.mode === 'vector' ? vector.draw(ctx) : pixels.draw(ctx, backdrop(ctx));
-    // See-through while it moves, so what it is moved over shows, and while it has nothing under its aim to show.
-    return win.moving || model.color === null ? [{ kind: 'group', alpha: SEE_THROUGH_ALPHA, children: picture }] : picture;
+    empty = model.color === null && (empty || !frames.reading);
+    // While it moves too, so what it is moved over shows.
+    return win.moving || empty ? [{ kind: 'group', alpha: SEE_THROUGH_ALPHA, children: picture }] : picture;
   };
 
-  const backdropColor = (ctx: HudContentCtx): string =>
-    opts.background ?? ctx.tokens['--wzl-surface'];
-  const backdrop = (ctx: HudContentCtx): DrawCommand => backdropOf(ctx, backdropColor(ctx));
+  const backdrop = (ctx: HudContentCtx): DrawCommand => backdropOf(ctx, opts.background ?? ctx.tokens['--wzl-surface']);
 
-  const pixels = createPixelReadback(element, () => (opts.region ?? host?.getSurfaceRect)?.(), (later) => {
+  const pixels = createPixelReadback(element, region, (later) => {
     if (later) model.resample();
     requestRedraw();
   });
+  // Under the lens the framebuffer holds the lens, so there only its own picture can answer.
   const colors = createLoupeColors({
-    pixel: pixels.pixel,
-    exactAt: (at) => model.mode === 'vector' ? vector.exactAt(at) : null,
+    pixel: (at) => surface.covers(at) ? null : pixels.pixel(at),
+    exactAt: (at) => model.mode === 'vector' && (opts.source || surface.covers(at)) ? vector.showing(at) : null,
   });
 
-  const win = lensWindow(opts, interactive, content, () => frames.changed(), (p) => { pick(p); });
+  const win = lensWindow(opts, interactive, content, (p) => { pick(p); });
 
+  // However the window goes, its loupe goes with it then: an unbound HUD lands no frame to notice on.
+  const { dispose: disposeWindow } = win;
+  win.dispose = () => { try { disposeWindow(); } finally { model.dispose(); } };
+
+  // A pixel lens aiming under itself has no color to give, and says so rather than keep one a vector lens gave.
   const surface = createLensSurface(
-    win, colors.sample, () => { frames.changed(); requestRedraw(); }, hud.subscribeFrame, opts.camera ?? (() => drewThrough),
+    win, colors.sample, () => model.mode === 'vector' || model.aimMode === 'glass', requestRedraw, hud.subscribeFrame, opts.camera ?? (() => drawn.outer),
   );
 
-  const frames = watchLoupeFrames(hud.subscribeFrame, win, pixels, watch, () => model, surface.covers, !!opts.source, requestRedraw);
+  const frames = watchLoupeFrames({
+    subscribe: hud.subscribeFrame, win, pixels, model: () => model, covers: surface.covers, fellBack: () => colors.fellBack, requestRedraw,
+    readKey: () => lensReadKey({
+      canvas: element, region: region(), lens: win.contentRect, model, covered: surface.covers(model.aim), drawn, version: version(),
+    }),
+  });
 
   const model: LoupeModel = createLoupeModel({
     surface,
@@ -289,12 +314,12 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
 
   const vector = createVectorLens({
     host, source: opts.source, interactive, win,
-    aim: () => model.aim, factor: () => model.factor, background: backdropColor, backdrop,
+    aim: () => model.aim, factor: () => model.factor, backdrop,
   });
 
   const unregister = registerLoupe(hud, lensAimInput(input, {
     aimAt: (p) => model.aimAt(p),
-    pointerAt: (p) => controls?.pointerAt(p),
+    pointerAt: (p, keep) => controls?.pointerAt(p, keep),
     leave: () => controls?.leave(),
     holds: (p) => interactive && surface.covers(p),
   }));
@@ -314,10 +339,10 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
   const pick = (p?: { x: number; y: number }) => {
     if (!p) return model.pick();
     if (disposed || win.disposed || win.hidden) return null;
-    const rect = win.contentRect;
-    if (!insideLens(rect, shape, p)) return null;
-    if (model.mode === 'vector') return model.pick(p);
-    const hex = pixels.pick({ x: (p.x - rect.x) / rect.width, y: (p.y - rect.y) / rect.height });
+    if (!shown || !insideLens(shown.rect, shape, p)) return null;
+    const { mode, rect } = shown;
+    const hex = mode === 'vector' ? colors.of(vector.shownAt(p))
+      : pixels.pick({ x: (p.x - rect.x) / rect.width, y: (p.y - rect.y) / rect.height });
     if (hex !== null) opts.onPick?.(hex);
     return hex;
   };
@@ -349,10 +374,7 @@ function handleOver(win: WindowWidget, model: LoupeModel, pick: LoupeHandle['pic
     aimAt: model.aimAt,
     pick,
     refresh,
-    dispose() {
-      // The window first: a drag of the lens's controls puts the model back as the window goes.
-      win.dispose();
-      model.dispose();
-    },
+    // Its loupe goes with it.
+    dispose: () => win.dispose(),
   };
 }

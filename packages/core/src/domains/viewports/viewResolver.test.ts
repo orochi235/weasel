@@ -52,6 +52,25 @@ describe('view resolution', () => {
     expect(target.world).toEqual({ x: 50, y: 50 });
   });
 
+  it('gives a round view only the ellipse inscribed in its rect, and a view inside it only what that ellipse shows', () => {
+    const round = { ...viewAt('round', 0, 0), shape: 'round' as const };
+    const { r } = resolver([round, { ...viewAt('nested', 0, 0), within: [round.rect] }]);
+    expect(r.at(null, ...client(50, 50)).id).toBe('nested');
+    expect(r.at(null, ...client(50, 1)).id).toBe('nested');
+    expect(r.at(null, ...client(5, 5)).id).toBeNull();
+    const alone = resolver([viewAt('under', 0, 0), { ...round, rect: { x: 0, y: 0, width: 100, height: 40 } }]).r;
+    expect(alone.at(null, ...client(90, 20)).id).toBe('round');
+    expect(alone.at(null, ...client(90, 36)).id).toBe('under');
+  });
+
+  it('keeps a gesture begun in a round view on it across its corner', () => {
+    const { r } = resolver([{ ...viewAt('round', 0, 0), shape: 'round' }]);
+    r.begin(1, ...client(50, 50));
+    expect(r.at(1, ...client(2, 2)).id).toBe('round');
+    r.end(1);
+    expect(r.at(1, ...client(2, 2)).id).toBeNull();
+  });
+
   it('falls back to the root view outside every rect', () => {
     const { r } = resolver();
     const target = r.at(null, ...client(150, 50));

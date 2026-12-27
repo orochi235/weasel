@@ -3,9 +3,9 @@ import { createViewportLayer, type ViewportLayer } from './viewportLayer';
 import { createViewResolver } from './viewResolver';
 import type { RenderLayer } from 'core/layers/render';
 import type { View } from 'core/viewport/view';
-import type { GroupDrawCommand } from '@weasel-js/renderer';
+import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { viewToMat3 } from '@weasel-js/renderer';
-import { mat3, type GlMat3 } from '@weasel-js/geom';
+import { ellipsePath, mat3, type GlMat3 } from '@weasel-js/geom';
 
 const OUTER: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const DIMS = { width: 600, height: 400, dpr: 1 };
@@ -45,6 +45,20 @@ function route(
   const t = r.at(null, clientX, clientY);
   return { id: t.id, point: t.world! };
 }
+
+it('paints a round viewport inside its ellipse, and one nested in it inside both', () => {
+  const at = (id: string, x: number, within?: { x: number; y: number; width: number; height: number }[]) => createViewportLayer<unknown>({
+    id, label: id, source: [EMPTY_SOURCE], view: OUTER, shape: 'round',
+    bounds: () => ({ x, y: 10, width: 40, height: 20 }), ...(within ? { within: () => within } : {}),
+  });
+  const clipsOf = (cmd: DrawCommand | undefined): unknown[] =>
+    (cmd?.kind === 'group' && cmd.clip ? [cmd.clip, ...clipsOf(cmd.children[0])] : []);
+  const frame = { kind: 'rect', x: 0, y: 0, width: 40, height: 20 };
+  const own = ellipsePath({ x: 0, y: 0, width: 40, height: 20 });
+  expect(clipsOf(at('v', 10).draw({}, OUTER, DIMS)[0])).toEqual([frame, own]);
+  expect(clipsOf(at('n', 10, [{ x: 0, y: 0, width: 100, height: 100 }]).draw({}, OUTER, DIMS)[0]))
+    .toEqual([frame, ellipsePath({ x: -10, y: -10, width: 100, height: 100 }), own]);
+});
 
 describe('routing through a viewport', () => {
   it('maps the rect top-left to the inner view origin', () => {

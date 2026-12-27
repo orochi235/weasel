@@ -4,9 +4,10 @@ import type { DrawCommand, PathDrawCommand } from '@weasel-js/core/renderer';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { createWindow } from '../widgets/window/window';
 import { createPinHandle } from './pinHandle';
-import { pinDockIn } from './rimTracks';
+import { rimOf } from './rimTracks';
 
 const B = { x: 0, y: 0, width: 200, height: 200 };
+const rimIn = (b: typeof B, round: boolean) => rimOf(b, round, { width: 800, height: 600 });
 const at = (type: 'down' | 'move' | 'up', x: number, y: number) => ({ type, x, y, native: null });
 const ctx = {
   dims: { width: 800, height: 600 }, defaultFont: 'sans-serif',
@@ -17,14 +18,15 @@ const ctx = {
 function setup(shown = true) {
   const win = createWindow({ id: 'w', title: 'Loupe', shape: 'round', ...B });
   const lens = { mode: 'follow' as LoupeAimMode, aim: { x: 0, y: 0 } };
+  const rim = rimIn(win.bounds, true);
   const pin = createPinHandle('p', {
-    win, round: true, shown: () => shown,
+    win, rim: () => rim, shown: () => shown,
     aimMode: () => lens.mode, aim: () => lens.aim,
     pinAt: (p) => { lens.mode = 'pinned'; lens.aim = p; },
     setAimMode: (m) => { lens.mode = m; },
     keepAim: () => { const was = { ...lens }; return () => Object.assign(lens, was); },
   });
-  return { pin, lens, dock: pinDockIn(win.bounds, true) };
+  return { pin, lens, dock: rim.dock };
 }
 
 const dashedPaths = (cmds: DrawCommand[]) =>
@@ -120,14 +122,15 @@ describe('the loupe pin', () => {
   it('takes the pin back when dropped on a rect lens’s dock, as on a round lens’s ring', () => {
     const win = createWindow({ id: 'w', title: 'Loupe', ...B });
     const lens = { mode: 'follow' as LoupeAimMode, aim: { x: 0, y: 0 } };
+    const rim = rimIn(win.bounds, false);
     const pin = createPinHandle('p', {
-      win, round: false, shown: () => true,
+      win, rim: () => rim, shown: () => true,
       aimMode: () => lens.mode, aim: () => lens.aim,
       pinAt: (p) => { lens.mode = 'pinned'; lens.aim = p; },
       setAimMode: (m) => { lens.mode = m; },
-      keepAim: () => () => {},
+      keepAim: () => { const was = { ...lens }; return () => Object.assign(lens, was); },
     });
-    const dock = pinDockIn(win.bounds, false);
+    const { dock } = rim;
     pin.onPointer(at('down', dock.x, dock.y));
     pin.onPointer(at('move', 400, 300));
     pin.onPointer(at('move', dock.x, dock.y));

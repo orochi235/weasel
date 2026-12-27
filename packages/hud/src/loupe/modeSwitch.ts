@@ -4,9 +4,9 @@ import { solidFill } from '@weasel-js/paint';
 import type { HudDrawCtx, HudPointerEvent, Widget } from '../widget';
 import type { WindowWidget } from '../widgets/window/window';
 import { lensTone } from './lensTone';
-import { iconCommands, type GlyphSource } from '../glyph';
+import { iconCommands, iconDeps, type GlyphSource } from '../glyph';
 import type { IconSpec } from '@weasel-js/icons';
-import { BAND, bandPath, ringBoundsOf, rimTrackIn } from './rimTracks';
+import { BAND, bandPath, type Rim } from './rimTracks';
 import { alongTextWidth, runAlong, textAlong } from './textAlong';
 import { mat3 } from '@weasel-js/geom';
 
@@ -26,7 +26,8 @@ const ICON_GAP = 3;
 /** What the switch reads of its lens, and tells it. */
 export interface ModeSwitchHost {
   win: WindowWidget;
-  round: boolean;
+  /** Where the lens's controls stand now; the same object until that changes. */
+  rim(): Rim;
   /** Whether the controls are up; hidden, they draw nothing and take no press. */
   shown(): boolean;
   mode(): LoupeMode;
@@ -41,7 +42,7 @@ export interface ModeSwitchHost {
  *  it, and lights the lens's current mode; a click on the other segment switches to it. */
 export function createModeSwitch(id: string, host: ModeSwitchHost): Widget {
   const { win } = host;
-  const track = () => rimTrackIn(win.bounds, host.round, 'mode');
+  const track = () => host.rim().track('mode');
   const segmentAt = (x: number, y: number): number => {
     const near = track().nearest({ x, y });
     if (near.distance > BAND / 2) return -1;
@@ -54,11 +55,12 @@ export function createModeSwitch(id: string, host: ModeSwitchHost): Widget {
 
   return {
     id,
-    get bounds() { return ringBoundsOf(win.bounds); },
+    get bounds() { return host.rim().bounds; },
     get hidden() { return !host.shown() || win.hidden || win.disposed === true; },
     focusRing: false,
     dispose() {},
-    deps: () => [host.shown(), host.mode(), hovered, held, win.bounds.x, win.bounds.y, win.bounds.width],
+    deps: () => [host.shown(), host.mode(), hovered, held, host.rim(),
+      ...SEGMENTS.flatMap((s) => iconDeps(host.icons, host.modeIcons?.[s.mode]))],
     draw(ctx: HudDrawCtx): DrawCommand[] {
       const t = ctx.tokens;
       const shape = track();

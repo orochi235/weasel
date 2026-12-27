@@ -6,7 +6,8 @@ import { createModeSwitch } from './modeSwitch';
 import { createZoomTrack } from './zoomTrack';
 import { createPinHandle } from './pinHandle';
 import { PIN_TARGET_R } from './pinDraw';
-import { ringBoundsOf } from './rimTracks';
+import { rimOf, type Rim, type RimSide } from './rimTracks';
+import type { Widget } from '../widget';
 import type { GlyphSource } from '../glyph';
 import type { IconSpec } from '@weasel-js/icons';
 
@@ -34,44 +35,76 @@ export interface LensControlsHost {
 
 /** A lens's controls on its HUD: told where the pointer is, they show only near it. */
 export interface LensControls {
-  /** The pointer is at `p`, in the HUD's px. */
-  pointerAt(p: { x: number; y: number }): void;
+  /** The pointer is at `p`, in the HUD's px. With `keep`, controls that are up stay up wherever `p` is. */
+  pointerAt(p: { x: number; y: number }, keep?: boolean): void;
   /** The pointer has left the HUD. */
   leave(): void;
   remove(): void;
 }
 
+/** A lens's {@link rimOf} as its window and canvas stand at each call, one object while it does not change. */
+function rimHold(win: WindowWidget, round: boolean, canvas: () => { width: number; height: number }, held: () => RimSide | undefined): () => Rim {
+  let last: { from: readonly unknown[]; rim: Rim } | null = null;
+  return () => {
+    const b = win.bounds, size = canvas(), side = held();
+    const from = [b.x, b.y, b.width, b.height, size.width, size.height, side];
+    if (!last || from.some((v, i) => v !== last!.from[i])) last = { from, rim: rimOf(b, round, size, side) };
+    return last.rim;
+  };
+}
+
 /** Px past the ring the pointer may be and still keep the controls up. */
 const NEAR = 32;
 
-/** Puts a lens's mode switch, zoom and pin on its HUD, above its window. They show while the pointer is near the ring,
- *  having moved or pressed there (a touch counts), or while the lens is being moved, and hide once it moves away. */
+/**
+ * Puts a lens's mode switch, zoom and pin on its HUD, above its window. They show while the pointer is near the ring,
+ * having moved or pressed there (a touch counts), or while the lens is being moved, and hide once it moves away.
+ *
+ * Hidden controls take no press, so the touch that shows them still goes to the canvas, and the next one can press
+ * them. Lifting or dragging that finger keeps them up: they hide at the next press away from the ring.
+ */
 export function addLensControls(host: LensControlsHost): LensControls {
   const { hud, win, round } = host;
-  let near = false;
   let pointer: { x: number; y: number } | null = null;
+  // The controls stay on the side of the lens they were pressed on until let go, rather than jump from the pointer.
+  const pressed = new Set<Widget>();
+  let side: RimSide | undefined;
+  const rim = rimHold(win, round, hud.canvasSize, () => side);
+  // Asked of the window where it is now: it can move under a pointer that does not.
+  const nearRing = () => {
+    if (!pointer) return false;
+    const r = rim().bounds;
+    return pointer.x >= r.x - NEAR && pointer.x <= r.x + r.width + NEAR && pointer.y >= r.y - NEAR && pointer.y <= r.y + r.height + NEAR;
+  };
   const nearTarget = () => {
     if (!pointer || host.aimMode() !== 'pinned') return false;
     const aim = host.aim();
     return Math.hypot(pointer.x - aim.x, pointer.y - aim.y) <= PIN_TARGET_R + NEAR;
   };
-  const shown = () => near || win.moving;
+  const shown = () => nearRing() || win.moving;
   const redrawn = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { f(...a); host.requestRedraw(); };
   const widgets = [
     createModeSwitch(`${win.id}:mode`, {
-      win, round, shown, mode: host.mode, setMode: redrawn(host.setMode),
+      win, rim, shown, mode: host.mode, setMode: redrawn(host.setMode),
       ...(host.icons ? { icons: host.icons } : {}), ...(host.modeIcons ? { modeIcons: host.modeIcons } : {}),
     }),
-    createZoomTrack(`${win.id}:zoom`, { win, round, shown, stops: host.stops, factor: host.factor, setFactor: redrawn(host.setFactor) }),
+    createZoomTrack(`${win.id}:zoom`, { win, rim, shown, stops: host.stops, factor: host.factor, setFactor: redrawn(host.setFactor) }),
     createPinHandle(`${win.id}:pin`, {
-      win, round, shown: () => shown() || nearTarget(), aimMode: host.aimMode, aim: host.aim, pinAt: redrawn(host.pinAt), setAimMode: redrawn(host.setAimMode),
+      win, rim, shown: () => shown() || nearTarget(), aimMode: host.aimMode, aim: host.aim, pinAt: redrawn(host.pinAt), setAimMode: redrawn(host.setAimMode),
       keepAim: () => redrawn(host.keepAim()),
       ...(host.icons ? { icons: host.icons } : {}), ...(host.pinIcon ? { pinIcon: host.pinIcon } : {}),
     }),
   ];
   for (const w of widgets) {
     const press = w.onPointer.bind(w);
-    w.onPointer = (evt) => { press(evt); host.requestRedraw(); };
+    w.onPointer = (evt) => {
+      if (evt.type === 'down') pressed.add(w);
+      if (pressed.size > 0) side = rim().side;
+      press(evt);
+      if (evt.type === 'up' || evt.type === 'cancel') pressed.delete(w);
+      if (pressed.size === 0) side = undefined;
+      host.requestRedraw();
+    };
     hud.add(w);
   }
   // Each hides and goes with its window, which can happen under a drag: put back first, while the lens can still take it.
@@ -79,25 +112,16 @@ export function addLensControls(host: LensControlsHost): LensControls {
   const { setHidden, dispose } = win;
   win.setHidden = (hidden) => { if (hidden) endPresses(); setHidden(hidden); };
   win.dispose = () => { endPresses(); dispose(); };
-  const setNear = (next: boolean) => {
-    if (next === near) return;
-    near = next;
-    host.requestRedraw();
+  const movePointer = (p: { x: number; y: number } | null, keep = false) => {
+    const was = pointer;
+    const [ring, target] = [nearRing(), nearTarget()];
+    pointer = p;
+    if (keep && ((ring && !nearRing()) || (target && !nearTarget()))) pointer = was;
+    if (ring !== nearRing() || target !== nearTarget()) host.requestRedraw();
   };
   return {
-    pointerAt(p) {
-      const was = nearTarget();
-      pointer = p;
-      if (was !== nearTarget()) host.requestRedraw();
-      const r = ringBoundsOf(win.bounds);
-      setNear(p.x >= r.x - NEAR && p.x <= r.x + r.width + NEAR && p.y >= r.y - NEAR && p.y <= r.y + r.height + NEAR);
-    },
-    leave() {
-      const was = nearTarget();
-      pointer = null;
-      if (was) host.requestRedraw();
-      setNear(false);
-    },
+    pointerAt: movePointer,
+    leave: () => movePointer(null),
     remove() { for (const w of widgets) hud.remove(w); },
   };
 }
@@ -117,11 +141,15 @@ export function addLoupeControls(
     pinAt: (p) => { const was = model.aimMode; model.pinAt(p); if (model.aimMode !== was) opts.onAimModeChange?.(model.aimMode); },
     setAimMode: (m) => { if (m === model.aimMode) return; model.setAimMode(m); opts.onAimModeChange?.(m); },
     keepAim: () => {
-      const pin = model.pin;
+      const { pin, aimMode, aim } = model;
       return () => {
         const was = model.aimMode;
         if (pin) model.holdPin(pin);
-        else model.setAimMode('follow');
+        else {
+          model.setAimMode(aimMode);
+          // Refused unless following: Glass aims itself.
+          model.aimAt(aim);
+        }
         if (model.aimMode !== was) opts.onAimModeChange?.(model.aimMode);
       };
     },

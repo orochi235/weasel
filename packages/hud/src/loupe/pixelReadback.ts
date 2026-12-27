@@ -62,16 +62,18 @@ export interface PixelReadback {
   draw(ctx: HudContentCtx, backdrop: DrawCommand): DrawCommand[];
   /** The framebuffer's RGBA at `at`, or `null` when it cannot answer. */
   pixel(at: Point): ArrayLike<number> | null;
-  /** Refreshes the one-pixel cache on an asynchronous framebuffer. */
-  readColor(at: Point, ready: () => void): boolean;
+  /** On an asynchronous framebuffer, reads the pixel at `at` back for `pixel` to answer with. `done` hears
+   *  whether it succeeded. Answers whether it started one. */
+  readColor(at: Point, done: (ok: boolean) => void): boolean;
+  /** What was read back no longer stands for what is under the aim: on an asynchronous framebuffer `pixel` answers
+   *  `null` until a read issued after this lands. */
+  invalidate(): void;
   /** A paint has landed: from now the framebuffer answers for this frame. */
   land(): void;
   /** Color at a fractional position in the last drawn picture. */
   pick(at: Point): string | null;
-  /** Asks for the picture to be read again on a landed frame. */
-  want(): void;
-  /** Whether a landed frame should read the picture now: one is wanted and none is in flight. Clears the want. */
-  due(): boolean;
+  /** Whether a read of the picture is in flight. */
+  readonly reading: boolean;
   /** Reads the picture `width` × `height` CSS px around `aim`, shrunk by `factor`. */
   read(aim: Point, width: number, height: number, factor: number): void;
   dispose(): void;
@@ -99,7 +101,9 @@ export function createPixelReadback(
     return drawn.data.data.subarray(i, i + 4);
   } }]);
   let pending = false;
-  let wanted = false;
+  // Which state of the canvas a read is of, and whether the last region read back is of the one that stands now.
+  let state = 0;
+  let current = false;
   let disposed = false;
   // Until a paint lands, the context on a shared canvas may not exist yet, and
   // opening it here would give every tenant one with no stencil buffer.
@@ -139,30 +143,29 @@ export function createPixelReadback(
       return out;
     },
     pixel(at) {
+      if (!current && canvasPaintsWith(canvas) === 'webgpu') return null;
       const crop = cropAt(at, 1, 1, 1);
       return crop?.place.source.width && crop.place.source.height ? reader.pixel(crop.region) : null;
     },
-    readColor(at, ready) {
+    invalidate() { state += 1; current = false; },
+    readColor(at, done) {
       if (canvasPaintsWith(canvas) !== 'webgpu') return false;
       const crop = cropAt(at, 1, 1, 1);
       if (!crop?.place.source.width || !crop.place.source.height) return false;
       const data = reader.region(crop.region);
       if (!(data instanceof Promise)) return false;
-      const settle = () => { if (!disposed) ready(); };
-      void data.then(settle, settle);
+      const of = state;
+      const settle = (ok: boolean) => {
+        if (disposed) return;
+        if (ok && of === state) current = true;
+        done(ok);
+      };
+      void data.then(() => settle(true), () => settle(false));
       return true;
     },
     pick(at) { return sample.sample(at) as string | null; },
     land() { landed = true; },
-    want() { if (!disposed) wanted = true; },
-    due() {
-      // A refresh wanted while a bitmap is in flight is remembered rather than
-      // dropped: the flag survives until a frame finds it settled, so the aim
-      // the user ends a fast drag on is the one that gets read.
-      if (!wanted || pending) return false;
-      wanted = false;
-      return true;
-    },
+    get reading() { return pending; },
     read(aim, width, height, factor) {
       if (disposed) return;
       const crop = cropAt(aim, width, height, factor);
@@ -170,6 +173,7 @@ export function createPixelReadback(
       if (!crop || !data) { drop(); settled(false); return; }
       const { place } = crop;
       pending = true;
+      const of = state;
       // A region read back later also holds the color under the aim.
       const later = data instanceof Promise;
       const convert = (image: ImageData) => bitmapOf(image).then((bmp) => ({ bmp, image }));
@@ -178,6 +182,7 @@ export function createPixelReadback(
           if (disposed) { bmp.close(); return; }
           drop();
           pixels = { image: bmp, place, data: image };
+          if (of === state) current = true;
           pending = false;
           settled(later);
         },

@@ -4,6 +4,9 @@ import { type Rect, viewScreenToWorld, rectContainsPointHalfOpen } from '@weasel
 /** A rect on the surface, in CSS pixels from the canvas top-left. */
 export type ViewRect = Rect;
 
+/** A view's outline: all of its rect, or the ellipse inscribed in it. */
+export type ViewShape = 'rect' | 'round';
+
 /**
  * A view the resolver can route input to: a camera and the rect it paints
  * into, in canvas CSS-pixel space. A viewport node supplies one of these per
@@ -16,13 +19,24 @@ export interface ResolvableView {
   /** The part of `rect` the view is seen through, in the same space — a view
    *  nested in another is cut to it. Omitted, the whole rect. */
   clip?: ViewRect;
+  /** The view's outline in `rect`. Omitted, all of it. */
+  shape?: ViewShape;
+  /** The rects of the round views this one is nested in: it is seen only inside the ellipse inscribed in each. */
+  within?: readonly ViewRect[];
 }
 
+/** Whether the ellipse inscribed in `r` holds (`x`, `y`). */
+function ellipseContains(r: ViewRect, x: number, y: number): boolean {
+  return Math.hypot((x - r.x) / r.width - 0.5, (y - r.y) / r.height - 0.5) < 0.5;
+}
 
-/** Whether `v` takes a canvas-local point: inside its rect and its clip. Right and bottom
+/** Whether `v` takes a canvas-local point: inside its rect, its outline, and what it is seen through. Right and bottom
  *  edges are exclusive, so neighboring views never both claim a pixel. */
-export function viewContains(v: Pick<ResolvableView, 'rect' | 'clip'>, x: number, y: number): boolean {
-  return rectContainsPointHalfOpen(v.rect, x, y) && (v.clip === undefined || rectContainsPointHalfOpen(v.clip, x, y));
+export function viewContains(v: Pick<ResolvableView, 'rect' | 'clip' | 'shape' | 'within'>, x: number, y: number): boolean {
+  return rectContainsPointHalfOpen(v.rect, x, y)
+    && (v.clip === undefined || rectContainsPointHalfOpen(v.clip, x, y))
+    && (v.shape !== 'round' || ellipseContains(v.rect, x, y))
+    && (v.within === undefined || v.within.every((r) => ellipseContains(r, x, y)));
 }
 
 /**

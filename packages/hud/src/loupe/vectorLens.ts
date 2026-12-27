@@ -1,9 +1,9 @@
 import {
-  createViewportLayer, viewScreenToWorld,
-  type CanvasViewHandle, type LayerSampleArgs, type RenderLayer, type SceneCanvasApi, type View, type ViewAt,
+  createViewportLayer, planCommandSample, viewScreenToWorld,
+  type CanvasViewHandle, type LayerSamplePlan, type RenderLayer, type SceneCanvasApi, type View, type ViewAt,
 } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
-import { loupeInnerView } from '@weasel-js/loupe';
+import { loupeInnerView, type LoupePoint } from '@weasel-js/loupe';
 import type { WindowWidget } from '../widgets/window/window';
 import type { HudContentCtx, WidgetBounds } from '../widget';
 
@@ -29,7 +29,10 @@ function lensCamera(
 export interface VectorLens {
   /** The view under the aim, the lens's own aside; null where none is or the host cannot say. */
   aimedView(): ViewAt | null;
-  exactAt(at: { x: number; y: number }): LayerSampleArgs | null;
+  /** The picture last drawn, without what is behind it, to be sampled at canvas point `p`; null before one is drawn. */
+  shownAt(p: LoupePoint): LayerSamplePlan | null;
+  /** {@link shownAt} where that picture shows the canvas's point `at`; null where it shows it nowhere. */
+  showing(at: LoupePoint): LayerSamplePlan | null;
   /** The lens interior. */
   draw(ctx: HudContentCtx): DrawCommand[];
   /** Takes the lens's view off its canvas. */
@@ -40,24 +43,25 @@ export interface VectorLens {
 export interface VectorLensSetup {
   /** The canvas the lens becomes a view on; without one it draws `source` itself. */
   host: LensHost | undefined;
+  /** With a `host`, the ids of the layers it narrows the view under the aim to. */
   source: RenderLayer<unknown>[] | undefined;
   interactive: boolean;
   win: WindowWidget;
   aim: () => { x: number; y: number };
   factor: () => number;
-  /** The color behind the magnified content, and the command painting it. */
-  background: (ctx: HudContentCtx) => string;
+  /** The command painting what is behind the magnified content. */
   backdrop: (ctx: HudContentCtx) => DrawCommand;
 }
 
 export function createVectorLens(setup: VectorLensSetup): VectorLens {
-  const { host, source, interactive, win, aim, factor, background, backdrop } = setup;
+  const { host, source, interactive, win, aim, factor, backdrop } = setup;
   // The window's id is unique to its loupe, so two lenses on one canvas never
   // take each other's view.
   const viewId = `${win.id}:lens`;
   const aimedView = () => host?.viewAt?.(aim(), { except: viewId }) ?? null;
   const innerView = (outer: View, rect: WidgetBounds): View => lensCamera(aim(), aimedView(), outer, rect, factor());
 
+  const named = source && new Set(source.map((l) => l.id));
   let lens: CanvasViewHandle | null = host ? host.addView({
     id: viewId,
     label: 'Loupe',
@@ -65,45 +69,53 @@ export function createVectorLens(setup: VectorLensSetup): VectorLens {
     view: (outer) => innerView(outer, win.contentRect),
     paint: false,
     interactive,
+    ...(win.shape ? { shape: win.shape } : {}),
     follows: () => aimedView()?.id ?? null,
-    ...(source ? { layers: () => source } : {}),
+    ...(named ? { layers: (painted) => painted.filter((l) => named.has(l.id)) } : {}),
   }) : null;
 
-  let frame: HudContentCtx | undefined;
+  /** The picture's commands, in canvas CSS px. */
+  const pictureOf = (ctx: HudContentCtx): DrawCommand[] => {
+    if (host) return lens?.draw(ctx.data, ctx.view, ctx.dims) ?? [];
+    // A fresh lens per frame: CreateViewportLayerOptions.view is static, and the
+    // inner view moves with the pointer.
+    return createViewportLayer<unknown>({
+      id: viewId,
+      label: 'Loupe content',
+      source: source ?? [],
+      view: innerView(ctx.view, ctx.rect),
+      bounds: () => ctx.rect,
+      ...(win.shape ? { shape: win.shape } : {}),
+    }).draw(ctx.data, ctx.view, ctx.dims);
+  };
+
+  /** What the last frame drew, and how. */
+  let shown: { commands: DrawCommand[]; ctx: HudContentCtx; aim: LoupePoint; factor: number } | undefined;
+  const shownAt = (p: LoupePoint): LayerSamplePlan | null => {
+    // A drawn picture is at least its viewport's group: with none, the view has not mounted.
+    if (!shown?.commands.length) return null;
+    const { commands, ctx } = shown;
+    return planCommandSample(() => commands, { view: ctx.view, dims: ctx.dims, point: p });
+  };
   return {
     aimedView,
-    exactAt(at) {
-      if (!source || !frame) return null;
-      const { rect, view, data, dims } = frame;
-      const stack = lens?.content(data, view, dims);
-      if (host && !stack) return null;
-      const center = aim();
-      return {
-        layers: stack?.layers ?? source,
-        data: stack ? stack.data : data,
-        view: stack?.view ?? innerView(view, rect),
-        dims: { width: stack?.size.width ?? rect.width, height: stack?.size.height ?? rect.height, dpr: dims.dpr },
-        point: { x: rect.width / 2 + (at.x - center.x) * factor(), y: rect.height / 2 + (at.y - center.y) * factor() },
-      };
+    shownAt,
+    showing(at) {
+      if (!shown) return null;
+      const { rect } = shown.ctx;
+      const dx = (at.x - shown.aim.x) * shown.factor, dy = (at.y - shown.aim.y) * shown.factor;
+      if (Math.abs(dx) >= rect.width / 2 || Math.abs(dy) >= rect.height / 2) return null;
+      return shownAt({ x: rect.x + rect.width / 2 + dx, y: rect.y + rect.height / 2 + dy });
     },
     draw(ctx) {
-      frame = ctx;
-      if (host) return lens ? [backdrop(ctx), ...lens.draw(ctx.data, ctx.view, ctx.dims)] : [backdrop(ctx)];
-      // A fresh lens per frame: CreateViewportLayerOptions.view is static, and the
-      // inner view moves with the pointer.
-      const picture = createViewportLayer<unknown>({
-        id: viewId,
-        label: 'Loupe content',
-        source: source ?? [],
-        view: innerView(ctx.view, ctx.rect),
-        bounds: () => ctx.rect,
-        background: background(ctx),
-      });
-      return picture.draw(ctx.data, ctx.view, ctx.dims);
+      const commands = pictureOf(ctx);
+      shown = { commands, ctx, aim: aim(), factor: factor() };
+      return [backdrop(ctx), ...commands];
     },
     remove() {
       lens?.remove();
       lens = null;
+      shown = undefined;
     },
   };
 }

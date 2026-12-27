@@ -21,10 +21,20 @@ export interface OpenPresses {
   /**
    * Close what each release or pointer cancel in `win` leaves open of the presses its pointer made, and
    * on a window blur every press made in `win`. A watched `pointerdown` from a pointer that still holds
-   * a press closes that press at once: its release was lost. Returns the unwatch, which drops a pending
+   * a press closes that press at once: its release was lost. `edges` hears the same presses, on widgets or not. Returns the unwatch, which drops a pending
    * sweep and cancels at once the presses on `hud` (given) and, once `win`'s last watcher leaves, those made in `win`.
    */
-  watch(win: Window, hud?: Hud): () => void;
+  watch(win: Window, hud?: Hud, edges?: PressEdges): () => void;
+}
+
+/** Hears where each press in a watched window begins and ends. */
+export interface PressEdges {
+  /** A pointer went down; the canvas under it hears it after this. */
+  down(e: PointerEvent): void;
+  /** A task after {@link down}, once the canvas has heard it. */
+  routed(): void;
+  /** `pointerId` was released or canceled, or every pointer lost, before the canvas hears it. */
+  ended(pointerId?: number): void;
 }
 
 /** Whether `w` is still on `hud` and not disposed: a widget taken off it hears nothing more from the pointer. */
@@ -99,20 +109,24 @@ export function createOpenPresses(): OpenPresses {
       open.delete(widget);
       return true;
     },
-    watch(win, hud) {
+    watch(win, hud, edges) {
       const pending = new Set<number>();
+      const later = (run: () => void): void => {
+        const id = win.setTimeout(() => { pending.delete(id); run(); }, 0);
+        pending.add(id);
+      };
       const onDown = (e: Event): void => {
         const { pointerId } = e as PointerEvent;
         cancelNow((press) => press.win === win && press.pointerId === pointerId);
         down = { win, pointerId };
+        if (!edges) return;
+        edges.down(e as PointerEvent);
+        later(edges.routed);
       };
       const sweep = (pointerId: number | undefined): void => {
         const seen = [...open].filter(([, press]) => endedBy(press, win, pointerId));
-        const id = win.setTimeout(() => {
-          pending.delete(id);
-          for (const [widget, press] of seen) cancel(widget, press);
-        }, 0);
-        pending.add(id);
+        later(() => { for (const [widget, press] of seen) cancel(widget, press); });
+        edges?.ended(pointerId);
       };
       const onEnd = (e: Event): void => {
         const { pointerId } = e as PointerEvent;
@@ -137,6 +151,7 @@ export function createOpenPresses(): OpenPresses {
         win.removeEventListener('blur', onBlur);
         for (const id of pending) win.clearTimeout(id);
         pending.clear();
+        edges?.ended();
         if (hud) cancelNow((press) => press.hud === hud);
         unwatch();
       };

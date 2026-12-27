@@ -3,7 +3,7 @@ import type {
 } from '@weasel-js/core';
 import { attachStyledHud, hudStyleFor, type AttachHudOptions, type HudStyle } from './attach';
 import { createValueStore, type ValueStore } from '@weasel-js/registry';
-import { loupeAimActions, surfaceKey } from './loupe/loupeRoutes';
+import { loupeAimActions, loupePressEdges, surfaceKey } from './loupe/loupeRoutes';
 import type { Hud } from './hud';
 import { ANY_MODS, defineAction, hitPredicate, viewToTransform, worldToScreen, type TargetPredicate } from '@weasel-js/core';
 import { claimsOf, type Widget, type HudPointerEvent } from './widget';
@@ -251,7 +251,8 @@ function wheelAction(): Action {
  * It also carries `@weasel-js/loupe`'s `loupe.aim` and `loupe.leave`, which
  * hear every hover and drive each `createLoupe` lens on the HUD: on `hud`, or,
  * without one, on whichever HUD is attached to the canvas the entry is
- * installed on.
+ * installed on. Those lenses also hear where each press on the canvas begins
+ * and ends, which no hover reports.
  */
 export function createHudContribution(hud?: Hud, options?: AttachHudOptions): SurfaceContribution {
   return createStyledHudContribution(hud, options?.font, createValueStore(hudStyleFor(options ?? {})));
@@ -270,7 +271,7 @@ export function createStyledHudContribution(
       const key = surfaceKey(api);
       surfaces.add(key);
       const win = api.element?.ownerDocument.defaultView ?? (typeof window === 'undefined' ? null : window);
-      const unwatch = win ? presses.watch(win, hud) : null;
+      const unwatch = win ? presses.watch(win, hud, loupePressEdges(hud, api)) : null;
       if (hud) api.requestRedraw();
       return () => { surfaces.delete(key); unwatch?.(); detach?.(); };
     },

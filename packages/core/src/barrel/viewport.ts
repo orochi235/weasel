@@ -104,7 +104,7 @@ export { useViewAnimation, useViewAnimationOn, viewAxes, VIEW_ANIMATION_KEY } fr
 // `<SceneViewCanvas>` below, which has a surface of its own.
 export { CanvasView } from '../canvas/CanvasView';
 export type {
-  CanvasViewProps, CanvasViewCommonProps, CameraHeldViewProps, AimHeldViewProps, ViewRect,
+  CanvasViewProps, CanvasViewCommonProps, CameraHeldViewProps, AimHeldViewProps, ViewRect, ViewShape,
 } from '../canvas/canvasViewProps';
 export type { CanvasViewCamera } from '../canvas/canvasExtension';
 // `<ViewMarker>` outlines one view's aim inside another's frame.

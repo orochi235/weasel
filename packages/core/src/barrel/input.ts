@@ -60,7 +60,7 @@ export type { TiledViewLayers } from '../canvas/sceneViewTiles';
 export type { PaintOverrides } from '../canvas/paintOverrides';
 export { renderSceneToPixels, planPixelRender, createRasterSession, warmRender } from '../canvas/renderSceneToPixels';
 export { checkPixelRenderRect, pixelRenderSize } from '../canvas/pixelRenderRect';
-export { createLayerSampler, planLayerSample } from '../canvas/layerSample';
+export { createLayerSampler, planCommandSample, planLayerSample } from '../canvas/layerSample';
 export type { LayerSampleArgs, LayerSamplePlan, LayerSampler } from '../canvas/layerSample';
 export { renderLayersToPixels, planLayerRaster } from '../canvas/layerRaster';
 export type { LayerRasterArgs, LayerRasterPlan } from '../canvas/layerRaster';
