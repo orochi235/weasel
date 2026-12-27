@@ -118,6 +118,17 @@ describe('laneStackLayout', () => {
     expect(ops.map((op) => (op.args as { id: string }).id).sort()).toEqual(['a', 'b']);
   });
 
+  it('commits every pose a drop previews, a lane that only changes size included', () => {
+    const narrow = { ...A, pose: { ...A.pose, width: 200, rotation: 0 } };
+    const dragged: LayoutDropMember<RectPose> = { id: 'b', originPose: B.pose, pose: { ...B.pose, y: 90 }, sourceContainerId: 'p', probe: { x: 100, y: 150 } };
+    const drop = { members: [dragged] };
+    const after = rows.getDropTargets(POOL, [narrow], drop)[1]!;
+    const written = (children: typeof narrow[]) =>
+      new Map(rows.commitDrop(POOL, children, drop, after).map((op) => { const { id, to } = op.args as { id: string; to: RectPose }; return [id, to]; }));
+    expect(written([narrow])).toEqual(rows.reflowPoses(POOL, [narrow], drop, after));
+    expect([...written([{ ...narrow, pose: { ...A.pose, rotation: 0 } }]).keys()]).toEqual(['b']);
+  });
+
   it('stacks the lanes of one drop in together, in drag order', () => {
     const c = { x: 500, y: 300, width: 10, height: 60 };
     const drop = {

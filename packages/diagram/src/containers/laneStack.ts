@@ -17,6 +17,7 @@ import {
   type LayoutStrategy,
   type RectPose,
   dropOpsFor,
+  sameValue,
 } from '@weasel-js/core';
 import { titlePose } from './titlePose';
 import { bodyBox, diagramContainerOf, headedBy, layoutHeaderOf, titleIdOf, type ContainerHeader } from './trait';
@@ -35,6 +36,11 @@ export const POOL_HEADER_SIZE = 32;
 export const MIN_LANE_SIZE = 40;
 
 type Lane = LayoutChild<RectPose>;
+
+/** Whether two poses draw the same box: a stored one may spell out a `rotation` of 0 that a laid-out one leaves off. */
+const samePlace = (a: RectPose, b: RectPose): boolean =>
+  a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height && (a.rotation ?? 0) === (b.rotation ?? 0)
+  && sameValue(a.transform, b.transform);
 
 /** Where a lane sits along its pool's stack: its middle along `axis`. Every reader of a pool's lane order sorts by it. */
 export const laneMiddle = (axis: 'x' | 'y', p: { x?: number; y?: number; width?: number; height?: number }): number =>
@@ -179,7 +185,7 @@ export function laneStackLayout(opts: LaneStackOptions): LayoutStrategy<RectPose
 
     commitDrop: (container, children, drop, target) =>
       dropOpsFor(children, drop, shifted(container, children, drop, target), { drop: 'Move lane', shift: 'Shift lane' },
-        (a, b) => a.x === b.x && a.y === b.y),
+        samePlace),
 
     arrive: (container, children) => resized(container, children, lanesOf(container, children), true),
     depart: (container, children) => resized(container, children, lanesOf(container, children)),
