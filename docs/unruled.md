@@ -10718,6 +10718,10 @@ Calls the lanes made without a ruling:
   specializes it (`component: Picker<'small' | 'large'>`, or a local `const` of that), in the prop controls and the
   API panel alike. The component as declared, its type parameter open, was the alternative
   (`forge.vite.entries` D84).
+- 2026-12-27 (the fixer's call, scour fix 2209): a namespace a component uses whole (`draw(Parts)`, `Parts[name]`)
+  counts every listed component it exports, `export *` included, as one the component uses, wherever the namespace is
+  imported from. Its other helpers are still entered only through a relative import in the component's own directory.
+  Counting only a namespace inside that directory was the alternative (`forge.vite.entries` D67, D83).
 
 ## Audit scour fix 2209 (2026-12-27): forge's story index
 
