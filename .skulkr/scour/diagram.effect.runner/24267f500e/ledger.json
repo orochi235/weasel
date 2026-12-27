@@ -47,6 +47,66 @@
    "at": "2026-12-20T03:35:08.991Z",
    "matcher": "claude-opus-5-5",
    "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5049537,
+   "minutes": 3.0633500000000002,
+   "at": "2026-12-27T03:12:55.433Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.47882990000000003,
+   "minutes": 4.21815,
+   "at": "2026-12-27T03:17:44.326Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5042751999999999,
+   "minutes": 4.230483333333333,
+   "at": "2026-12-27T03:22:44.754Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4247984,
+   "minutes": 2.7630999999999997,
+   "at": "2026-12-27T03:26:41.990Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.40194640000000004,
+   "minutes": 3.029666666666667,
+   "at": "2026-12-27T03:30:08.624Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -395,6 +455,445 @@
      3
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "A populated preview loses its body row during relayout",
+   "where": "packages/diagram/src/effect/run.ts:82 (paintRun)",
+   "severity": "medium",
+   "scenario": "Show an image preview inside a stage, then change its title or parameter text so the stage body is laid out again. The placeholder has a bodyRow index, but the image replacement drops it. The body relayout cannot place the image in its slot and it can remain at its original offset as the other rows move.",
+   "size": "line",
+   "cause": "preview replaces all slot data",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/previews.test.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "A missing port can put working stages on a false cycle",
+   "where": "packages/diagram/src/effect/runner/order.ts:22 (runOrder)",
+   "severity": "medium",
+   "scenario": "Load stages A and B with a valid wire from A to B and a stale wire from a removed output on B back to A. The look omits the stale wire in drawableWires, but runOrder adds it solely because both stage ids exist. Neither stage runs even though the remaining wire forms a valid chain.",
+   "fix": [
+    "packages/diagram/src/effect/runner/pass.ts"
+   ],
+   "size": "design",
+   "cause": "dependency edges ignore port endpoints",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A wire to a deleted input causes its target to run",
+   "where": "packages/diagram/src/effect/runner/pass.ts:200 (inputsOf)",
+   "severity": "medium",
+   "scenario": "Load a document whose source still wires to an old sink input id after the sink's input was renamed. The look omits the wire, but inputsOf delivers the source value under the old id. The sink runs and may report a missing-input error even though none of its declared inputs received anything and it should be skipped.",
+   "fix": [
+    "packages/diagram/src/effect/runner/order.ts"
+   ],
+   "size": "function",
+   "cause": "input collection accepts undeclared destinations",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A seek or played frame changes the subscribed time without notifying subscribers",
+   "where": "packages/diagram/src/effect/runner/runner.ts:224 (seekAt)",
+   "severity": "medium",
+   "scenario": "Start a slow evaluator, then seek or advance a played frame. Reading runner.state immediately gives the new time, but subscribe listeners and the hook's useSyncExternalStore receive no notification until a run publishes. A playhead driven by the hook holds its old position while the evaluator is pending. advance makes the same silent assignment at line 246.",
+   "size": "function",
+   "cause": "clock updates bypass state emission",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Two resets coalesced into one render leave a skipped run's bitmaps open",
+   "where": "packages/diagram/src/effect/runner/previews.ts:54 (publishedPreviews.drawn)",
+   "severity": "medium",
+   "scenario": "With useEffectRunner, publish A, reset, publish B, then reset again before React commits the intervening snapshots. The hook acknowledges the final undefined once. The ledger releases through the first reset and retains B, which was never drawn, until another run is drawn or the runner is disposed. If the last committed run was already undefined, the effect dependency may also suppress the acknowledgement entirely.",
+   "fix": [
+    "packages/diagram/src/effect/runner/runner.ts",
+    "packages/diagram/src/effect/runner/useEffectRunner.ts"
+   ],
+   "size": "design",
+   "cause": "undefined acknowledgement carries no reset identity",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A bitmap used as both output and preview is closed before it can be drawn",
+   "where": "packages/diagram/src/effect/runner/pass.ts:224 (disposeOutputs)",
+   "severity": "medium",
+   "scenario": "An image evaluator makes a bitmap at the requested preview size. Its kind returns that bitmap as the preview and closes image values in dispose. runPipeline retains the preview in the ledger, then disposeOutputs closes the same object before the caller receives the run. The runner's whole-run path has the same conflict with published previews.",
+   "fix": [
+    "packages/diagram/src/effect/runner/previews.ts",
+    "packages/diagram/src/effect/runner/types.ts"
+   ],
+   "size": "design",
+   "cause": "preview retention and output disposal own the same bitmap independently",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An abandoned evaluator can still start preview work and delay the next run",
+   "where": "packages/diagram/src/effect/runner/pass.ts:95 (createOwnedPass.evaluate)",
+   "severity": "medium",
+   "scenario": "Reset a runner while an async evaluator is making an image. The evaluator settles with its bitmap after the reset. The pass correctly takes ownership of the bitmap for cleanup, then starts show and preview callbacks even though the signal has already aborted. A slow preview delays disposal and holds the runner queue, so a new run requested after reset waits on preview work for an abandoned result.",
+   "size": "function",
+   "cause": "abort is checked after presentation callbacks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Hiding previews leaves their GPU textures allocated",
+   "where": "packages/diagram/src/effect/releaseReplaced.ts:12 (useReleaseReplaced)",
+   "severity": "low",
+   "scenario": "Draw a run with image previews, then toggle showPreviews off while keeping that run on screen for its values. The scene no longer contains the preview images, but the effect only tracks the bitmap entries in run and sees no replacement. The still-referenced bitmaps keep their textures allocated until another run removes them or the view unmounts.",
+   "fix": [
+    "packages/diagram/src/effect/EffectChart.tsx",
+    "packages/diagram/src/effect/EffectEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "texture tracking follows run entries instead of displayed images",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A faded off-page wire leaves its tag background at full opacity",
+   "where": "packages/diagram/src/effect/run.ts:152 (dimmed)",
+   "severity": "low",
+   "scenario": "In a paged node graph, take the other decision branch so that a cross-page wire fades. The wire's off-page tags are detected via their single wire dependency, and their text fades, but the tags still paint their opaque page-colored backgrounds because dimmed changes only fill and stroke.",
+   "size": "line",
+   "cause": "dimming omits the tag background paint",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Dropping a step pass can abort an evaluator after the last reachable stage",
+   "where": "packages/diagram/src/effect/runner/pass.ts:108 (advance)",
+   "severity": "low",
+   "scenario": "Step through a decision until the last stage of its chosen branch has run, with a sink on the untaken branch later in the order. Reset after that step. The sink has no input and can never evaluate, but its queue entry keeps the pass unfinished and reset aborts the signal handed to the completed evaluators. The same reset does not abort them if the untaken sink sorts before the chosen one.",
+   "size": "function",
+   "cause": "pass completion counts skipped stages until another step",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A wire can become a preview image with preview slots disabled",
+   "where": "packages/diagram/src/effect/run.ts:82 (paintRun)",
+   "severity": "low",
+   "scenario": "Give a wire the explicit id `load/preview:out` from a stage named `load` with output `out`. Leave showPreviews off on nodeGraph, while the runner makes previews as it does by default. With no slot there is no id conflict, so the wire keeps that id, and paintRun replaces its connector data with an image instead of leaving the wire intact.",
+   "size": "function",
+   "cause": "preview updates match ids without checking spec role",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A queued seek can publish an older result after the newest seek",
+   "where": "packages/diagram/src/effect/runner/runner.ts:162 (runQueue.latest)",
+   "severity": "medium",
+   "scenario": "While a slow run is in flight, call seek(1), run(), and seek(2). The second seek updates the time read by the already queued seek, which runs at 2. The explicit run queued between the seeks then runs at its captured time 1. Once idle, state.time is 2 and the displayed result was evaluated at 1.",
+   "size": "function",
+   "cause": "coalescing crosses intervening explicit tasks",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A borrowed alias can suppress disposal of an owned value",
+   "where": "packages/diagram/src/effect/runner/pass.ts:226 (disposeOutputs)",
+   "severity": "medium",
+   "scenario": "An evaluator exposes one resource through two ports, first as a generic value with no disposer and then as its specific kind with a disposer. Both are the same object. The first port marks it done without freeing it, and the second skips it, so a completed run leaks the resource. Reversing the port order frees it.",
+   "size": "line",
+   "cause": "deduplication records values without a disposer",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Stepping onto a bypassed stage removes its dashed outline",
+   "where": "packages/diagram/src/effect/run.ts:89 (paintRun)",
+   "severity": "low",
+   "scenario": "Step onto an ordinary bypassed stage that received an input. Its outline becomes solid gold because the step treatment replaces the whole stroke, discarding the dash pattern that indicates the stage is switched off. The highlight should preserve the bypass indicator.",
+   "size": "line",
+   "cause": "step highlight replaces all stroke fields",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Double-click can claim a cluster rename and then do nothing",
+   "where": "packages/diagram/src/effect/renameClusterAction.ts:32 (createRenameClusterContribution)",
+   "severity": "medium",
+   "scenario": "Double-click with the second press just inside a cluster grip and release just outside it. The dispatcher gates double-clicks at the press, so the rename action wins, but the invoker looks up the cluster at the release and opens no field. It should rename the cluster that passed the gate.",
+   "size": "line",
+   "cause": "press used for eligibility, release used for execution",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/actionParamSchema.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Two params with the same effective key silently collapse to one evaluator value",
+   "where": "packages/diagram/src/effect/runner/params.ts:5 (paramValues)",
+   "severity": "low",
+   "scenario": "Use the two same-label params without ids from the positional setParam test in packages/diagram/src/effect/edit.test.ts, then edit the first control by index. The stage retains both distinct values, but the evaluator sees only the last value for that key and the first edit has no runtime effect. The runner should keep the controls addressable or reject the ambiguous declaration.",
+   "fix": [
+    "packages/diagram/src/effect/types.ts",
+    "packages/diagram/src/effect/check.ts"
+   ],
+   "size": "design",
+   "cause": "editable params can share a record key",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A playback tick can replace the target of a pending seek",
+   "where": "packages/diagram/src/effect/runner/runner.ts:225 (createEffectRunner)",
+   "severity": "medium",
+   "scenario": "While a slow playback evaluation is running, call seek(10), let the ordinary frame source call advance(0.016), and pause before the slow run finishes. The queued seek evaluates at 10.016 because it reads state.time when it starts. The explicit seek should evaluate at 10, or at the target of a later seek if there was one.",
+   "size": "function",
+   "cause": "pending seek reads the mutable play clock",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A queued pass step reports completion when disposal abandons it",
+   "where": "packages/diagram/src/effect/runner/pass.ts:137 (createOwnedPass step)",
+   "severity": "low",
+   "scenario": "Call createPass, call step, and dispose immediately in the same synchronous handler. Because step starts on the promise tail, disposal aborts the pass before it enters advance, and the pending step fulfills with undefined. The caller sees normal exhaustion instead of the documented rejection for an abandoned pending step.",
+   "size": "function",
+   "cause": "disposed guard bypasses the abandonment signal",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "An old output port carrying many breaks display of a valid scalar result",
+   "where": "packages/diagram/src/effect/runner/pass.ts:172 (shown)",
+   "severity": "medium",
+   "scenario": "Reopen a saved effect document with many: true on an oscillator output, a legacy shape explicitly accepted by docShape.ts. The oscillator produces a number, but shown treats the output as a many-input array and calls map on it. The stage gets a display error instead of showing the number, even though downstream stages get the correct scalar.",
+   "size": "line",
+   "cause": "the input-only many flag is read on outputs",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -418,7 +917,7 @@
  },
  "lines": 766,
  "firstArea": "diagram.effect.part2_2",
- "reviewAt": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+ "reviewAt": "009d63ad9638a51ec9c86ffdb6f4d6abf69a1184",
  "fixMoves": [
   {
    "run": 611,
@@ -447,6 +946,13 @@
    "from": "5bf1f65dea1485cc64f0e83a4d102b0d28800e98",
    "to": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
    "changed": false
+  },
+  {
+   "run": 953,
+   "after": 3,
+   "from": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+   "to": "eee6b0eb1d775b550b2651e74e7b6ca33dcec8f0",
+   "changed": true
   }
  ],
  "drifts": [
@@ -455,6 +961,12 @@
    "from": "782bdcc73273934370e309decae47f5b85029b82",
    "to": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
    "kept": 1
+  },
+  {
+   "after": 3,
+   "from": "eee6b0eb1d775b550b2651e74e7b6ca33dcec8f0",
+   "to": "009d63ad9638a51ec9c86ffdb6f4d6abf69a1184",
+   "kept": 0.865
   }
  ]
 }
