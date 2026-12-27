@@ -2,7 +2,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { parse } from 'opentype.js';
+import opentype from 'opentype.js';
 import type { Path } from '../path';
 import { pathFromD } from '../paths/pathFromD';
 import { transformPath } from '../paths/transformPath';
@@ -20,7 +20,7 @@ export const ASCII = Array.from({ length: 94 }, (_, i) => String.fromCharCode(33
  */
 export function glyphCell(chars: string, height = 100): Path[] {
   const bytes = readFileSync(INTER);
-  const font = parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  const font = opentype.parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
   const pad = height * 0.04, inner = height - 2 * pad;
   const out: Path[] = [];
   for (const ch of chars) {
