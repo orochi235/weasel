@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   TIMEOUT_ERROR,
@@ -5,7 +8,9 @@ import {
   networkChanged,
   noteNetworkChanged,
   rerunPlan,
-  timeoutRerunArgs,
+  rerunArgs,
+  voidLoadReport,
+  type LoadReport,
   type ReportedModule,
 } from './load-reruns.mjs';
 
@@ -46,13 +51,16 @@ const stuckEntry = { file: 'a.test.ts', failed: ['s > slow', 's > next', 's > la
 describe('loadReport', () => {
   it('lists the files that loaded no tests', () => {
     const r = loadReport([mod('a.browser.test.ts', ['passed']), mod('b.browser.test.ts', [], [new Error('Failed to fetch')])], opts);
-    expect(r).toEqual({ networkChanged: true, files: ['b.browser.test.ts'], otherFailures: false, timedOut: [] });
+    expect(r).toEqual({
+      networkChanged: true, tooLoaded: false, files: ['b.browser.test.ts'], failedFiles: ['b.browser.test.ts'], unplaced: false, otherFailures: false, timedOut: [],
+    });
   });
 
   it('marks a failed test, an unhandled error, or a spent timeout budget', () => {
     expect(loadReport([mod('a.test.ts', ['failed'])], opts).otherFailures).toBe(true);
-    expect(loadReport([], { ...opts, unhandledErrors: 1 }).otherFailures).toBe(true);
-    expect(loadReport([], { ...opts, timeoutBudgetSpent: true }).otherFailures).toBe(true);
+    expect(loadReport([mod('a.test.ts', ['failed'])], opts)).toMatchObject({ failedFiles: ['a.test.ts'], unplaced: false });
+    expect(loadReport([], { ...opts, unhandledErrors: 1 })).toMatchObject({ otherFailures: true, unplaced: true, tooLoaded: false });
+    expect(loadReport([], { ...opts, timeoutBudgetSpent: true })).toMatchObject({ otherFailures: true, unplaced: true, tooLoaded: true });
   });
 
   it('does not count a file that loaded and then failed in a hook as a load failure', () => {
@@ -75,12 +83,20 @@ describe('loadReport of timed-out files', () => {
     expect(r.otherFailures).toBe(true);
   });
 
-  it('counts a file whose later tests failed by containment as timed out, with their failures', () => {
+  it('counts a file whose later tests failed by containment as timed out, naming none of them', () => {
     const contained = new Error('weasel: contained: an earlier test in this file timed out (s > slow)');
     const r = loadReport([named('a.test.ts', [['s > slow', 'failed', timeout], ['s > next', 'failed', contained], ['s > last', 'failed', contained]])], opts);
-    expect(r.timedOut).toEqual([stuckEntry]);
+    expect(r.timedOut).toEqual([{ file: 'a.test.ts', failed: ['s > slow'] }]);
     expect(r.otherFailures).toBe(false);
     expect(TIMEOUT_ERROR.test(contained.message)).toBe(false);
+  });
+
+  it('names no test where every failure is by containment, and one that also failed for itself', () => {
+    const contained = new Error('weasel: contained: an earlier test in this file timed out (s)');
+    const hook = named('a.test.ts', [['s > first', 'skipped'], ['after', 'failed', contained]], [], [hookTimeout]);
+    expect(loadReport([hook], opts).timedOut).toEqual([{ file: 'a.test.ts', failed: [] }]);
+    const own = named('a.test.ts', [['slow', 'failed', timeout], ['after', 'failed', contained, new Error('no')]]);
+    expect(loadReport([own], opts).timedOut).toEqual([{ file: 'a.test.ts', failed: ['slow', 'after'] }]);
   });
 
   it('leaves out a file whose only timeout is on a test that passed', () => {
@@ -116,9 +132,9 @@ describe('TIMEOUT_ERROR', () => {
 });
 
 describe('rerunPlan', () => {
-  const failedLoad = { networkChanged: true, files: ['b.browser.test.ts'], otherFailures: false, timedOut: [] };
-  const timedOutRun = { networkChanged: false, files: [], otherFailures: false, timedOut: [stuckEntry] };
-  const clean = { networkChanged: false, files: [], otherFailures: false, timedOut: [] };
+  const clean: LoadReport = { networkChanged: false, tooLoaded: false, files: [], failedFiles: [], unplaced: false, otherFailures: false, timedOut: [] };
+  const failedLoad = { ...clean, networkChanged: true, files: ['b.browser.test.ts'] };
+  const timedOutRun = { ...clean, timedOut: [stuckEntry] };
   const timeoutRun = {
     process: 0,
     files: ['a.test.ts'],
@@ -150,15 +166,36 @@ describe('rerunPlan', () => {
     expect(rerunPlan([null, failedLoad])).toEqual({ files: ['b.browser.test.ts'], settles: [1], timeoutRuns: [] });
   });
 
+  it('does not settle a process whose run was void', () => {
+    expect(rerunPlan([{ ...timedOutRun, voided: true }]).settles).toEqual([]);
+  });
+
   it('leaves the verdict of a process that failed on anything else', () => {
     expect(rerunPlan([{ ...failedLoad, otherFailures: true }])).toEqual({ files: ['b.browser.test.ts'], settles: [], timeoutRuns: [] });
   });
 });
 
-describe('timeoutRerunArgs', () => {
+describe('voidLoadReport', () => {
+  it('marks the report on disk, and lets one never written be', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'void-report-'));
+    const path = join(dir, '0.json');
+    voidLoadReport(path);
+    voidLoadReport(undefined);
+    writeFileSync(path, JSON.stringify({ otherFailures: false }));
+    voidLoadReport(path);
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ otherFailures: false, voided: true });
+    rmSync(dir, { recursive: true });
+  });
+});
+
+describe('rerunArgs', () => {
   it('appends the files with one worker, dropping the worker count and shard of the first run', () => {
     const argv = ['run', '--project=core', '--maxWorkers=8', '--shard', '2/3', '--maxWorkers', '4', '--shard=1/2', '--reporter=default'];
-    expect(timeoutRerunArgs(argv, ['a.test.ts'])).toEqual(['run', '--project=core', '--reporter=default', 'a.test.ts', '--maxWorkers=1']);
+    expect(rerunArgs(argv, ['a.test.ts'])).toEqual(['run', '--project=core', '--reporter=default', 'a.test.ts', '--maxWorkers=1']);
+  });
+
+  it('never lets a rerun that finds no file pass', () => {
+    expect(rerunArgs(['run', '--project=browser', '--passWithNoTests'], ['a.test.ts'])).toEqual(['run', '--project=browser', 'a.test.ts', '--maxWorkers=1']);
   });
 });
 

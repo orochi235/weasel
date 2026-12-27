@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { appendLoadFailures, fileTodo, loadFailureOf, loadRecordPath, readLoadFailures, repeatOffenders, todoEntry } from './load-record.mjs';
+import { appendLoadFailures, fileTodo, loadFailureOf, loadRecordPath, readLoadFailures, recordedLine, repeatOffenders, todoEntry } from './load-record.mjs';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -57,6 +57,13 @@ describe('a load-failure line', () => {
   });
 });
 
+describe('the line a run prints on recording', () => {
+  it('counts what it recorded, and the repeat offenders where there are any', () => {
+    expect(recordedLine(2, 0, '/r.jsonl')).toBe('2 load failure(s) recorded in /r.jsonl');
+    expect(recordedLine(1, 3, '/r.jsonl')).toBe('1 load failure(s) recorded in /r.jsonl; 3 test(s) now failed under load in three runs or more (npm run load-failures)');
+  });
+});
+
 describe('repeat offenders', () => {
   it('are tests that failed at three commits', () => {
     expect(repeatOffenders(COMMITS.map((c) => entry(c)))).toEqual([{ test: TEST, file: 'packages/forge/src/a.test.ts', runs: 3, commits: COMMITS }]);
@@ -81,7 +88,7 @@ describe('the TODO entry', () => {
 
   it('says what failed, where, and when it closes', () => {
     expect(todoEntry(offender('packages/forge/src/a.test.ts'))).toBe(
-      '- **(P1)** Load failure: `packages/forge/src/a.test.ts > t` failed in 3 runs and passed alone each time (aaaaaaaaa, bbbbbbbbb, ccccccccc). Owner: forge. Close when it passes in five full runs in a row on a loaded node.',
+      '- **(P1) [agent]** Load failure: `packages/forge/src/a.test.ts > t` failed in 3 runs and passed alone each time (aaaaaaaaa, bbbbbbbbb, ccccccccc). Owner: forge. Close when it passes in five full runs in a row on a loaded node.',
     );
     expect(todoEntry(offender('apps/site/a.test.ts'))).toContain('Owner: site.');
   });
@@ -166,6 +173,22 @@ describe('filing', () => {
     expect(run(['--todo', root]).stdout).toContain('filed 0 of 0');
     expect(todo()).toBe('# TODO\n');
     appendLoadFailures(record, ['d', 'e', 'f'].map((c) => entry(c)));
+    expect(run(['--todo', root]).stdout).toContain('filed 1 of 1');
+    expect(todo()).toContain('(d, e, f)');
+  });
+
+  it('starts the count again for an offender the TODO already names, too', () => {
+    const { root, git, todo } = repo(`# TODO\n\n- \`${TEST}\` is being fixed.\n`);
+    const record = join(scratch(), 'record.jsonl');
+    appendLoadFailures(record, COMMITS.map((c) => entry(c)));
+    const run = runner(record);
+    expect(run(['--todo', root]).stdout).toContain('filed 0 of 1 repeat offender(s); the TODO already names 1');
+    expect(readLoadFailures(record).at(-1)).toMatchObject({ filed: TEST });
+    writeFileSync(join(root, 'docs/TODO.md'), '# TODO\n');
+    git('commit', '-q', '-m', 'fixed', '--', 'docs/TODO.md');
+    appendLoadFailures(record, ['d', 'e'].map((c) => entry(c)));
+    expect(run(['--todo', root]).stdout).toContain('filed 0 of 0');
+    appendLoadFailures(record, [entry('f')]);
     expect(run(['--todo', root]).stdout).toContain('filed 1 of 1');
     expect(todo()).toContain('(d, e, f)');
   });

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import FleetFailReporter, { failLine } from '../vitest-fleet-fail.mjs';
 import FirstFailedSequencer from '../vitest-first-sequencer.mjs';
-import { failedFileOf, firstFor, firstInTree, recordFailed } from './fleet-first.mjs';
+import { failedFileOf, firstFor, firstInTree, recordFailed, toRunFirst } from './fleet-first.mjs';
 import { MARKER } from './fleet-tree.mjs';
 
 const dirs: string[] = [];
@@ -53,6 +53,13 @@ describe('the files a branch ran first', () => {
     expect(firstFor(root, 'batch/b')).toEqual([]);
   });
 
+  it('are the ones it failed in, less those whose rerun passed, and unchanged by a run that stopped short', () => {
+    expect(toRunFirst(1, ['a.test.ts', 'b.test.ts'], new Set(['a.test.ts']))).toEqual(['b.test.ts']);
+    expect(toRunFirst(0, ['a.test.ts'], new Set())).toEqual([]);
+    expect(toRunFirst(75, ['a.test.ts'], new Set())).toBeUndefined();
+    expect(toRunFirst(70, ['a.test.ts'], new Set())).toBeUndefined();
+  });
+
   it("reads the marker's list on a node, and none where there is no marker", () => {
     expect(firstInTree(treeWith(['a.test.ts']))).toEqual(['a.test.ts']);
     expect(firstInTree(mkdtempSync(join(tmpdir(), 'no-marker-')))).toEqual([]);
@@ -86,5 +93,45 @@ describe('the files a branch ran first', () => {
     } finally {
       write.mockRestore();
     }
+  });
+
+  describe('when a file that failed last run times out again', () => {
+    const timeout = { message: 'Test timed out in 5000ms.' };
+    const contained = { message: 'weasel: contained: an earlier test in this file timed out (x)' };
+    /** Whether the reporter cancels the run for a test, or for a file with no failed test, that failed with `errors`. */
+    const cancels = (errors: { message: string }[], { env = {}, whole = false }: { env?: Record<string, string>; whole?: boolean } = {}) => {
+      const root = treeWith(['b.test.ts']);
+      const cancel = vi.fn(async () => {});
+      const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+      for (const name of ['WEASEL_RERUNS', 'WEASEL_LAST_RUN']) vi.stubEnv(name, env[name] ?? '');
+      try {
+        const reporter = new FleetFailReporter();
+        reporter.onInit({ config: { root }, cancelCurrentRun: cancel } as never);
+        const module = {
+          moduleId: join(root, 'b.test.ts'), project: { name: 'core' }, state: () => 'failed',
+          errors: () => [], children: { allSuites: () => [{ errors: () => errors }] },
+        };
+        if (whole) reporter.onTestModuleEnd(module as never);
+        else reporter.onTestCaseResult({ result: () => ({ state: 'failed', errors }), fullName: 'x', project: module.project, module } as never);
+        return cancel.mock.calls.length > 0;
+      } finally {
+        write.mockRestore();
+        vi.unstubAllEnvs();
+      }
+    };
+    const env = { WEASEL_RERUNS: '1' };
+
+    it('leaves the verdict to its rerun', () => {
+      expect(cancels([timeout], { env })).toBe(false);
+      expect(cancels([contained], { env })).toBe(false);
+      expect(cancels([timeout], { env, whole: true })).toBe(false);
+    });
+
+    it('cancels for any other error, or where no rerun follows', () => {
+      expect(cancels([timeout, { message: 'expected 1 to be 2' }], { env })).toBe(true);
+      expect(cancels([{ message: 'expected 1 to be 2' }], { env, whole: true })).toBe(true);
+      expect(cancels([timeout])).toBe(true);
+      expect(cancels([timeout], { env: { ...env, WEASEL_LAST_RUN: '1' } })).toBe(true);
+    });
   });
 });

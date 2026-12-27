@@ -4,6 +4,7 @@ import { dirname, join, matchesGlob, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runsEverything } from './fleet-tree.mjs';
 import { isTestFile, LOADED, SCOPED, TREE_READERS, TRIGGERS } from './fleet-triggers.mjs';
+import { depGraph, linksTable, resolverFor } from './test-deps.mjs';
 
 const ROOT = join(import.meta.dirname, '../..');
 const EXTENSIONS = ['', '.ts', '.tsx', '.mts', '.mjs', '.js', '/index.ts'];
@@ -57,6 +58,17 @@ describe('the fleet triggers', () => {
     expect(run('vitest.setup.ts')).toBe(true);
     expect(run('package.json')).toBe(true);
     expect(run('apps/draw/package.json')).toBe(false);
+  });
+
+  it('leave a fixture to the test that runs it, which imports nothing of it', () => {
+    const paths = globSync('scripts/**/*.{ts,mjs}', { cwd: ROOT });
+    const files = new Map(paths.map((path) => [path, path]));
+    const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
+    const graph = depGraph({ files, resolve: resolverFor(ROOT, files), links: linksTable(files, { read }) });
+    const tests = ['scripts/vitest-timeout-contain.test.ts', 'scripts/vitest-timeout-retries.test.ts'];
+    const fixtures = paths.filter((path) => path.startsWith('scripts/fixtures/'));
+    expect(fixtures.length).toBeGreaterThan(1);
+    for (const path of fixtures) expect({ path, tests: graph.testsReaching(tests, new Set([path])) }).toEqual({ path, tests: [tests[0]] });
   });
 
   it('keep each scoped trigger inside one workspace or app', () => {
