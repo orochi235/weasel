@@ -86,9 +86,15 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
       }
       const requestId = ('requestId' in message ? message.requestId : undefined) ?? null;
       if (message.protocol !== DEVTOOLS_PROTOCOL) {
-        // On a shared channel this may be another panel's, one that names no session included.
+        const text = `protocol mismatch: the page speaks ${DEVTOOLS_PROTOCOL}, the panel ${String(message.protocol)}`;
+        // Another panel's `yo` is owed its refusal, untagged if it names no session: the tag is the live panel's.
+        if (message.type === 'yo') {
+          const refusal = errorOf(requestId, text);
+          return transport.send(named === undefined ? refusal : { ...refusal, session: named });
+        }
+        // On a shared channel anything else may be another panel's, one that names no session included.
         if (roster.greeted() && tag !== undefined && named !== tag) return;
-        return refuse(requestId, `protocol mismatch: the page speaks ${DEVTOOLS_PROTOCOL}, the panel ${String(message.protocol)}`);
+        return refuse(requestId, text);
       }
       if (message.type === 'yo') {
         const again = roster.greeted() && tag !== undefined && message.session === tag;

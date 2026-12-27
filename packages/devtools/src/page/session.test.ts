@@ -346,6 +346,24 @@ describe('devtools session', () => {
     expect(t.heard.at(-1)).toMatchObject({ type: 'error', requestId: null, message: /protocol mismatch/ });
   });
 
+  it.each([['b'], [undefined]])('refuses another panel\'s yo in another protocol, naming session %s, and serves on', (session) => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P, session: 'a' });
+    t.result({ type: 'highlight', ids: [t.leaf], session: 'a' });
+    t.setOverride.mockClear();
+    t.panel.send({ type: 'yo', protocol: P + 1, ...(session && { session }) });
+    expect(t.heard.at(-1)).toEqual({
+      type: 'error', protocol: P, requestId: null, message: `protocol mismatch: the page speaks ${P}, the panel ${P + 1}`,
+      ...(session && { session }),
+    });
+    const heard = t.heard.length;
+    t.panel.send({ type: 'get-state', protocol: P + 1, session: 'b', requestId: 1, rootId: t.root.id } as PanelMessage);
+    expect(t.heard).toHaveLength(heard);
+    expect(t.setOverride).not.toHaveBeenCalled();
+    expect(t.trace.recording()).toBe(true);
+    expect(t.ask({ type: 'get-state', session: 'a' })).toMatchObject({ type: 'result', session: 'a' });
+  });
+
   it('drops an override the panel has emptied', () => {
     const t = setup();
     t.panel.send({ type: 'yo', protocol: P });
