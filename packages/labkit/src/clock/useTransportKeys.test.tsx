@@ -142,6 +142,43 @@ describe('useTransportKeyActions', () => {
     expect(enabledOf('lab.transport.forward')).not.toBe(true);
   });
 
+  it('gives a key from inside a shadow root to the trial around its host', () => {
+    const toggled: string[] = [];
+    const { result } = renderHook(() => useTransportKeyActions(registry, 'a'));
+    const [a, b] = [trial('a'), trial('b')];
+    act(() => {
+      for (const [name, box] of [['a', a] as const, ['b', b] as const])
+        result.current.claim({
+          anchor: () => box.firstElementChild,
+          control: () => control(toggled, name),
+        });
+    });
+    const inner = document.createElement('div');
+    inner.tabIndex = -1;
+    b.lastElementChild?.attachShadow({ mode: 'open' }).append(inner);
+    inner.focus();
+    toggle().run();
+    expect(toggled).toEqual(['b']);
+  });
+
+  it('leaves an arrow to a slider whose shadow root holds focus', () => {
+    const { result } = renderHook(() => useTransportKeyActions(registry, null));
+    const lab = trial(null);
+    act(() => {
+      result.current.claim({
+        anchor: () => lab.firstElementChild,
+        control: () => control([], 'lab'),
+      });
+    });
+    const host = lab.lastElementChild as HTMLElement;
+    host.setAttribute('role', 'slider');
+    const thumb = document.createElement('div');
+    thumb.tabIndex = 0;
+    host.attachShadow({ mode: 'open' }).append(thumb);
+    thumb.focus();
+    expect(enabledOf('lab.transport.forward')).not.toBe(true);
+  });
+
   it('leaves an arrow to a slider focused inside a shadow root', () => {
     const { result } = renderHook(() => useTransportKeyActions(registry, null));
     const lab = trial(null);

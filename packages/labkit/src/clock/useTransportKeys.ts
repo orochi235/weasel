@@ -4,7 +4,7 @@ import {
   type ActionsRegistry,
   useLatest,
 } from '@weasel-js/core';
-import { focusedElementOf } from '@weasel-js/gestures';
+import { composedParentOf, focusedElementOf } from '@weasel-js/gestures';
 import { createContext, type RefObject, useContext, useEffect, useState } from 'react';
 import { createKeyClaims, type KeyClaims, useClaimed } from '../lab/keyClaims';
 import { useLabCommandsOptional } from '../lab/LabContext';
@@ -36,11 +36,10 @@ const NAVIGATION_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End']);
 
 /** Whether the element focus is on answers `key` itself, so the transport leaves it. */
 function focusOwnsKey(at: Element | null, key: string): boolean {
-  if (!at) return false;
-  return (
-    at.closest(OWNS_EVERY_KEY) !== null ||
-    (NAVIGATION_KEYS.has(key) && at.closest(NAVIGATES) !== null)
-  );
+  const owners = NAVIGATION_KEYS.has(key) ? `${OWNS_EVERY_KEY}, ${NAVIGATES}` : OWNS_EVERY_KEY;
+  // Out of a shadow root to its host, where `closest` stops.
+  for (let el = at; el; el = composedParentOf(el)) if (el.matches(owners)) return true;
+  return false;
 }
 
 /** The element focus is on in the document a key comes from: of the documents `transports` sit in, the one that
