@@ -53,15 +53,26 @@ export function bezierOf(key: Keyframe<number> | undefined): Bezier | null {
 }
 
 /**
+ * `state` with its drag ended because its target is gone. The selection the drag carried goes with it, its index naming
+ * a neighbor now; one that points elsewhere is the owner's and stays.
+ */
+export function lostDrag(state: KeyframeLayerState): KeyframeLayerState {
+  const d = state.drag;
+  if (!d) return state;
+  if (d.kind === 'key') return { ...state, selectedKey: state.selectedKey === d.index ? null : state.selectedKey, drag: null };
+  return { ...state, selectedSegment: state.selectedSegment === d.segment ? null : state.selectedSegment, drag: null };
+}
+
+/**
  * `state` with its drag aimed at where its target sits in the keys now, and the selected key or segment with it; with
- * no drag once the target is gone. A drag that names no pressed key means its index, as it is.
+ * neither once the target is gone. A drag that names no pressed key means its index, as it is.
  */
 export function resolvedDrag(state: KeyframeLayerState): KeyframeLayerState {
   const d = state.drag;
   if (!d || d.pressed === undefined) return state;
   const index = d.kind === 'key' ? d.index : d.segment;
   const at = trackedIndex(state.keys, d.pressed, index, d.count ?? state.keys.length);
-  if (at === null || (d.kind === 'handle' && at < 1)) return { ...state, drag: null };
+  if (at === null || (d.kind === 'handle' && at < 1)) return lostDrag(state);
   const count = state.keys.length;
   if (d.kind === 'key') {
     if (at === d.index && state.selectedKey === at && d.count === count) return state;
