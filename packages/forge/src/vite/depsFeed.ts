@@ -4,6 +4,7 @@ import type { ComponentGraph, IndexEntry } from '../story/types.ts';
 import { clientResolver, createComponentGraph, type ComponentGraphBuilder, type ResolveImport } from './componentGraph.ts';
 import { createHistoryReader, type HistoryReader } from './history.ts';
 import { jsonModule } from './jsonModule.ts';
+import type { OnRead } from './outsideWatch.ts';
 import { getOwn } from './ownKeys.ts';
 import { invalidateVirtual } from './virtualModules.ts';
 
@@ -33,6 +34,8 @@ export interface DepsFeedOptions {
   root(): string;
   index(): IndexEntry[];
   logError(err: unknown): void;
+  /** Hears each file the graph reads and the paths its imports are resolved from. */
+  onRead?: OnRead;
 }
 
 /** The component graph the workshop's `deps.js` serves, and the push that keeps an open page's copy current. */
@@ -48,7 +51,7 @@ export interface DepsFeed {
 }
 
 /** Builds the component graph, each component with what git says of its source file, and pushes it as it changes. */
-export function createDepsFeed({ root, index, logError }: DepsFeedOptions): DepsFeed {
+export function createDepsFeed({ root, index, logError, onRead }: DepsFeedOptions): DepsFeed {
   let deps: ComponentGraphBuilder | null = null;
   let history: HistoryReader | null = null;
   /** The graph of the latest-started build that finished; null until a page first asks, so no edit rebuilds it before then. */
@@ -65,7 +68,7 @@ export function createDepsFeed({ root, index, logError }: DepsFeedOptions): Deps
   let serving = 0;
   let editedWhileServing: ViteDevServer | null = null;
 
-  const componentGraph = (): ComponentGraphBuilder => (deps ??= createComponentGraph({ root: root(), read: (file) => readFileSync(file, 'utf8') }));
+  const componentGraph = (): ComponentGraphBuilder => (deps ??= createComponentGraph({ root: root(), read: (file) => readFileSync(file, 'utf8'), onRead }));
 
   /** The component graph, each component with what git says of its source file. */
   async function graphOf(resolveImport: ResolveImport): Promise<ComponentGraph> {

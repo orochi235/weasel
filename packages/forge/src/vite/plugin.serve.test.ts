@@ -45,7 +45,7 @@ function drive(stories: string[]) {
   hook(plugin.configResolved).call(undefined, { root, base: '/', logger: { warn() {}, error() {} }, plugins });
   const serve = () => {
     const add = vi.fn();
-    hook(plugin.configureServer).call(undefined, { watcher: { add, on() {} }, config: { root, plugins } });
+    hook(plugin.configureServer).call(undefined, { watcher: { add, on() {} }, config: { root, plugins, server: {} } });
     return add;
   };
   return { root, plugin, serve };
@@ -73,7 +73,7 @@ describe('forge serving', () => {
     const errors: string[] = [];
     const moduleGraph = { getModuleById: () => ({}), invalidateModule: vi.fn() };
     const client = { moduleGraph, reloadModule: vi.fn(async () => Promise.reject(new Error('reload failed'))) };
-    const server = { watcher, config: { root, plugins: [{ name: WATCH_PROBE }], logger: { error: (m: string) => errors.push(m) } }, environments: { client }, ws: { send: vi.fn() } };
+    const server = { watcher, config: { root, plugins: [{ name: WATCH_PROBE }], server: {}, logger: { error: (m: string) => errors.push(m) } }, environments: { client }, ws: { send: vi.fn() } };
     hook(plugin.configResolved).call(undefined, { root, base: '/', logger: server.config.logger, plugins: [{ name: WATCH_PROBE }] });
     hook(plugin.configureServer).call(undefined, server);
     const file = join(root, 'b.stories.tsx');
@@ -93,9 +93,25 @@ describe('forge serving', () => {
     writeFileSync(join(lib, 'helpers.ts'), `export { meta, story } from '${join(root, 'forge')}';\n`);
     writeFileSync(join(root, 'a.stories.tsx'), `import { meta, story } from '${join(lib, 'helpers')}';\nexport default meta({ title: 'ui/A' });\nexport const One = story({});\n`);
     const watcher = Object.assign(new EventEmitter(), { add: vi.fn() });
-    hook(plugin.configureServer).call(undefined, { watcher, config: { root, plugins: [{ name: WATCH_PROBE }] } });
+    hook(plugin.configureServer).call(undefined, { watcher, config: { root, plugins: [{ name: WATCH_PROBE }], server: {} } });
     const resolve = async (spec: string) => ({ id: spec === '@weasel-js/forge' ? join(root, 'forge.ts') : `${spec}.ts` });
     await hook(plugin.load).call({ resolve }, '\0virtual:forge/index.js');
     expect(watcher.add.mock.calls.flat(2)).toContain(join(lib, 'helpers.ts'));
+    expect(watcher.add.mock.calls.flat(2)).not.toContain(lib);
+
+    // A restart opens a new server on the same plugin, whose watcher knows none of this.
+    const reopened = Object.assign(new EventEmitter(), { add: vi.fn() });
+    hook(plugin.configureServer).call(undefined, { watcher: reopened, config: { root, plugins: [{ name: WATCH_PROBE }], server: {} } });
+    expect(reopened.add.mock.calls.flat(2)).toContain(join(lib, 'helpers.ts'));
+
+    const report = vi.fn();
+    reopened.on('add', report);
+    mkdirSync(join(lib, 'helpers'));
+    writeFileSync(join(lib, 'helpers/index.tsx'), '');
+    writeFileSync(join(lib, 'unrelated.ts'), '');
+    await vi.waitFor(() => expect(report).toHaveBeenCalledWith(join(lib, 'helpers/index.tsx')), 5_000);
+    expect(report).toHaveBeenCalledTimes(1);
+    await hook(plugin.closeServer).call(undefined);
+    await hook(plugin.closeServer).call(undefined);
   });
 });

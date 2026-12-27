@@ -209,8 +209,9 @@ describe('forge vite plugin, served apart from the shared fixture', () => {
     root = undefined;
   });
 
-  /** `writes: false` for a test that writes nothing once the server is up, so it needs no file events to arrive. */
-  const start = async (files: Record<string, string>, config: InlineConfig = {}, { writes = true } = {}) => {
+  /** `writes: false` for a test that writes nothing once the server is up, so it needs no file events to arrive. `under`
+   *  is the vite root, below the directory the files are written in. */
+  const start = async (files: Record<string, string>, config: InlineConfig = {}, { writes = true, under = '' } = {}) => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'forge-plugin-')));
     root = dir;
     for (const [name, code] of Object.entries(files)) {
@@ -218,7 +219,7 @@ describe('forge vite plugin, served apart from the shared fixture', () => {
       writeFileSync(join(dir, name), code);
     }
     server = await createServer({
-      root: dir,
+      root: join(dir, under),
       configFile: false,
       plugins: [forge({ stories: ['*.stories.tsx'] })],
       server: { middlewareMode: true, watch: POLLED },
@@ -227,7 +228,7 @@ describe('forge vite plugin, served apart from the shared fixture', () => {
       logLevel: 'silent',
       ...config,
     });
-    if (writes) await watching(server, dir);
+    if (writes) await watching(server, join(dir, under));
     return { dir, server };
   };
 
@@ -357,6 +358,42 @@ describe('forge vite plugin, served apart from the shared fixture', () => {
     writeFileSync(join(dir, 'A.tsx'), `export const A = () => null;\n`);
     await expect.poll(async () => (await graph())['ui/A']?.uses, FOLLOWS).toEqual([]);
     expect(sent).toHaveBeenCalledWith(expect.objectContaining({ event: 'forge:deps' }));
+  });
+
+  /** Repeats `write` until `holds`: a polling watcher takes its baseline some time after a path is added to it. */
+  const writeUntil = (write: (turn: number) => void, holds: () => Promise<void>) => {
+    let turn = 0;
+    return vi.waitFor(async () => {
+      write(turn++);
+      await vi.waitFor(holds, { timeout: 2_000, interval: 50 });
+    }, FOLLOWS);
+  };
+
+  it('follows an edit to a component outside the root that no page has loaded', async () => {
+    const { dir, server: s } = await start({
+      'lib/A.tsx': `import { B } from './B';\nexport const A = () => <B />;\n`,
+      'lib/B.tsx': `export const B = () => null;\n`,
+      'app/a.stories.tsx': `import { A } from '../lib/A';\nexport default { title: 'ui/A', component: A };\nexport const One = {};\n`,
+      'app/b.stories.tsx': `import { B } from '../lib/B';\nexport default { title: 'ui/B', component: B };\nexport const One = {};\n`,
+    }, {}, { under: 'app' });
+    const usesOfA = async () =>
+      ((await s.ssrLoadModule('virtual:forge/deps.js')) as { default: Record<string, { uses: string[] }> }).default['ui/A']?.uses;
+    expect(await usesOfA()).toEqual(['ui/B']);
+    await writeUntil(
+      (turn) => writeFileSync(join(dir, 'lib/A.tsx'), `export const A = () => null;\n// ${'x'.repeat(turn)}\n`),
+      async () => expect(await usesOfA()).toEqual([]),
+    );
+  });
+
+  it('re-decides a story when a file added outside the root takes over an import it follows', async () => {
+    const { dir, server: s } = await start({
+      'app/forge.ts': 'export const meta = (spec) => spec;\nexport const story = (spec) => spec;\n',
+      'lib/helper/index.ts': 'export const make = () => ({ a: 1 });\n',
+      'app/a.stories.tsx': `import { meta, story } from '@weasel-js/forge';\nimport { make } from '../lib/helper';\nexport default meta({ title: 'ui/A' });\nexport const One = story({});\nexport const Made = make();\n`,
+    }, { resolve: { alias: { '@weasel-js/forge': './forge.ts' } } }, { under: 'app' });
+    expect(await indexOf(s)).toEqual(['ui-a--one']);
+    writeFileSync(join(dir, 'lib/helper.ts'), `import { story } from '../app/forge';\nexport const make = () => story({});\n`);
+    await expect.poll(() => indexOf(s), FOLLOWS).toEqual(['ui-a--one', 'ui-a--made']);
   });
 
   // The workshop entry imports forge's and labkit's published modules, which a temp root cannot resolve.

@@ -6,7 +6,7 @@ import { type ModuleInfo, moduleInfo } from './moduleInfo.ts';
 export interface Trace {
   reads: Set<string>;
   unresolved: boolean;
-  /** Each path a resolved import of a project file named, as `importBase` reads it, which a file added there can shadow. */
+  /** Each path an import of a project file is resolved from, as `importBases` gives it, which a file added there can shadow. */
   bases: Set<string>;
   /** Each file `@weasel-js/forge` resolved to on the way: every forge installation the trace met. */
   forgeEntries: Set<string>;
@@ -63,8 +63,7 @@ export function createTracer(read: (file: string) => string): (resolve: ResolveI
       async target(spec, importer) {
         const id = (await resolve(spec, importer).catch(() => null))?.split('?')[0];
         if (!id) trace.unresolved = true;
-        if (/^\.\.?(\/|$)/.test(spec)) trace.bases.add(importBase(posix.join(posix.dirname(importer), spec)));
-        if (id && !id.startsWith('\0') && !id.split('/').includes('node_modules')) trace.bases.add(importBase(id));
+        for (const base of importBases(spec, importer, id)) trace.bases.add(base);
         if (id && !id.startsWith('\0') && spec === '@weasel-js/forge') trace.forgeEntries.add(id);
         return id && !id.startsWith('\0') ? id : null;
       },
@@ -125,4 +124,15 @@ function unaliased(mod: ModuleInfo, local: string): string {
  */
 export function importBase(path: string): string {
   return path.replace(/\/index\.[cm]?[jt]sx?$/, '').replace(/\.[cm]?[jt]sx?$/, '').replace(/\/$/, '');
+}
+
+/**
+ * The paths a file added at can take over the import of `spec` from `importer`, which resolved to `id` or to nothing,
+ * as `importBase` reads them: none where the import spells out the file it found, which nothing comes before.
+ */
+export function importBases(spec: string, importer: string, id: string | null | undefined): string[] {
+  const named = /^\.\.?(\/|$)/.test(spec) ? posix.join(posix.dirname(importer), spec.split('?')[0] ?? spec) : undefined;
+  if (named !== undefined && named === id) return [];
+  const found = id && !id.startsWith('\0') && !id.split('/').includes('node_modules') ? id : undefined;
+  return [...new Set([named, found].flatMap((path) => (path === undefined ? [] : [importBase(path)])))];
 }

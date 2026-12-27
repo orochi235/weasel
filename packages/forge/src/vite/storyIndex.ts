@@ -7,6 +7,7 @@ import type { IndexEntry } from '../story/types.ts';
 import type { ResolveImport } from './componentGraph.ts';
 import { foreignCallees, type UnreadExport } from './indexFile.ts';
 import { indexStory } from './indexStory.ts';
+import type { OnRead } from './outsideWatch.ts';
 import { isStoryFile } from './storyGlob.ts';
 import { importBase } from './trace.ts';
 import { warnShared } from './titleReport.ts';
@@ -19,8 +20,8 @@ export interface StoryIndexOptions {
   root(): string;
   logger(): Logger | undefined;
   logError(err: unknown): void;
-  /** Hears every file read to decide a story file's wrappers, which an edit to must re-decide it. */
-  onRead?(files: ReadonlySet<string>): void;
+  /** Hears every file read to decide a story file's wrappers, and the paths imports were resolved from: a change at one must re-decide it. */
+  onRead?: OnRead;
 }
 
 /**
@@ -148,7 +149,7 @@ export function createStoryIndex(options: StoryIndexOptions): StoryIndex {
       if (byFile !== current || !current.has(file) || decisions.get(file) !== decision) continue;
       const before = wrappersOf.get(file);
       wrappersOf.set(file, next);
-      onRead?.(next.reads);
+      onRead?.(next.reads, next.bases);
       if (sameResolution(before, next)) continue;
       readInto(current, file);
     }
