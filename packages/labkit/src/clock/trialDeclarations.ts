@@ -11,9 +11,9 @@ export type TrialClockDeclaration =
 export interface TrialClockDeclarations {
   /** `undefined` for a trial not mounted: not known yet, which is not the same as no clock. */
   get(trialId: string): TrialClockDeclaration | undefined;
-  /** `owner`, the setup publishing it, declares `declaration` for `trialId`. */
+  /** `owner`, the setup publishing it, declares `declaration` for `trialId`; the newest owner's is the one shown. */
   set(trialId: string, owner: object, declaration: TrialClockDeclaration): void;
-  /** `owner` no longer declares for `trialId`; another setup's declaration stays. */
+  /** `owner` no longer declares for `trialId`; the declaration it displaced, if any, is shown again. */
   delete(trialId: string, owner: object): void;
   /** Told when a trial's declaration becomes known, changes kind, or is gone. A new spec of the same kind tells no
    *  one: readers that need it read it when they act. */
@@ -21,19 +21,32 @@ export interface TrialClockDeclarations {
 }
 
 function createDeclarations(): TrialClockDeclarations {
-  const byTrial = new Map<string, { owner: object; declaration: TrialClockDeclaration }>();
+  /** Each trial's declarations by the setup that made them, oldest first; the last is the one shown, as the clock
+   *  registry shows an id's newest registration. */
+  const byTrial = new Map<string, Map<object, TrialClockDeclaration>>();
   const changed = createEmitter();
+  const get = (trialId: string) => [...(byTrial.get(trialId)?.values() ?? [])].at(-1);
+  /** Runs `write`, telling listeners if the kind `trialId` shows changed. */
+  const writing = (trialId: string, write: () => void): void => {
+    const was = get(trialId)?.kind;
+    write();
+    if (get(trialId)?.kind !== was) changed.emit();
+  };
   return {
-    get: (trialId) => byTrial.get(trialId)?.declaration,
+    get,
     set(trialId, owner, declaration) {
-      const was = byTrial.get(trialId)?.declaration;
-      byTrial.set(trialId, { owner, declaration });
-      if (was?.kind !== declaration.kind) changed.emit();
+      writing(trialId, () => {
+        const owners = byTrial.get(trialId) ?? new Map<object, TrialClockDeclaration>();
+        byTrial.set(trialId, owners);
+        // An owner already there keeps its place, so an older view that renders again stays under a newer one.
+        owners.set(owner, declaration);
+      });
     },
     delete(trialId, owner) {
-      if (byTrial.get(trialId)?.owner !== owner) return;
-      byTrial.delete(trialId);
-      changed.emit();
+      writing(trialId, () => {
+        const owners = byTrial.get(trialId);
+        if (owners?.delete(owner) && owners.size === 0) byTrial.delete(trialId);
+      });
     },
     subscribe: changed.subscribe,
   };
