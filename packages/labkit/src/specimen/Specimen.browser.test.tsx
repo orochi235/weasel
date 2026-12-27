@@ -108,6 +108,33 @@ test("faces the sidebar's border toward the main area in either direction", () =
   }
 });
 
+test('stops the resize pane at what its box shows, and follows a host narrowed later', async () => {
+  const { container } = renderWithIcons(
+    <div className="lk-specimen-test-wide">
+      <Specimen />
+    </div>,
+  );
+  await frame();
+  const handle = screen.getByRole('separator', { name: 'Resize' });
+  const pane = container.querySelector('.lk-specimen__pane') as HTMLElement;
+  const box = handle.parentElement as HTMLElement;
+  const shown = () => {
+    const width = pane.getBoundingClientRect().width;
+    expect(Number(handle.getAttribute('aria-valuenow'))).toBeCloseTo(width, 0);
+    expect(pane.textContent).toBe(`${handle.getAttribute('aria-valuenow')}px`);
+    expect(overrun(pane, box)).toBeLessThanOrEqual(0.5);
+    return width;
+  };
+  expect(shown()).toBe(160);
+  fireEvent.keyDown(handle, { key: 'End' });
+  expect(shown()).toBe(220);
+  (container.firstElementChild as HTMLElement).className = 'lk-specimen-test-narrow';
+  await expect.poll(() => pane.getBoundingClientRect().width).toBeLessThan(220);
+  const narrowed = shown();
+  fireEvent.keyDown(handle, { key: 'End' });
+  expect(shown()).toBe(narrowed);
+});
+
 /** Whether two elements' boxes share any area. */
 function overlap(a: Element, b: Element): boolean {
   const p = a.getBoundingClientRect();
