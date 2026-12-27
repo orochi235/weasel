@@ -7,6 +7,7 @@ import { resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import { boundsOfPath, type Rect } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
 import { markerOf, type MarkerEntry } from './strokeMarkers';
+import { quantizeStrokeScale } from './quantizeStrokeScale';
 import { markerReadsKey, markerShape, withResolvedWidth } from './markerHeads';
 
 /** Distinct sizes and readings kept per entry before its map is dropped. */
@@ -69,16 +70,30 @@ function headReach(entry: MarkerEntry, size: number, resolved: Stroke, source: S
  * `px` in screen pixels for one with a `{ px }` size. A head with no size
  * takes the stroke width, and with it the width's units. Each head is measured
  * at the size it is drawn, since its geometry need not grow with it: a `{ px }`
- * one both as a uniform view at `scale` screen pixels per world unit builds it,
- * in world, and as a stretching view builds it, on screen at its pixel size.
+ * one as a view at `scale` screen pixels per world unit builds it, in world, and
+ * at its pixel size on screen. The canvas resolves a `{ px }` length at a snapped
+ * scale (`quantizeStrokeScale`) and an export at the exact one, so both count.
  * Culling and a path node's grab reach both measure through here.
  */
 export function markerReach(stroke: Stroke, signedScale = 1): { world: number; px: number } {
   // A mirrored view (negative scale) is as many pixels per unit as its magnitude.
   const scale = Math.abs(signedScale);
   const reach = { world: 0, px: 0 };
+  growReach(reach, stroke, scale, () => scale);
+  if (hasPxLength(stroke)) growReach(reach, stroke, scale, (px) => quantizeStrokeScale(px, scale));
+  return reach;
+}
+
+/** Whether a head's size or the width it is handed is a `{ px }` length, which the canvas snaps. */
+function hasPxLength(stroke: Stroke): boolean {
+  return typeof stroke.width === 'object'
+    || [stroke.markerStart, stroke.markerMid, stroke.markerEnd].some((ref) => typeof ref === 'object' && typeof ref.size === 'object');
+}
+
+/** Grow `reach` by `stroke`'s heads with each `{ px }` length resolved at the scale `at` gives it. */
+function growReach(reach: { world: number; px: number }, stroke: Stroke, scale: number, at: (px: number) => number): void {
   const width = stroke.width ?? 1;
-  const resolved = withResolvedWidth(stroke, resolveScreenLength(width, scale));
+  const resolved = withResolvedWidth(stroke, typeof width === 'object' ? resolveScreenLength(width, at(width.px)) : width);
   const scaled = Number.isFinite(scale) && scale > 0;
   for (const [ref, seats] of [[stroke.markerStart, true], [stroke.markerMid, false], [stroke.markerEnd, true]] as const) {
     if (ref === undefined) continue;
@@ -90,8 +105,7 @@ export function markerReach(stroke: Stroke, signedScale = 1): { world: number; p
       continue;
     }
     const onScreen = headReach(entry, size.px, resolved, stroke, seats);
-    const inWorld = scaled ? headReach(entry, size.px / scale, resolved, stroke, seats) * scale : 0;
+    const inWorld = scaled ? headReach(entry, size.px / at(size.px), resolved, stroke, seats) * scale : 0;
     reach.px = Math.max(reach.px, onScreen, inWorld);
   }
-  return reach;
 }

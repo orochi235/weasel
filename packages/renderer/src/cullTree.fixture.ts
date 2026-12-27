@@ -161,45 +161,91 @@ const isBare = (region: Region): boolean => region !== null && !hasArea(region);
 
 const clippedTo = (region: Region, clip: Polygon): Region => (region === null ? clip : clipPolygon(region, clip));
 
-/** Where what an effect reads shows in `region`, the effect spreading it by `reach`. */
+/** The convex hull of `pts`, counterclockwise where y grows up. */
+function hullOf(pts: readonly Pt[]): Polygon {
+  const sorted = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
+  const chain = (from: readonly Pt[]): Pt[] => {
+    const out: Pt[] = [];
+    for (const p of from) {
+      while (out.length >= 2 && side(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
+      out.push(p);
+    }
+    return out.slice(0, -1);
+  };
+  return [...chain(sorted), ...chain(sorted.reverse())];
+}
+
+/** An octagon's corners on the unit circle: inside every disc an effect's reach describes. */
+const OCTAGON: Polygon = Array.from({ length: 8 }, (_, i) => ({ x: Math.cos(i * Math.PI / 4), y: Math.sin(i * Math.PI / 4) }));
+
+/** Where what an effect reads shows in `region`, the effect spreading it by `reach`: no farther than it can. */
 function spreadTo(region: Region, reach: number): Region {
   if (region === null || isBare(region) || reach === 0) return region;
   if (reach === Infinity) return null;
-  const xs = region.map((p) => p.x), ys = region.map((p) => p.y);
-  return boxCorners(Math.min(...xs) - reach, Math.min(...ys) - reach, Math.max(...xs) + reach, Math.max(...ys) + reach);
+  return hullOf(region.flatMap((p) => OCTAGON.map((o) => ({ x: p.x + reach * o.x, y: p.y + reach * o.y }))));
 }
 
-export function paintsInside(
-  cmd: DrawCommand, m: GlMat3, rect: Rect, dpr: number, region: Region = viewRegion(rect),
-): boolean {
+/** What `cmd`'s children are drawn under where `cmd` is under `m` and shows in `region`: the transform, and where
+ *  their paint shows. */
+function insideGroup(cmd: GroupDrawCommand, m: GlMat3, region: Region, dpr: number): { m: GlMat3; region: Region } {
+  const inner = cmd.transform ? mat3.multiply(m, cmd.transform) : m;
+  const { clip, effects } = cmd;
+  let shown = region;
+  if (clip?.kind === 'rect') {
+    shown = clippedTo(shown, boxCorners(clip.x, clip.y, clip.x + clip.width, clip.y + clip.height)
+      .map((p) => { const [x, y] = mat3.transformPoint(inner, p.x, p.y); return { x, y }; }));
+  }
+  if (effects && effects.length > 0) {
+    shown = spreadTo(shown, effects.every((e) => e.reach !== undefined) ? effects.reduce((n, e) => n + e.reach!, 0) / dpr : Infinity);
+  }
+  return { m: inner, region: shown };
+}
+
+/** Whether `cmd` under `m` paints where its paint shows: in `region`. */
+function paintsIn(cmd: DrawCommand, m: GlMat3, region: Region, dpr: number): boolean {
   if (isBare(region)) return false;
   if (cmd.kind === 'group') {
-    const inner = cmd.transform ? mat3.multiply(m, cmd.transform) : m;
-    const clip = cmd.clip;
-    if (clip?.kind === 'rect') {
-      region = clippedTo(region, boxCorners(clip.x, clip.y, clip.x + clip.width, clip.y + clip.height)
-        .map((p) => { const [x, y] = mat3.transformPoint(inner, p.x, p.y); return { x, y }; }));
-      if (isBare(region)) return false;
-    }
+    const inside = insideGroup(cmd, m, region, dpr);
+    if (isBare(inside.region)) return false;
     if (cmd.composite !== undefined && !leavesUncovered(cmd.composite)) return true;
-    if (cmd.effects && cmd.effects.length > 0) {
-      region = spreadTo(region, cmd.effects.every((e) => e.reach !== undefined) ? cmd.effects.reduce((n, e) => n + e.reach!, 0) / dpr : Infinity);
-    }
-    return cmd.children.some((c) => paintsInside(c, inner, rect, dpr, region));
+    return cmd.children.some((c) => paintsIn(c, inside.m, inside.region, dpr));
   }
   if (cmd.kind === 'shader') return true;
   return painted(cmd, m).some((tri) => hasArea(region === null ? tri : clipPolygon(tri, region)));
 }
 
-/** Check `out` is `cmds` with commands dropped and none reordered or changed, and that every command painting into
- *  `rect` stayed. */
-export function checkCull(cmds: readonly DrawCommand[], out: readonly DrawCommand[], m: GlMat3, rect: Rect, dpr: number,
+/** The tree of `cmds` as it stands, sharing everything but its groups and lists with it. */
+function snapshot(cmds: readonly DrawCommand[]): DrawCommand[] {
+  return cmds.map((cmd) => (cmd.kind === 'group' ? { ...cmd, children: snapshot(cmd.children) } : { ...cmd }));
+}
+
+/** Cull `cmds` with `cull` and check what comes back: commands dropped and none reordered or changed, `cmds` itself
+ *  untouched, and every command painting into `rect` kept. Returns the cull's output. */
+export function checkCull(cmds: readonly DrawCommand[], cull: () => readonly DrawCommand[], m: GlMat3, rect: Rect, dpr: number,
+  t: ReturnType<typeof tally>): readonly DrawCommand[] {
+  const before = snapshot(cmds);
+  const out = cull();
+  expectUntouched(cmds, before);
+  checkKept(cmds, out, m, viewRegion(rect), dpr, t);
+  return out;
+}
+
+function expectUntouched(cmds: readonly DrawCommand[], before: readonly DrawCommand[]): void {
+  expect(cmds.length, 'the cull changed its input').toBe(before.length);
+  cmds.forEach((cmd, i) => {
+    const was = before[i];
+    expect(sameFields(cmd, was), `the cull changed ${JSON.stringify(was)}`).toBe(true);
+    if (cmd.kind === 'group' && was.kind === 'group') expectUntouched(cmd.children, was.children);
+  });
+}
+
+function checkKept(cmds: readonly DrawCommand[], out: readonly DrawCommand[], m: GlMat3, region: Region, dpr: number,
   t: ReturnType<typeof tally>): void {
   let j = 0;
   for (const cmd of cmds) {
     const got = out[j];
-    const kept = got !== undefined && (got === cmd || (cmd.kind === 'group' && got.kind === 'group' && sameButChildren(cmd, got)));
-    const must = paintsInside(cmd, m, rect, dpr);
+    const kept = got !== undefined && (got === cmd || (cmd.kind === 'group' && got.kind === 'group' && sameFields(cmd, got)));
+    const must = paintsIn(cmd, m, region, dpr);
     if (must) {
       t.count(cmd.kind === 'group' ? 'group must stay' : m[0] === 1 && m[4] === 1 && m[6] === 0 ? 'leaf must stay' : 'moved leaf must stay');
       expect(kept, `dropped ${JSON.stringify(cmd)}`).toBe(true);
@@ -208,15 +254,17 @@ export function checkCull(cmds: readonly DrawCommand[], out: readonly DrawComman
     j++;
     if (got !== cmd && cmd.kind === 'group' && got.kind === 'group') {
       expect(got.children.length).toBeGreaterThan(0);
-      checkCull(cmd.children, got.children, cmd.transform ? mat3.multiply(m, cmd.transform) : m, rect, dpr, t);
+      const inside = insideGroup(cmd, m, region, dpr);
+      checkKept(cmd.children, got.children, inside.m, inside.region, dpr, t);
     }
   }
   expect(j, 'extra or reordered commands').toBe(out.length);
 }
 
-function sameButChildren(a: GroupDrawCommand, b: GroupDrawCommand): boolean {
+/** Whether `a` and `b` hold the same values, a group's children aside. */
+function sameFields(a: DrawCommand, b: DrawCommand): boolean {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-  keys.delete('children');
+  if (a.kind === 'group') keys.delete('children');
   return [...keys].every((k) => (a as never)[k] === (b as never)[k]);
 }
 

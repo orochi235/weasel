@@ -10086,6 +10086,13 @@ Calls the lanes made without a ruling:
   scan) while still compiling a program never built. Core's `useIdReaders` asks on both readers, so a canvas pick
   answers the frame on screen; `renderIds` without it still draws as `render` would now. Dropping the refresh for every
   id frame was the alternative.
+- 2026-12-26 (the ruling's direction, renderer.api D55, D57): the programs an id frame with `drawnPrograms` draws with
+  are those the last `render` had, whatever has replaced or dropped them since: a plain id frame, a tile bake,
+  `registerProgram`, or a released source. `CustomPrograms` keeps each until the next `render` takes over, at most one
+  per id. Narrowing the option's contract to sources not yet compiled was the alternative.
+- 2026-12-26 (the ruling's direction, renderer.api D60): on WebGPU `programsReady` is false while the GPU has yet to
+  answer for any pipeline a draw made, so a draw in a new state can turn it false again. `registerProgramAsync` still
+  resolves a first registration on its module alone. Documenting that it speaks of modules only was the alternative.
 
 ## Audit scour fix 1974 (2026-12-26): audio.part1 and audio.part2_1
 

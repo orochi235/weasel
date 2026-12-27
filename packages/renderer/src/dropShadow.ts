@@ -1,5 +1,5 @@
 import { roundRectPath, type Path, type Rect } from '@weasel-js/geom';
-import { parseColor, rgbaToHex } from '@weasel-js/paint';
+import { parseColor } from '@weasel-js/paint';
 import type { DrawCommand } from './DrawCommand';
 
 /** A shadow a box casts, as CSS `box-shadow` measures one: offset, blur, and how far it grows past the box. */
@@ -77,9 +77,14 @@ export function dropShadowLayers(
   return { paths, alphas, alpha: BLUR_LAYER_ALPHA };
 }
 
+/** A color matrix that paints coverage in `color`: its rgb wherever anything is drawn, its alpha scaling the coverage. */
+function coverageColor([r, g, b, alpha]: readonly [number, number, number, number]): number[] {
+  return [0, 0, 0, 0, r, 0, 0, 0, 0, g, 0, 0, 0, 0, b, 0, 0, 0, alpha, 0];
+}
+
 /**
- * {@link dropShadowLayers} as a draw command, filled in `color`. A stack is built opaque and takes the color's alpha
- * once, as a whole: a faint layer on its own can round to nothing in an 8-bit buffer.
+ * {@link dropShadowLayers} as a draw command, filled in `color`. A stack is built as opaque coverage and colored once,
+ * as a whole, by its group's color matrix: a faint layer on its own can round to nothing in an 8-bit buffer.
  */
 export function dropShadowCommand(
   box: Rect,
@@ -89,11 +94,10 @@ export function dropShadowCommand(
 ): DrawCommand {
   const { paths, alphas } = dropShadowLayers(box, radius, s);
   const stacked = paths.length > 1;
-  const [r, g, b, alpha] = parseColor(color);
-  const fill = { paint: { kind: 'solid' as const, color: stacked && alpha < 1 ? rgbaToHex([r, g, b]) : color } };
+  const fill = { paint: { kind: 'solid' as const, color: stacked ? '#000000' : color } };
   return {
     kind: 'group',
-    ...(stacked ? { isolate: true, alpha } : {}),
+    ...(stacked ? { isolate: true, colorMatrix: coverageColor(parseColor(color)) } : {}),
     children: paths.map((path, i): DrawCommand => {
       const cmd = { kind: 'path' as const, path, fill };
       return alphas[i] < 1 ? { kind: 'group', alpha: alphas[i], children: [cmd] } : cmd;

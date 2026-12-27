@@ -3,7 +3,7 @@ import type { DrawCommand, GroupDrawCommand } from '../DrawCommand';
 import type { EffectTarget, EffectTargets } from '../effects/EffectTargets';
 import { compositeProgramId } from '../effects/composite';
 import { blendFactorsOf, isOwnComposite, leavesUncovered } from '../effects/compositeOp';
-import { effectsReach } from '../effects/types';
+import { effectsReach, type Effect } from '../effects/types';
 import { boxWithin, contentBox } from '../retain/contentBounds';
 import type { GlMat3, Rect } from '@weasel-js/geom';
 import type { DrawContext } from './drawContext';
@@ -95,10 +95,25 @@ function cappedStart(start: number, size: number, visibleStart: number, visibleE
 }
 
 /** The compiled program of the effect `id`, or `null`, said once, where there is none. */
-export function effectProgram(ctx: DrawContext, id: string): ShaderProgram | null {
+function effectProgram(ctx: DrawContext, id: string): ShaderProgram | null {
   const program = ctx.ensureProgram?.(id) ?? null;
   if (!program) warnOnceUniform(id, '(program)');
   return program;
+}
+
+export function hasRunnableEffect(ctx: DrawContext, cmd: GroupDrawCommand): boolean {
+  return cmd.effects !== undefined && cmd.effects.some((effect) => effectProgram(ctx, effect.program.id) !== null);
+}
+
+/** The effects of `cmd` that run, each with its program: one whose program is unavailable is skipped, and reaches
+ *  nothing. */
+function runnableEffects(ctx: DrawContext, cmd: GroupDrawCommand): { effect: Effect; program: ShaderProgram }[] {
+  const out: { effect: Effect; program: ShaderProgram }[] = [];
+  for (const effect of cmd.effects ?? []) {
+    const program = effectProgram(ctx, effect.program.id);
+    if (program) out.push({ effect, program });
+  }
+  return out;
 }
 
 /**
@@ -129,8 +144,9 @@ export function drawGroupWithEffects(
   const gpu = ctx.gpu;
   const parentTarget = ctx.renderTarget ?? null;
   const scale = deviceScaleFor(width, height, ctx.widthCss, ctx.heightCss);
+  const passes = runnableEffects(ctx, cmd);
   const rect = effectsWindow(
-    cmd, ctx.state.transform, parentTarget?.window ?? { x: 0, y: 0, width, height },
+    { ...cmd, effects: passes.map(({ effect }) => effect) }, ctx.state.transform, parentTarget?.window ?? { x: 0, y: 0, width, height },
     width, height, scale, ctx.imageCache.maxTextureSide, ctx.drawnProgramSource,
   );
   if (!rect) return;
@@ -176,9 +192,7 @@ export function drawGroupWithEffects(
 
       // Passes replace rather than blend: each writes every texel of its target
       // from the whole of its source, and no pass target has a clip's bits.
-      for (const effect of cmd.effects ?? []) {
-        const program = effectProgram(ctx, effect.program.id);
-        if (!program) continue;
+      for (const { effect, program } of passes) {
         const back = targets.acquire(rect.width, rect.height);
         const source = front;
         front = back;

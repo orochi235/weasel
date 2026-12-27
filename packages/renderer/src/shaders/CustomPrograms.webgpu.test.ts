@@ -46,6 +46,23 @@ describe('a custom program replaced on WebGPU', () => {
     expect(console.error).not.toHaveBeenCalled();
   });
 
+  it('stays the program a pick of the drawn frame uses once a replacement has passed its trial, until the next render', async () => {
+    const { fake, r, working } = await drawing();
+    await r.registerProgramAsync(registerProgram('fx', source('vec4f(0.5)'), { replace: true }));
+    const destroyed = vi.spyOn(r._gpu(), 'deleteProgram');
+    const frame: DrawCommand[] = [{ kind: 'group', pickId: 1, children: [
+      { kind: 'shader', program: { id: 'fx' }, uniforms: {}, bounds: { x: 0, y: 0, width: 8, height: 8 } },
+    ] }];
+    await r.renderIdsAsync(frame);
+    expect(destroyed).not.toHaveBeenCalled();
+    await r.renderIdsAsync(frame, undefined, { drawnPrograms: true });
+    expect(destroyed).not.toHaveBeenCalled();
+    fake.passCalls.length = 0;
+    r.render(frame);
+    expect(destroyed).toHaveBeenCalledTimes(1);
+    expect(fake.passCalls.filter(([m]) => m === 'setPipeline').map((c) => c[1])).not.toContain(working);
+  });
+
   it.each(['failPipelines', 'failModules'] as const)('keeps its predecessor drawing and reports once, by id, under %s', async (fault) => {
     const { fake, frame, working } = await drawing();
     fake[fault] = true;
@@ -141,5 +158,27 @@ describe('registerProgramAsync on WebGPU', () => {
     const { r } = renderer();
     await expect(r.registerProgramAsync(registerProgram('fx-ok', source('vec4f(1.0)')))).resolves.toBeUndefined();
     await expect(r.registerProgramAsync({ id: 'fx-missing' } as never)).rejects.toThrow(/not found/);
+  });
+});
+
+describe('programsReady on WebGPU', () => {
+  beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}); });
+  afterEach(() => { vi.mocked(console.error).mockRestore(); });
+
+  it.each([['accepts', false], ['refuses', true]])('waits for the pipeline a first draw makes, which the GPU then %s', async (_, refuse) => {
+    const fake = fakeGpuDevice();
+    const canvas = { width: 64, height: 64 };
+    const r = new WeaselRenderer({
+      gpu: { device: fake.device, canvas: canvas as unknown as HTMLCanvasElement, context: fake.contextOf(canvas) },
+      width: 64, height: 64, dpr: 1,
+    });
+    await settled();
+    expect(r.programsReady()).toBe(true);
+    fake.failPipelines = refuse;
+    r.render([{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 8, height: 8 }, fill: { paint: { kind: 'solid', color: '#f00' } } }]);
+    expect(r.programsReady()).toBe(false);
+    await settled();
+    expect(r.programsReady()).toBe(true);
+    r.dispose();
   });
 });

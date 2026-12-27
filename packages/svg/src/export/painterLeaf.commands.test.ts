@@ -4,6 +4,7 @@ import { solid } from '@weasel-js/paint';
 import {
   bitmapSrc, mat3, registerNodeShape, releaseImage, textCommand, textCommandFromRuns, type DrawCommand, type TextDrawCommand,
 } from '@weasel-js/core';
+import { dropShadowCommand } from '@weasel-js/renderer';
 import { loadFontOutlines, registerFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { resolveRuns, resolveTextStyle, toRuns } from '@weasel-js/text';
@@ -141,4 +142,24 @@ it("still leaves out a shader command, which SVG cannot draw, saying so", () => 
   }]);
   expect(nodes).toEqual([]);
   expect(warnings).toEqual(['a shader draw command from painter test:lane has no SVG lowering and is left out']);
+});
+
+describe("a painter's blurred drop shadow", () => {
+  const BOXED = { x: 0, y: 0, width: 60, height: 30 };
+
+  it("is written in the shadow's color, faded once by the group around its layers", () => {
+    const { nodes, warnings } = lowered([dropShadowCommand(BOXED, 0, { x: 0, y: 0, blur: 8 }, 'rgb(51 102 204 / 0.4)')]);
+    expect(warnings).toEqual([]);
+    const shadow = nodes[0] as SvgGroupNode;
+    expect(shadow.opacity).toBeCloseTo(0.4, 10);
+    const xml = serializeSvg(nodes);
+    expect(xml.match(/#3366cc/g)).toHaveLength(7);
+    expect(xml).not.toContain('#000');
+  });
+
+  it('is reported where the color matrix around its paint is not one color', () => {
+    const matrix = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0];
+    const { warnings } = lowered([{ kind: 'group', colorMatrix: matrix, children: [{ kind: 'path', path: { kind: 'rect', ...BOXED }, ...INK }] }]);
+    expect(warnings).toEqual(['a group color matrix from painter test:lane is not written']);
+  });
 });

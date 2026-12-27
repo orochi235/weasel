@@ -5,9 +5,8 @@
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import type { LaidOutGroup, LaidOutOutlineGlyph } from '@weasel-js/text';
 import { scaleVertexWidth, scaledDash, strokeHasInk, type Stroke, type StrokeTrim, type TrimAt } from '@weasel-js/paint';
-import { alignedRibbonStroke, strokeMetricOf } from '@weasel-js/stroke';
+import { alignedRibbonStroke, quantizeStrokeScale, strokeMetricOf } from '@weasel-js/stroke';
 import type { GlMat3 } from '@weasel-js/geom';
-import { quantizeStrokeScale } from './cache/strokeMeshCache';
 import { outlineMesh } from './cache/outlineMeshCache';
 import { outlineStrokeMesh, quantizeEmWidth } from './cache/outlineStrokeMeshCache';
 import { SYNTHETIC_ITALIC_RADIANS, glyphTurn } from '@weasel-js/text';

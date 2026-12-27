@@ -5,8 +5,7 @@ import { isOwnComposite } from './effects/compositeOp';
 import { commandBox, type ProgramLookup, paintedBox, screenBox, type ScreenBox } from './paintedBounds';
 import { hasPendingTextFaces, settledTextBox, textLayerBox } from './textBounds';
 
-/** Screen pixels added to every bound: antialiasing, and the 1/8 px a `{ px }`
- *  stroke's width may drift through quantization. */
+/** Screen pixels added to every bound, for antialiasing. */
 export const CULL_SLACK_PX = 1;
 
 /**
@@ -18,7 +17,8 @@ export const CULL_SLACK_PX = 1;
  * Conservative by construction: a command is dropped only when a bound that
  * encloses everything it can paint misses `rect`. Paths are bounded by their
  * control hull plus the farthest a stroke can reach (miter spikes and square
- * caps included), images and sprites by their quads, and every bound is taken
+ * caps included), taking a registered paint to leave vertices where the path
+ * puts them (`PaintDrawKind.programs`), images and sprites by their quads, and every bound is taken
  * through the accumulated transform as the AABB of its corners, so rotation
  * only enlarges it. Text and text layers are bounded by their laid-out
  * glyphs, so text that overflows its box is kept wherever it lands, and text

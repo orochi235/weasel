@@ -152,6 +152,12 @@ export interface PaintDrawSlots {
    * with both `@vertex` and `@fragment` entry points is compiled as is and
    * takes no `vert`: passing one with it is an error. Other sources must
    * provide `fn fragment`.
+   *
+   * A vertex stage in either language places each vertex where the kit's does,
+   * `u_proj * u_model * (a_position - u_origin)`, and may only add varyings:
+   * culling, stencils, retained surfaces, and picking all read the path.
+   * Geometry that moves belongs in the path, or in a `shader` command with a
+   * vertex stage of its own, which is never culled.
    */
   programs?: Readonly<Record<string, ProgramSource>>;
   /**

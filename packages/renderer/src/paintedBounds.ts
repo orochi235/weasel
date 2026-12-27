@@ -1,7 +1,7 @@
 import { expandedGlsl, stripComments } from './shaders/glslSource';
 import { type Path, mat3, PATH_M, resolveCorners, type GlMat3, type Rect } from '@weasel-js/geom';
 import { DEFAULT_MITER_LIMIT, resolveScreenLength, type CommandStroke, type Paint, type Stroke } from '@weasel-js/paint';
-import { markerGeneration, markerOf, markerReach, widestStrokeWidth } from '@weasel-js/stroke';
+import { drawnPxAt, markerGeneration, markerOf, markerReach, widestStrokeWidth } from '@weasel-js/stroke';
 import {
   SPRITE_STRIDE, type DrawCommand, type ImageDrawCommand, type PathDrawCommand, type ShaderDrawCommand,
   type SpritesDrawCommand,
@@ -324,12 +324,19 @@ function strokeReach(stroke: Stroke, m: GlMat3): number {
  *
  * A `{ px }` ribbon or head is built to its screen size in every direction,
  * so in world it reaches farthest along that axis. A head with a world size is
- * built in world, whatever the line's width is in.
+ * built in world, whatever the line's width is in. The canvas draws a `{ px }`
+ * length at a snapped scale, up to an eighth of a pixel off, which a miter or a
+ * long head multiplies: it is measured as drawn.
  */
 export function strokeReachAt(stroke: Stroke, scale: number, least = scale): number {
+  return strokeReachDrawn(stroke, scale, least, (px) => drawnPxAt(px, scale));
+}
+
+/** `strokeReachAt` for a `{ px }` width drawn at the most `drawnPx` screen pixels. */
+export function strokeReachDrawn(stroke: Stroke, scale: number, least: number, drawnPx: (px: number) => number): number {
   const at = least > 0 ? least : scale;
   const px = typeof stroke.width === 'object';
-  const base = resolveScreenLength(stroke.width ?? 1, px ? at : scale);
+  const base = typeof stroke.width === 'object' ? resolveScreenLength({ px: drawnPx(stroke.width.px) }, at) : stroke.width ?? 1;
   // A `{ px }` ribbon is built in the transform's stretch, where the miter of a world per-vertex width is limited
   // across its edge and can reach (scale / least)² as far in world along the axis the transform shrinks most.
   const stretch = px && least > 0 ? (scale / least) ** 2 : 1;

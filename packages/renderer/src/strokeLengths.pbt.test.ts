@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { mat3 } from '@weasel-js/geom';
-import { quantizeStrokeScale } from './cache/strokeMeshCache';
+import { quantizeStrokeScale } from '@weasel-js/stroke';
 import { runs, spread, tally } from './pbt.fixture';
 import { resolveStrokeLengths, type StrokedPathCommand } from './strokeLengths';
 

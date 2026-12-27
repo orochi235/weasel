@@ -241,7 +241,7 @@ export class WgpuProgram implements GpuProgram {
 
   lookupAttributes(): void {}
   /** Whether the GPU has answered for the module, as `getCompilationInfo` does after the call that made it, for every
-   *  pipeline made from it so far, and in trial for the pipelines it needs too. */
+   *  pipeline made from it so far, and in trial for those its predecessor draws with too. */
   ready(): boolean {
     return this.compiled && this.trialAnswers().length === 0 && (this.failure !== null || this.unsettled.size === 0);
   }

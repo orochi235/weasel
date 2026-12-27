@@ -197,7 +197,8 @@ export interface TextDrawCommand {
    *  reordering — see `LayoutRunsOptions.direction`. Default `style`'s. */
   direction?: TextDirection | 'auto';
   /** Spread each wrapped line across `width` — see `LayoutRunsOptions.justify`.
-   *  `align` then sets only the lines it does not spread. Default `false`. */
+   *  `align` then sets only the lines it does not spread. Implied by
+   *  `align: 'justify'`, whatever this holds. Default `false`. */
   justify?: boolean;
   /** Box width `align` resolves within, from `x`. Default `maxWidth`; with
    *  neither, `x` is the line's left edge, midpoint or right edge. */
@@ -329,7 +330,9 @@ export interface SpritesDrawCommand {
  * `kit.fragOrigin`), and on WGSL also `u_weaselId`, `u_weaselIdMap`,
  * `weasel_fade`, `weasel_colorDelta` and `weasel_colorBias`; `registerProgram`
  * says what each means. `uniforms` is written after them, so a key naming one
- * of them replaces the kit's value: leave them out.
+ * of them replaces the kit's value, except that in an id frame the kit writes
+ * `u_weaselId` and `u_weaselIdMap` last, from the group's `pickId`. Leave all
+ * of them out.
  *
  * `program` is the handle the module-level `registerProgram()` returned. Each
  * renderer compiles it the first time it draws one, so a layer emits this

@@ -1,5 +1,5 @@
 import { mat3, PATH_L, PATH_M, PATH_Z, type Path, type Rect } from '@weasel-js/geom';
-import { blur, type DrawCommand, registerProgram } from '@weasel-js/renderer';
+import { blur, dropShadowCommand, type DrawCommand, registerProgram } from '@weasel-js/renderer';
 import { _resetProgramRegistryForTests } from '@weasel-js/renderer/test-seams';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { composeMatrix, foldColor, foldPixels } from './color';
@@ -269,6 +269,17 @@ describe('writeGroup', () => {
         if (matrix !== GRAY) expect(s.match(/\/ca 0\.5/g)).toHaveLength(1);
       }
       expect(rasterize).not.toHaveBeenCalled();
+    });
+
+    it('keeps a blurred drop shadow a form, in the shadow\'s color and faded once', async () => {
+      const rasterize = vi.fn(async () => pixels());
+      const shadow = dropShadowCommand({ x: 10, y: 10, width: 60, height: 40 }, 4, { x: 0, y: 2, blur: 8 }, 'rgb(51 102 204 / 0.4)');
+      const { s, skipped } = await render([shadow], { rasterize });
+      expect(skipped).toEqual([]);
+      expect(rasterize).not.toHaveBeenCalled();
+      expect(s).toContain('/S /Transparency');
+      expect(s).toContain('0.2 0.4 0.8 rg');
+      expect(s.match(/\/ca 0\.4\b/g)).toHaveLength(1);
     });
 
     it('is rasterized whole where it would not, and approximated and reported with no hook', async () => {
