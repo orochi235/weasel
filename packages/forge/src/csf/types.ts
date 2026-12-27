@@ -28,8 +28,8 @@ export interface CsfStoryContext {
   viewMode: 'story';
 }
 
-/** Groups a play function's steps for reporting. Once the play's `abortSignal` has aborted, a step rejects with its
- *  reason and does not run. */
+/** Groups a play function's steps for reporting: a failure inside one is led by its label. Once the play's
+ *  `abortSignal` has aborted, a step rejects with its reason and does not run. */
 export type CsfStep = (label: string, fn: () => void | Promise<void>) => Promise<void>;
 
 /** What a `play` is handed: the story context, the element the story mounted
