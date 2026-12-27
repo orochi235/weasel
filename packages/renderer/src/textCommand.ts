@@ -18,8 +18,8 @@
 import type { DrawCommand, TextDrawCommand } from './index';
 import type { TextPaint, TextPose, TextStyle } from '@weasel-js/text';
 import { DEFAULT_TEXT_STYLE, resolveTextStyleInto, textPoseLayoutInput } from '@weasel-js/text';
-import { layoutRuns, resolveRuns, resolveRunsInto } from '@weasel-js/text';
-import type { StyledRun } from '@weasel-js/text';
+import { layoutRuns, resolveRunsInto } from '@weasel-js/text';
+import type { ResolvedRun, StyledRun } from '@weasel-js/text';
 import type { TextVerticalAlign, ResolvedTextStyle } from '@weasel-js/text';
 import { noteTextRefill } from './textBounds';
 import { layoutOptsOf } from './textLayout';
@@ -28,9 +28,13 @@ import { rememberAuthoredRuns, rememberPoseRuns } from './textRuns';
 import { outlineGeneration } from './cache/outlineGeneration';
 import { forgetTextPaints, paintPlaceOf, paintsNeedPlacing, placeTextPaints } from './textPaints';
 
-/** The style each command resolves into: read while its runs resolve, and
- *  kept by nothing. */
-const resolvedStyle: ResolvedTextStyle = { ...DEFAULT_TEXT_STYLE };
+/** The styles builds in progress resolve into, by nesting depth: resolving runs asks the shaper, which may build a
+ *  command of its own. */
+const resolvedStyles: ResolvedTextStyle[] = [];
+let building = 0;
+
+/** A style of this build's own, until it gives it back by lowering `building`. */
+const takeStyle = (): ResolvedTextStyle => (resolvedStyles[building++] ??= { ...DEFAULT_TEXT_STYLE });
 
 /** Build a draw command from styled runs, for text with no pose. `style`
  *  supplies the defaults each run inherits; the rest match `textCommand`. */
@@ -46,24 +50,60 @@ export function textCommandFromRuns(
   width?: number,
   scale = 1,
 ): TextDrawCommand {
+  return fillFromRuns(blankCommand(runs.length, style),
+    x, y, runs, style, maxWidth, height, verticalAlign, paint, width, scale);
+}
+
+/** A command with every field in place, for a build to write. */
+const blankCommand = (runs: number, style?: TextStyle): TextDrawCommand => ({
+  kind: 'text', x: 0, y: 0,
+  // Sized up front: growing `[]` gives even a one-run array room for 17.
+  runs: new Array<ResolvedRun>(runs),
+  align: undefined, direction: undefined, justify: undefined, maxWidth: undefined, style: ownStyle(style),
+  height: undefined, verticalAlign: undefined, width: undefined,
+});
+
+/** Write a build into `cmd`. */
+function fillFromRuns(
+  cmd: TextDrawCommand,
+  x: number,
+  y: number,
+  runs: readonly StyledRun[],
+  style: TextStyle | undefined,
+  maxWidth: number | undefined,
+  height: number | undefined,
+  verticalAlign: TextVerticalAlign | undefined,
+  paint: TextPaint | undefined,
+  width: number | undefined,
+  scale: number,
+): TextDrawCommand {
   const generation = outlineGeneration();
-  const resolved = resolveTextStyleInto(resolvedStyle, style, paint, scale);
-  const own = resolveRuns(runs, resolved, scale);
-  rememberAuthoredRuns(own, runs, resolved, scale, generation);
-  return resolveRunPaints({
-    kind: 'text',
-    x,
-    y,
-    runs: own,
-    align: resolved.align,
-    direction: resolved.direction,
-    justify: resolved.align === 'justify',
-    maxWidth,
-    style: ownStyle(style),
-    height,
-    verticalAlign,
-    width,
-  });
+  const scratch = takeStyle();
+  try {
+    const resolved = resolveTextStyleInto(scratch, style, paint, scale);
+    cmd.x = x;
+    cmd.y = y;
+    cmd.runs = resolveRunsInto(cmd.runs, runs, resolved, scale);
+    rememberAuthoredRuns(cmd.runs, runs, resolved, scale, generation);
+    cmd.align = resolved.align;
+    cmd.direction = resolved.direction;
+    cmd.justify = resolved.align === 'justify';
+    cmd.maxWidth = maxWidth;
+    cmd.style = ownStyle(style, cmd.style);
+    cmd.height = height;
+    cmd.verticalAlign = verticalAlign;
+    cmd.width = width;
+  } finally {
+    building--;
+  }
+  // Most text is solid, and a refill every frame allocates nothing for it here.
+  if (paintsNeedPlacing(cmd.runs)) placeRunPaints(cmd);
+  else forgetTextPaints(cmd.runs);
+  return cmd;
+}
+
+function placeRunPaints(cmd: TextDrawCommand): void {
+  placeTextPaints(cmd.runs, paintPlaceOf(cmd), () => layoutRuns(cmd.runs, layoutOptsOf(cmd)));
 }
 
 /**
@@ -85,24 +125,11 @@ export function textCommandFromRunsInto(
   width?: number,
   scale = 1,
 ): TextDrawCommand {
-  const generation = outlineGeneration();
-  const resolved = resolveTextStyleInto(resolvedStyle, style, paint, scale);
-  cmd.x = x;
-  cmd.y = y;
-  cmd.runs = resolveRunsInto(cmd.runs, runs, resolved, scale);
-  rememberAuthoredRuns(cmd.runs, runs, resolved, scale, generation);
-  cmd.align = resolved.align;
-  cmd.direction = resolved.direction;
-  cmd.justify = resolved.align === 'justify';
-  cmd.maxWidth = maxWidth;
-  cmd.style = ownStyle(style, cmd.style);
-  cmd.height = height;
-  cmd.verticalAlign = verticalAlign;
-  cmd.width = width;
+  fillFromRuns(cmd, x, y, runs, style, maxWidth, height, verticalAlign, paint, width, scale);
   // Cells of the text it held.
   if (cmd.inkCells) cmd.inkCells = undefined;
   noteTextRefill(cmd);
-  return resolveRunPaints(cmd);
+  return cmd;
 }
 
 /** Build a draw command for a single unstyled string. Text is laid out with
@@ -157,15 +184,4 @@ export function textCommandFromPose(pose: TextPose, scale = 1): TextDrawCommand 
     height: pose.height,
     verticalAlign: pose.verticalAlign,
   };
-}
-
-function placeRunPaints(cmd: TextDrawCommand): void {
-  placeTextPaints(cmd.runs, paintPlaceOf(cmd), () => layoutRuns(cmd.runs, layoutOptsOf(cmd)));
-}
-
-/** Build the command's initial paints and remember which ones follow its faces or paint kinds. */
-function resolveRunPaints(cmd: TextDrawCommand): TextDrawCommand {
-  if (paintsNeedPlacing(cmd.runs)) placeRunPaints(cmd);
-  else forgetTextPaints(cmd.runs);
-  return cmd;
 }
