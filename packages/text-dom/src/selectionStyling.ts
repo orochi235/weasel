@@ -5,7 +5,7 @@ import {
   unboldOverRange, unboldPatch,
   type FlagKey, type RangeRuns, type RangeStyle, type RunStylePatch, type StyledRun, type TextStyle,
 } from '@weasel-js/text';
-import { armedOver, armPatch } from './armedStyle';
+import { armedOver, armPatch, withArmed } from './armedStyle';
 import { domToRuns, type OverlayRunBase } from './domRuns';
 import { isPlainText, savedBy, type EditDraft, type EditSavers } from './overlayDraft';
 import type { OverlayHistory } from './overlayHistory';
@@ -160,8 +160,12 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     // A collapsed caret has no run to restyle, so the styling is armed for
     // the next character instead of silently doing nothing.
     if (range.start === range.end) {
-      const armed = unbolding ? { ...patch, ...unboldPatch((id !== null ? styleOf(id) : undefined) ?? {}) } : patch;
-      armPending(armPatch(runStyleAt(runs, range.start), pendingAt(range.start), armed), range.start);
+      const caret = runStyleAt(runs, range.start);
+      const pending = pendingAt(range.start);
+      // Bold armed here comes back off to the weight it was armed over.
+      const weighed = pending.bold === true ? caret : withArmed(caret, pending);
+      const armed = unbolding ? { ...patch, ...unboldPatch((id !== null ? styleOf(id) : undefined) ?? {}, weighed) } : patch;
+      armPending(armPatch(caret, pending, armed), range.start);
       restoreOverlayFocus(overlay, range, focusRef.current);
       return false;
     }

@@ -43,16 +43,19 @@ export function styleHasFlag(style: TextStyle, key: FlagKey): boolean {
   }
 }
 
-/** The patch that takes bold off a range: the flag, and — in a node that is
- *  itself bold — a regular weight to override the node's. */
-export function unboldPatch(style: TextStyle): RunStylePatch {
+/** The patch that takes bold off a run: the flag, beside the run's own weight
+ *  where that is regular, or else — in a node that is itself bold — a regular
+ *  weight to override the node's. Without `run`, it is the patch for text with
+ *  no weight of its own. */
+export function unboldPatch(style: TextStyle, run: Pick<RunStylePatch, 'fontWeight'> = {}): RunStylePatch {
+  const own = run.fontWeight;
+  if (own !== undefined && !isBoldWeight(own)) return { bold: false, fontWeight: own };
   return styleHasFlag(style, 'bold') ? { bold: false, fontWeight: 400 } : { bold: false };
 }
 
 /**
- * Take bold off `[start, end)` run by run, in one pass: a run with a regular
- * weight of its own keeps it and loses only the flag; the rest take
- * {@link unboldPatch}. Runs are first rejoined as layout draws them, so a
+ * Take bold off `[start, end)` run by run, in one pass, each run taking the
+ * {@link unboldPatch} for its own weight. Runs are first rejoined as layout draws them, so a
  * surrogate pair split across runs keeps the weight of the run holding its
  * high half.
  */
@@ -62,11 +65,7 @@ export function unboldOverRange(
   start: number,
   end: number,
 ): StyledRun[] {
-  const lowered = unboldPatch(style);
-  return applyPatchesToRange(rejoinSplitPairs(runs), start, end, (run) => {
-    const own = run.fontWeight;
-    return own !== undefined && !isBoldWeight(own) ? { bold: false, fontWeight: own } : lowered;
-  });
+  return applyPatchesToRange(rejoinSplitPairs(runs), start, end, (run) => unboldPatch(style, run));
 }
 
 /** The node style with `key` cleared. */
