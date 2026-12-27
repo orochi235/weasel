@@ -60,7 +60,7 @@ const absent = <T,>(ctx: Context<T>, value: T): Absent => [ctx as unknown as Con
  *  missing. */
 const ABSENT: readonly Absent[] = [
   absent(LabStoreContext, null),
-  absent(LabOwnedLiteContext, false),
+  absent(LabOwnedLiteContext, null),
   absent(TrialGuidesContext, null),
   absent(PersistenceContext, null),
   absent(AnnotationPreloadContext, null),

@@ -1,10 +1,12 @@
 import { useLatest } from '@weasel-js/react';
+import { clientToCanvas } from '@weasel-js/routing';
 import {
   type ReactNode,
   type RefObject,
   useCallback,
   useContext,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -17,13 +19,13 @@ import type { LensSource } from '../sources/lensSource';
 import { LoupeBubble } from './LoupeBubble';
 import { LoupeGestures } from './LoupeGestures';
 import { liteSourceOf } from './liteSource';
-import { useSecondLoupeWarning } from './secondLoupe';
+import { LabOwnedLiteContext, type ReadThroughLens, useSecondLoupeWarning } from './secondLoupe';
 import { type LoupeLens, type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
 import { useRoutedRemeasure } from './useHostMoves';
 import { useLensDamage } from './useLensDamage';
 import { clientPointIn, useLitePlacement } from './useLitePlacement';
 import { useCarriedTheme, useLiteSlot } from './useLiteSlot';
-import { useLoupe } from './useLoupe';
+import { type LoupeState, useLoupe } from './useLoupe';
 
 const UNSCALED: LoupePoint = { x: 1, y: 1 };
 
@@ -101,6 +103,24 @@ function useResolvedLite(options: LoupeOptions, onLens: LoupeOptions['onLens']):
   );
 }
 
+/** Hands the lab whose own loupe this lens is, if it is one, how to read a color through it. */
+function useReadByLab(host: RefObject<HTMLElement | null>, read: LoupeState['read']): void {
+  const lab = useContext(LabOwnedLiteContext);
+  useLayoutEffect(() => {
+    if (!lab) return;
+    const through: ReadThroughLens = (client, doc = document) => {
+      const el = host.current;
+      if (el?.ownerDocument !== doc) return null;
+      const at = clientToCanvas(el, client.x, client.y);
+      return at && read({ x: at[0], y: at[1] });
+    };
+    lab.current = through;
+    return () => {
+      if (lab.current === through) lab.current = null;
+    };
+  }, [lab, host, read]);
+}
+
 /**
  * One hover lens over a host, and nothing else: no lens scene, no lens actions, no history. Its interior is a
  * `LensSource`, the same sources `<LensOverlay>` draws through, and it renders out of the host (into the lab body
@@ -156,6 +176,7 @@ export function LiteLoupe({
     onPick: onPick ?? loupeSwitch?.pick,
   });
 
+  useReadByLab(host, loupe.read);
   useRoutedRemeasure(routed, host, loupe.visible, loupe.resample);
   const { center, width, height, factor, shape } = loupe.lens;
   const placement = useLitePlacement(host, loupe.visible, center, loupe.lens.shows);
