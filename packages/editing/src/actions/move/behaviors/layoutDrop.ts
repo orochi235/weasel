@@ -2,6 +2,7 @@ import type { Op, NodeId } from '@weasel-js/core';
 import type { BehaviorResult, MoveBehavior } from '@weasel-js/core/engine';
 import { layoutDropOps } from '../commit/layoutDrop';
 import { layoutReleaseOps } from '../commit/layoutRelease';
+import { createDepartures } from '../layout/departures';
 import { runDropPass } from '../layout/dropPass';
 import { holdersOf, landReleased, releasedPoses, stepGlide, type Released } from '../layout/glide';
 import type { DropPass } from '../layout/types';
@@ -31,6 +32,7 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
   // a frame that failed before reaching this behavior's onMove withdraws the drop of the one before it.
   const live = (): DropPass | null => (dropTry === move.tries() ? drop : null);
   const held = (): DropPass | null => (move.frame() !== basis ? live() : null);
+  const departures = createDepartures();
   const gliding = new Set<NodeId>();
   let released: Map<NodeId, Released> | null = null;
   // Before the commit: where each dragged id is shown as the gesture closes.
@@ -56,7 +58,7 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
         return undefined;
       }
       dropAt = { x: ctx.pointer.worldX, y: ctx.pointer.worldY };
-      drop = runDropPass(session, move.proposed(), dropAt);
+      drop = runDropPass(session, move.proposed(), dropAt, departures);
       const opaque = drop ? new Set(drop.reflow.keys()) : undefined;
       const overlays = drop?.refused ? refusalOverlays(drop.refused, { x: ctx.pointer.worldX, y: ctx.pointer.worldY }) : undefined;
       if (!reflow) return { poses: drop?.reflow, opaque, overlays };
@@ -85,7 +87,7 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
       // changed since that frame, so the container is asked again as it is now;
       // one that no longer takes the drop sends the drag home.
       if (resolved?.pass) {
-        const now = runDropPass(session, delta, dropAt)?.pass ?? null;
+        const now = runDropPass(session, delta, dropAt, departures)?.pass ?? null;
         return now?.container.id === resolved.pass.container.id ? orAbort(layoutDropOps(session, now, delta)) : null;
       }
       const release = layoutReleaseOps(session, delta, resolved?.dropCenter ?? null, end.pointer);

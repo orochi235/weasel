@@ -57,13 +57,15 @@ export function resolveLayoutExits(
     let best: NodeId | null = null;
     let bestDepth = -1;
     let reason: string | null = null;
+    // With no `canDropInto` to say otherwise only a group takes a child, so no mark is measured.
+    const mayTake = (node: { kind: string }): boolean => session.mayRefuse || node.kind === 'group';
     const walk = (parentId: NodeId | null, depth: number): void => {
       for (const id of parentId === null ? scene.roots : scene.childrenOf(parentId)) {
         if (excluded.has(id)) continue;
         const node = scene.get(id);
         if (!node) continue;
         // A page is not a plain container: which page takes a root is the page rule's, applied below.
-        if (node.layer === layer && depth >= bestDepth && !isPageStructure(node) && layoutDep.getLayout(id as string) === null && holds(id, null)) {
+        if (mayTake(node) && node.layer === layer && depth >= bestDepth && !isPageStructure(node) && layoutDep.getLayout(id as string) === null && holds(id, null)) {
           const verdict = session.verdict(id, asked);
           const refused = refusalOf(verdict);
           if (verdict === true || refused !== null) {

@@ -26,7 +26,7 @@ export interface DropPass {
   /** The poses this frame of what the drop moves besides the drag, in each one's stored frame: siblings making room,
    *  and those a container left behind closes up. Surfaced as `previewOpaqueIds` so they paint settled rather than
    *  as ghosts under the pointer. */
-  reflow: Map<NodeId, unknown>;
+  reflow: ReadonlyMap<NodeId, unknown>;
   /** The container under the drop that refuses it with a reason. */
   refused?: MoveRefusal;
 }

@@ -1,9 +1,10 @@
-import { asNodeId, departedPoses, type NodeId } from '@weasel-js/core';
+import { asNodeId, type NodeId } from '@weasel-js/core';
 import { composeWorldPose, rebaseLocalPose, sceneViewPoseAdapter, sceneKeyOf } from '@weasel-js/core/engine';
 import type { DropTarget, LayoutChild, LayoutContainer, LayoutDrop } from '@weasel-js/core/engine';
 import type { MoveDelta, MoveSession } from '../session';
 import { rankedContainers, type Candidate } from './container';
 import type { MoveRefusal } from '../refusal';
+import type { Departures } from './departures';
 import { dropIn, gatherDragged, selectionCenter, type DraggedChild } from './dragged';
 import type { DropPass } from './types';
 import { afterOps, riderOps } from '../riders';
@@ -56,27 +57,16 @@ function withRiders(session: MoveSession, reflow: ReadonlyMap<NodeId, unknown>):
   return out;
 }
 
-/** Where everything but the drag stands once `leaving` go: `first`, the poses the rest of the drop gives, then what the
- *  containers left do about it. `dest` arranges its own children. */
-function departureReflow(
-  session: MoveSession, leaving: ReadonlyMap<string, ReadonlySet<NodeId>>, first: ReadonlyMap<NodeId, unknown>, dest: NodeId | null,
-): Map<NodeId, unknown> {
-  const { poses } = departedPoses(
-    session.scene, new Map([...leaving].map(([src, ids]) => [asNodeId(src), [...ids]])),
-    (id) => (id === dest ? null : session.layout!.getLayout(id)), session.descriptorOf, { poses: first },
-  );
-  // The dragged ids keep their pointer-following ghosts.
-  return new Map([...first, ...poses].filter(([id]) => !session.startPoses.has(id)));
-}
-
 /** What a drop no container takes shows: the containers its children leave, as the release leaves them. */
 function releaseReflow(
-  session: MoveSession, delta: MoveDelta, dropCenter: { x: number; y: number }, pointer: { x: number; y: number },
-): Map<NodeId, unknown> {
+  session: MoveSession, delta: MoveDelta, dropCenter: { x: number; y: number }, pointer: { x: number; y: number }, departures: Departures,
+): ReadonlyMap<NodeId, unknown> {
   const plan = planRelease(session, delta, dropCenter, pointer);
   if (!plan || plan.exits.size === 0) return new Map();
   const leaving = [...plan.exits.keys()].map((id) => ({ id, sourceContainerId: session.scene.get(id)!.parent as string | null }));
-  return departureReflow(session, groupBySourceContainer(leaving, null), withRiders(session, afterOps(session.scene, plan.ops).written), null);
+  return departures(session, {
+    leaving: groupBySourceContainer(leaving, null), first: withRiders(session, afterOps(session.scene, plan.ops).written), dest: null,
+  });
 }
 
 /** The first of `ranked` that places the whole drop, or the refusal of one met before it: a refusing container
@@ -102,6 +92,7 @@ export function runDropPass(
   session: MoveSession,
   delta: MoveDelta,
   pointer: { x: number; y: number },
+  departures: Departures,
 ): DropPass | null {
   if (!session.layout) return null;
   const { scene, pc } = session;
@@ -118,7 +109,7 @@ export function runDropPass(
   };
 
   const taker = firstTaker(session, rankedContainers(session, dragged, dropCenter, probeOffset), dragged, probeOffset);
-  if (!taker) return { dropCenter, pass: null, reflow: releaseReflow(session, delta, dropCenter, pointer) };
+  if (!taker) return { dropCenter, pass: null, reflow: releaseReflow(session, delta, dropCenter, pointer, departures) };
   if ('refused' in taker) return { dropCenter, pass: null, reflow: new Map(), refused: taker.refused };
   const { dest, container, placed } = taker;
 
@@ -143,6 +134,6 @@ export function runDropPass(
       children: placed.children,
       target: placed.target,
     },
-    reflow: departureReflow(session, leaving, withRiders(session, placedReflow), dest.id),
+    reflow: departures(session, { leaving, first: withRiders(session, placedReflow), dest: dest.id }),
   };
 }
