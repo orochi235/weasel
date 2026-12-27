@@ -333,6 +333,13 @@ it('skips a sink whose only wire names an input it no longer has', async () => {
   expect(run.stages.end).toBeUndefined();
 });
 
+it('shows an output saved with `many` as the one value it is', async () => {
+  const old = { ...stage('src', 'two'), outputs: [{ ...num('out'), many: true }] };
+  const run = await runPipeline({ stages: [old], wires: [] }, { evaluators: EVAL });
+  expect(run.stages.src).toMatchObject({ values: { out: '2' } });
+  expect(run.stages.src!.error).toBeUndefined();
+});
+
 it('shows each value that reaches a many-input sink', async () => {
   const show = vi.fn((value: unknown) => String(value));
   const preview = vi.fn();

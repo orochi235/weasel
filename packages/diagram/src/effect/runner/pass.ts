@@ -174,11 +174,12 @@ async function shown(
   const values: Record<string, string> = {};
   const previews: Record<string, ImageBitmap> = {};
   const added: ImageBitmap[] = [];
+  const given = (stage.outputs?.length ?? 0) === 0;
   try {
     for (const port of shownPorts(stage)) {
-      const value = getOwn((stage.outputs?.length ?? 0) > 0 ? outputs : inputs, port.id);
+      const value = getOwn(given ? inputs : outputs, port.id);
       if (value === undefined) continue;
-      const items = 'many' in port && port.many === true ? value as readonly unknown[] : [value];
+      const items = given && 'many' in port && port.many === true ? value as readonly unknown[] : [value];
       const kind = kindOf(port.type);
       const texts = items.map((item) => kind?.show !== undefined ? kind.show(item) : plainText(item))
         .filter((text) => text !== undefined);
