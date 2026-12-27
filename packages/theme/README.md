@@ -18,7 +18,7 @@ npm install @weasel-js/theme
 ```ts
 import { THEMES, TOKEN_MANIFEST, type TokenName } from '@weasel-js/theme';
 import '@weasel-js/theme/tokens.css';   // required — component styles read these
-import '@weasel-js/theme/fonts.css';    // optional — bundled Oswald + Inter
+import '@weasel-js/theme/fonts.css';    // optional — bundled Oswald, Inter, and Noto Sans Mono
 ```
 
 `tokens.css` is required; component styles reference the custom properties it
@@ -290,5 +290,5 @@ all. Adding a hook means adding it to its family in `src/hooks/` and regeneratin
 
 ## Licenses
 
-Code is MIT. The two bundled fonts are SIL Open Font License 1.1 — see `NOTICE`
+Code is MIT. The bundled fonts are SIL Open Font License 1.1 — see `NOTICE`
 and `fonts/README.md`.

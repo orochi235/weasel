@@ -42,9 +42,9 @@ describe('Code', () => {
     expect(container.firstElementChild!.className).toMatch(/\bmine\b/);
   });
 
-  it('sets monospace type, keeps case, and wraps long strings inside the chip', () => {
+  it('sets the code face, keeps case, and wraps long strings inside the chip', () => {
     const body = rule('.code');
-    expect(body).toMatch(/font-family:\s*var\(--wzl-font-mono\)/);
+    expect(body).toMatch(/font-family:\s*var\(--wzl-font-code\)/);
     expect(body).not.toMatch(/text-transform/);
     expect(body).toMatch(/overflow-wrap:\s*anywhere/);
     expect(body).toMatch(/box-decoration-break:\s*clone/);

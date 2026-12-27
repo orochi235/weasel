@@ -3,7 +3,7 @@
  * container chose, so a stylesheet may set `font-family` (or the `font` shorthand's family) only:
  *
  *   - to `inherit`, which hands a control back the family the user agent took from it;
- *   - to a role token, read through `var()`: the mono face (code, ids, readouts), the display face
+ *   - to a role token, read through `var()`: the code face, the mono face (ids, readouts), the display face
  *     (headings), a title font, or the numeric face (owned by `check:numeric`). A consumer retargets a
  *     role by setting its token, so the choice stays theirs;
  *   - on a theme root (`:root`, `html`, `body`, `:host`), or a rule `ALLOWED` names with its reason: a
@@ -54,7 +54,7 @@ export const ALLOWED: Record<string, Record<string, string>> = {
 
 const DOC_ROOT = /^(?::root|html|body|:host|#root)(?:\[[^\]]*\]|:[\w-]+(?:\([^)]*\))?)*$/;
 /** `--_s-unset` is never declared: a stance slot falling back to it is left to the cascade. */
-const ROLE = /^--(?:wzl-font-(?:mono|display|numeric)|[\w-]*title-font|_s-unset)$/;
+const ROLE = /^--(?:wzl-font-(?:code|mono|display|numeric)|[\w-]*title-font|_s-unset)$/;
 const BASE = /^--wzl-font-(?:ui|body)$/;
 const FAMILY_DECL = /^(font-family|font|--[\w-]*-font)\s*:\s*([\s\S]*)$/;
 
@@ -122,7 +122,7 @@ export function offenders(file: string, source: string): Offender[] {
         text: text.replace(/\s+/g, ' '),
         why: /var\(\s*--wzl-font-(?:ui|body)\b/.test(family)
           ? 'resets the family its container chose; leave it to inherit'
-          : 'sets a family outside a root; inherit it, or read a role token (--wzl-font-mono, --wzl-font-display)',
+          : 'sets a family outside a root; inherit it, or read a role token (--wzl-font-code, --wzl-font-mono, --wzl-font-display)',
       });
     }
   }
@@ -162,7 +162,7 @@ export const isCheckedSource = (p: string) =>
 
 if (process.argv[1]?.endsWith('check-fonts.ts')) {
   cli(import.meta.url, {
-    summary: 'Fails on a stylesheet that sets a font family outside a theme root, or a kit component that writes one out inline: inherit it, or read a role token (`--wzl-font-mono`, `--wzl-font-display`).',
+    summary: 'Fails on a stylesheet that sets a font family outside a theme root, or a kit component that writes one out inline: inherit it, or read a role token (`--wzl-font-code`, `--wzl-font-mono`, `--wzl-font-display`).',
   });
   const root = join(import.meta.dirname, '..');
   const all = [...walk(join(root, 'packages')), ...walk(join(root, 'apps'))].map((p) => relative(root, p));

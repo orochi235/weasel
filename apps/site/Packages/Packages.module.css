@@ -169,7 +169,7 @@
 }
 
 .inlineList code {
-  font-family: var(--wzl-font-mono);
+  font-family: var(--wzl-font-code);
 }
 
 .guideTitle {
