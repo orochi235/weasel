@@ -1,0 +1,120 @@
+import { createScene, worldPoses, type RectPose } from '@weasel-js/core';
+import { describe, expect, it } from 'vitest';
+import { withDiagramRegistry } from '../edge';
+import { applyDiagramTheme } from '../theme/applyTheme';
+import { DIAGRAM_THEMES } from '../theme/themes';
+import { insertNote, removeStep, removeStepAt, setMessageArrow } from './authorSteps';
+import { commitSequence } from './commit';
+import { moveStep, setSequenceText } from './edit';
+import { SEQ_FIXTURE as data } from './fixture';
+import { sequenceSpecs } from './specs';
+import type { SequenceData } from './types';
+
+const sceneOf = (seq: SequenceData = data) => createScene<unknown, 'main' | 'over', RectPose>({
+  systemLayers: [{ id: 'main' }, { id: 'over' }], initial: sequenceSpecs(seq, { id: 'seq' }) as never, registry: withDiagramRegistry(),
+});
+type Scene = ReturnType<typeof sceneOf>;
+
+const top = (index: number) => ({ parent: null, index });
+const hidden = (scene: Scene, id: string) => scene.isHidden(id as never);
+const children = (scene: Scene) => scene.childrenOf('seq' as never) as readonly string[];
+const drawn = (seq: SequenceData) => sequenceSpecs(seq, { id: 'seq' }).slice(1).map((s) => s.id as string);
+const follower = (scene: Scene, dep: string, extra: { parent?: string; locked?: boolean } = {}) => scene.add({
+  kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 5, height: 5 }, data: {}, dependsOn: [dep], ...extra,
+} as never) as string;
+
+/** Bars opened by marks: `a`'s, then `b`'s, drawn as `act:0` and `act:1`. */
+const bars: SequenceData = {
+  ...data, steps: [
+    { kind: 'activate', participant: 'a' }, { kind: 'deactivate', participant: 'a' },
+    { kind: 'activate', participant: 'b' }, { kind: 'deactivate', participant: 'b' },
+  ],
+};
+
+describe('what an edit leaves on the parts that stay', () => {
+  it('keeps a hidden part hidden, and one moved to another layer there, through an edit, a theme, undo, and redo', () => {
+    const scene = sceneOf();
+    scene.setHidden('seq/msg:m1' as never, true);
+    scene.setLayer('seq/note:n1' as never, 'over');
+    commitSequence(scene as never, 'seq', moveStep(data, 'm5', top(0)), 'Move step');
+    applyDiagramTheme(scene as never, DIAGRAM_THEMES.paper!);
+    expect(hidden(scene, 'seq/msg:m1')).toBe(true);
+    expect(hidden(scene, 'seq/msg:m5')).toBe(false);
+    expect(scene.get('seq/note:n1' as never)!.layer).toBe('over');
+    scene.undo();
+    scene.undo();
+    expect(hidden(scene, 'seq/msg:m1')).toBe(true);
+    scene.redo();
+    expect(hidden(scene, 'seq/msg:m1')).toBe(true);
+  });
+
+  it('carries a bar\'s hiding, and what depends on it, to the id it is drawn under next', () => {
+    const scene = sceneOf(bars);
+    scene.setHidden('seq/act:1' as never, true);
+    const [onFirst, onSecond] = [follower(scene, 'seq/act:0'), follower(scene, 'seq/act:1')];
+    commitSequence(scene as never, 'seq', removeStepAt(removeStepAt(bars, top(1)), top(0)), 'Remove bar');
+    expect(children(scene).filter((id) => id.startsWith('seq/act:'))).toEqual(['seq/act:0']);
+    expect(hidden(scene, 'seq/act:0')).toBe(true);
+    expect(scene.get(onFirst as never)).toBeUndefined();
+    expect(scene.get(onSecond as never)!.dependsOn).toEqual(['seq/act:0']);
+    scene.undo();
+    expect([hidden(scene, 'seq/act:0'), hidden(scene, 'seq/act:1')]).toEqual([false, true]);
+    expect(scene.get(onFirst as never)!.dependsOn).toEqual(['seq/act:0']);
+    expect(scene.get(onSecond as never)!.dependsOn).toEqual(['seq/act:1']);
+  });
+
+  it('keeps a node outside the sequence that depends on a part which stays, locked or not', () => {
+    const scene = sceneOf();
+    const kept = follower(scene, 'seq/head:b');
+    const locked = follower(scene, 'seq/msg:m1', { locked: true });
+    commitSequence(scene as never, 'seq', setSequenceText(data, { participant: 'b' }, 'Robert'), 'Edit text');
+    expect(scene.get(kept as never)).toBeDefined();
+    expect(scene.get(locked as never)).toBeDefined();
+    expect((scene.get('seq/head:b/text' as never)!.data as { text: string }).text).toBe('Robert');
+  });
+
+  it('leaves the sequence as it stands, with no undo entry, where a part that goes would take a locked node', () => {
+    const scene = sceneOf();
+    const locked = follower(scene, 'seq/msg:m1', { locked: true });
+    const [before, was] = [scene.historyIndex(), children(scene)];
+    commitSequence(scene as never, 'seq', removeStep(data, 'm1'), 'Delete');
+    expect(scene.historyIndex()).toBe(before);
+    expect(children(scene)).toEqual(was);
+    scene.setLocked(locked as never, false);
+    commitSequence(scene as never, 'seq', removeStep(data, 'm1'), 'Delete');
+    expect(scene.get('seq/msg:m1' as never)).toBeUndefined();
+    expect(scene.get(locked as never)).toBeUndefined();
+  });
+
+  it('draws the parts in the order they are laid out in, and leaves a child that is no part where it stood', () => {
+    const scene = sceneOf();
+    const over = follower(scene, 'nothing', { parent: 'seq' });
+    const under = follower(scene, 'nothing', { parent: 'seq' });
+    scene.reorder(under as never, 0);
+    const edits = [moveStep(data, 'm5', top(0)), setMessageArrow(data, 'm2', 'lost'), removeStep(data, 'f1'), data];
+    for (const next of edits) {
+      commitSequence(scene as never, 'seq', next, 'Edit');
+      expect(children(scene)).toEqual([under, ...drawn(next), over]);
+    }
+    const last = children(scene);
+    scene.undo();
+    expect(children(scene)).toEqual([under, ...drawn(edits[2]!), over]);
+    scene.redo();
+    expect(children(scene)).toEqual(last);
+  });
+});
+
+it('keeps the parts of a turned or mirrored sequence where they are when an edit makes it larger', () => {
+  const turns = [{ rotation: Math.PI / 2 }, { rotation: 0.7 }, { rotation: 0.4, transform: [-1, 0, 0, 1] }];
+  for (const turn of turns) {
+    const scene = sceneOf();
+    scene.setPose('seq' as never, { ...scene.get('seq' as never)!.pose, ...turn } as never);
+    const center = () => {
+      const p = worldPoses(scene as never)('seq/head:a' as never) as RectPose;
+      return [p.x + p.width / 2, p.y + p.height / 2];
+    };
+    const was = center();
+    commitSequence(scene as never, 'seq', insertNote(data, { over: ['a'], at: top(99), text: 'one\ntwo\nthree' }), 'Add note');
+    center().forEach((v, i) => expect(v).toBeCloseTo(was[i]!, 6));
+  }
+});

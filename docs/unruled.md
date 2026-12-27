@@ -10571,3 +10571,20 @@ Calls the lanes made without a ruling:
   units, or in none, as it is, where it mapped a box's fractions or the viewport's pixels as coordinates. Its caller for
   a `'bounds'` mesh gradient in the svg package relabels the paint for the call. Leaving callers to check the units was
   the alternative (`renderer.patterns` D42).
+
+## Audit scour fix 2138 (2026-12-27): sequence diagrams
+
+- 2026-12-27 (the ruling's direction, scour fix 2138): `moveStep`, `reconnectMessage`, and `insertStep`, with
+  `insertMessage` and `insertNote` over it, return the data given where the edit would leave a `create` below a step
+  naming its participant. Data whose `create` already stands so stays editable. Carrying the mark along with the step
+  was the alternative (`diagram.sequence.layout~b1` D25, D26).
+- 2026-12-27 (the ruling's direction, scour fix 2138): an edit to a sequence that would remove a part a locked node
+  depends on leaves the sequence as it stands, with no undo entry, as one with a locked part does. A locked node
+  depending on a part that stays holds nothing (`diagram.sequence.layout~b1` D30).
+- 2026-12-27 (the fixer's call, scour fix 2138): a node depending on an activation bar follows the bar when an edit
+  renumbers it (`act:1` becoming `act:0`), a locked node included. Leaving it on the old id, where it would follow
+  another bar or be removed, was the alternative (`diagram.sequence.layout~b1` D28).
+- 2026-12-27 (the ruling's direction, scour fix 2138): diagram text nothing measures counts an em for each wide or
+  fullwidth code point (`isFullEm`), and 0.6 em for every other, a halfwidth kana included. A
+  sequence and every other diagram text estimate read it, so unmeasured layouts holding such text grow
+  (`diagram.sequence.layout~b2` D23).

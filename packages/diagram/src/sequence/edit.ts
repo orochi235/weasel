@@ -3,6 +3,7 @@
  * the next. A no-op returns the data it was given, so a caller can tell
  * nothing changed by identity.
  */
+import { createdHeads, flatSteps } from './columns';
 import type { SeqFragment, SeqStep, SeqTextTarget, SequenceData, StepPlace } from './types';
 
 /** Whether two places are in the same list. */
@@ -100,12 +101,36 @@ export function withList(steps: readonly SeqStep[], parent: StepPlace['parent'],
   });
 }
 
+/** The participants `data` has a `create` for that draws no head at its row, since a step above it draws on them. */
+function lateCreates(data: SequenceData): Set<string> {
+  const created = createdHeads(data);
+  const late = new Set<string>();
+  for (const s of flatSteps(data.steps)) {
+    if (s.kind === 'create' && !created.has(s.participant) && data.participants.some((p) => p.id === s.participant)) late.add(s.participant);
+  }
+  return late;
+}
+
+/**
+ * `after`, or `before` where the edit between them leaves a `create` below a step that draws on its participant, which
+ * would put the head back at the top. A `create` already standing so in `before`, as imported data may hold, refuses
+ * nothing.
+ */
+export function keepingCreates(before: SequenceData, after: SequenceData): SequenceData {
+  if (after === before) return before;
+  const late = lateCreates(after);
+  if (late.size === 0) return after;
+  const was = lateCreates(before);
+  return [...late].some((id) => !was.has(id)) ? before : after;
+}
+
 const contains = (step: SeqStep, id: string): boolean =>
   step.kind === 'fragment' && step.sections.some((sec) => sec.steps.some((s) => (hasId(s) && s.id === id) || contains(s, id)));
 
 /**
  * The step `id` moved to `to`, whose `index` counts the list as it stands
- * before the move. A fragment cannot move into itself.
+ * before the move. A fragment cannot move into itself, and nothing changes where
+ * the move would leave a participant's `create` below a step that names it.
  */
 export function moveStep(data: SequenceData, id: string, to: StepPlace): SequenceData {
   const from = placeOf(data.steps, id);
@@ -118,7 +143,7 @@ export function moveStep(data: SequenceData, id: string, to: StepPlace): Sequenc
   const removed = withList(data.steps, from.parent, (list) => list.filter((_, i) => i !== from.index));
   const index = within && to.index > from.index ? to.index - 1 : to.index;
   const steps = withList(removed, to.parent, (list) => [...list.slice(0, index), step, ...list.slice(index)]);
-  return { ...data, steps };
+  return keepingCreates(data, { ...data, steps });
 }
 
 /**
@@ -162,11 +187,11 @@ export function moveParticipant(data: SequenceData, id: string, index: number): 
   return settleBoxMembership({ ...data, participants: [...rest.slice(0, at), p, ...rest.slice(at)] }, id);
 }
 
-/** Message `id`'s `end` moved to `participant`'s lifeline. */
+/** Message `id`'s `end` moved to `participant`'s lifeline. Nothing changes where a `create` of `participant` stands below the message. */
 export function reconnectMessage(data: SequenceData, id: string, end: 'from' | 'to', participant: string): SequenceData {
   const step = findStep(data.steps, id);
   if (step?.kind !== 'message' || step[end] === participant || !data.participants.some((p) => p.id === participant)) return data;
-  return { ...data, steps: mapSteps(data.steps, (s) => (s === step ? { ...step, [end]: participant } : s)) };
+  return keepingCreates(data, { ...data, steps: mapSteps(data.steps, (s) => (s === step ? { ...step, [end]: participant } : s)) });
 }
 
 /** `data` with `target`'s text set to `text`. Empty text clears a label; a note keeps its text as given. */
