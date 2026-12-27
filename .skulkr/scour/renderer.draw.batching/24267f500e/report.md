@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.draw.batching` (9 files, 1268 lines
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: fewer than 1 defect per thousand lines estimated unseen (0.35). The next defect should cost about $0.31. `skulkr scour report renderer.draw.batching` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
+Stopped: fewer than 1 defect per thousand lines estimated unseen (0.29). The next defect should cost about $0.45. `skulkr ledger report renderer.draw.batching` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,7 +18,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        1 |   0 |        1 |   1 |   0 |          – |      – |        – | $0.24 |    $0.24 |     0.2 |
 |   2 | codex  |        3 |   3 |        4 |   4 |   0 |        7.0 |    3.0 |    60.0% | $0.57 |    $0.20 |     2.7 |
 |   3 | codex  |        3 |   1 |        5 |   3 |   2 |        6.5 |    1.5 |    25.7% | $0.48 |    $0.26 |     2.0 |
-|   4 | codex  |        4 |   1 |        6 |   3 |   1 |        7.1 |    1.1 |    22.3% | $0.58 |    $0.31 |     2.5 |
+|   4 | codex  |        4 |   1 |        5 |   2 |   1 |        5.4 |    0.4 |    15.0% | $0.58 |    $0.37 |     2.5 |
+|   5 | codex  |        3 |   2 |        7 |   4 |   1 |        9.4 |    2.4 |    29.6% | $0.62 |    $0.36 |     8.2 |
+|   6 | codex  |        3 |   2 |        9 |   5 |   2 |       14.2 |    5.2 |    28.7% | $0.96 |    $0.38 |     4.1 |
+|   7 | codex  |        4 |   1 |       10 |   3 |   5 |       10.8 |    0.8 |    10.2% | $0.76 |    $0.42 |     3.3 |
 
 ## Estimates
 
@@ -27,9 +30,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |        6 |        7.2 |    1.2 |    23.4% |       – |
-| claude      | Chao2     |         4 |        1 |        1.0 |    0.0 |     0.0% |       – |
-| all sources | Chao2     |         9 |        6 |        4.0 |    0.4 |    11.9% |       – |
+| codex       | Chao2     |         3 |        5 |        5.1 |    0.1 |     2.2% |       – |
+| all sources | Chao2     |        12 |       10 |        7.0 |    0.4 |     6.0% |       – |
 
 ## Defects
 
@@ -42,4 +44,9 @@ Each source's column counts the occasions that found the defect.
 | D3  | A custom stroke paint can leave trim coverage in stencil bit 0                                    | packages/renderer/src/draw/clippedTrim.ts:127 (markAndCover)           |     2 |     3 | medium   |
 | D4  | Corner expansion turns empty vertex color arrays into invalid colors                              | packages/renderer/src/draw/cornersResolved.ts:26 (withCornersResolved) |     2 |     2 | medium   |
 | D5  | A registered paint whose name ends in -gradient is wrongly given the ribbon's trim attribute      | packages/renderer/src/draw/clippedTrim.ts:125 (markAndCover)           |     3 |     1 | low      |
-| D6  | Large strokes clip a registered paint's vertex displacement to the original ribbon                | packages/renderer/src/draw/clippedTrim.ts:99 (markAndCover)            |     4 |     1 | medium   |
+| D6  | Large strokes clip a registered paint's vertex displacement to the original ribbon                | packages/renderer/src/draw/clippedTrim.ts:99 (markAndCover)            |     4 |     2 | medium   |
+| D7  | An unrelated preceding draw changes the opacity of a stroke at crossings                          | packages/renderer/src/draw/clippedTrim.ts:56 (drawClippedTrim)         |     5 |     2 | medium   |
+| D8  | Corner expansion changes the meaning of anchor-based stroke trims                                 | packages/renderer/src/draw/cornersResolved.ts:35 (withCornersResolved) |     5 |     2 | medium   |
+| D9  | Sharing an array between stroke colors and widths applies RGBA data as widths at shaped corners   | packages/renderer/src/draw/cornersResolved.ts:10 (remapped)            |     6 |     2 | low      |
+| D10 | Stretching an emoji can leave it on a bake too soft for the stretched axis                        | packages/renderer/src/draw/colorGlyphs.ts:33 (drawColorGlyphs)         |     6 |     2 | low      |
+| D11 | Large trimmed strokes can lose multisample coverage at the join to the end geometry               | packages/renderer/src/draw/clippedTrim.ts:57 (drawClippedTrim)         |     7 |     1 | low      |
