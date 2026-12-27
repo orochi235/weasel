@@ -40,8 +40,10 @@ if (values.todo === undefined) {
   try {
     const filed = fileTodo(resolve(values.todo), offenders);
     const date = new Date().toISOString();
-    appendLoadFailures(record, filed.map(({ test }) => ({ filed: test, date })));
-    console.log(`load-failures: filed ${filed.length} of ${offenders.length} repeat offender(s)`);
+    // The TODO names every one of them by now, so each count starts again, filed here or before.
+    appendLoadFailures(record, offenders.map(({ test }) => ({ filed: test, date })));
+    const named = offenders.length - filed.length;
+    console.log(`load-failures: filed ${filed.length} of ${offenders.length} repeat offender(s)${named > 0 ? `; the TODO already names ${named}` : ''}`);
   } catch (error) {
     console.error(error.message);
     process.exit(1);

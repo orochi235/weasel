@@ -1,8 +1,9 @@
 /**
  * The record of tests that failed under load and passed alone: one JSON line per failure, appended by `fleet-test.mjs`
  * from the run's `weasel: load-failure` lines (`scripts/vitest-overlap.mjs`). A test that did so at enough commits is a
- * repeat offender, which {@link fileTodo} files in a checkout's `docs/TODO.md`. Filing one leaves a marker line,
- * `{ filed, date }`, and its count starts again there, so a retired entry is not filed again from old failures.
+ * repeat offender, which {@link fileTodo} files in a checkout's `docs/TODO.md`. Filing one, or finding it there already,
+ * leaves a marker line, `{ filed, date }`, and its count starts again there, so a retired entry is not filed again from
+ * old failures.
  */
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -25,6 +26,11 @@ export const loadFailureOf = (line) => {
   const test = line.slice(LINE.length).trim();
   return { test, file: test.split(' > ')[0] };
 };
+
+/** What a run prints on recording `count` load failures, `repeats` tests on record being repeat offenders by then. */
+export const recordedLine = (count, repeats, path) =>
+  `${count} load failure(s) recorded in ${path}` +
+  (repeats > 0 ? `; ${repeats} test(s) now failed under load in three runs or more (npm run load-failures)` : '');
 
 export const appendLoadFailures = (path, entries) => {
   if (entries.length === 0) return;
@@ -69,7 +75,7 @@ const packageOf = (file) => {
 };
 
 export const todoEntry = ({ test, file, runs, commits }) =>
-  `- **(P1)** Load failure: ${named(test)} failed in ${runs} runs and passed alone each time (${commits.map((c) => c.slice(0, 9)).join(', ')}). ` +
+  `- **(P1) [agent]** Load failure: ${named(test)} failed in ${runs} runs and passed alone each time (${commits.map((c) => c.slice(0, 9)).join(', ')}). ` +
   `Owner: ${packageOf(file)}. Close when it passes in five full runs in a row on a loaded node.`;
 
 /** `text` with `entries` added at the end of the load-failures section, which is made at the end of the file if absent. */
