@@ -11,7 +11,6 @@
  * it, so a bitmap taken from the cache is valid only until then.
  */
 
-import { createEmitter } from '@weasel-js/registry';
 import { carryLatestDraw, releaseImageSource } from '../cache/GLImageCache';
 import { _resetBitmapHoldsForTests, beginBitmapLoad, closeDropped, closeUnlessOwned, holdImageBitmaps, owned, type BitmapLoad } from './bitmapHolds';
 import {
@@ -22,10 +21,12 @@ import { openImage } from './openImage';
 import { forgetMissedScales, landVectorRaster, rasterTarget, vectorRasterSize, type VectorRaster } from './vectorRaster';
 import { nextToDrop } from './imageBudget';
 import { noteImageRead } from './imageReads';
+import { _resetImageReadyForTests, notifyImageReady } from './imageReady';
 import { imagePatternTextureId, trackedImagePatterns } from '../patterns/imagePatternId';
 import { invalidateTextureConsumers, unregisterTexture } from '../textures/registerTexture';
 import type { ImageRasterSize, ImageStatus } from './imageTypes';
 
+export { subscribeImageReady } from './imageReady';
 export { bitmapSrc, holdImageBitmaps, isBitmapSrc, isVectorImageSrc };
 
 export type { ImageNodeData, ImageRasterSize, ImageStatus } from './imageTypes';
@@ -57,7 +58,6 @@ let readsAtLastPass = 0;
 /** The sources that landed since the {@link enforceBudget} pass running began. */
 const landing = new Set<string>();
 let dropping = false;
-let ready = createEmitter();
 
 let loader: ImageLoader = loadImageBitmap;
 
@@ -72,10 +72,6 @@ export function setImageLoader(fn: ImageLoader | null): void {
  *  replaced it. A replacement can keep this one to hand on what it does not serve. */
 export function imageLoader(): ImageLoader {
   return loader;
-}
-
-function notify(): void {
-  ready.emit();
 }
 
 /**
@@ -144,7 +140,7 @@ function startLoad(src: string): void {
         vector,
       });
       enforceBudget(src);
-      notify();
+      notifyImageReady();
     },
     () => {
       // Cache the error so a broken `src` doesn't reload-storm.
@@ -158,7 +154,7 @@ function startLoad(src: string): void {
         }
         releaseImage(oldest);
       }
-      notify();
+      notifyImageReady();
     },
   ).finally(inFlight.settle);
 }
@@ -187,7 +183,7 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
         }
         enforceBudget(src);
       }
-      notify();
+      notifyImageReady();
     },
     () => {
       // The previous raster keeps painting; only this scale is given up on, until a raster lands or `retryImage`.
@@ -195,7 +191,7 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
       v.pending = undefined;
       v.failed.add(target);
       // A reader waiting on a larger raster hears that none is coming.
-      notify();
+      notifyImageReady();
     },
   ).finally(inFlight.settle);
 }
@@ -245,7 +241,7 @@ export function adoptBitmapSrc(src: string, bitmap: ImageBitmap): void {
     closeDropped(old);
   }
   enforceBudget(src);
-  notify();
+  notifyImageReady();
 }
 
 /** The size `src` declares, once it has decoded: a vector source's raster
@@ -328,7 +324,7 @@ export function imageStatus(src: string): ImageStatus {
  */
 export function releaseImage(src: string): void {
   // A reader waiting on the abandoned load hears that it will not land, and can ask again.
-  if (forget(src)) notify();
+  if (forget(src)) notifyImageReady();
 }
 
 /** {@link releaseImage} without its notice: whether it abandoned a load or a re-raster in flight. */
@@ -356,13 +352,7 @@ export function retryImage(src: string): void {
     const vector = cache.get(src)?.vector;
     if (!vector || !forgetMissedScales(vector)) return;
   }
-  notify();
-}
-
-/** Subscribe to load-resolution events (fires after any `src` resolves or
- *  errors). Returns an unsubscribe. */
-export function subscribeImageReady(cb: () => void): () => void {
-  return ready.subscribe(cb);
+  notifyImageReady();
 }
 
 /** @internal test seam — override the async loader so unit tests don't need
@@ -378,7 +368,7 @@ export function _resetImageCacheForTests(): void {
   failedImages.clear();
   _resetBitmapNamesForTests();
   trackedImagePatterns.clear();
-  ready = createEmitter();
+  _resetImageReadyForTests();
   loader = loadImageBitmap;
   budgetBytes = DEFAULT_BUDGET_BYTES;
   reads = 0;
