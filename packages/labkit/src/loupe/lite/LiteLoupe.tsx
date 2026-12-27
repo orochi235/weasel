@@ -18,6 +18,7 @@ import { LensRegionsContext } from '../regions/lensRegionContext';
 import type { LensSource } from '../sources/lensSource';
 import { LoupeBubble } from './LoupeBubble';
 import { LoupeGestures } from './LoupeGestures';
+import { showInTopLayer } from './liteSeat';
 import { liteSourceOf } from './liteSource';
 import { LabOwnedLiteContext, type ReadThroughLens, useSecondLoupeWarning } from './secondLoupe';
 import { type LoupeLens, type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
@@ -179,7 +180,16 @@ export function LiteLoupe({
   useReadByLab(host, loupe.read);
   useRoutedRemeasure(routed, host, loupe.visible, loupe.resample);
   const { center, width, height, factor, shape } = loupe.lens;
-  const placement = useLitePlacement(host, loupe.visible, center, loupe.lens.shows);
+  const [refused, setRefused] = useState(false);
+  const placement = useLitePlacement(host, loupe.visible, center, loupe.lens.shows, refused);
+  const topLayer = placement?.topLayer ?? false;
+  const attachLens = useCallback(
+    (el: HTMLDivElement | null) => {
+      setSlot(el);
+      if (el && topLayer && !showInTopLayer(el)) setRefused(true);
+    },
+    [topLayer],
+  );
   const reticle = placement?.reticle ?? loupe.lens.shows;
   const dpr = placement?.dpr ?? 1;
   const slotScale = placement?.slotScale ?? UNSCALED;
@@ -196,7 +206,7 @@ export function LiteLoupe({
     dpr,
     ...drawn,
   });
-  useCarriedTheme(slot, placement?.theme ?? null);
+  useCarriedTheme(slot, placement?.carried);
 
   // Outside the visibility gate: hold-to-peek is what raises a lens that is down.
   const gestures = (
@@ -217,7 +227,7 @@ export function LiteLoupe({
       hollow={options.hollow}
       into={placement.into}
       fixed={placement.fixed}
-      hostRef={setSlot}
+      hostRef={attachLens}
     />
   ) : null;
 

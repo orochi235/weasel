@@ -219,45 +219,25 @@ describe('<LiteLoupe>', () => {
     expect(b.classList.contains('lk-loupe--fixed')).toBe(true);
   });
 
-  it('seats the lens past a themed ancestor that clips, carrying its theme and mode', () => {
+  it('carries the theme of a themed canvas it tracks, as that changes under a still lens', async () => {
     const { source } = recordingSource();
-    render(
-      <Host
-        source={source}
-        enabled
-        wrap={(c) => (
-          <div data-wzl-theme="dusk" data-wzl-mode="dark" data-testid="themed">
-            {c}
-          </div>
-        )}
-      />,
-    );
-    screen.getByTestId('themed').setAttribute('style', 'overflow: hidden; transform: scale(1)');
-    move(40, 25);
-    const b = bubble() as HTMLElement;
-    expect(b.parentElement).toBe(document.body);
-    expect(b.getAttribute('data-wzl-theme')).toBe('dusk');
-    expect(b.getAttribute('data-wzl-mode')).toBe('dark');
-  });
-
-  it('carries a mode its themed ancestor changes to under a still lens', async () => {
-    const { source } = recordingSource();
-    render(
-      <Host
-        source={source}
-        enabled
-        wrap={(c) => (
-          <div data-wzl-mode="light" data-testid="themed">
-            {c}
-          </div>
-        )}
-      />,
-    );
-    const themed = screen.getByTestId('themed');
-    themed.setAttribute('style', 'contain: paint');
-    move(40, 25);
+    function OnCanvas() {
+      const ref = useRef<HTMLCanvasElement | null>(null);
+      return (
+        <>
+          <canvas ref={ref} data-wzl-mode="light" data-wzl-density="compact" data-testid="canvas" />
+          <LiteLoupe hostRef={ref} source={source} enabled />
+        </>
+      );
+    }
+    render(<OnCanvas />);
+    const canvas = screen.getByTestId('canvas');
+    fireEvent.pointerMove(canvas, { clientX: 40, clientY: 25 });
+    expect(bubble()?.parentElement).toBe(document.body);
     expect(bubble()?.getAttribute('data-wzl-mode')).toBe('light');
-    await act(async () => themed.setAttribute('data-wzl-mode', 'dark'));
-    expect(bubble()?.getAttribute('data-wzl-mode')).toBe('dark');
+    await act(async () => canvas.setAttribute('data-wzl-density', 'roomy'));
+    expect(bubble()?.getAttribute('data-wzl-density')).toBe('roomy');
+    await act(async () => canvas.removeAttribute('data-wzl-density'));
+    expect(bubble()?.hasAttribute('data-wzl-density')).toBe(false);
   });
 });

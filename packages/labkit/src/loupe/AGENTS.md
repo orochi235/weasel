@@ -47,7 +47,7 @@ This directory binds that model to a labkit trial and draws it.
 | `canvasLens.ts` | The stack source's geometry and drawing, with no React in it |
 | `sourceLens.ts` | The pixel source's source resolution, box measurement and drawing |
 | `lite/LiteLoupe.tsx` | `@weasel-js/labkit/loupe/lite`'s one hover lens: `useLoupe` and the gestures, with a `LensSource` in its slot, portaled out of the host |
-| `lite/useLitePlacement.ts` | Where the lite lens is drawn: into the lab body, else `liteSeat.ts`'s unclipped portal host, measured in a layout effect |
+| `lite/useLitePlacement.ts` | Where the lite lens is drawn: into the lab body, else `liteSeat.ts`'s portal host and the top layer, measured in a layout effect |
 | `lite/useLiteSlot.ts` | Attaches a source to the lite lens's slot once, and sends it each new request |
 | `lite/liteSource.ts` | The lite lens's source over a lab's regions: the routed Live source falling back to the routed Pixels one, or under `mode: 'pixel'` the other way round |
 | `lite/LabLiteLoupe.tsx` | `LOUPE_LITE`, the lab preset mounting `<LiteLoupe>` over the lab body on the lab's loupe switch |
@@ -227,12 +227,12 @@ build if the lite entry's import graph reaches `lens/` or the
 `@weasel-js/core` barrel.
 
 The lens renders out of its host, so `place` can put it past the host's edge:
-inside a lab into the lab body, otherwise through `fixedSeat` into the nearest
-portal host (a themed element, or one marked `data-wzl-portal-host`) where nothing
-clips a fixed box (paint containment on it or any ancestor, or overflow at or
-outside the box's containing block), or else the body, fixed and placed in that
-containing block's px; seated past a clipped themed host, the lens carries its
-`data-wzl-theme` and `data-wzl-mode` (`liteSeat.ts`). So a lite lens outside a
+inside a lab into the lab body, otherwise into the nearest portal host (a themed
+element, or one marked `data-wzl-portal-host`, that draws its children) or else
+the body, shown in the browser's top layer as a manual popover (`liteSeat.ts`).
+Nothing around it clips or transforms it there, and only CSS `zoom` scales it.
+Without a top layer it is fixed in that host through `fixedSeat`. A themed canvas
+cannot hold the lens, so the lens carries its `data-wzl-*`. So a lite lens outside a
 lab takes its theme, mode and density from the nearest themed ancestor; a
 `data-wzl-density` set alone on an inner element does not reach it. Placement,
 the reticle in client px and the DPR are measured in a layout effect

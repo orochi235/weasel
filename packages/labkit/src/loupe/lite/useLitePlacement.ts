@@ -4,7 +4,7 @@ import { canvasToClient, clientToCanvasRect, layoutBoxOf } from '@weasel-js/rout
 import { type RefObject, useEffect, useLayoutEffect, useReducer, useState } from 'react';
 import { labBodyOf } from '../../lab/labBody';
 import type { LoupePoint } from '../lens/lensTypes';
-import { type LiteTheme, liteSeatOf } from './liteSeat';
+import { type CarriedTheme, isCarried, liteSeatOf } from './liteSeat';
 import { useHostMoves } from './useHostMoves';
 
 /** Where a lite lens is drawn, measured off the host after each render that moves it. */
@@ -13,6 +13,8 @@ export interface LitePlacement {
   into: HTMLElement;
   /** Whether the bubble is fixed to the viewport, as it is outside a lab. */
   fixed: boolean;
+  /** Whether the bubble is to be shown in the browser's top layer, where no ancestor clips or transforms it. */
+  topLayer: boolean;
   /** The lens's center in `into`'s px, or in the fixed seat's when `fixed`. */
   aim: LoupePoint;
   /** What the lens shows, in client px. */
@@ -23,9 +25,11 @@ export interface LitePlacement {
   /** Client px per `into`'s px on each axis. */
   slotScale: LoupePoint;
   dpr: number;
-  /** The theme the bubble carries when seated past its host's themed ancestor, which clipped it. */
-  theme: LiteTheme | null;
+  /** The theme the bubble carries from a themed host it cannot be drawn in, as a canvas. */
+  carried: CarriedTheme;
 }
+
+const NOTHING_CARRIED: CarriedTheme = new Map();
 
 /** `p`, a point in `host`'s own px, in client px. */
 export function clientPointIn(host: HTMLElement | null, p: LoupePoint): LoupePoint {
@@ -42,12 +46,14 @@ function ratioOf(host: LoupePoint, into: LoupePoint): LoupePoint {
 }
 
 /** Where a lens over `host` centered on `center` and showing `shows` (both host px) is drawn, at `density`, the last
- *  one the display reported, or the host window's own before any report. Null while a transform flattens what it would be drawn in. */
+ *  one the display reported, or the host window's own before any report, and outside the top layer once that `refused`
+ *  it. Null while a transform flattens what it would be drawn in. */
 function placementOf(
   host: HTMLElement,
   center: LoupePoint,
   shows: LoupePoint,
   density: number | null,
+  refused: boolean,
 ): LitePlacement | null {
   const client = clientPointIn(host, center);
   const reticle = clientPointIn(host, shows);
@@ -66,31 +72,33 @@ function placementOf(
     return {
       into: body,
       fixed: false,
+      topLayer: false,
       aim,
       reticle,
       dpr,
       scale: ratioOf(hostScale, box.scale),
       slotScale: { x: Math.abs(box.scale.x), y: Math.abs(box.scale.y) },
-      theme: null,
+      carried: NOTHING_CARRIED,
     };
   }
-  const seat = liteSeatOf(host);
+  const seat = liteSeatOf(host, refused);
   const aim = seat.toLocal(client.x, client.y);
   const scale = ratioOf(hostScale, seat.scale);
   // Negative along an axis a reflection runs backward: the lens is drawn at the same size there.
   const slotScale = { x: Math.abs(seat.scale.x), y: Math.abs(seat.scale.y) };
-  const { host: into, theme } = seat;
-  return { into, fixed: true, aim, reticle, dpr, scale, slotScale, theme };
+  const { host: into, topLayer, carried } = seat;
+  return { into, fixed: true, topLayer, aim, reticle, dpr, scale, slotScale, carried };
 }
 
 /** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state, and again
  *  when the display's density changes, the host moves under a still lens, or an element above it gains, loses, or
- *  changes a theme. */
+ *  changes a theme. `refused` says the browser would not show it in the top layer. */
 export function useLitePlacement(
   host: RefObject<HTMLElement | null>,
   visible: boolean,
   center: LoupePoint,
   shows: LoupePoint,
+  refused: boolean,
 ): LitePlacement | null {
   const [placement, setPlacement] = useState<LitePlacement | null>(null);
   const [density, setDensity] = useState<number | null>(null);
@@ -109,15 +117,25 @@ export function useLitePlacement(
   }, [host, visible]);
   useEffect(() => {
     const el = host.current;
-    return visible && el ? subscribePortalHosts(el, moved) : undefined;
+    if (!visible || !el) return;
+    const off = subscribePortalHosts(el, moved);
+    // The host may itself be what the lens carries its theme from, on axes that make no element a portal host.
+    const own = new MutationObserver((records) => {
+      if (records.some((r) => isCarried(r.attributeName))) moved();
+    });
+    own.observe(el, { attributes: true });
+    return () => {
+      off();
+      own.disconnect();
+    };
   }, [host, visible]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `moves` counts the host's moves and theme changes, each of which re-places the lens
   useLayoutEffect(() => {
     const el = host.current;
     const placed =
-      visible && el ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }, density) : null;
+      visible && el ? placementOf(el, { x: cx, y: cy }, { x: sx, y: sy }, density, refused) : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the placement comes from the host's measured box, which only a layout effect may read
     setPlacement(placed);
-  }, [host, visible, cx, cy, sx, sy, density, moves]);
+  }, [host, visible, cx, cy, sx, sy, density, refused, moves]);
   return placement;
 }

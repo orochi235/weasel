@@ -4,69 +4,72 @@ import {
   fixedSeat,
   nearestPortalHost,
 } from '@weasel-js/gestures';
-import { isContainingBlock } from '@weasel-js/react';
 
-/** The theme and mode a lens seated outside its themed host carries, so it keeps that theme. */
-export interface LiteTheme {
-  theme: string | null;
-  mode: string | null;
+/** The `data-wzl-*` attributes a lens carries from a themed element it could not be seated in, by name. */
+export type CarriedTheme = ReadonlyMap<string, string>;
+
+/** Where a lite lens outside a lab is seated. */
+export interface LiteSeat extends Pick<FixedSeat, 'host' | 'scale' | 'toLocal'> {
+  /** Whether the lens is to be shown in the browser's top layer, which `scale` and `toLocal` then describe. */
+  topLayer: boolean;
+  carried: CarriedTheme;
 }
 
-/** Paint containment, given outright or by `content-visibility`. */
-const paintContained = (style: CSSStyleDeclaration): boolean =>
-  /paint|strict|content/.test(style.getPropertyValue('contain')) ||
-  /auto|hidden/.test(style.getPropertyValue('content-visibility'));
+const THEME_PREFIX = 'data-wzl-';
+const PORTAL_HOST = 'data-wzl-portal-host';
 
-/** Whether `el` has overflow that clips what it contains: the root's and the body's clip the viewport instead. */
-function overflowClips(el: Element, style: CSSStyleDeclaration): boolean {
-  const { documentElement, body } = el.ownerDocument;
-  if (el === documentElement || el === body) return false;
-  return ['overflow-x', 'overflow-y'].some(
-    (axis) => !['', 'visible'].includes(style.getPropertyValue(axis)),
-  );
-}
+/** Whether an attribute called `name` is one a lens can carry, so a change to it re-places the lens. */
+export const isCarried = (name: string | null): boolean =>
+  !!name?.startsWith(THEME_PREFIX) && name !== PORTAL_HOST;
 
-/** Whether anything clips a fixed box in `seat`. An ancestor clips one only from its containing block outward: overflow
- *  below that leaves it alone. */
-function isClipped(seat: Element): boolean {
-  let contained = false;
-  for (let el: Element | null = seat; el; el = composedParentOf(el)) {
-    const style = (el.ownerDocument.defaultView ?? window).getComputedStyle(el);
-    contained ||= isContainingBlock(el, 'fixed', style);
-    if (contained && (paintContained(style) || overflowClips(el, style))) return true;
+/** What the themed elements from `from` out to `seat` say, the innermost first. `seat` is the nearest one that draws
+ *  its children, so there are any only where `from` or something around it is a canvas or the like. */
+function carriedFrom(from: Element, seat: Element): CarriedTheme {
+  const carried = new Map<string, string>();
+  for (let el: Element | null = from; el && el !== seat; el = composedParentOf(el)) {
+    if (!['theme', 'mode', 'portal-host'].some((axis) => el?.hasAttribute(THEME_PREFIX + axis)))
+      continue;
+    for (const { name, value } of el.attributes)
+      if (isCarried(name) && !carried.has(name)) carried.set(name, value);
   }
-  return false;
+  return carried;
 }
 
-/** The innermost portal host around `host` in which nothing clips a fixed box, or null when only the body is left. The
- *  walk goes as the page is drawn, out of shadow roots too. */
-function unclippedHostOf(host: Element): HTMLElement | null {
-  let seat = nearestPortalHost(host);
-  while (seat) {
-    if (!isClipped(seat)) return seat;
-    seat = nearestPortalHost(composedParentOf(seat));
-  }
-  return null;
-}
-
-/** The nearest value of `attribute` around `el`, out of shadow roots too. */
-function attributeOver(el: Element, attribute: string): string | null {
-  for (let at: Element | null = el; at; at = composedParentOf(at))
-    if (at.hasAttribute(attribute)) return at.getAttribute(attribute);
-  return null;
-}
+/** Whether `el` can be shown in the browser's top layer. */
+const hasTopLayer = (el: HTMLElement): boolean => typeof el.showPopover === 'function';
 
 /**
- * Where a lite lens over `host` outside a lab is seated: `fixedSeat`'s, on the nearest portal host where nothing clips
- * it, walking out to the body, so a lens placed past a clipping ancestor's edge is not cut off. Seated past the host's
- * own themed ancestor, it carries that ancestor's theme and mode.
+ * Where a lite lens over `host` outside a lab is seated: in the nearest portal host, so it inherits every theme axis
+ * there, and in the browser's top layer, where no ancestor clips or transforms it. There only CSS `zoom` still scales
+ * it. Where the browser has no top layer or `refused` to show the lens there, it is `fixedSeat`'s.
  */
-export function liteSeatOf(host: HTMLElement): FixedSeat & { theme: LiteTheme | null } {
-  const inner = nearestPortalHost(host);
-  const outer = unclippedHostOf(host);
-  if (outer === inner) return { ...fixedSeat(host), theme: null };
-  const seat = fixedSeat(outer ?? host.ownerDocument.body);
-  const theme = attributeOver(host, 'data-wzl-theme');
-  const mode = attributeOver(host, 'data-wzl-mode');
-  return { ...seat, theme: theme || mode ? { theme, mode } : null };
+export function liteSeatOf(host: HTMLElement, refused = false): LiteSeat {
+  const into = nearestPortalHost(host) ?? host.ownerDocument.body;
+  const carried = carriedFrom(host, into);
+  if (refused || !hasTopLayer(into)) {
+    const { scale, toLocal } = fixedSeat(into);
+    return { host: into, scale, toLocal, topLayer: false, carried };
+  }
+  const zoom = into.currentCSSZoom || 1;
+  return {
+    host: into,
+    scale: { x: zoom, y: zoom },
+    toLocal: (x, y) => ({ x: x / zoom, y: y / zoom }),
+    topLayer: true,
+    carried,
+  };
+}
+
+/** Shows `el` in the browser's top layer as a manual popover, or answers false where the browser or the page
+ *  refuses, leaving it as it was. */
+export function showInTopLayer(el: HTMLElement): boolean {
+  el.setAttribute('popover', 'manual');
+  try {
+    if (!el.matches(':popover-open')) el.showPopover();
+    if (el.matches(':popover-open')) return true;
+  } catch (error) {
+    if ((error as Partial<DOMException> | null)?.name !== 'InvalidStateError') throw error;
+  }
+  el.removeAttribute('popover');
+  return false;
 }

@@ -16,6 +16,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   (`labkit.specimen` D24).
 - 2026-12-27 (the ruling's direction, scour fix 2274): a `Sidebar`'s `side` names its edge in a left-to-right row, and its border mirrors
   under right to left with the row. New `start` and `end` values were the alternative (`labkit.specimen` D21).
+- 2026-12-27 (the ruling's direction, scour fix 2274): outside a lab, a lite lens stays in its nearest portal host and is
+  shown in the browser's top layer, so no overflow, containment, `clip-path`, or transform around it reaches it. This
+  replaces the 2026-12-23 call on which overflow sends the lens to an outer host. Teaching that walk more CSS properties
+  was the alternative (`labkit.loupe.lite` D43, D47, D48, and D51).
+- 2026-12-27 (the ruling's direction, scour fix 2274): a themed canvas, or any other element that draws no HTML children,
+  is no portal host. A lite lens over one carries its `data-wzl-*` attributes; a drag ghost, a menu, or a popover does
+  not, and takes the theme of the host it lands in (`labkit.loupe.lite` D47).
 
 ## Audit scour fix 2236 (2026-12-27): the HUD's focus and inset shadows
 
@@ -8838,9 +8845,6 @@ Calls the lanes made without a ruling:
 
 ## Audit scour fix 1206 (2026-12-23): the lite loupe
 
-- 2026-12-23 (the fixer's call): a lite lens seats in a themed host that has `overflow: hidden` and no containing block
-  for fixed boxes, since that overflow does not clip it. It used to seat past any such host. Only paint containment, or
-  overflow at or outside the containing block, sends it further out (`labkit.loupe.lite~b1` D24).
 - 2026-12-23 (the fixer's call): a lite lens stays on a still pointer while its host scrolls or moves under it, and goes
   away once a hit test finds the host no longer there. It used to ride along with the host (`labkit.loupe.lite~b1` D34).
 - 2026-12-23 (the fixer's call): a lens's factor is client px per client px, whatever scales its host and the element it
