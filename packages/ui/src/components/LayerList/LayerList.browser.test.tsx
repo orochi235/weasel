@@ -73,6 +73,27 @@ test('a narrow panel keeps every add button inside the list', () => {
   }
 });
 
+test('a kind or a title of one word wider than the panel breaks inside it', () => {
+  const kinds = ['BackgroundReferenceImage', 'Box'];
+  renderWithIcons(
+    <div style={{ width: 160 }}>
+      <LayerList items={[]} title="BackgroundReferenceImages" addKinds={kinds} onAdd={() => {}} />
+    </div>,
+  );
+  const heading = screen.getByRole('heading');
+  const box = heading.parentElement!.parentElement!.getBoundingClientRect();
+  const buttons = kinds.map((kind) => screen.getByRole('button', { name: `Add ${kind}` }));
+  for (const el of [heading, ...buttons]) {
+    const rect = el.getBoundingClientRect();
+    expect(rect.left, el.textContent!).toBeGreaterThanOrEqual(box.left);
+    expect(rect.right, el.textContent!).toBeLessThanOrEqual(box.right + 0.5);
+    expect(el.scrollWidth, el.textContent!).toBeLessThanOrEqual(el.clientWidth);
+  }
+  for (const el of buttons) expect(el.scrollHeight, el.textContent!).toBeLessThanOrEqual(el.clientHeight);
+  // A short kind keeps the control height.
+  expect(getComputedStyle(buttons[1]!).height).toBe(getComputedStyle(buttons[1]!).minHeight);
+});
+
 test('a rename whose row moves to another parent keeps its draft, its caret, and the next keystroke', async () => {
   const onRename = vi.fn();
   const kid = { id: 'a', label: 'Alpha' };
