@@ -1,5 +1,5 @@
 {
- "area": "ui.components.transport",
+ "area": "ui.components.Transport",
  "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
  "files": [
   "packages/ui/src/components/Tooltip/Tooltip.tsx",

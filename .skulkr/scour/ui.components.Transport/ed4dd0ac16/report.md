@@ -1,11 +1,11 @@
-# ui.components.transport: saturation
+# ui.components.Transport: saturation
 
-Repeated blind reviews of the area `ui.components.transport` (23 files, 1249 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.Transport` (23 files, 1249 lines) at the frozen commit
 `ed4dd0ac16`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (19.2%). The next defect should cost about $0.20. `skulkr scour report ui.components.transport` rewrites this file from the ledger.
+Stopped: the next occasion's chance of a new finding is under 20% (19.2%). The next defect should cost about $0.20. `skulkr scour report ui.components.Transport` rewrites this file from the ledger.
 
 ## Yield by occasion
 
