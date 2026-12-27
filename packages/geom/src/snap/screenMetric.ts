@@ -4,6 +4,7 @@ import { isFiniteVec, nearestOnFlat, normv, orthonormalize, type Flat, type Vec 
 import { COLLAPSED, nearestInSpanOf, type Pull, type Span } from './boundedSpan';
 import { minNormSolve } from './minNorm';
 import { distance } from '../points';
+import { lerp } from '../scalar';
 
 /** Off-diagonal and unequal terms of `JᵀJ` below this fraction of its scale count as a uniform map. */
 const UNIFORM_TOL = 1e-12;
@@ -205,7 +206,7 @@ function settle(toScreen: ToScreen, step: number, from: Vec, probes: readonly Ve
 /** The first place, halving the way from `to` back to `now`, that is on screen and nearer than `now`; null when none is. */
 function backedOff(tried: (at: Vec) => Trial, now: Trial, to: Vec): Trial | null {
   for (let part = 0.5; part > 1e-9; part /= 2) {
-    const there = tried(now.at.map((v, i) => v + part * (to[i]! - v)));
+    const there = tried(now.at.map((v, i) => lerp(v, to[i]!, part)));
     if (there.gap < now.gap) return there;
   }
   return null;
