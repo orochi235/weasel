@@ -29,8 +29,9 @@ export function carryingWires(pipeline: EffectPipeline): CarryingWire[] {
 }
 
 /** The stages topologically over data and control wires alike, stable by
- *  stage order, following only wires from an output to an input that exist: of the stages ready to go, the earliest goes first. A stage on
- *  a cycle is left out, and so are its wires. */
+ *  stage order: of the stages ready to go, the earliest goes first. Only the
+ *  wires {@link carryingWires} answers count. A stage on a cycle is left out, and
+ *  so are its wires. */
 export function runOrder(pipeline: EffectPipeline): RunOrder {
   const ids = uniqueStages(pipeline).map((s) => s.id);
   const index = new Map(ids.map((id, i) => [id, i]));

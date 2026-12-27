@@ -57,20 +57,7 @@ export function createOwnedPass(
   const owned: Array<[EffectStage, Readonly<Record<string, unknown>>]> = [];
   const sources = opts.sources ?? {};
   const size = previewBoxFor(opts.previewSize);
-  // The pass's own abandonment: it follows `opts.signal`, and `dispose` aborts it while the pass has stages left.
-  const abandon = new AbortController();
-  const signal = abandon.signal;
-  const outer = opts.signal;
-  const follow = () => abandon.abort(outer?.reason);
-  if (outer?.aborted === true) follow();
-  else outer?.addEventListener('abort', follow, { once: true });
-  const unfollow = () => outer?.removeEventListener('abort', follow);
-  // Set once no stage is left to evaluate: a pass that ran to its end is not abandoned by its disposal.
-  let finished = false;
-  const end = () => {
-    finished = true;
-    unfollow();
-  };
+  const { signal, end, abandon } = abandonment(opts.signal);
   let run: EffectRun = { stages: {} };
 
   const kindOf = (type: string) => (opts.kinds ? getOwn(opts.kinds, type) : undefined);
@@ -158,10 +145,30 @@ export function createOwnedPass(
     dispose() {
       if (disposed) return;
       disposed = true;
-      unfollow();
-      // Abandoned with stages left: the evaluator under way hears it, and the step rejects.
-      if (!finished) abandon.abort();
+      abandon();
       if (!active) release();
+    },
+  };
+}
+
+/** A pass's own signal. It follows `outer` until `end`, called once no stage is left to evaluate, or `abandon`, which
+ *  aborts it unless the pass had ended: one that ran to its end is not abandoned by its disposal. */
+function abandonment(outer: AbortSignal | undefined) {
+  const own = new AbortController();
+  let ended = false;
+  const follow = () => own.abort(outer?.reason);
+  if (outer?.aborted === true) follow();
+  else outer?.addEventListener('abort', follow, { once: true });
+  const unfollow = () => outer?.removeEventListener('abort', follow);
+  return {
+    signal: own.signal,
+    end() {
+      ended = true;
+      unfollow();
+    },
+    abandon() {
+      unfollow();
+      if (!ended) own.abort();
     },
   };
 }
