@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { TOKEN_MANIFEST } from '@weasel-js/theme';
+import { watchResize } from '@weasel-js/react';
 import { useThemeEdits } from './themeEdits.story';
 import s from './Foundations.module.css';
 
@@ -16,13 +17,18 @@ const SIZE_TOKENS = TOKEN_MANIFEST
 function SizeRow({ token, edits }: { token: string; edits: number }): ReactElement {
   const ref = useRef<HTMLSpanElement | null>(null);
   const [size, setSize] = useState('');
+  // A size relative to the viewport or a container changes with no edit to the theme, and the sample's box with it.
   useLayoutEffect(() => {
-    if (ref.current) setSize(getComputedStyle(ref.current).fontSize);
+    const el = ref.current;
+    if (!el) return;
+    const read = (): void => setSize(getComputedStyle(el).fontSize);
+    read();
+    return watchResize(el, read);
   }, [token, edits]);
   return (
     <div className={s.sizeRow}>
       <code className={s.sizeLabel}>{token.slice(PREFIX.length)} {size}</code>
-      <span ref={ref} style={{ fontSize: `var(${token})`, fontFamily: 'var(--wzl-font-body)' }}>
+      <span ref={ref} className={s.sizeSample} style={{ fontSize: `var(${token})`, fontFamily: 'var(--wzl-font-body)' }}>
         Type set at {token}
       </span>
     </div>
