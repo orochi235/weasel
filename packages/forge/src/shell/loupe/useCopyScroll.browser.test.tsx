@@ -72,3 +72,16 @@ it('follows a story host that replaces the one it had, as the copy’s content a
   copy.scroller.insertAdjacentHTML('beforeend', TALL);
   await expect.poll(() => standing(copy.scroller)).toEqual([0, 300]);
 });
+
+it('stands where the story does once an image deep in the copy has loaded past a box that keeps its size', async () => {
+  const main = await mainAt(0, 300);
+  const copy = copyOf('<div class="fg-cs-test-content"><div class="fg-cs-test-content"><img alt=""></div></div>');
+  render(<Follow main={main.host} slot={copy.slot} />);
+  const img = copy.scroller.querySelector('img')!;
+  const loaded = new Promise((done) => img.addEventListener('load', done, { once: true }));
+  img.src = URL.createObjectURL(new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="10" height="1000"/>'], { type: 'image/svg+xml' }));
+  await Promise.resolve();
+  expect(standing(copy.scroller)).toEqual([0, 0]);
+  await loaded;
+  await expect.poll(() => standing(copy.scroller)).toEqual([0, 300]);
+});
