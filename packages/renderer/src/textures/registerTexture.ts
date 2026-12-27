@@ -153,9 +153,12 @@ export function registerTextureAs(
 
 /**
  * Drop a registered texture. Every renderer that uploaded it frees its GL
- * copy at the top of its next frame; a draw command still holding the handle
- * draws nothing and warns unless a texture owner recreates it on demand,
- * as a pattern owner does. The image itself is the caller's to release.
+ * copy at the top of its next frame. What still holds the handle depends on
+ * the holder: a paint using it draws nothing, while a custom shader or an
+ * effect still runs and samples transparent black there. Both warn in
+ * development. An id with an owner, as a pattern tile's has, is rebuilt the
+ * next time it is looked up, and does neither. The image itself is the
+ * caller's to release.
  *
  * @returns Whether the handle was registered.
  */
