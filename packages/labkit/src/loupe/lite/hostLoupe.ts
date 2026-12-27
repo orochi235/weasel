@@ -1,3 +1,4 @@
+import { composedParentOf } from '@weasel-js/gestures';
 import {
   createLoupeModel,
   type LoupeInputApi,
@@ -77,6 +78,24 @@ export interface HostPointer {
   peeking: boolean;
 }
 
+/** Whether the pointer's last spot still lies over the host it entered: what a hit test finds there is the host or
+ *  something drawn in it. True where the document has no hit test to ask. */
+export function stillOver({ host, client }: HostPointer): boolean {
+  if (!host || !client) return false;
+  const root = host.getRootNode() as Document | ShadowRoot;
+  if (typeof root.elementFromPoint !== 'function') return true;
+  let at = root.elementFromPoint(client.clientX, client.clientY);
+  while (at && at !== host) at = composedParentOf(at);
+  return at !== null;
+}
+
+/** The pointer has left the host. */
+export function leaveHost(pointer: HostPointer): void {
+  pointer.over = false;
+  pointer.host = null;
+  pointer.client = null;
+}
+
 /** Where the pointer last was over `host`, in the host's own pixels; null with no host or no such spot, or while
  *  a transform flattens the host. */
 export function hostPointOf(host: HTMLElement | null, pointer: HostPointer): LoupePoint | null {
@@ -92,6 +111,8 @@ export interface HostLoupeInputDeps {
   host: () => HTMLElement | null;
   /** Aim the model at the pointer's last spot over the host. */
   aimAtPointer: () => void;
+  /** The same for a pointer that may not be over the host anymore, which then has left it. */
+  followPointer: () => void;
   /** Pick at `client`, the click's point, or at the pointer's last spot over the host when it is null. */
   pickAtPointer: (client: { x: number; y: number } | null) => void;
   magnifyBy: (deltaY: number) => void;
@@ -111,7 +132,7 @@ export function createHostLoupeInput(
     setPeeking: (on) => {
       if (pointer.peeking === on) return;
       pointer.peeking = on;
-      if (on) aimAtPointer();
+      if (on) deps.followPointer();
       changed();
     },
     magnifyBy: deps.magnifyBy,
@@ -123,9 +144,7 @@ export function createHostLoupeInput(
       if (shown()) changed();
     },
     leave: () => {
-      pointer.over = false;
-      pointer.host = null;
-      pointer.client = null;
+      leaveHost(pointer);
       changed();
     },
     dropping: deps.dropping,

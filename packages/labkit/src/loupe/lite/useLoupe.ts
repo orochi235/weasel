@@ -13,6 +13,8 @@ import {
   createHostLoupeModel,
   type HostPointer,
   hostPointOf,
+  leaveHost,
+  stillOver,
 } from './hostLoupe';
 import { squareRadiusOf } from './LoupeBubble';
 import type { LoupeLens, ResolvedLoupe } from './types';
@@ -211,27 +213,37 @@ function useLensPick(
   return { holds, pick, read };
 }
 
-/** Aims the model at the pointer's last spot over the host, for a lens that has just come up under a pointer that has
- *  not moved since, as one turned on has. Stable, because the loupe's `input` captures it once. */
-function useAimAtPointer(
+/** `aimAtPointer` aims the model at the pointer's last spot over the host, which an event there has just given.
+ *  `followPointer` does for a pointer that has not moved since, as under a lens turned on or a host that moved, and
+ *  counts it as having left where the host is no longer under it. Stable, because the loupe's `input` captures them
+ *  once. */
+function usePointerAim(
   modelRef: { readonly current: LoupeModel | null },
   hostRefRef: { readonly current: RefObject<HTMLElement | null> },
   pointer: HostPointer,
   enabled: boolean,
   changed: () => void,
-): () => void {
+): { aimAtPointer: () => void; followPointer: () => void } {
   const aimAtPointer = useCallback((): void => {
     const at = hostPointOf(hostRefRef.current.current, pointer);
     if (at) modelRef.current?.aimAt(at);
   }, [modelRef, hostRefRef, pointer]);
+  const followPointer = useCallback((): void => {
+    if (!pointer.over) return;
+    if (stillOver(pointer)) aimAtPointer();
+    else {
+      leaveHost(pointer);
+      changed();
+    }
+  }, [pointer, aimAtPointer, changed]);
   // Turning the loupe off with the pointer still inside must put the lens away,
   // and the model only reconsiders on an aim; turning it on must open the lens
   // where the pointer already is, which the model takes only once it is on.
   useEffect(() => {
-    if (enabled) aimAtPointer();
+    if (enabled) followPointer();
     changed();
-  }, [enabled, aimAtPointer, changed]);
-  return aimAtPointer;
+  }, [enabled, followPointer, changed]);
+  return { aimAtPointer, followPointer };
 }
 
 /** Whether the hook's host has unmounted. The model holds no resources, and `dispose` is one-way, so unmounting only
@@ -316,7 +328,13 @@ export function useLoupe({
   useFollowOptions(model, options);
 
   const hostRefRef = useLatest(hostRef);
-  const aimAtPointer = useAimAtPointer(modelRef, hostRefRef, pointer, enabled, bump);
+  const { aimAtPointer, followPointer } = usePointerAim(
+    modelRef,
+    hostRefRef,
+    pointer,
+    enabled,
+    bump,
+  );
 
   // Off as soon as this render's `enabled` is, but on only once `enabledRef`
   // has committed it and the effect above has aimed the model at the pointer,
@@ -338,6 +356,7 @@ export function useLoupe({
     shown,
     host: () => hostRefRef.current.current,
     aimAtPointer,
+    followPointer,
     changed: bump,
     magnifyBy: (deltaY) => magnify(modelRef.current, deltaY, wheelRateRef.current),
     dropping: () => droppingRef.current,
@@ -350,7 +369,7 @@ export function useLoupe({
   });
 
   const input = inputRef.current;
-  useFollowHost(hostRef, visible, pointer, { leave: input.leave, aimAtPointer });
+  useFollowHost(hostRef, visible, pointer, { leave: input.leave, followPointer });
 
   return {
     visible,

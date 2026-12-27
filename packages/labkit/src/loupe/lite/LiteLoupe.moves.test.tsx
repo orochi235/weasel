@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { giveKeys } from '@weasel-js/react/testing/giveKeys';
 import { useRef } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { LensSource, LensSourceRequest } from '../sources/lensSource';
@@ -169,4 +170,32 @@ it('follows a host moved by a scroll inside the shadow root it is drawn in', () 
   expect(onLens).toHaveBeenLastCalledWith(expect.objectContaining({ center: { x: 40, y: 55 } }));
   unmount();
   outer.remove();
+});
+
+it('opens no lens for a still pointer whose host has gone from under it, on or peeked', () => {
+  const { source } = recordingSource();
+  let under: Element | null = null;
+  document.elementFromPoint = () => under;
+  try {
+    const { rerender } = render(<Host source={source} enabled={false} />);
+    under = host();
+    fireEvent.pointerMove(host(), { clientX: 40, clientY: 25 });
+    under = document.body;
+    rerender(<Host source={source} enabled />);
+    expect(document.querySelector('.lk-loupe')).toBeNull();
+
+    rerender(<Host source={source} enabled={false} />);
+    under = host();
+    fireEvent.pointerMove(host(), { clientX: 40, clientY: 25 });
+    under = document.body;
+    giveKeys(host());
+    fireEvent.keyDown(window, { key: 'Alt' });
+    expect(document.querySelector('.lk-loupe')).toBeNull();
+    under = host();
+    fireEvent.pointerMove(host(), { clientX: 41, clientY: 25 });
+    expect(document.querySelector('.lk-loupe')).not.toBeNull();
+    fireEvent.keyUp(window, { key: 'Alt' });
+  } finally {
+    Reflect.deleteProperty(document, 'elementFromPoint');
+  }
 });
