@@ -2,7 +2,7 @@ import { stateOf, type Behind, type TargetState } from '../target';
 import type { AnimationKind, PhysicsHandle, TargetPhysicsOptions } from '../types';
 import type { AnimationContext, AnimationSeed } from './context';
 import { absorb, axesFor, comeOut, commitOffset, commitOver, leaveTarget, goBehind, setBeside, stoppedAt, takeUp } from './offsets';
-import { applyOffset, isZeroOffset, offsetBetween, offsetUnder, scaleOffsetBy, zeroOffset } from './offsetMath';
+import { applyOffset, isZeroOffset, offsetBetween, restOffset, scaleOffsetBy, zeroOffset } from './offsetMath';
 import { lengthOf, resolveSpringConstants } from './physicsAnimation';
 import { createSpringVoices, type SpringVoices, type SpringVoicesOptions } from './springVoices';
 import { velocityFor } from './carried';
@@ -76,19 +76,18 @@ function showingOfMove(s: TargetState, b: Behind): number[] {
 }
 
 /** The voices a spring or a coast starts with: `move` behind the target's holds, all of its
- *  voice the move, and the rest of `start`, with `velocity`, on top. With `replaces`, the rest is
- *  cued first and takes over the key's voices on the target, the move not among them. */
+ *  voice the move, and the rest of `start`, with `velocity`, on top. The rest is cued first: with
+ *  `replaces` it takes over the key's voices on the target, the move not among them. */
 function startVoices(
   ctx: AnimationContext, s: TargetState, o: Omit<SpringVoicesOptions, 'behind'>,
   move: Along, start: Along, velocity: Along, coast: boolean, replaces: string | undefined,
 ): { voices: SpringVoices; behind: Behind } {
   const behind = goBehind(s, () => voices.moved(), () => voices.moved(), new Array<number>(move.length).fill(1));
   const voices = createSpringVoices(ctx.codec, s, { ...o, behind });
-  const top = offsetUnder(s.axes, start, move);
+  const top = restOffset(s.axes, start, move);
   const moves = !isZeroOffset(s.axes, move);
-  if (replaces !== undefined) voices.rest(top, velocity, coast, replaces);
+  if (replaces !== undefined || !moves || !isZeroOffset(s.axes, top) || any(velocity)) voices.rest(top, velocity, coast, replaces);
   if (moves) voices.move(move);
-  if (replaces === undefined && (!moves || !isZeroOffset(s.axes, top) || any(velocity))) voices.rest(top, velocity, coast);
   return { voices, behind };
 }
 
@@ -209,7 +208,7 @@ export function startOffsetPhysics<T>(
   if (!o.onTick) seed.due = 0;
   seed.onCancel = (commit = true) => leave(commit);
   seed.onFinish = () => { if (done) o.onDone?.(); };
-  seed.stopsAt = (at) => (left ? at : stoppedAt(ax, at, behind, voices.own().value, voices.moved()));
+  seed.stopsAt = (at) => (left ? at : stoppedAt(s as never, at, behind, voices.own().value, voices.moved()));
   seed.tick = (nowMs, scale) => {
     if (ctx.tripwire()) { leave(true); return true; }
     if (scale < 0 && (nowMs <= 0 || voices.rewound())) {
@@ -250,7 +249,7 @@ export function startOffsetPhysics<T>(
           // A setter that ended it leaves nothing to carry on.
           if (left) return;
           dest = null;
-          voices.rest(offsetUnder(ax, own.value, moved), velocity, true);
+          voices.rest(restOffset(ax, own.value, moved), velocity, true);
           voices.settleMove();
         } finally {
           taken = false;

@@ -88,7 +88,7 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   if (!o.onTick && o.ms < Infinity) seed.due = Math.max(o.ms, 0);
   seed.onCancel = (commit = true) => leave(commit);
   seed.onFinish = () => { if (done) o.onDone?.(); };
-  seed.stopsAt = (at) => (left || codec.own(id) === undefined ? at : stoppedAt(ax, at, behind, voices.own(), voices.moved()));
+  seed.stopsAt = (at) => (left || codec.own(id) === undefined ? at : stoppedAt(s as never, at, behind, voices.own(), voices.moved()));
   seed.tick = (nowMs, scale) => {
     if (ctx.tripwire()) { leave(true); return true; }
     if (scale < 0 && (nowMs <= 0 || voices.rewound())) return end(true);

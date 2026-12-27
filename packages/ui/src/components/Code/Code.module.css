@@ -7,8 +7,8 @@
   border-radius: var(--wzl-radius-sm);
   background: color-mix(in oklab, var(--code-fg) 12%, transparent);
   color: var(--code-fg);
-  font-family: var(--wzl-font-mono);
-  font-size: var(--code-font-size, 90%);
+  font-family: var(--wzl-font-code);
+  font-size: var(--code-font-size, var(--wzl-font-size-code));
   line-height: inherit;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

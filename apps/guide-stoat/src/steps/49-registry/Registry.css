@@ -86,7 +86,7 @@
 
 .registry-row code {
   overflow: hidden;
-  font-family: var(--wzl-font-mono);
+  font-family: var(--wzl-font-code);
   font-size: var(--wzl-font-size-xs);
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -4,7 +4,7 @@ import { PX_WIDTH_TOLERANCE } from '@weasel-js/stroke';
 import { screenBox, strokeReachDrawn, type ScreenBox } from './paintedBounds';
 import { laidOutText } from './textLayout';
 import {
-  glyphTurn, outlineReach, ruleReaches, SYNTHETIC_ITALIC_RADIANS, textEngineGeneration, type PlacedGlyph,
+  glyphTurn, inksCell, outlineReach, ruleReaches, SYNTHETIC_ITALIC_RADIANS, textEngineGeneration, type PlacedGlyph,
 } from '@weasel-js/text';
 import { createPart } from '@weasel-js/registry';
 import { faceGeneration, isFontPending } from '@weasel-js/font';
@@ -22,8 +22,9 @@ export const TEXT_INK_EM = { side: 0.5, above: 1.5, below: 1 } as const;
  * A screen-space box enclosing every pixel `cmd` can paint under `m`: each
  * laid-out glyph's advance cell grown by {@link TEXT_INK_EM}, its atlas record
  * and its outline, grown by how far its run's outline stroke reaches and
- * turned with the glyph, and its run's decoration rules. `null` for text that
- * lays out no glyph, which paints nothing.
+ * turned with the glyph, and its run's decoration rules. A glyph `cmd.inkCells`
+ * leaves out has no part in it. `null` for text that lays out no glyph it can
+ * paint.
  */
 export function textBox(cmd: TextDrawCommand, m: GlMat3): ScreenBox | null {
   const { laid, dx, dy } = laidOutText(cmd);
@@ -32,8 +33,13 @@ export function textBox(cmd: TextDrawCommand, m: GlMat3): ScreenBox | null {
   const reach = cmd.runs.map((r) => (r.stroke ? strokeReachDrawn(r.stroke, scale, least, (px) => px + PX_WIDTH_TOLERANCE) : 0));
   const rules = ruleReaches(cmd.runs);
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  /** The cells on the lines before this one. */
+  let before = 0;
   for (const line of laid.lines) {
+    const first = before;
+    before += line.glyphs.length;
     for (const g of line.glyphs) {
+      if (!inksCell(cmd.inkCells, first + g.cell)) continue;
       const { l, t, r, b } = glyphReach(g, reach[g.run] ?? 0);
       const rule = rules[g.run];
       if (rule) {

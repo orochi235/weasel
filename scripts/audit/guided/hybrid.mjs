@@ -23,8 +23,8 @@ const FLOOR = floorAt >= 0 ? Number(args[floorAt + 1]) : HYBRID.floor;
 if (!(FLOOR > 0)) { console.error('hybrid.mjs: --floor takes a positive number'); process.exit(2); }
 
 const skulkr = (...a) => execFileSync('node', [S, ...a, '--tenant', 'weasel'], { cwd: WEASEL, encoding: 'utf8' });
-const held = new Set(JSON.parse(skulkr('scour', 'drive', 'ls', '--json')).runs.flatMap((r) => [r.area, ...(r.with ?? [])]));
-const rows = skulkr('scour', 'queue', 'ls').split('\n')
+const held = new Set(JSON.parse(skulkr('drive', 'ls', '--json')).runs.flatMap((r) => [r.area, ...(r.with ?? [])]));
+const rows = skulkr('fix', 'ls').split('\n')
   .map((l) => l.match(/^(\S+)\s+(\d+)\s+(\d+)/)).filter(Boolean)
   .map(([, area, open, batches]) => ({ area, open: Number(open), batches: Number(batches) }));
 const areas = hybridPoolOf(rows, held);

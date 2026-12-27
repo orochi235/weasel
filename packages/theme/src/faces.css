@@ -1,6 +1,6 @@
 /* The kit's faces, declared and nothing else. `fonts.css` pairs them with a
  * document font; `@weasel-js/labkit` carries them in its stylesheet.
- * Licenses: OFL-Oswald.txt and OFL-Inter.txt in @weasel-js/theme's fonts/. */
+ * Licenses: OFL-Oswald.txt, OFL-Inter.txt, and OFL-NotoSansMono.txt in @weasel-js/theme's fonts/. */
 
 @font-face {
   font-family: 'Oswald';
@@ -24,4 +24,13 @@
   font-weight: 400;
   font-display: swap;
   src: url('../fonts/inter-latin.woff2') format('woff2');
+}
+
+/* Text at the UI's weight of 300 takes the 400 cut, the lightest the file holds. */
+@font-face {
+  font-family: 'Noto Sans Mono ExtraCondensed';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../fonts/noto-sans-mono-extracondensed.woff2') format('woff2');
 }

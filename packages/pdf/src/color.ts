@@ -81,8 +81,14 @@ export function colorFor(color: string, state: DrawState, opacity = 1): Rgba {
   return foldColor([r, g, b, a * opacity], state.colorMatrix);
 }
 
+/** A color as a content stream takes it, its channels and its alpha from 0 to 1. */
+export interface SolidColor {
+  rgb: [number, number, number];
+  alpha: number;
+}
+
 /** A solid paint's color under `state`, and the alpha it paints at: its own and its opacity's through the matrix, then the group's. */
-export function solidColor(paint: SolidPaint, state: DrawState): { rgb: [number, number, number]; alpha: number } {
+export function solidColor(paint: SolidPaint, state: DrawState): SolidColor {
   const [r, g, b, a] = colorFor(paint.color, state, paint.opacity ?? 1);
   return { rgb: [r, g, b], alpha: a * state.alpha };
 }

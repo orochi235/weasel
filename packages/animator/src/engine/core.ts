@@ -5,10 +5,10 @@ import type { Behind, TargetState } from '../target';
 import type { AnimationHandle, Animator } from '../types';
 import { createAnimatorApi } from './animatorApi';
 import { createCodec, type Codec } from './codec';
-import type { ActiveAnimation, AnimationContext, AnimationSeed } from './context';
+import type { ActiveAnimation, AnimationContext, AnimationSeed, Standing } from './context';
 import { createFrame, type AnimatorClock } from './frame';
 import { createHandoffs, type Handoffs } from './handoff/handoffs';
-import { createTargetBook, takeUp } from './offsets';
+import { createTargetBook, standingAxes, standingOf } from './offsets';
 import { createIds } from './ids';
 import { createTable, each, type Table } from './table';
 import { createUnshown } from './unshown';
@@ -232,12 +232,12 @@ function createClaims(table: Pick<Table, 'register' | 'cancelByKey' | 'under'>, 
       }
     },
     standing(key: string, s: TargetState): number[] | null {
-      let at: number[] | null = null;
+      let at: Standing | null = null;
       for (const a of table.under(key)) {
-        at ??= takeUp(s);
+        at ??= standingOf(s);
         if (a.target === s && a.stopsAt) at = a.stopsAt(at);
       }
-      return at;
+      return at && standingAxes(s.axes, at);
     },
   };
 }

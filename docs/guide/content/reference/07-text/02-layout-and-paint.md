@@ -206,7 +206,7 @@ goes through it, or the 2D and GL paths break lines in different places.
 only in paint and decorations. Nothing it decides moves a glyph. It returns `PaintedRuns`:
 `{ groups: LaidOutGroup[], decorations: LaidOutDecoration[] }`, relative to the text's top-left as the layout is.
 
-`PaintRunsOptions` has one field, `outlineMinSize`: the world-space `fontSize` at or above which a glyph is drawn
+`PaintRunsOptions.outlineMinSize` is the world-space `fontSize` at or above which a glyph is drawn
 from its outline when its face has outlines registered. Absent (the default) is a threshold no size reaches. `NaN` throws a `RangeError`. Three cases ignore the threshold:
 
 - **A face with no atlas** resolved to the outline tier, where outlines are the only rendering.
@@ -216,6 +216,11 @@ from its outline when its face has outlines registered. Absent (the default) is 
   from its outline.
 
 A run with no fill paints only where it is stroked on the outline tier; elsewhere it emits nothing.
+
+`PaintRunsOptions.inkCells` paints some of the text exactly where the whole of it has them: `[from, to)` spans of cells,
+counted from the first line's first across every line's `cells`. The rest draw no glyph, stroke, or rule. Absent paints
+every cell. `inkCellsOf(cells)` builds the spans, `inksCell(ink, at)` reads them, and `inkedUnits(runs, ink)` answers
+which UTF-16 units of each run they ink.
 
 ### Groups
 
@@ -270,8 +275,8 @@ not a glyph's, so a small-caps word is one rule.
 ### The paint cache
 
 `cachedPaintRuns(laid, runs, opts?, use = 'keep')` is `paintRuns` remembered against the layout it painted, and
-what the renderer calls. Its result is shared. A painting is reused while three things hold: the runs' paints and
-decoration flags, which outline-threshold bucket the runs fall in (how many of their distinct sizes reach
+what the renderer calls. Its result is shared. A painting is reused while four things hold: the runs' paints and
+decoration flags, `inkCells`, which outline-threshold bucket the runs fall in (how many of their distinct sizes reach
 `outlineMinSize`, so a zoom that crosses no run's size keeps it), and `glyphGeneration()`. A runs array that stays
 put keeps its own painting with no key built; fresh runs are matched by what they paint, up to 32 paintings per
 layout. A recolor therefore lays out nothing and paints once. `use` is as for `cachedLayoutRuns`.

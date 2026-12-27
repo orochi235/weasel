@@ -45,8 +45,15 @@ describe('fontRule', () => {
     expect(fontRule({})).toContain(':where(:root) :where(button, input, select, textarea) { font: inherit; }');
   });
 
-  it('sets code elements in the mono token rather than the browser’s monospace', () => {
-    expect(fontRule({})).toContain(':where(:root) :where(code, kbd, samp, pre) { font-family: var(--wzl-font-mono); }');
+  it('sets code elements in the theme’s code and mono faces rather than the browser’s monospace', () => {
+    expect(fontRule({})).toContain(':where(:root) :where(kbd, samp) { font-family: var(--wzl-font-mono); }');
+    expect(fontRule({})).toContain(':where(:root) :where(code, pre) { font-family: var(--wzl-font-code); }');
+  });
+
+  it('sets code in a mono the toolbar names, and in the theme’s own code face otherwise', () => {
+    expect(fontRule({ fontMono: 'jetbrains' })).toContain('--wzl-font-code: var(--wzl-font-mono);');
+    expect(fontRule({})).not.toContain('--wzl-font-code:');
+    expect(resolveTheme(fontTheme(weaselTheme, { fontMono: 'jetbrains' }), { mode: 'light' })['--wzl-font-code']).toMatch(/^['"]?JetBrains Mono/);
   });
 
   it('snaps a weight to the nearest the font ships, the lighter on a tie', () => {

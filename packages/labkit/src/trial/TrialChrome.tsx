@@ -33,7 +33,7 @@ import type { JobHandle } from '../job/types';
 import { useLabCommands } from '../lab/LabContext';
 import { type ChordTarget, LAB_CHORDS, type LabChord, useLabChords } from '../lab/labChords';
 import { usePublishPanels } from '../lab/panelHost';
-import { PresentedStageMount, usePresentedTrial } from '../lab/presentation';
+import { PresentedStageShown, usePresentedTrial } from '../lab/presentation';
 import { JobProgress } from '../primitives/JobProgress';
 import type { TrialGuidesChrome } from '../rulers/types';
 import { LabStoreContext } from '../state/context';
@@ -115,10 +115,6 @@ const contentClassOf = (instrument: Instrument, presented: boolean): string | un
     .filter(Boolean)
     .join(' ') || undefined;
 
-/** What the title bar shows for `title`: the instrument's own rendering of it, where it has one. */
-const titleNode = (instrument: Instrument, title: string, config: unknown): ReactNode =>
-  instrument.renderTitle ? instrument.renderTitle(title, { config }) : title;
-
 /** The trial's writes, for chrome mounted without `writes`: its marks end a gesture, as in the trial. */
 function useChromeWrites(opts: Omit<TrialWritesOptions, 'marks' | 'mounted'>) {
   return useTrialWrites({ ...opts, marks: useContext(AnnotationsContext) });
@@ -194,7 +190,7 @@ export function TrialChrome({
   children,
 }: TrialChromeProps) {
   const lab = useLabCommands();
-  const { presented, ref: presentedRef, onStageMount } = usePresentedTrial(trialId);
+  const { presented, ref: presentedRef, onStage } = usePresentedTrial(trialId);
   const storeCtx = useContext(LabStoreContext);
   if (!storeCtx) throw new Error('[labkit] TrialChrome requires <LabStoreProvider>');
   const { store } = storeCtx;
@@ -260,7 +256,9 @@ export function TrialChrome({
       <DockFocusContext.Provider value={handoff}>
         <FloatSidebarContext.Provider value={floating ? { title, sections: docked } : null}>
           <TrialTitleBar
-            title={titleNode(instrument, title, settled)}
+            title={
+              instrument.renderTitle ? instrument.renderTitle(title, { config: settled }) : title
+            }
             lead={
               <TitleBarRegion placement="lead" contributions={inRegion('titlebar')} ctx={ctx} />
             }
@@ -282,9 +280,9 @@ export function TrialChrome({
             <TrialTheme mode={drawsDom(instrument) ? (record.colorMode ?? 'auto') : null}>
               <Titled title={title}>{children}</Titled>
             </TrialTheme>
+            <PresentedStageShown presented={presented} onStage={onStage} />
             <ViewportRegion contributions={inRegion('viewport')} ctx={ctx} />
             {undocked}
-            {presented ? <PresentedStageMount onMount={onStageMount} /> : null}
           </TrialBody>
           {kept}
         </div>

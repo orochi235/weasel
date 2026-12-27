@@ -1,9 +1,9 @@
 import { allFinite } from './axes';
-import { commitOrLeave, type AnimationContext } from './context';
+import { commitOrLeave, type AnimationContext, type Standing } from './context';
 import type { HoldStore } from './holdStore';
 import type { Reader } from './lanes';
 import {
-  applyOffset, bumpOffset, isUnit, rotationBlocks, clearOffset, composeOffsets, isZeroOffset, offsetUnder, scaleOffsetBy, zeroOffset,
+  applyOffset, bumpOffset, isUnit, rotationBlocks, clearOffset, composeOffsets, isZeroOffset, restOffset, scaleOffsetBy, wholeOffset, zeroOffset,
 } from './offsetMath';
 import { discards, readTarget, type Behind, type RowTable, type TargetAxes, type TargetOwner, type TargetState } from '../target';
 
@@ -116,18 +116,21 @@ export function comeOut<T>(s: TargetState<T>, b: Behind, left: readonly number[]
   return b.kept ? scaleOffsetBy(s.axes, left, b.kept) : left.slice();
 }
 
-/** The axes a target at `at` stands at once an animation behind its holds stops, `own` its offset and `left` what is left
- *  of its move: what {@link commitOffset} leaves committed and beside it, together. */
-export function stoppedAt(ax: TargetAxes<unknown>, at: readonly number[], b: Behind, own: readonly number[], left: readonly number[]): number[] {
+/** Where `s`, standing at `at`, stands once an animation behind its holds stops, `own` its offset and `left` what is left
+ *  of its move: what {@link commitOffset} leaves committed and beside it. */
+export function stoppedAt(s: TargetState, at: Standing, b: Behind, own: readonly number[], left: readonly number[]): Standing {
+  const ax = s.axes;
   const shown = b.kept ? scaleOffsetBy(ax, left, b.kept) : left;
-  return applyOffset(ax, at, composeOffsets(ax, shown, offsetUnder(ax, own, left)));
+  const top = restOffset(ax, own, left);
+  if (s.held === 0) return { committed: applyOffset(ax, at.committed, wholeOffset(ax, top, shown)), beside: at.beside };
+  return { committed: applyOffset(ax, at.committed, shown), beside: at.beside ? composeOffsets(ax, top, at.beside) : top };
 }
 
 /** Commits an animation where it stopped: `left` of its move into the committed value, and
  *  the rest of its offset, `own`, where `keep` leaves it. */
 export function commitOffset<T>(s: TargetState<T>, own: readonly number[], left: readonly number[], shown: readonly number[]): void {
-  const top = offsetUnder(s.axes, own, left);
-  if (s.held === 0) { keep(s, composeOffsets(s.axes, shown, top)); return; }
+  const top = restOffset(s.axes, own, left);
+  if (s.held === 0) { keep(s, wholeOffset(s.axes, top, shown)); return; }
   if (!isZeroOffset(s.axes, shown)) absorb(s, shown);
   if (!isZeroOffset(s.axes, top)) keep(s, top);
 }
@@ -138,16 +141,20 @@ export function commitOffset<T>(s: TargetState<T>, own: readonly number[], left:
 export function keep<T>(s: TargetState<T>, delta: readonly number[]): void {
   if (discards(s as never)) return;
   if (s.held === 0) absorb(s, delta);
-  else setBeside(s as never, s.beside ? composeOffsets(s.axes, s.beside, delta) : delta.slice());
+  else setBeside(s as never, s.beside ? composeOffsets(s.axes, delta, s.beside) : delta.slice());
   s.row?.table.mark(s.row.index);
 }
 
 /** The committed value's axes as an animation about to commit a destination finds them: with
  *  what `keep` left beside it, which {@link commitOver} replaces. */
-export function takeUp<T>(s: TargetState<T>): number[] {
-  const committed = s.axes.to(s.get());
-  return s.beside ? applyOffset(s.axes, committed, s.beside) : committed;
-}
+export const takeUp = <T>(s: TargetState<T>): number[] => standingAxes(s.axes, standingOf(s));
+
+/** Where `s` stands: its committed value's axes, and what waits beside its holds. */
+export const standingOf = <T>(s: TargetState<T>): Standing => ({ committed: s.axes.to(s.get()), beside: s.beside });
+
+/** The axes `at` comes to, as {@link takeUp} answers them. */
+export const standingAxes = (axes: TargetAxes<unknown>, at: Standing): number[] =>
+  (at.beside ? applyOffset(axes, at.committed, at.beside) : at.committed);
 
 /** Commits `value` on `s`, just attached, in place of what waited beside the committed value;
  *  a setter that throws leaves both as they were found. */

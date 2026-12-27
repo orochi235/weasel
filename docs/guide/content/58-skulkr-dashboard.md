@@ -136,7 +136,7 @@ failed?" button that opens ui's `Popover`, listing the failed tests by file with
 |---|---|---|---|
 | A dashboard preference | One prefs store over `DASH_PREFS`, under the prefix `skulkr.dashboard.prefs.` | The heat ramps, what each map is colored by, the loupe, the lanes' view | `PrefsDialog` in its `rail` layout, and the controls beside the map, which write the same leaf through `useDashPref` |
 | A view of this browser | `useViewerPref`: one `localStorage` key each, `skulkr.dashboard.<key>` | Every pane's size, the color mode, the queue shown | The control itself |
-| The tenant's | The server, through the CLI's `scour lanes` and `scour gates` | How many delves run at once, the stop gates and their thresholds | The dialog's Runs and Stop gates tabs |
+| The tenant's | The server, through `skulkr lane` and `skulkr gate` | How many delves run at once, the stop gates and their thresholds | The dialog's Runs and Stop gates tabs |
 
 **One schema draws the dialog.** `DASH_PREFS` is a `pref.group` of groups ([Chapter 20](20-schemas-and-stores.md)):
 numbers with sliders and units, booleans, enums, colors, and `pref.ramp` leaves. `PrefsButton` hands the store's form

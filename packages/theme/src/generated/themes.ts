@@ -63,11 +63,13 @@ export type TokenName =
   | '--wzl-field-pad-x'
   | '--wzl-focus-ring'
   | '--wzl-font-body'
+  | '--wzl-font-code'
   | '--wzl-font-display'
   | '--wzl-font-mono'
   | '--wzl-font-numeric'
   | '--wzl-font-size'
   | '--wzl-font-size-2xs'
+  | '--wzl-font-size-code'
   | '--wzl-font-size-lg'
   | '--wzl-font-size-md'
   | '--wzl-font-size-sm'
@@ -415,6 +417,8 @@ export const THEMES = {
         '--wzl-font-ui': "Oswald, 'Helvetica Neue Condensed', 'Arial Narrow', system-ui, sans-serif",
         '--wzl-font-numeric': "'Oswald Tabular', var(--wzl-font-ui)",
         '--wzl-font-body': "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif",
+        '--wzl-font-code': "'Noto Sans Mono ExtraCondensed', var(--wzl-font-mono)",
+        '--wzl-font-size-code': "clamp(0.9em, 0.9em + (1em - 13px) * 1.4, 1em)",
         '--wzl-font-weight-normal': "300",
         '--wzl-font-weight-medium': "350",
         '--wzl-font-weight-bold': "400",
@@ -616,6 +620,8 @@ export const THEMES = {
         '--wzl-font-ui': "Oswald, 'Helvetica Neue Condensed', 'Arial Narrow', system-ui, sans-serif",
         '--wzl-font-numeric': "'Oswald Tabular', var(--wzl-font-ui)",
         '--wzl-font-body': "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif",
+        '--wzl-font-code': "'Noto Sans Mono ExtraCondensed', var(--wzl-font-mono)",
+        '--wzl-font-size-code': "clamp(0.9em, 0.9em + (1em - 13px) * 1.4, 1em)",
         '--wzl-font-weight-normal': "300",
         '--wzl-font-weight-medium': "350",
         '--wzl-font-weight-bold': "400",
@@ -817,6 +823,8 @@ export const THEMES = {
         '--wzl-font-ui': "Oswald, 'Helvetica Neue Condensed', 'Arial Narrow', system-ui, sans-serif",
         '--wzl-font-numeric': "'Oswald Tabular', var(--wzl-font-ui)",
         '--wzl-font-body': "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif",
+        '--wzl-font-code': "'Noto Sans Mono ExtraCondensed', var(--wzl-font-mono)",
+        '--wzl-font-size-code': "clamp(0.9em, 0.9em + (1em - 13px) * 1.4, 1em)",
         '--wzl-font-weight-normal': "300",
         '--wzl-font-weight-medium': "350",
         '--wzl-font-weight-bold': "400",
@@ -1018,6 +1026,8 @@ export const THEMES = {
         '--wzl-font-ui': "Oswald, 'Helvetica Neue Condensed', 'Arial Narrow', system-ui, sans-serif",
         '--wzl-font-numeric': "'Oswald Tabular', var(--wzl-font-ui)",
         '--wzl-font-body': "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif",
+        '--wzl-font-code': "'Noto Sans Mono ExtraCondensed', var(--wzl-font-mono)",
+        '--wzl-font-size-code': "clamp(0.9em, 0.9em + (1em - 13px) * 1.4, 1em)",
         '--wzl-font-weight-normal': "300",
         '--wzl-font-weight-medium': "350",
         '--wzl-font-weight-bold': "400",
@@ -1219,6 +1229,8 @@ export const THEMES = {
         '--wzl-font-ui': "Oswald, 'Helvetica Neue Condensed', 'Arial Narrow', system-ui, sans-serif",
         '--wzl-font-numeric': "'Oswald Tabular', var(--wzl-font-ui)",
         '--wzl-font-body': "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif",
+        '--wzl-font-code': "'Noto Sans Mono ExtraCondensed', var(--wzl-font-mono)",
+        '--wzl-font-size-code': "clamp(0.9em, 0.9em + (1em - 13px) * 1.4, 1em)",
         '--wzl-font-weight-normal': "300",
         '--wzl-font-weight-medium': "350",
         '--wzl-font-weight-bold': "400",
@@ -1420,6 +1432,8 @@ export const THEMES = {
         '--wzl-font-ui': "Oswald, 'Helvetica Neue Condensed', 'Arial Narrow', system-ui, sans-serif",
         '--wzl-font-numeric': "'Oswald Tabular', var(--wzl-font-ui)",
         '--wzl-font-body': "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif",
+        '--wzl-font-code': "'Noto Sans Mono ExtraCondensed', var(--wzl-font-mono)",
+        '--wzl-font-size-code': "clamp(0.9em, 0.9em + (1em - 13px) * 1.4, 1em)",
         '--wzl-font-weight-normal': "300",
         '--wzl-font-weight-medium': "350",
         '--wzl-font-weight-bold': "400",
@@ -2810,6 +2824,16 @@ export const THEME_SOURCES: Readonly<Record<string, ThemeDefinition>> = {
           "monospace"
         ],
         "type": "fontFamily"
+      },
+      "font-code": {
+        "value": "'Noto Sans Mono ExtraCondensed', var(--wzl-font-mono)",
+        "type": "fontFamily",
+        "description": "Code snippets and inline code: a condensed mono, to sit beside the condensed UI face. Other monospaced text, such as ids and readouts, keeps font-mono."
+      },
+      "font-size-code": {
+        "value": "clamp(0.9em, 0.9em + (1em - 13px) * 1.4, 1em)",
+        "type": "dimension",
+        "description": "Inline code's size against the text around it: 90% at 13px and below, 100% from 14px. It suits font-code's face, so a theme that sets one sets both."
       },
       "font-weight-light": {
         "value": 200,
@@ -4257,6 +4281,16 @@ export const BAKED_THEMES: Readonly<Record<string, BakedTheme>> = {
           "Consolas",
           "monospace"
         ]
+      },
+      "font-code": {
+        "type": "fontFamily",
+        "value": "'Noto Sans Mono ExtraCondensed', var(--wzl-font-mono)",
+        "description": "Code snippets and inline code: a condensed mono, to sit beside the condensed UI face. Other monospaced text, such as ids and readouts, keeps font-mono."
+      },
+      "font-size-code": {
+        "type": "dimension",
+        "value": "clamp(0.9em, 0.9em + (1em - 13px) * 1.4, 1em)",
+        "description": "Inline code's size against the text around it: 90% at 13px and below, 100% from 14px. It suits font-code's face, so a theme that sets one sets both."
       },
       "font-weight-light": {
         "type": "fontWeight",

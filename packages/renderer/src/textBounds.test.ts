@@ -59,6 +59,34 @@ describe('textBox', () => {
   });
 });
 
+describe('text that inks some of its cells', () => {
+  const inked = (inkCells: TextDrawCommand['inkCells'], text = 'ABAB'): TextDrawCommand => {
+    const cmd = underlined(0);
+    return { ...cmd, runs: cmd.runs.map((r) => ({ ...r, text })), inkCells };
+  };
+
+  it('is boxed by those cells, on whichever line they are', () => {
+    const box = (cmd: TextDrawCommand) => textBox(cmd, mat3.identity());
+    const whole = box(inked(undefined))!;
+    const last = box(inked([[3, 4]]))!;
+    expect(last.maxX).toBe(whole.maxX);
+    expect(last.minX).toBeGreaterThan(whole.minX);
+    expect(box(inked([]))).toBeNull();
+    const below = box(inked([[2, 3]], 'AB\nAB'))!;
+    expect(below.minX).toBe(box(inked([[0, 1]], 'AB\nAB'))!.minX);
+    expect(below.maxY).toBe(box(inked(undefined, 'AB\nAB'))!.maxY);
+    expect(below.minY).toBeGreaterThan(box(inked(undefined, 'AB\nAB'))!.minY);
+  });
+
+  it('inks all of the text it is refilled with', () => {
+    const cmd = textCommandFromRuns(0, 0, [{ text: 'AB' }], { fontFamily: 'inter', fontSize: 16 }) as TextDrawCommand;
+    cmd.inkCells = [[0, 1]];
+    evictRunsForRefill(cmd.runs);
+    textCommandFromRunsInto(cmd, 0, 0, [{ text: 'BA' }], { fontFamily: 'inter', fontSize: 16 });
+    expect(cmd.inkCells).toBeUndefined();
+  });
+});
+
 describe('cullDrawCommands on text', () => {
   const PAGE = { x: 0, y: 0, width: 100, height: 100 };
   const kept = (cmd: TextDrawCommand, m = mat3.identity()) => cullDrawCommands([cmd], m, PAGE, 1).length === 1;

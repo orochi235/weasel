@@ -3,7 +3,7 @@
 // labkit ships ONE stylesheet — `dist/styles.css`, the only one a consumer
 // imports — and it is these layers concatenated in this order:
 //
-//   0. @weasel-js/theme faces: the Oswald and Inter @font-face rules, their
+//   0. @weasel-js/theme faces: the kit's @font-face rules, their
 //      URLs rewritten to the dist/fonts/ copies.
 //   1. @weasel-js/theme tokens: the `--wzl-*` custom properties every weasel-ui
 //      rule reads. Omit them and those rules paint with nothing.

@@ -982,12 +982,13 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   D46, which fixed the start).** End the compositor run at the value the setter stored. Closes when a test with a
   rounding setter sees no jump between the run's last frame and the commit.
 
-- **(P2) [agent] Target offsets on quaternion axes recompose their move and rest in the wrong order: retargeting a
-  spring (offsetPhysics setTarget's shift), canceling a split spring under a hold (offsets.ts commitOffset/keep), and
-  switching a spring to a coast (setTarget(null)) each treat rotation factors as commuting, so the visible orientation
-  jumps (scour animator.engine.offsets D35, D37, D40).** State which end of a target's offset the move sits on, apply
-  it in commitOffset, keep, stoppedAt, setTarget and the coast switch, and test each with noncommuting X and Y
-  rotations. Closes when those three scenarios keep the shown orientation continuous in a test.
+- **(P3) [agent] Steering or stopping one of two animations on a rotation still jumps, as does steering or stopping one
+  under a hold of partial weight.** Measured 2026-12-26 with springs to X 90° and Y 90°: canceling, retargeting, or
+  coasting the first turns what shows by 1.13 rad on the next frame, and under a hold at weight 0.5 a lone spring
+  jumps 0.18 rad canceled and 0.37 rad retargeted. An offset leaving from outside another's has to be turned into the
+  frame inside it, which needs the codec to answer what the voices cued after it show; and a partial hold's fold does
+  not carry a move through as it does on a plain axis, so what is left over needs a place to go. Closes when the
+  property in `offsetRotations.test.ts` passes with a second animation running and with hold weights between 0 and 1.
 - **(P3) [agent] A target tween's preflight path (offsetTween.ts startOffsetTween, `early`) is built from the
   predicted standing value, but after the interrupt the path is rebuilt from the committed value a normalizing setter
   rounded, so a path that throws only at the rounded start still stops the animation it was replacing (scour
@@ -1128,19 +1129,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   Decide how anchor positions address a closing edge apart from the following subpath (for example, segment fractions
   counted on segment indices rather than anchor ids). Closes when lengthAtSegmentFraction over that path is continuous
   and reaches the final segment.
-- **(P2) [agent] Booleans scale their tolerances to the whole input's extent (contours.ts extentOf and probeDistance,
-  curveFaces' tol and minArea, cutEdges' 100 x snap loop cutoff), so a feature small relative to the operands' spread
-  is dropped silently: a thin component of a cut compound path, a small closed curve loop in union and in divide, and
-  a small intact face far from a large one.** Give each test a local scale (the component's own extent or the edge's
-  local thickness) and never discard a closed component without a fallback or a reported failure. The same weld also
-  merges parallel edges across a real gap (scour geom.booleans.curves D12): cutContours gives cutEdges a snap of 1e-6
-  of the extent, which sharedStretch, mergeCoincident, and the Vertices grid all treat as one point, and coverEdges'
-  side probe (at least 1e-7 of the extent) steps over a narrower gap. Weld only as close as coordinate rounding
-  explains (float32 coords from the path's origin, plus curve evaluation error), keep the probe under half the distance
-  to the nearest other outline, and decline to the clipper when that can't be resolved. Closes when each of those four
-  scenarios keeps its small component, and the union of two curved shapes whose facing straight edges sit a
-  representable gap below 1e-6 of the extent apart keeps both edges and leaves the gap empty, with the coincident-outline
-  tests in curveBoolean.test.ts still keeping curves.
 - **(P3) [agent] pinWarpMesh's ringsOf (geom warp) passes a self-crossing contour straight to nesting once it exceeds
   the crossing resolver's work cap, so a large even-odd bow tie's lobes cancel and the pin warp degenerates to a
   translation.** Resolve crossings with a resolver whose cost scales (sweep based) instead of falling back to
@@ -1173,19 +1161,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   `layoutchange`, the US table as fallback) that `matchKeyEvent` uses to read a key's unshifted character by its
   `code`, and drop text-dom's UNSHIFT table. Closes when a test with an AZERTY layout map matches Ctrl+Shift+Digit6 to
   subscript.
-- **(P2) [agent] The PDF raster fallback for canvas-only glyphs hands `rasterize` the whole text command and isolates
-  its glyphs by clipping to their advance slots (`writeText`, `packages/pdf/src/textOps.ts`), so overhang past a slot
-  is cut off, neighboring embedded ink inside a slot is painted twice, and the whole-command path paints an emoji the
-  writer reported as omitted.** Hand the hook a command in which only the glyphs assigned to the raster carry ink (the
-  rest kept for layout with no paint, without changing shaping) and draw it unclipped. Closes when tests show an
-  italic canvas glyph's overhang kept, no neighboring ink repeated, and a skipped emoji absent from the raster.
-- **(P2) [agent] `writeSegment` (`packages/pdf/src/textSegment.ts`) picks outline painting from fill, stroke, bold and
-  dash checks without asking whether the face supplies outlines, so with an embeddable face whose outline callback
-  returns null a gradient fill drops a stroke the embedded font can draw, translucent synthetic bold turns the text
-  invisible, and `dashLength` reads missing contours as length 0 and lets a dash past the renderer's cap through.**
-  Decide the painting mode once per segment with outline availability as an input, painting from the embedded font
-  where outlines are missing, and settle what the dash cap measures then. Closes when tests cover all three cases with
-  a null outline callback.
 - **(P3) [agent] The mesh swatch from `paintPreviewCss` (`meshPreview` in `packages/paint/src/paintPreview.ts`, shown
   by `MeshEditor`'s `previewOf`) fades each of its five layers by the paint's opacity, so they stack past it, and
   blends in sRGB whatever `interpolate` says.** Interpolate its gradients in the paint's space (`in oklab` / `in

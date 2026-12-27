@@ -210,6 +210,8 @@ export const TOKEN_MANIFEST: readonly TokenManifestEntry[] = [
   { name: '--wzl-font-display', type: "fontFamily", group: "font", defaultValue: "Oswald, 'Helvetica Neue Condensed', 'Arial Narrow', system-ui, sans-serif", description: "", hook: false },
   { name: '--wzl-font-body', type: "fontFamily", group: "font", defaultValue: "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif", description: "", hook: false },
   { name: '--wzl-font-mono', type: "fontFamily", group: "font", defaultValue: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", description: "", hook: false },
+  { name: '--wzl-font-code', type: "fontFamily", group: "font", defaultValue: "'Noto Sans Mono ExtraCondensed', var(--wzl-font-mono)", description: "Code snippets and inline code: a condensed mono, to sit beside the condensed UI face. Other monospaced text, such as ids and readouts, keeps font-mono.", hook: false },
+  { name: '--wzl-font-size-code', type: "dimension", group: "font", defaultValue: "clamp(0.9em, 0.9em + (1em - 13px) * 1.4, 1em)", description: "Inline code's size against the text around it: 90% at 13px and below, 100% from 14px. It suits font-code's face, so a theme that sets one sets both.", hook: false },
   { name: '--wzl-font-weight-light', type: "fontWeight", group: "font", defaultValue: "200", description: "", hook: false },
   { name: '--wzl-font-weight-normal', type: "fontWeight", group: "font", defaultValue: "300", description: "", hook: false },
   { name: '--wzl-font-weight-medium', type: "fontWeight", group: "font", defaultValue: "350", description: "", hook: false },

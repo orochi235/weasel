@@ -8,7 +8,7 @@ import {
   type ImageDrawCommand, type LaidOutText, type Paint, type SpritesDrawCommand, type TextDrawCommand,
 } from '@weasel-js/core';
 import {
-  resolveTextStyle,
+  inkedUnits, resolveTextStyle,
   type ResolvedRun, type StyledRun, type TextStyle,
 } from '@weasel-js/text';
 import { fadeRun } from '../paint/fadePaint';
@@ -25,7 +25,8 @@ export function textLeafOf(cmd: TextDrawCommand, alpha: number, paintIn: (paint:
   // Laid out first: that brings the runs up to the faces loaded since the command was built.
   const { laid } = laidOutText(cmd);
   const own = resolveTextStyle(cmd.style);
-  const runs = cmd.runs.flatMap((r) => styledRuns(r, own.fontSize)).map((r) => fadeRun(repainted(r, paintIn), alpha));
+  const inked = cmd.inkCells && inkedUnits(cmd.runs, cmd.inkCells);
+  const runs = cmd.runs.flatMap((r, i) => styledRuns(r, own.fontSize, inked?.[i])).map((r) => fadeRun(repainted(r, paintIn), alpha));
   if (runs.length === 0) return null;
   const width = cmd.width ?? cmd.maxWidth;
   const align = cmd.justify ? 'justify' : cmd.align;
@@ -33,6 +34,8 @@ export function textLeafOf(cmd: TextDrawCommand, alpha: number, paintIn: (paint:
   const { textTransform: _t, fontVariantCaps: _c, script: _s, ...kept } = cmd.style;
   const style: TextStyle = {
     ...kept,
+    // A node's rules are drawn under every run, those that put no ink down included.
+    ...(inked ? { underline: false, strikethrough: false, overline: false } : {}),
     ...(align !== undefined ? { align } : {}),
     ...(cmd.direction !== undefined ? { direction: cmd.direction } : {}),
     wrap: cmd.maxWidth !== undefined && Number.isFinite(cmd.maxWidth),
@@ -69,9 +72,10 @@ function linesBox(
  * The styled runs that resolve to `run` under a node whose own size is `size`:
  * every field stated, so nothing is left for the node's style to supply. A run
  * whose glyphs are drawn at more than one size (synthesized small capitals) is
- * a run per size.
+ * a run per size. With `inked`, which says it of each unit of the text, so is
+ * each stretch that puts no ink down, painted with nothing.
  */
-function styledRuns(run: ResolvedRun, size: number): StyledRun[] {
+function styledRuns(run: ResolvedRun, size: number, inked?: readonly boolean[]): StyledRun[] {
   const base: StyledRun = {
     text: run.text,
     fontFamily: run.fontFamily,
@@ -90,15 +94,17 @@ function styledRuns(run: ResolvedRun, size: number): StyledRun[] {
     ...(run.fontFeatures?.includes('smcp') ? { fontVariantCaps: 'small-caps' as const } : {}),
   };
   // A size relative to the node's holds its line open at the node's, as the resolved run's strut does.
-  const sized = (text: string, fontSize: number): StyledRun => (run.strutSize !== undefined && run.strutSize !== 0
-    ? { ...base, text, fontScale: fontSize / run.strutSize }
-    : { ...base, text, fontSize });
-  if (!run.sizeMap) return run.text.length === 0 ? [] : [sized(run.text, run.fontSize)];
+  const sized = (from: StyledRun, text: string, fontSize: number): StyledRun => (
+    run.strutSize !== undefined && run.strutSize !== 0
+      ? { ...from, text, fontScale: fontSize / run.strutSize }
+      : { ...from, text, fontSize });
+  const { stroke: _s, ...unstroked } = base;
+  const blank: StyledRun = { ...unstroked, fill: null, underline: false, strikethrough: false, overline: false };
   const out: StyledRun[] = [];
   let start = 0;
   for (let i = 1; i <= run.text.length; i++) {
-    if (i < run.text.length && run.sizeMap[i] === run.sizeMap[start]) continue;
-    out.push(sized(run.text.slice(start, i), run.sizeMap[start] ?? run.fontSize));
+    if (i < run.text.length && run.sizeMap?.[i] === run.sizeMap?.[start] && inked?.[i] === inked?.[start]) continue;
+    out.push(sized(inked?.[start] === false ? blank : base, run.text.slice(start, i), run.sizeMap?.[start] ?? run.fontSize));
     start = i;
   }
   return out;
