@@ -104,3 +104,28 @@ describe('the area taps where a pixel spans two field units', () => {
     expect(across({ perPx: [8, 8], runs: 'vertical', width: 1, center: 2 }).slice(6)).toEqual(new Array(N - 6).fill(0));
   });
 });
+
+describe('text stretched four times along x', () => {
+  const RUNS = ['vertical', 'horizontal'] as const;
+
+  it('takes one device pixel to cross either way an edge runs', () => {
+    // An edge of 24px canvas text as it moves through pixel 8, from half a pixel before its center to half past.
+    const [vertical, horizontal] = RUNS.map((runs) => Array.from({ length: 17 }, (_, k) =>
+      across({ perPx: [0.0625, 0.25], runs, width: 40, center: 28 + k / 16 })[8]!));
+    vertical!.forEach((v, k) => expect(v).toBeCloseTo(horizontal![k]!, 4));
+    expect(vertical![0]).toBeCloseTo(1, 4);
+    expect(vertical![1]).toBeLessThan(1);
+    expect(vertical![8]).toBeCloseTo(0.5, 4);
+    expect(vertical![16]).toBeCloseTo(0, 4);
+  });
+
+  it('keeps a stem half a pixel wide wherever it falls', () => {
+    for (const runs of RUNS) {
+      // At the first scale it is read at the pixel's center alone, where a stem halfway between two inks least.
+      for (const [perPx, least] of [[[0.0625, 0.25], 0.05], [[0.25, 1], 0.45], [[0.5, 2], 0.45]] as const) {
+        const inks = swept({ perPx, runs, width: 0.5 });
+        expect(Math.min(...inks), `${runs} ${perPx.join(':')} ${inks.map((v) => v.toFixed(3)).join(' ')}`).toBeGreaterThan(least);
+      }
+    }
+  });
+});

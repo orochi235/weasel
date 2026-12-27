@@ -1,0 +1,22 @@
+before / after, 200 layers
+ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Max, Unspecified Version)
+batch: before 7.90 (q1 7.80 q3 7.90) after 9.20 (q1 9.10 q3 9.20) ms; 0.0366 -> 0.0426 ns/fragment, 16.5%
+batch-glyph-large: before 7.90 (q1 7.80 q3 7.90) after 9.20 (q1 9.20 q3 9.30) ms; 0.0366 -> 0.0426 ns/fragment, 16.5%
+batch-glyph-small: before 18.70 (q1 18.70 q3 18.80) after 19.80 (q1 19.70 q3 19.90) ms; 0.0866 -> 0.0917 ns/fragment, 5.9%
+
+formulations, 120 layers
+ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Max, Unspecified Version)
+batch before: 5.20 (q1 5.10 q3 5.30) ms, 0.0%
+batch after: 6.00 (q1 5.90 q3 6.10) ms, 15.4%
+batch sq: 6.00 (q1 5.90 q3 6.10) ms, 15.4%
+batch derivOnly: 5.50 (q1 5.50 q3 5.60) ms, 5.8%
+batch quad: 5.90 (q1 5.90 q3 6.00) ms, 13.5%
+batch inv: 5.90 (q1 5.90 q3 6.00) ms, 13.5%
+batch stretch: 6.30 (q1 6.30 q3 6.40) ms, 21.2%
+batch-glyph-small before: 11.70 (q1 11.60 q3 11.80) ms, 0.0%
+batch-glyph-small after: 12.30 (q1 12.30 q3 12.50) ms, 5.1%
+batch-glyph-small sq: 12.30 (q1 12.30 q3 12.40) ms, 5.1%
+batch-glyph-small derivOnly: 11.80 (q1 11.80 q3 11.90) ms, 0.9%
+batch-glyph-small quad: 12.30 (q1 12.20 q3 12.40) ms, 5.1%
+batch-glyph-small inv: 12.30 (q1 12.20 q3 12.40) ms, 5.1%
+batch-glyph-small stretch: 12.70 (q1 12.60 q3 12.70) ms, 8.5%

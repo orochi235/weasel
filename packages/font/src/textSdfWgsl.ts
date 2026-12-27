@@ -12,7 +12,7 @@ import { GLYPH_AREA_FROM, GLYPH_AREA_FULL, GLYPH_AREA_MARGIN } from './textSdf';
 const AREA_TAPS_WGSL = /* wgsl */ `
   let area = smoothstep(${GLYPH_AREA_FROM.toFixed(2)}, ${GLYPH_AREA_FULL.toFixed(2)}, fieldPerPx);
   if (area > 0.0) {
-    let band = clamp(0.25 * fieldPerPx, 0.0005, 2.0 * threshold);
+    let band = clamp(0.25 * edgePerPx, 0.0005, 2.0 * threshold);
     let lo = threshold - 0.5 * band;
     var sum = 0.0;
     var at = vec2f(-0.375, -0.125);
@@ -49,10 +49,16 @@ ${area ? IN_CELL_WGSL : ''}
 fn glyphCoverage(texel: vec4f, mode: f32, synthBold: f32, uv: vec2f, fieldPerUv: vec2f${area ? ', cell: vec2f' : ''}) -> f32 {
   let du = dpdx(uv);
   let dv = -dpdy(uv);${area ? CELL_MARGIN_WGSL : ''}
-  let fieldPerPx = 0.5 * (length(du * fieldPerUv) + length(dv * fieldPerUv));
+  let px = du * fieldPerUv;
+  let py = dv * fieldPerUv;
+  let fieldPerPx = 0.5 * (length(px) + length(py));
   let threshold = 0.5 - synthBold;
-  let aaW = clamp(0.5 * fieldPerPx, 0.0005, threshold);
   let field = glyphField(texel, mode);
+  let slope = vec2f(dpdx(field), -dpdy(field));
+  let rise = length(vec2f(py.y * slope.x - px.y * slope.y, px.x * slope.y - py.x * slope.x))
+    / max(abs(px.x * py.y - px.y * py.x), 1e-20);
+  let edgePerPx = mix(fieldPerPx, length(slope) / max(rise, 1e-6), min(2.0 * rise, 1.0));
+  let aaW = clamp(0.5 * edgePerPx, 0.0005, threshold);
   var coverage = smoothstep(threshold - aaW, threshold + aaW, field)${area ? ' * glyphInCell(cell, margin)' : ''};${area ? AREA_TAPS_WGSL : ''}
   return coverage;
 }
