@@ -75,9 +75,9 @@ export function createRemoveWaypointAction<TPose>(opts: RouteEditOptions<TPose>)
     invoker: {
       timing: 'immediate',
       run(deps, params) {
-        const world = params?.world;
+        const world = params?.press ?? params?.world;
         if (!world) return;
-        const edit = params.affordance == null
+        const edit = params?.affordance == null
           ? removalAt(deps, world)
           : editFor(deps, waypointScratchOf(params.affordance));
         if (edit !== null) commit(edit, { world, modifiers: NO_MODIFIERS, deps } as InvocationCtx);

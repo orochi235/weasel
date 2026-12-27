@@ -177,9 +177,9 @@ export function createEditEdgeLabelAction(opts: EditEdgeLabelOptions = {}): Acti
     invoker: {
       timing: 'immediate',
       run(deps, params) {
-        const world = params?.world;
+        const world = params?.press ?? params?.world;
         if (!world) return;
-        const pressed = labelScratchOf(params.affordance);
+        const pressed = labelScratchOf(params?.affordance);
         const hit = pressed !== null && deps.scene !== undefined && isLabelOf(deps.scene, pressed.edgeId, pressed.labelId) ? { edgeId: pressed.edgeId, labelId: pressed.labelId } : edgeUnder(deps, world);
         if (hit === null || deps.scene === undefined || !editAllowed(deps.scene, hit.edgeId, hit.labelId)) return;
         const ctx = { world, modifiers: { alt: false, shift: false, meta: false, ctrl: false }, deps } as InvocationCtx;

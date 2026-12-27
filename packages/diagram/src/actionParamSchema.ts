@@ -7,12 +7,12 @@ import type { SeqParticipantKind } from './sequence/author';
 import type { SeqArrow, SeqArrowName } from './sequence/authorSteps';
 import type { SeqFragment, SeqMark } from './sequence/types';
 
-/** A click's point and the affordance it pressed. */
-type PressAt = Pick<ImmediateParams, 'world' | 'affordance'>;
+/** Where a click was let go and pressed, and the affordance it pressed. */
+type PressAt = Pick<ImmediateParams, 'world' | 'press' | 'affordance'>;
 /** A click's affordance and the modifiers held. */
 type PressWithMods = Pick<ImmediateParams, 'affordance' | 'mods'>;
-/** A click's point. */
-type ClickAt = Pick<ImmediateParams, 'world'>;
+/** Where a click was let go and pressed. */
+type ClickAt = Pick<ImmediateParams, 'world' | 'press'>;
 
 /** The `diagram.sequence.drawMessage` action's params: the arrow it draws, a name in `SEQ_ARROWS` or one of its own. */
 export type DrawMessageParams = { arrow?: SeqArrowName | SeqArrow };
