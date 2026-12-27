@@ -3,7 +3,7 @@
 import { boundaryPieces, chainLoops, loopsToContours } from './boundary';
 import { anyContact } from './evenOdd';
 import { nestRings, type Ring } from './nesting';
-import { cutAtContacts, cutAtCrossings, edgesOf, weld, type Edge } from './outlineEdges';
+import { cutAtContacts, cutAtCrossings, edgesOf, pairsOf, weld, type Edge } from './outlineEdges';
 
 /** Flattened contours with each vertex's anchor parameterization. */
 export interface FlattenedContours {
@@ -66,8 +66,9 @@ export function resolveEvenOdd(flat: FlattenedContours): FlattenedContours | nul
 function resolve(
   edges: Edge[], filled: (winding: number) => boolean, maxCuts = Infinity,
 ): { contours: FlattenedContours; complete: boolean } | null {
-  const crossingCuts = cutAtCrossings(edges, maxCuts);
-  if (crossingCuts < 0 || !cutAtContacts(edges, maxCuts - crossingCuts)) return null;
+  const pairs = pairsOf(edges);
+  const crossingCuts = cutAtCrossings(edges, pairs, maxCuts);
+  if (crossingCuts < 0 || !cutAtContacts(edges, pairs, maxCuts - crossingCuts)) return null;
   weld(edges);
   const pieces = boundaryPieces(edges, filled);
   const { loops, complete } = chainLoops(pieces);

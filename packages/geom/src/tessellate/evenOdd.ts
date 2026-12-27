@@ -3,7 +3,7 @@
 import type { FlattenedContours } from './crossings';
 import { nestRings, type Ring } from './nesting';
 import { pointSegmentDistance } from '../points2';
-import { forEachNearPair, segmentBoxes } from './nearPairs';
+import { nearPairs, segmentBoxes } from './nearPairs';
 
 /**
  * The rings of an even-odd fill with each `winding` set to 1 where the fill
@@ -93,7 +93,7 @@ export function anyContact(flat: FlattenedContours): boolean {
   const s = segmentsOf(flat);
   const { ends, n } = s;
   let found = false;
-  forEachNearPair(segmentBoxes(ends, n), n, s.eps, (e, f) => (found = touches(s, e, f, Math.max(s.eps[e], s.eps[f]))));
+  nearPairs(segmentBoxes(ends, n), n, s.eps)((e, f) => (found = touches(s, e, f, Math.max(s.eps[e], s.eps[f]))));
   return found;
 }
 

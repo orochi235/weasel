@@ -3617,7 +3617,7 @@ Calls the round made:
 - Cmd-0 with no `recenter` resets to `HOME_VIEW`, not to the `defaultView` a canvas opened on. Left as is.
 - A WebGPU program binds only uniforms holding a struct; `var<uniform> t: f32` fails with "no struct undefined".
   Left as is: support it, or refuse it with a clear message.
-- Fill tessellation's `crossingParams` (`stroke/tessellate/sweep.ts`) keeps the exact-zero parallel test; edges
+- Fill tessellation's `crossingParams` (`geom/src/tessellate/outlineEdges.ts`) keeps the exact-zero parallel test; edges
   collinear only up to rounding can take the slower crossing path. Not folded into geom's `nearlyParallel`.
 - forge's CSS vars report updates only an overridden var, not the vars defined through it, now in-page as well as in
   frames (the 2026-09-13 no-rescan choice). Left as is.

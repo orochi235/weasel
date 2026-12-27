@@ -4,8 +4,7 @@ import { lerp } from '../scalar';
 import { anchorParamsBetween } from './anchorParams';
 import type { FlattenedContours } from './crossings';
 import { contourTolerances } from './evenOdd';
-import { forEachNearPair, segmentBoxes } from './nearPairs';
-import { forEachCrossing } from './sweep';
+import { nearPairs, segmentBoxes, type NearPairs } from './nearPairs';
 
 export interface Node {
   x: number;
@@ -68,19 +67,25 @@ export function endsOf(edges: Edge[]): Float64Array {
   return ends;
 }
 
-const tolerancesOf = (edges: Edge[]): Float64Array => Float64Array.from(edges, (e) => e.eps);
+/** The pairs of `edges` close enough to meet, for the two functions below that cut them. */
+export function pairsOf(edges: Edge[]): NearPairs {
+  return nearPairs(segmentBoxes(endsOf(edges), edges.length), edges.length, Float64Array.from(edges, (e) => e.eps));
+}
 
-/** Record every crossing farther than the pair's tolerance from the ends on both edges it
+/** Cut each of `pairs` at every crossing farther than the pair's tolerance from the ends on both edges it
  *  cuts, each cut with the same coordinates and its own edge's anchors, and
  *  answer how many cuts that made; -1, having stopped, past `max`. */
-export function cutAtCrossings(edges: Edge[], max: number): number {
+export function cutAtCrossings(edges: Edge[], pairs: NearPairs, max: number): number {
   let count = 0;
-  forEachCrossing(endsOf(edges), edges.length, tolerancesOf(edges), (ei, fi, s, u) => {
+  pairs((a, b) => {
+    const e = edges[a], f = edges[b];
+    const eps = Math.max(e.eps, f.eps);
+    const hit = crossingParams(e.from.x, e.from.y, e.to.x, e.to.y, f.from.x, f.from.y, f.to.x, f.to.y, eps);
+    if (!hit) return false;
     count += 2;
     if (count > max) return true;
-    const e = edges[ei], f = edges[fi];
+    const [s, u] = hit;
     const x = lerp(e.from.x, e.to.x, s), y = lerp(e.from.y, e.to.y, s);
-    const eps = Math.max(e.eps, f.eps);
     e.cuts.push({ s, node: { x, y, ...anchorsAlong(e, s), eps } });
     f.cuts.push({ s: u, node: { x, y, ...anchorsAlong(f, u), eps } });
     return false;
@@ -89,16 +94,16 @@ export function cutAtCrossings(edges: Edge[], max: number): number {
 }
 
 /**
- * Cut every edge where another's end lies inside it, so outlines that touch
+ * Cut each of `pairs` where one's end lies inside the other, so outlines that touch
  * without crossing (a corner on an edge, a stretch of edge two contours share)
  * meet at a node both name. The cut takes the touching end's own coordinates,
  * so the two sides of a shared stretch come out as the same pieces, and the
  * anchors of its own edge at that point. `false`, having stopped, past `max`
  * cuts.
  */
-export function cutAtContacts(edges: Edge[], max: number): boolean {
+export function cutAtContacts(edges: Edge[], pairs: NearPairs, max: number): boolean {
   let count = 0;
-  forEachNearPair(segmentBoxes(endsOf(edges), edges.length), edges.length, tolerancesOf(edges), (a, b) => {
+  pairs((a, b) => {
     const e = edges[a], f = edges[b];
     const eps = Math.max(e.eps, f.eps);
     count += +cutAt(e, f.from, eps) + +cutAt(e, f.to, eps) + +cutAt(f, e.from, eps) + +cutAt(f, e.to, eps);
@@ -205,4 +210,23 @@ function anchorsAlong(e: Edge, s: number): { a: number; b: number; t: number } {
   const { from, to } = e;
   const [a, b, t] = anchorParamsBetween(from.a, from.b, from.t, to.a, to.b, to.t, s);
   return { a, b, t };
+}
+
+/** Where segment E crosses segment F more than `eps` from their ends, as
+ *  fractions along each. One nearer an end is the contact the end makes. */
+function crossingParams(
+  ex0: number, ey0: number, ex1: number, ey1: number,
+  fx0: number, fy0: number, fx1: number, fy1: number,
+  eps: number,
+): [number, number] | null {
+  const rx = ex1 - ex0, ry = ey1 - ey0;
+  const qx = fx1 - fx0, qy = fy1 - fy0;
+  const den = rx * qy - ry * qx;
+  if (den === 0) return null;
+  const dx = fx0 - ex0, dy = fy0 - ey0;
+  const s = (dx * qy - dy * qx) / den;
+  const u = (dx * ry - dy * rx) / den;
+  const el = Math.hypot(rx, ry), fl = Math.hypot(qx, qy);
+  if (!(s * el > eps && (1 - s) * el > eps && u * fl > eps && (1 - u) * fl > eps)) return null;
+  return [s, u];
 }
