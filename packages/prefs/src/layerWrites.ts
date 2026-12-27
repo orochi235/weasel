@@ -9,7 +9,7 @@ import type { OpenedLayers } from './layeredSource';
 import { canWriteTo, type LayerCache, leavesUnder, lockerOf, locksIn, mayHold, type PrefBlock, type StoreLayer } from './layers';
 import { readValue } from './readAt';
 import type { SnapshotSource } from './snapshot';
-import type { LeafEdits, ResetRead } from './storeResets';
+import { type LeafEdits, readAfterReset, type ResetRead } from './storeResets';
 import type { LeafWrite } from './storeWrites';
 
 /** What a store's writes are sent to its layers over. */
@@ -189,7 +189,7 @@ export function layerWrites({ source, layered, opened, layersNow, edits, caches,
     },
     resetReading: (path, read) => {
       const leaf = leaves.get(path);
-      if (!leaf || blockOf(path, leaf, read?.layer)) return layered.reading(path, read);
+      if (!leaf || blockOf(path, leaf, read?.layer)) return layered.reading(path, readAfterReset(read));
       return edits[targetOf(leaf, read?.layer)]!.resetReading(path, leaf, read);
     },
     blocked: (path, read) => {

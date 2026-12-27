@@ -84,6 +84,19 @@ describe('a reset cascading along some of the selectors it names', () => {
     }
   });
 
+  it('is asked what other options than its own then read', () => {
+    for (const { store, layer } of stores(where({ weasel: mode({ dark: 20 }, 21), 'weasel/ui': mode({ light: 8 }) }))) {
+      const readAt = { where: 'weasel/ui' };
+      const reset = { ...along('weasel/ui'), layer };
+      expect([store.resetReading('n', reset).value, store.resetReading('n', { ...reset, readAt }).value]).toEqual([21, 20]);
+      const then = store.resetReading('n', { ...reset, readAt });
+      store.reset('n', reset);
+      expect({ value: store.get('n', { at: readAt, layer }), origin: store.origin('n', { at: readAt, layer }) }).toEqual(then);
+      expect(store.resetReading('n', { layer, readAt: { where: 'weasel' } }).value).toBe(layer ? 2 : 40);
+      expect(then.origin.at).toEqual({ where: 'weasel', [MODE]: 'dark' });
+    }
+  });
+
   it('of a write, resets the options below along those alone', () => {
     for (const { store, layer, held } of stores(where({ onto: 7 }, mode({ dark: 9 }, 5)))) {
       store.set('n', 1, { ...along(E), layer });

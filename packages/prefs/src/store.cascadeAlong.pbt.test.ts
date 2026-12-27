@@ -15,6 +15,8 @@ import {
 const t = tally();
 type Place = Readonly<Record<string, string>>;
 interface Along { at: PrefSelection; cascade: string[]; layer: string | undefined }
+/** A reset, and other options to read at once it is made. */
+type Asked = Along & { readAt: PrefSelection };
 
 /** Every combination of the options of the selectors `g.n` declares. */
 const gridOf = (w: World): PrefSelection[] => w.selectors.reduce<PrefSelection[]>((all, s) => all.flatMap((at) => [...s.ids, PREF_ELSE].map((id) => ({ ...at, [s.by]: id }))), [{ old: 'x' }]);
@@ -66,17 +68,20 @@ const isByOld = (v: unknown): boolean => JSON.stringify(v ?? null).includes('"$b
 /** Whether the reference reads `v` as a store does: split by the selectors `g.n` declares, with no empty split. */
 const isPlainly = (w: World, v: unknown): boolean => !isByOld(v) && emptySplitsIn(w, v).length === 0;
 
-function check(w: World, asked: Along): void {
+function check(w: World, { readAt, ...asked }: Asked): void {
   const { store, caches } = storeOf(w);
   const nowIn = (): Now => caches.map((cache) => own(cache.entries()));
   const before = nowIn();
   const { index, why } = targetOf(w, before, 'g.n', asked.layer);
   const wasAtReset = store.isAtReset('g.n', asked);
   const expected = store.resetReading('g.n', asked);
+  const elsewhere = store.resetReading('g.n', { ...asked, readAt });
   store.reset('g.n', asked);
   const after = nowIn();
   const say = JSON.stringify({ asked, before, after });
   expect({ value: store.get('g.n', asked), origin: store.origin('g.n', asked) }, say).toEqual(expected);
+  const there = { at: readAt, layer: asked.layer };
+  expect({ value: store.get('g.n', there), origin: store.origin('g.n', there) }, `${say} ${JSON.stringify(readAt)}`).toEqual(elsewhere);
   expect(isByOld(before[index]?.['g.n']) || store.isAtReset('g.n', asked), say).toBe(true);
   before.forEach((records, i) => { if (i !== index || why !== undefined) expect(after[i], say).toEqual(records); });
   if (why !== undefined) return;
@@ -92,16 +97,19 @@ function check(w: World, asked: Along): void {
 }
 
 /** The same of a store of one layer, whose schema gives nothing back but what a list proposes. */
-function checkAlone(w: World, asked: Along): void {
+function checkAlone(w: World, { readAt, ...asked }: Asked): void {
   const { store, caches } = storeOf(w);
   const stored = unstamped(own(caches[0]!.entries())['g.n']);
   const held = heldBy(w, stored);
   const isPinned = !store.isAuto('g.n');
   const wasAtReset = store.isAtReset('g.n', asked);
   const expected = store.resetReading('g.n', asked);
+  const elsewhere = store.resetReading('g.n', { ...asked, readAt });
   store.reset('g.n', asked);
   const say = JSON.stringify({ asked, stored });
   expect({ value: store.get('g.n', asked), origin: store.origin('g.n', asked) }, say).toEqual(expected);
+  const there = { at: readAt, layer: asked.layer };
+  expect({ value: store.get('g.n', there), origin: store.origin('g.n', there) }, `${say} ${JSON.stringify(readAt)}`).toEqual(elsewhere);
   expect(isByOld(stored) || store.isAtReset('g.n', asked), say).toBe(true);
   if (!isPinned || typeof held !== 'object' || /"x"|null/.test(JSON.stringify(stored)) || !isPlainly(w, stored)) return;
   const read = leftReader(w, asked, true);
@@ -116,7 +124,8 @@ afterEach(() => vi.restoreAllMocks());
 
 it('a reset cascading along some selectors takes what the walk leaves out, and no more', async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const asked = (w: World): fc.Arbitrary<Along> => fc.record({
+  const asked = (w: World): fc.Arbitrary<Asked> => fc.record({
+    readAt: fc.constantFrom(...gridOf(w)),
     at: fc.tuple(...w.selectors.map((s) => fc.constantFrom(...s.ids, PREF_ELSE, PREF_ELSE).map((id) => [s.by, id] as const))).map((pairs) => own<string>(pairs)),
     cascade: fc.subarray(w.selectors.map(({ by }) => by), { minLength: 1 }),
     layer: fc.constantFrom(undefined, ...w.layers.map(({ name }) => name)),

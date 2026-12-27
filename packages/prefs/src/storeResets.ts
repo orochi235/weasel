@@ -21,7 +21,12 @@ import { canClearOption, type LeafWrite, ownHeldOf, type OwnHeld, ownWrites, typ
 /** What a question about a reset names of it. */
 export interface ResetRead extends LayerRead {
   cascade?: ScopeCascade;
+  /** What `resetReading` then reads at, where not at `at`. */
+  readAt?: PrefSelection;
 }
+
+/** The read `resetReading` makes once the reset `read` names is made. */
+export const readAfterReset = (read: ResetRead | undefined): LayerRead | undefined => read && { at: read.readAt ?? read.at, layer: read.layer };
 
 /** What can be done to the leaves of one layer that a write to it may change. */
 export interface LeafEdits {
@@ -120,7 +125,8 @@ export function storeResets({ source, cache, current, version, writes }: StoreRe
       const now = current();
       const left: AfterReset | undefined = read?.at ? readAfter(path, leaf, reachAt(now, read.at, read.cascade)) : { unset: true };
       const then = left ? snapshotWith(source, now, path, leaf, left) : now;
-      return { value: readValue(source, then, path, { at: read?.at ?? {} }), origin: originOf(source, then, path, read) };
+      const { at } = readAfterReset(read) ?? {};
+      return { value: readValue(source, then, path, { at: at ?? {} }), origin: originOf(source, then, path, { at }) };
     },
     setAuto: (path, leaf, next) => {
       const now = current();
@@ -203,7 +209,7 @@ export function layerEdits({ index, snapshots, layered, ...own }: LayerEditsSour
     },
     resetReading: (path, leaf, read) => {
       const change = recordAfter(read?.at, read?.cascade)(path, leaf);
-      return layered.reading(path, read, change && snapshots.supposing(index, path, change.record));
+      return layered.reading(path, readAfterReset(read), change && snapshots.supposing(index, path, change.record));
     },
   };
 }

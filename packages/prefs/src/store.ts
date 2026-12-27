@@ -108,9 +108,9 @@ export interface PrefsStore<S extends PrefGroup> {
    *  is `blocked` counts as at its reset. */
   isAtReset(path?: string, read?: { at?: PrefSelection; cascade?: boolean | readonly string[]; layer?: string }): boolean;
   /** What the leaf would read after `reset`, of all it holds or, with `at`, there and with the same `cascade`, and where
-   *  that would come from: what `get` and `origin` would then answer for the same `read`. What it reads now, where a
-   *  write to it is `blocked`. */
-  resetReading(path: PrefPath<S>, read?: { at?: PrefSelection; cascade?: boolean | readonly string[]; layer?: string }): { value: unknown; origin: PrefOrigin };
+   *  that would come from: what `get` and `origin` would then answer for the same `read`, or at `readAt` where it is
+   *  given, which changes nothing of the reset. What it reads now, where a write to it is `blocked`. */
+  resetReading(path: PrefPath<S>, read?: { at?: PrefSelection; cascade?: boolean | readonly string[]; layer?: string; readAt?: PrefSelection }): { value: unknown; origin: PrefOrigin };
   /** Where the value `get` reads comes from. */
   origin(path: PrefPath<S>, read?: { at?: PrefSelection; layer?: string }): PrefOrigin;
   /** The options of `selector` below the one it is read at that hold a value of their own for the leaf, stored or given
@@ -201,6 +201,10 @@ export interface PrefsStore<S extends PrefGroup> {
    *  ones made before a late read lands are persisted when it does. False for
    *  good once the store is closed. */
   readonly writable: boolean;
+  /** The name of the layer a write goes to that names none, where the leaf's own `layers` lists no other: `user` for a store
+   *  over one set of records. The same while `setLayer` leaves that layer empty or read-only, which refuses such writes.
+   *  `undefined` where no layer can be written, until `setLayer` makes one that can. */
+  readonly writes: string | undefined;
   /** True once `close` was called. A write after that changes what this store
    *  reads and reaches neither storage nor its subscribers, and the first one
    *  warns. */
@@ -359,6 +363,9 @@ export function createPrefsStore<S extends PrefGroup>(
     chainOf: source.chainOf,
     get writable() {
       return !closed && records.writable;
+    },
+    get writes() {
+      return opened.layers[opened.writes()]?.name;
     },
     get closed() {
       return closed;
