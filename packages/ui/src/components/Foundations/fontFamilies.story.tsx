@@ -101,9 +101,10 @@ function FamilyCard({ fam, sampleSize, edits }: { fam: FamilySpec; sampleSize: n
 
 /** A card for each font token: the face it holds now, read from the live document, what it is for, and its weights. */
 export function FamilyCards({ sampleSize }: { sampleSize: number }): ReactElement {
-  const edits = useThemeEdits();
+  const root = useRef<HTMLDivElement | null>(null);
+  const edits = useThemeEdits(root);
   return (
-    <div className={s.familyStack}>
+    <div ref={root} className={s.familyStack}>
       {FONT_FAMILIES.map((fam) => <FamilyCard key={fam.token} fam={fam} sampleSize={sampleSize} edits={edits} />)}
     </div>
   );

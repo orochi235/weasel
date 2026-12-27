@@ -31,9 +31,10 @@ function SizeRow({ token, edits }: { token: string; edits: number }): ReactEleme
 
 /** The theme's type scale, each step set at the size the live theme and density give it. */
 export function SizeScale(): ReactElement {
-  const edits = useThemeEdits();
+  const root = useRef<HTMLDivElement | null>(null);
+  const edits = useThemeEdits(root);
   return (
-    <div className={s.sizeStack}>
+    <div ref={root} className={s.sizeStack}>
       {SIZE_TOKENS.map((token) => <SizeRow key={token} token={token} edits={edits} />)}
     </div>
   );
