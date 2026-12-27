@@ -1,3 +1,5 @@
+import { setOwn } from '@weasel-js/registry';
+
 /** `value`'s class by its tag, which holds in every realm where `instanceof` does not. */
 export const tagOf = (value: unknown): string => Object.prototype.toString.call(value);
 
@@ -16,36 +18,46 @@ export function recordedArg(value: unknown): unknown {
   return tag === '[object ArrayBuffer]' || tag === '[object SharedArrayBuffer]' ? (value as ArrayBufferLike).slice(0) : value;
 }
 
-/**
- * The WebGPU dictionary members that hold a GPU object, kept by identity even when it is a plain object, as a
- * fake's handles and a test's hand-built ones are.
- */
-const HANDLE_KEYS: ReadonlySet<string> = new Set([
-  'device', 'view', 'resolveTarget', 'querySet', 'texture', 'buffer', 'sampler', 'layout', 'module', 'resource',
-]);
+/** The descriptors a fake device records, each a WebGPU dictionary. */
+type RecordedDescriptor =
+  | GPUBufferDescriptor | GPUTextureDescriptor | GPUTextureViewDescriptor | GPURenderPassDescriptor | GPUCanvasConfiguration;
 
-const isPlain = (value: object): boolean => {
-  const proto: unknown = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
-};
+/** Every member of a `RecordedDescriptor`, or of a dictionary in one, that holds a GPU object. */
+const HANDLE_KEYS: ReadonlySet<string> = new Set(['device', 'view', 'resolveTarget', 'querySet', 'occlusionQuerySet']);
 
 /**
  * A WebGPU descriptor as it stood at the call that took it: its nested dictionaries and lists copied (an extent or
  * a color as an object or an iterable, `viewFormats`, a pass's attachments), since a caller may change and reuse
- * the one it passed, and every GPU object in it by identity.
+ * the one it passed, and every GPU object in it by identity. What a value is follows from the member holding it, not
+ * from its class: a caller's own class may be a dictionary, and a fake's plain object a GPU object.
  */
-export function recordedDescriptor<T>(desc: T): T {
-  return copied(desc, false) as T;
+export function recordedDescriptor<T extends RecordedDescriptor>(desc: T): T {
+  return copied(desc, new Map()) as T;
 }
 
-function copied(value: unknown, handle: boolean): unknown {
-  if (value === null || typeof value !== 'object' || handle) return value;
+/** `value` copied, `seen` holding the copy of each dictionary met so far, since a class may refer back to itself. */
+function copied(value: unknown, seen: Map<object, unknown>): unknown {
+  if (value === null || typeof value !== 'object') return value;
   if (ArrayBuffer.isView(value) || tagOf(value) === '[object ArrayBuffer]') return recordedArg(value);
+  if (seen.has(value)) return seen.get(value);
   // A list a caller passed as any iterable, as WebGPU takes `sequence<>`.
-  if (Symbol.iterator in value) return Array.from(value as Iterable<unknown>, (v) => copied(v, false));
-  // A GPU object of a real device.
-  if (!isPlain(value)) return value;
+  if (Symbol.iterator in value) return Array.from(value as Iterable<unknown>, (v) => copied(v, seen));
   const out: Record<string, unknown> = {};
-  for (const [key, v] of Object.entries(value)) out[key] = copied(v, HANDLE_KEYS.has(key));
+  seen.set(value, out);
+  for (const key of memberNames(value)) {
+    const member: unknown = Reflect.get(value, key);
+    if (typeof member !== 'function') setOwn(out, key, HANDLE_KEYS.has(key) ? member : copied(member, seen));
+  }
   return out;
+}
+
+/** The names WebGPU can read a dictionary's members by: its own, and those of its prototypes short of
+ *  `Object.prototype`, where a class keeps its accessors. */
+function memberNames(value: object): Set<string> {
+  const names = new Set<string>();
+  // By what it owns, not `===`: another realm has an `Object.prototype` of its own.
+  for (let at: object | null = value; at && !Object.hasOwn(at, 'isPrototypeOf'); at = Object.getPrototypeOf(at) as object | null) {
+    for (const name of Object.getOwnPropertyNames(at)) names.add(name);
+  }
+  return names;
 }

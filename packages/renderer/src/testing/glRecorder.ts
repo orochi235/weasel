@@ -17,7 +17,7 @@ import { watchGenerations } from './contextGenerations';
 import { GL_CONSTANTS } from './glConstants';
 import { recordedArg } from './recordedArg';
 import { recordVertexState } from './recordedVertices';
-import { recordAttributes, recordDeletions, recordUniforms } from './recordedProgramState';
+import { recordAttributes, recordUniforms } from './recordedProgramState';
 import { NOT_METHODS } from './standInKeys';
 
 /** One recorded call on the context: its name, its arguments, and what it returned. */
@@ -140,14 +140,13 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   let minted = 0;
   const textures = recordTextures();
   const uniforms = recordUniforms(() => minted++);
-  const deletions = recordDeletions(vertices.currentProgram, [attributes, uniforms]);
   const {
     drawingBufferWidth = 800,
     drawingBufferHeight = 600,
   } = options;
 
   const canvas = Object.assign(new EventTarget(), { width: drawingBufferWidth, height: drawingBufferHeight });
-  const generations = watchGenerations(canvas, [textures, framebuffers, vertices, attributes, uniforms, deletions]);
+  const generations = watchGenerations(canvas, [textures, framebuffers, vertices, attributes, uniforms]);
   // Context properties must resolve to data through the proxy.
   const DATA_PROPERTIES: Readonly<Record<string, unknown>> = {
     get drawingBufferWidth() { return canvas.width; },
@@ -181,13 +180,20 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         result = textures.isTexture(args[0]);
         break;
       case 'deleteProgram':
-        deletions.delete(args[0]);
+        // WebGL defers deleting the program in use: its draws keep its inputs until another is used, while every
+        // call naming it is already dead.
+        attributes.remove(args[0], vertices.currentProgram());
+        uniforms.remove(args[0]);
+        generations.kill(args[0]);
         break;
       case 'useProgram':
-        deletions.use(args[0]);
+        attributes.use();
         break;
       case 'shaderSource':
         attributes.shaderSource(args[0] as object, String(args[1]));
+        break;
+      case 'compileShader':
+        attributes.compileShader(args[0] as object);
         break;
       case 'attachShader':
         attributes.attach(args[0], args[1] as object);
@@ -224,7 +230,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   };
 
   const handler = (name: string) => (...args: unknown[]) => {
-    // A call on a lost context, or given a handle from before a loss or restore, changes nothing.
+    // A call on a lost context, or given a deleted program or a handle from before a loss or restore, changes nothing.
     const inert = generations.isInert(args);
     const result = CREATES.has(name) ? create(name, args, inert) : inert ? generations.inertAnswer(name) : apply(name, args);
     if (calls.length === 0) vertices.clearLog();

@@ -1,6 +1,6 @@
 import { lengthAtCurve, pathLengthTable, type Affine, type Path } from '@weasel-js/geom';
 import { cutPolyline, polylineAtCurve, trimPolyline, type Polyline } from '@weasel-js/geom/tessellate';
-import { trimSpan, type ClipRibbon } from '@weasel-js/stroke';
+import { trimSpan, type ClipRibbon, type ClipSubpath } from '@weasel-js/stroke';
 import type { StrokeTrim } from '@weasel-js/paint';
 
 export interface CutBand {
@@ -58,11 +58,34 @@ function endOf(points: readonly number[], atStart: boolean): { center: Point; al
   return undefined;
 }
 
+/** Lengths closer than this are one: the dash walk and a cut reach them by different sums. */
+const EPS = 1e-9;
+
+/** `length`, along `sub`'s flattening, in the ribbon's measure. */
+function inMeasure({ measure }: ClipSubpath, length: number): number {
+  if (!measure) return length;
+  const { world, ribbon } = measure;
+  const past = world.findIndex((l) => l > length);
+  if (past < 1) return past < 0 ? ribbon[ribbon.length - 1] : ribbon[0];
+  const f = (length - world[past - 1]) / (world[past] - world[past - 1]);
+  return ribbon[past - 1] + f * (ribbon[past] - ribbon[past - 1]);
+}
+
+/** Whether a cut at `length`, in the ribbon's measure, ends a piece `sub` strokes. One in a dash gap ends none, and
+ *  neither does one a dash only starts at (or, for the trim's start, only ends at). */
+function cutsPiece({ pieces }: ClipSubpath, length: number, atStart: boolean): boolean {
+  return pieces.some(({ lengths }) => {
+    const from = lengths![0], to = lengths![lengths!.length - 1];
+    return atStart ? from <= length + EPS && length < to - EPS : from < length - EPS && length <= to + EPS;
+  });
+}
+
 /**
  * Screen-space end bands for the uniform-width, open curved strokes in the comparison: one at each cut, between the
  * end the rebuilt run draws and the one the clipped ribbon draws. Both come from the run the trim leaves of the
  * subpath's flattening, taken into the ribbon's space and held back by its insets there: the rebuilt run ends on the
- * curve's own point, as `windowPolylines` cuts it, and the clipped one on the chord the cut lands on.
+ * curve's own point, as `windowPolylines` cuts it, and the clipped one on the chord the cut lands on. A cut in a
+ * dash gap has no band, since neither draws an end there.
  */
 export function trimCutBands(path: Path, trim: StrokeTrim, ribbon: ClipRibbon, view: Affine): CutBand[] {
   const span = trimSpan(path, trim);
@@ -73,10 +96,13 @@ export function trimCutBands(path: Path, trim: StrokeTrim, ribbon: ClipRibbon, v
   return [span.from, span.to].flatMap((at, end) => {
     const length = lengthAtCurve(table, at);
     if (length <= table.runStart[at.run] || length >= table.runStart[at.run + 1]) return [];
-    const polyline = ribbon.subpaths[at.run]?.polyline;
-    if (!polyline || polyline.closed) return [];
+    const sub = ribbon.subpaths[at.run];
+    if (!sub || sub.polyline.closed) return [];
+    const { polyline } = sub;
     const place = (pos: typeof at) => (pos.run === at.run ? polylineAtCurve(polyline, pos.segment, pos.t, table.runs[at.run]) : null);
     const head = place(span.from), tail = place(span.to);
+    const drawnTo = end === 0 ? inMeasure(sub, head!.length) + startInset : inMeasure(sub, tail!.length) - endInset;
+    if (!cutsPiece(sub, drawnTo, end === 0)) return [];
     const cut = cutPolyline(polyline, head?.length ?? 0, tail?.length ?? Infinity);
     if (!cut) return [];
     const inRibbon = (points: readonly number[]): Polyline | null => {

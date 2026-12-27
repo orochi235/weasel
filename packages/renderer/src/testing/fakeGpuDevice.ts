@@ -73,8 +73,9 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
 
   /** Each buffer's bytes, for the queue to write. */
   const stores = new WeakMap<GPUBuffer, FakeBufferStore>();
-  const buffer = (desc: GPUBufferDescriptor) => {
-    const record: FakeGpuObject = { label: desc.label ?? 'buffer', desc: recordedDescriptor({ ...desc }), destroyed: false };
+  const buffer = (given: GPUBufferDescriptor) => {
+    const desc = recordedDescriptor(given);
+    const record: FakeGpuObject = { label: desc.label ?? 'buffer', desc: { ...desc }, destroyed: false };
     const store = mappings.open(desc, () => record.destroyed);
     buffers.push(record);
     const made = Object.assign(store.mapping, {
@@ -169,11 +170,12 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
 }
 
 /** A texture made from `desc`, and its record. */
-function fakeTexture(desc: GPUTextureDescriptor): { texture: GPUTexture; record: FakeGpuObject } {
-  const recorded = recordedDescriptor({ ...desc });
-  const record: FakeGpuObject = { label: desc.label ?? 'texture', desc: recorded, destroyed: false };
-  // Read from the record: an extent that can be iterated only once is spent in making it.
-  const { size } = recorded;
+function fakeTexture(given: GPUTextureDescriptor): { texture: GPUTexture; record: FakeGpuObject } {
+  // Read only from the copy: a dictionary of any class is copied whole, and an extent that can be iterated only once
+  // is spent in making it.
+  const desc = recordedDescriptor(given);
+  const record: FakeGpuObject = { label: desc.label ?? 'texture', desc: { ...desc }, destroyed: false };
+  const { size } = desc;
   const [width, height = 1, depthOrArrayLayers = 1] = Symbol.iterator in size
     ? Array.from(size)
     : [size.width, size.height, size.depthOrArrayLayers];

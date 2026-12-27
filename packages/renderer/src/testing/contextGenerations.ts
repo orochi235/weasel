@@ -5,14 +5,16 @@ import { GL_CONSTANTS } from './glConstants';
 /**
  * The context's generations: a loss ends one and the restore another, since what a lost context hands out is as
  * dead as what it held. Each handle the recorder mints is of the generation it was minted in, and one of an earlier
- * generation is dead. Each of `states` is dropped as a generation ends. Listening from the recorder's creation, it
- * hears an event before any renderer does, so its answers are current when a renderer's handler asks.
+ * generation is dead, as is one killed since. Each of `states` is dropped as a generation ends. Listening from the
+ * recorder's creation, it hears an event before any renderer does, so its answers are current when a renderer's
+ * handler asks.
  */
 export function watchGenerations(canvas: EventTarget, states: readonly { lose(): void }[]) {
   let current = 0;
   let lost = false;
   let lossReported = false;
   const born = new WeakMap<object, number>();
+  const killed = new WeakSet<object>();
   for (const [event, nowLost] of [['webglcontextlost', true], ['webglcontextrestored', false]] as const) {
     canvas.addEventListener(event, () => {
       lost = nowLost;
@@ -21,16 +23,20 @@ export function watchGenerations(canvas: EventTarget, states: readonly { lose():
       for (const state of states) state.lose();
     });
   }
-  /** Whether `value` is a handle the recorder minted in an earlier generation. One it never minted, as a test may
-   *  pass, is alive. */
+  /** Whether `value` is a handle that was killed, or that the recorder minted in an earlier generation. One it never
+   *  minted, as a test may pass, is alive until killed. */
   const isDead = (value: unknown): boolean => {
-    const generation = typeof value === 'object' && value !== null ? born.get(value) : undefined;
+    if (typeof value !== 'object' || value === null) return false;
+    if (killed.has(value)) return true;
+    const generation = born.get(value);
     return generation !== undefined && generation !== current;
   };
   return {
     /** A handle made while the context is lost is dead from birth: no call takes it then, and the restore ends its
      *  generation. WebGL hands out an invalidated object there, not null (WebGL 1.0, "The Context Lost Event"). */
     mint(handle: object) { born.set(handle, current); },
+    /** `handle` was deleted, and no later call may use it. */
+    kill(handle: unknown) { if (typeof handle === 'object' && handle !== null) killed.add(handle); },
     /** Whether a call given `args` does nothing: the context is lost, or one of them is a dead handle. */
     isInert: (args: readonly unknown[]): boolean => lost || args.some(isDead),
     /** What the inert call `name` answers, as WebGL answers it. */

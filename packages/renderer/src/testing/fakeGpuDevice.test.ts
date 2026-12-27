@@ -281,6 +281,38 @@ describe('creation records', () => {
     expect(recorded.viewFormats).toEqual(['rgba8unorm']);
   });
 
+  it('keep an extent and an attachment held in class instances, accessors included', () => {
+    class Extent {
+      constructor(public width: number, private rows: number) {}
+      get height() { return this.rows; }
+      resize(width: number, rows: number) { Object.assign(this, { width, rows }); }
+    }
+    class Target implements GPURenderPassColorAttachment {
+      readonly storeOp = 'store';
+      readonly owner = this;
+      constructor(readonly view: GPUTextureView, readonly resolveTarget: GPUTextureView, public loadOp: GPULoadOp) {}
+    }
+    class View { label = 'own'; }
+    const fake = fakeGpuDevice();
+    const size = new Extent(64, 32);
+    const texture = fake.device.createTexture({ size, format: 'rgba8unorm', usage: TextureUsage.RENDER_ATTACHMENT });
+    size.resize(128, 128);
+    expect([texture.width, texture.height]).toEqual([64, 32]);
+    expect(fake.textures[0].desc.size).toMatchObject({ width: 64, height: 32 });
+
+    const [plain, classed] = [texture.createView(), new View() as unknown as GPUTextureView];
+    const occlusionQuerySet = { label: 'queries' } as GPUQuerySet;
+    const target = new Target(plain, classed, 'clear');
+    fake.device.createCommandEncoder().beginRenderPass({ colorAttachments: [target], occlusionQuerySet });
+    target.loadOp = 'load';
+    const [pass] = fake.passes;
+    const [attachment] = pass.desc.colorAttachments;
+    expect(attachment?.loadOp).toBe('clear');
+    expect(attachment?.view).toBe(plain);
+    expect(attachment?.resolveTarget).toBe(classed);
+    expect(pass.desc.occlusionQuerySet).toBe(occlusionQuerySet);
+  });
+
   it('keep the descriptor a view was made with, and none for a view made with none', () => {
     const fake = fakeGpuDevice();
     const texture = fake.device.createTexture({ size: [8, 8], format: 'rgba8unorm', usage: TextureUsage.RENDER_ATTACHMENT });

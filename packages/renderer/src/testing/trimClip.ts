@@ -18,6 +18,7 @@ import { resolveStrokeLengths } from '../strokeLengths';
 import { coverageEdges, type ConvexPolygon } from './coverageEdges';
 import { trimRibbonPolygons } from './trimRibbonPolygons';
 import { stencilledEvenOdd } from './stencilledEvenOdd';
+import { watchDraws } from './watchDraws';
 import type { CommandPaint, CommandStroke, StrokeTrim } from '@weasel-js/paint';
 import { WeaselRenderer } from '@weasel-js/renderer';
 import type { DrawCommand } from '../DrawCommand';
@@ -30,13 +31,13 @@ const TOLERANCE = 0.25;
 
 interface Frame {
   px: Uint8Array;
-  /** How many of the trimmed-ribbon programs drew: selected when a draw call ran, not only selected. */
+  /** How many of the trimmed-ribbon programs drew: selected when a call drew something, not only selected. */
   programs: number;
   /** How many retained groups the frame composited from the pixels an earlier one left. */
   reused: number;
+  /** How many draws marked an even-odd fill's parity in the stencil. */
+  parityMarks: number;
 }
-
-const DRAW_CALLS = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'] as const;
 
 /** `commands` as the last of `frames` renders of them leaves the canvas. */
 export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean, frames = 1): Frame {
@@ -51,24 +52,11 @@ export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean
     try {
       const variants = rendererParts(r).batchVariants;
       if (!clip) Object.defineProperty(variants, 'trimClip', { value: false });
-      const used = new Set<unknown>();
-      const select = gl.useProgram.bind(gl);
-      const trimmed = [false, true].map((colored) => glProgramHandle(variants.trimmedRibbon(colored)));
-      let current: WebGLProgram | null = null;
-      gl.useProgram = (p) => { current = p; select(p); };
-      for (const name of DRAW_CALLS) {
-        const call = (gl[name] as unknown as (...args: unknown[]) => void).bind(gl);
-        Object.defineProperty(gl, name, {
-          value: (...args: unknown[]) => {
-            if (current && trimmed.includes(current)) used.add(current);
-            call(...args);
-          },
-        });
-      }
+      const drawn = watchDraws(gl, [false, true].map((colored) => glProgramHandle(variants.trimmedRibbon(colored))));
       for (let i = 0; i < frames; i++) r.render(commands);
       const px = new Uint8Array(W * H * 4);
       gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      return { px, programs: used.size, reused: r.lastFrameStats().retained.composited };
+      return { px, programs: drawn.programs.size, reused: r.lastFrameStats().retained.composited, parityMarks: drawn.parityMarks };
     } finally {
       r.dispose();
     }
@@ -339,12 +327,12 @@ export function wholeCases(antialias: boolean): void {
 const ROUND_CLIP = pathFromD('M 100 10 C 160 10 190 50 190 80 C 190 120 150 150 100 150 C 40 150 10 120 10 80 C 10 40 50 10 100 10 Z');
 const SECOND_CLIP = pathFromD('M 0 0 L 150 0 C 170 60 170 100 150 160 L 0 160 Z');
 
-/** How a stencil user is checked: pixels it must ink itself, whether its second frame reuses the first's, and the
- *  clips no ink may land outside of. */
-interface StencilChecks { probes?: [number, number][]; reuses?: true; clips?: Path[] }
+/** How a stencil user is checked: pixels it must ink itself, how many fills it draws through the stencil's parity,
+ *  whether its second frame reuses the first's, and the clips no ink may land outside of. */
+interface StencilChecks { probes?: [number, number][]; parityFills?: number; reuses?: true; clips?: Path[] }
 
 /** Wrappers around a drawing, each one something else in the renderer that holds the stencil. */
-const STENCIL_USERS: [string, (children: DrawCommand[]) => DrawCommand[], StencilChecks?][] = [
+export const STENCIL_USERS: [string, (children: DrawCommand[]) => DrawCommand[], StencilChecks?][] = [
   ['a curved clip', (children) => [{ kind: 'group', clip: ROUND_CLIP, children }], { clips: [ROUND_CLIP] }],
   ['two nested curved clips', (children) => [{ kind: 'group', clip: ROUND_CLIP, children: [{ kind: 'group', clip: SECOND_CLIP, children }] }],
     { clips: [ROUND_CLIP, SECOND_CLIP] }],
@@ -355,7 +343,7 @@ const STENCIL_USERS: [string, (children: DrawCommand[]) => DrawCommand[], Stenci
     { kind: 'path', path: stencilledEvenOdd(pathFromD('M 20 20 L 180 20 L 180 70 L 20 70 Z')), fill: { paint: { color: '#20c060', opacity: 0.5 } } },
     ...children,
     { kind: 'path', path: stencilledEvenOdd(pathFromD('M 20 90 L 180 90 L 180 140 L 20 140 Z')), fill: { paint: { color: '#c02060', opacity: 0.5 } } },
-  ], { probes: [[30, 30], [30, 130]] }],
+  ], { probes: [[30, 30], [30, 130]], parityFills: 2 }],
 ];
 
 /** Pixels `px` inks whose centers lie farther than a pixel outside any of `clips`, as "x,y". */
@@ -376,7 +364,7 @@ function outside(px: Uint8Array, clips: readonly Path[]): string[] {
  * that ground unclipped: the comparison alone would pass with the clip ignored by both.
  */
 export function stencilCases(antialias: boolean): void {
-  for (const [name, wrap, { probes = [], reuses, clips = [] } = {}] of STENCIL_USERS) {
+  for (const [name, wrap, { probes = [], parityFills = 0, reuses, clips = [] } = {}] of STENCIL_USERS) {
     it(`marks and covers inside ${name}${antialias ? ', multisampled' : ''}`, () => {
       let beyond = 0;
       for (const trim of TRIMS) {
@@ -385,6 +373,8 @@ export function stencilCases(antialias: boolean): void {
         const once: DrawCommand = { kind: 'group', isolate: true, alpha: 0.5, children: frame(zigzag, { ...stroke, paint: { color: '#ffb000' } }) };
         const rebuilt = paint(wrap([once]), antialias, false);
         expect(clipped.reused).toBe(reuses ? 1 : 0);
+        expect(clipped.parityMarks, `fills through the stencil, ${JSON.stringify(trim)}`).toBe(parityFills);
+        expect(rebuilt.parityMarks, `reference fills through the stencil, ${JSON.stringify(trim)}`).toBe(parityFills);
         expect(rebuilt.programs).toBe(0);
         expect(clipped.programs, JSON.stringify(trim)).toBe(1);
         expect(inked(clipped.px)).toBeGreaterThan(0);

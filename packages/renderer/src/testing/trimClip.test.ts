@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createGLRecorder } from './glRecorder';
 import { pathFromD, type Path } from '@weasel-js/geom';
-import { cutsOf, edgesOf, offCuts, paint } from './trimClip';
+import { cutsOf, edgesOf, frame, offCuts, paint, STENCIL_USERS, TRIMS, zigzag } from './trimClip';
+import { watchDraws } from './watchDraws';
 
 let lost = 0;
 const loseContext = (): void => { lost++; };
@@ -9,10 +10,18 @@ const loseContext = (): void => { lost++; };
 beforeAll(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => {
     const { gl } = createGLRecorder();
+    const stencil = new Map<number, unknown>();
+    const set = {
+      enable: (cap: number) => { stencil.set(cap, true); },
+      disable: (cap: number) => { stencil.set(cap, false); },
+      stencilFunc: (compare: number) => { stencil.set(gl.STENCIL_FUNC, compare); },
+      stencilOp: (_fail: number, _depthFail: number, pass: number) => { stencil.set(gl.STENCIL_PASS_DEPTH_PASS, pass); },
+    };
     return new Proxy(gl, {
       get(target, prop) {
         if (prop === 'getExtension') return (name: string) => (name === 'WEBGL_lose_context' ? { loseContext } : null);
-        if (prop === 'getParameter') return (parameter: number) => (parameter === gl.SAMPLES ? 0 : undefined);
+        if (prop === 'getParameter') return (parameter: number) => (parameter === gl.SAMPLES ? 0 : stencil.get(parameter));
+        if (Object.hasOwn(set, prop)) return Reflect.get(set, prop);
         return Reflect.get(target, prop);
       },
     }) as never;
@@ -36,6 +45,29 @@ it('rejects a single-sampled drawing buffer for a multisample comparison', () =>
   const before = lost;
   expect(() => paint([], true, true)).toThrow('drawing buffer sample count');
   expect(lost).toBe(before + 1);
+});
+
+it('counts a program as drawn only by a call that draws something', () => {
+  const { gl } = createGLRecorder();
+  const program = gl.createProgram()!;
+  const drawn = watchDraws(gl, [program]);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.useProgram(program);
+  gl.drawArrays(gl.TRIANGLES, 0, 0);
+  gl.drawRangeElements(gl.TRIANGLES, 0, 3, 0, gl.UNSIGNED_SHORT, 0);
+  gl.drawElementsInstanced(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0, 0);
+  expect(drawn.programs.size).toBe(0);
+  gl.drawElementsInstanced(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0, 1);
+  expect([...drawn.programs]).toEqual([program]);
+});
+
+it('counts the fills each stencil user draws through parity, and none of the trimmed stroke’s own passes', () => {
+  const stroke = { width: 9, cap: 'round', join: 'round', paint: { color: '#ffb000', opacity: 0.5 }, trim: TRIMS[1] } as const;
+  for (const [name, wrap, checks] of STENCIL_USERS) {
+    const { programs, parityMarks } = paint(wrap(frame(zigzag, stroke)), false, true);
+    expect(programs, name).toBe(1);
+    expect(parityMarks, name).toBe(checks?.parityFills ?? 0);
+  }
 });
 
 it('locates cuts using the stroke trim’s distance and anchor pacing', () => {

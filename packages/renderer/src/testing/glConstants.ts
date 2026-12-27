@@ -62,6 +62,8 @@ export const GL_CONSTANTS: Readonly<Record<string, number>> = {
   INT_2_10_10_10_REV: 0x8D9F,
   UNSIGNED_INT_2_10_10_10_REV: 0x8368,
   // Primitives
+  POINTS: 0x0000,
+  LINES: 0x0001,
   TRIANGLES: 0x0004,
   // Errors / state
   NO_ERROR: 0,
@@ -69,6 +71,8 @@ export const GL_CONSTANTS: Readonly<Record<string, number>> = {
   DEPTH_TEST: 0x0B71,
   BLEND: 0x0BE2,
   STENCIL_TEST: 0x0B90,
+  STENCIL_FUNC: 0x0B92,
+  STENCIL_PASS_DEPTH_PASS: 0x0B96,
   CULL_FACE: 0x0B44,
   RASTERIZER_DISCARD: 0x8C89,
   SAMPLE_ALPHA_TO_COVERAGE: 0x809E,
