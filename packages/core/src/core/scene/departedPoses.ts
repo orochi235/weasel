@@ -104,7 +104,7 @@ function editedSource(source: LayoutPassSource<unknown>, leaving: Leaving, { pos
  * An `ops.arrange` op writing `poses` and naming `arranged` makes the departure whole, whoever's layouts they are.
  */
 export function departedPoses(
-  scene: AnyScene, leaving: Leaving, layoutOf: LayoutOf, descriptorOf: (id: NodeId) => PoseDescriptor<unknown>, edit: DepartureEdit = {},
+  scene: Scene<unknown, string, unknown>, leaving: Leaving, layoutOf: (id: NodeId) => LayoutStrategy<unknown> | null, descriptorOf: (id: NodeId) => PoseDescriptor<unknown>, edit: DepartureEdit = {},
 ): DepartedPoses {
   const arranged = new Set<NodeId>();
   if (leaving.size === 0) return { poses: new Map(), arranged: [] };
