@@ -155,7 +155,7 @@ describe("useVisibleRaf phase: 'update'", () => {
     expect(seen).toEqual(['update', 'a', 'b']);
   });
 
-  // The replacement is a paint asked for from inside an update's frame, so it runs right after that update, in the frame
+  // The replacement is a paint asked for from inside an update's frame, so it runs once the updates are done, in the frame
   // the update wrote; the paint whose frame ran the update leaves it alone rather than consuming it.
   it('runs a paint an update canceled and asked for again from inside the paint\'s own frame once, as the replacement', () => {
     const clock = makeClock();
@@ -178,6 +178,71 @@ describe("useVisibleRaf phase: 'update'", () => {
     act(() => { clock.flush(); });
     act(() => { clock.flush(); });
     expect(painted).toEqual([16]);
+  });
+
+  describe.each([2, 3])('with %i updates due, each asking for a paint of its own', (count) => {
+    it.each(['first', 'last', 'never'] as const)('runs them all before any paint, one scheduled %s', (scheduled) => {
+      const clock = makeClock();
+      const other = makeClock();
+      const seen: string[] = [];
+      const loops = new Map<string, { current: VisibleRaf | null }>();
+      const loop = (name: string, options: VisibleRafOptions, frame: () => void = () => {}) => {
+        const handle = { current: null as VisibleRaf | null };
+        loops.set(name, handle);
+        return <Loop key={name} handle={handle} frame={() => { seen.push(name); frame(); }} options={options} />;
+      };
+      const ask = (name: string) => loops.get(name)!.current!.request();
+      const ids = Array.from({ length: count }, (_, i) => i);
+      render(
+        <>
+          {loop('paint', clock)}
+          {loop('elsewhere', { ...other, phase: 'update' })}
+          {ids.map((i) => loop(`paint${i}`, clock))}
+          {ids.map((i) => loop(`update${i}`, { ...clock, phase: 'update' }, () => ask(`paint${i}`)))}
+        </>,
+      );
+      act(() => {
+        ask('elsewhere');
+        if (scheduled === 'first') ask('paint');
+        for (const i of ids) ask(`update${i}`);
+        if (scheduled === 'last') ask('paint');
+      });
+      act(() => { clock.flush(); });
+      expect(seen).toEqual([
+        ...ids.map((i) => `update${i}`), ...ids.map((i) => `paint${i}`), ...(scheduled === 'never' ? [] : ['paint']),
+      ]);
+      act(() => { clock.flush(); });
+      expect(seen).toHaveLength(2 * count + (scheduled === 'never' ? 0 : 1));
+      act(() => { other.flush(); });
+      expect(seen.at(-1)).toBe('elsewhere');
+    });
+  });
+
+  it('runs the paint an update asked for on its own clock when it runs inside another clock\'s update', () => {
+    const outer = makeClock();
+    const inner = makeClock();
+    const paint = { current: null as VisibleRaf | null };
+    const nested = { current: null as VisibleRaf | null };
+    const update = { current: null as VisibleRaf | null };
+    const seen: string[] = [];
+    render(
+      <>
+        <Loop handle={paint} frame={() => { seen.push('paint'); }} options={inner} />
+        <Loop
+          handle={nested}
+          frame={() => { seen.push('nested'); paint.current!.request(); }}
+          options={{ ...inner, phase: 'update' }}
+        />
+        <Loop
+          handle={update}
+          frame={() => { inner.flush(); seen.push('outer'); }}
+          options={{ ...outer, phase: 'update' }}
+        />
+      </>,
+    );
+    act(() => { nested.current!.request(); update.current!.request(); });
+    act(() => { outer.flush(); });
+    expect(seen).toEqual(['nested', 'paint', 'outer']);
   });
 
   it('leaves loops on another clock alone', () => {

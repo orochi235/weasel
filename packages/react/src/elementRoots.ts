@@ -32,16 +32,34 @@ export function layoutRootsOf(el: Element): Set<Root> {
   return roots;
 }
 
+/** Open shadow roots that lay out nothing on `el`'s chain but would on a slot change: a host's that has a child of its
+ *  own on the chain in no slot. */
+function slottableRootsOf(el: Element): Root[] {
+  const roots: Root[] = [];
+  for (let at: Element | null = el; at; at = laidOutIn(at)) {
+    const shadow = at.assignedSlot ? null : at.parentElement?.shadowRoot;
+    if (shadow) roots.push(shadow);
+  }
+  return roots;
+}
+
 const changesOf = createPart((root: Root) => {
   const doc = root.nodeType === 9 ? root as Document : root.ownerDocument;
   const Observer = doc?.defaultView?.MutationObserver ?? globalThis.MutationObserver;
-  const observer = Observer && new Observer(() => {
+  const changed = () => {
     for (const check of [...checks.keys()]) check();
-  });
+  };
+  const observer = Observer && new Observer(changed);
   const checks = createHolds<() => void>(() => {
-    if (checks.size === 1) observer?.observe(root, { childList: true, subtree: true });
+    if (checks.size === 1) {
+      observer?.observe(root, { childList: true, subtree: true });
+      // A child moved between slots by its `slot` attribute changes no child list.
+      root.addEventListener('slotchange', changed);
+    }
     return () => {
-      if (checks.size === 0) observer?.disconnect();
+      if (checks.size > 0) return;
+      observer?.disconnect();
+      root.removeEventListener('slotchange', changed);
     };
   });
   return checks;
@@ -52,16 +70,17 @@ export function watchRoots(roots: readonly Root[], check: () => void): () => voi
   return () => { for (const stop of stops) stop(); };
 }
 
-/** Follows a ref on owner commits and mutations in its known roots. */
+/** Follows a ref on owner commits, and on mutations and slot changes in its known roots. */
 export function trackElement<E extends Element>(
   current: () => E | null,
   changed: (el: E | null) => void,
 ): { sync(): void; stop(): void } {
   let el: E | null | undefined;
   let doc: Document | null = null;
-  /** The roots the element is in: none while it sits in a detached subtree. */
+  /** The roots the element is laid out in: no document while it sits in a detached subtree. */
   let placed: Root[] = [];
-  /** The roots watched: those it is in, and its document, which sees it come back from a detached subtree. */
+  /** The roots watched: those, any whose slot could take it, and its document, which sees it come back from a detached
+   *  subtree. */
   let roots: Root[] = [];
   let unwatch: (() => void) | undefined;
   let live = true;
@@ -71,8 +90,8 @@ export function trackElement<E extends Element>(
     if (!live) return;
     const next = current();
     const nextDoc = next?.ownerDocument ?? (typeof document === 'undefined' ? null : document);
-    const nextPlaced = next ? rootsOf(next) : [];
-    const nextRoots = nextDoc && !nextPlaced.includes(nextDoc) ? [...nextPlaced, nextDoc] : nextPlaced;
+    const nextPlaced = next ? [...layoutRootsOf(next)] : [];
+    const nextRoots = [...new Set([...nextPlaced, ...(next ? slottableRootsOf(next) : []), ...(nextDoc ? [nextDoc] : [])])];
     const sameRoots = same(roots, nextRoots);
     // Moving between a detached subtree and the document watches the same roots, but is still a change of placement.
     if (el === next && doc === nextDoc && sameRoots && same(placed, nextPlaced)) return;

@@ -47,6 +47,24 @@ describe('domResidue', () => {
     expect(domResidue()).not.toEqual(before);
   });
 
+  it('tells apart a text moved past an element sibling', () => {
+    document.body.innerHTML = '<p>hi <b>there</b></p>';
+    const p = document.body.firstElementChild!;
+    const before = domResidue();
+    p.append(p.firstChild!);
+    expect(domResidue()).not.toEqual(before);
+  });
+
+  it('tells apart an overlay or a style left in an open shadow root, nested ones included', () => {
+    const outer = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+    const inner = outer.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+    for (const [root, tag] of [[outer, 'div'], [inner, 'style']] as const) {
+      const before = domResidue();
+      root.append(document.createElement(tag));
+      expect(domResidue()).not.toEqual(before);
+    }
+  });
+
   it('compares equal for the same tree', () => {
     document.body.innerHTML = '<main id="m" class="x"><p>hi <b>there</b></p></main>';
     expect(domResidue()).toEqual(domResidue());

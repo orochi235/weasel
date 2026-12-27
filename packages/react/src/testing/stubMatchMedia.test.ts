@@ -87,6 +87,20 @@ describe('stubMatchMedia', () => {
     expect(matchMedia(query).matches).toBe(false);
   });
 
+  it('drops a listener whose abort event another listener stops, and takes it again', () => {
+    const set = stubReducedMotion(false);
+    const list = matchMedia('(prefers-reduced-motion: reduce)');
+    const seen = vi.fn();
+    const ac = new AbortController();
+    ac.signal.addEventListener('abort', (event) => event.stopImmediatePropagation());
+    list.addEventListener('change', seen, { signal: ac.signal });
+    ac.abort();
+    expect(set.listeners.size).toBe(0);
+    list.addEventListener('change', seen, { signal: new AbortController().signal });
+    set(true);
+    expect(seen).toHaveBeenCalledOnce();
+  });
+
   it('supports the legacy listener methods and `onchange`', () => {
     const set = stubReducedMotion(false);
     const list = matchMedia('(prefers-reduced-motion: reduce)');

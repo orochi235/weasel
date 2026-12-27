@@ -4,15 +4,18 @@ import { matchesMedia, useMediaQuery, watchMedia } from './media';
 export type ColorScheme = 'light' | 'dark';
 
 /**
- * The scheme where nothing says which: no `matchMedia`, a server render, or no
- * stated preference. Dark, the mode weasel's tokens paint at `:root`.
+ * The scheme where nothing says which: no `matchMedia`, a server render, or an
+ * engine that matches neither scheme. Dark, the mode weasel's tokens paint at
+ * `:root`. A user who has stated no preference is not such a case: a current
+ * browser reports light for them, as it does for one who asked for it.
  */
 export const DEFAULT_COLOR_SCHEME: ColorScheme = 'dark';
 
-// Asking for light makes "no preference" fall to the default, as no `matchMedia` does.
+// Asking for light makes an engine that matches neither scheme fall to the default, as no `matchMedia` does.
 const QUERY = '(prefers-color-scheme: light)';
 
-/** The color scheme the system asks for, {@link DEFAULT_COLOR_SCHEME} where it says nothing. */
+/** The color scheme the browser reports, which is light for a user with no stated preference, and
+ *  {@link DEFAULT_COLOR_SCHEME} where it reports none. */
 export function systemColorScheme(): ColorScheme {
   return matchesMedia(QUERY) ? 'light' : DEFAULT_COLOR_SCHEME;
 }

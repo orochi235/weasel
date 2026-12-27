@@ -4,9 +4,9 @@ import { useLatest } from './useLatest';
 
 /**
  * Calls `reconcile` once after each commit of the calling component, and whenever the element `ref` holds changes
- * without one. It is handed `true` when the element, or the roots it is in, changed since the last call, as on the
+ * without one. It is handed `true` when the element, or the roots it is laid out in, changed since the last call, as on the
  * first commit that finds one, and `false` for a commit that changed neither. A descendant's commit that swaps, mounts or removes the element is heard through
- * DOM mutations in the roots the element is known to be in, one shared observer per root. A ref reassigned with no DOM
+ * DOM mutations and slot changes in the roots the element is known to be in, one shared observer per root. A ref reassigned with no DOM
  * mutation, or a first element in a document nothing watches yet, waits for the caller's next commit.
  */
 export function useElementTracking<E extends Element>(

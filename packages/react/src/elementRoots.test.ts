@@ -31,3 +31,25 @@ it('says nothing for a mutation that leaves the element where it was', async () 
   expect(seen).toEqual([el]);
   tracking.stop();
 });
+
+it('tells of an element whose slot changes to one in another shadow tree, or to none and back', async () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const outer = host.attachShadow({ mode: 'open' });
+  outer.innerHTML = '<slot name="a"></slot><div><slot name="b"></slot></div>';
+  outer.querySelector('div')!.attachShadow({ mode: 'open' }).innerHTML = '<slot></slot>';
+  const el = host.appendChild(document.createElement('div'));
+  el.slot = 'a';
+  let told = 0;
+  const tracking = trackElement(() => el, () => told++);
+  tracking.sync();
+  for (const slot of ['b', 'a', 'none', 'b']) {
+    told = 0;
+    el.slot = slot;
+    await mutations();
+    expect([slot, told]).toEqual([slot, 1]);
+  }
+  tracking.stop();
+  el.slot = 'a';
+  await mutations();
+  expect(told).toBe(1);
+});

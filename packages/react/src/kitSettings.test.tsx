@@ -95,6 +95,29 @@ describe('createKitSettingsStore', () => {
     const deep: KitSettingPath<Dotted> = 'editor.snap.size';
     expect([ok, top, deep]).toHaveLength(3);
   });
+
+  it('sets nothing for a key holding a dot, whichever side of the nested leaf it comes', () => {
+    interface Dotted {
+      'a.b': number;
+      'a.c': { d: number };
+      a: { b: number; c: { d: number; 'x.y': number } };
+    }
+    const nested = { a: { b: 2, c: { d: 3, 'x.y': 4 } } };
+    const dotted = { 'a.b': 1, 'a.c': { d: 1 } };
+    for (const tree of [{ ...nested, ...dotted }, { ...dotted, ...nested }]) {
+      // @ts-expect-error a key holding a dot cannot be set, at any depth
+      const store = createKitSettingsStore<Dotted>(tree);
+      expect(store.get('a.b')).toBe(2);
+      expect(store.get('a.c.d')).toBe(3);
+      expect(store.get('a.c.x.y' as never)).toBeUndefined();
+      let calls = 0;
+      store.subscribe(() => calls++);
+      store.set({ ...tree, 'a.b': 9 } as never);
+      expect(calls).toBe(0);
+    }
+    // @ts-expect-error nor below an area
+    createKitSettingsStore<Dotted>({ a: { c: { 'x.y': 4 } } });
+  });
 });
 
 // The hooks are typed on the augmented `KitSettings`, which no test should

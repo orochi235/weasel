@@ -1,24 +1,43 @@
-/** The properties any value but `none` of which makes a box the containing block of a fixed descendant. */
-const HOLDERS = ['transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'offset-path'];
+// `containingBlock.browser.test.ts` checks these tables against where a browser puts the boxes.
 
-/** Of those, the ones that make no containing block on the root element (Filter Effects 1 and 2). */
-const ROOT_EXEMPT = ['filter', 'backdrop-filter'];
+/** The filters: they apply to every box, but hold nothing in the root (Filter Effects 1 and 2). */
+const FILTERS = ['filter', 'backdrop-filter'];
+
+/** The properties any value but `none` of which makes a box the containing block of a fixed descendant. */
+const HOLDERS = [...FILTERS, 'transform', 'translate', 'rotate', 'scale', 'perspective', 'offset-path'];
+
+/** The ones that contain layout or paint, which apply to no table row or group of rows either. */
+const CONTAINERS = ['contain', 'content-visibility'];
 
 /** `will-change` names that make a containing block for a fixed descendant, as the properties would. */
 const WILL_CHANGE_HOLDERS = [...HOLDERS, 'contain', 'transform-style'];
 
-/** Whether `style` makes its box the containing block of a fixed descendant, and so of an absolute one. */
-function holdsFixed(style: CSSStyleDeclaration, root: boolean): boolean {
-  const exempt = (name: string): boolean => root && ROOT_EXEMPT.includes(name);
-  const willChange = style.getPropertyValue('will-change').split(',').map((name) => name.trim());
-  return HOLDERS.some((name) => !exempt(name) && !['', 'none'].includes(style.getPropertyValue(name)))
-    || style.getPropertyValue('transform-style') === 'preserve-3d'
-    || willChange.some((name) => !exempt(name) && WILL_CHANGE_HOLDERS.includes(name))
-    || /paint|layout|strict|content/.test(style.getPropertyValue('contain'))
-    // Each applies layout containment: a size container, and content-visibility at any value but visible.
-    || /size/.test(style.getPropertyValue('container-type'))
-    || /auto|hidden/.test(style.getPropertyValue('content-visibility'));
+const SVG = 'http://www.w3.org/2000/svg';
+
+const willChange = (style: CSSStyleDeclaration): string[] =>
+  style.getPropertyValue('will-change').split(',').map((name) => name.trim().replace(/^-webkit-/, ''));
+
+/** Whether `style` makes `el`'s box the containing block of a fixed descendant, and so of an absolute one. */
+function holdsFixed(el: Element, style: CSSStyleDeclaration, root: boolean): boolean {
+  const svg = el.namespaceURI === SVG;
+  if (svg && el.localName === 'foreignObject') return true;
+  // SVG elements compute to `inline` and can be transformed all the same.
+  const inline = !svg && /^(inline$|ruby)/.test(style.display);
+  const row = /^table-(row|header-group|footer-group)/.test(style.display);
+  const applies = (name: string): boolean =>
+    FILTERS.includes(name) ? !root : !inline && !(row && CONTAINERS.includes(name));
+  const set = (name: string): boolean => !['', 'none'].includes(style.getPropertyValue(name));
+  return HOLDERS.some((name) => applies(name) && set(name))
+    || (applies('transform-style') && style.getPropertyValue('transform-style') === 'preserve-3d')
+    || (applies('contain') && /paint|layout|strict|content/.test(style.getPropertyValue('contain')))
+    || (applies('content-visibility') && /auto|hidden/.test(style.getPropertyValue('content-visibility')))
+    || willChange(style).some((name) => WILL_CHANGE_HOLDERS.includes(name) && applies(name));
 }
+
+/** Whether `style` positions its box, or says it will. */
+const isPositioned = (style: CSSStyleDeclaration): boolean =>
+  // An empty computed position (jsdom's, for one never set) is its initial value, `static`.
+  (style.position || 'static') !== 'static' || willChange(style).includes('position');
 
 /**
  * Whether `el` is the containing block of a descendant positioned as `position`, where no element between them is. For
@@ -33,6 +52,5 @@ export function isContainingBlock(
   if (!root && style?.display === 'contents') return false;
   if (position !== 'fixed' && position !== 'absolute') return true;
   if (!style) return false;
-  // An empty computed position (jsdom's, for one never set) is its initial value, `static`.
-  return (position === 'absolute' && (style.position || 'static') !== 'static') || holdsFixed(style, root);
+  return (position === 'absolute' && isPositioned(style)) || holdsFixed(el, style, root);
 }
