@@ -353,7 +353,7 @@ describe('loadCsfModule', () => {
       AUTO_TITLE,
     );
     const canvasElement = document.createElement('div');
-    await story?.play?.({ canvasElement, config: { label: 'b' }, globals: { theme: 'light' } });
+    await story?.play?.({ canvasElement, config: { label: 'b' }, globals: { theme: 'light' }, abortSignal: new AbortController().signal });
     expect(order).toEqual(['stepped']);
     expect(play.mock.calls[0]?.[0]).toMatchObject({
       canvasElement,
@@ -375,7 +375,7 @@ describe('loadCsfModule', () => {
     expect(story?.globals).toEqual({ mode: 'dark', density: 'compact' });
     show(story!, ctxFor(story!, { globals: { mode: 'light', lang: 'fr' } }));
     expect(seen.at(-1)).toEqual({ mode: 'dark', density: 'compact', lang: 'fr' });
-    await story?.play?.({ canvasElement: document.createElement('div'), config: {}, globals: { mode: 'light' } });
+    await story?.play?.({ canvasElement: document.createElement('div'), config: {}, globals: { mode: 'light' }, abortSignal: new AbortController().signal });
     expect(play.mock.calls[0]?.[0]).toMatchObject({ globals: { mode: 'dark', density: 'compact' } });
   });
 

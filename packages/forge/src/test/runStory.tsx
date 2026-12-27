@@ -83,6 +83,8 @@ let leftover: (() => void) | null = null;
  * then plays it.
  * Throws on a render the story's boundary caught, a play function that fails, or a story with an `isolate` reason,
  * which needs a document of its own and the test page is not one.
+ * Starting another run ends this one and aborts its play's `abortSignal`, without waiting for the play: one that ignores
+ * the signal and queries the whole document can still act on the next story.
  */
 export async function runStory(
   mod: Record<string, unknown>,
@@ -180,7 +182,7 @@ export async function runStory(
     if (!host) throw new Error('render fault: the story host never mounted');
     if (story.play) {
       const play = story.play;
-      await phase(() => play({ canvasElement: host, config, globals }), 'play');
+      await phase(() => play({ canvasElement: host, config, globals, abortSignal: signal }), 'play');
       await phase(() => settle(container, signal));
     }
     if (check) await phase(() => check(host), 'check');

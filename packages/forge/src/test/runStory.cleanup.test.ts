@@ -1,6 +1,7 @@
 import { createElement, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { CsfPlayContext } from '../csf/types';
 import { meta, story } from '../story/define';
 import { runStory } from './runStory';
 
@@ -148,6 +149,41 @@ it('rejects a superseded play without running its check', async () => {
   finishPlay();
   await stopped;
   expect(check).not.toHaveBeenCalled();
+});
+
+it('aborts a superseded play, whose next step does not run', async () => {
+  let go = () => {};
+  let signalPlaying = () => {};
+  const playing = new Promise<void>((resolve) => { signalPlaying = resolve; });
+  const next = vi.fn();
+  let ended: Promise<unknown> = Promise.resolve();
+  let signal: AbortSignal | undefined;
+  const csf = {
+    default: { title: 'Test/Steps' },
+    Slow: {
+      render: () => null,
+      play: ({ step, abortSignal }: CsfPlayContext) => {
+        signal = abortSignal;
+        const play = (async () => {
+          await new Promise<void>((resolve) => {
+            go = resolve;
+            signalPlaying();
+          });
+          await step('Click', next);
+        })();
+        ended = play.catch((error: unknown) => error);
+        return play;
+      },
+    },
+  };
+  const stopped = expect(runStory(csf, 'Slow', FILE, 'Auto')).rejects.toThrow('another story run started');
+  await playing;
+  expect(signal!.aborted).toBe(false);
+  await runStory(mod, 'Plain', FILE, 'Auto');
+  go();
+  await stopped;
+  expect(await ended).toBe(signal!.reason);
+  expect(next).not.toHaveBeenCalled();
 });
 
 it('reports a render fault while play is still pending', async () => {

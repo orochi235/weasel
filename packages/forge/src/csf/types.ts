@@ -28,14 +28,18 @@ export interface CsfStoryContext {
   viewMode: 'story';
 }
 
-/** Groups a play function's steps for reporting. */
+/** Groups a play function's steps for reporting. Once the play's `abortSignal` has aborted, a step rejects with its
+ *  reason and does not run. */
 export type CsfStep = (label: string, fn: () => void | Promise<void>) => Promise<void>;
 
 /** What a `play` is handed: the story context, the element the story mounted
- *  into, and `step`. */
+ *  into, `step`, and the run's `abortSignal`. */
 export interface CsfPlayContext extends CsfStoryContext {
   canvasElement: HTMLElement;
   step: CsfStep;
+  /** Aborts once the run is over: another story run started, the story threw while rendering, or the test ended. A
+   *  play that ignores it runs on, and one that queries the whole document can then act on the next story. */
+  abortSignal: AbortSignal;
 }
 
 /** Wraps a story. `Story` renders whatever it wraps — the next decorator in,

@@ -29,8 +29,10 @@ import { isPlainObject } from '@weasel-js/core';
 import { createGlobalAnswers } from './globalAnswers';
 import { choiceLabel, restoreArg } from './choiceArgs';
 import { getOwn, setOwn } from '@weasel-js/registry';
+import { stepUnder } from './playSteps';
 import { PROP_ARG_TYPES_EXPORT } from './propArgTypes';
 import { RESERVED_CSF_EXPORTS } from './reservedExports';
+import type { CsfPlayContext } from './types';
 import { timelineOf } from '../timeline/declare';
 
 type Args = Record<string, unknown>;
@@ -45,8 +47,7 @@ type CsfContext = {
 };
 type CsfRender = (args: Args, context: CsfContext) => ReactNode;
 type CsfDecorator = (Story: ComponentType, context: CsfContext) => ReactNode;
-type CsfPlay = (context: CsfContext & { canvasElement: HTMLElement; step: CsfStep }) => void | Promise<void>;
-type CsfStep = (label: string, fn: () => void | Promise<void>) => Promise<void>;
+type CsfPlay = (context: CsfPlayContext) => void | Promise<void>;
 
 interface Annotations {
   title?: string;
@@ -313,8 +314,8 @@ export function loadCsfModule(
       globals: storyGlobals,
       isolate: typeof isolate === 'string' ? isolate : null,
       play: play
-        ? ({ canvasElement, config, globals }: PlayContext) =>
-            play({ ...csfContext(config, globals, holder.current(null)), canvasElement, step: async (_label, fn) => fn() })
+        ? ({ canvasElement, config, globals, abortSignal }: PlayContext) =>
+            play({ ...csfContext(config, globals, holder.current(null)), canvasElement, step: stepUnder(abortSignal), abortSignal })
         : null,
       timeline: timelineOf(forgeParams?.timeline, (config, trialId) => csfContext(config, {}, holder.current(trialId)).args),
       answers: globalAnswers,
