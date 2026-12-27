@@ -37,14 +37,24 @@ function writeHistory(push: boolean, state: unknown, hash: string): boolean {
   }
 }
 
-/** Params written but not yet in the URL: the hash they were made over, the hash they make, and the wait's cancel. */
-interface WaitingParams {
+/** Params written but not yet in the URL: the hash they were made over, and the hash they make. */
+interface UnwrittenParams {
   over: string;
   next: string;
+}
+
+/** Unwritten params of the entry at `step`, and the cancel of their wait. */
+interface WaitingParams extends UnwrittenParams {
+  step: number;
   stop: () => void;
 }
 
 let waiting: WaitingParams | null = null;
+/**
+ * Per history step, the params still waiting when the browser left its entry, which can be written only once it is
+ * reached again. Not kept across a reload.
+ */
+const filed = new Map<number, UnwrittenParams>();
 
 /** The hash the URL holds, or will once the waiting params are written. */
 function shownHash(): string {
@@ -56,15 +66,34 @@ function endWait(): WaitingParams | null {
   if (!wait) return null;
   wait.stop();
   waiting = null;
-  window.removeEventListener('hashchange', dropRouteParams);
-  window.removeEventListener('popstate', dropRouteParams);
+  window.removeEventListener('hashchange', readRouteEntry);
+  window.removeEventListener('popstate', readRouteEntry);
   window.removeEventListener('pagehide', flushRouteParams);
   return wait;
 }
 
-/** Drops the waiting params, as a hash someone else wrote wins. */
+/** Drops every param not yet in the URL, those of entries the browser has left included. */
 export function dropRouteParams(): void {
   endWait();
+  filed.clear();
+}
+
+/**
+ * Squares the unwritten params with the URL being at `step`: those waiting for another entry are filed under it, those
+ * waiting over a hash someone else has since replaced are dropped, and those filed under this one are written.
+ */
+function settleParams(step: number): void {
+  if (waiting && waiting.step !== step) {
+    const { step: left, over, next } = waiting;
+    endWait();
+    filed.set(left, { over, next });
+  } else if (waiting && waiting.over !== location.hash) {
+    endWait();
+  }
+  const held = filed.get(step);
+  if (!held) return;
+  filed.delete(step);
+  if (held.over === location.hash) writeHistory(false, history.state, held.next);
 }
 
 /** Writes the waiting params now, if the URL still holds the hash they were made over. */
@@ -90,6 +119,8 @@ export function readRouteParams(): Record<string, string> {
  * is one write; until then reads see what was written.
  */
 export function replaceRouteParams(update: (params: Record<string, string>) => Record<string, string>): void {
+  if (readRoute() === null) return;
+  const { step } = readRouteEntry();
   const shown = shownHash();
   const { story, params } = parseRoute(shown);
   if (story === null) return;
@@ -103,16 +134,18 @@ export function replaceRouteParams(update: (params: Record<string, string>) => R
   const wait = waiting && waiting.over === over ? waiting : null;
   if (!wait) endWait();
   wait?.stop();
-  waiting = { over, next, stop: after(PARAM_WRITE_DELAY_MS, flushRouteParams) };
+  waiting = { step, over, next, stop: after(PARAM_WRITE_DELAY_MS, flushRouteParams) };
   if (!wait) {
-    window.addEventListener('hashchange', dropRouteParams);
-    window.addEventListener('popstate', dropRouteParams);
+    window.addEventListener('hashchange', readRouteEntry);
+    window.addEventListener('popstate', readRouteEntry);
     window.addEventListener('pagehide', flushRouteParams);
   }
 }
 
 /** The step and swap count of the last forge entry seen, so an entry forge did not write is numbered after it. */
 let lastSeen: Pick<RouteEntry, 'step' | 'swaps'> | null = null;
+/** An entry whose first stamp the browser refused, and the story it names, so reading it again gives the same entry. */
+let unstamped: { entry: RouteEntry; story: string | null } | null = null;
 
 function see(entry: RouteEntry): void {
   lastSeen = { step: entry.step, ...(entry.swaps === undefined ? {} : { swaps: entry.swaps }) };
@@ -127,17 +160,25 @@ function stampedEntry(): RouteEntry | null {
 /**
  * The current history entry's forge state. An entry forge did not write, such as a typed URL or a plain link, is
  * stamped as it is first read: one step after the last entry seen, and everything recorded at its step or later
- * dropped, since the browser dropped those entries to make it.
+ * dropped, since the browser dropped those entries to make it. Params the browser left the entry without are written.
  */
 export function readRouteEntry(): RouteEntry {
   const entry = stampedEntry();
   if (entry) {
     see(entry);
+    settleParams(entry.step);
     return entry;
   }
+  if (unstamped && unstamped.story === readRoute()) {
+    const { entry: refused } = unstamped;
+    stamp(refused, location.hash);
+    settleParams(refused.step);
+    return refused;
+  }
   const arrived: RouteEntry = { step: lastSeen ? lastSeen.step + 1 : 0, inPlace: false, swaps: lastSeen?.swaps ?? 0 };
-  dropSwapsFrom(arrived.step);
+  dropStepsFrom(arrived.step);
   dropUnheldSlots();
+  settleParams(arrived.step);
   stamp(arrived, location.hash);
   return arrived;
 }
@@ -167,8 +208,17 @@ function announceRewrite(): void {
 }
 
 function stamp(entry: RouteEntry, hash: string): void {
-  writeHistory(false, { ...(history.state ?? {}), forgeRoute: entry }, hash);
+  const wrote = writeHistory(false, { ...(history.state ?? {}), forgeRoute: entry }, hash);
+  if (wrote) unstamped = null;
+  else if (!stampedEntry()) unstamped = { entry, story: readRoute() };
   see(entry);
+}
+
+/** Drops all that is recorded at step `step` and after: a new entry there means the browser dropped those entries. */
+function dropStepsFrom(step: number): void {
+  dropSwapsFrom(step);
+  for (const at of [...filed.keys()]) if (at >= step) filed.delete(at);
+  if (unstamped && unstamped.entry.step >= step) unstamped = null;
 }
 
 /** Goes to `hash`, which names another story, saying whether the browser did. */
@@ -210,7 +260,7 @@ export function setRoute(id: string, options: { inPlace?: boolean; fromTrial?: b
   const inPlace = options.inPlace ?? false;
   const swaps = from.swaps === undefined ? {} : { swaps: from.swaps + (inPlace ? 1 : 0) };
   // The new entry dropped every entry after the one left, records and all.
-  dropSwapsFrom(from.step + 1);
+  dropStepsFrom(from.step + 1);
   stamp({ step: from.step + 1, inPlace, ...swaps, ...(options.fromTrial ? { fromTrial: true } : {}), ...trial }, hash);
   if (options.swap) recordSwap(from.step + 1, options.swap);
   dropUnheldSlots();
