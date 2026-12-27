@@ -7,7 +7,8 @@
 /** A box in `dim` dimensions: `[min…, max…]`. */
 export type TileBox = ArrayLike<number>;
 
-/** One tile the view wants, and how soon: lower `priority` bakes first. */
+/** One tile the view wants, and how soon: of the tiles on screen, and then of the ring, lower `priority` bakes or
+ *  loads first, and equal ones in the order listed. */
 export interface WantedTile<K> {
   readonly key: K;
   readonly priority: number;
@@ -33,7 +34,8 @@ export interface TileScheme<K, V> {
   keysMeeting(box: TileBox, level: number): readonly K[];
   /** The level a view wants, given the level it showed last (or undefined). */
   levelFor(view: V, prev: number | undefined): number;
-  /** The tiles `view` wants at `level`: those on screen first, nearest its center, then a ring past it. */
+  /** The tiles `view` wants at `level`: those on screen first, nearest its center, then a ring past it.
+   *  Each tile's `priority` decides when it bakes among the screen's or the ring's, whatever order they are listed in. */
   wanted(view: V, level: number): readonly WantedTile<K>[];
   /** How many of `wanted(view, level)` are on screen, without listing them: a pyramid under a byte bound
    *  asks it to pick a level before listing one. Optional; without it the pyramid lists each level it tries. */

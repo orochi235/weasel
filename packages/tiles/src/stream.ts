@@ -3,7 +3,7 @@
  * nearest first, with a cap on how many load at once; a load the view no longer wants is aborted;
  * and tiles held past the bound are released, the longest unwanted first.
  */
-import { coarsenUntil, shownOrNull, wantedOrNull } from './pyramidLevel';
+import { coarsenUntil, inBakeOrder, shownOrNull, wantedOrNull } from './pyramidLevel';
 import type { TileScheme, WantedTile } from './scheme';
 
 /** How a stream loads and frees a tile's payload. */
@@ -82,11 +82,11 @@ export class TileStream<K, V, P> {
       seen.set(id, wanted.length);
       wanted.push(k);
     };
-    const shown = this.wantedAt(view, true);
-    for (const w of shown) if (!w.ring) want(w.key);
-    for (const w of shown) if (w.ring) want(w.key);
+    const { onScreen, ring } = inBakeOrder(this.wantedAt(view, true));
+    for (const k of onScreen) want(k);
+    for (const k of ring) want(k);
     // Where a fling lands is wanted for what it shows, not for the ring around it.
-    if (ahead !== undefined) for (const w of this.wantedAt(ahead, false)) want(w.key);
+    if (ahead !== undefined) for (const k of inBakeOrder(this.wantedAt(ahead, false)).onScreen) want(k);
     for (const k of wanted) {
       const h = this.held.get(scheme.idOf(k));
       if (h) h.wantedAt = n;

@@ -18,6 +18,12 @@ export function wantedOrNull<K, V>(scheme: TileScheme<K, V>, view: V, level: num
   }
 }
 
+/** The keys of `wanted`, those on screen apart from the ring, each by `priority`, the lowest first and equal ones as listed. */
+export function inBakeOrder<K>(wanted: readonly WantedTile<K>[]): { onScreen: K[]; ring: K[] } {
+  const keys = (ring: boolean) => wanted.filter((w) => !!w.ring === ring).sort((a, b) => a.priority - b.priority).map((w) => w.key);
+  return { onScreen: keys(false), ring: keys(true) };
+}
+
 /** How many of `view`'s tiles at `level` are on screen, by the scheme's `shownCount`; null where it has
  *  none, or no such level (a `RangeError`). */
 export function shownOrNull<K, V>(scheme: TileScheme<K, V>, view: V, level: number): number | null {

@@ -5,7 +5,7 @@
  */
 import { BakeLedger } from './bakeLedger';
 import { TileCache, tileMeets, type HeldTile, type TileCacheOptions } from './cache';
-import { levelUnderBytes, sharedWithFloor, wantedOrNull } from './pyramidLevel';
+import { inBakeOrder, levelUnderBytes, sharedWithFloor, wantedOrNull } from './pyramidLevel';
 import { LevelFade } from './levelFade';
 import { pictureOf } from './pyramidPicture';
 import { reclaimableBytes } from './pyramidReclaim';
@@ -134,9 +134,8 @@ export class TilePyramid<K, V, P> {
     const chosen = levelUnderBytes(scheme, view, level, floor, per, this.cache.maxBytes);
     const wanted = chosen.wanted;
     level = chosen.level;
-    const onScreen = wanted.filter((w) => !w.ring).map((w) => w.key);
+    const { onScreen, ring } = inBakeOrder(wanted);
     const n = onScreen.length;
-    const ring = wanted.filter((w) => w.ring).map((w) => w.key);
 
     const upTo = this.opts.standInLevels ?? 8, downTo = this.opts.finerLevels ?? 2;
 
@@ -323,7 +322,7 @@ export class TilePyramid<K, V, P> {
     for (const k of onScreen) take(k, 'stale');
     // A scheme with a top has no level above it to prefetch.
     const above = onScreen.some((k) => scheme.parentOf(k) === null) ? null : wantedOrNull(scheme, view, level - 1);
-    const extra = [...(above ?? []).filter((w) => !w.ring).map((w) => w.key), ...ring];
+    const extra = [...inBakeOrder(above ?? []).onScreen, ...ring];
     const must = out.length;
     // Only a missing tile takes room: a stale one rebakes in the place it holds.
     const left = room(missing);
