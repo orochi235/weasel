@@ -31,8 +31,10 @@ interface Proposal { data: SequenceData; label: string; overlay: OngoingOverlay[
 
 /** Builds a drag's proposal from its press, the pointer now, and its params: its binding's, its tool's options over them. */
 type Slot = NonNullable<ReturnType<typeof slotNear>>;
+/** Where the pressed slot stands now, and how far down that is from where it stood at the press. */
+interface Anchored { slot: Slot; shift: number }
 type Plan<P> = (
-  press: SequenceHit, now: SequenceHit, slot: Slot, source: string | undefined, params: Readonly<Partial<P>>, scene: AnyScene,
+  press: SequenceHit, now: SequenceHit, anchored: Anchored, source: string | undefined, params: Readonly<Partial<P>>, scene: AnyScene,
 ) => Proposal | null;
 
 /** An ongoing action over the root a press lands on, proposing `plan` as the pointer moves and committing it on release. */
@@ -66,7 +68,7 @@ function authorDrag<P>(id: string, label: string, opts: SequenceEditOptions, pla
           if (place === null) return null;
           const currentSlot = now.root.geometry.slots.find((s) => samePlace(s.place, place));
           if (currentSlot === undefined) return null;
-          const next = plan({ ...now, local: press.local }, now, currentSlot, source, given, live);
+          const next = plan({ ...now, local: press.local }, now, { slot: currentSlot, shift: currentSlot.y - slot.y }, source, given, live);
           return next?.data === now.data ? null : next;
         };
         const none: Partial<P> = {};
@@ -110,7 +112,7 @@ const arrowOf = (params: Readonly<DrawMessageParams>): SeqArrow =>
  * `params.arrow`. Released back on its own lifeline, it is a self-message.
  */
 export function createDrawMessageAction(opts: SequenceEditOptions = {}): Action {
-  return authorDrag<DrawMessageParams>(DRAW_MESSAGE_ACTION_ID, 'Draw message', opts, (press, now, slot, source, params, scene) => {
+  return authorDrag<DrawMessageParams>(DRAW_MESSAGE_ACTION_ID, 'Draw message', opts, (press, now, { slot }, source, params, scene) => {
     const from = press.root.geometry.columns.find((column) => column.id === source);
     const to = columnNear(now.root, now.local.x);
     if (from === undefined || to === null) return null;
@@ -145,7 +147,7 @@ function crossed(hit: SequenceHit, from: string, to: string, slot: Slot): readon
  * Released on the lifeline it started on, it lands as a click there would.
  */
 export function createDrawNoteAction(opts: SequenceEditOptions = {}): Action {
-  return authorDrag(DRAW_NOTE_ACTION_ID, 'Draw note', opts, (press, now, slot, source, _params, scene) => {
+  return authorDrag(DRAW_NOTE_ACTION_ID, 'Draw note', opts, (press, now, { slot }, source, _params, scene) => {
     const from = press.root.geometry.columns.find((column) => column.id === source);
     const to = columnNear(now.root, now.local.x);
     if (from === undefined || to === null) return null;
@@ -169,8 +171,9 @@ const FRAGMENT_TYPES: ReadonlySet<string> = new Set<SeqFragment['type']>(['loop'
  * empty fragment to drag rows into.
  */
 export function createWrapFragmentAction(opts: SequenceEditOptions = {}): Action {
-  return authorDrag<WrapFragmentParams>(WRAP_FRAGMENT_ACTION_ID, 'Wrap in fragment', opts, (press, now, first, _source, params, scene) => {
-    const last = slotNear(press.root, now.local.y, (place) => sameList(place.parent, first.place.parent)) ?? first;
+  return authorDrag<WrapFragmentParams>(WRAP_FRAGMENT_ACTION_ID, 'Wrap in fragment', opts, (press, now, { slot: first, shift }, _source, params, scene) => {
+    const last = now.local.y === press.local.y ? first
+      : slotNear(press.root, now.local.y + shift, (place) => sameList(place.parent, first.place.parent)) ?? first;
     const type = params.type !== undefined && FRAGMENT_TYPES.has(params.type) ? params.type : 'loop';
     const data = wrapSteps(press.data, first.place.parent, first.place.index, last.place.index, { type });
     const id = freshSeqId(press.data, 'f');

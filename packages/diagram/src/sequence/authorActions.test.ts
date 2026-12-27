@@ -4,7 +4,7 @@ import { withDiagramRegistry } from '../edge';
 import { createAddMarkAction, createAddNoteAction, createAddParticipantAction } from './authorActions';
 import { createDrawMessageAction, createDrawNoteAction, createWrapFragmentAction } from './authorDrags';
 import { commitSequence } from './commit';
-import { findStep } from './edit';
+import { findStep, placeOf, setSequenceText } from './edit';
 import { pagedScene } from '../offPage/pagedFixture';
 import { SEQ_FIXTURE as data } from './fixture';
 import { slotNear } from './authorPlace';
@@ -183,6 +183,42 @@ describe('the Message and Note actions', () => {
     handle.onEnd?.(end, 'commit');
     expect(dataOf(scene).participants[2]?.label).toBe('Casey');
     expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'message', from: 'a', to: 'b' });
+  });
+
+  it.each([
+    ['still', 0, 0],
+    ['across the row below it', 1, 1],
+  ])('wraps from the row pressed when a row above it grows mid-drag, the pointer moved %s', (_name, rows, held) => {
+    const scene = sceneOf();
+    const slots = geometry(scene).slots.filter((s) => s.place.parent === null);
+    const from = slots.findIndex((s) => s.place.index === 3);
+    const x = col(scene, 'a');
+    const press = { x, y: AT.y + slots[from]!.y };
+    const end = { x, y: AT.y + slots[from + rows]!.y };
+    const ctxAt = (world: Vec2) => ({ world, screen: world, modifiers: KEYS, deps: { scene } }) as unknown as InvocationCtx;
+    const invoker = createWrapFragmentAction().invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('Expected an ongoing invoker');
+    const handle = invoker.start(ctxAt(press), undefined) as OngoingHandle;
+    commitSequence(scene as never, 'seq', setSequenceText(data, { step: 'n1' }, 'one\ntwo\nthree\nfour\nfive\nsix\nseven\neight'), 'Edit text');
+    handle.onEnd!(ctxAt(end), 'commit');
+    const { steps } = dataOf(scene);
+    expect(steps[3]).toMatchObject({ kind: 'fragment', id: 'f2', sections: [{ steps: data.steps.slice(3, 3 + held) }] });
+    expect(steps).toHaveLength(data.steps.length + 1 - held);
+  });
+
+  it('wraps nothing on a still press between marks', () => {
+    const marks = [{ kind: 'activate', participant: 'a' }, { kind: 'activate', participant: 'b' }] as const;
+    const scene = sceneOf({ ...data, steps: [data.steps[0]!, ...marks, data.steps[1]!] });
+    const { slots } = geometry(scene);
+    for (let y = slots[0]!.y; y < slots.at(-1)!.y; y += 4) {
+      const at = { x: col(scene, 'a'), y: AT.y + y };
+      const { place } = slotNear(placedSequences(scene as never)[0]!, y)!;
+      drag(createWrapFragmentAction(), scene, at, at);
+      const added = findStep(dataOf(scene).steps, 'f2');
+      expect(added).toMatchObject({ sections: [{ steps: [] }] });
+      expect(placeOf(dataOf(scene).steps, 'f2')).toEqual(place);
+      scene.undo();
+    }
   });
 
   it('previews a side note beside its lifeline', () => {
