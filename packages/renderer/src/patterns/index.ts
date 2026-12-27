@@ -15,7 +15,9 @@ import { rasterizeTile } from './rasterizeTile';
 export interface TilePatternOptions {
   /** Edge length (in pixels) of the square offscreen tile, rounded to whole ones and at most 2048. */
   size: number;
-  /** Paint one tile at integer-pixel coordinates `(0, 0) .. (size, size)`. */
+  /** Paint one tile at integer-pixel coordinates `(0, 0) .. (size, size)`. The tile is taken as soon as this returns,
+   *  so await anything it draws, an image's decode say, before the call: one that returns a promise throws a
+   *  `TypeError`. */
   draw: (oc: OffscreenCanvasRenderingContext2D, size: number) => void;
 }
 

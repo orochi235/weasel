@@ -10,6 +10,15 @@ export function rasterizeTile(opts: TilePatternOptions): ImageBitmap | null {
   return result === 'unavailable' ? null : result;
 }
 
+/** Throw for a `draw` that answered with a promise, whose later drawing the tile would lack: `void` admits one. */
+function refusePromise(drawn: unknown): void {
+  if (typeof (drawn as PromiseLike<unknown> | null | undefined)?.then !== 'function') return;
+  // Abandoned here, so its own rejection is not reported as well.
+  (drawn as PromiseLike<unknown>).then(undefined, () => {});
+  throw new TypeError('createTilePattern: `draw` returned a promise, but the tile is taken as soon as it returns. '
+    + 'Await what it draws before the call, and draw synchronously.');
+}
+
 /** {@link rasterizeTile}, telling a failure that may pass (`'unavailable'`) from one that cannot (`null`). */
 export function tryRasterizeTile(opts: TilePatternOptions): ImageBitmap | null | 'unavailable' {
   if (!Number.isFinite(opts.size)) return null;
@@ -25,7 +34,7 @@ export function tryRasterizeTile(opts: TilePatternOptions): ImageBitmap | null |
     return 'unavailable';
   }
   if (!oc) return 'unavailable';
-  opts.draw(oc, size);
+  refusePromise(opts.draw(oc, size));
   try {
     return off.transferToImageBitmap();
   } catch {

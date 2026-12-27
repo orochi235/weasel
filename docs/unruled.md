@@ -10532,3 +10532,6 @@ Calls the lanes made without a ruling:
   `subscribeTileReady`, new API of the renderer and core, which every canvas and render worker redraws on; a failed
   try wakes nothing. Documenting that an idle canvas stays without the tile was the alternative
   (`renderer.patterns` D55).
+- 2026-12-26 (the ruling's direction, scour fix 2105): `createTilePattern` throws a `TypeError` for a `draw` that
+  returns a promise, whose later drawing the tile would lack. Awaiting it, which would make `createTilePattern`
+  asynchronous, was the alternative (`renderer.patterns` D48).

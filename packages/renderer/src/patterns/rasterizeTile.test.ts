@@ -41,3 +41,21 @@ describe('rasterizeTile sizes', () => {
     expect(drawnSize(100000)).toBe(MAX_TILE_SIZE);
   });
 });
+
+describe('rasterizeTile with an async draw', () => {
+  it('throws rather than hand back a tile not drawn yet, and reports no rejection of the draw besides', async () => {
+    class Offscreen {
+      getContext() { return {}; }
+      transferToImageBitmap() { return {}; }
+    }
+    vi.stubGlobal('OffscreenCanvas', Offscreen);
+    try {
+      const draw = async () => { throw new Error('decode failed'); };
+      expect(() => rasterizeTile({ size: 8, draw })).toThrow(TypeError);
+      // An unhandled rejection would fail the run.
+      await new Promise((r) => { setTimeout(r, 0); });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
