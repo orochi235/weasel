@@ -8,7 +8,9 @@ export type BooleanShapeOp = 'union' | 'intersect' | 'subtract' | 'exclude';
 /**
  * `op` over `paths`, given back to front, as one path. Subtract takes the
  * backmost less everything in front of it.
- * Curves are kept where an operand has them.
+ * Curves are kept where an operand has them, except where the operands are too
+ * many segments to cut as curves or their outlines nearly coincide, which are
+ * flattened to lines first, as in `@weasel-js/geom/booleans`.
  */
 export function booleanOfPaths(op: BooleanShapeOp, paths: readonly Path[]): PolygonPath {
   switch (op) {

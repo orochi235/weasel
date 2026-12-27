@@ -3,6 +3,7 @@ import { createDeleteOp } from './delete';
 import { defaultOpRegistry } from './registry';
 import { createHistory } from './createHistory';
 import { makeScene, POSE } from 'core/scene/testing/makeScene';
+import { asNodeId } from 'core/scene/types';
 import { sceneMutators } from 'core/scene/sceneMutators';
 
 interface Obj { id: string; value: number; parent: string | null }
@@ -330,6 +331,24 @@ describe('createDeleteOp anchors every detached node it takes', () => {
     rebuilt.invert().apply(m);
     expect(s.roots).toEqual([a, b, c, d]);
   });
+});
+
+it('undoing a delete puts the node before the sibling that stayed, once those ahead of it are gone', () => {
+  for (const rebuilt of [false, true]) {
+    const s = makeScene();
+    for (const id of ['a', 'b', 'c', 'target', 'dependent', 'tail', 'last']) {
+      s.add({
+        id: asNodeId(id), kind: 'mark', layer: 'structures', pose: POSE, data: { label: id },
+        ...(id === 'dependent' ? { dependsOn: [asNodeId('target')] } : {}),
+      });
+    }
+    const m = sceneMutators(s);
+    const op = createDeleteOp({ node: m.getNode('target')! });
+    op.apply(m);
+    s.removeMany([asNodeId('a'), asNodeId('b')]);
+    (rebuilt ? defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))! : op).invert().apply(m);
+    expect(s.roots).toEqual(['c', 'target', 'dependent', 'tail', 'last']);
+  }
 });
 
 describe('createDeleteOp on an adapter that removes only the subtree', () => {

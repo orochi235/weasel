@@ -9,17 +9,17 @@ import { transformPoint, invert, poseFrameOf, pxExtentInFrame, type Affine, type
  *  frame; world is where the node is drawn. */
 export interface TargetTransform {
   /** No rotation and no `transform`: local is world. */
-  identity: boolean;
+  readonly identity: boolean;
   /** Target box frame → world. */
-  toWorld: Affine;
+  readonly toWorld: Affine;
   /** World → target box frame. `null` when the target's `transform` is
    *  singular: it draws nothing, and no world point maps back. */
-  toLocal: Affine | null;
+  readonly toLocal: Affine | null;
 }
 
 const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
 
-export const IDENTITY_TARGET: TargetTransform = { identity: true, toWorld: IDENTITY, toLocal: IDENTITY };
+export const IDENTITY_TARGET: TargetTransform = Object.freeze({ identity: true, toWorld: IDENTITY, toLocal: IDENTITY });
 
 /** The frame `bounds` is drawn in: its `rotation`, its `transform`, or both. */
 export function targetTransformOf(bounds: unknown): TargetTransform {

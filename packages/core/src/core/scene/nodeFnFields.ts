@@ -170,6 +170,12 @@ export function restoreFn(
   field.write(node, fn);
 }
 
+/** The functions node `id` carries, as an insert or delete op's args record them: the key each is registered under, by
+ *  the field's payload name, or null for one the scene's registry does not hold. */
+export interface NodeFnKeys extends Partial<Record<NodeFnOpKey, RecordedFn>> {
+  id: string;
+}
+
 /** What an op payload records of `node`'s functions, each under its `opKey`. Empty when the node has none. */
 export function recordedFns(fields: readonly NodeFnField[], node: FnBearingNode): Record<string, RecordedFn> {
   const out: Record<string, RecordedFn> = {};
@@ -178,6 +184,31 @@ export function recordedFns(fields: readonly NodeFnField[], node: FnBearingNode)
     if (fn !== undefined) out[field.spec.opKey] = field.keyOf(fn) ?? null;
   }
   return out;
+}
+
+/** Whether `fn` can be called on: JSON leaves a layout an object without its methods. */
+function isLive(fn: NodeFn): boolean {
+  return typeof fn === 'function' || typeof (fn as { childPoses?: unknown }).childPoses === 'function';
+}
+
+/** The function fields to insert `node` with: each it carries live, and for one that went through JSON, the function
+ *  its key in `keys` names. One with no such function is left out with a warning, as {@link restoreFn} says. */
+export function insertedFns<T extends { id: NodeId; kind: 'mark' | 'group' }>(
+  fields: readonly NodeFnField[],
+  node: T,
+  keys: NodeFnKeys | undefined,
+  warn: (channel: string, message: string) => void,
+): Partial<Pick<T, Extract<NodeFnFieldName, keyof T>>> {
+  const out = { ...node } as FnBearingNode;
+  for (const field of fields) {
+    const held = field.read(out);
+    if (held !== undefined && isLive(held)) continue;
+    delete out[field.spec.field];
+    const key = keys?.[field.spec.opKey];
+    if (key !== undefined) restoreFn(field, out, key, 'insertNode', warn);
+    else if (held !== undefined) restoreFn(field, out, null, 'insertNode', warn);
+  }
+  return fnFieldsOfNode(out as unknown as T);
 }
 
 /** The `{ clipFromPoseKey?, derivePathKey?, … }` a snapshot carries

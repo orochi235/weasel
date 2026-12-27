@@ -127,7 +127,7 @@ export function createRemovalChecks<TData, TLayer extends string, TPose>(
   };
   /** Why redoing a removal would take another node than it took, or leave one it did not stranded. */
   const cannotTake = (
-    { nodes: gone, detached }: RemoveSnapshot<TData, TLayer, TPose>, noted: readonly Noted[] | undefined,
+    { nodes: gone, detached, dependedBy }: RemoveSnapshot<TData, TLayer, TPose>, noted: readonly Noted[] | undefined,
   ): Misfit | null => {
     const taken = gone.length === 1 ? null : new Set(gone.map((n) => n.id));
     const roots = taken && new Set(detached.map((d) => d.id));
@@ -136,7 +136,7 @@ export function createRemovalChecks<TData, TLayer extends string, TPose>(
       const live = nodes.get(id);
       if (live === undefined) return unknownNode(id);
       if (lineage.differs(noted?.[i], live)) return anotherNode(id);
-      const unfit = strandsChild(id, taken ?? undefined) ?? strandsDependent(id, (d) => taken?.has(d) === true);
+      const unfit = strandsChild(id, taken ?? undefined) ?? strandsDependent(id, (d) => taken?.has(d) === true || dependedBy?.includes(d) === true);
       if (unfit) return unfit;
       // Only the detached roots leave a parent's children; an inner node moved out would be left listed there.
       if (roots && !roots.has(id) && (live.parent === null || !taken!.has(live.parent))) {

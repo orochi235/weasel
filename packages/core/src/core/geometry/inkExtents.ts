@@ -1,5 +1,6 @@
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { localToWorld, targetTransformOf } from './targetFrame';
+import { positiveBox } from './unionBounds';
 
 /** How far a node's ink reaches past its pose box on each side, measured in
  *  the box's own frame: a centered stroke 10 wide reaches 5 on every side. */
@@ -19,13 +20,15 @@ export function isNoInkExtents(e: InkExtents): boolean {
 }
 
 /** The extents that grow `inner` into `outer`, both in one frame; a side where
- *  `outer` does not reach past `inner` adds nothing. */
+ *  `outer` does not reach past `inner` adds nothing. Either box may be flipped:
+ *  `left` is the lesser-x side of what it spans, as {@link outsetBox} reads it. */
 export function inkExtentsBetween(inner: Bounds, outer: Bounds): InkExtents {
+  const i = positiveBox(inner), o = positiveBox(outer);
   return {
-    left: Math.max(0, inner.x - outer.x),
-    top: Math.max(0, inner.y - outer.y),
-    right: Math.max(0, outer.x + outer.width - (inner.x + inner.width)),
-    bottom: Math.max(0, outer.y + outer.height - (inner.y + inner.height)),
+    left: Math.max(0, i.x - o.x),
+    top: Math.max(0, i.y - o.y),
+    right: Math.max(0, o.x + o.width - (i.x + i.width)),
+    bottom: Math.max(0, o.y + o.height - (i.y + i.height)),
   };
 }
 

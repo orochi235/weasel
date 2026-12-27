@@ -23,11 +23,11 @@ describe('core readers of a path measured from an origin', () => {
     const b = boundsOfPath(p);
     const outline = () => p;
     const around = polygonRegion([{ x: X - 0.01, y: 0.9 }, { x: X + 1.1, y: 0.9 }, { x: X + 0.5, y: 2.5 }])!;
-    expect(regionTakes(around, 'intersect', p, b, outline)).toBe(true);
+    expect(regionTakes(around, 'intersect', b, outline)).toBe(true);
     const box = rectRegion({ x: X - 0.01, y: 0.9, width: 1.02, height: 1.2 });
-    expect(regionTakes(box, 'enclosed', p, b, outline)).toBe(true);
+    expect(regionTakes(box, 'enclosed', b, outline)).toBe(true);
     const short = rectRegion({ x: X + 0.01, y: 0.9, width: 1.02, height: 1.2 });
-    expect(regionTakes(short, 'enclosed', p, b, outline)).toBe(false);
+    expect(regionTakes(short, 'enclosed', b, outline)).toBe(false);
   });
 
   it('interpolates and animates a polygon pose through its own space', () => {

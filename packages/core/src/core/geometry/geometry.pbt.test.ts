@@ -8,7 +8,7 @@ import * as fc from 'fast-check';
 import { transformPoint, poseFrameOf } from '@weasel-js/geom';
 import { close, coord, positive, runs, tally, timeoutFor } from '../pbt.fixture';
 import { axisAlignedBounds, positiveBox, unionAabb, unionBounds } from './unionBounds';
-import { RECT_POSE_DESCRIPTOR, remapRotatedLeaf, translatePoseViaDescriptor, type RotatedPose } from './poseDescriptor';
+import { RECT_POSE_DESCRIPTOR, remapRotatedLeaf, translatePoseViaDescriptor, visualBoundsViaDescriptor, type RotatedPose } from './poseDescriptor';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 
 const N = 300;
@@ -160,5 +160,30 @@ describe('remapRotatedLeaf', () => {
       t.count(Math.abs(sx - sy) > 0.1 && Math.abs(Math.sin(2 * p.rotation)) > 0.1 ? 'skewing' : 'other');
     }), runs(N));
     t.atLeast('skewing', N / 4);
+  }, T);
+
+  it('covers what the group\'s map takes the drawing to, with either or both axes collapsed', async () => {
+    const t = tally();
+    const leaf = fc.record({
+      x: coord(500), y: coord(500), width: fc.oneof(fc.constant(0), coord(200)), height: fc.oneof(fc.constant(0), coord(200)),
+      rotation: angle, transform: linear,
+    }).map((p) => p as RotatedPose);
+    const src = fc.record({ x: coord(500), y: coord(500), width: fc.integer({ min: 1, max: 500 }), height: fc.integer({ min: 1, max: 500 }) });
+    const dst = fc.tuple(coord(500), coord(500), fc.integer({ min: 1, max: 500 }), fc.constantFrom('x', 'y', 'both'))
+      .map(([x, y, size, flat]) => ({ x, y, width: flat === 'y' ? size : 0, height: flat === 'x' ? size : 0 }));
+    await fc.assert(fc.property(leaf, src, dst, (p, s, d) => {
+      const next = remapRotatedLeaf(p, s, d);
+      const want = inkCorners(p).map(([x, y]) => [d.x + (x - s.x) * (d.width / s.width), d.y + (y - s.y) * (d.height / s.height)] as const);
+      const got = visualBoundsViaDescriptor<Bounds>(next, RECT_POSE_DESCRIPTOR);
+      const tol = 1e-6 * Math.max(1, ...want.flat().map(Math.abs));
+      const at = JSON.stringify({ p, s, d, next });
+      for (const [axis, lo, size] of [[0, got.x, got.width], [1, got.y, got.height]] as const) {
+        expect(Math.abs(lo - Math.min(...want.map((c) => c[axis]))), at).toBeLessThanOrEqual(tol);
+        expect(Math.abs(lo + size - Math.max(...want.map((c) => c[axis]))), at).toBeLessThanOrEqual(tol);
+      }
+      t.count(Math.abs(Math.sin(2 * p.rotation)) < 1e-9 ? 'upright' : 'turned');
+    }), runs(N));
+    t.atLeast('upright', N / 10);
+    t.atLeast('turned', N / 10);
   }, T);
 });

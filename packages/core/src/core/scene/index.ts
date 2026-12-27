@@ -24,6 +24,7 @@ export type {
   DerivePathFn,
   DerivePoseFn,
   AddNodeSpec,
+  RemoveOptions,
   GroupNode,
   LayerRecord,
   LayoutFrame,

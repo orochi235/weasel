@@ -4,23 +4,24 @@
  *
  * What a node draws is not knowable here — the painters sit above `core/` — so
  * the caller hands in the node's outline as a thunk, asked for only when the
- * bounds cannot decide. A pose that is itself a polygon path is its own
- * outline and never asks.
+ * bounds cannot decide.
  */
 import {
+  boundsOfPaths,
   boxContainsBox,
   polygonContainsPoint,
   polygonContainsPath,
   rectBetween,
   polygonIntersectsPath,
+  rectsCross,
   type Path,
-  type PolygonPath, rectsCross,
 } from '@weasel-js/geom';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { LassoHitMode } from 'core/adapters/types';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import type { Vec2 } from './vec2';
 import { pathThroughPoseFrame, poseFrameOf } from '@weasel-js/geom';
+import { isPolygonPathPose } from './autoPoseDescriptor';
 import { visualBoundsViaDescriptor, type PoseDescriptor } from './poseDescriptor';
 
 /** A closed selection area: a marquee rect or a lasso polygon. */
@@ -79,28 +80,25 @@ export function polygonRegion(polygon: ReadonlyArray<Vec2>): SelectRegion | null
   return regionOf(coords);
 }
 
-/** A pose that is its own drawn outline. */
-export function isSilhouettePose(pose: unknown): pose is PolygonPath {
-  return pose !== null && typeof pose === 'object' && (pose as Path).kind === 'polygon';
-}
-
 /**
- * The box a region fast-rejects a node against: a silhouette pose's own bounds,
+ * The box a region fast-rejects a node against: a polygon pose's own bounds,
  * else the pose's visual bounds — which for a rotated pose is the box of its
- * rotated ink, reaching past the pose box. `g` is the node's descriptor.
+ * rotated ink, reaching past the pose box. `null` for a polygon that draws
+ * nothing. `g` is the node's descriptor.
  */
-export function regionBoundsOf(node: object, pose: unknown, g: PoseDescriptor<unknown>): Bounds {
-  // Memo is silhouettes-only: a rect pose's bounds are the pose itself, and
+export function regionBoundsOf(node: object, pose: unknown, g: PoseDescriptor<unknown>): Bounds | null {
+  // Memo is for polygons only: a rect pose's bounds are the pose itself, and
   // memoizing it costs more than it saves. The result may be shared; never mutate it.
-  return isSilhouettePose(pose)
-    ? nodeMemo(node, 'aabb', pose, () => g.getBounds(pose))
+  return isPolygonPathPose(pose)
+    ? nodeMemo(node, 'aabb', pose, () => (boundsOfPaths([pose]) === null ? null : g.getBounds(pose)), g)
     : visualBoundsViaDescriptor(pose, g);
 }
 
-/** The outline of a node nothing paints: its pose rect through the pose's
- *  frame, else its visual bounds `b`. A pose only its descriptor can read
+/** The outline of a node nothing paints: a polygon pose itself, else its pose
+ *  rect through the pose's frame, else its visual bounds `b`. A pose only its descriptor can read
  *  comes in as its `framedBounds`. */
 export function poseOutline(pose: unknown, b: Bounds): Path {
+  if (isPolygonPathPose(pose)) return pose;
   if (poseFrameOf(pose)) {
     const p = pose as Bounds;
     return pathThroughPoseFrame({ kind: 'rect', x: p.x, y: p.y, width: p.width, height: p.height }, pose);
@@ -138,8 +136,11 @@ export function regionTakesByBounds(region: SelectRegion, mode: LassoHitMode, b:
   return undefined;
 }
 
+/** Whether `region` meets the closed shape `path` fills. */
+export const regionMeets = (region: SelectRegion, path: Path): boolean => polygonIntersectsPath(region.verts, path);
+
 /**
- * Whether `region` takes a node under `mode`, given its pose, its bounds `b`
+ * Whether `region` takes a node under `mode`, given its bounds `b`
  * from {@link regionBoundsOf}, and its drawn outline on demand.
  *
  * - `intersect` — the outline meets the region anywhere: its interior too,
@@ -154,29 +155,18 @@ export function regionTakesByBounds(region: SelectRegion, mode: LassoHitMode, b:
 export function regionTakes(
   region: SelectRegion,
   mode: LassoHitMode,
-  pose: unknown,
   b: Bounds,
   outline: () => Path,
   filled: () => boolean = () => true,
 ): boolean {
   const decided = regionTakesByBounds(region, mode, b);
   if (decided !== undefined) return decided;
-  const ab = region.bounds;
-  const silhouette = isSilhouettePose(pose);
-  if (mode === 'enclosed') {
-    // A silhouette pose's bounds are its outline's: sticking out of the
-    // region's box, it cannot be inside the region.
-    if (silhouette && !boxContainsBox(
-      [ab.x, ab.y, ab.x + ab.width, ab.y + ab.height],
-      [b.x, b.y, b.x + b.width, b.y + b.height],
-    )) return false;
-    return polygonContainsPath(region.verts, silhouette ? pose : outline(), { filled: filled() });
-  }
-  const drawn = silhouette ? pose : outline();
+  if (mode === 'enclosed') return polygonContainsPath(region.verts, outline(), { filled: filled() });
+  const drawn = outline();
   if (!filled()) return polygonIntersectsPath(region.verts, drawn, { filled: false });
   // Two axis-aligned rects meet exactly when their boxes cross, a flat one included.
   if (drawn.kind === 'rect' && region.isRect) {
-    return rectsCross(drawn, ab);
+    return rectsCross(drawn, region.bounds);
   }
   return polygonIntersectsPath(region.verts, drawn);
 }

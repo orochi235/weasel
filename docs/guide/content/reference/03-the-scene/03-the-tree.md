@@ -42,8 +42,8 @@ paints first, at the back, and the last entry paints in front.
 | `move` | `(id: NodeId, parent: NodeId | null, index?: number) => void` | Puts `id` under `parent`, or among the roots for `null`, at `index` in that list, or at the end when `index` is absent. | The parent is unchanged and `id` is already at that index. |
 | `reorder` | `(id: NodeId, index: number) => void` | Puts `id` at `index` among its current siblings. The parent never changes. | `id` is already at that index. |
 | `remove` | `(id: NodeId) => void` | Removes `id`, its whole subtree, and every node that derives from any of them. | |
-| `removeMany` | `(ids: readonly NodeId[]) => void` | `remove` over several nodes as one undo step. | `ids` is empty. |
-| `removalClosure` | `(ids: readonly NodeId[]) => readonly NodeId[]` | A read: every node `removeMany(ids)` would take. | |
+| `removeMany` | `(ids: readonly NodeId[], options?: RemoveOptions) => void` | `remove` over several nodes as one undo step, leaving the nodes in `options.keep`. | `ids` is empty. |
+| `removalClosure` | `(ids: readonly NodeId[], options?: RemoveOptions) => readonly NodeId[]` | A read: every node `removeMany` would take, given the same. | |
 
 Each edit is one undo step ([§3.12](12-changing-a-scene.md)).
 
@@ -95,6 +95,9 @@ What each edit refuses, by throwing before it changes anything:
 - **`removeMany` reads the tree once, before anything goes.** An id that another id's removal would take is
   absorbed and not removed twice, so a whole selection can be passed as it is.
 - **One locked node refuses the whole removal.** Nothing is removed.
+- **`keep` leaves a node in place.** `removeMany(ids, { keep })` neither takes a kept node nor follows it to what
+  only it leads to. A kept dependent stays as it is, a lock on it refuses nothing, and it derives without the source
+  that went. Keeping a node whose parent goes throws, since it would have nowhere to be.
 - **`removalClosure` answers a set, not an order to restore in.** It holds each id once, and it can list a
   dependent before the parent that dependent sits under. An id the scene does not hold comes back unchanged.
 - **Undo restores every removed node where it was,** child order intact, as one step.

@@ -222,6 +222,21 @@ export const RECT_POSE_DESCRIPTOR: PoseDescriptor<Bounds> = {
 };
 
 /**
+ * A box extent, and how far the pose's `transform` stretches it, that draw the segment a leaf collapses onto along the
+ * axis that survives. `extent` is the box's own there and `along` the stretch its axis already has; `across` is what the
+ * collapsed axis reaches along the same line, through a shear.
+ */
+function collapsedOnto(extent: number, along: number, across: number): [extent: number, stretch: number] {
+  const length = Math.abs(extent * along) + Math.abs(across);
+  if (length === 0) return [0, 1];
+  if (extent === 0) return [length, 1];
+  return [extent, (along < 0 ? -length : length) / Math.abs(extent)];
+}
+
+/** Under this share of the group's larger scale, a leaf axis is collapsed: what a quarter turn's cosine leaves of one. */
+const COLLAPSED = 1e-12;
+
+/**
  * Remap a leaf drawn in a frame of its own, turned or skewed, inside a group
  * resize.
  *
@@ -235,7 +250,9 @@ export const RECT_POSE_DESCRIPTOR: PoseDescriptor<Bounds> = {
  * center moves exactly; each box axis takes the length of its own image under
  * the turn; the rotation follows the image of the box's x-axis; and the
  * parallelogram a non-uniform scale makes of a turned box, which those cannot
- * hold, is written to the leaf's `transform`.
+ * hold, is written to the leaf's `transform`. A leaf the group flattens along
+ * one of its own axes keeps its rotation and is drawn as the segment the map
+ * puts it on.
  */
 export function remapRotatedLeaf<TPose extends RotatedPose>(
   pose: TPose,
@@ -254,28 +271,39 @@ export function remapRotatedLeaf<TPose extends RotatedPose>(
   const kx = Math.hypot(ux, uy);
   const ky = Math.hypot(vx, vy);
 
-  const width = pose.width * kx;
-  const height = pose.height * ky;
-  const rotation = Math.atan2(uy, ux);
+  const [ta, tb, tc, td] = poseLinearOf(pose) ?? IDENTITY_LINEAR;
+  const flat = COLLAPSED * Math.max(Math.abs(sx), Math.abs(sy));
+  const flatX = kx <= flat, flatY = ky <= flat;
+
+  let width = pose.width * kx;
+  let height = pose.height * ky;
+  let rotation = Math.atan2(uy, ux);
+  let linear: PoseLinear;
+  if (flatX || flatY) {
+    // The surviving axis lies along itself, or against itself where the group mirrors it.
+    const alongX = ux * cos + uy * sin < 0 ? -ta : ta, alongY = vy * cos - vx * sin < 0 ? -td : td;
+    const [w, a] = flatX ? [0, 1] : collapsedOnto(width, alongX, kx * tc * pose.height);
+    const [h, d] = flatY ? [0, 1] : collapsedOnto(height, alongY, ky * tb * pose.width);
+    [width, height, rotation, linear] = [w, h, theta, [a, 0, 0, d]];
+  } else {
+    // The linear part the leaf must draw with, less what the new box and rotation already hold.
+    const [a, b, c, d] = multiply(
+      multiply(rotate(-rotation), [ux, uy, vx, vy, 0, 0]),
+      [ta / kx, tb / kx, tc / ky, td / ky, 0, 0],
+    );
+    linear = [a, b, c, d];
+  }
 
   // The center is a point, so it takes the group affine directly.
   const cxNew = dst.x + (pose.x + pose.width / 2 - src.x) * sx;
   const cyNew = dst.y + (pose.y + pose.height / 2 - src.y) * sy;
 
   const next: RotatedPose = { ...pose, x: cxNew - width / 2, y: cyNew - height / 2, width, height, rotation };
-  const [ta, tb, tc, td] = poseLinearOf(pose) ?? [1, 0, 0, 1];
-  // The linear part the leaf must draw with, less what the new box and rotation already hold. A collapsed axis has
-  // no extent left to draw, so its column is left as the identity's.
-  let [a, b, c, d] = multiply(
-    multiply(rotate(-rotation), [ux, uy, vx, vy, 0, 0]),
-    [kx === 0 ? 0 : ta / kx, kx === 0 ? 0 : tb / kx, ky === 0 ? 0 : tc / ky, ky === 0 ? 0 : td / ky, 0, 0],
-  );
-  if (kx === 0) [a, b] = [1, 0];
-  if (ky === 0) [c, d] = [0, 1];
+  const [a, b, c, d] = linear;
   if (Math.abs(a - 1) < 1e-12 && Math.abs(b) < 1e-12 && Math.abs(c) < 1e-12 && Math.abs(d - 1) < 1e-12) {
     delete next.transform;
   } else {
-    next.transform = [a, b, c, d];
+    next.transform = linear;
   }
   return next as TPose;
 }

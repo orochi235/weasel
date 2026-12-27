@@ -120,6 +120,8 @@ function createDropWalk(
   return { drop, climb };
 }
 
+const NONE_KEPT: ReadonlySet<NodeId> = new Set();
+
 /** Who derives from whom: the reverse index of explicit `dependsOn` lists, the
  *  containers that hug their children, and the invalidation and removal walks
  *  over both. */
@@ -150,6 +152,13 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
     const subtree: NodeId[] = [id];
     descendants(id, subtree);
     for (const src of subtree) for (const dep of dependents.transitiveDependentsOf(src)) walk.drop(dep);
+  }
+
+  /** Drop what derives from nodes that have just gone or come back, for a removal that left a dependent behind. */
+  function invalidateDependentsOf(ids: Iterable<NodeId>): void {
+    if (dependents.isEmpty()) return;
+    const walk = dropWalk();
+    for (const id of ids) for (const dep of dependents.transitiveDependentsOf(id)) walk.drop(dep);
   }
 
   /** A `dependsOn: 'children'` container derives from nodes the reverse index
@@ -197,39 +206,34 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
    *  A dependent is not a descendant, so the second pass is a separate
    *  reachability walk; `ids` grows as it runs, which is what carries the
    *  cascade transitively and upward through a dependent's own ancestors.
+   *  The walk neither takes a node in `keep` nor passes through one.
    *
    *  Published as {@link Scene.removalClosure}, which is what the delete op and
    *  `buildDeleteOps` ask instead of rebuilding the walk from `dependsOn` and
    *  `children` — a third cascade relation is then added here alone. */
-  function removalClosure(rootIds: readonly NodeId[]): {
+  function removalClosure(rootIds: readonly NodeId[], keep: ReadonlySet<NodeId> = NONE_KEPT): {
     ids: NodeId[];
     removing: Set<NodeId>;
   } {
     const ids: NodeId[] = [];
     const removing = new Set<NodeId>();
     function take(id: NodeId): void {
-      if (removing.has(id)) return;
+      if (removing.has(id) || keep.has(id)) return;
       removing.add(id);
       ids.push(id);
-      const sub: NodeId[] = [];
-      descendants(id, sub);
-      for (const s of sub) {
-        if (removing.has(s)) continue;
-        removing.add(s);
-        ids.push(s);
-      }
+      for (const c of state.nodes.get(id)?.children ?? []) take(c);
     }
     for (const root of rootIds) take(root);
     for (let i = 0; i < ids.length; i++) {
       // The reverse index holds ids not yet in the scene; one of those takes nothing with it.
       if (!state.nodes.has(ids[i])) continue;
-      for (const dep of dependents.transitiveDependentsOf(ids[i])) take(dep);
+      for (const dep of dependents.dependentsOf(ids[i])) take(dep);
     }
     return { ids, removing };
   }
 
   return {
-    dependents, childDerived, invalidateDependents, fieldWritten, invalidateChildDerivedFrom, trackChildDerived, retarget,
+    dependents, childDerived, invalidateDependents, invalidateDependentsOf, fieldWritten, invalidateChildDerivedFrom, trackChildDerived, retarget,
     removalClosure,
   };
 }

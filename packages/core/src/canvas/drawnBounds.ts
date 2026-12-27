@@ -92,7 +92,6 @@ export function inkExtentsOf(
   const node = scene.get(id);
   if (!node) return NO_INK_EXTENTS;
   const own = framedBounds(pose, descriptorFor(scene, id, opts));
-  const unframed = { x: own.x, y: own.y, width: own.width, height: own.height };
   const members = (opts as ReaderOptions).alone ? NO_MEMBERS : paintedMembers(scene, node);
   const reached = members.length > 0 ? membersExtents(scene, id, members, own, opts) : NO_INK_EXTENTS;
   const ctx = inkCtx(opts.scale, own);
@@ -100,7 +99,7 @@ export function inkExtentsOf(
     ? groupBoxDrawnBounds(node, pose, ctx)
     : findShapeDrawnBounds(node, pose, withInherited(scene, node, ctx));
   if (drawn === null) return reached;
-  const ink = inkExtentsBetween(normalized(unframed), drawn);
+  const ink = inkExtentsBetween(own, drawn);
   return {
     left: Math.max(ink.left, reached.left),
     top: Math.max(ink.top, reached.top),
@@ -193,7 +192,7 @@ function membersExtents(
   }
   const reached = x0 === Infinity ? null : { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
   childrenBoxes?.set(id, turned === null ? reached : unionAabb(turned));
-  return reached === null ? NO_INK_EXTENTS : inkExtentsBetween(normalized(own), reached);
+  return reached === null ? NO_INK_EXTENTS : inkExtentsBetween(own, reached);
 }
 
 /** {@link drawnBoundsOf} as an axis-aligned box: what a turned node covers. */
@@ -317,13 +316,4 @@ function withInherited(
   const shapes = scene.shapes;
   if (inherited === undefined && shapes === undefined) return ctx;
   return { ...ctx, ...(inherited === undefined ? {} : { inherited }), ...(shapes === undefined ? {} : { shapes }) };
-}
-
-function normalized(b: Bounds): Bounds {
-  return {
-    x: Math.min(b.x, b.x + b.width),
-    y: Math.min(b.y, b.y + b.height),
-    width: Math.abs(b.width),
-    height: Math.abs(b.height),
-  };
 }

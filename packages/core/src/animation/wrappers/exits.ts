@@ -9,8 +9,9 @@ import { lifetimeOf, writingWhile } from './lifetime';
 /** The nodes one `animateLifecycle` is showing out. */
 export interface Exits<TPose> {
   /** Show node `id` out to `exitTo` of its pose, then remove it. Nothing for a node already leaving. `home` is the
-   *  node's own pose where the adapter holds a passing one; without it, the adapter's. */
-  start(id: string, exitTo: (current: TPose) => TPose, home?: { readonly final: TPose }): void;
+   *  node's own pose where the adapter holds a passing one; without it, the adapter's. The removal leaves `keep`,
+   *  for an adapter with `removeNodes`. */
+  start(id: string, exitTo: (current: TPose) => TPose, home?: { readonly final: TPose }, keep?: readonly string[]): void;
   /** End `id`'s exit, if one is running, and remove the node now. */
   hasten(id: string): void;
   /** The leaving node whose removal will take `id`: `id` itself while it is leaving, or a node leaving with it in
@@ -20,13 +21,14 @@ export interface Exits<TPose> {
 
 /** The reads that say what removing a node takes with it. */
 interface CascadeReads {
-  getRemovalClosure?(ids: readonly string[]): readonly string[];
+  getRemovalClosure?(ids: readonly string[], keep?: readonly string[]): readonly string[];
   getChildren?(parentId: string | null): readonly string[];
 }
 
-/** Every id removing `id` takes, `id` included: the adapter's closure where it reads one, else its subtree. */
-function takenBy(adapter: CascadeReads, id: string): ReadonlySet<string> {
-  if (adapter.getRemovalClosure) return new Set([id, ...adapter.getRemovalClosure([id])]);
+/** Every id removing `id` takes, `id` included and `keep` left out: the adapter's closure where it reads one, else its
+ *  subtree. */
+function takenBy(adapter: CascadeReads, id: string, keep: readonly string[]): ReadonlySet<string> {
+  if (adapter.getRemovalClosure) return new Set([id, ...adapter.getRemovalClosure([id], keep).filter((taken) => !keep.includes(taken))]);
   const out = new Set<string>();
   const walk = (at: string): void => {
     out.add(at);
@@ -87,8 +89,8 @@ export function createExits<TNode extends { id: string }, TPose>(
   const leaving = new Map<string, ExitShow<TPose>>();
 
   /** An exit that has yet to show anything. `restore` puts the node's own pose back for its removal. */
-  function open(id: string, to: TPose, ms: number, restore: () => void): ExitShow<TPose> {
-    const taken = takenBy(adapter as CascadeReads, id);
+  function open(id: string, to: TPose, ms: number, keep: readonly string[], restore: () => void): ExitShow<TPose> {
+    const taken = takenBy(adapter as CascadeReads, id, keep);
     const alive = lifetimeOf(adapter, id);
     const stops: (() => void)[] = [];
     let over = false;
@@ -114,14 +116,15 @@ export function createExits<TNode extends { id: string }, TPose>(
         show.drop();
         if (!here) return;
         restore();
-        adapter.removeNode(id);
+        if (keep.length > 0 && adapter.removeNodes) adapter.removeNodes([id], keep);
+        else adapter.removeNode(id);
       },
     };
     return show;
   }
 
   return {
-    start(id, exitTo, home) {
+    start(id, exitTo, home, keep = []) {
       const running = leaving.get(id);
       if (running?.alive()) return;
       running?.drop();
@@ -130,7 +133,7 @@ export function createExits<TNode extends { id: string }, TPose>(
       const to = exitTo(pose);
       const ms = opts.ms ?? defaultMotionMs();
       if (target) checkTargetTween(target, { to, ms });
-      const show = open(id, to, ms, () => {
+      const show = open(id, to, ms, keep, () => {
         if (!target) {
           setPoseInstant(adapter, id, pose);
           return;
