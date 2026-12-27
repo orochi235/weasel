@@ -34,6 +34,16 @@ export function rememberAuthoredRuns(
   }
 }
 
+/** Give what is noted of `from` to `to`, the list its runs were moved to. */
+export function moveAuthoredRuns(from: readonly ResolvedRun[], to: readonly ResolvedRun[]): void {
+  const authored = authoredOf.get(from);
+  if (authored === undefined) authoredOf.delete(to);
+  else {
+    authoredOf.delete(from);
+    authoredOf.set(to, authored);
+  }
+}
+
 /**
  * Note that `resolved` is `textPoseLayoutInput(pose, scale).runs`, `style` being that call's style and `generation`
  * {@link outlineGeneration} before it was made. A pose's runs follow their faces where a run reads one, and wherever

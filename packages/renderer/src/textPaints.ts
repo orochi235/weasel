@@ -92,6 +92,16 @@ export function forgetTextPaints(runs: readonly ResolvedRun[]): void {
   placedOf.delete(runs);
 }
 
+/** Give what is noted of `from` to `to`, the list its runs were moved to. */
+export function moveTextPaints(from: readonly ResolvedRun[], to: readonly ResolvedRun[]): void {
+  const placed = placedOf.get(from);
+  if (placed === undefined) placedOf.delete(to);
+  else {
+    placedOf.delete(from);
+    placedOf.set(to, placed);
+  }
+}
+
 /** Whether the paints of `runs` would be placed otherwise now; see {@link refreshTextPaints}. */
 export function textPaintsStale(runs: readonly ResolvedRun[]): boolean {
   const placed = placedOf.get(runs);

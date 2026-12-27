@@ -18,15 +18,16 @@
 import type { DrawCommand, TextDrawCommand } from './index';
 import type { TextPaint, TextPose, TextStyle } from '@weasel-js/text';
 import { DEFAULT_TEXT_STYLE, resolveTextStyleInto, textPoseLayoutInput } from '@weasel-js/text';
-import { layoutRuns, resolveRunsInto } from '@weasel-js/text';
+import { evictRunsForRefill, layoutRuns, resolveRunsInto } from '@weasel-js/text';
 import type { ResolvedRun, StyledRun } from '@weasel-js/text';
 import type { TextVerticalAlign, ResolvedTextStyle } from '@weasel-js/text';
 import { noteTextRefill } from './textBounds';
 import { layoutOptsOf } from './textLayout';
+import { createPart } from '@weasel-js/registry';
 import { ownStyle } from './textInputs';
-import { rememberAuthoredRuns, rememberPoseRuns } from './textRuns';
+import { moveAuthoredRuns, rememberAuthoredRuns, rememberPoseRuns } from './textRuns';
 import { outlineGeneration } from './cache/outlineGeneration';
-import { forgetTextPaints, paintPlaceOf, paintsNeedPlacing, placeTextPaints } from './textPaints';
+import { forgetTextPaints, moveTextPaints, paintPlaceOf, paintsNeedPlacing, placeTextPaints } from './textPaints';
 
 /** The styles builds in progress resolve into, by nesting depth: resolving runs asks the shaper, which may build a
  *  command of its own. */
@@ -63,7 +64,7 @@ const blankCommand = (runs: number, style?: TextStyle): TextDrawCommand => ({
   height: undefined, verticalAlign: undefined, width: undefined,
 });
 
-/** Write a build into `cmd`. */
+/** Write a build into `cmd`, which nothing else holds yet. */
 function fillFromRuns(
   cmd: TextDrawCommand,
   x: number,
@@ -110,7 +111,7 @@ function placeRunPaints(cmd: TextDrawCommand): void {
  * {@link textCommandFromRuns} into `cmd`, an earlier result of it that the
  * caller owns, refilled in place along with its runs and returned. For text
  * rewritten every frame: call `evictRunsForRefill(cmd.runs)` first, and anything still
- * holding `cmd` sees the new text.
+ * holding `cmd` sees the new text, or, drawing it while the refill is built, the whole old one.
  */
 export function textCommandFromRunsInto(
   cmd: TextDrawCommand,
@@ -125,11 +126,51 @@ export function textCommandFromRunsInto(
   width?: number,
   scale = 1,
 ): TextDrawCommand {
-  fillFromRuns(cmd, x, y, runs, style, maxWidth, height, verticalAlign, paint, width, scale);
+  const spare = spareOf(cmd);
+  // Taken for the build: a subscriber it tells of a new tile may refill `cmd` too.
+  const staged = spare.staged ?? blankCommand(runs.length, style);
+  spare.staged = undefined;
+  try {
+    fillFromRuns(staged, x, y, runs, style, maxWidth, height, verticalAlign, paint, width, scale);
+    publish(staged, cmd);
+  } finally {
+    spare.staged = staged;
+  }
+  return cmd;
+}
+
+/** The command each refilled one is built in before it takes the result, kept so a refill every frame reuses it. */
+const spareOf = createPart((_cmd: TextDrawCommand): { staged?: TextDrawCommand } => ({}));
+
+/** Move `staged`'s text into `cmd`, leaving `staged` the runs `cmd` held. Nothing here calls out, so no draw finds
+ *  `cmd` between its texts. */
+function publish(staged: TextDrawCommand, cmd: TextDrawCommand): void {
+  const from = staged.runs, to = cmd.runs;
+  // A draw while the refill was built may have laid the old runs out again.
+  evictRunsForRefill(to);
+  const count = from.length, held = to.length;
+  for (let i = 0; i < Math.max(count, held); i++) {
+    const old = to[i];
+    if (i < count) to[i] = from[i];
+    if (i < held) from[i] = old;
+  }
+  to.length = count;
+  from.length = held;
+  moveAuthoredRuns(from, to);
+  moveTextPaints(from, to);
+  cmd.x = staged.x;
+  cmd.y = staged.y;
+  cmd.align = staged.align;
+  cmd.direction = staged.direction;
+  cmd.justify = staged.justify;
+  cmd.maxWidth = staged.maxWidth;
+  cmd.style = staged.style;
+  cmd.height = staged.height;
+  cmd.verticalAlign = staged.verticalAlign;
+  cmd.width = staged.width;
   // Cells of the text it held.
   if (cmd.inkCells) cmd.inkCells = undefined;
   noteTextRefill(cmd);
-  return cmd;
 }
 
 /** Build a draw command for a single unstyled string. Text is laid out with

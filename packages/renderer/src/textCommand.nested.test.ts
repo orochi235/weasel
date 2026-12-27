@@ -1,10 +1,15 @@
 /** Code a build or a layout calls out to that builds, draws, or lays out text of its own. */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerFontOutlines, type FaceEmbedding } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { registerShaper, type StyledRun, type TextShaper } from '@weasel-js/text';
+import type { TextDrawCommand } from './DrawCommand';
+import { _resetPatternSpecCacheForTests } from './patterns/resolveSpec';
+import { installFakeOffscreenCanvas, uninstallFakeOffscreenCanvas } from './patterns/test-utils/fakeOffscreenCanvas';
+import { latestTextRefillIn } from './textBounds';
 import { textCommandFromRuns, textCommandFromRunsInto } from './textCommand';
 import { laidOutText } from './textLayout';
+import { textureRegistry } from './textures/registerTexture';
 
 let during: ((of: 'feature' | 'shape') => void) | undefined;
 /** Run what a test does inside a callback once, not for the text that itself builds. */
@@ -67,5 +72,55 @@ describe('a command built while another resolves its runs', () => {
     expect(heading).toThrow('no');
     during = diagnostic;
     expect(heading()).toEqual(alone);
+  });
+});
+
+describe('a refill that registers a new tile', () => {
+  beforeEach(() => {
+    installFakeOffscreenCanvas();
+    _resetPatternSpecCacheForTests();
+  });
+  afterEach(() => uninstallFakeOffscreenCanvas());
+
+  it('shows a subscriber drawing it the whole old text, and the next draw the whole new one', () => {
+    const cmd = textCommandFromRuns(0, 0, HEADING, STYLE, undefined, undefined, undefined, INK);
+    const { runs } = cmd;
+    const look = (of: TextDrawCommand) => structuredClone({
+      runs: of.runs, x: of.x, refill: latestTextRefillIn([of]), wide: laidOutText(of).laid.bounds.width,
+    });
+    const before = look(cmd);
+    const seen = vi.fn(() => { expect(look(cmd)).toEqual(before); });
+    const stop = textureRegistry.subscribe(seen);
+    const args = [7, 0, [{ text: 'Refilled' }], STYLE, undefined, undefined, undefined, { fill: { paint: { kind: 'hatch', color: '#0a7' } } }] as const;
+    textCommandFromRunsInto(cmd, ...args);
+    stop();
+    expect(seen).toHaveBeenCalled();
+    expect(cmd.runs).toBe(runs);
+    const fresh = textCommandFromRuns(...args);
+    expect(cmd).toEqual(fresh);
+    expect(cmd.runs[0].fill?.paint).toMatchObject({ kind: 'texture' });
+    expect(look(cmd)).toMatchObject({ wide: laidOutText(fresh).laid.bounds.width });
+    expect(latestTextRefillIn([cmd])).toBeGreaterThan(before.refill);
+  });
+
+  it('refills shorter and longer in turn as a fresh build would', () => {
+    const cmd = textCommandFromRuns(0, 0, HEADING, STYLE);
+    for (const n of [1, 4, 0, 3, 2]) {
+      const runs = Array.from({ length: n }, (_, i) => ({ text: `r${i}`, underline: i % 2 === 0 }));
+      expect(textCommandFromRunsInto(cmd, 0, 0, runs, STYLE)).toEqual(textCommandFromRuns(0, 0, runs, STYLE));
+    }
+  });
+});
+
+describe('a text laid out while another shapes', () => {
+  it('files neither under the other\'s options', () => {
+    const outer = textCommandFromRuns(0, 0, [{ text: 'some words that wrap' }], STYLE, 100);
+    const reference = textCommandFromRuns(0, 0, [{ text: 'reference' }], STYLE, 500);
+    during = (of) => { if (of === 'shape') laidOutText(reference); };
+    const wrapped = laidOutText(outer).laid.lines.length;
+    during = undefined;
+    expect(wrapped).toBeGreaterThan(1);
+    expect(laidOutText({ ...outer, maxWidth: 500 }).laid.lines).toHaveLength(1);
+    expect(laidOutText(outer).laid.lines).toHaveLength(wrapped);
   });
 });
