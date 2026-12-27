@@ -128,6 +128,18 @@ describe('registerFont', () => {
     await registerFont('inter', {}, '/a.json', '/a.png');
   });
 
+  it('rejects an atlas image that is not the size its metrics describe, keeping the face it would replace', async () => {
+    await registerFont('inter', {}, '/a.json', '/a.png');
+    const first = getAtlasFont('inter')!;
+    const stale = { width: 1024, height: 1024, close: vi.fn() };
+    vi.mocked(global.createImageBitmap).mockResolvedValueOnce(stale as unknown as ImageBitmap);
+    await expect(registerFont('inter', {}, '/b.json', '/b.png', { replace: true }))
+      .rejects.toThrow('/b.png is 1024 × 1024, but /b.json describes a 512 × 512 atlas');
+    expect(getAtlasFont('inter')).toBe(first);
+    expect(stale.close).toHaveBeenCalledTimes(1);
+    expect(first.bitmap.close).not.toHaveBeenCalled();
+  });
+
   it('keeps a superseded fetch from landing over its replacement', async () => {
     const stub = global.fetch as ReturnType<typeof vi.fn>;
     const answer = stub.getMockImplementation() as (url: string) => Promise<Response>;

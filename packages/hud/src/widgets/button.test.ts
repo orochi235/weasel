@@ -192,7 +192,7 @@ describe('button label placement', () => {
       throw new Error('unexpected url ' + url);
     }) as never;
     global.createImageBitmap = vi.fn().mockResolvedValue(
-      { width: 512, height: 512, close: vi.fn() } as unknown as ImageBitmap,
+      { width: 512, height: 256, close: vi.fn() } as unknown as ImageBitmap,
     );
     const landed = registerDefaultFont();
     resolveFontVariant(DEFAULT_FONT_FAMILY, 400, 'normal');

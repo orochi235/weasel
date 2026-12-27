@@ -18,7 +18,7 @@ describe('attachHud', () => {
     // Stub fetch so registerDefaultFont's promise resolves
     global.fetch = vi.fn(async () => new Response('{"common":{"lineHeight":1,"base":1,"scaleW":1,"scaleH":1},"info":{"face":"x","size":1},"chars":[],"kernings":[]}')) as never;
     // Stub createImageBitmap (jsdom doesn't implement it)
-    global.createImageBitmap = vi.fn(async () => ({ close() {} } as ImageBitmap));
+    global.createImageBitmap = vi.fn(async () => ({ width: 1, height: 1, close() {} } as ImageBitmap));
   });
 
   it('registers a screen-space layer on the canvas', () => {
@@ -275,7 +275,7 @@ describe('attachHud claims', () => {
   beforeEach(() => {
     _resetFontRegistryForTests();
     global.fetch = vi.fn(async () => new Response('{"common":{"lineHeight":1,"base":1,"scaleW":1,"scaleH":1},"info":{"face":"x","size":1},"chars":[],"kernings":[]}')) as never;
-    global.createImageBitmap = vi.fn(async () => ({ close() {} } as ImageBitmap));
+    global.createImageBitmap = vi.fn(async () => ({ width: 1, height: 1, close() {} } as ImageBitmap));
   });
 
   const IDENTITY = { x: 0, y: 0, scale: { x: 1, y: 1 } };

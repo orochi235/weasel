@@ -156,7 +156,8 @@ A `BmFont` is the parsed file: `info` (`face`, `size`), `common` (`lineHeight`, 
 `color` on an emoji), `kernings` (`BmFontKerning`: `first`, `second`, `amount`, by code point), the lookup maps
 `charMap` and `kerningMap`, and optionally `faceMetrics` and `distanceRange` (field texels from 0 to 1, 4 when
 absent). `parseBmFont(raw)` validates and builds the maps, throwing with the bad field named; `info.size`,
-`scaleW`, and `scaleH` must be positive, and every glyph and kerning field finite. An atlas covers a fixed
+`scaleW`, and `scaleH` must be positive, and every glyph and kerning field finite. The image must be `scaleW` ×
+`scaleH` pixels, or `registerFont` rejects. An atlas covers a fixed
 charset; the rest escalates per glyph.
 
 ### The canvas tier

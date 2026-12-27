@@ -16,7 +16,7 @@ describe('registerDefaultFont', () => {
       throw new Error('unexpected url ' + url);
     }) as never;
     global.createImageBitmap = vi.fn().mockResolvedValue(
-      { width: 512, height: 512, close: vi.fn() } as unknown as ImageBitmap,
+      { width: 512, height: 256, close: vi.fn() } as unknown as ImageBitmap,
     );
 
     const landed = registerDefaultFont();
@@ -35,7 +35,7 @@ describe('registerDefaultFont', () => {
       throw new Error('unexpected url ' + url);
     }) as never;
     global.createImageBitmap = vi.fn().mockResolvedValue(
-      { width: 512, height: 512, close: vi.fn() } as unknown as ImageBitmap,
+      { width: 512, height: 256, close: vi.fn() } as unknown as ImageBitmap,
     );
 
     const landed = registerDefaultFont();

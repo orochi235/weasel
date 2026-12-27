@@ -94,7 +94,7 @@ it('picks over text', async () => {
   vi.stubGlobal('fetch', (url: string) => Promise.resolve(url.endsWith('.json')
     ? { ok: true, json: () => Promise.resolve(atlas) }
     : { ok: true, blob: () => Promise.resolve(new Blob([new Uint8Array(4)], { type: 'image/png' })) }));
-  vi.stubGlobal('createImageBitmap', () => Promise.resolve({ width: 512, height: 512, close: () => {} }));
+  vi.stubGlobal('createImageBitmap', () => Promise.resolve({ width: 512, height: 256, close: () => {} }));
   await registerFont('inter', {}, '/fonts/inter.json', '/fonts/inter.png');
   registerNodeShape(TEXT_PAINTER);
   for (const [name, k] of Object.entries(KINDS)) {
