@@ -103,18 +103,21 @@ export function portSitesOf<TPose>(
   return [placer.place(spec, spec.at, spec.normal), ...(spec.sites ?? []).map((at) => placer.place(spec, at, at.normal))];
 }
 
+/** What picking among ports reads of one: where it is, and which way it faces. */
+export type PlacedPort = Pick<Port, 'point' | 'normal'>;
+
 /** Which of one port's places, as `portSitesOf` lists them, an edge whose next
  *  point is `toward` meets it at: the one facing `toward` most directly. A
  *  place counts only when it faces `toward` at all; with none that does, the
  *  port sits at `at`, as a self-loop's does. */
-export function siteToward(sites: readonly Port[], toward: Vec2): Port | undefined {
+export function siteToward<P extends PlacedPort>(sites: readonly P[], toward: Vec2): P | undefined {
   const ahead = sites.filter((p) => p.normal !== null && p.normal.x * (toward.x - p.point.x) + p.normal.y * (toward.y - p.point.y) > 0);
   return ahead.length > 0 ? facing(ahead, toward) : sites[0];
 }
 
 /** The port pointing at `toward` most directly, tie-broken toward the closer. */
-export function facing(ports: readonly Port[], toward: Vec2): Port | undefined {
-  let best: Port | undefined;
+export function facing<P extends PlacedPort>(ports: readonly P[], toward: Vec2): P | undefined {
+  let best: P | undefined;
   let bestScore = -Infinity;
   for (const port of ports) {
     const dx = toward.x - port.point.x;

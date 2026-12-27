@@ -27,7 +27,8 @@ import * as coreOps from '@weasel-js/core/ops';
 /** Options for {@link installAvoidRouting} and `useAvoidRouting`. */
 export interface AvoidRoutingOptions<TPose> extends AvoidSceneOptions<TPose>, AvoidOptions {
   /** World units one screen pixel covers now. A drag frame that moves
-   *  nothing further than this does no work. Default 1. */
+   *  nothing further than this does no work, unless the scene was edited
+   *  since the last. Default 1. */
   pixelSize?: () => number;
   /** Milliseconds one drag frame may spend rerouting. Default 4. */
   frameBudgetMs?: number;
@@ -65,6 +66,9 @@ export function routeDataOps(scene: AnyScene, routes: AvoidRoutes): Op[] {
 const touched = (s: SceneEditSummary): boolean =>
   changedDiagramIds(s).size > 0;
 
+/** Which of `scene`'s layers are locked, as one string to compare. */
+const lockedLayers = (scene: AnyScene): string => JSON.stringify(scene.layers.filter((l) => l.locked).map((l) => l.id));
+
 /** Whether `after` moves an edge of `before`'s bounds `px` or further, or turns it: anything that moves its ports. */
 function movedFrom(poseDescriptor: PoseDescriptor<unknown>, before: unknown, after: unknown, px: number): boolean {
   const a = poseDescriptor.getBounds(before);
@@ -90,9 +94,9 @@ function carried(data: ReadonlyMap<string, unknown>, input: AvoidInput): AvoidIn
 export function avoidFollower<TPose>(scene: Scene<unknown, string, TPose>, router: AvoidRouter, opts: AvoidRoutingOptions<TPose>): TransformFollower {
   const sc = scene as unknown as AnyScene;
   const poseDescriptor = (opts.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<unknown>;
-  let last: { frame: ReadonlyMap<string, unknown>; data: ReadonlyMap<string, unknown>; routes: AvoidRoutes } | null = null;
+  let last: { version: number; frame: ReadonlyMap<string, unknown>; data: ReadonlyMap<string, unknown>; routes: AvoidRoutes } | null = null;
   const still = (frame: ReadonlyMap<string, unknown>, data: ReadonlyMap<string, unknown>): boolean => {
-    if (last === null || last.frame.size !== frame.size) return false;
+    if (last === null || last.version !== scene.getContentVersion() || last.frame.size !== frame.size) return false;
     const px = opts.pixelSize?.() ?? 1;
     for (const [id, pose] of frame) {
       const was = last.frame.get(id);
@@ -116,7 +120,7 @@ export function avoidFollower<TPose>(scene: Scene<unknown, string, TPose>, route
       if (frame.size === 0) return [];
       if (!still(frame, data)) {
         const input = carried(data, avoidSceneInput(scene, opts, frame as ReadonlyMap<string, TPose>));
-        last = { frame, data, routes: router.update(input, { preview: true, budgetMs: opts.frameBudgetMs ?? 4 }) };
+        last = { version: scene.getContentVersion(), frame, data, routes: router.update(input, { preview: true, budgetMs: opts.frameBudgetMs ?? 4 }) };
       }
       const routes = last!.routes;
       const out: TransformPreviewNode[] = [];
@@ -147,13 +151,20 @@ export function installAvoidRouting<TPose>(
   const sc = scene as unknown as AnyScene;
   const router = createAvoidRouter(opts);
   router.seed(avoidSceneInput(scene, opts));
+  // A layer's lock turns with no node changed, and the wires it frees may have been disturbed while locked.
+  let locks = lockedLayers(sc);
   const dispose = scene.addEditPass((summary) => {
-    if (!touched(summary)) return null;
+    const was = locks;
+    locks = lockedLayers(sc);
+    if (!touched(summary) && was === locks) return null;
     const routes = router.update(avoidSceneInput(scene, opts));
     const ops = routeDataOps(sc, routes);
     return ops.length === 0 ? null : ops;
   }, { order: DIAGRAM_PASS_ORDER.avoid });
-  const unfollow = afterHistoryStep(sc, () => router.seed(avoidSceneInput(scene, opts)));
+  const unfollow = afterHistoryStep(sc, () => {
+    locks = lockedLayers(sc);
+    router.seed(avoidSceneInput(scene, opts));
+  });
   return {
     router,
     follower: avoidFollower(scene, router, opts),

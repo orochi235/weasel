@@ -69,6 +69,26 @@ describe('createMoveLabelAction', () => {
     expect(labelOf(scene)).not.toHaveProperty('placed');
   });
 
+  it('drags a label over a line jump to a spot on the route under it, and leaves it where it was let go', () => {
+    const scene = load();
+    const press = centerOf(boxOf(scene, LABEL));
+    scene.update('ab' as never, { data: { diagram: {
+      ...(scene.get('ab' as never)!.data as { diagram: object }).diagram, hops: [{ at: { x: 200, y: 20 }, over: ['x'], r: 15 }],
+    } } });
+    const size = boxOf(scene, LABEL);
+    expect(centerOf(size)).toEqual(press);
+    const to = { x: 205, y: -30 };
+    const { handle, ctxAt } = drag(scene, press);
+    handle.onMove!(ctxAt(to));
+    handle.onEnd!(ctxAt(to), 'commit');
+    const { at, offset } = labelOf(scene);
+    expect(at).toBeCloseTo(0.525, 6);
+    expect(offset).toBeCloseTo(50 - size.height / 2, 6);
+    const rested = centerOf(boxOf(scene, LABEL));
+    expect(rested.x).toBeCloseTo(to.x, 4);
+    expect(rested.y).toBeCloseTo(to.y, 4);
+  });
+
   it.each(['node', 'layer', 'deleted'])('drops a label edit when its edge becomes unavailable through its %s', (change) => {
     const scene = load();
     const press = centerOf(boxOf(scene, LABEL));

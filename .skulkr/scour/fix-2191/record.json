@@ -1,0 +1,233 @@
+{
+ "run": 2191,
+ "areas": [
+  {
+   "area": "diagram.avoid.obstacles",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e8293425a02be1f0abc49e8a3ce0d77a36645e68",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/dirty.ts",
+        "packages/diagram/src/avoid/sceneInput.ts",
+        "packages/diagram/src/avoid/types.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/avoid/dirty.ts",
+        "packages/diagram/src/avoid/sceneInput.ts",
+        "packages/diagram/src/avoid/types.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/dragIndex.ts",
+        "packages/diagram/src/avoid/router.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/router.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/router.ts",
+        "packages/diagram/src/avoid/dragIndex.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/labels.ts",
+        "packages/diagram/src/avoid/sceneInput.ts",
+        "packages/diagram/src/avoid/types.ts",
+        "packages/diagram/src/avoid/router.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/router.ts",
+        "packages/diagram/src/avoid/settleLabels.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/nudge.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/nudge.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/install.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/avoid/install.ts",
+        "packages/core/src/core/scene/editPass.ts",
+        "packages/diagram/src/editSummary.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/avoid.bench.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/avoidFixture.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/edgeRoute.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] the route index could pick a different free port from the renderer (scour): fixed 901de60bda",
+       "sha": "901de60bda"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] the route index left out the end boxes the drawn fallback uses (scour): fixed 901de60bda",
+       "sha": "901de60bda"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] drag frames kept a moving label at its committed place (scour): fixed 513c8512c6",
+       "sha": "513c8512c6"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] dragging a wall out of an enclosure left the connector on its fallback (scour): fixed 513c8512c6",
+       "sha": "513c8512c6"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] a zero search margin stopped short of clearing an inflated obstacle (scour): fixed c7bd2714f6",
+       "sha": "c7bd2714f6"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] a label on a hopped connector stood off the box routing kept for it (scour): fixed 39053bd6bc",
+       "sha": "39053bd6bc"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] nudging ignored the region exemptions the search uses (scour): fixed 851bdd4819",
+       "sha": "851bdd4819"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] spacing under a unit was ignored in an empty channel (scour): fixed 851bdd4819",
+       "sha": "851bdd4819"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] nudging could reverse a port stub (scour): fixed 851bdd4819",
+       "sha": "851bdd4819"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] a still drag frame replayed routes computed before another scene edit (scour): fixed 2494318690",
+       "sha": "2494318690"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] unlocking a layer skipped the reroute of a disturbed wire (scour): fixed 5b9d91c662",
+       "sha": "5b9d91c662"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] the commit benchmark counted rewritten routes as dirty (scour): fixed cdc3670ed3",
+       "sha": "cdc3670ed3"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] the fixture's pitch could break its promised clearance (scour): fixed e29c06302c",
+       "sha": "e29c06302c"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] a port with no room to leave suppressed the route past a label (scour): fixed 7eb0a895b6",
+       "sha": "7eb0a895b6"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour2191-diagram.avoid.obstacles-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 57,
+       "total": 57
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 5.8734726,
+     "minutes": 41.71888333333333
+    }
+   ]
+  }
+ ],
+ "commit": "e8293425a02be1f0abc49e8a3ce0d77a36645e68",
+ "on": "main",
+ "started": "2026-12-27T12:10:22.072Z"
+}

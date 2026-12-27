@@ -2,6 +2,19 @@ import { obstacleKey } from './types';
 import { describe, expect, it } from 'vitest';
 import { entersBox, nearEdges, randomShapes, routeContext, seeded } from './avoidFixture';
 
+describe('randomShapes', () => {
+  it.each([80, 100, 140, 180])('keeps shapes three clearances apart on a grid %d apart', (pitch) => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const shapes = randomShapes(seeded(seed), 16, pitch);
+      shapes.forEach((a, i) => shapes.slice(i + 1).forEach((b) => {
+        const dx = Math.max(a.box.x - b.box.x - b.box.width, b.box.x - a.box.x - a.box.width);
+        const dy = Math.max(a.box.y - b.box.y - b.box.height, b.box.y - a.box.y - a.box.height);
+        expect(Math.max(dx, dy)).toBeGreaterThanOrEqual(30);
+      }));
+    }
+  });
+});
+
 describe('nearEdges', () => {
   it('joins two distinct shapes when the last shape starts a row of its own', () => {
     // 7 shapes on 3 columns: the last sits alone at the start of row 2.

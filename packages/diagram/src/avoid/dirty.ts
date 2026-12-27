@@ -6,9 +6,12 @@
  */
 import type { Vec2 } from '@weasel-js/core/math';
 import { rectsEqual } from '@weasel-js/geom';
+import { endAims } from '../endAims';
+import { centerOfBounds } from '../layoutFrame';
+import { facing, siteToward } from '../ports';
 import { avoid } from '../routers';
 import { SegmentIndex } from './segments';
-import { obstacleKey, type AvoidEdge, type AvoidObstacle, type AvoidPort, type Box } from './types';
+import { obstacleKey, type AvoidEdge, type AvoidEnd, type AvoidObstacle, type AvoidPort, type Box } from './types';
 
 export function sameObstacle(a: AvoidObstacle, b: AvoidObstacle): boolean {
   if (a.kind !== b.kind || a.edge !== b.edge || !rectsEqual(a.box, b.box)) return false;
@@ -49,41 +52,40 @@ export function changedObstacles(
 
 const portKey = (p: AvoidPort) => `${p.point.x},${p.point.y},${p.normal.x},${p.normal.y}`;
 
+const endKey = ({ node, ports, box, sites }: AvoidEnd) =>
+  `${node}:${ports.map(portKey).join(';')}:${box === undefined ? '' : `${box.x},${box.y},${box.width},${box.height}`}:${sites === true}`;
+
 /** What an edge's route depends on besides the obstacles: its ends and stops. */
 export const stopsKey = (e: AvoidEdge): string =>
-  `${e.from.node}:${e.from.ports.map(portKey).join(';')}|${e.to.node}:${e.to.ports.map(portKey).join(';')}|${(e.waypoints ?? []).map((w) => `${w.x},${w.y}`).join(';')}`;
+  `${endKey(e.from)}|${endKey(e.to)}|${(e.waypoints ?? []).map((w) => `${w.x},${w.y}`).join(';')}`;
 
-/** The port of `ports` facing `toward` most directly. */
-function facing(ports: readonly AvoidPort[], toward: Vec2): AvoidPort | undefined {
-  let best: AvoidPort | undefined;
-  let score = -Infinity;
-  for (const p of ports) {
-    const dx = toward.x - p.point.x;
-    const dy = toward.y - p.point.y;
-    const len = Math.hypot(dx, dy) || 1;
-    const s = (p.normal.x * dx + p.normal.y * dy) / len - len / 1e6;
-    if (s > score) {
-      score = s;
-      best = p;
-    }
-  }
-  return best;
-}
-
-const centroid = (ports: readonly AvoidPort[]): Vec2 => ({
+/** The middle of the shape `end` is on: its box's, else its ports'. */
+const middleOf = ({ box, ports }: AvoidEnd): Vec2 => (box !== undefined ? centerOfBounds(box) : {
   x: ports.reduce((s, p) => s + p.point.x, 0) / Math.max(1, ports.length),
   y: ports.reduce((s, p) => s + p.point.y, 0) / Math.max(1, ports.length),
 });
 
-/** `edge`'s stored route with its ends, each end at the port facing the
- *  route's nearest bend, as the edge draws it. A connector holding no route
- *  runs through its waypoints, where its fallback router draws it. */
+const portToward = ({ ports, sites }: AvoidEnd, toward: Vec2): AvoidPort | undefined =>
+  (sites === true ? siteToward(ports, toward) : facing(ports, toward));
+
+/** `edge`'s route with its ends, as `edgeRouter` draws it: its stored route
+ *  while that fits, else the line it falls back to. */
 export function fullRoute(edge: AvoidEdge): Vec2[] {
-  const route = edge.route ?? edge.waypoints ?? [];
-  const from = facing(edge.from.ports, route[0] ?? centroid(edge.to.ports));
-  const to = facing(edge.to.ports, route[route.length - 1] ?? centroid(edge.from.ports));
-  if (from === undefined || to === undefined) return [...(from ? [from.point] : []), ...route, ...(to ? [to.point] : [])];
-  return [...avoid({ from: { ...from, id: '', nodeId: edge.from.node }, to: { ...to, id: '', nodeId: edge.to.node }, waypoints: edge.waypoints ?? [], route: edge.route })];
+  const { route, waypoints = [] } = edge;
+  const aims = endAims(middleOf(edge.from), middleOf(edge.to), waypoints, route);
+  const from = portToward(edge.from, aims.from);
+  const to = portToward(edge.to, aims.to);
+  if (from === undefined || to === undefined) return [...(from ? [from.point] : []), ...(route ?? waypoints), ...(to ? [to.point] : [])];
+  return [...avoid({
+    from: { ...from, id: '', nodeId: edge.from.node }, to: { ...to, id: '', nodeId: edge.to.node },
+    waypoints, route, fromBox: edge.from.box, toBox: edge.to.box,
+  })];
+}
+
+/** `edge` holding `route`, or none, as it falls back when no path is found, for null. */
+export function holding(edge: AvoidEdge, route: Vec2[] | null): AvoidEdge {
+  const { route: _r, ...rest } = edge;
+  return route === null ? rest : { ...rest, route };
 }
 
 /** What an update reroutes, most urgent first: connectors attached to a

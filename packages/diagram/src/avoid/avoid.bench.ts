@@ -3,7 +3,7 @@
  * `onto do --kind bench -in weasel -- npm run bench:avoid`. Prints each case
  * as it finishes.
  */
-import { edgeBetween, nearEdges, randomShapes, seeded } from './avoidFixture';
+import { edgeBetween, nearEdges, randomShapes, rectShape, seeded } from './avoidFixture';
 import { createAvoidRouter, type AvoidRoutes } from './router';
 import type { AvoidInput, AvoidObstacle } from './types';
 
@@ -52,10 +52,25 @@ function busiest(input: AvoidInput): string {
   return [...count].sort((a, b) => b[1] - a[1])[0]![0];
 }
 
-const CASES = 3;
+/** `input` with a label on every third connector, and `count` more connectors out of shapes walled in, which find no route. */
+function busier(input: AvoidInput, count: number): AvoidInput {
+  const obstacles = [...input.obstacles];
+  const edges = input.edges.map((e, k) => (k % 3 === 0
+    ? { ...e, labels: [{ id: `${e.id}/label`, placement: { at: 'mid' as const }, size: { width: 40, height: 16 } }] } : e));
+  for (let k = 0; k < count; k++) {
+    const x = k * 400;
+    const y = -600;
+    const inside = rectShape(`in${k}`, x, y);
+    obstacles.push(inside, rectShape(`n${k}`, x - 100, y - 100, 300, 20), rectShape(`s${k}`, x - 100, y + 140, 300, 20),
+      rectShape(`w${k}`, x - 100, y - 100, 20, 260), rectShape(`e${k}`, x + 180, y - 100, 20, 260));
+    edges.push(edgeBetween(`x${k}`, inside, input.obstacles[k * 7]!));
+  }
+  return { obstacles, edges };
+}
 
-function dragFrames(): void {
-  const base = layout(1, 200, 300);
+const CASES = 4;
+
+function dragFrames(at: number, name: string, base: AvoidInput): void {
   const router = createAvoidRouter();
   const input = stored(base, router.update(base));
   const id = busiest(input);
@@ -68,25 +83,26 @@ function dragFrames(): void {
     times.push(ms(t0));
     dirty.push(routes.size);
   }
-  process.stdout.write(`1/${CASES} drag frame   200 shapes  300 connectors  dirty ${String(Math.max(...dirty)).padStart(3)}  median ${fmt(median(times))} ms  max ${fmt(Math.max(...times))} ms  budget    4.00 ms\n`);
+  process.stdout.write(`${at}/${CASES} ${name}  dirty ${String(Math.max(...dirty)).padStart(3)}  median ${fmt(median(times))} ms  max ${fmt(Math.max(...times))} ms  budget    4.00 ms\n`);
 }
 
+/** `rewritten` counts every route a commit answers: those it searched for, and those it only moved to share a channel. */
 function commits(): void {
   const base = layout(2, 200, 300);
   const router = createAvoidRouter();
   let input = stored(base, router.update(base));
   const id = busiest(input);
   const times: number[] = [];
-  const dirty: number[] = [];
+  const rewritten: number[] = [];
   for (let c = 1; c <= 10; c++) {
     const next = moved(input, base, id, c * 25, (c % 3) * 20);
     const t0 = performance.now();
     const routes = router.update(next);
     times.push(ms(t0));
-    dirty.push(routes.size);
+    rewritten.push(routes.size);
     input = stored(next, routes);
   }
-  process.stdout.write(`2/${CASES} commit       200 shapes  300 connectors  dirty ${String(Math.max(...dirty)).padStart(3)}  median ${fmt(median(times))} ms  max ${fmt(Math.max(...times))} ms  budget   30.00 ms\n`);
+  process.stdout.write(`3/${CASES} commit       200 shapes  300 connectors  rewritten ${String(Math.max(...rewritten)).padStart(3)}  median ${fmt(median(times))} ms  max ${fmt(Math.max(...times))} ms  budget   30.00 ms\n`);
 }
 
 function fullRoute(): void {
@@ -100,9 +116,10 @@ function fullRoute(): void {
     times.push(ms(t0));
     failed += [...routes.values()].filter((r) => r === null).length;
   }
-  process.stdout.write(`3/${CASES} full route   500 shapes  800 connectors  unrouted ${String(failed).padStart(3)}  median ${fmt(median(times))} ms  max ${fmt(Math.max(...times))} ms  budget  150.00 ms\n`);
+  process.stdout.write(`4/${CASES} full route   500 shapes  800 connectors  unrouted ${String(failed).padStart(3)}  median ${fmt(median(times))} ms  max ${fmt(Math.max(...times))} ms  budget  150.00 ms\n`);
 }
 
-dragFrames();
+dragFrames(1, 'drag frame   200 shapes  300 connectors', layout(1, 200, 300));
+dragFrames(2, 'drag frame   as 1, 100 labels, 10 unrouted', busier(layout(1, 200, 300), 10));
 commits();
 fullRoute();
