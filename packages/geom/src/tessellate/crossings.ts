@@ -3,7 +3,7 @@
 import { boundaryPieces, chainLoops, loopsToContours } from './boundary';
 import { anyContact } from './evenOdd';
 import { nestRings, type Ring } from './nesting';
-import { cutAtContacts, cutAtCrossings, edgesOf, weld } from './outlineEdges';
+import { cutAtContacts, cutAtCrossings, edgesOf, weld, type Edge } from './outlineEdges';
 
 /** Flattened contours with each vertex's anchor parameterization. */
 export interface FlattenedContours {
@@ -35,7 +35,7 @@ export function nonzeroContours(flat: FlattenedContours): { contours: FlattenedC
     const rings = nestRings(flat);
     if (rings.every((r) => Math.abs(r.winding) <= 1)) return { contours: flat, rings };
   }
-  const out = resolve(flat, (w) => w !== 0)!;
+  const out = resolve(edgesOf(flat), (w) => w !== 0)!;
   const contours = out.complete ? out.contours : flat;
   return { contours, rings: nestRings(contours) };
 }
@@ -55,36 +55,21 @@ export const MAX_EVENODD_RESOLVE_WORK = 2 ** 20;
  * boundary piece would not close into a loop.
  */
 export function resolveEvenOdd(flat: FlattenedContours): FlattenedContours | null {
-  const edges = edgeCount(flat);
-  const maxCuts = Math.floor(MAX_EVENODD_RESOLVE_WORK / edges - edges);
-  if (!(maxCuts >= 0)) return null;
-  const out = resolve(flat, (w) => (w & 1) !== 0, maxCuts);
+  const edges = edgesOf(flat);
+  const maxCuts = edges.length === 0 ? 0 : Math.floor(MAX_EVENODD_RESOLVE_WORK / edges.length - edges.length);
+  if (maxCuts < 0) return null;
+  const out = resolve(edges, (w) => (w & 1) !== 0, maxCuts);
   return out !== null && out.complete ? out.contours : null;
 }
 
 /** `null` when the edges take more than `maxCuts` cuts, each adding a piece. */
 function resolve(
-  flat: FlattenedContours, filled: (winding: number) => boolean, maxCuts = Infinity,
+  edges: Edge[], filled: (winding: number) => boolean, maxCuts = Infinity,
 ): { contours: FlattenedContours; complete: boolean } | null {
-  const edges = edgesOf(flat);
   const crossingCuts = cutAtCrossings(edges, maxCuts);
   if (crossingCuts < 0 || !cutAtContacts(edges, maxCuts - crossingCuts)) return null;
   weld(edges);
   const pieces = boundaryPieces(edges, filled);
   const { loops, complete } = chainLoops(pieces);
   return { contours: loopsToContours(loops), complete };
-}
-
-function edgeCount(flat: FlattenedContours): number {
-  const { coords, contourStarts } = flat;
-  const total = coords.length / 2;
-  let n = 0;
-  contourStarts.forEach((start, c) => {
-    const end = c + 1 < contourStarts.length ? contourStarts[c + 1] : total;
-    for (let i = start; i < end; i++) {
-      const j = i + 1 < end ? i + 1 : start;
-      if (coords[i * 2] !== coords[j * 2] || coords[i * 2 + 1] !== coords[j * 2 + 1]) n++;
-    }
-  });
-  return n;
 }

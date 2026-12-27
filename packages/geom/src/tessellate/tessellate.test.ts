@@ -224,6 +224,15 @@ describe('tessellate (PolygonPath, evenodd)', () => {
     expect(meshArea(mesh)).toBeCloseTo(100);
   });
 
+  it('counts copies of an outline once against the limit on resolving', () => {
+    const copies = (n: number) => tessellate(evenodd(...Array.from({ length: n }, () => square(0, 0, 10))));
+    for (const [mesh, area] of [[copies(1000), 0], [copies(1001), 100]] as const) {
+      expect(mesh.requiresStencil).toBeFalsy();
+      expect(meshArea(mesh)).toBeCloseTo(area);
+      expect(mesh.indices).toHaveLength(area === 0 ? 0 : 6);
+    }
+  });
+
   it('ignores a trailing move among more shapes than the resolver takes', () => {
     const rects = Array.from({ length: 257 }, (_, i) => square(i * 20, 0, 10));
     const plain = tessellate(evenodd(...rects)), moved = tessellate(evenodd(...rects, [5, 5]));
