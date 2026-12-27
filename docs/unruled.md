@@ -15,6 +15,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   something at `p` by its real outline, which is breaking. `pick(p)` answers `null` where it is false, in place of the
   test against the box `lens()` gives, and so does `sourceAt(p)` where the lens covers such a point. An optional member
   falling back to the box was the alternative, and left a round lens's corners picking what it magnifies (`loupe` D14).
+- 2026-12-27 (the ruling's direction, scour fix 2195): `LoupeSurface` holds `worldAt` and `pointFor` in one optional
+  `content`, which is breaking, so the type refuses one without the other. It replaces the `TypeError`
+  `createLoupeModel` threw for that, a call of 2026-11-23. A union of both or neither was the alternative, which no
+  interface can extend and no class implement (`loupe` D25).
 
 ## Audit scour fix 2153 (2026-12-27): Select in a form, and its list's direction
 
@@ -6120,9 +6124,6 @@ Calls the lanes made without a ruling:
   was the alternative.
 ## Audit round seventy-nine (2026-11-23): loupe
 
-- 2026-11-23 (the fixer's call): `createLoupeModel` throws a `TypeError` on a `LoupeSurface` that implements one of
-  `worldAt` and `pointFor` without the other. Treating such a surface as implementing neither, so a pin holds its
-  surface point, was the alternative.
 - 2026-11-23 (the fixer's call): loupe's `nearestStopIndex` throws a `RangeError` on an empty list of stops. Answering
   `-1`, as `indexOf` does for nothing found, was the alternative.
 ## Audit round eighty (2026-11-23): loupe

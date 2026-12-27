@@ -1,6 +1,7 @@
 export { createLoupeModel } from './model';
 export type {
   LoupeAimMode,
+  LoupeContent,
   LoupeMode,
   LoupeModel,
   LoupeModelOptions,

@@ -144,7 +144,7 @@ it('puts a canceled pin drag back on the content the pin held, though the camera
   const surface: LoupeSurface = {
     lens: () => ({ x: 0, y: 0, width: 200, height: 200 }), inLens: () => true, covers: () => false, sample: () => null,
     hidden: () => false, gone: () => false, changed: () => {},
-    worldAt: (p) => ({ x: p.x + camera.pan, y: p.y }), pointFor: (w) => ({ x: w.x - camera.pan, y: w.y }),
+    content: { worldAt: (p) => ({ x: p.x + camera.pan, y: p.y }), pointFor: (w) => ({ x: w.x - camera.pan, y: w.y }) },
   };
   const model = createLoupeModel({ surface });
   const hud = createHud();

@@ -52,14 +52,18 @@ export interface LoupeSurface {
    */
   subscribeFrame?(fn: () => void): () => void;
   /**
-   * The content point under surface point `p`, in whatever space the content lives in (a canvas's world). A pinned
-   * aim is held as one, so it stays on what it was put on while the surface's camera pans and zooms. Implement it
-   * with {@link pointFor} or not at all: `createLoupeModel` throws on a surface with only one. With neither, a pin
-   * holds its surface point.
+   * The content behind the surface, for one with a camera. A pinned aim is held as a content point, so it stays on
+   * what it was put on while the camera pans and zooms. Without this a pin holds its surface point.
    */
-  worldAt?(p: LoupePoint): LoupePoint;
-  /** Where content point `w` stands on the surface now: the inverse of {@link worldAt}. */
-  pointFor?(w: LoupePoint): LoupePoint;
+  content?: LoupeContent;
+}
+
+/** A surface's way to the content it shows and back, through its camera as it is now. */
+export interface LoupeContent {
+  /** The content point under surface point `p`, in whatever space the content lives in (a canvas's world). */
+  worldAt(p: LoupePoint): LoupePoint;
+  /** Where content point `w` stands on the surface: the inverse of {@link worldAt}. */
+  pointFor(w: LoupePoint): LoupePoint;
 }
 
 /** Options for {@link createLoupeModel}. */
@@ -103,7 +107,7 @@ export interface LoupeModel {
   setAimMode(mode: LoupeAimMode): void;
   /** Pin the aim at the content under surface point `p`. Ignored where `aimAt` would ignore it, the pin aside. */
   pinAt(p: LoupePoint): void;
-  /** The content point the pin holds, in the space `surface.worldAt` answers in (its surface point without one), or
+  /** The content point the pin holds, in the space `surface.content` answers in (its surface point without one), or
    *  `null` while the aim follows. Give it to {@link holdPin} to put the pin back where it was. */
   readonly pin: LoupePoint | null;
   /** Pin the aim at content point `c`, one {@link pin} gave, wherever the camera has since moved it to on the

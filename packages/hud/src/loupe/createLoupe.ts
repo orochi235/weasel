@@ -143,8 +143,10 @@ function createLensSurface(
   camera: () => View, shape: WindowShapeKind,
 ): LoupeSurface {
   return {
-    worldAt: (p) => viewScreenToWorld(camera(), p),
-    pointFor: (w) => viewWorldToScreen(camera(), w),
+    content: {
+      worldAt: (p) => viewScreenToWorld(camera(), p),
+      pointFor: (w) => viewWorldToScreen(camera(), w),
+    },
     lens: () => win.contentRect,
     inLens: (p) => insideLens(win.contentRect, shape, p),
     covers: (p) => win.hitTest(p.x, p.y) || (win.passes?.(p.x, p.y) ?? false),

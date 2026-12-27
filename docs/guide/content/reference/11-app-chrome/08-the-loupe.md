@@ -54,7 +54,7 @@ becomes `ZOOM_FLOOR`, before and after the clamp (`normalizeZoom`).
 | `mode`, `aimMode`, `factor` | Read-only state. |
 | `aim` | Where the lens is aimed: the last aim it took, where its pin stands now, or under Glass the lens's center. |
 | `color` | Hex under the aim. `null` before an aim is sampled and where the surface answers `null`. |
-| `pin` | The content point the pin holds, in the space `surface.worldAt` answers in (its surface point without one); `null` while not pinned. |
+| `pin` | The content point the pin holds, in the space `surface.content` answers in (its surface point without one); `null` while not pinned. |
 | `setMode(mode)`, `setFactor(factor)` | Change and call `surface.changed()`; a value equal to the current one does nothing. |
 | `aimAt(p)` | Aim at `p`. Ignored unless the aim mode is `'follow'`, while the lens is hidden or covers `p`, and once disposed. |
 | `setAimMode(mode)` | Switch what the aim follows, leaving the aim where it stands. |
@@ -77,7 +77,6 @@ becomes `ZOOM_FLOOR`, before and after the clamp (`normalizeZoom`).
   call into the model that finds it can.
 - **A surface answers at once.** `surface.sample` returning a promise throws a `TypeError`; an asynchronous sampler
   belongs to `createEyedropperModel`.
-- **`worldAt` and `pointFor` come together.** A surface with only one throws a `TypeError` from `createLoupeModel`.
 - **Disposal follows the surface.** Once `surface.gone()` answers true, the next call into the model, or the next
   landed frame, disposes it. A disposed model ignores every call: `pick` answers `null`, and `sourceAt` answers `p`.
 
@@ -93,8 +92,7 @@ becomes `ZOOM_FLOOR`, before and after the clamp (`normalizeZoom`).
 | `gone` | `() => boolean` | The lens is gone for good. |
 | `changed` | `() => void` | Something the painter draws from has changed. |
 | `subscribeFrame?` | `(fn: () => void) => () => void` | Run `fn` after each landed frame. Implement it when `sample` reads pixels that show a new aim only after a paint, such as a framebuffer read back. |
-| `worldAt?` | `(p: LoupePoint) => LoupePoint` | The content point under `p`. A pin is held as one, so it stays on its content as the surface's camera moves. |
-| `pointFor?` | `(w: LoupePoint) => LoupePoint` | The inverse of `worldAt`. |
+| `content?` | `LoupeContent` | The content behind the surface's camera: `worldAt(p)`, the content point under `p`, and its inverse, `pointFor(w)`. A pin is held as a content point, so it stays on its content as the camera moves; without `content` it holds its surface point. |
 
 ### Aim modes
 
@@ -318,7 +316,7 @@ What it draws, and what it reads from the model:
   frame that painted it.
 - **See-through.** While the window moves, or while `color` is `null`, the picture is drawn at alpha 0.35.
 - **Its surface.** `lens` is the window's `contentRect`, `inLens` the lens's shape in it, `covers` the window's hit test, `hidden` and `gone` the window's, and
-  frames are the HUD's `subscribeFrame`; `worldAt` and `pointFor` go through `camera`.
+  frames are the HUD's `subscribeFrame`; `content` goes through `camera`.
 - **Color.** In vector mode with `source` and no view under the aim, core's `createLayerSampler` draws the source
   layers again at the aim, so chrome painted over them never answers. Otherwise a `createSampler` over the
   premultiplied framebuffer reads it, chrome and all.
