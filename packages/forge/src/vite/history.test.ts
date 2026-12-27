@@ -242,6 +242,27 @@ describe('createHistoryReader on a renamed package', () => {
   );
 });
 
+describe('createHistoryReader on a package renamed during a read', () => {
+  it.skipIf(process.platform === 'win32')("reads again for the new name rather than keeping the old name's versions", () =>
+    withRepo(async (top, sh) => {
+      writeFileSync(join(top, 'package.json'), '{"name":"foo"}');
+      writeFileSync(join(top, 'A.tsx'), '');
+      sh('add', '.');
+      sh('commit', '-qm', 'a');
+      sh('tag', 'foo@1.0.0');
+      sh('tag', 'bar@2.0.0');
+      const renaming: Git = async (args, cwd) => {
+        const out = await runGit(args, cwd);
+        if (args[0] === 'name-rev') writeFileSync(join(top, 'package.json'), '{"name":"bar"}');
+        return out;
+      };
+      const reader = createHistoryReader(top, renaming);
+      expect((await reader.read(['A.tsx']))['A.tsx']?.introduced).toBe('1.0.0');
+      expect((await reader.read(['A.tsx']))['A.tsx']?.introduced).toBe('2.0.0');
+    }),
+  );
+});
+
 describe('createHistoryReader on version-like tags', () => {
   it.skipIf(process.platform === 'win32')('passes over a tag that only looks like a version for the release past it', () =>
     withRepo(async (top, sh) => {

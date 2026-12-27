@@ -151,6 +151,13 @@ interface Where {
   prefix: string;
 }
 
+/** What one read of the repository found, and the package names it looked releases up by, one per source. */
+interface Loaded {
+  at: Where;
+  packages: readonly (string | null)[];
+  history: Record<string, ComponentHistory>;
+}
+
 export interface HistoryReader {
   /** The history of each of `sources`, paths relative to the vite root. A file git has never committed has none. */
   read(sources: readonly string[]): Promise<Record<string, ComponentHistory>>;
@@ -162,23 +169,24 @@ export interface HistoryReader {
  * answers empty.
  */
 export function createHistoryReader(root: string, git: Git = runGit): HistoryReader {
-  let cached: { refs: string; sources: string; at: Where; packages: string; history: Record<string, ComponentHistory> } | null =
-    null;
+  let cached: { refs: string; sources: string; read: Loaded } | null = null;
 
   /** The package each of `sources` belongs to, whose name picks the tags its releases are looked for among. */
-  const packagesOf = (sources: readonly string[], { top, prefix }: Where): string => {
+  const packagesOf = (sources: readonly string[], { top, prefix }: Where): (string | null)[] => {
     const byDir = new Map<string, string | null>();
-    return JSON.stringify(
-      sources.map((source) => {
-        const file = resolve(top, prefix, source);
-        if (!byDir.has(dirname(file))) byDir.set(dirname(file), packageNameOf(file, top));
-        return byDir.get(dirname(file));
-      }),
-    );
+    return sources.map((source) => {
+      const file = resolve(top, prefix, source);
+      const dir = dirname(file);
+      if (!byDir.has(dir)) byDir.set(dir, packageNameOf(file, top));
+      return byDir.get(dir) ?? null;
+    });
   };
 
-  async function load(sources: readonly string[], tags: readonly string[]): Promise<{ at: Where; history: Record<string, ComponentHistory> }> {
+  async function load(sources: readonly string[], tags: readonly string[]): Promise<Loaded> {
     const [top = '', prefix = ''] = (await git(['rev-parse', '--show-toplevel', '--show-prefix'], root)).split('\n');
+    // Read once, for the queries and the cache alike: a package may be renamed while git runs.
+    const packages = packagesOf(sources, { top, prefix });
+    const packageOf = new Map(sources.map((source, i) => [source, packages[i] ?? null]));
     const inRepo = new Map(sources.map((source) => [posix.normalize(posix.join(prefix, source)), source]));
     // dense-combined lists, for a merge, the files it changed from every parent: a conflict's resolution among them.
     const log = await git(['log', '--name-status', '-M', '--diff-merges=dense-combined', LOG_FORMAT], top);
@@ -187,7 +195,7 @@ export function createHistoryReader(root: string, git: Git = runGit): HistoryRea
     /** Per package, the files it holds: a release is looked for among that package's tags and the unscoped ones. */
     const byPackage = new Map<string | null, string[]>();
     for (const path of dates.keys()) {
-      const name = packageNameOf(resolve(top, path), top);
+      const name = packageOf.get(inRepo.get(path)!) ?? null;
       byPackage.set(name, [...(byPackage.get(name) ?? []), path]);
     }
     const history: Record<string, ComponentHistory> = {};
@@ -211,7 +219,7 @@ export function createHistoryReader(root: string, git: Git = runGit): HistoryRea
         });
       }
     }
-    return { at: { top, prefix }, history };
+    return { at: { top, prefix }, packages, history };
   }
 
   return {
@@ -223,12 +231,14 @@ export function createHistoryReader(root: string, git: Git = runGit): HistoryRea
         // And each source's package name, read from the working tree: renaming a package changes its release tags.
         const sorted = [...sources].sort();
         const key = JSON.stringify(sorted);
-        if (cached?.refs === refs && cached.sources === key && cached.packages === packagesOf(sorted, cached.at)) {
-          return cached.history;
+        if (cached?.refs === refs && cached.sources === key) {
+          const { at, packages, history } = cached.read;
+          const now = packagesOf(sorted, at);
+          if (now.every((name, i) => name === packages[i])) return history;
         }
-        const { at, history } = await load(sources, tagsIn(refs));
-        cached = { refs, sources: key, at, packages: packagesOf(sorted, at), history };
-        return history;
+        const read = await load(sorted, tagsIn(refs));
+        cached = { refs, sources: key, read };
+        return read.history;
       } catch {
         return {};
       }
