@@ -52,7 +52,10 @@ export function reopenTrialClock(spec: ClockSpec, at: ClockPosition | undefined)
     const placed = positionOn(spec, at);
     return {
       handle: createClock(spec, placed.at),
-      reopenAt: placed.reached ? null : at,
+      // With the origin it is shown at where it names none, which a later declaration may move.
+      reopenAt: placed.reached
+        ? null
+        : { ...at, shownOrigin: at.shownOrigin ?? at.origin ?? spec.origin ?? 0 },
       fresh: false,
       moved: placed.reached && placed.moved,
     };

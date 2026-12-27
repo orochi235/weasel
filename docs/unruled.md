@@ -18,6 +18,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   A run played backward to it counts as played out, and starts over from its end, or its first pass's end for an endless
   loop, with the mix made again where its history does not reach there, through `ClockHandle.restart`'s new `from`.
   Playing on from the end of the history with a mix made again there was the alternative (`labkit.clock.transport` D54).
+- 2026-12-27 (the ruling's direction, scour fix 2295): a trial's clock replaced by one that differs in `seekable` is
+  placed as a declaration would have moved the clock replaced: one that was not seekable keeps its `elapsed`, one that
+  was keeps its pass and the time in it. Going by the new clock's `seekable` was the alternative
+  (`labkit.clock.transport` D49). One waiting for a stored position goes on waiting only for an `elapsed` past the new
+  run, since that is all a clock that is not seekable can wait for (the fixer's call).
 
 ## Audit scour fix 2264 (2026-12-27): quantity's calendars and ranges
 

@@ -51,10 +51,15 @@ function open(spec: ClockCapability, at: ClockPosition | undefined, stored = fal
 function reopen(held: Held, from: ClockCapability, spec: ClockCapability): Held {
   const { handle } = held;
   const waiting = awaitsPosition(handle) ? held.reopenAt : null;
-  // Recorded against `from`, which a reload would read against `spec`.
-  const next = open(spec, carriedPosition(handle.clock, from, spec, waiting));
-  // A clock that waited for nothing plays on as near as the new run comes, as it does through a `declare`.
-  return { ...next, reopenAt: waiting && next.reopenAt, unrecorded: true };
+  const { at, waits } = carriedPosition(handle.clock, from, spec, waiting);
+  const next = reopenTrialClock(spec, at);
+  return {
+    handle: next.handle,
+    reopenAt: next.fresh ? null : waits,
+    declared: spec,
+    // Recorded against `from`, which a reload would read against `spec`.
+    unrecorded: true,
+  };
 }
 
 /** Where {@link useSeededClock} keeps its clock, outside React state. Shaped
