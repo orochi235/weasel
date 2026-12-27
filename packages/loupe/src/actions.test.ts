@@ -104,6 +104,24 @@ describe('the eyedropper click', () => {
     expect(picks).toBe(1);
   });
 
+  it('asks the loupe it was given whether the eyedropper is on, by the method it has now', () => {
+    class Loupe {
+      on = true;
+      shown() { return false; }
+      setPeeking() {}
+      magnifyBy() {}
+      aimAt() {}
+      leave() {}
+      dropping() { return this.on; }
+      pickAtPointer() {}
+    }
+    const loupe = new Loupe();
+    const pick = createLoupeActions(loupe, null).find((a) => a.id === LOUPE_PICK_ID)!;
+    expect(pick.enabled?.({} as never)).toBe(true);
+    loupe.dropping = () => false;
+    expect(pick.enabled?.({} as never)).toBe('not-applicable');
+  });
+
   it('hands its own pick the click’s client point, or null when the click carries none', () => {
     const at: ({ x: number; y: number } | null)[] = [];
     const pick = createLoupePickAction({ dropping: () => true, pick: (client) => at.push(client) });

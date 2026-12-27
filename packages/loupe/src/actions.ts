@@ -244,7 +244,7 @@ export function createLoupeActions(
   const [aim, leave] = createLoupeAimActions(input);
 
   const pick = createLoupePickAction({
-    dropping: input.dropping,
+    dropping: () => input.dropping(),
     pick: (client) => input.pickAtPointer(client),
   });
 
