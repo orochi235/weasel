@@ -11,6 +11,7 @@ import {
   type RouteEntry,
   setRoute,
   swapInPlace,
+  swapToRoute,
   useRoute,
   useRouteRewrite,
 } from './useRoute';
@@ -272,7 +273,7 @@ describe('history steps', () => {
     };
   }
 
-  it('numbers an entry forge did not write after the last one seen, so Back over it replays nothing', () => {
+  it('numbers an entry forge did not write after the last one seen, and records the swap that opens it', () => {
     history.replaceState(null, '', '/#/a');
     const lab = fakeLab({ t1: 'a', t2: 'z' });
     const a = readRouteEntry();
@@ -283,14 +284,18 @@ describe('history steps', () => {
     expect(c.step).toBe(b.step + 1);
     expect(c.swaps).toBe(b.swaps);
     // The typed link opens C in T1, as RouteOpener does.
-    swapFollowing(lab, lab.idOf('b'), 'c');
+    swapToRoute(lab, { id: lab.idOf('b'), story: 'b' }, 'c');
+    expect(readRouteEntry()).toMatchObject({ step: c.step, inPlace: true, swaps: b.swaps! + 1 });
     swapInPlace(lab, lab.idOf('c'), 'd');
     const d = readRouteEntry();
     expect(d.step).toBe(c.step + 1);
     expect(swapsCrossed(d, c)?.map(({ swap, undo }) => [swap.from, swap.to, undo])).toEqual([['c', 'd', true]]);
-    // Back from C to B crosses no swap: the one between them was C's own arrival, which no record holds.
-    expect(swapsCrossed(c, b)).toBeNull();
-    expect(crossesInPlace(c, b)).toBe(false);
+    expect(swapsCrossed(c, b)?.map(({ swap, undo }) => [swap.from, swap.to, undo])).toEqual([['b', 'c', true]]);
+    // Opened again on the way back, for an entry the browser already had, it records nothing.
+    history.replaceState({ forgeRoute: b }, '', formatHash('b'));
+    readRouteEntry();
+    swapToRoute(lab, { id: lab.idOf('d'), story: 'd' }, 'b');
+    expect(readRouteEntry()).toEqual(b);
     expect(swapsCrossed(b, a)?.map(({ swap, undo }) => [swap.from, swap.to, undo])).toEqual([['a', 'b', true]]);
   });
 

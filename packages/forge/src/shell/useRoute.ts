@@ -144,10 +144,13 @@ export function replaceRouteParams(update: (params: Record<string, string>) => R
 
 /** The step and swap count of the last forge entry seen, so an entry forge did not write is numbered after it. */
 let lastSeen: Pick<RouteEntry, 'step' | 'swaps'> | null = null;
+/** The step of an entry just numbered, until another is seen: a swap made to show it is one its arrival made. */
+let numbered: number | null = null;
 /** An entry whose first stamp the browser refused, and the story it names, so reading it again gives the same entry. */
 let unstamped: { entry: RouteEntry; story: string | null } | null = null;
 
 function see(entry: RouteEntry): void {
+  if (numbered !== entry.step) numbered = null;
   lastSeen = { step: entry.step, ...(entry.swaps === undefined ? {} : { swaps: entry.swaps }) };
 }
 
@@ -180,6 +183,7 @@ export function readRouteEntry(): RouteEntry {
   dropUnheldSlots();
   settleParams(arrived.step);
   stamp(arrived, location.hash);
+  numbered = arrived.step;
   return arrived;
 }
 
@@ -283,6 +287,25 @@ export function swapInPlace(lab: TrialSwapper, trialId: string, to: string): voi
   const slot = holdSlot(trialId);
   const made = swapFollowing(lab, trialId, to);
   setRoute(to, { inPlace: true, ...(made === null ? {} : { trial: made }), ...(from === undefined ? {} : { swap: { slot, from, to } }) });
+}
+
+/**
+ * Swaps `trial` to `to`, the story the URL names, and returns its new id (null when nothing swapped). For an entry just
+ * numbered, a typed URL or a plain link, the entry records the swap as a click's does; for one the browser came back to
+ * it does not, since the swap was not made writing it.
+ */
+export function swapToRoute(lab: Pick<TrialSwapper, 'swapTrial'>, trial: { id: string; story: string }, to: string, options?: Parameters<TrialSwapper['swapTrial']>[2]): string | null {
+  const entry = readRouteEntry();
+  const records = numbered === entry.step;
+  const slot = records ? holdSlot(trial.id) : undefined;
+  const made = swapFollowing(lab, trial.id, to, options);
+  if (made !== null && slot) {
+    numbered = null;
+    recordSwap(entry.step, { slot, from: trial.story, to });
+    stamp({ ...entry, inPlace: true, ...(entry.swaps === undefined ? {} : { swaps: entry.swaps + 1 }), trial: made }, location.hash);
+  }
+  dropUnheldSlots();
+  return made;
 }
 
 /** Whether the current entry was written for a trial already showing its story; asking clears it, so it answers yes once. */

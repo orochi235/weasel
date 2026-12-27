@@ -3,10 +3,8 @@ import {
   type LabContribution,
   type LabMenus,
   type StorageAdapter,
-  useLabContext,
 } from '@weasel-js/labkit';
-import type { ConfigSchema } from '@weasel-js/labkit/config';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ShellConfig } from '../config';
 import { DEFAULT_TITLE } from '../title';
 import type { FrameSetup } from '../frame/FrameController';
@@ -37,12 +35,11 @@ import { GlobalsMenus } from './globalsMenu';
 import type { StoryChanges } from './storyChanges';
 import { GlobalDeclarationsContext, StoryGlobalsContext, TrialThemeContext } from './StoryGlobalsContext';
 import { LAB_DENSITY } from './labDensity';
-import { linkedConfig, RouteKnobs } from './RouteKnobs';
-import { slotOf, swapFollowing, swapsCrossed } from './routeSwaps';
+import { RouteKnobs } from './RouteKnobs';
+import { RouteOpener } from './RouteOpener';
 import { createRouteSync, RouteSyncContext } from './routeSync';
 import { StoryTree } from './tree/StoryTree';
-import { crossesInPlace, readRoute, readRouteEntry, readRouteParams, type RouteEntry, stampRouteTrial, useRoute } from './useRoute';
-import { useWindowEvent } from '@weasel-js/react';
+import { readRoute, useRoute } from './useRoute';
 import { useStoryRegistry } from './useStoryRegistry';
 
 /** Props for `Workshop`. `index`, `importers` and `dependencies` are what the vite plugin's virtual modules supply. */
@@ -74,86 +71,6 @@ export interface WorkshopProps {
 const NO_DECLARATIONS: GlobalDeclarations = {};
 /** The chrome a lab with nothing stored opens with, which the lab's globals follow until it reports its own. */
 const UNOPENED_CHROME: LabChrome = { mode: 'auto' };
-
-/**
- * Shows the story the route names when no trial shows it, once per route, so closing that trial sticks. A history step
- * across in-place swaps this session recorded undoes or redoes each one, in order, in the trial that made it, if that
- * trial is still open. A step across one with no record, as after a reload, goes into the trial the entry it left
- * names, or failing that the trial the previous route was in, so Back returns that trial to its previous story;
- * otherwise the story goes into the focused trial, as a click in the tree does. Only a lab with no trial at all gets
- * a new one: another trial is what Shift-click is for.
- */
-function RouteOpener() {
-  const lab = useLabContext();
-  const [route] = useRoute();
-  const handled = useRef<string | null>(null);
-  const last = useRef({ route: readRoute(), entry: readRouteEntry() });
-  // The entry a history move left, until the effect replays the swaps it crossed. A move between two entries naming
-  // one story fires no hashchange, so it is heard here.
-  const moved = useRef<RouteEntry | null>(null);
-  const [moves, setMoves] = useState(0);
-  const left = useRef(readRouteEntry());
-  useWindowEvent('popstate', () => {
-    moved.current ??= left.current;
-    setMoves((n) => n + 1);
-  });
-  useEffect(() => {
-    // The entry arrived at learns the trial its story is now in, so a step over it after a reload finds that trial.
-    const arrived = (made: string | null) => {
-      if (made === null) return;
-      stampRouteTrial(made);
-      if (last.current.route === readRoute()) last.current = { ...last.current, entry: readRouteEntry() };
-    };
-    const entry = readRouteEntry();
-    const leaving = moved.current;
-    moved.current = null;
-    left.current = entry;
-    const replays = leaving ? swapsCrossed(leaving, entry) : null;
-    const from = last.current;
-    if (route !== from.route) last.current = { route, entry };
-    // Each trial as the replays leave it, since `lab.trials` is the commit's.
-    const shown = lab.trials.map((trial) => ({ id: trial.id, story: trial.instrumentName }));
-    const reached = readRoute();
-    let replayed: string | null = null;
-    for (const { swap, undo } of replays ?? []) {
-      const [was, becomes] = undo ? [swap.to, swap.from] : [swap.from, swap.to];
-      const trial = shown.find((t) => slotOf(t.id) === swap.slot);
-      if (!trial || trial.story !== was || !lab.instruments.some((i) => i.name === becomes)) continue;
-      const next = swapFollowing(lab, trial.id, becomes);
-      if (next === null) continue;
-      Object.assign(trial, { id: next, story: becomes });
-      if (becomes === reached) replayed = next;
-    }
-    arrived(replayed);
-    // The URL already names where the move went, though `route` may not until its hashchange: a replay that shows it
-    // there settles that route.
-    if (replays && reached !== null && shown.some((trial) => trial.story === reached)) handled.current = reached;
-    // Until that hashchange `route` is the story just left, which must not be opened again in the focused trial.
-    if (route !== reached) return;
-    // Leaving every route ends the one handled, so coming back to it (Forward, or the hash typed again) opens it anew.
-    if (route === null) {
-      handled.current = null;
-      return;
-    }
-    if (handled.current === route || !lab.instruments.some((i) => i.name === route)) return;
-    handled.current = route;
-    if (shown.some((trial) => trial.story === route)) return;
-    const crosses = crossesInPlace(from.entry, last.current.entry);
-    const named = crosses ? lab.trials.find((trial) => trial.id === from.entry?.trial && trial.instrumentName === from.route) : undefined;
-    const previous = lab.trials.find((trial) => trial.instrumentName === from.route);
-    const target =
-      named ??
-      (previous && crosses ? previous : undefined) ??
-      lab.trials.find((trial) => trial.id === lab.focusedTrialId) ??
-      lab.trials[0];
-    // Opened at the link's knobs and pins, so the story's initializer reads them rather than its defaults.
-    const schema = lab.instruments.find((i) => i.name === route)?.config as ConfigSchema<unknown> | undefined;
-    const config = schema ? linkedConfig(schema, readRouteParams()) : {};
-    const options = Object.keys(config).length > 0 ? { config } : undefined;
-    arrived(target ? swapFollowing(lab, target.id, route, options) : lab.addTrial(route, options));
-  }, [route, lab, moves]);
-  return null;
-}
 
 function useDocumentTitle(title: string) {
   useEffect(() => {

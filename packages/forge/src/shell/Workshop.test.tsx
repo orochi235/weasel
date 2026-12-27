@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { describeSchema } from '../protocol/schema';
 import type { IndexEntry } from '../story/types';
 import { connectFrame, flush, installResizeObserver } from './labHarness';
+import { dropSwapsFrom } from './routeSwaps';
 import { Workshop } from './Workshop';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -222,6 +223,56 @@ describe('Workshop', () => {
       act(() => history.go(2));
       await waitFor(() => expect(location.hash).toBe('#/x--c'));
       await waitFor(() => expect(names()).toEqual(['Trial X > B', 'Trial X > C']));
+    });
+
+    const d: IndexEntry = { id: 'x--d', title: 'X', name: 'D', exportName: 'D', file: '/x.stories.tsx' };
+    const z: IndexEntry = { id: 'x--z', title: 'X', name: 'Z', exportName: 'Z', file: '/x.stories.tsx' };
+    const shows = (...stories: string[]) =>
+      waitFor(() => expect(screen.getAllByRole('region', { name: /^Trial / }).map((el) => el.getAttribute('aria-label')?.at(-1))).toEqual(stories));
+
+    /** A trial of A focused beside one of Z, with the URL naming A. */
+    async function aBesideZ() {
+      location.hash = '#/x--z';
+      renderWithIcons(<Workshop index={[a, b, c, d, z]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+      await shows('Z');
+      fireEvent.click(screen.getByRole('radio', { name: 'Tree' }));
+      const folder = screen.getByRole('treeitem', { name: /^X/ });
+      if (folder.getAttribute('aria-expanded') !== 'true') fireEvent.click(within(folder).getByText('X'));
+      pick('A', true);
+      await shows('Z', 'A');
+    }
+
+    it('jumps back over a typed route in the trial it opened in, leaving the focused one alone', async () => {
+      await aBesideZ();
+      pick('B');
+      await shows('Z', 'B');
+      act(() => { location.hash = '#/x--c'; });
+      await shows('Z', 'C');
+      pick('D');
+      await shows('Z', 'D');
+      fireEvent.pointerDown(screen.getByRole('region', { name: 'Trial X > Z' }));
+      act(() => history.go(-3));
+      await waitFor(() => expect(location.hash).toBe('#/x--a'));
+      await shows('Z', 'A');
+      act(() => history.go(3));
+      await waitFor(() => expect(location.hash).toBe('#/x--d'));
+      await shows('Z', 'D');
+    });
+
+    it('goes on to the story the URL names in the trial it replayed, past swaps a reload forgot', async () => {
+      await aBesideZ();
+      pick('B');
+      await shows('Z', 'B');
+      pick('C');
+      await shows('Z', 'C');
+      // What a reload forgets.
+      dropSwapsFrom(0);
+      pick('D');
+      await shows('Z', 'D');
+      fireEvent.pointerDown(screen.getByRole('region', { name: 'Trial X > Z' }));
+      act(() => history.go(-2));
+      await waitFor(() => expect(location.hash).toBe('#/x--b'));
+      await shows('Z', 'B');
     });
   });
 
