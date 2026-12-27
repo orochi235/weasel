@@ -28,7 +28,7 @@ Mike, word for word, 2026-12-26: ~18:15 "see if there are any todos we can do in
 - **Known and left:** a sibling locked before the drag starts is still shown moving, and the release then refuses whole.
 
 - **Benchmarked 2026-12-27, and three costs fixed for it** (`scripts/bench-move-drop.mjs`; runs in `scripts/bench-move-drop.runs.jsonl`, whose `again` rows are the same commit as `before` and show the noise). Measured medians on msb-uai:
-  - A drop onto empty canvas out of 1,000 envelopes went from 1,308 to 40 ms, because an arrange op's `coalesceKey` listed every id and was rebuilt for each write. The published packages have that bug until the next release.
+  - A drop onto empty canvas out of 1,000 envelopes went from 1,308 to 40 ms, because an arrange op's `coalesceKey` listed every id and was rebuilt for each write. `origin/main` has that bug until this is pushed.
   - A drag keeps its last departure (`move/layout/departures.ts`), so a move that stays in one slot takes 0.4 to 0.9 of what it did.
   - **Left, and argued rather than removed:** a move that changes slot takes 1.04 to 1.9 times as long (2 ms more on 53 at 11,000 nodes a side, under 1.3 ms at 100 children), since it lays the departure out for the new slot. One over empty canvas takes up to 1.7 times (4 ms more on 12 at 11,000 nodes). An envelope a behavior turns takes 1.2 to 1.5 times as long, up to 2 at release for 10 members (0.06 ms more), since its members now turn with it. Other releases are within 1.2 times.
 - **`editing` and `guides` tests run under the `weasel-ui` vitest project,** not `core`: a `--project=core` run skips them and passes.
