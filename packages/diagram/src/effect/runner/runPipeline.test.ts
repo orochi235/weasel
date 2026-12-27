@@ -340,6 +340,17 @@ it('shows an output saved with `many` as the one value it is', async () => {
   expect(run.stages.src!.error).toBeUndefined();
 });
 
+for (const types of [['plain', 'held'], ['held', 'plain']] as const) {
+  it(`disposes a value put out through a ${types[0]} port and then a ${types[1]} one, once`, async () => {
+    const value = {};
+    const dispose = vi.fn();
+    await runPipeline({
+      stages: [{ id: 's', title: 's', type: 'both', outputs: types.map((type, i) => ({ id: `o${i}`, type })) }], wires: [],
+    }, { evaluators: { both: () => ({ outputs: { o0: value, o1: value } }) }, kinds: { plain: { show: () => '' }, held: { dispose } } });
+    expect(dispose).toHaveBeenCalledExactlyOnceWith(value);
+  });
+}
+
 it('shows each value that reaches a many-input sink', async () => {
   const show = vi.fn((value: unknown) => String(value));
   const preview = vi.fn();

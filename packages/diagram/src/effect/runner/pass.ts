@@ -233,10 +233,11 @@ function disposeOutputs(
   for (const [stage, outputs] of owned) {
     for (const port of stage.outputs ?? []) {
       const value = getOwn(outputs, port.id);
-      if (value === undefined || given.has(value) || done.has(value)) continue;
+      const kind = kindOf(port.type);
+      if (value === undefined || given.has(value) || done.has(value) || kind?.dispose === undefined) continue;
       done.add(value);
       try {
-        kindOf(port.type)?.dispose?.(value);
+        kind.dispose(value);
       } catch (err) {
         // Reported as an uncaught error would be, so one bad disposer neither strands the rest nor the run.
         queueMicrotask(() => { throw err; });
