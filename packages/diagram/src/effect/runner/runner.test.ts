@@ -123,6 +123,26 @@ describe('createEffectRunner', () => {
     expect(runner.state.time).toBe(10.5);
   });
 
+  it('tells its subscribers of a seek and a played frame while an evaluator is still going', () => {
+    const { runner } = slowFirst();
+    const heard: number[] = [];
+    runner.play();
+    runner.subscribe(() => { heard.push(runner.state.time); });
+    runner.advance(1);
+    runner.advance(1);
+    runner.seek(5);
+    expect(heard).toEqual([1, 2, 5]);
+  });
+
+  it('ends on the seek a subscriber makes on hearing of one', async () => {
+    const runner = createEffectRunner({ pipeline: PIPELINE, evaluators: EVAL });
+    runner.subscribe(() => { if (runner.state.time === 1) runner.seek(2); });
+    runner.seek(1);
+    await runner.idle();
+    expect(runner.state.time).toBe(2);
+    expect(runner.state.run?.stages.t?.values).toEqual({ out: '2' });
+  });
+
   it('resets to no run, no play, and the clock at zero', async () => {
     const runner = createEffectRunner({ pipeline: PIPELINE, evaluators: EVAL });
     runner.play();

@@ -227,11 +227,12 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
   const place: ClockSeam['place'] = (next) => {
     if ((next.playing ?? state.playing) !== state.playing || (next.time ?? state.time) !== state.time) set(next);
   };
-  const seekAt = (seconds: number) => {
-    state = { ...state, time: seconds };
+  // Queued before it is told, so a listener that seeks lands after this seek and not under it.
+  const seekAt = (seconds: number, playing = state.playing) => {
     queue.seek(seconds, wholeRun);
+    place({ playing, time: seconds });
   };
-  const seam: ClockSeam = { attach: (next) => { owner = next; }, place, follow: seekAt };
+  const seam: ClockSeam = { attach: (next) => { owner = next; }, place, follow: (seconds) => { seekAt(seconds); } };
 
   const runner: EffectRunner = {
     get state() { return state; },
@@ -250,8 +251,9 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
     reset,
     advance(seconds) {
       if (!state.playing) return;
-      state = { ...state, time: state.time + seconds };
-      if (queue.idleNow()) void enqueue(wholeRun(state.time));
+      const time = state.time + seconds;
+      if (queue.idleNow()) void enqueue(wholeRun(time));
+      place({ time });
     },
     seek(seconds) {
       if (owner === null) {
@@ -259,8 +261,7 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
         return;
       }
       const at = owner.seek(seconds);
-      place({ playing: owner.playing });
-      seekAt(at);
+      seekAt(at, owner.playing);
     },
     setPipeline(next) {
       if (next === pipeline) return;
