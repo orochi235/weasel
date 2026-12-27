@@ -3,6 +3,8 @@
  * load. The names live here; the cache asks whether a `src` is one and which bitmap it names.
  */
 
+import { closed } from '../draw/closedBitmap';
+
 const BITMAP_SCHEME = 'weasel-bitmap:';
 /** Names this realm mints carry its own token, so a page's and a worker's never collide. */
 const REALM = Math.random().toString(36).slice(2, 10);
@@ -12,8 +14,8 @@ let srcOfBitmap = new WeakMap<ImageBitmap, string>();
 let minted = 0;
 let generation = 0;
 
-/** A number that rises whenever a {@link bitmapSrc} name stops resolving, by retirement or collection:
- *  pixels kept from an earlier draw are stale once it has moved. */
+/** A number that rises whenever a {@link bitmapSrc} name is found to have stopped resolving: retired, or its bitmap
+ *  closed or collected. Pixels kept from an earlier draw are stale once it has moved. */
 export function bitmapNameGeneration(): number { return generation; }
 
 function forgetName(src: string): void {
@@ -54,9 +56,24 @@ export function bitmapSrc(bitmap: ImageBitmap): string {
   return src;
 }
 
-/** The bitmap a name minted here holds, while it is alive and the name is not retired. */
+/** The bitmap a name minted here holds. A name whose bitmap was closed or collected is retired by the asking. */
 export function namedBitmap(src: string): ImageBitmap | undefined {
-  return held.get(src)?.deref();
+  const bitmap = held.get(src)?.deref();
+  if (bitmap !== undefined && !closed(bitmap)) return bitmap;
+  retireBitmapName(src);
+  return undefined;
+}
+
+/** Retire each name whose bitmap was closed or collected, for a frame to call before it reads
+ *  {@link bitmapNameGeneration}: found while drawing, one would leave stale what that frame draws. */
+export function retireLostNames(): void {
+  for (const src of held.keys()) namedBitmap(src);
+}
+
+/** Retire the name of `bitmap`, if it has one, for an owner closing it. */
+export function retireNameOf(bitmap: ImageBitmap): void {
+  const src = srcOfBitmap.get(bitmap);
+  if (src !== undefined) retireBitmapName(src);
 }
 
 /** Retire `src`, and return the bitmap it named, if it still did. */

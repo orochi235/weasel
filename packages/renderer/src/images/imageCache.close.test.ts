@@ -4,6 +4,7 @@ import {
   __setImageLoaderForTests, _resetImageCacheForTests, adoptBitmapSrc, bitmapSrc, getImageBitmap, holdImageBitmaps,
   imageStatus, releaseImage, setImageCacheBudget,
 } from './imageCache';
+import { bitmapNameGeneration } from './bitmapNames';
 
 vi.mock('../cache/GLImageCache', async (original) => ({
   ...(await original<typeof import('../cache/GLImageCache')>()),
@@ -124,6 +125,40 @@ describe('the image cache closes the bitmaps it drops', () => {
     const mine = counted();
     releaseImage(bitmapSrc(mine));
     expect(mine.closes).toBe(0);
+  });
+
+  it('retires the name of a bitmap it owns when it closes it, and not while a hold keeps it open', async () => {
+    const b = counted();
+    const name = bitmapSrc(b);
+    await load('a', b);
+    const release = holdImageBitmaps();
+    releaseImage('a');
+    expect(imageStatus(name)).toBe('ready');
+    const before = bitmapNameGeneration();
+    release();
+    expect(bitmapNameGeneration()).toBe(before + 1);
+    expect(imageStatus(name)).toBe('idle');
+    expect(getImageBitmap(name)).toBeUndefined();
+    expect(bitmapNameGeneration()).toBe(before + 1);
+  });
+
+  it('retires a name its maker closed the bitmap of, or whose bitmap was collected, when it is next read', () => {
+    const mine = counted();
+    const name = bitmapSrc(mine);
+    const before = bitmapNameGeneration();
+    mine.close();
+    expect([imageStatus(name), imageStatus(name)]).toEqual(['idle', 'idle']);
+    expect(bitmapNameGeneration()).toBe(before + 1);
+
+    vi.stubGlobal('WeakRef', class { deref(): undefined { return undefined; } });
+    try {
+      const collected = bitmapSrc(counted());
+      expect(getImageBitmap(collected)).toBeUndefined();
+      expect(getImageBitmap(collected)).toBeUndefined();
+      expect(bitmapNameGeneration()).toBe(before + 2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('keeps what it drops open while a hold is open, and closes it when the last one goes', async () => {

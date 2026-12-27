@@ -1,4 +1,5 @@
 import { releaseImageSource } from '../cache/GLImageCache';
+import { retireNameOf } from './bitmapNames';
 import { DeferredCloses } from './deferredCloses';
 
 /** How many cache entries hold each bitmap: a loader may answer two `src`s with one. */
@@ -45,8 +46,12 @@ function closeAfterSettled(): void {
 
 function closeWhenUnowned(bitmap: ImageBitmap): void {
   if (owners.has(bitmap)) return;
-  if (holds > 0) afterHolds.add(bitmap);
-  else bitmap.close();
+  if (holds > 0) {
+    afterHolds.add(bitmap);
+    return;
+  }
+  retireNameOf(bitmap);
+  bitmap.close();
 }
 
 function closeAfterLoads(bitmap: ImageBitmap): void {
