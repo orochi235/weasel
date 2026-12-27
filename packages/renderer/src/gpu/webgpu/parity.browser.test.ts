@@ -39,8 +39,8 @@ beforeAll(async () => {
 
 beforeEach(requireGpu);
 
-afterEach(() => {
-  closeBackends();
+afterEach(async () => {
+  await closeBackends();
   for (const h of registered.splice(0)) unregisterTexture(h);
 });
 

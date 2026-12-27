@@ -214,6 +214,20 @@ it('lists an upload written over before any layout read it, as it was sent', () 
   ]);
 });
 
+it('settles every upload written over while its layout was ambiguous alike', () => {
+  const { gl, tracker } = streaming();
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 24);
+  gl.enableVertexAttribArray(0);
+  gl.enableVertexAttribArray(1);
+  for (let i = 0; i < 3; i++) gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(18), gl.STREAM_DRAW);
+  expect(() => tracker.uploads()).toThrow('ambiguous vertex stride');
+  gl.disableVertexAttribArray(1);
+  expect(tracker.uploads().map(({ stride }) => stride)).toEqual([2, 2, 2]);
+  gl.enableVertexAttribArray(1);
+  expect(() => tracker.uploads()).toThrow('ambiguous vertex stride');
+});
+
 it('takes no stride from a draw of no vertices', () => {
   const { gl, tracker } = streaming();
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(6), gl.DYNAMIC_DRAW);
@@ -312,6 +326,93 @@ describe('a draw', () => {
     const { gl, given } = twoSlots(0);
     gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0);
     expect(given()).toEqual([[[1, 1], [2, 2]]]);
+  });
+
+  /** A buffer read by one float every 16 bytes, and what each draw was given of it. */
+  function padded() {
+    const recorder = createGLRecorder();
+    const { gl } = recorder;
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    const readAt = (offset: number) => gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 16, offset);
+    readAt(0);
+    gl.enableVertexAttribArray(0);
+    const drawIndices = (...indices: number[]) => {
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+      gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
+    };
+    const given = () => recorder.calls.flatMap((call) => {
+      const draw = recordedDraw(call);
+      return draw ? [draw.uploads.map((u) => [...u])] : [];
+    });
+    return { gl, readAt, drawIndices, given };
+  }
+
+  /** Three floats, each read as a pair of SHORTs, then `patch`ed, and what a draw of all three was given. */
+  function patched(patch: (bytes: (at: number, length: number) => void, gl: WebGL2RenderingContext) => void) {
+    const recorder = createGLRecorder();
+    const { gl } = recorder;
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.vertexAttribPointer(0, 2, gl.SHORT, false, 4, 0);
+    gl.enableVertexAttribArray(0);
+    gl.bufferData(gl.ARRAY_BUFFER, floats(1, 2, 3), gl.DYNAMIC_DRAW);
+    patch((at, length) => gl.bufferSubData(gl.ARRAY_BUFFER, at, new Uint8Array(length)), gl);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return recorder.calls.flatMap((call) => recordedDraw(call)?.uploads.map((u) => [...u]) ?? []);
+  }
+
+  it('is given a float whole while any byte of it is left', () => {
+    expect(patched((write) => write(5, 2))).toEqual([[1, 2, 3]]);
+    expect(patched((write) => write(6, 4))).toEqual([[1, 2, 3]]);
+  });
+
+  it('is given no float that several writes covered between them', () => {
+    expect(patched((write) => { write(6, 2); write(4, 2); })).toEqual([[1], [3]]);
+    expect(patched((write) => write(3, 6))).toEqual([[1], [3]]);
+  });
+
+  it('is given an upload for the half of a float left, and not for the half written over', () => {
+    const half = (at: number) => patched((write, gl) => {
+      write(4, 8);
+      write(at, 2);
+      gl.vertexAttribPointer(0, 1, gl.SHORT, false, 4, 0);
+    });
+    expect(half(2)).toEqual([[1]]);
+    expect(half(0)).toEqual([]);
+  });
+
+  it('is given no empty upload, though the tracker lists it', () => {
+    const recorder = createGLRecorder();
+    const { gl } = recorder;
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 12, floats());
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0);
+    expect(recorder.calls.flatMap((call) => recordedDraw(call)?.uploads ?? [])).toEqual([]);
+    expect(createUploadTracker(recorder).uploads()).toEqual([{ stride: 2, data: floats() }]);
+  });
+
+  it('leaves an upload in the padding between its vertices to the draw that reads it', () => {
+    const { gl, readAt, given } = padded();
+    gl.bufferSubData(gl.ARRAY_BUFFER, 8, floats(7));
+    gl.drawArrays(gl.TRIANGLES, 0, 2);
+    readAt(8);
+    gl.drawArrays(gl.TRIANGLES, 0, 2);
+    expect(given()).toEqual([[], [[7]]]);
+  });
+
+  it('leaves an upload to a vertex its indices skip, and to the padding beside one they name', () => {
+    const { gl, readAt, drawIndices, given } = padded();
+    gl.bufferSubData(gl.ARRAY_BUFFER, 16, floats(1));
+    gl.bufferSubData(gl.ARRAY_BUFFER, 40, floats(2));
+    gl.bufferSubData(gl.ARRAY_BUFFER, 48, floats(3));
+    drawIndices(3, 0, 2);
+    drawIndices(0, 1, 2);
+    readAt(8);
+    drawIndices(2, 0, 3);
+    expect(given()).toEqual([[[3]], [[1]], [[2]]]);
   });
 
   it('keeps the index bytes across a reset, and forgets them with the buffer', () => {

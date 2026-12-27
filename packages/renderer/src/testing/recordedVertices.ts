@@ -1,7 +1,8 @@
 import type { GLCall } from './glRecorder';
-import { indexSpan, readRanges, type DrawnWindow } from './drawnRanges';
+import { bytesRead, indexRuns, type DrawnWindow } from './drawnRanges';
 import { pendingUploads, type BufferRead, type RecordedUpload } from './pendingUploads';
 import { tagOf } from './recordedArg';
+import { strideRecord } from './uploadStrides';
 import {
   enabledReaders, newLayout, readersOf, strideOf, uploadStride, type RecordedLayout,
 } from './recordedLayout';
@@ -17,7 +18,8 @@ const draws = new WeakMap<object, RecordedDraw>();
 /** A draw that read at least one vertex. */
 interface RecordedDraw {
   readonly program: unknown;
-  /** What it read of the uploads no earlier draw had, in upload order, less what was written over first. */
+  /** What it read of the uploads no earlier draw had, in upload order, less the floats written over first. A float
+   *  with any byte left is given whole, as it was uploaded: this lists uploads, not what the buffer now holds. */
   readonly uploads: readonly Float32Array[];
 }
 
@@ -86,13 +88,13 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
     const indexed = (count: number, type: number, offset: number) => {
       const elements = layout().elements;
       const bytes = elements ? indexBytes.get(elements) : undefined;
-      return bytes ? indexSpan(bytes, count, type, offset) : undefined;
+      return bytes ? indexRuns(bytes, count, type, offset) : undefined;
     };
     /** The vertices a ranged draw promises to stay within, where its indices are unknown. */
-    const ranged = (vertices: DrawnWindow['vertices']): DrawnWindow['vertices'] => (vertices === undefined ? [n(1), n(2)] : vertices);
+    const ranged = (vertices: DrawnWindow['vertices']): DrawnWindow['vertices'] => (vertices === undefined ? [[n(1), n(2)]] : vertices);
     switch (name) {
-      case 'drawArrays': return { vertices: [n(1), n(1) + n(2) - 1], instances: 1 };
-      case 'drawArraysInstanced': return { vertices: [n(1), n(1) + n(2) - 1], instances: n(3) };
+      case 'drawArrays': return { vertices: [[n(1), n(1) + n(2) - 1]], instances: 1 };
+      case 'drawArraysInstanced': return { vertices: [[n(1), n(1) + n(2) - 1]], instances: n(3) };
       case 'drawElements': return { vertices: indexed(n(1), n(2), n(3)), instances: 1 };
       case 'drawRangeElements': return { vertices: ranged(indexed(n(3), n(4), n(5))), instances: 1 };
       case 'drawElementsInstanced': return { vertices: indexed(n(1), n(2), n(3)), instances: n(4) };
@@ -128,10 +130,13 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
       else pending.cover(buffer, at, at + sourceBytes(data as ArrayBufferLike | ArrayBufferView, from, length));
     }
     if (!isFloats(data)) return;
-    const source = buffer ? uploadStride(buffer, layout(), [defaultLayout, ...layouts.values()]) : undefined;
-    const upload = { data: data.subarray(from, from + (length || data.length - from)), stride: source?.stride };
-    uploads.set(call, upload);
-    if (buffer) pending.add(buffer, upload, at, source?.layout);
+    const written = data.subarray(from, from + (length || data.length - from));
+    if (!buffer) {
+      uploads.set(call, { data: written, stride: strideRecord(undefined, undefined) });
+      return;
+    }
+    const { stride, layout: source } = uploadStride(buffer, layout(), [defaultLayout, ...layouts.values()]);
+    uploads.set(call, pending.add(buffer, written, at, stride, source));
   }
 
   /** A buffer write: its contents change whichever target it went through. */
@@ -166,7 +171,7 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
     const reads = new Map<object, BufferRead>();
     for (const { buffer: handle } of drawn.pointers.values()) {
       const stride = strideOf(enabledReaders(drawn, handle));
-      if (stride !== undefined) reads.set(handle, { stride, ranges: readRanges(drawn, handle, window) });
+      if (stride !== undefined) reads.set(handle, { stride, reads: bytesRead(drawn, handle, window) });
     }
     draws.set(call, { program, uploads: pending.consume(reads) });
   }

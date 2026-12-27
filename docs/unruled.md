@@ -9,6 +9,21 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2033 (2026-12-26): the renderer's test stand-ins and parity harness
+
+- 2026-12-26 (the ruling's direction, scour fix 2033): the GL recorder gives a draw every uploaded float with at least
+  one byte not written over, at its uploaded value, so a float partly written over is listed as it was sent rather than
+  as the buffer now holds it (`renderer.testing.parity` D80).
+- 2026-12-26 (the ruling's direction, scour fix 2033): the parity harness's `closeBackends` returns a promise that
+  settles once the frames in flight have, dropping their errors; a caller awaits it (D87). `releaseDevice` also closes
+  every open pair and cancels every setup (D89).
+- 2026-12-26 (the ruling's direction, scour fix 2033): `report()` with no errors given reads only those of the device
+  its comparison drew on, or of the shared device last opened where the comparison names none (D81). `takeErrors()`
+  still takes every device's.
+- 2026-12-26 (the ruling's direction, scour fix 2033): on a lost context the GL recorder logs a call and does nothing
+  else. A `create…` still answers a handle, dead from birth as the WebGL spec has it, and the other queries answer as
+  the spec says, `getContextAttributes()` `null` among them (`renderer.testing.parity` D86).
+
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 
 - 2026-12-26 (the ruling's direction, scour fix 1991): unticking "To other boxes" in Stoat (steps 20 to 47) turns off

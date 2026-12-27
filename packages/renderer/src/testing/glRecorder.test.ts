@@ -109,18 +109,20 @@ describe('createGLRecorder', () => {
     expect(recorder.calls).toEqual([]);
   });
 
-  it('knows every constant the renderer names', () => {
+  it('knows every constant the renderer and its recorder tests name', () => {
     const { gl } = createGLRecorder();
-    const sources = readdirSync(join(__dirname, '..'), { recursive: true, encoding: 'utf8' })
-      .filter((file) => file.endsWith('.ts') && !file.includes('.test.'));
+    const src = join(__dirname, '..');
     const named = new Set<string>();
-    for (const file of sources) {
-      const text = readFileSync(join(__dirname, '..', file), 'utf8');
+    for (const file of readdirSync(src, { recursive: true, encoding: 'utf8' })) {
+      if (!/\.tsx?$/.test(file) || file.includes('.browser.')) continue;
+      const text = readFileSync(join(src, file), 'utf8');
+      if (file.includes('.test.') && !/createGLRecorder|recorderCtx/.test(text)) continue;
       for (const m of text.matchAll(/\bgl\.([A-Z][A-Z_0-9]+(?:x\d)?)\b/g)) named.add(m[1]);
     }
-    expect(named.size).toBeGreaterThan(20);
+    expect(named).toContain('STREAM_DRAW');
     const constants = gl as unknown as Record<string, number>;
-    expect([...named].filter((name) => (constants[name] === 0 || typeof constants[name] !== 'number') && name !== 'NO_ERROR' && name !== 'ZERO' && name !== 'NONE').sort()).toEqual([]);
+    const zero = new Set(['NO_ERROR', 'ZERO', 'NONE']);
+    expect([...named].filter((name) => !constants[name] && !zero.has(name)).sort()).toEqual([]);
   });
 });
 
@@ -295,6 +297,60 @@ it('reports the context lost from the loss to the restore, as a renderer attachi
   expect(gl.isContextLost()).toBe(false);
 });
 
+describe('while the context is lost', () => {
+  const lose = (gl: WebGL2RenderingContext) => gl.canvas.dispatchEvent(new Event('webglcontextlost'));
+  const restore = (gl: WebGL2RenderingContext) => gl.canvas.dispatchEvent(new Event('webglcontextrestored'));
+
+  it('hands out handles that are dead then and after the restore', () => {
+    const { gl, calls } = createGLRecorder();
+    lose(gl);
+    const texture = gl.createTexture();
+    const framebuffer = gl.createFramebuffer();
+    expect(texture).not.toBeNull();
+    const use = () => {
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      return gl.isTexture(texture);
+    };
+    expect(use()).toBe(false);
+    expect(calls.map((call) => call.name)).toEqual([
+      'createTexture', 'createFramebuffer', 'bindTexture', 'bindFramebuffer', 'isTexture',
+    ]);
+    restore(gl);
+    expect(use()).toBe(false);
+    expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBeNull();
+  });
+
+  it('changes nothing for a call given no handle of its own, or one it never minted', () => {
+    const { gl } = createGLRecorder();
+    lose(gl);
+    const own = {} as WebGLProgram;
+    gl.useProgram(own);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, own as WebGLFramebuffer);
+    gl.bindAttribLocation(own, 3, 'a_position');
+    gl.linkProgram(own);
+    gl.enableVertexAttribArray(0);
+    restore(gl);
+    expect(gl.getParameter(gl.CURRENT_PROGRAM)).toBeNull();
+    expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBeNull();
+    expect(gl.getAttribLocation(own, 'a_position')).toBe(0);
+  });
+
+  it('answers queries as WebGL does', () => {
+    const { gl } = createGLRecorder();
+    lose(gl);
+    const program = gl.createProgram();
+    expect(gl.getAttribLocation(program, 'a_position')).toBe(-1);
+    expect(gl.getUniformLocation(program, 'u_color')).toBeNull();
+    expect(gl.getProgramParameter(program, gl.LINK_STATUS)).toBeNull();
+    expect(gl.getContextAttributes()).toBeNull();
+    expect(gl.checkFramebufferStatus(gl.FRAMEBUFFER)).toBe(gl.FRAMEBUFFER_UNSUPPORTED);
+    expect([gl.getError(), gl.getError()]).toEqual([gl.CONTEXT_LOST_WEBGL, gl.NO_ERROR]);
+    restore(gl);
+    expect(gl.getContextAttributes()).toMatchObject({ stencil: true });
+  });
+});
+
 describe('a link', () => {
   /** A program linked from a vertex shader of `source`, after `before` ran on it. */
   function linked(source: string, before: (gl: WebGL2RenderingContext, program: WebGLProgram) => void = () => {}) {
@@ -348,7 +404,9 @@ describe('a link', () => {
     expect(gl.getAttribLocation(program, 'a_position')).toBe(5);
   });
 
-  it('leaves an enabled attribute the program has no input for out of its draw', () => {
+  /** A path program reading attribute 0 and a batch one reading 0 and 1, both attributes enabled over an upload of
+   *  their own, and how many floats each upload a draw was given has. */
+  function twoPrograms() {
     const recorder = createGLRecorder();
     const { gl } = recorder;
     const program = (source: string) => {
@@ -370,14 +428,34 @@ describe('a link', () => {
     gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(1);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(12).fill(1), gl.STREAM_DRAW);
+    const given = () => recorder.calls.flatMap((call) => {
+      const draw = recordedDraw(call);
+      return draw ? [draw.uploads.map((u) => u.length)] : [];
+    });
+    return { gl, path, batch, given };
+  }
+
+  it('leaves an enabled attribute the program has no input for out of its draw', () => {
+    const { gl, path, batch, given } = twoPrograms();
     gl.useProgram(path);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.useProgram(batch);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    const given = recorder.calls.flatMap((call) => {
-      const draw = recordedDraw(call);
-      return draw ? [draw.uploads.map((u) => u.length)] : [];
-    });
-    expect(given).toEqual([[6], [12]]);
+    expect(given()).toEqual([[6], [12]]);
+  });
+
+  it('keeps a deleted program’s inputs and uniforms while it is in use, and drops them once another is', () => {
+    const { gl, path, batch, given } = twoPrograms();
+    gl.useProgram(path);
+    const color = gl.getUniformLocation(path, 'u_color');
+    gl.deleteProgram(path);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    expect(gl.getUniformLocation(path, 'u_color')).toBe(color);
+    expect(gl.getAttribLocation(path, 'a_color')).toBe(-1);
+    gl.useProgram(batch);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    expect(given()).toEqual([[6], [12]]);
+    expect(gl.getUniformLocation(path, 'u_color')).not.toBe(color);
+    expect(gl.getAttribLocation(path, 'a_color')).toBe(0);
   });
 });

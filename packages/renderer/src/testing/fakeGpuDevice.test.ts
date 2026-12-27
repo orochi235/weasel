@@ -49,6 +49,22 @@ describe('fakeGpuDevice', () => {
     expect(seen).toEqual(['invalid pipeline']);
   });
 
+  it('hands an uncapturederror to the onuncapturederror handler, until it is cleared', () => {
+    const fake = fakeGpuDevice();
+    const { device } = fake;
+    const seen: string[] = [];
+    fake.failPipelines = true;
+    const fail = () => device.createRenderPipeline({} as GPURenderPipelineDescriptor);
+    expect(device.onuncapturederror).toBeNull();
+    device.onuncapturederror = () => seen.push('replaced');
+    device.addEventListener('uncapturederror', () => seen.push('listener'));
+    device.onuncapturederror = (e) => seen.push(e.error.message);
+    fail();
+    device.onuncapturederror = null;
+    fail();
+    expect(seen).toEqual(['invalid pipeline', 'listener', 'listener']);
+  });
+
   it('hands a dispatched uncapturederror to its listeners, as the renderer re-raises a scoped one', () => {
     const { device } = fakeGpuDevice();
     const seen: string[] = [];
@@ -154,6 +170,27 @@ describe('buffer mapping', () => {
     await expect(buffer.mapAsync(MapMode.READ)).rejects.toMatchObject({ name: 'OperationError' });
     buffer.unmap();
     await expect(buffer.mapAsync(MapMode.READ)).resolves.toBeUndefined();
+  });
+
+  it.each<[string, (o: Opened) => Promise<unknown>]>([
+    ['a mode its usage lacks', ({ buffer }) => buffer.mapAsync(MapMode.WRITE)],
+    ['a range past its end', ({ buffer }) => buffer.mapAsync(MapMode.READ, 0, 512)],
+    ['a buffer already pending', ({ buffer }) => { void buffer.mapAsync(MapMode.READ); return buffer.mapAsync(MapMode.READ); }],
+    ['a destroyed buffer', ({ buffer }) => { buffer.destroy(); return buffer.mapAsync(MapMode.READ); }],
+  ])('raises a validation error beside its rejection for %s', async (_, map) => {
+    const opened = open();
+    opened.fake.device.pushErrorScope('validation');
+    const refused = expect(map(opened)).rejects.toMatchObject({ name: 'OperationError' });
+    expect(await opened.fake.device.popErrorScope()).toMatchObject({ message: expect.stringMatching(/^mapAsync: /) });
+    await refused;
+  });
+
+  it('raises nothing for a map its lost device refuses', async () => {
+    const { fake, buffer } = open();
+    fake.device.pushErrorScope('validation');
+    fake.lose();
+    await expect(buffer.mapAsync(MapMode.WRITE)).rejects.toMatchObject({ name: 'OperationError' });
+    expect(await fake.device.popErrorScope()).toBeNull();
   });
 
   it('gives a range only while mapped, and only the bytes asked for', async () => {
@@ -308,6 +345,19 @@ describe('queue writes', () => {
     fake.device.queue.writeBuffer(buffer, 0, new Uint8Array([9, 9, 9, 9]));
     expect(seen).toHaveLength(4);
     expect([...new Uint8Array(buffer.getMappedRange())]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it('are refused for a buffer another device made, until the device is lost', async () => {
+    const [fake, other] = [fakeGpuDevice(), fakeGpuDevice()];
+    const buffer = other.device.createBuffer({ size: 8, usage: READBACK });
+    const write = async () => {
+      fake.device.pushErrorScope('validation');
+      fake.device.queue.writeBuffer(buffer, 0, new Uint8Array(4));
+      return fake.device.popErrorScope();
+    };
+    expect(await write()).toMatchObject({ message: 'writeBuffer: the buffer is not of this device' });
+    fake.lose();
+    expect(await write()).toBeNull();
   });
 
   it('are refused once the buffer is destroyed', () => {

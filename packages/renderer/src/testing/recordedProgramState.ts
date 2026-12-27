@@ -125,3 +125,22 @@ export function recordUniforms(mint: () => number) {
     },
   };
 }
+
+/** Drop a deleted program's `tables`: at once, or, as WebGL defers deleting the program in use (`current`), once
+ *  another replaces it. */
+export function recordDeletions(current: () => unknown, tables: readonly { remove(program: unknown): void }[]) {
+  let deferred: unknown = null;
+  const drop = (program: unknown) => { for (const table of tables) table.remove(program); };
+  return {
+    delete(program: unknown) {
+      if (program && program === current()) deferred = program;
+      else drop(program);
+    },
+    use(program: unknown) {
+      if (!deferred || program === deferred) return;
+      drop(deferred);
+      deferred = null;
+    },
+    lose() { deferred = null; },
+  };
+}
