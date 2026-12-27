@@ -106,6 +106,7 @@ describe('snapToContainer', () => {
     const ctx = makeCtx();
     b.onMove!(ctx, tt(1, 1));
     vi.advanceTimersByTime(0);
+    b.onMove!(ctx, tt(1, 1));
     const ops = b.onEnd!(ctx, moveEnd()) as any[];
     expect(ops.map((op) => op.name)).toEqual(['transform', 'reparent']);
     expect(ops[0].args).toMatchObject({ id: 'p1', to: { x: 2, y: 3 } });
@@ -118,6 +119,7 @@ describe('snapToContainer', () => {
     const ctx = makeCtx();
     b.onMove!(ctx, tt(1, 1));
     vi.advanceTimersByTime(0);
+    b.onMove!(ctx, tt(1, 1));
     const ops = b.onEnd!(ctx, moveEnd());
     expect(ops!.length).toBe(1);
   });
@@ -188,6 +190,18 @@ describe('snapToContainer', () => {
     expect(dwelled.onEnd!(ctx, moveEnd())).toBeUndefined();
     const ops = instant.onEnd!(ctx, moveEnd()) as any[];
     expect(ops[0].args).toMatchObject({ id: 'p1', to: { x: 2, y: 3 } });
+  });
+
+  it('asks findTarget nothing more, and stops its dwell, once an earlier behavior has the commit', () => {
+    const findTarget = vi.fn((id: string): SnapTarget<Pose> => ({ parentId: 'box', slotPose: { x: id === 'p1' ? 2 : 12, y: 3 } }));
+    const b = snapToContainer<Pose>({ dwellMs: 0, findTarget, isInstant: () => true });
+    const ctx = makeCtx();
+    ctx.draggedIds = ['p1', 'p2'];
+    b.onMove!(ctx, tt(1, 1));
+    findTarget.mockClear();
+    expect(b.onEnd!(ctx, { ...moveEnd(), answered: true })).toBeUndefined();
+    expect(b.clone!.onEnd!(ctx, { answered: true, copyOps: () => { throw new Error('asked'); } })).toBeUndefined();
+    expect(findTarget).not.toHaveBeenCalled();
   });
 
   it('onEnd defers (returns undefined) when no snap is active', () => {

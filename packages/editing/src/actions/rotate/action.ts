@@ -3,7 +3,7 @@ import type { InvocationCtx } from '@weasel-js/routing';
 import { createTransformPreview, runBehaviorCancel, inPlane, selectionLayer, recordTransform, forgetTransform, withoutPageStructure } from '@weasel-js/core';
 import type { NodeId, PoseHold } from '@weasel-js/core';
 import { cancelQuietly } from '../../cancelQuietly';
-import { abandonStart, acceptFrame, closeSnappedRun, releaseMoved } from '../endRun';
+import { abandonStart, acceptFrame, closeSnappedRun, releaseFrameAt } from '../endRun';
 import { commitRotate } from './commit';
 import { nextFrame } from './frame';
 import { beginRotate, type RotateFrame, type RotateSession } from './session';
@@ -37,12 +37,15 @@ export const rotateAction: Action = inPlane(defineAction({
       if (!begun) return {};
       const { session, readers } = begun;
       let frame: RotateFrame = { swept: 0, delta: 0, previews: new Map() };
-      // The last move sampled; null until the first.
+      // The last move sampled, and the last whose frame was accepted; null until the first.
       let last: InvocationCtx | null = null;
+      let accepted: InvocationCtx | null = null;
       const { subject, hold, preview } = openRun(ctx, session, () => frame.previews);
       const sample = (moveCtx: InvocationCtx): void => {
         last = moveCtx;
-        frame = acceptFrame(frame, { gctx: session.gestureCtx, key: 'current' }, moveCtx, () => nextFrame(session, readers, moveCtx, frame.swept), (f) => f.previews);
+        const next = acceptFrame(frame, { gctx: session.gestureCtx, key: 'current' }, moveCtx, () => nextFrame(session, readers, moveCtx, frame.swept), (f) => f.previews);
+        if (next !== frame) accepted = moveCtx;
+        frame = next;
         hold.set(preview.poses());
       };
       return {
@@ -57,7 +60,8 @@ export const rotateAction: Action = inPlane(defineAction({
           // Whether the behaviors were told the gesture ended, by onEnd or onCancel.
           let told = false;
           try {
-            if (reason === 'commit' && endCtx.drag && releaseMoved(last ?? ctx, endCtx, last !== null)) sample(endCtx);
+            const at = reason === 'commit' ? releaseFrameAt({ press: ctx, tried: last, accepted }, endCtx) : null;
+            if (at) sample(at);
             told = true;
             if (reason === 'commit') {
               const commit = commitRotate(session, frame);

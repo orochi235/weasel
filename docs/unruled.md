@@ -29,6 +29,22 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   to the most different color within two pixels of it, with no AA or AAA verdict and no large-text claim, and says there
   is no second color where those pixels are all one. A bitmap does not say whether there is text there, how large it is,
   or whether the patch reached its background. A Live lens keeps its verdicts (`forge.shell.loupe.pixels` D34, D42).
+## Audit scour fix 2151 (2026-12-27): move and clone drops
+
+- 2026-12-27 (the ruling's direction, scour fix 2151): a release after a move always runs one last frame, the pointer
+  still or not, on move, clone, rotate, resize, and insert, so constraints and behaviors get an `onMove` more than
+  there were pointer moves. A layout drop whose container stopped taking it since the last move lands as it would with
+  no container there; sending the drag home was the alternative, and what the unreleased fix before this did
+  (`editing.actions.move.behaviors` D31, D33).
+- 2026-12-27 (the ruling's direction, scour fix 2151): `snapToContainer` drops only into a container `childVerdict`
+  admits, on a move and on a clone. So a mark needs a `canDropInto` dep that takes the drop, where any node took one
+  before. A clone asks with no ids, as an insert does (`editing.actions.move.behaviors` D27).
+- 2026-12-27 (the ruling's direction, scour fix 2151): with a `canDropInto` dep registered, a move asks the source
+  layouts' `releaseDrop` on every frame outside a layout container, to draw the refusal the release would meet. So
+  `releaseDrop` must only compute an answer (`editing.actions.move.behaviors` D30, D39).
+- 2026-12-27 (scour fix 2151): when a reflow transition's `settle` throws, the move calls its `stop` for that node, so
+  the node jumps to its document pose rather than staying held at its preview. The error is still thrown once every
+  other glide has settled (`editing.actions.move.behaviors` D38).
 
 ## Audit scour fix 2106 (2026-12-26): the image cache and stroke crossings
 

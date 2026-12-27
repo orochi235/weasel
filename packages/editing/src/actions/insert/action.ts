@@ -4,7 +4,7 @@ import type { ModSpec } from '@weasel-js/gestures';
 import { shapeKindInfo, runBehaviorCancel, inPlane, insertLayer, copiesWithin, scenePaintedPoseOf, finiteFrame } from '@weasel-js/core';
 import { SNAP_ROLE_MODS, SNAP_ROLES } from '@weasel-js/core/engine';
 import { cancelQuietly } from '../../cancelQuietly';
-import { releaseMoved } from '../endRun';
+import { releaseFrameAt } from '../endRun';
 import { closeInsert, commitInsert } from './commit';
 import { nextFrame, restoreFrame } from './frame';
 import type { InsertLiveGesture } from './live';
@@ -75,6 +75,7 @@ export const insertAction: Action = inPlane(defineAction({
       // since the press.
       let tried: InvocationCtx = ctx;
       let sampled = false;
+      let accepted: InvocationCtx | null = null;
       // A move is a transaction: the frame holds everything it changes, and one dropped or thrown leaves the site,
       // the start, the snap, and the landings where the last accepted frame put them.
       const step = (moveCtx: InvocationCtx): void => {
@@ -91,6 +92,7 @@ export const insertAction: Action = inPlane(defineAction({
         }
         tried = moveCtx;
         if (next === frame) restoreFrame(session, frame, carrying);
+        else accepted = moveCtx;
         frame = next;
       };
       gesture.refresh = () => {
@@ -136,8 +138,9 @@ export const insertAction: Action = inPlane(defineAction({
               // A frame is shaped again when what it was shaped with changed since, the container, the turn, or the
               // params, even with the pointer still: the end snaps in the container it commits into.
               const stale = !sameInputs(frame.inputs, frameInputs(session, gesture.userRotation));
-              if (endCtx.drag && releaseMoved(tried, endCtx, sampled)) step(endCtx);
-              else if (stale) step(endCtx.drag ? endCtx : tried);
+              const last = releaseFrameAt({ press: ctx, tried: sampled ? tried : null, accepted }, endCtx)
+                ?? (stale ? (endCtx.drag ? endCtx : tried) : null);
+              if (last) step(last);
               trail = endCtx.drag?.points ?? frame.points;
               const parent = scene ? session.place.parent() : undefined;
               committed = commitInsert(session, frame, trail, gesture.userRotation, { told: () => { told = true; } });

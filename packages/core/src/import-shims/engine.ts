@@ -222,7 +222,7 @@ export type { PoseFrame, PoseReading } from '../interactions/actions/poseFrame';
 export type { AreaSelectDep, ColorAtDep, LassoSelectDep, NodeAtPointDep } from '../interactions/actions/regionSelectDeps';
 export { resolveOverlays } from '../interactions/actions/resolveOverlays';
 export type { OverlayVisibilityId, ResolvedOverlay } from '../interactions/actions/resolveOverlays';
-export { closeRun, commitRunOps, readRunLifecycle, reduceBehaviorEnd, runBehaviorCancel, runBehaviorEnd, runBehaviorSettled, runBehaviorStart, runLifecycleParams } from '../interactions/actions/runLifecycle';
+export { closeRun, commitRunOps, readRunLifecycle, reduceBehaviorEnd, runBehaviorCancel, runBehaviorEnd, runBehaviorSettled, runBehaviorStart, runEvery, runLifecycleParams } from '../interactions/actions/runLifecycle';
 export type { ClosingRun, OwnEndFields, RunLifecycle, RunLifecycleOptions } from '../interactions/actions/runLifecycle';
 export { allShapeSources, independentItems, moveSources, rootsAmong, shapeSources, storedDelta, subtreeIds, translateTargets, uncarried } from '../interactions/actions/selectionSubtree';
 export type { SnapBegin, SnapConstrain, SnapDep, SnapGeometry, SnapMods, SnapOutcome, SnapResizeBox, SnapSession } from '../interactions/actions/snapDep';

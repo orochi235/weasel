@@ -25,6 +25,9 @@ export interface GestureFrames<TPose> {
   /** How the world the gesture edits in maps into the world `layer`'s nodes
    *  are stored in, read now. Null when they are the same world. */
   planeOf(layer: string): PlaneMap | null;
+  /** `worldPose`, given in the world `from`'s nodes are stored in, in the world `to`'s are: the same place on
+   *  screen where the two layers sit on different parallax planes. A `null` layer is the world the gesture edits in. */
+  acrossLayers(id: string, worldPose: TPose, from: string | null, to: string | null): TPose;
   /** The axis-aligned box `id` covers drawn at `worldPose`: its stroke
    *  included unless the canvas opted out. What a snap that lines boxes up
    *  measures, so it agrees with the selection chrome. */

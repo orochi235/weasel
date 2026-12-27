@@ -6,7 +6,8 @@ import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
 import { groupBySourceContainer } from '../layout/dropPass';
 import { resolveLayoutExits } from '../layout/exits';
 import type { MoveSession } from '../session';
-import { planLandings, type RootLanding } from './landingPlan';
+import type { MoveRefusal } from '../refusal';
+import { planLandings, type LandingPlan, type RootLanding } from './landingPlan';
 import { landingPlanOps } from './landingPlanOps';
 import { rebaseTransformOp } from './rebase';
 import { containerView, contentBoxOf, draggedInView, opInWorld } from '../layout/view';
@@ -99,15 +100,23 @@ function exitLandings(
   return out;
 }
 
+/** What a release that no layout container takes comes to when the source layouts or the exits claim any of it. */
+export type LayoutRelease =
+  /** It goes home whole: a container or page refuses a root it would hold, or, with no refusal to show, a node the
+   *  source layouts move would land in a singular frame. */
+  | { readonly refused: MoveRefusal | null }
+  /** What the source layouts write for the roots they took back, and where the rest of the drag lands. */
+  | { readonly ops: readonly Op[]; readonly plan: LandingPlan };
+
 /** What the source layouts and the exits decide for a drop no container took, with the rest of the drag landing
- *  as `planLandings` puts it. `undefined` when none of them claims any dragged id, `null` when a container refuses a
- *  root it would hold, or a node they move would land in a singular frame, so the release refuses whole. */
-export function layoutReleaseOps(
+ *  as `planLandings` puts it. `undefined` when none of them claims any dragged id. Asked on each frame of a drag that
+ *  may be refused, and at the release. */
+export function decideLayoutRelease(
   session: MoveSession,
   delta: { dx: number; dy: number },
   dropCenter: { x: number; y: number } | null,
   pointer: { x: number; y: number },
-): Op[] | null | undefined {
+): LayoutRelease | undefined {
   if (!session.layout) return undefined;
   const commitAdapter = sceneViewPoseAdapter(session.scene);
   const sources = groupBySourceContainer(
@@ -118,18 +127,30 @@ export function layoutReleaseOps(
     null,
   );
   const released = new Set<NodeId>();
-  const releasedOps: Op[] = [];
+  const ops: Op[] = [];
   for (const [srcId, leaving] of sources) {
     const from = releaseFrom(session, delta, srcId, leaving, commitAdapter);
-    if (from === null) return null;
+    if (from === null) return { refused: null };
     for (const id of from.released) released.add(id);
-    releasedOps.push(...from.ops);
+    ops.push(...from.ops);
   }
   const resolved = resolveLayoutExits(session, dropCenter, session.landing.filter((id) => !released.has(id)), delta);
-  if ('refused' in resolved) return null;
+  if ('refused' in resolved) return resolved;
   if (released.size === 0 && resolved.size === 0) return undefined;
   const plan = planLandings(session, pointer, delta, { released, exits: exitLandings(session, resolved, delta, commitAdapter) });
-  if ('refused' in plan) return null;
-  const ops = landingPlanOps(session, plan, delta);
-  return ops === null ? null : [...releasedOps, ...ops];
+  return 'refused' in plan ? plan : { ops, plan };
+}
+
+/** The ops of {@link decideLayoutRelease}: `undefined` when it claims nothing, `null` when the release is refused. */
+export function layoutReleaseOps(
+  session: MoveSession,
+  delta: { dx: number; dy: number },
+  dropCenter: { x: number; y: number } | null,
+  pointer: { x: number; y: number },
+): Op[] | null | undefined {
+  const release = decideLayoutRelease(session, delta, dropCenter, pointer);
+  if (release === undefined) return undefined;
+  if ('refused' in release) return null;
+  const ops = landingPlanOps(session, release.plan, delta);
+  return ops === null ? null : [...release.ops, ...ops];
 }

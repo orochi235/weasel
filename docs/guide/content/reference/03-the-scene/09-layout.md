@@ -54,7 +54,7 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 | `dropRegion` | No | `(container) => DropRegion | null` | The move action, choosing the drop container. A region replaces the body and `contains` as the hit area. It is authored from the top-left of the container's upright bounds. |
 | `acceptsDrop` | No | `(container, drop) => boolean` | The move action, before any drop-target work. `false` passes the drag to the next container under it. |
 | `contentExtent` | No | `(container, children) => ContainerBounds` | Core's container scroll (`scrollRange`), for the region a scrolled container's content covers, in the frame of `container.bounds`. Absent, the bounds. |
-| `releaseDrop` | No | `(container, children, dragged) => Op[] | null` | The move action, when one of this container's own children is released outside every layout container. |
+| `releaseDrop` | No | `(container, children, dragged) => Op[] | null` | The move action, when one of this container's own children is released outside every layout container, and on each frame of a drag a `canDropInto` dep may refuse, so it must only compute an answer. |
 
 - **Poses and bounds are world, seen upright.** Every member sees a turned container in its own frame,
   placed where its unturned box sits, with its children and anything dragged in or out taken into that frame.

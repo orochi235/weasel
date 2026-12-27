@@ -300,7 +300,9 @@ export interface LayoutStrategy<TPose> {
    *  without this method gets; dropped outside the container's body, the
    *  child then leaves it for the plain container under the drop, or the top
    *  level. The drag preview follows the pointer either way; this decides the
-   *  release. */
+   *  release. A drag that a `canDropInto` dep may refuse asks it on every
+   *  frame as well, to show the refusal the release would meet, so it only
+   *  computes an answer and changes nothing. */
   releaseDrop?(
     container: LayoutContainer,
     children: ReadonlyArray<LayoutChild<TPose>>,

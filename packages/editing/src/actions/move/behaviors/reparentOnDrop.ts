@@ -3,7 +3,7 @@ import { planLandings } from '../commit/landingPlan';
 import { landingPlanOps } from '../commit/landingPlanOps';
 import { refusalOverlays } from '../refusal';
 import type { MoveGesture } from '../session';
-import { swapArmed } from '../sessionOf';
+import { dropPreempted } from '../dropClaim';
 
 /**
  * The move behavior that reparents the selection under the node the pointer is
@@ -12,15 +12,17 @@ import { swapArmed } from '../sessionOf';
  * the refusal, and a release there moves nothing.
  *
  * Built by the move action for one drag and run last, so a binding's behavior
- * or a layout drop that claims the commit preempts it. `claimed` says whether an
- * earlier behavior answers this frame's drop, so the refusal is drawn once.
+ * or a layout drop that claims the commit preempts it. It draws nothing
+ * on a frame whose drop an earlier behavior has claimed, nor when `paged`, where
+ * the page drop draws every refusal.
  */
-export function reparentOnDrop(move: MoveGesture, claimed: () => boolean = () => false): MoveBehavior<unknown> {
+export function reparentOnDrop(move: MoveGesture, paged = false): MoveBehavior<unknown> {
+  const owner = {};
   const off = () => move.session().reparentOnDrop() === 'off';
   return {
     onMove(ctx, proposed) {
       // Only a `canDropInto` dep refuses with a reason; without one, the hit-test waits for the release.
-      if (!move.session().mayRefuse || swapArmed(ctx) || claimed() || off()) return undefined;
+      if (!move.session().mayRefuse || paged || dropPreempted(ctx, owner) || off()) return undefined;
       const at = { x: ctx.pointer.worldX, y: ctx.pointer.worldY };
       const plan = planLandings(move.session(), at, { dx: proposed.dx, dy: proposed.dy });
       return 'refused' in plan ? { overlays: refusalOverlays(plan.refused, at) } : undefined;

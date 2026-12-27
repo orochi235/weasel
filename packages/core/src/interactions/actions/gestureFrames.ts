@@ -2,7 +2,9 @@ import type { ActionDeps } from '@weasel-js/routing';
 import type { NodeId, Scene } from 'core/scene/types';
 import { drawnBoxesIn, type DrawnBoxes } from './drawnBoxes';
 import type { GestureFrames } from '../gestures/types';
-import { planeOf } from './planeInput';
+import { carryPose, planeOf } from './planeInput';
+import { nodeDescriptors, poseDescriptorOf } from './poseDescriptorDep';
+import { planeToPlane } from 'core/viewport/parallax';
 import { scenePoseFrame, type PoseFrame } from './poseFrame';
 
 /** A scene-backed gesture's {@link GestureFrames}, read through the action's deps. */
@@ -13,6 +15,8 @@ export function sceneGestureFrames(
 ): GestureFrames<unknown> {
   const view = deps.view;
   let boxes: DrawnBoxes | undefined;
+  const descriptorOf = nodeDescriptors(scene, poseDescriptorOf(deps.poseDescriptor));
+  const plane = (layer: string | null) => (layer === null ? null : planeOf(view, layer));
   return {
     drawnBounds: (id, worldPose) => (boxes ??= drawnBoxesIn(scene, deps, frame)).aabb(id, worldPose),
     world: (id) => frame.world(id as NodeId),
@@ -23,5 +27,7 @@ export function sceneGestureFrames(
     toLocal: (id, worldPose) => frame.local(id as NodeId, worldPose),
     toLocalUnder: (parentId, worldPose) => frame.localUnder(parentId as NodeId | null, worldPose),
     planeOf: (layer) => planeOf(view, layer),
+    acrossLayers: (id, pose, from, to) =>
+      (from === to ? pose : carryPose(descriptorOf(id), pose, planeToPlane(plane(from), plane(to)))),
   };
 }

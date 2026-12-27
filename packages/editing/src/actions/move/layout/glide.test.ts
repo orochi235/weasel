@@ -39,4 +39,38 @@ describe('landReleased', () => {
     landReleased(session, reflow, released);
     expect(settle).toHaveBeenCalledWith(n, { from: { x: 15, y: 5, width: 5, height: 5 } });
   });
+
+  describe('a dragged group, let go at (100, 0) with a child at 10 inside it', () => {
+    function dragged() {
+      const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+      const at = (x: number): RectPose => ({ x, y: 0, width: 50, height: 50 });
+      const group = scene.add({ kind: 'group', layer: 'main', data: {}, pose: at(0) });
+      const child = scene.add({ kind: 'mark', layer: 'main', parent: group, data: {}, pose: box(10, 10) });
+      const any = scene as unknown as Scene<unknown, string, unknown>;
+      const session = {
+        // The child is itself dragged, and named ahead of the group that holds it.
+        scene: any, pc: any.composition, caught: new Map(), startPoses: new Map([[child, box(10, 10)], [group, at(0)]]),
+        descriptorOf: () => RECT_POSE_DESCRIPTOR as PoseDescriptor<unknown>,
+      } as unknown as MoveSession;
+      const settle = vi.fn();
+      const released = releasedPoses(session, new Map<NodeId, unknown>([[child, box(10, 10)], [group, at(100)]]));
+      const land = () => landReleased(session, { settle } as unknown as ReflowTransition, released);
+      return { scene, group, child, at, settle, land };
+    }
+
+    it('leaves the child where it is in the group once the group lands there', () => {
+      const { scene, group, child, at, settle, land } = dragged();
+      scene.setPose(group, at(100));
+      land();
+      expect(settle).toHaveBeenCalledWith(group, { from: at(100) });
+      expect(settle).toHaveBeenCalledWith(child, { from: box(10, 10) });
+    });
+
+    it('lets the child ride the group home when the drag is canceled', () => {
+      const { group, child, at, settle, land } = dragged();
+      land();
+      expect(settle).toHaveBeenCalledWith(group, { from: at(100) });
+      expect(settle).toHaveBeenCalledWith(child, { from: box(10, 10) });
+    });
+  });
 });
