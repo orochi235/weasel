@@ -189,9 +189,9 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
         declareStatement(stmt);
     }
   }
-  // Destructuring a namespace import binds what a named import of the same members would.
+  // A const holding a member of a namespace import, taken through any alias, binds what a named import of it would.
   for (const [local, [from, imported, ...deeper]] of picks) {
-    const ns = imports.get(from);
+    const ns = imports.get(unaliased({ aliases, imports, refs }, from));
     if (ns?.imported !== '*' || imported === undefined || deeper.length > 0 || imports.has(local)) continue;
     imports.set(local, { spec: ns.spec, imported });
   }

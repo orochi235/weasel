@@ -72,6 +72,14 @@ describe('moduleInfo exports and imports', () => {
     expect(info.imports.has('later')).toBe(false);
   });
 
+  it('records a member taken off an alias of a namespace import as an import of it, but not off a let', () => {
+    const code = "import * as ui from './ui';\nconst kit = ui;\nconst parts = kit;\nexport const Button = parts.Button;\nconst { Badge } = kit;\nlet later = ui;\nconst Chip = later.Chip;\n";
+    const info = moduleInfo(code, '/r/a.ts');
+    expect(info.imports.get('Button')).toEqual({ spec: './ui', imported: 'Button' });
+    expect(info.imports.get('Badge')).toEqual({ spec: './ui', imported: 'Badge' });
+    expect(info.imports.has('Chip')).toBe(false);
+  });
+
   it('records a computed literal key destructured off a namespace import, and no computed name', () => {
     const info = moduleInfo("import * as ns from './x';\nconst key = 'b';\nconst { ['a']: a, [`c`]: c, [key]: b } = ns;\n", '/r/a.ts');
     expect(info.imports.get('a')).toEqual({ spec: './x', imported: 'a' });
