@@ -833,7 +833,8 @@ these entries are what is left of them.
 - **(P3) [agent] Loose ends of the timeout and load-failure harness** (2026-12-26, its branch's review). Each is small:
   - A contained test's own `afterEach`, where it waits on Testing Library or fires events, adds a second error to it, so
     the test reads as failing for itself (`scripts/vitest-timeout-contain.setup.ts`, `loadReport` in
-    `scripts/lib/load-reruns.mjs`).
+    `scripts/lib/load-reruns.mjs`). A timed-out test's `afterEach` can do the same, and where the file is on the branch's
+    first-list, the run is canceled before the rerun that would settle it (`abortOn` in `scripts/vitest-fleet-fail.mjs`).
   - A `beforeAll` or `afterAll` that times out does not count toward the timeout budget, which reads test cases only
     (`scripts/vitest-timeout-retries.ts`), so a node that times out thirty of them reruns thirty files.
   - `scripts/vitest-timeout-contain.test.ts` never kills a vitest that hangs, and its fixture's `cacheDir` is one
