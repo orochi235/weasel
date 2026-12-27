@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import type { CSSProperties } from 'react';
 import { useDragHandle } from './pointerDrag';
@@ -7,6 +7,7 @@ const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 };
 
 afterEach(() => {
   fireEvent.pointerCancel(document, pointer);
+  cleanup();
   window.scrollTo(0, 0);
 });
 
