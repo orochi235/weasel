@@ -15,7 +15,7 @@ function dragOut() {
   const closing = (step: number) => {
     const depart = vi.fn((_c: unknown, children: readonly { id: string; pose: RectPose }[]) =>
       ({ poses: new Map(children.map((k, i) => [k.id, { ...k.pose, y: i * step }])) }));
-    return { depart, layout: { childPoses: () => new Map(), depart } as unknown as LayoutStrategy<unknown> };
+    return { depart, layout: { childPoses: () => new Map(), acceptsDrop: () => false, depart } as unknown as LayoutStrategy<unknown> };
   };
   const { depart, layout } = closing(10);
   let current = layout;

@@ -34,12 +34,13 @@ function samePoses(a: ReadonlyMap<NodeId, unknown>, b: ReadonlyMap<NodeId, unkno
 /** One drag's {@link Departures}. The last answer is kept while the document, what is asked and every layout it was
  *  worked out with stay as they were, so moving on over one target lays nothing out again. */
 export function createDepartures(): Departures {
-  let last: { version: number; asked: DepartureAsked; layouts: Map<NodeId, LayoutStrategy<unknown> | null>; poses: ReadonlyMap<NodeId, unknown> } | null = null;
+  let last: { version: number | undefined; asked: DepartureAsked; layouts: Map<NodeId, LayoutStrategy<unknown> | null>; poses: ReadonlyMap<NodeId, unknown> } | null = null;
   return (session, asked) => {
     const { scene, startPoses, descriptorOf } = session;
     const layoutOf = (id: NodeId) => (id === asked.dest ? null : session.layout?.getLayout(id) ?? null);
-    const version = scene.getVersion();
-    if (last !== null && last.version === version && last.asked.dest === asked.dest
+    // A host's partial scene may not say when it changed, and then nothing is kept.
+    const version = typeof scene.getVersion === 'function' ? scene.getVersion() : undefined;
+    if (last !== null && version !== undefined && last.version === version && last.asked.dest === asked.dest
       && sameLeaving(last.asked.leaving, asked.leaving) && samePoses(last.asked.first, asked.first)
       && [...last.layouts].every(([id, layout]) => layoutOf(id) === layout)) return last.poses;
     const layouts = new Map<NodeId, LayoutStrategy<unknown> | null>();
