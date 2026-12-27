@@ -160,6 +160,13 @@ describe('runStory', () => {
     );
   });
 
+  it('refuses an isolated story, mounting nothing', async () => {
+    const isolated = { ...mod, Alone: story({ isolate: 'measures the window', render: () => null }) };
+    const prepare = vi.fn();
+    await expect(runStory(isolated, 'Alone', FILE, AUTO_TITLE, { setup: { prepare } })).rejects.toThrow(/^load fault: "Alone" .*: measures the window$/);
+    expect(prepare).not.toHaveBeenCalled();
+  });
+
   it('names the load phase when the module cannot be loaded as stories', async () => {
     const broken = Object.defineProperty({ default: { title: 'Test/Broken' } }, 'Plain', {
       enumerable: true,

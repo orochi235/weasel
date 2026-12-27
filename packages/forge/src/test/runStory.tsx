@@ -81,7 +81,8 @@ let leftover: (() => void) | null = null;
 /**
  * Renders one story in the test page the way the workshop does — its defaults and initial state, under `globals` —
  * then plays it.
- * Throws on a render the story's boundary caught, or a play function that fails.
+ * Throws on a render the story's boundary caught, a play function that fails, or a story with an `isolate` reason,
+ * which needs a document of its own and the test page is not one.
  */
 export async function runStory(
   mod: Record<string, unknown>,
@@ -99,6 +100,9 @@ export async function runStory(
     throw phased('load', error);
   }
   if (!story) throw new Error(`load fault: ${file} has no story export "${exportName}"`);
+  if (story.isolate !== null) {
+    throw new Error(`load fault: "${exportName}" in ${file} needs a document of its own, which a story test does not give it: ${story.isolate}`);
+  }
 
   const container = document.createElement('div');
   // The workshop gives a story's viewport to its stage, a box of that size, not to the window.
