@@ -250,6 +250,13 @@ describe('devtools session', () => {
       expect(t.heard.at(-1)).toMatchObject(errorTo('a', /not a devtools request/));
     });
 
+    it('refuses one whose type has no text', () => {
+      const t = setup();
+      greet(t, 'a');
+      getState(t, 'a', { type: { toString: null, valueOf: null } });
+      expect(t.heard.at(-1)).toMatchObject(errorTo('a', /not a devtools request/));
+    });
+
     it.each([['answers', () => 1], ['throws', () => { throw new Error('late'); }]])(
       'drops the reply when a new panel greets before the request %s', (_how, then) => {
         const t = setup();

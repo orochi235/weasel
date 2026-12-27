@@ -9,7 +9,7 @@ import {
   DEVTOOLS_PROTOCOL, type DevtoolsResult, type PageMessage,
 } from './protocol';
 import { isPanelMessage } from './messageShape';
-import { describeThrown } from './serialize';
+import { describeUnknown } from './serialize';
 import type { DevtoolsRoot } from './root';
 import { createRoster } from './roster';
 import { runAll } from './teardown';
@@ -82,7 +82,7 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
       if (!isPanelMessage(message)) {
         if (roster.greeted() && tag !== undefined && to !== tag) return;
         const { requestId, type } = message as { requestId?: unknown; type?: unknown };
-        return refuse(Number.isSafeInteger(requestId) ? requestId as number : null, `not a devtools request: ${JSON.stringify(String(type))}`);
+        return refuse(Number.isSafeInteger(requestId) ? requestId as number : null, `not a devtools request: ${JSON.stringify(describeUnknown(type))}`);
       }
       const requestId = ('requestId' in message ? message.requestId : undefined) ?? null;
       if (message.protocol !== DEVTOOLS_PROTOCOL) {
@@ -109,7 +109,7 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
       try {
         result = answer(root, message, (change) => roster.steer(root, change));
       } catch (err) {
-        if (served()) refuse(requestId, err instanceof Error ? err.message : describeThrown(err), err instanceof CodedRefusal ? err.code : undefined);
+        if (served()) refuse(requestId, err instanceof Error ? err.message : describeUnknown(err), err instanceof CodedRefusal ? err.code : undefined);
         return;
       }
       if (served()) reply({ type: 'result', protocol: DEVTOOLS_PROTOCOL, requestId: message.requestId, result });

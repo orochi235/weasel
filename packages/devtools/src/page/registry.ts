@@ -11,7 +11,7 @@ import { getOwn } from '@weasel-js/registry';
 import type {
   DevtoolsActionEntry, DevtoolsBinding, DevtoolsRegistry, DevtoolsToolEntry,
 } from './protocol';
-import { describeThrown, serialize } from './serialize';
+import { describeUnknown, serialize } from './serialize';
 import { iconSpecRefs, type IconSpec } from '@weasel-js/icons';
 
 /** A spec as the text the panel shows: its refs, subject first. */
@@ -81,7 +81,7 @@ function stateReader(action: Action, deps: DepRegistry | null): (params?: Readon
   try {
     bag = deps ? createActionDeps(action, deps) : undefined;
   } catch (err) {
-    const enabled = `threw: ${describeThrown(err)}`;
+    const enabled = `threw: ${describeUnknown(err)}`;
     return () => ({ enabled, active: null });
   }
   return (params) => {

@@ -84,10 +84,10 @@ function read(obj: object, key: PropertyKey): unknown {
   }
 }
 
-/** What `error` was, as text: `String(error)`, or `unprintable` when even that throws. */
-export function describeThrown(error: unknown): string {
+/** `value` as text, whatever it is: `String(value)`, or `unprintable` when even that throws. */
+export function describeUnknown(value: unknown): string {
   try {
-    return String(error);
+    return String(value);
   } catch {
     return 'unprintable';
   }
@@ -151,7 +151,7 @@ class Writer {
       case 'function': return tagged({ $type: 'function', name: this.clip(nameOf(v) ?? 'anonymous') });
     }
     if (v === null) return null;
-    if (v instanceof Threw) return tagged({ $type: 'threw', value: this.clip(describeThrown(v.error)) });
+    if (v instanceof Threw) return tagged({ $type: 'threw', value: this.clip(describeUnknown(v.error)) });
     const obj = v as object;
     if (this.open.has(obj)) return tagged({ $type: 'cycle' });
     if (level >= this.depth) return tagged({ $type: 'depth' });
