@@ -343,6 +343,7 @@ test('a still lens stays on the pointer as a toolbar above its host collapses', 
   move(container, 30, 50);
   await waitFor(() => expect(lensCenter(container)).toEqual({ x: 30, y: 50 }));
   rerender(page(0));
-  await waitFor(() => expect(lensCenter(container)).toEqual({ x: 30, y: 110 }));
-  expect(lenses.at(-1)?.center).toEqual({ x: 30, y: 110 });
+  // The report first: a fixed bubble that has not followed yet is already at y 110 of the host that moved up under it.
+  await waitFor(() => expect(lenses.at(-1)?.center).toEqual({ x: 30, y: 110 }));
+  expect(lensCenter(container)).toEqual({ x: 30, y: 110 });
 });
