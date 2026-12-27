@@ -12,6 +12,9 @@ export const BOLD_ATTR = 'data-bold';
 /** A run's `script`, whose CSS is its preset's size and rise rather than a `vertical-align` keyword. */
 export const SCRIPT_ATTR = 'data-script';
 
+/** The script a run without its own takes from its node, for a paste of the run's markup elsewhere. */
+export const INHERITED_SCRIPT_ATTR = 'data-inherited-script';
+
 const WEIGHT_ATTR = 'data-font-weight';
 
 type EmphasisProperty = 'font-weight' | 'font-style' | 'text-decoration-line' | 'vertical-align';
@@ -74,6 +77,13 @@ function readScript(el: HTMLElement, parent: StyleState): StyleState['script'] {
   const value = cascaded(el, 'vertical-align');
   // Any other alignment is from the raised or lowered baseline of the element it is in.
   return value === 'super' || value === 'sub' ? value : parent.script;
+}
+
+/** The script copied overlay markup says its run took from its node. `emphasisOf` leaves it out, since reading an open
+ *  edit back must not turn it into the run's own. */
+export function inheritedScriptOf(el: HTMLElement): StyleState['script'] {
+  const script = el.getAttribute(INHERITED_SCRIPT_ATTR);
+  return script === 'super' || script === 'sub' ? script : undefined;
 }
 
 /** The emphasis `el` has inside an element with the style `parent`. */

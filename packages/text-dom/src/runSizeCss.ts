@@ -7,7 +7,7 @@
  */
 
 import { scriptMetricsFor, type resolveRunFace, type StyledRun } from '@weasel-js/text';
-import { SCRIPT_ATTR } from './runEmphasis';
+import { INHERITED_SCRIPT_ATTR, SCRIPT_ATTR } from './runEmphasis';
 
 /** The node's font size, unscripted, as a CSS length in the overlay's own pixels. */
 export const NODE_SIZE_PROPERTY = '--weasel-node-size';
@@ -27,6 +27,7 @@ export function writeRise(span: HTMLElement, run: StyledRun, face: ReturnType<ty
   const script = run.script ?? inherited;
   const preset = script == null ? undefined : scriptMetricsFor(face.fontFamily, face.fontWeight, face.fontStyle)[script];
   if (script != null) span.setAttribute(SCRIPT_ATTR, run.script ?? '');
+  if (run.script == null && inherited != null) span.setAttribute(INHERITED_SCRIPT_ATTR, inherited);
   if (preset && run.fontSize == null && run.fontScale == null) span.style.fontSize = nodeEms(preset.size);
   const shift = run.baselineShift ?? preset?.shift;
   if (shift === undefined) return;

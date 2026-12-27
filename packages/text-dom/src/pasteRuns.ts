@@ -16,6 +16,7 @@ import { boxOf, isVisible, shownChildren, spaceMode, stopsDecoration, type Box, 
 import { BREAK_ATTR, restoreBreak } from './overlayBreaks';
 import { SHOWS_ATTR } from './overlayLines';
 import { createPasteWriter, type PasteWriter } from './pasteWriter';
+import { inheritedScriptOf } from './runEmphasis';
 import { EMPTY_STYLE, styleStateFromElement, type StyleState } from './runStyle';
 
 /**
@@ -43,8 +44,10 @@ interface Inherited { style: StyleState; mode: SpaceMode; visible: boolean }
 /** What the children of `el` take from it, given what it takes from `outer`. */
 function inheritedFrom(el: HTMLElement, outer: Inherited): Inherited {
   const around = stopsDecoration(el) ? { ...outer.style, underline: false, strikethrough: false, overline: false } : outer.style;
+  const style = styleStateFromElement(el, around);
+  const script = inheritedScriptOf(el);
   return {
-    style: styleStateFromElement(el, around),
+    style: script ? { ...style, script } : style,
     mode: spaceMode(el, outer.mode),
     visible: isVisible(el, outer.visible),
   };

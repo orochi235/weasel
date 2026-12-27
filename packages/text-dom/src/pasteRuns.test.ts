@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { runsToDom } from './domRuns';
+import { DEFAULT_TEXT_STYLE } from '@weasel-js/text';
+import { domToRuns, runsToDom } from './domRuns';
 import { clipboardRuns, htmlToRuns } from './pasteRuns';
 
 /** The styles Chromium writes onto every element it copies, as it wrote them for a page's `<p>`. */
@@ -238,6 +239,13 @@ describe('htmlToRuns, an element by its own styles', () => {
       runsToDom([{ text: text! }], el);
       expect(htmlToRuns(`<div style="white-space: pre">${el.innerHTML}</div><p>b</p>`)).toEqual([{ text: joined }]);
     }
+  });
+
+  it('keeps the script a copied run took from its node, which reading the overlay back leaves to the node', () => {
+    const el = document.createElement('div');
+    runsToDom([{ text: 'a' }, { text: 'b', script: 'sub' }], el, { ...DEFAULT_TEXT_STYLE, script: 'super' });
+    expect(htmlToRuns(el.innerHTML)).toEqual([{ text: 'a', script: 'super' }, { text: 'b', script: 'sub' }]);
+    expect(domToRuns(el)).toEqual([{ text: 'a' }, { text: 'b', script: 'sub' }]);
   });
 
   it('reads an element with a break code that is no hard break as markup', () => {
