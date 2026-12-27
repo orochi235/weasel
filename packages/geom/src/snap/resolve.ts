@@ -141,10 +141,13 @@ function meets<M>({ c, own }: { c: SnapCandidate<M>; own: Flat }, delta: Vec, ep
 
 /** The probe's screen move under `reachAt`, or null when that is out of reach.
  *  A target's reach is measured where the targets alone put the probe, so a fallback's pull on the
- *  other axes never carries it out of reach. */
+ *  other axes never carries it out of reach, unless off the screen altogether. */
 function reached<M>(m: Measure, c: SnapCandidate<M>, probe: Vec, delta: Vec, reachAt: Vec = delta): number | null {
   const measured = m.move(c.probe, probe, c.tier === 'target' ? reachAt : delta);
-  if (!c.required && (Number.isNaN(measured) || !(measured <= c.reachPx))) return null;
+  if (!c.required) {
+    if (!(measured <= c.reachPx)) return null;
+    if (c.tier === 'target' && reachAt !== delta && Number.isNaN(m.move(c.probe, probe, delta))) return null;
+  }
   return Number.isNaN(measured) ? Infinity : measured;
 }
 

@@ -96,3 +96,17 @@ describe('a bounded face across the plane a 3D gesture moves in', () => {
     expect(resolveSnap(problem3([short], { input: slant })).members).toEqual([]);
   });
 });
+
+describe('a fallback that would carry a target\'s probe behind the camera', () => {
+  it('is left out, and the target met alone', () => {
+    const toScreen = ([x, y, z]: Vec): Vec => (z! > 0 ? [(100 * x!) / z!, (100 * y!) / z!] : [NaN, NaN]);
+    const probes = [{ id: 'a', at: [2, 0, 2], role: 'origin' as const }, { id: 'b', at: [0, 0, 10], role: 'box' as const }];
+    const target = cand({ at: [3, 0, 0], dirs: [[0, 1, 0], [0, 0, 1]] }, { probe: 'a' });
+    const grid = cand({ at: [0, 0, 7], dirs: [[1, 0, 0], [0, 1, 0]] }, { probe: 'b', tier: 'fallback', reachPx: Infinity });
+    const input: Flat = { at: [0, 0, 0], dirs: [[1, 0, 0], [0, 0, 1]] };
+    const r = resolveSnap(problem3([target, grid], { probes, input, toScreen }));
+    expect(r.members).toEqual([target]);
+    expect(r.satisfied).toEqual([target]);
+    expectVecClose(r.delta, [1, 0, 1], 5);
+  });
+});
