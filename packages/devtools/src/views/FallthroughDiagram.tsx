@@ -28,7 +28,8 @@ function walkLabel(w: WalkStep): ReactNode {
     case 'fired': return 'fired';
     case 'would-fire': return 'would fire';
     case 'declined': return <>declined: {w.reason}</>;
-    case 'empty-handle': return 'empty handle';
+    // An ongoing action's empty handle or an immediate one's `'pass'`: the record does not say which.
+    case 'empty-handle': return 'passed on';
     case 'wrong-stage': return 'wrong stage';
     case 'misbound': return 'misbound';
     case 'duplicate': return 'duplicate';

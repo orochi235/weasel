@@ -73,6 +73,14 @@ export const cascadingKeymap: DispatchRecord = dispatched(53529400, {
   viewId: 'main',
 }, pressKey('3'));
 
+/** 3 again, with the keymap's action running and passing the key on. */
+export const passedOn: DispatchRecord = dispatched(53529450, {
+  actions: [{ ...sample('loupe.zoom'), invoker: { timing: 'immediate', run: () => 'pass' } }, sample('viewport.zoomPreset', digit('3'))],
+  entries: [loupe('3')],
+  keymap: 'loupe',
+  viewId: 'main',
+}, pressKey('3'));
+
 /** Escape with a keymap open that binds only 2: closing the keymap handles it, and no binding is asked. */
 export const closedKeymap: DispatchRecord = dispatched(53529500, {
   actions: [sample('loupe.zoom')],

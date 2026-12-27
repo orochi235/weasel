@@ -71,6 +71,11 @@ describe('FallthroughDiagram', () => {
     expect(screen.queryByText('Nothing matched this input.')).toBeNull();
   });
 
+  it('says an action that ran and passed was passed on, naming no gesture handle', () => {
+    const { container } = renderWithIcons(<FallthroughDiagram record={fixtures.passedOn} />);
+    expect(container.querySelector('td[data-walk="empty-handle"]')?.textContent).toBe('passed on');
+  });
+
   it('labels each row with the step that placed it', () => {
     const { container } = renderWithIcons(<FallthroughDiagram record={fixtures.escapeInPathEdit} />);
     const text = rankedRows(container).map((r) => r.textContent ?? '');
