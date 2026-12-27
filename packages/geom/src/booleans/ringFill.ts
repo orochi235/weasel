@@ -81,7 +81,7 @@ export function resolveRingFill(rings: readonly Ring[], fillRule: PathFillRule):
   const cut = cutContours([contours], [fillRule]);
   const regions = cut && curveRegions(cut, (inside) => (inside[0] ? 0 : -1));
   if (regions) return (regions.get(0) ?? []).map(ringOf);
-  return contourFaces([contours], [fillRule], undefined, false).faces.flatMap((face) => face.loops.map(ringOf));
+  return contourFaces([contours], [fillRule], [], undefined, false).faces.flatMap((face) => face.loops.map(ringOf));
 }
 
 const ringOf = (loop: Contour): Ring => {

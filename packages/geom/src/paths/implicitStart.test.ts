@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { PATH_L, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
 import { flatSubpaths } from '../pathSubpaths';
-import { pathToMultiPolygon, pathToMultiPolygonAbout } from '../booleans/adapter';
+import { contoursToMultiPolygon, measuredFrom, pathToMultiPolygon } from '../booleans/adapter';
 import { pathDistanceToPoint } from './pathDistance';
-import { parseSubpaths } from '../booleans/contours';
+import { parseContours, parseSubpaths } from '../booleans/contours';
 import { pathToAnchors } from './anchors';
 import { boundsOfPath } from './bounds';
 import { pathToCubicContours } from './cubicContours';
@@ -37,7 +37,7 @@ describe('a subpath that opens without an M', () => {
       coords: Float32Array.of(10, 0, 10, 10),
     };
     expect(pathToMultiPolygon(triangle)).toEqual([[[[5, 7], [15, 7], [15, 17], [5, 7]]]]);
-    expect(pathToMultiPolygonAbout(triangle, { x: 100, y: 100 }))
+    expect(contoursToMultiPolygon(parseContours(measuredFrom(triangle, { x: 100, y: 100 })), 'nonzero', () => 0.5))
       .toEqual([[[[-95, -93], [-85, -93], [-85, -83], [-95, -93]]]]);
   });
 });

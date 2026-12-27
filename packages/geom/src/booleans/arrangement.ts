@@ -4,6 +4,8 @@
  * linked around the faces they bound.
  */
 
+import { COMPUTED } from './rounding';
+
 /**
  * Half-edge `h` runs from `origin[h]` to `origin[h ^ 1]`, so `h ^ 1` is its
  * twin; `next[h]` continues around the face on `h`'s left. `along[h >> 1]`
@@ -27,35 +29,50 @@ export interface Along {
 /** A line segment to arrange, from `(ax, ay)` to `(bx, by)`. */
 export interface LineSeg {
   ax: number; ay: number; bx: number; by: number;
+  /** How far computing its ends can have moved them. Default what evaluating its own coordinates can lose. */
+  noise?: number;
 }
 
-interface Cut { t: number; x: number; y: number }
+/** How far computing `l`'s ends can have moved them. */
+export const noiseOf = (l: LineSeg): number =>
+  l.noise ?? COMPUTED * Math.max(Math.abs(l.ax), Math.abs(l.ay), Math.abs(l.bx), Math.abs(l.by));
+
+/** A point a segment is cut at, and how far off rounding can have put it. */
+interface Cut { t: number; x: number; y: number; reach: number }
 
 interface Seg extends LineSeg {
+  noise: number;
   minX: number; maxX: number; minY: number; maxY: number;
   cuts: Cut[];
 }
 
-/** Merges points closer than `eps` (per axis) into one vertex. */
+/** A crossing at a shallow angle is known no better than this share of the longer segment's length. */
+const SHALLOW = 1e-9;
+
+/** Merges points no farther apart (per axis) than either's reach into one vertex, at the first one's place. */
 class VertexPool {
   readonly xs: number[] = [];
   readonly ys: number[] = [];
+  private readonly reach: number[] = [];
   private readonly cells = new Map<string, number[]>();
   private readonly cell: number;
-  constructor(private readonly eps: number) { this.cell = eps * 2; }
+  /** `widest` is at least every reach the pool is given. */
+  constructor(widest: number) { this.cell = widest * 2 || 1; }
 
-  id(x: number, y: number): number {
+  id(x: number, y: number, reach: number): number {
     const cx = Math.floor(x / this.cell), cy = Math.floor(y / this.cell);
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
         for (const v of this.cells.get(`${cx + dx},${cy + dy}`) ?? []) {
-          if (Math.abs(this.xs[v]! - x) <= this.eps && Math.abs(this.ys[v]! - y) <= this.eps) return v;
+          const within = Math.max(reach, this.reach[v]!);
+          if (Math.abs(this.xs[v]! - x) <= within && Math.abs(this.ys[v]! - y) <= within) return v;
         }
       }
     }
     const v = this.xs.length;
     this.xs.push(x);
     this.ys.push(y);
+    this.reach.push(reach);
     const key = `${cx},${cy}`;
     const bucket = this.cells.get(key);
     if (bucket) bucket.push(v);
@@ -71,10 +88,11 @@ function cutAtPoint(seg: Seg, px: number, py: number, eps: number): void {
   const t = ((px - seg.ax) * rx + (py - seg.ay) * ry) / len2;
   if (t <= 0 || t >= 1) return;
   const ex = seg.ax + t * rx - px, ey = seg.ay + t * ry - py;
-  if (ex * ex + ey * ey <= eps * eps) seg.cuts.push({ t, x: px, y: py });
+  if (ex * ex + ey * ey <= eps * eps) seg.cuts.push({ t, x: px, y: py, reach: eps });
 }
 
-function cutPair(s: Seg, o: Seg, eps: number): void {
+function cutPair(s: Seg, o: Seg): void {
+  const eps = Math.max(s.noise, o.noise);
   const rx = s.bx - s.ax, ry = s.by - s.ay;
   const sx = o.bx - o.ax, sy = o.by - o.ay;
   const d = rx * sy - ry * sx;
@@ -87,8 +105,11 @@ function cutPair(s: Seg, o: Seg, eps: number): void {
     if (t > -tolT && t < 1 + tolT && u > -tolU && u < 1 + tolU) {
       const tc = Math.min(1, Math.max(0, t));
       const x = s.ax + tc * rx, y = s.ay + tc * ry;
-      s.cuts.push({ t: tc, x, y });
-      o.cuts.push({ t: Math.min(1, Math.max(0, u)), x, y });
+      // Rounding slides a crossing along its lines the farther the shallower they meet.
+      const slide = (eps * lenR * lenS) / Math.abs(d);
+      const reach = Math.max(eps, Math.min(slide, SHALLOW * Math.max(lenR, lenS)));
+      s.cuts.push({ t: tc, x, y, reach });
+      o.cuts.push({ t: Math.min(1, Math.max(0, u)), x, y, reach });
     }
   }
   // Ends lying on the other segment: T-junctions and collinear overlaps.
@@ -98,15 +119,16 @@ function cutPair(s: Seg, o: Seg, eps: number): void {
   cutAtPoint(o, s.bx, s.by, eps);
 }
 
-function cutAll(segs: Seg[], eps: number): void {
+function cutAll(segs: Seg[], widest: number): void {
   const order = segs.map((_, i) => i).sort((i, j) => segs[i]!.minX - segs[j]!.minX);
   for (let a = 0; a < order.length; a++) {
     const s = segs[order[a]!]!;
     for (let b = a + 1; b < order.length; b++) {
       const o = segs[order[b]!]!;
-      if (o.minX > s.maxX + eps) break;
-      if (o.minY > s.maxY + eps || o.maxY < s.minY - eps) continue;
-      cutPair(s, o, eps);
+      if (o.minX > s.maxX + widest) break;
+      const eps = Math.max(s.noise, o.noise);
+      if (o.minX > s.maxX + eps || o.minY > s.maxY + eps || o.maxY < s.minY - eps) continue;
+      cutPair(s, o);
     }
   }
 }
@@ -133,44 +155,41 @@ export function linkFaces(xs: readonly number[], ys: readonly number[], origin: 
 }
 
 /**
- * The arrangement of `lines`. Points closer than `eps` per axis are one
- * vertex; `eps` defaults to a billionth of the lines' span, and no finer than
- * a few ulps of their largest coordinate.
+ * The arrangement of `lines`. Points are one vertex only as near as rounding
+ * where they are computed can have parted them, so a small piece keeps its
+ * shape however long or far off the others are.
  */
-export function arrangeLines(lines: readonly LineSeg[], eps?: number): Arrangement {
-  let magnitude = 0;
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  const segs: Seg[] = [];
-  for (const l of lines) {
-    if (l.ax === l.bx && l.ay === l.by) { segs.push({ ...l, minX: NaN, maxX: NaN, minY: NaN, maxY: NaN, cuts: [] }); continue; }
-    magnitude = Math.max(magnitude, Math.abs(l.ax), Math.abs(l.ay), Math.abs(l.bx), Math.abs(l.by));
-    x0 = Math.min(x0, l.ax, l.bx); x1 = Math.max(x1, l.ax, l.bx);
-    y0 = Math.min(y0, l.ay, l.by); y1 = Math.max(y1, l.ay, l.by);
+export function arrangeLines(lines: readonly LineSeg[]): Arrangement {
+  let noisiest = 0, longest = 0;
+  /** Where each line sits in `segs`; one of no length has no place there. */
+  const segs: Seg[] = [], lineOf: number[] = [];
+  lines.forEach((l, i) => {
+    if (l.ax === l.bx && l.ay === l.by) return;
+    const noise = noiseOf(l);
+    noisiest = Math.max(noisiest, noise);
+    longest = Math.max(longest, Math.hypot(l.bx - l.ax, l.by - l.ay));
+    lineOf.push(i);
     segs.push({
-      ax: l.ax, ay: l.ay, bx: l.bx, by: l.by,
+      ax: l.ax, ay: l.ay, bx: l.bx, by: l.by, noise,
       minX: Math.min(l.ax, l.bx), maxX: Math.max(l.ax, l.bx),
       minY: Math.min(l.ay, l.by), maxY: Math.max(l.ay, l.by),
       cuts: [],
     });
-  }
-  const tol = eps ?? (Math.max(1e-9 * Math.max(x1 - x0, y1 - y0), 16 * Number.EPSILON * magnitude) || 1e-9);
-  const live = segs.filter((s) => !Number.isNaN(s.minX));
-  cutAll(live, tol);
+  });
+  cutAll(segs, noisiest);
 
-  const pool = new VertexPool(tol);
+  const pool = new VertexPool(Math.max(noisiest, SHALLOW * longest));
+  // Every end first, so a crossing beside one takes its exact place.
+  const ends = segs.map((s) => [pool.id(s.ax, s.ay, s.noise), pool.id(s.bx, s.by, s.noise)] as const);
   const edges = new Map<string, number>();
   const origin: number[] = [];
   const along: Along[][] = [];
-  segs.forEach((seg, i) => {
-    if (Number.isNaN(seg.minX)) return;
-    const points = [{ t: 0, x: seg.ax, y: seg.ay }, ...seg.cuts, { t: 1, x: seg.bx, y: seg.by }]
-      .sort((a, b) => a.t - b.t);
-    let prev = pool.id(points[0]!.x, points[0]!.y);
+  segs.forEach((seg, k) => {
+    seg.cuts.sort((a, b) => a.t - b.t);
+    let prev = ends[k]![0];
     let prevT = 0;
-    for (let k = 1; k < points.length; k++) {
-      const id = pool.id(points[k]!.x, points[k]!.y);
-      if (id === prev) continue;
-      const t = points[k]!.t;
+    const reachPoint = (id: number, t: number) => {
+      if (id === prev) return;
       const forward = prev < id;
       const key = forward ? `${prev},${id}` : `${id},${prev}`;
       let e = edges.get(key);
@@ -180,10 +199,12 @@ export function arrangeLines(lines: readonly LineSeg[], eps?: number): Arrangeme
         origin.push(Math.min(prev, id), Math.max(prev, id));
         along.push([]);
       }
-      along[e]!.push(forward ? { seg: i, s0: prevT, s1: t } : { seg: i, s0: t, s1: prevT });
+      along[e]!.push(forward ? { seg: lineOf[k]!, s0: prevT, s1: t } : { seg: lineOf[k]!, s0: t, s1: prevT });
       prev = id;
       prevT = t;
-    }
+    };
+    for (const c of seg.cuts) reachPoint(pool.id(c.x, c.y, c.reach), c.t);
+    reachPoint(ends[k]![1], 1);
   });
   return { xs: pool.xs, ys: pool.ys, origin, next: linkFaces(pool.xs, pool.ys, origin), along };
 }

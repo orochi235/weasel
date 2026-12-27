@@ -20,8 +20,6 @@ export function assembleRegions(outers: Contour[], holes: Contour[]): Contour[][
   return regions.map((r) => r.loops);
 }
 
-export const regionArea = (r: Contour[]): number => r.reduce((s, c) => s + signedArea(c), 0);
-
 export const toPath = (loops: Contour[], fillRule: PathFillRule): PolygonPath =>
   writePath(loops.map((segs) => ({ segs, closed: true })), fillRule);
 

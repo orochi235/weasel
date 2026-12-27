@@ -3,10 +3,11 @@
 import type { Point } from '../paths/cubicMath';
 import { segmentCrossings } from '../intersect/segmentIntersections';
 import { type Seg, type Contour, evalSeg, subSeg } from './contourSegments';
-import { mergeCoincident, sharedStretch } from './curveOverlap';
+import { type Outlined, mergeCoincident, sharedStretch, weldOf } from './curveOverlap';
+import { type Spread, roundingOf, samePoint, sum } from './rounding';
 
 /** One piece of an outline between two crossings, and where it came from. */
-export interface Edge {
+export interface Edge extends Outlined {
   seg: Seg;
   /** Vertex ids of its ends. */
   from: number;
@@ -20,13 +21,15 @@ export interface Edge {
   key: number;
   /** Runs against its source curve. */
   reversed: boolean;
-  /** Other operands' pieces lying along this one, each running with it (1) or against it (-1). */
-  also?: { operand: number; sign: 1 | -1 }[];
+  /** Other pieces lying along this one, each running with it (1) or against it (-1). */
+  also?: { edge: Edge; sign: 1 | -1 }[];
 }
 
 export interface Arrangement {
   edges: Edge[];
   points: Point[];
+  /** The operands' contours as they were cut: a cubic that crosses itself in the pieces it was cut into first. */
+  contours: Contour[][];
 }
 
 /** Two curves that run nearly along each other cross many times: past the first few, collect up to this many. */
@@ -34,55 +37,113 @@ const FIRST_HITS = 16;
 const NEAR_HITS = 256;
 const END_T = 1e-9;
 
-/** Points within `snap` of each other are one vertex. */
+/** A place segments end, and how far rounding can have moved it. */
+interface Corner { p: Point; spread: Spread; outlines: Set<number> }
+
+const placeOf = (p: Point): string => `${p.x},${p.y}`;
+
+/**
+ * The points edges meet at. Points no farther apart than rounding explains are
+ * one vertex, but two corners of one contour never are, however near: joined,
+ * a small contour would close up to nothing.
+ */
 class Vertices {
   readonly points: Point[] = [];
+  private readonly corners = new Map<string, number>();
+  private readonly spreads: Spread[] = [];
+  private readonly outlines: Set<number>[] = [];
   private readonly grid = new Map<string, number[]>();
-  constructor(private readonly snap: number) {}
+  private readonly cell: number;
 
-  id(p: Point): number {
-    const gx = Math.floor(p.x / this.snap), gy = Math.floor(p.y / this.snap);
+  constructor(refs: readonly SegRef[]) {
+    const corners = new Map<string, Corner>();
+    let reach = 0;
+    for (const { seg, outline, rounding: { stored } } of refs) {
+      reach = Math.max(reach, stored.x, stored.y);
+      for (const p of [seg[0], seg[seg.length - 1]]) {
+        const c = corners.get(placeOf(p));
+        if (!c) corners.set(placeOf(p), { p, spread: stored, outlines: new Set([outline]) });
+        else {
+          c.outlines.add(outline);
+          c.spread = { x: Math.max(c.spread.x, stored.x), y: Math.max(c.spread.y, stored.y) };
+        }
+      }
+    }
+    this.cell = 2 * reach || 1;
+    for (const [place, c] of corners) {
+      const near = this.near(c.p, c.spread, c.outlines);
+      if (near >= 0) for (const o of c.outlines) this.outlines[near].add(o);
+      this.corners.set(place, near >= 0 ? near : this.add(c.p, c.spread, c.outlines));
+    }
+  }
+
+  /** The vertex at `p`, a segment's end or a point where two outlines meet, new when none is near enough. */
+  at(p: Point, spread: Spread): number {
+    const corner = this.corners.get(placeOf(p));
+    if (corner !== undefined) return corner;
+    const near = this.near(p, spread, null);
+    return near >= 0 ? near : this.add(p, spread, new Set());
+  }
+
+  /** The nearest vertex rounding could have parted from `p` that is a corner of none of `apart`, or -1. */
+  private near(p: Point, spread: Spread, apart: ReadonlySet<number> | null): number {
+    const gx = Math.floor(p.x / this.cell), gy = Math.floor(p.y / this.cell);
+    let best = -1, least = Infinity;
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
         for (const i of this.grid.get(`${gx + dx},${gy + dy}`) ?? []) {
           const q = this.points[i];
-          if (Math.hypot(q.x - p.x, q.y - p.y) <= this.snap) return i;
+          const d = Math.hypot(q.x - p.x, q.y - p.y);
+          if (d >= least || !samePoint(q.x - p.x, q.y - p.y, sum(spread, this.spreads[i]))) continue;
+          if (apart && [...apart].some((o) => this.outlines[i].has(o))) continue;
+          best = i;
+          least = d;
         }
       }
     }
+    return best;
+  }
+
+  private add(p: Point, spread: Spread, outlines: Set<number>): number {
     const i = this.points.length;
     this.points.push({ x: p.x, y: p.y });
-    const key = `${gx},${gy}`;
+    this.spreads.push(spread);
+    this.outlines.push(outlines);
+    const key = `${Math.floor(p.x / this.cell)},${Math.floor(p.y / this.cell)}`;
     const cell = this.grid.get(key);
     if (cell) cell.push(i); else this.grid.set(key, [i]);
     return i;
   }
 }
 
-interface SegRef {
+interface SegRef extends Outlined {
   seg: Seg;
   operand: number;
-  contour: number;
   index: number;
   count: number;
   box: [number, number, number, number];
 }
 
-function refsOf(operands: readonly Contour[][]): SegRef[] {
+function refsOf(operands: readonly Contour[][], frames: readonly (Point | undefined)[]): SegRef[] {
   const out: SegRef[] = [];
-  operands.forEach((contours, operand) => contours.forEach((c, contour) => c.forEach((seg, index) => {
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const p of seg) {
-      x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x);
-      y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
-    }
-    out.push({ seg, operand, contour, index, count: c.length, box: [x0, y0, x1, y1] });
-  })));
+  let outline = -1;
+  operands.forEach((contours, operand) => contours.forEach((c) => {
+    outline++;
+    c.forEach((seg, index) => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const p of seg) {
+        x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x);
+        y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
+      }
+      const rounding = roundingOf(seg, frames[operand]);
+      out.push({ seg, operand, outline, rounding, index, count: c.length, box: [x0, y0, x1, y1] });
+    });
+  }));
   return out;
 }
 
 const adjacent = (a: SegRef, b: SegRef): boolean => {
-  if (a.operand !== b.operand || a.contour !== b.contour) return false;
+  if (a.outline !== b.outline) return false;
   const d = Math.abs(a.index - b.index);
   return d === 1 || d === a.count - 1;
 };
@@ -131,15 +192,18 @@ function unlooped(seg: Seg): Seg[] {
   return out;
 }
 
-/** Each pair of `refs` whose boxes come within `snap`, found by a sweep in x. */
-function nearPairs(refs: readonly SegRef[], snap: number, visit: (i: number, j: number) => void): void {
+/** Each pair of `refs` whose boxes come within the farther of their roundings, found by a sweep in x. */
+function nearPairs(refs: readonly SegRef[], visit: (i: number, j: number) => void): void {
+  let widest = 0;
+  for (const { rounding: { stored } } of refs) widest = Math.max(widest, stored.x);
   const order = refs.map((_, i) => i).sort((i, j) => refs[i].box[0] - refs[j].box[0]);
   for (let p = 0; p < order.length; p++) {
-    const i = order[p], a = refs[i].box;
+    const i = order[p], a = refs[i].box, { stored: sa } = refs[i].rounding;
     for (let q = p + 1; q < order.length; q++) {
-      const j = order[q], b = refs[j].box;
-      if (b[0] > a[2] + snap) break;
-      if (a[1] > b[3] + snap || b[1] > a[3] + snap) continue;
+      const j = order[q], b = refs[j].box, { stored: sb } = refs[j].rounding;
+      if (b[0] > a[2] + sa.x + widest) break;
+      const slack = sa.y + sb.y;
+      if (b[0] > a[2] + sa.x + sb.x || a[1] > b[3] + slack || b[1] > a[3] + slack) continue;
       visit(Math.min(i, j), Math.max(i, j));
     }
   }
@@ -149,21 +213,24 @@ function nearPairs(refs: readonly SegRef[], snap: number, visit: (i: number, j: 
  * Every segment of every operand cut where any other crosses or touches it,
  * or starts or stops running along it, the cut ends snapped to shared
  * vertices; pieces that lie along each other are one edge. A cubic that
- * crosses itself is cut there first.
+ * crosses itself is cut there first. `frames` says where each operand's
+ * coordinates are measured from, or nothing for one whose coordinates are exact.
  */
-export function cutEdges(given: readonly Contour[][], snap: number): Arrangement {
-  const refs = refsOf(given.map((cs) => cs.map((c) => c.flatMap(unlooped))));
-  const verts = new Vertices(snap);
-  // Ends first, so a crossing that lands on one takes its exact position rather than giving it a computed one.
-  const ends = refs.map(({ seg }) => [verts.id(seg[0]), verts.id(seg[seg.length - 1])]);
+export function cutEdges(given: readonly Contour[][], frames: readonly (Point | undefined)[]): Arrangement {
+  const contours = given.map((cs) => cs.map((c) => c.flatMap(unlooped)));
+  const refs = refsOf(contours, frames);
+  // Holds every segment's ends, so a crossing that lands on one takes its exact position.
+  const verts = new Vertices(refs);
+  const ends = refs.map(({ seg, rounding }) => [verts.at(seg[0], rounding.stored), verts.at(seg[seg.length - 1], rounding.stored)]);
   const stops: { t: number; v: number }[][] = refs.map(() => []);
 
-  nearPairs(refs, snap, (i, j) => {
+  nearPairs(refs, (i, j) => {
     const a = refs[i], b = refs[j];
-    const shared = sharedStretch(a.seg, b.seg, snap);
+    const weld = weldOf(a, b);
+    const shared = sharedStretch(a.seg, b.seg, weld);
     if (shared) {
       for (const end of shared) {
-        const v = verts.id(end.p);
+        const v = verts.at(end.p, a.rounding.stored);
         stops[i].push({ t: end.ta, v });
         stops[j].push({ t: end.tb, v });
       }
@@ -172,9 +239,10 @@ export function cutEdges(given: readonly Contour[][], snap: number): Arrangement
     let hits = segmentCrossings(a.seg, b.seg, FIRST_HITS);
     if (hits.length >= FIRST_HITS) hits = segmentCrossings(a.seg, b.seg, NEAR_HITS);
     const near = adjacent(a, b);
+    const spread = { x: weld.x / 2, y: weld.y / 2 };
     for (const h of hits) {
       if (near && ((h.ta > 1 - END_T && h.tb < END_T) || (h.ta < END_T && h.tb > 1 - END_T))) continue;
-      const v = verts.id(h);
+      const v = verts.at(h, spread);
       stops[i].push({ t: h.ta, v });
       stops[j].push({ t: h.tb, v });
     }
@@ -192,16 +260,15 @@ export function cutEdges(given: readonly Contour[][], snap: number): Arrangement
       else if (k === list.length - 1 && kept.length > 1) kept[kept.length - 1] = s;
     }
     // A segment that leaves a vertex and comes back to it with no stop between is a loop of its own.
-    const size = Math.hypot(ref.box[2] - ref.box[0], ref.box[3] - ref.box[1]);
-    if (kept.length === 1 && seg.length > 2 && size > 100 * snap) kept.push(list[list.length - 1]);
+    if (kept.length === 1 && seg.length > 2) kept.push(list[list.length - 1]);
     for (let k = 0; k + 1 < kept.length; k++) {
       const a = kept[k], b = kept[k + 1];
       const piece = a.t === 0 && b.t === 1 ? seg.slice() : subSeg(seg, a.t, b.t, verts.points[a.v], verts.points[b.v]);
       if (!piece) continue;
       piece[0] = verts.points[a.v];
       piece[piece.length - 1] = verts.points[b.v];
-      edges.push({ seg: piece, from: a.v, to: b.v, operand: ref.operand, source: seg, t0: a.t, t1: b.t, key: i + a.t * 0.5, reversed: false });
+      edges.push({ seg: piece, from: a.v, to: b.v, operand: ref.operand, outline: ref.outline, rounding: ref.rounding, source: seg, t0: a.t, t1: b.t, key: i + a.t * 0.5, reversed: false });
     }
   });
-  return { edges: mergeCoincident(edges, snap), points: verts.points };
+  return { edges: mergeCoincident(edges), points: verts.points, contours };
 }

@@ -329,16 +329,20 @@ the topmost of inputs given back to front.
   tangencies the curve path declines are flattened and clipped by `polygon-clipping` instead, and that result has
   only `M`, `L`, and `Z`. Corners of an input the result still draws whole stay corners.
 - **The flattening tolerance** is a ten-thousandth of the inputs' extent, and at most `DEFAULT_FLATTEN_TOLERANCE`
-  (0.5). Coordinates are measured from the first input's origin, so a small shape far from 0 keeps its detail.
+  (0.5). A contour too small to keep its shape at that is flattened finer. Coordinates are measured from the first
+  input's origin, so a small shape far from 0 keeps its detail.
+- **Outlines are one where rounding alone could part them.** Two outlines join where they lie within what storing
+  their coordinates as float32, measured from each path's origin, can have moved them. Any wider gap stays open, and
+  no contour is dropped for being small beside the others.
 - **A clipper throw is retried snapped.** When `polygon-clipping` throws on two vertices a rounding error apart,
   the operation reruns with coordinates snapped to grids 2^-40, 2^-30, and 2^-24 of the inputs' size, skipping a
   grid coarser than 2^-10 of their extent; past those it throws.
 - **Each input fills by its own `fillRule`**; an open contour is closed by a straight edge where a fill would close
   it and left out where not. Every result's `fillRule` is `'nonzero'`.
 - **Divide and the faces are traced on a fine flattening.** `pathFaceArrangement(paths, { flattenTolerance })`
-  defaults to a hundred-thousandth of the inputs' extent and throws a `RangeError` for anything but a positive
-  finite number, or one so fine a segment would need more than 1024 chords. Curves within that tolerance of each
-  other may part into slivers.
+  defaults to a hundred-thousandth of the inputs' extent, finer for a small contour, and throws a `RangeError` for
+  anything but a positive finite number, or one so fine a segment would need more than 1024 chords. Curves within
+  that tolerance of each other may part into slivers.
 
 ## Read from
 
