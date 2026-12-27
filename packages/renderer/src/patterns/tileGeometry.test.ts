@@ -129,6 +129,12 @@ describe('translucent tiles stack as the plane does', () => {
       .toEqual(Array.from({ length: 2 }, () => ({ kind: 'rect', x: 0, y: 0, width: 4, height: 4, color: '#000' })));
   });
 
+  it('fills an opaque hatch whose lines meet with one rect, and leaves the lines of one with gaps', () => {
+    const kinds = (lineWidth: number) => tileGeometry({ kind: 'hatch', color: 'red', size: 5, lineWidth }).shapes.map((s) => s.kind);
+    expect(kinds(3.6)).toEqual(['rect']);
+    expect(new Set(kinds(3.5))).toEqual(new Set(['line']));
+  });
+
   it('stacks no more than MAX_CHUNKS translucent hatch lines', () => {
     const { shapes } = tileGeometry({ kind: 'hatch', color: 'rgba(0,0,0,0.5)', size: 1, lineWidth: 1e300 });
     expect(shapes.length).toBe(MAX_CHUNKS);

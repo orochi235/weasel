@@ -106,6 +106,7 @@ whose registration functions (`registerFont`, `registerCanvasFont`,
 
 `getImageBitmap` decodes and caches an image by its `src`, and
 `subscribeImageReady` reports when one a frame asked for has arrived.
+`subscribeTileReady` does the same for a pattern tile that could not rasterize at first.
 
 ## Testing
 

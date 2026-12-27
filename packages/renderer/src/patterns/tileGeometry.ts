@@ -170,21 +170,21 @@ function isOpaque(color: string): boolean {
 /** Every copy of one family of diagonals reaching into the tile: those where `x + y` (forward, `/`) or `x - y`
  *  (backward, `\`) is a whole number of tiles, each run a pixel past the tile so its butt caps clear it.
  *  Translucent copies stack where they overlap, as they do in the plane: a copy covering the whole tile is the
- *  tile's rect, and there are at most {@link MAX_CHUNKS}; an opaque one covering it is the only shape. None for
- *  a width that is not positive, which a canvas ignores, stroking at the last width it was given, nor for an
- *  infinite one, which puts the ends at infinity. */
+ *  tile's rect, and there are at most {@link MAX_CHUNKS}. Opaque ones wide enough to touch cover the plane, and are
+ *  the tile's rect alone: drawn one by one, their antialiased edges would leave seams. None for a width that is
+ *  not positive, which a canvas ignores, stroking at the last width it was given, nor for an infinite one, which puts
+ *  the ends at infinity. */
 function diagonals(s: number, width: number, color: string, backward: boolean): TileShape[] {
   if (!(width > 0 && width < Infinity)) return [];
   // `c` is the copy's `x + y` (or `x - y`), which runs from `lo` to `hi` across the tile; it reaches `half`
   // either side.
   const lo = backward ? -s : 0, hi = lo + 2 * s, half = width * Math.SQRT1_2;
   const tile: TileShape = { kind: 'rect', x: 0, y: 0, width: s, height: s, color };
-  const solid = isOpaque(color);
+  if (2 * half >= s && isOpaque(color)) return [tile];
   const shapes: TileShape[] = [];
   for (let m = Math.ceil((lo - half) / s); m * s < hi + half && shapes.length < MAX_CHUNKS; m++) {
     const c = m * s;
     if (Math.max(c - lo, hi - c) <= half) {
-      if (solid) return [tile];
       shapes.push(tile);
       continue;
     }

@@ -29,7 +29,7 @@ export function resolveImagePattern(paint: Pick<ImagePatternPaint, 'src'>): Text
 /** Ends the one subscription held on the image cache. */
 let stopListening: (() => void) | undefined;
 
-/** Keep the registry entry for `id` the bitmap the image cache holds now. The
+/** Keep the registry entry for `id` the bitmap and natural size the image cache holds now. The
  *  cache owns that bitmap and closes it when it drops it, so an entry left
  *  pointing at the old one would upload a closed bitmap. */
 function sync(id: string): void {
@@ -47,11 +47,12 @@ function sync(id: string): void {
 function place(id: string, src: string, bitmap: ImageBitmap | undefined): void {
   // A bitmap made at runtime is held weakly, by its maker; the registry would hold it until released.
   if (mintedHere(src)) return;
-  const held = textureRegistry.get(id)?.source;
-  if (bitmap === held) return;
+  const held = textureRegistry.get(id);
+  const size = bitmap && imageNaturalSize(src);
+  if (bitmap === held?.source && size?.width === held?.size?.width && size?.height === held?.size?.height) return;
   // An image node drawing the same SVG re-rasterizes it to its own size; the
   // tile a paint with no extent repeats at stays the picture's natural size.
-  if (bitmap) registerTextureAs(id, bitmap, imageNaturalSize(src));
+  if (bitmap) registerTextureAs(id, bitmap, size);
   else unregisterTexture({ id });
 }
 

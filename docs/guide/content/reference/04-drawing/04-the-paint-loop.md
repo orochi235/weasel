@@ -35,7 +35,7 @@ Every row below marks the surface dirty and asks for a frame. None of them rende
 | A view write | An uncontrolled view: `setView`, and every navigation action. A controlled view repaints through the commit its owner renders ([below](#renders-and-paints)). |
 | A `redrawOn` source notifying | `<SceneCanvas>`, `<SceneViewCanvas>`, `<DrawCanvas>`. |
 | A layer's `subscribe` notifying | Every layer the canvas composes, including an active tool's overlay and layers added with `registerLayer`. |
-| Late content | An image finishes decoding (`subscribeImageReady`), a glyph bake or font load lands (`subscribeGlyphReady`), a paint kind registers, or the node shape set changes. Every canvas listens while mounted. |
+| Late content | An image finishes decoding (`subscribeImageReady`), a pattern tile refused at first rasterizes (`subscribeTileReady`), a glyph bake or font load lands (`subscribeGlyphReady`), a paint kind registers, or the node shape set changes. Every canvas listens while mounted. |
 | A restored GL context | The renderer gets a lost context back. |
 | A change of `devicePixelRatio` | A canvas with no `dpr` prop. One given its own `dpr` ignores the ambient ratio. |
 | A shader re-registered with new source | Programs passed in `shaders`; the renderer recompiles on the frame that draws them. |

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { installFakeOffscreenCanvas, uninstallFakeOffscreenCanvas } from './test-utils/fakeOffscreenCanvas';
 import {
   resolvePatternSpec, resolvePaintPattern, _resetPatternSpecCacheForTests,
-  PATTERN_TILE_CACHE_LIMIT,
+  PATTERN_TILE_CACHE_LIMIT, subscribeTileReady,
 } from './resolveSpec';
 import { _resetTextureRegistryForTests, getTexture, textureRegistry, unregisterTexture } from '../textures/registerTexture';
 import type { Paint, TexturePaint, TilePaint, TilePatternSpec } from '@weasel-js/paint';
@@ -176,6 +176,53 @@ describe('the pattern tile cache', () => {
     expect(textureRegistry.entries().length).toBe(PATTERN_TILE_CACHE_LIMIT);
     expect(resolvePatternSpec({ kind: 'dots', color: '#fff', size: 8, radius: 2 })?.id).toBe(held.id);
   });
+
+  describe('with a registry subscriber that looks handles up as it is told', () => {
+    let stop = (): void => {};
+    afterEach(() => { stop(); });
+
+    it('evicts another tile in place of one the subscriber asks for again', () => {
+      const wanted = resolvePatternSpec(shade(0))!;
+      const next = resolvePatternSpec(shade(1))!;
+      for (let i = 2; i < PATTERN_TILE_CACHE_LIMIT; i++) resolvePatternSpec(shade(i));
+      stop = textureRegistry.subscribe(() => { if (!textureRegistry.has(wanted.id)) getTexture(wanted.id); });
+      resolvePatternSpec(shade(PATTERN_TILE_CACHE_LIMIT));
+      expect(textureRegistry.has(wanted.id)).toBe(true);
+      expect(textureRegistry.has(next.id)).toBe(false);
+      expect(textureRegistry.entries().length).toBe(PATTERN_TILE_CACHE_LIMIT);
+    });
+
+    it('keeps every tile of a subscriber holding more than the limit, building each again at most once', () => {
+      const count = PATTERN_TILE_CACHE_LIMIT + 3;
+      const handles = Array.from({ length: count }, (_, i) => resolvePatternSpec(shade(i))!);
+      let built = 0;
+      const Canvas = OffscreenCanvas;
+      vi.stubGlobal('OffscreenCanvas', class extends Canvas {
+        constructor(width: number, height: number) { super(width, height); built++; }
+      });
+      try {
+        stop = textureRegistry.subscribe(() => {
+          for (const h of handles) if (!textureRegistry.has(h.id)) getTexture(h.id);
+        });
+        resolvePatternSpec(shade(count));
+        for (const h of handles) expect(textureRegistry.has(h.id)).toBe(true);
+        expect(built).toBeLessThanOrEqual(count + 1);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it('answers a lookup with the tile it revived, though the subscriber builds another', () => {
+      const old = resolvePatternSpec(shade(0))!;
+      for (let i = 1; i < PATTERN_TILE_CACHE_LIMIT; i++) resolvePatternSpec(shade(i));
+      unregisterTexture(old);
+      stop = textureRegistry.subscribe(() => {
+        if (textureRegistry.has(old.id)) resolvePatternSpec(shade(PATTERN_TILE_CACHE_LIMIT));
+      });
+      expect(getTexture(old.id)).not.toBeNull();
+      expect(textureRegistry.entries().length).toBe(PATTERN_TILE_CACHE_LIMIT);
+    });
+  });
 });
 
 describe('resolvePaintPattern', () => {
@@ -296,5 +343,59 @@ describe('a command built while no 2D context can be had', () => {
   it('still drops a paint whose tile can never rasterize', () => {
     expect(resolvePaintPattern({ kind: 'hatch', color: '#0a0' })).toBeNull();
     expect(commandFill({ paint: { kind: 'hatch', color: '#0a0' } }, { x: 0, y: 0, width: 1, height: 1 })).toBeNull();
+  });
+});
+
+describe('a refused tile with no frame drawn since', () => {
+  let ready: ReturnType<typeof vi.fn<() => void>>;
+  let stop = (): void => {};
+  beforeEach(() => {
+    vi.useFakeTimers();
+    installFakeOffscreenCanvas();
+    _resetPatternSpecCacheForTests();
+    _resetTextureRegistryForTests();
+    ready = vi.fn<() => void>();
+    stop = subscribeTileReady(ready);
+  });
+  afterEach(() => {
+    stop();
+    vi.restoreAllMocks();
+    _resetPatternSpecCacheForTests();
+    uninstallFakeOffscreenCanvas();
+    vi.useRealTimers();
+  });
+
+  it('is tried again by itself, and says so once it rasterizes and not before', () => {
+    const refused = vi.spyOn(OffscreenCanvas.prototype, 'getContext').mockReturnValue(null);
+    const handle = resolvePatternSpec(HATCH)!;
+    vi.advanceTimersByTime(10_000);
+    expect(refused.mock.calls.length).toBeGreaterThan(4);
+    expect(ready).not.toHaveBeenCalled();
+    refused.mockRestore();
+    vi.advanceTimersByTime(2_000);
+    expect(ready).toHaveBeenCalledTimes(1);
+    expect(textureRegistry.has(handle.id)).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('is one whose bitmap could not be exported too', () => {
+    const refused = vi.spyOn(OffscreenCanvas.prototype, 'transferToImageBitmap').mockImplementation(() => {
+      throw new DOMException('out of memory', 'UnknownError');
+    });
+    const handle = resolvePatternSpec(HATCH)!;
+    expect(handle).not.toBeNull();
+    refused.mockRestore();
+    vi.advanceTimersByTime(2_000);
+    expect(textureRegistry.has(handle.id)).toBe(true);
+  });
+
+  it('holds one timer for any number of them, and none for a tile that can never rasterize', () => {
+    resolvePatternSpec({ ...HATCH, size: 0 });
+    expect(vi.getTimerCount()).toBe(0);
+    vi.spyOn(OffscreenCanvas.prototype, 'getContext').mockReturnValue(null);
+    for (let i = 0; i < 5; i++) resolvePatternSpec({ ...HATCH, size: 10 + i });
+    expect(vi.getTimerCount()).toBe(1);
+    _resetPatternSpecCacheForTests();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

@@ -6,10 +6,12 @@ import type { DrawCommand } from '../DrawCommand';
 import { registerEffect } from '../effects/types';
 import { _resetImageCacheForTests, bitmapSrc } from '../images/imageCache';
 import { registerPaintDrawKindLoader } from '../paintKinds';
-import { _resetPatternSpecCacheForTests, resolvePaintPattern, resolvePatternSpec } from '../patterns/resolveSpec';
+import {
+  _resetPatternSpecCacheForTests, PATTERN_TILE_CACHE_LIMIT, resolvePaintPattern, resolvePatternSpec,
+} from '../patterns/resolveSpec';
 import { installFakeOffscreenCanvas, uninstallFakeOffscreenCanvas } from '../patterns/test-utils/fakeOffscreenCanvas';
 import { createGLRecorder } from '../testing/glRecorder';
-import { registerTexture, unregisterTexture, type TextureHandle } from '../textures/registerTexture';
+import { registerTexture, textureRegistry, unregisterTexture, type TextureHandle } from '../textures/registerTexture';
 import { WeaselRenderer } from '../WeaselRenderer';
 
 const SAMPLER_2D = 0x8b5e;
@@ -67,6 +69,24 @@ describe('a retained group drawn before what it needs', () => {
       now.mockReturnValue(3000);
       expect(redrawn(group)).toBe(1);
       expect(redrawn(group)).toBe(0);
+      r.dispose();
+    });
+
+    it.each([
+      ['can never rasterize', 0],
+      ['are refused for now too', 8],
+    ])('still draws it after more other tiles than the limit that %s', (_, size) => {
+      const { r, redrawn } = renderer();
+      const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+      const refused = vi.spyOn(OffscreenCanvas.prototype, 'getContext').mockReturnValue(null);
+      const texture = resolvePatternSpec({ kind: 'hatch', color: '#123456' })!;
+      const group = retainedRect({ kind: 'texture', texture });
+      expect(redrawn(group)).toBe(1);
+      for (let i = 0; i <= PATTERN_TILE_CACHE_LIMIT; i++) resolvePatternSpec({ kind: 'dots', color: `#${i}`, size });
+      refused.mockRestore();
+      now.mockReturnValue(3000);
+      expect(redrawn(group)).toBe(1);
+      expect(textureRegistry.has(texture.id)).toBe(true);
       r.dispose();
     });
   });
