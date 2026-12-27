@@ -3,7 +3,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalSto
 import { activeModeOf, type ReadonlyModeRegistry } from '@weasel-js/modes';
 import { ActiveToolNodeContext, useActiveToolContext, type ActiveToolContextValue } from '../interactions/actions/activeToolContext';
 import { useActionsRegistry } from '../interactions/actions/ActionsProvider';
-import { reportRouteConflicts } from '../tools/routing/reflection/conflicts';
+import { conflictInputsOf, reportRouteConflicts } from '../tools/routing/reflection/conflicts';
 import { NO_OVERRIDES } from '../interactions/actions/bindingOverrides';
 import { assembleEntries } from './assemble';
 import { withCheckedTags } from './checkTags';
@@ -14,7 +14,7 @@ import { useInnermostKeymap } from '../keymaps/useInnermostKeymap';
 import type { Contribution, OverlayPosition } from './types';
 import { sameList, useLatest, useStableByContent } from '@weasel-js/react';
 import type { KernelOverlay } from '../index';
-import { compositeKey, identityKeyOf, isDev } from '@weasel-js/registry';
+import { isDev } from '@weasel-js/registry';
 
 const NO_SUBSCRIBE = (): (() => void) => () => {};
 
@@ -200,8 +200,9 @@ function useRouteConflictReport(
 ): void {
   const actionsRegistry = useActionsRegistry();
   // Dev-only, and deduped on a signature of what it compares (each entry's
-  // eligibility and bindings, the registered actions, and the overrides), since
-  // consumers usually rebuild the entry list each render. Actions are read
+  // eligibility and bindings, what the check reads of each registered action, and
+  // the overrides), since consumers usually rebuild the entry list each render and
+  // the registry hands out new action objects on every change. Actions are read
   // inside the effect, after child effects' registrations have landed, and the
   // registry is watched so a later registration or override is checked too.
   const lastConflictSigRef = useRef<{ sig: string; modes: ReadonlyModeRegistry | undefined; ruleContext: boolean } | null>(null);
@@ -211,7 +212,7 @@ function useRouteConflictReport(
     const check = (): void => {
       const overrides = actionsRegistry?.bindingOverrides() ?? NO_OVERRIDES;
       const actions = actionsRegistry?.list() ?? [];
-      const sig = `${entrySig}|${compositeKey(actions.map(identityKeyOf))}|${conflictSigOf([...overrides])}`;
+      const sig = `${entrySig}|${conflictSigOf(actions.map(conflictInputsOf))}|${conflictSigOf([...overrides])}`;
       const last = lastConflictSigRef.current;
       if (last?.sig === sig && last.modes === modesRegistry && last.ruleContext === ruleContext) return;
       lastConflictSigRef.current = { sig, modes: modesRegistry, ruleContext };

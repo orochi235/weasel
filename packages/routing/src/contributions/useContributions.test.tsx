@@ -331,6 +331,25 @@ describe('route-conflict reporting checks again when what it compares changes', 
     expect(said).toHaveLength(1);
     expect(said[0]).toContain('late.action');
   });
+
+  it('does not report a conflict again when the registry changes in nothing the check reads', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const clash = { id: 'clash.action', kind: 'immediate', deps: [], defaultBinding: { kind: 'key', key: 'L' }, run: () => {} } as unknown as Action;
+    const { result } = renderHook(
+      () => {
+        useAction(clash);
+        useContributions({ entries: [keyed('a', 'L')], focused: null });
+        return useActionsRegistry()!;
+      },
+      { wrapper: providers },
+    );
+    expect(conflicts(warn)).toHaveLength(1);
+    // A params tuning changes the registry, and every action object it lists, but no binding.
+    for (let i = 0; i < 3; i++) act(() => { result.current.tune('clash.action', { params: { step: i } }); });
+    const said = conflicts(warn);
+    warn.mockRestore();
+    expect(said).toHaveLength(1);
+  });
 });
 
 // Every tool `defineTool` builds declares `focus: true`, and `useTools`'
