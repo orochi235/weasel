@@ -30,12 +30,26 @@ function trueOffset(c: C, d: number, sigma: number, gap: number): Pt[] {
 const polyline = (segs: readonly CubicSegment[]): Pt[] =>
   segs.flatMap(({ c }) => Array.from({ length: 33 }, (_, k): Pt => cubicEvalAt(...c, k / 32) as Pt));
 
-function farthest(from: readonly Pt[], to: readonly Pt[]): number {
-  return Math.max(...from.map(([x, y]) => {
-    let near = Infinity;
-    for (let i = 1; i < to.length; i++) near = Math.min(near, nearestOnSegment(x, y, ...to[i - 1]!, ...to[i]!).distance);
-    return near;
-  }));
+/**
+ * The largest distance from a point of `from` to the polyline `to`, exact wherever it exceeds `within`; a point
+ * nearer than `within` counts as the first such distance found. Each search starts at the previous point's nearest
+ * segment, so ordered polylines cost about their length rather than its square (12k points by 330 took 14 to 28 s).
+ */
+function farthest(from: readonly Pt[], to: readonly Pt[], within: number): number {
+  let worst = 0, hint = 1;
+  for (const [x, y] of from) {
+    let near = Infinity, at = hint;
+    for (let k = 0; k < to.length && near > within; k++) {
+      for (const i of [hint + k, hint - k - 1]) {
+        if (i < 1 || i >= to.length) continue;
+        const d = nearestOnSegment(x, y, ...to[i - 1]!, ...to[i]!).distance;
+        if (d < near) { near = d; at = i; }
+      }
+    }
+    hint = at;
+    worst = Math.max(worst, near);
+  }
+  return worst;
 }
 
 describe('offsetSeg', () => {
@@ -48,8 +62,8 @@ describe('offsetSeg', () => {
     for (const sigma of [1, -1]) {
       const pieces = offsetSeg({ c, line: false }, { d, sigma, tol, join: 'miter', miterLimit: 4 });
       const drawn = polyline(pieces), want = trueOffset(c, d, sigma, tol / 4);
-      expect(farthest(want, drawn)).toBeLessThanOrEqual(tol);
-      expect(farthest(drawn, want)).toBeLessThanOrEqual(tol);
+      expect(farthest(want, drawn, tol)).toBeLessThanOrEqual(tol);
+      expect(farthest(drawn, want, tol)).toBeLessThanOrEqual(tol);
       expect(pieces.length).toBeLessThanOrEqual(10);
     }
   });
