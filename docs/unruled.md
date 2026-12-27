@@ -9,6 +9,12 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2295 (2026-12-27): labkit's transports and held clocks
+
+- 2026-12-27 (the ruling's direction, scour fix 2295): a clock that is not seekable and stands at its run's end stays at
+  the end of that pass when its loop grows, as a seekable one does, however it got there. Reading it as the next pass's
+  start was what it did unless `runTo` had asked for the `'end'` (`labkit.clock.transport` D57).
+
 ## Audit scour fix 2264 (2026-12-27): quantity's calendars and ranges
 
 - 2026-12-27 (the fixer's call, scour fix 2264): localized `instant` text that shows no month keeps the origin's month by

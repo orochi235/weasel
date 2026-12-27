@@ -65,14 +65,7 @@ describe('a clock opened in place of another', () => {
             clock.rate = 1;
             const carried = carriedPosition(clock, from, to, null);
             const { handle: opened } = reopenTrialClock(to, carried);
-            const { ended } = clock;
             handle.declare(to);
-            if (!seekable && ended) {
-              // On a pass's line, `declare` reads one of a run made longer as the next pass's start or this one's end
-              // by how it got there, which nothing reports; the opened one stays at the end it showed.
-              expect(opened.clock.elapsed).toBe(clock.elapsed);
-              return;
-            }
             expect(reads(opened.clock)).toEqual(reads(clock));
             t.count(seekable ? 'seekable' : 'not seekable');
           },

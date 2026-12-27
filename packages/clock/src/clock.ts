@@ -19,6 +19,8 @@ import {
   type Run,
   type SpanOverride,
   setDuration,
+  standAt,
+  standing,
 } from './run';
 import { runForward, syncTo } from './sync';
 import type { Clock, ClockedMix, ClockHandle, ClockPosition, ClockSpec } from './types';
@@ -141,11 +143,12 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
       checkLoop(next);
       if (next === run.loop) return;
       const { pass, into } = passOf(run);
+      const was = standing(run);
       run.loop = next;
       run.span = run.duration * passesOf(run.loop);
       const to = placeKept(run);
       run.refit();
-      if (!run.seekable) run.elapsed = to;
+      if (!run.seekable) standAt(run, to, was);
       else if (Number.isFinite(run.duration)) placeIn(run, pass, into);
       change(run, hub);
       hub.subs.emit();
@@ -281,6 +284,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     wakeFired: false,
     seekable,
     owed: null,
+    owedEnd: null,
     t,
     refit() {
       // While the history still reaches inside the new run, a place before it lands on the earliest time kept.
@@ -307,7 +311,10 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   if (!Number.isFinite(openAt))
     throw new RangeError(`a clock opens at a time in its run, not ${at ? at.elapsed : spec.start}`);
   run.elapsed = openAt;
-  if (at && !seekable && at.elapsed > run.span && Number.isFinite(at.elapsed)) run.owed = at.elapsed;
+  if (at && !seekable && at.elapsed > run.span && Number.isFinite(at.elapsed)) {
+    run.owed = at.elapsed;
+    if (run.edge) run.owedEnd = measuredOf(at, duration);
+  }
   // Paused while it waits, as a hold pauses a seekable clock.
   run.rate = run.owed !== null ? 0 : at ? at.rate : openRate;
   if (run.owed === null && at?.ramp && at.ramp.left > 0) t.ramp(at.ramp.to, at.ramp.left);

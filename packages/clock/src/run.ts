@@ -32,6 +32,8 @@ export interface Run {
   seekable: boolean;
   /** The time a clock that is not seekable was opened at past its span, until a span reaches it; else null. */
   owed: number | null;
+  /** The duration of the pass that `owed` stands at the end of; null where it stands at none's. */
+  owedEnd: number | null;
   /** Called by a span change once it has set `span` and read where it stands, before it places `elapsed`: where the
    *  transport's history keeps nothing inside the new run, the mix is made again on a fresh transport, the rate and
    *  any ramp carried over, so the place inside the run is reached rather than stopped at the earliest time kept. */
@@ -53,6 +55,22 @@ export function placeKept(run: Run): number {
   const to = clamp(run, run.owed ?? run.elapsed);
   if (run.owed !== null && run.owed <= run.span) run.owed = null;
   return to;
+}
+/** How a run stood before its span changed, for {@link standAt}. */
+export const standing = (run: Run) => ({
+  elapsed: run.elapsed,
+  duration: run.duration,
+  atEnd: phaseAt(run) === 1,
+  owed: run.owed,
+});
+/** Has a run that keeps its time stand at `to` once its span has changed: at the end of a pass where it showed one, and
+ *  neither its time nor its duration moved, or where the time it was owed stood at one. */
+export function standAt(run: Run, to: number, was: ReturnType<typeof standing>): void {
+  run.elapsed = to;
+  run.edge =
+    was.owed !== null && run.owed === null
+      ? run.owedEnd === run.duration
+      : was.atEnd && run.elapsed === was.elapsed && run.duration === was.duration;
 }
 export const isInert = (run: Run): boolean => run.rate === 0 && run.t.ramping === null && !run.changed;
 export const passAt = (run: Run): number =>
@@ -101,12 +119,12 @@ export function setDuration(run: Run, hub: Hub, next: number): void {
     if (ended) run.elapsed = run.span;
     else placeIn(run, pass, phase * next);
   } else {
+    const was = standing(run);
     run.duration = next;
     run.span = run.duration * passesOf(run.loop);
     const to = placeKept(run);
     run.refit();
-    run.elapsed = to;
-    run.edge = false;
+    standAt(run, to, was);
   }
   change(run, hub);
   hub.subs.emit();
@@ -146,7 +164,7 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
   const { pass, into } = finite ? passOf(run) : { pass: 0, into: run.elapsed };
   // Moved by the change of origin alone, so an unchanged origin leaves the time within the pass exactly as it was.
   const within = into + (run.origin - origin);
-  const was = { elapsed: run.elapsed, duration: run.duration };
+  const was = standing(run);
   run.duration = duration;
   run.loop = declared.loop;
   run.span = duration * passesOf(run.loop);
@@ -159,9 +177,7 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
   } else {
     const to = run.seekable ? clamp(run, within) : placeKept(run);
     run.refit();
-    run.elapsed = to;
-    // The same time on the same pass line stands on the same side of it.
-    run.edge = run.edge && run.elapsed === was.elapsed && run.duration === was.duration;
+    standAt(run, to, was);
   }
   commit();
   change(run, hub);
