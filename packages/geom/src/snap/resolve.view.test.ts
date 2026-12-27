@@ -121,3 +121,17 @@ describe('a guide that runs behind the camera', () => {
     expectVecClose(r.delta, [-4, 4, 0], 4);
   });
 });
+
+describe('two guides whose nearest shared move takes one probe out of reach', () => {
+  it('are met together where another shared move keeps both in', () => {
+    const toScreen = ([x, y, z]: Vec): Vec => (z! > 0 ? [(100 * x!) / z!, (100 * y!) / z!] : [NaN, NaN]);
+    const probes = [{ id: 'a', at: [0, 0, 1], role: 'box' as const }, { id: 'b', at: [6, 0, 2], role: 'box' as const }];
+    const deep = cand({ at: [0, 0, 2], dirs: [[1, 0, 0], [0, 1, 0]] }, { probe: 'a', reachPx: 65 });
+    const level = cand({ at: [0, 0, 0], dirs: [[1, 0, 0], [0, 0, 1]] }, { probe: 'b', reachPx: 65 });
+    const input: Flat = { at: [0, 0, 0], dirs: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
+    const r = resolveSnap(problem3([deep, level], { probes, input, toScreen }));
+    expect(new Set(r.members)).toEqual(new Set([deep, level]));
+    expect(new Set(r.satisfied)).toEqual(new Set([deep, level]));
+    expectVecClose(r.delta, [1.2, 0, 1], 2);
+  });
+});

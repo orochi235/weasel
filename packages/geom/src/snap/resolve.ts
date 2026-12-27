@@ -106,8 +106,9 @@ interface Measure {
   /** Screen pixels the probe moves going from δ0 (projected into `H`) to
    *  `delta`; NaN when either end has no finite screen position. */
   move(probeId: string, probe: Vec, delta: Vec): number;
-  /** The point of a flat in δ-space that moves the probes of `moving` least on screen; δ0 projected into `H` for none. */
-  near(f: Flat, moving: readonly { probe: Vec }[]): Vec;
+  /** The point of a flat in δ-space that moves the probes of `moving` least on screen; δ0 projected into `H` for none.
+   *  Where that takes one of `limited` past its reach, a point that keeps them all in reach when the flat has one. */
+  near<M>(f: Flat, moving: readonly { probe: Vec }[], limited?: readonly { c: SnapCandidate<M>; probe: Vec }[]): Vec;
   /** A spanned candidate's own nearest δ: in `within`, on the bounded part of its locus. Null when no δ is both. */
   nearInSpan<M>(c: SnapCandidate<M>, probe: Vec, within: Flat): Vec | null;
   eps: number;
@@ -115,9 +116,22 @@ interface Measure {
 
 function makeMeasure<M>(problem: SnapProblem<M>, base: Vec, metric: ScreenMetric, eps: number): Measure {
   const home = new Map<string, Vec>();
-  return {
+  const measure: Measure = {
     eps,
-    near: (f, moving) => (moving.length === 0 ? base : metric.near(f, base, [...new Set(moving.map((l) => l.probe))])),
+    near(f, moving, limited = []) {
+      if (moving.length === 0) return base;
+      const least = metric.near(f, base, [...new Set(moving.map((l) => l.probe))]);
+      const reach = new Map<Vec, number>();
+      let past = false;
+      for (const { c, probe } of limited) {
+        if (c.required || !(c.reachPx < Infinity)) continue;
+        reach.set(probe, Math.min(c.reachPx, reach.get(probe) ?? Infinity));
+        past ||= !(measure.move(c.probe, probe, least) <= c.reachPx);
+      }
+      if (!past) return least;
+      const probes = [...new Set([...reach.keys(), ...moving.map((l) => l.probe)])];
+      return metric.nearInReach(f, least, base, probes, [...reach.values()]);
+    },
     nearInSpan: (c, probe, within) => (c.span
       ? metric.nearInSpan({ at: minus(c.locus.at, probe), dirs: c.locus.dirs }, c.span, within, base, [probe], eps)
       : metric.near(within, base, [probe])),
@@ -131,6 +145,7 @@ function makeMeasure<M>(problem: SnapProblem<M>, base: Vec, metric: ScreenMetric
       return Number.isFinite(d) ? d : NaN;
     },
   };
+  return measure;
 }
 
 /** Whether the move `delta` puts the probe within `eps`, in world units, of the bounded part of its candidate's locus,
@@ -228,13 +243,15 @@ function extend<M>(parent: Combo<M>, l: Live<M>, input: Flat, m: Measure): Combo
   const dim = flatDim(flat);
   if (dim >= parent.dim && !joins) return null;
   const members = [...parent.members, l];
-  const delta = m.near(flat, members);
+  // A target's reach is measured at `targetDelta`, so where they differ only the fallbacks limit `delta`.
+  const targets = members.filter((mem) => mem.c.tier === 'target');
+  const others = members.filter((mem) => mem.c.tier !== 'target');
+  const delta = m.near(flat, members, others.length > 0 ? others : targets);
   if (!isFiniteVec(delta)) return null;
   let { targetFlat, targetDelta } = parent;
   if (l.c.tier === 'target') {
     targetFlat = intersectFlats(targetFlat, l.within, m.eps) ?? flat;
-    const targets = members.filter((mem) => mem.c.tier === 'target');
-    targetDelta = targets.length === members.length ? delta : m.near(targetFlat, targets);
+    targetDelta = others.length === 0 ? delta : m.near(targetFlat, targets, targets);
   }
   const px = new Map<Live<M>, number>();
   for (const mem of members) {
@@ -319,7 +336,7 @@ function satisfiedBy<M>(problem: SnapProblem<M>, at: readonly Placed[], win: Com
     if (!p) return false;
     if (!meets({ c, own: p.own }, win.delta, m.eps)) return false;
     const shared = c.tier === 'target' ? intersectFlats(win.targetFlat, p.within, m.eps) : null;
-    return reached(m, c, p.probe, win.delta, shared ? m.near(shared, [...targets, p]) : win.delta) !== null;
+    return reached(m, c, p.probe, win.delta, shared ? m.near(shared, [...targets, p], [...targets, { c, probe: p.probe }]) : win.delta) !== null;
   });
 }
 

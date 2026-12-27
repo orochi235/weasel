@@ -102,6 +102,35 @@ describe('resolveSnap against every combination', () => {
   }, TIMEOUT);
 });
 
+describe('resolveSnap in perspective', () => {
+  const toScreen = ([x, y, z]: Vec): Vec => (z! > 0 ? [(100 * x!) / z!, (100 * y!) / z!] : [NaN, NaN]);
+  const axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const start = fc.tuple(eighth(4), eighth(4), fc.integer({ min: 8, max: 56 }).map((v) => v / 8));
+  const planted = fc.record({
+    probes: fc.array(start, { minLength: 2, maxLength: 3 }), move: fc.tuple(eighth(1), eighth(1), eighth(0.5)),
+    normals: fc.shuffledSubarray([0, 1, 2], { minLength: 2, maxLength: 2 }),
+  });
+
+  it('meets planes that some one move meets with every probe in its reach', async () => {
+    await fc.assert(fc.property(planted, ({ probes, move, normals }) => {
+      const candidates = normals.map((n, i): SnapCandidate<null> => {
+        const at = plus(probes[i]!, move);
+        return {
+          probe: `p${i}`, locus: { at, dirs: axes.filter((_, k) => k !== n) }, source: 's', order: i, tier: 'target',
+          reachPx: distance(toScreen(at), toScreen(probes[i]!)) * 1.01 + 0.1,
+        };
+      });
+      const got = resolveSnap({
+        probes: probes.map((at, i) => ({ id: `p${i}`, at, role: 'box' as const })), input: { at: [0, 0, 0], dirs: axes },
+        delta0: [0, 0, 0], candidates, toScreen,
+      });
+      expect(new Set(got.members)).toEqual(new Set(candidates));
+      expect(new Set(got.satisfied)).toEqual(new Set(candidates));
+      expect(got.codim).toBe(2);
+    }), RUNS);
+  }, TIMEOUT);
+});
+
 /** The nearest point with each coordinate free or at either bound, over every such choice. */
 function nearestByEveryCase(f: Flat, p: Vec, span: Span): number {
   let best = Infinity;
