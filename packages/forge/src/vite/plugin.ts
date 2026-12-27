@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { posixRelative, posixResolve } from './posixPath.ts';
+import { isWithin, posixResolve } from './posixPath.ts';
 import type { EnvironmentModuleNode, Logger, Plugin, ViteDevServer } from 'vite';
 import { getOwn } from './ownKeys.ts';
 import type { IndexEntry } from '../story/types.ts';
@@ -69,14 +69,11 @@ interface SourceWatch {
   logError: (err: unknown) => void;
 }
 
-/** Whether `path` is outside `root`, where vite's own watcher does not reach. */
-const isOutside = (root: string, path: string): boolean => /^\.\.(\/|$)/.test(posixRelative(root, path));
-
 /** Watches the story files and everything they import, reindexing a changed story and pushing new deps. */
 function watchSources(server: ViteDevServer, { files, stories, componentGraph, reindex, redeps, logError }: SourceWatch): void {
   // vite watches only its root, and a story added under a glob's directory outside it must still be reported.
   const { root } = server.config;
-  const outside = stories.flatMap((pattern) => globBases(pattern).map((dir) => resolve(root, dir))).filter((dir) => isOutside(root, dir));
+  const outside = stories.flatMap((pattern) => globBases(pattern).map((dir) => resolve(root, dir))).filter((dir) => !isWithin(root, dir));
   server.watcher.add([...files, ...outside]);
   if (!server.config.plugins.some((p) => p.name === WATCH_PROBE)) void warnWhenWatchIsSilent(server);
   for (const event of ['add', 'change', 'unlink'] as const) {
@@ -139,7 +136,7 @@ export function forge(options: ForgeOptions): Plugin[] {
   /** The open server's watcher, which a file the index reads outside the root is added to. */
   let watcher: ViteDevServer['watcher'] | undefined;
   const onRead = (reads: ReadonlySet<string>) => {
-    const outside = [...reads].filter((file) => !file.split('/').includes('node_modules') && isOutside(root, file));
+    const outside = [...reads].filter((file) => !file.split('/').includes('node_modules') && !isWithin(root, file));
     if (outside.length > 0) watcher?.add(outside);
   };
   const stories = createStoryIndex({ stories: options.stories, root: () => root, logger: () => logger, logError, onRead });

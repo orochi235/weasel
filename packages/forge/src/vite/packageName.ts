@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, parse, relative, resolve } from 'node:path';
+import { dirname, join, parse, resolve } from 'node:path';
+import { isWithin } from './posixPath.ts';
 
 /** A package's name and the directory holding its manifest. */
 export interface PackageRoot {
@@ -7,16 +8,10 @@ export interface PackageRoot {
   dir: string;
 }
 
-/** Whether `dir` is `top` or a directory under it, compared by path segments. */
-const within = (dir: string, top: string): boolean => {
-  const rel = relative(top, dir);
-  return rel === '' || (!isAbsolute(rel) && rel !== '..' && !/^\.\.[\\/]/.test(rel));
-};
-
 /** The nearest `package.json` with a name that holds `file`, at or under `top`. */
 export function packageRootOf(file: string, top: string = parse(resolve(file)).root): PackageRoot | null {
   const bound = resolve(top);
-  for (let dir = dirname(resolve(file)); within(dir, bound); dir = dirname(dir)) {
+  for (let dir = dirname(resolve(file)); isWithin(bound, dir); dir = dirname(dir)) {
     const manifest = join(dir, 'package.json');
     if (existsSync(manifest)) {
       try {

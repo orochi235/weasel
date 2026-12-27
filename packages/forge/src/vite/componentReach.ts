@@ -1,7 +1,8 @@
-import { dirname, isAbsolute, relative, sep } from 'node:path';
+import { dirname } from 'node:path';
 import { type Bindings, fileOfKey, type Key, keyOf } from './bindings.ts';
 import type { Path } from './freeNames.ts';
 import { importBehind, type ModuleInfo } from './moduleInfo.ts';
+import { isWithin } from './posixPath.ts';
 
 /** The listed components, as the bindings declaring them. */
 export interface ComponentKeys {
@@ -34,10 +35,7 @@ export async function componentsReachedFrom(
   };
 
   /** Whether `file` is a helper the walk may enter: in the component's own directory and declaring no component. */
-  const isHelper = (file: string): boolean => {
-    const path = relative(homeDir, file);
-    return !componentFiles.has(file) && !isAbsolute(path) && path !== '..' && !path.startsWith(`..${sep}`);
-  };
+  const isHelper = (file: string): boolean => !componentFiles.has(file) && isWithin(homeDir, file);
 
   /** Walks what the declaration of `at` uses. */
   const enter = async (at: Key): Promise<void> => {
