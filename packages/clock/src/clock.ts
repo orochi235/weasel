@@ -92,6 +92,12 @@ function keepFor(spec: ClockSpec, span: number, duration: number): number {
   return Number.isFinite(duration) ? 2 * duration : 60_000;
 }
 
+/** The ms of history a clock opened from `spec` keeps for its `mix`: its `keep`, else the default for its run. */
+export function historyKept(spec: ClockSpec): number {
+  const duration = spec.duration ?? Number.POSITIVE_INFINITY;
+  return keepFor(spec, duration * passesOf(spec.loop ?? false), duration);
+}
+
 function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly number[]): Clock {
   const clock: Clock = {
     get elapsed() {

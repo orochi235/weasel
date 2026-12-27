@@ -1,5 +1,5 @@
 import type { Doubt, Mix, Transport, TransportProjection } from '@msb235/blits';
-import { declaredSpeed } from '@weasel-js/clock';
+import { declaredSpeed, historyKept } from '@weasel-js/clock';
 import { createReaders } from './heldMixReaders';
 import { runs, runTo, type SteppedClock } from './runTo';
 import {
@@ -40,9 +40,17 @@ interface OpenRun {
 /** Notes a subject a view follows, and whether the run is played again for it. */
 type Note = (subject: unknown, replays?: boolean) => void;
 
-/** Opens `spec`'s clock where its run starts, to keep all of it and the state at every step; null for a clock that
+/** The ms of history a run of `spec` opens with: all of one that ends, and of one that does not what its clock keeps by
+ *  default, or its `keep` where that is longer. */
+function historyOf(spec: ClockCapability): number {
+  const { keep = 0, ...undeclared } = spec;
+  const span = spanOf({ duration: spec.duration ?? Infinity, loop: spec.loop ?? false });
+  return Number.isFinite(span) ? Number.POSITIVE_INFINITY : Math.max(keep, historyKept(undeclared));
+}
+
+/** Opens `spec`'s clock where its run starts, to keep `keep` ms of it and the state at every step; null for a clock that
  *  does not reach a time by running, or a mix that cannot be read at another time. */
-function open(spec: ClockCapability): OpenRun | null {
+function open(spec: ClockCapability, keep: number): OpenRun | null {
   const { mix: make, step } = spec;
   if (!make || !step || spec.seekable !== false) return null;
   let transport: Transport | undefined;
@@ -50,7 +58,7 @@ function open(spec: ClockCapability): OpenRun | null {
     ...spec,
     rate: 0,
     speed: declaredSpeed(spec),
-    keep: Number.POSITIVE_INFINITY,
+    keep,
     // Under a step, so a sum of steps that rounds short of one still keeps a copy.
     keepEvery: step / 2,
     mix: (t) => {
@@ -70,9 +78,12 @@ function open(spec: ClockCapability): OpenRun | null {
  * A patch with a `step` builds up a subject's state only while that subject is read. So a subject whose state was
  * made in one leap has the run played again with it read at every frame, as a clock on screen would have read it. A
  * subject no view reads any more leaves with the run it was read along.
+ *
+ * A run that never ends keeps only so much history, and is played again to read a time before it.
  */
 export function heldMixRun(spec: ClockCapability): HeldMixRun | null {
-  const first = open(spec);
+  const usual = historyOf(spec);
+  const first = open(spec, usual);
   if (!first) return null;
   let run = first;
   let read: TransportProjection | null = null;
@@ -94,19 +105,23 @@ export function heldMixRun(spec: ClockCapability): HeldMixRun | null {
     stop();
   };
 
-  const reading = (at: number) => {
+  /** Plays the run again from its start as far as `at`, with what is still read, read along the way. It keeps enough
+   *  to go on to the latest time a view stands at and still read the earliest. */
+  const replay = (at: number): void => {
+    const [from, to] = readers.span();
+    // Two steps over, as the run is played in whole ones.
+    const span = Math.max(to, at) - Math.min(from, at) + 2 * run.handle.step;
+    followed = readers.subjects();
+    run = open(spec, Math.max(usual, span)) ?? run;
+    read = null;
     cover(at);
-    if (read?.timestamp !== at) read = run.transport.project(at);
-    return read.of(run.mix);
   };
 
-  /** Plays the run again from its start with what is still read, read along the way. */
-  const follow = (): void => {
-    const reached = run.handle.clock.elapsed;
-    followed = readers.subjects();
-    run = open(spec) ?? run;
-    read = null;
-    cover(reached);
+  const reading = (at: number) => {
+    cover(at);
+    if (Math.max(at, 0) < run.transport.horizon) replay(at);
+    if (read?.timestamp !== at) read = run.transport.project(at);
+    return read.of(run.mix);
   };
 
   /** The reading at `at` that `subject` can be taken from, for a view that `note`s each subject it follows. */
@@ -121,7 +136,7 @@ export function heldMixRun(spec: ClockCapability): HeldMixRun | null {
     const doubts: Doubt[] = Object.values(found.assess(subject));
     if (!doubts.includes('stepped')) return found;
     note(subject, true);
-    follow();
+    replay(at);
     return reading(at);
   };
 

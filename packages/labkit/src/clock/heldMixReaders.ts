@@ -60,6 +60,11 @@ export function createReaders() {
         for (const subject of [...now, ...before]) all.add(subject);
       return all;
     },
+    /** The earliest and the latest time a view still in use stands at; `[Infinity, -Infinity]` for none. */
+    span(): [from: number, to: number] {
+      const times = live().map(({ clock }) => clock.elapsed);
+      return [Math.min(...times), Math.max(...times)];
+    },
     /** How many references to views it holds, dead ones not yet swept included. */
     get held(): number {
       return refs.size;

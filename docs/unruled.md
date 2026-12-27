@@ -27,6 +27,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   once: none of the frames a clock that is not seekable runs through to get there, and the moment it stands at for a
   listener that mounts later. Hearing every simulated frame, and nothing until the next `at`, was what it did
   (`labkit.clock.transport` D39, D53).
+- 2026-12-27 (the ruling's direction, scour fix 2295): the run a `<HeldClock>` reads its mix off, where it never ends,
+  keeps the history a clock does by default, or the declared `keep` where longer, and is played again from its start for
+  a time before that. Keeping all of it, so no time costs a second pass, was what it did (`labkit.clock.transport` D42).
 
 ## Audit scour fix 2264 (2026-12-27): quantity's calendars and ranges
 
