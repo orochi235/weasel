@@ -1,8 +1,8 @@
-import type { LabContextValue } from '@weasel-js/labkit';
 import { useLatest, useWindowEvent } from '@weasel-js/react';
 import { after, createEmitter } from '@weasel-js/registry';
 import { useEffect, useState } from 'react';
 import { formatRoute, parseRoute } from '../route/url';
+import { dropSwapsFrom, dropUnheldSlots, holdSlot, type InPlaceSwap, recordSwap, swapFollowing, type TrialSwapper } from './routeSwaps';
 
 /** What forge keeps on a history entry: its place in the session, and whether reaching it swapped a trial's story in place. */
 export interface RouteEntry {
@@ -22,17 +22,18 @@ const PARAM_WRITE_DELAY_MS = 250;
 
 /**
  * Writes `hash` to the address with the history API, resolved against the page's own address rather than a `<base>`
- * element. A refused write (Safari throws past its rate limit) leaves the address as it was: never a throw out of an
- * effect.
+ * element, and says whether it took. A refused write (Safari throws past its rate limit) leaves the address as it was:
+ * never a throw out of an effect.
  */
-function writeHistory(push: boolean, state: unknown, hash: string): void {
+function writeHistory(push: boolean, state: unknown, hash: string): boolean {
   const url = new URL(location.href);
   url.hash = hash;
   try {
     if (push) history.pushState(state, '', url.href);
     else history.replaceState(state, '', url.href);
+    return true;
   } catch {
-    // The browser refused the write; the address keeps what it had.
+    return false;
   }
 }
 
@@ -113,20 +114,29 @@ export function replaceRouteParams(update: (params: Record<string, string>) => R
 /** The step and swap count of the last forge entry seen, so an entry forge did not write is numbered after it. */
 let lastSeen: Pick<RouteEntry, 'step' | 'swaps'> | null = null;
 
+function see(entry: RouteEntry): void {
+  lastSeen = { step: entry.step, ...(entry.swaps === undefined ? {} : { swaps: entry.swaps }) };
+}
+
+/** The forge state the current history entry carries, if any. */
+function stampedEntry(): RouteEntry | null {
+  const entry = (history.state as { forgeRoute?: unknown } | null)?.forgeRoute as RouteEntry | undefined;
+  return typeof entry?.step === 'number' ? entry : null;
+}
+
 /**
  * The current history entry's forge state. An entry forge did not write, such as a typed URL or a plain link, is
- * stamped as it is first read: one step after the last entry seen, and every swap recorded at its step or later
+ * stamped as it is first read: one step after the last entry seen, and everything recorded at its step or later
  * dropped, since the browser dropped those entries to make it.
  */
 export function readRouteEntry(): RouteEntry {
-  const state = history.state as { forgeRoute?: unknown } | null;
-  const entry = state?.forgeRoute as RouteEntry | undefined;
-  if (typeof entry?.step === 'number') {
-    lastSeen = { step: entry.step, ...(entry.swaps === undefined ? {} : { swaps: entry.swaps }) };
+  const entry = stampedEntry();
+  if (entry) {
+    see(entry);
     return entry;
   }
   const arrived: RouteEntry = { step: lastSeen ? lastSeen.step + 1 : 0, inPlace: false, swaps: lastSeen?.swaps ?? 0 };
-  dropStepsFrom(arrived.step);
+  dropSwapsFrom(arrived.step);
   dropUnheldSlots();
   stamp(arrived, location.hash);
   return arrived;
@@ -158,7 +168,14 @@ function announceRewrite(): void {
 
 function stamp(entry: RouteEntry, hash: string): void {
   writeHistory(false, { ...(history.state ?? {}), forgeRoute: entry }, hash);
-  lastSeen = { step: entry.step, ...(entry.swaps === undefined ? {} : { swaps: entry.swaps }) };
+  see(entry);
+}
+
+/** Goes to `hash`, which names another story, saying whether the browser did. */
+function pushHash(hash: string): boolean {
+  const before = location.hash;
+  location.hash = hash;
+  return location.hash !== before;
 }
 
 /**
@@ -166,7 +183,8 @@ function stamp(entry: RouteEntry, hash: string): void {
  * with no params, so one story's knobs never reach the next; `fromTrial` says a trial already shows it, and that
  * trial's knobs are written to the URL where they would otherwise be read from it. Naming the current story again
  * keeps the params it has, unless `inPlace`: a trial swapped to it starts afresh, so its own entry does too. Either
- * way no hash changes, so `useRouteRewrite` hears of it instead.
+ * way no hash changes, so `useRouteRewrite` hears of it instead. When the browser refuses the new entry, the current one
+ * and all that is recorded stay as they were.
  */
 export function setRoute(id: string, options: { inPlace?: boolean; fromTrial?: boolean; trial?: string; swap?: InPlaceSwap } = {}): void {
   // The entry being left keeps the params written for it.
@@ -183,73 +201,27 @@ export function setRoute(id: string, options: { inPlace?: boolean; fromTrial?: b
   }
   const hash = formatRoute({ story: id, params: {} });
   const from = readRouteEntry();
-  // The story the URL names is unchanged, so there is no hash change to announce; the entry is still a new one.
-  if (same) writeHistory(true, null, hash);
-  else location.hash = hash;
+  // Assigning the hash of the story already named might make no entry, so that one is pushed.
+  if (!(same ? writeHistory(true, null, hash) : pushHash(hash))) {
+    dropUnheldSlots();
+    announceRewrite();
+    return;
+  }
   const inPlace = options.inPlace ?? false;
   const swaps = from.swaps === undefined ? {} : { swaps: from.swaps + (inPlace ? 1 : 0) };
-  stamp({ step: from.step + 1, inPlace, ...swaps, ...(options.fromTrial ? { fromTrial: true } : {}), ...trial }, hash);
   // The new entry dropped every entry after the one left, records and all.
-  dropStepsFrom(from.step + 1);
-  if (options.swap) swapsAt.set(from.step + 1, options.swap);
+  dropSwapsFrom(from.step + 1);
+  stamp({ step: from.step + 1, inPlace, ...swaps, ...(options.fromTrial ? { fromTrial: true } : {}), ...trial }, hash);
+  if (options.swap) recordSwap(from.step + 1, options.swap);
   dropUnheldSlots();
+  // The story the URL names is unchanged, so no hash change announces the new entry.
   if (same) announceRewrite();
 }
 
 /** Records on the current entry that its story is in trial `id`, as a history step that swapped a trial learns. */
 export function stampRouteTrial(id: string): void {
   const entry = readRouteEntry();
-  if (entry) stamp({ ...entry, trial: id }, location.hash);
-}
-
-/**
- * An in-place swap a history entry records: the trial it changed, as `slot`, a token that follows the trial through
- * every swap since (each mints a new trial id), and the story it showed before and after.
- */
-export interface InPlaceSwap {
-  slot: object;
-  from: string;
-  to: string;
-}
-
-/**
- * Per history step, the in-place swap writing it made. Not kept across a reload, after which Back reads the stamps.
- * Module-wide, as window.history is, which outlives any workshop mounted over it.
- */
-const swapsAt = new Map<number, InPlaceSwap>();
-/** Per trial id, its slot: the trial's token across swaps, kept while a recorded swap holds it. */
-const slots = new Map<string, object>();
-
-/** Drops the swaps recorded at step `step` and after: a new entry there means the browser dropped those entries. */
-function dropStepsFrom(step: number): void {
-  for (const at of [...swapsAt.keys()]) if (at >= step) swapsAt.delete(at);
-}
-
-/** Drops each slot no recorded swap holds, since nothing will look it up again. */
-function dropUnheldSlots(): void {
-  const held = new Set([...swapsAt.values()].map((swap) => swap.slot));
-  for (const [trialId, slot] of [...slots]) if (!held.has(slot)) slots.delete(trialId);
-}
-
-/** Trial `trialId`'s slot, if a swap has ever named it. */
-export const slotOf = (trialId: string): object | undefined => slots.get(trialId);
-
-/** What a swap is made through: the lab, or a chrome context over it. */
-export type TrialSwapper = Pick<LabContextValue, 'trials' | 'swapTrial'>;
-
-/**
- * Swaps trial `trialId` to `to` through `lab`, its slot moving to the trial's new id, which it returns (null when
- * nothing swapped). Every swap of a trial's story goes through here, so a recorded swap finds its trial after later ones.
- */
-export function swapFollowing(lab: Pick<TrialSwapper, 'swapTrial'>, trialId: string, to: string, options?: Parameters<TrialSwapper['swapTrial']>[2]): string | null {
-  const slot = slots.get(trialId);
-  const next = lab.swapTrial(trialId, to, options);
-  if (next === null) return null;
-  if (slot) {
-    slots.delete(trialId);
-    slots.set(next, slot);
-  }
-  return next;
+  if (entry.trial !== id) stamp({ ...entry, trial: id }, location.hash);
 }
 
 /**
@@ -258,31 +230,15 @@ export function swapFollowing(lab: Pick<TrialSwapper, 'swapTrial'>, trialId: str
  */
 export function swapInPlace(lab: TrialSwapper, trialId: string, to: string): void {
   const from = lab.trials.find((trial) => trial.id === trialId)?.instrumentName;
-  if (!slots.has(trialId)) slots.set(trialId, {});
-  const slot = slots.get(trialId)!;
+  const slot = holdSlot(trialId);
   const made = swapFollowing(lab, trialId, to);
   setRoute(to, { inPlace: true, ...(made === null ? {} : { trial: made }), ...(from === undefined ? {} : { swap: { slot, from, to } }) });
-}
-
-/**
- * The recorded swaps a history move from step `from` to step `to` crosses, in the order to replay them, with whether
- * each is undone; null when it crosses none, as after a reload, which leaves the stamps to say what to do.
- */
-export function swapsCrossed(from: RouteEntry, to: RouteEntry): { swap: InPlaceSwap; undo: boolean }[] | null {
-  const out: { swap: InPlaceSwap; undo: boolean }[] = [];
-  const undo = to.step < from.step;
-  const [first, last] = undo ? [from.step, to.step + 1] : [from.step + 1, to.step];
-  for (let step = first; undo ? step >= last : step <= last; step += undo ? -1 : 1) {
-    const swap = swapsAt.get(step);
-    if (swap) out.push({ swap, undo });
-  }
-  return out.length > 0 ? out : null;
 }
 
 /** Whether the current entry was written for a trial already showing its story; asking clears it, so it answers yes once. */
 export function takeRouteFromTrial(): boolean {
   const entry = readRouteEntry();
-  if (!entry?.fromTrial) return false;
+  if (!entry.fromTrial) return false;
   const { fromTrial: _taken, ...rest } = entry;
   stamp(rest, location.hash);
   return true;

@@ -38,9 +38,10 @@ import type { StoryChanges } from './storyChanges';
 import { GlobalDeclarationsContext, StoryGlobalsContext, TrialThemeContext } from './StoryGlobalsContext';
 import { LAB_DENSITY } from './labDensity';
 import { linkedConfig, RouteKnobs } from './RouteKnobs';
+import { slotOf, swapFollowing, swapsCrossed } from './routeSwaps';
 import { createRouteSync, RouteSyncContext } from './routeSync';
 import { StoryTree } from './tree/StoryTree';
-import { crossesInPlace, readRoute, readRouteEntry, readRouteParams, type RouteEntry, slotOf, stampRouteTrial, swapFollowing, swapsCrossed, useRoute } from './useRoute';
+import { crossesInPlace, readRoute, readRouteEntry, readRouteParams, type RouteEntry, stampRouteTrial, useRoute } from './useRoute';
 import { useWindowEvent } from '@weasel-js/react';
 import { useStoryRegistry } from './useStoryRegistry';
 

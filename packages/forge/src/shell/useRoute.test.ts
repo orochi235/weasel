@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { slotOf, swapFollowing, swapsCrossed, type TrialSwapper } from './routeSwaps';
 import {
   crossesInPlace,
   flushRouteParams,
@@ -9,12 +10,9 @@ import {
   replaceRouteParams,
   type RouteEntry,
   setRoute,
-  slotOf,
-  swapFollowing,
   swapInPlace,
-  swapsCrossed,
-  type TrialSwapper,
   useRoute,
+  useRouteRewrite,
 } from './useRoute';
 
 afterEach(() => {
@@ -240,6 +238,26 @@ describe('history steps', () => {
     expect(swapsCrossed(c, b)).toBeNull();
     expect(crossesInPlace(c, b)).toBe(false);
     expect(swapsCrossed(b, a)?.map(({ swap, undo }) => [swap.from, swap.to, undo])).toEqual([['a', 'b', true]]);
+  });
+
+  it('leaves the current entry and the recorded swaps alone when the browser refuses a new entry for the same story', () => {
+    history.replaceState(null, '', '/#/a');
+    const lab = fakeLab({ t1: 'a', t2: 'x' });
+    const a = readRouteEntry();
+    swapInPlace(lab, 't1', 'b');
+    const b = readRouteEntry();
+    const push = vi.spyOn(history, 'pushState').mockImplementation(() => {
+      throw new DOMException('too many calls', 'SecurityError');
+    });
+    const heard = vi.fn();
+    renderHook(() => useRouteRewrite(heard));
+    swapInPlace(lab, 't2', 'b');
+    push.mockRestore();
+    expect(lab.trials.map((trial) => trial.instrumentName)).toEqual(['b', 'b']);
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(readRouteEntry()).toEqual(b);
+    expect(slotOf(lab.trials[1]!.id)).toBeUndefined();
+    expect(swapsCrossed(a, { step: b.step + 1 })?.map(({ swap }) => [swap.from, swap.to])).toEqual([['a', 'b']]);
   });
 
   it('drops the records of entries a typed link replaced, and the slots only they held', () => {
