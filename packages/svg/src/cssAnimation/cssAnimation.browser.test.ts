@@ -15,7 +15,25 @@ const host = document.createElement('div');
 document.body.append(host);
 afterEach(() => { host.innerHTML = ''; });
 
-/** The browser's value of `read` at each of `times`, every animation in the fixture paused there. */
+/** Pause `animations` at the time `at` gives each. */
+function pauseAt(animations: readonly Animation[], at: (a: Animation) => number): void {
+  for (const a of animations) {
+    a.pause();
+    a.currentTime = at(a);
+  }
+}
+
+/** A time partway through `a`'s first pass, at a progress no fixture reads. */
+function midPass(a: Animation): number {
+  const { delay = 0, duration } = a.effect!.getTiming();
+  return delay + 0.3719 * Number(duration);
+}
+
+/**
+ * The browser's value of `read` at each of `times`, every animation in the fixture paused there. Chromium keeps the
+ * value it last sampled while the progress is the same, so from a delay it fills to the instant the animation starts,
+ * both progress 0, it goes on showing the delay's. Each time is reached from partway through a pass instead.
+ */
 function browserAt<T>(svg: string, times: number[], read: (el: SVGGraphicsElement) => T): T[] {
   host.innerHTML = svg;
   const el = host.querySelector<SVGGraphicsElement>('#r')!;
@@ -23,10 +41,9 @@ function browserAt<T>(svg: string, times: number[], read: (el: SVGGraphicsElemen
   const animations = document.getAnimations().filter((a) => host.contains((a.effect as KeyframeEffect | null)?.target ?? null));
   expect(animations.length).toBeGreaterThan(0);
   return times.map((t) => {
-    for (const a of animations) {
-      a.pause();
-      a.currentTime = t;
-    }
+    pauseAt(animations, midPass);
+    void getComputedStyle(el).opacity;
+    pauseAt(animations, () => t);
     return read(el);
   });
 }
