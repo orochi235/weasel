@@ -110,3 +110,14 @@ describe('a fallback that would carry a target\'s probe behind the camera', () =
     expectVecClose(r.delta, [1, 0, 1], 5);
   });
 });
+
+describe('a guide that runs behind the camera', () => {
+  it('is met at the point of its visible part nearest on screen', () => {
+    // Looking along +y, with nothing drawn nearer than 0.1.
+    const toScreen = ([x, y, z]: Vec): Vec => (y! >= 0.1 ? [(100 * x!) / y!, (100 * z!) / y!] : [NaN, NaN]);
+    const line = cand({ at: [1, -3, -1], dirs: [[-0.5, 1, 0]] }, { reachPx: 179 });
+    const r = resolveSnap(problem3([line], { probes: [{ id: 'o', at: [1, 1, -1], role: 'origin' }], toScreen }));
+    expect(r.members).toEqual([line]);
+    expectVecClose(r.delta, [-4, 4, 0], 4);
+  });
+});

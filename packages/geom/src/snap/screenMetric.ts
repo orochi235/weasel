@@ -1,6 +1,6 @@
 /** Nearest points measured on screen: reach is in pixels, and a view may scale its axes apart or draw them in perspective. */
 
-import { nearestOnFlat, normv, orthonormalize, type Flat, type Vec } from './flat';
+import { isFiniteVec, nearestOnFlat, normv, orthonormalize, type Flat, type Vec } from './flat';
 import { COLLAPSED, nearestInSpanOf, type Pull, type Span } from './boundedSpan';
 import { minNormSolve } from './minNorm';
 import { distance } from '../points';
@@ -75,31 +75,51 @@ function pullOf(parts: readonly (readonly Vec[])[], ref: Vec, rest: Vec): Pull |
 }
 
 /** `solve`'s move for a view with no one linear part: solved with the part where the probes are, then again where that
- *  puts them, until they stay. The nearest move met, if they never do. */
+ *  puts them, until they stay. A step that takes a probe off the screen is backed off toward where
+ *  they last were, only to take the linear part there. The nearest move met, if they never stay. */
 function settle(toScreen: ToScreen, step: number, from: Vec, probes: readonly Vec[], solve: Solve): Vec | null {
   const plain = solve(null);
   if (!plain) return null;
   const drawn = (delta: Vec): Vec => probes.flatMap((q) => toScreen(plus(q, delta)));
   const goal = drawn(from);
+  if (!isFiniteVec(goal)) return plain;
   let best = plain;
   let bestGap = Infinity;
   let at = from;
   let atDrawn = goal;
+  let onFlat = false;
   for (let i = 0; i < MAX_STEPS; i++) {
     const parts = probes.map((q) => linearPart(toScreen, plus(q, at), step));
-    if (!goal.every(Number.isFinite) || !parts.every((p) => p !== null)) break;
+    if (!parts.every((p) => p !== null)) break;
     const pull = pullOf(parts, at, goal.map((v, k) => v - atDrawn[k]!));
     const next = pull && solve(pull);
     if (!next) break;
     const nextDrawn = drawn(next);
-    const gap = distance(nextDrawn, goal);
-    if (!Number.isFinite(gap)) break;
-    if (distance(nextDrawn, atDrawn) <= SETTLED_PX) return next;
-    if (gap < bestGap) { best = next; bestGap = gap; }
-    at = next;
-    atDrawn = nextDrawn;
+    if (isFiniteVec(nextDrawn)) {
+      if (onFlat && distance(nextDrawn, atDrawn) <= SETTLED_PX) return next;
+      const gap = distance(nextDrawn, goal);
+      if (gap < bestGap) { best = next; bestGap = gap; }
+      at = next;
+      atDrawn = nextDrawn;
+      onFlat = true;
+      continue;
+    }
+    const back = backedOff(drawn, at, next);
+    if (!back) break;
+    ({ at, atDrawn } = back);
+    onFlat = false;
   }
   return distance(drawn(plain), goal) < bestGap ? plain : best;
+}
+
+/** The first place, halving the way from `next` back to `at`, that `drawn` puts on screen; null when none is. */
+function backedOff(drawn: (delta: Vec) => Vec, at: Vec, next: Vec): { at: Vec; atDrawn: Vec } | null {
+  for (let part = 0.5; part > 1e-9; part /= 2) {
+    const there = at.map((v, i) => v + part * (next[i]! - v));
+    const thereDrawn = drawn(there);
+    if (isFiniteVec(thereDrawn)) return { at: there, atDrawn: thereDrawn };
+  }
+  return null;
 }
 
 /** How far `toScreen` moves per world unit along each axis from `at`, by steps of `h`; null when not finite. */
