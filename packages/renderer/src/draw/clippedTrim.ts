@@ -27,9 +27,10 @@ import type { ShaderProgram } from '../shaders/ShaderProgram';
 import type { StrokedPathCommand } from '../strokeLengths';
 import { canBatchMesh } from './batch';
 import { flushForOwnDraw } from './clip';
-import type { DrawContext } from './drawContext';
+import { deviceScaleOf, type DrawContext } from './drawContext';
 import { drawTriangles, type DrawOptions } from './drawTriangles';
 import { flattenToleranceOf } from './mesh';
+import { stretchOf } from './modelScale';
 import { bindPathFillByKind, drawnByKit } from './paintBind';
 import { clipTest, endParityMask, parityPaint, trimMark } from './stencil';
 import { atMeshOrigin, setColorMatrixUniforms, setProjAndModel, setSolidPaintUniforms } from './uniforms';
@@ -54,7 +55,7 @@ export function drawClippedTrim(
   const ribbon = strokeClipRibbon(cmd.path, stroke, flattenToleranceOf(ctx), spaces);
   if (ribbon.mesh.indices.length === 0) return true;
   if (canBatchMesh(ctx, ribbon.mesh)) return false;
-  const window = clipWindow(ribbon, cmd.path, stroke.trim, trimSeam(ctx.state.transform, metric !== undefined));
+  const window = clipWindow(ribbon, cmd.path, stroke.trim, trimSeam(ctx.state.transform, metric !== undefined, deviceScaleOf(ctx)));
   if (window === null) return true;
 
   flushForOwnDraw(ctx);
@@ -172,13 +173,10 @@ function opaque(ctx: DrawContext, paint: { color: string; opacity?: number }): b
   return m[15] === 0 && m[16] === 0 && m[17] === 0 && m[18] === 1 && m[19] === 0;
 }
 
-/** The world length that covers a screen pixel along the stroke’s ribbon. */
-export function trimSeam(m: ArrayLike<number>, inMetric: boolean): number {
-  const a = m[0], b = m[1], c = m[3], d = m[4];
-  const det = Math.abs(a * d - b * c);
-  if (det === 0) return 0;
-  if (inMetric) return 1 / Math.sqrt(det);
-  const sum = a * a + b * b + c * c + d * d;
-  const largest = Math.sqrt((sum + Math.sqrt(Math.max(0, sum * sum - 4 * det * det))) / 2);
-  return largest / det;
+/** The length along the stroke's ribbon that covers a device pixel whichever way it runs, `device` being the device
+ *  pixels to a CSS one along each axis. In a metric the ribbon is measured in CSS pixels but for its scale. */
+export function trimSeam(m: ArrayLike<number>, inMetric: boolean, device: { readonly x: number; readonly y: number }): number {
+  const det = Math.abs(m[0] * m[4] - m[1] * m[3]);
+  const perPixel = inMetric ? Math.sqrt(det) * Math.min(device.x, device.y) : stretchOf(m, device.x, device.y).least;
+  return perPixel > 0 ? 1 / perPixel : 0;
 }

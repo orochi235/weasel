@@ -113,7 +113,7 @@ export function edgesOf(
   const { paint: _paint, trim, ...untrimmed } = resolved.cmd.stroke;
   const opts = { flattenTolerance: TOLERANCE, startInset: insets.start, endInset: insets.end, metric: metric ?? resolved.spaces.ribbon?.metric };
   const ribbon = clipRibbon(path, untrimmed, opts);
-  const window = clipWindow(ribbon, path, trim, seam ?? trimSeam(mat3.fromAffine(view), opts.metric !== undefined));
+  const window = clipWindow(ribbon, path, trim, seam ?? trimSeam(mat3.fromAffine(view), opts.metric !== undefined, { x: 1, y: 1 }));
   const rebuilt = trianglesOf(tessellateStroke(path, { ...untrimmed, trim }, opts));
   const clipped = window ? [...trimRibbonPolygons(ribbon, window.ranges), ...trianglesOf(window.ends)] : [];
   const [a, b, c, d, e, f] = view;
