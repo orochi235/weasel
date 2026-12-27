@@ -370,5 +370,9 @@
  "commit": "ea78c3ed9d4e1eb2dea1f5b70bb6c410d7d0c19d",
  "on": "main",
  "pooled": true,
- "started": "2026-12-26T19:16:56.198Z"
+ "started": "2026-12-26T19:16:56.198Z",
+ "finished": "2026-12-27T01:49:36.375Z",
+ "stopped": true,
+ "landing": "main merged 6d3860a4fe by hand",
+ "landedAt": "2026-12-27T00:51:44.000Z"
 }

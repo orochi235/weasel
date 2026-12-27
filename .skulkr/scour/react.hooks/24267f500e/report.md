@@ -1,11 +1,11 @@
 # react.hooks: saturation
 
-Repeated blind reviews of the area `react.hooks` (20 files, 931 lines) at the frozen commit
+Repeated blind reviews of the area `react.hooks` (21 files, 931 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D78 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.11. `skulkr scour report react.hooks` rewrites this file from the ledger.
+Stopped: D41 has been found 7 times, so it goes to a spot fix first. The next defect should cost about $0.29. `skulkr ledger report react.hooks` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,26 +15,31 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        1 |   0 |        0 |   0 |   0 |          – |      – |        – | $0.23 |        – |     0.5 |
-|   2 | codex  |       18 |  17 |       16 |  16 |   0 |       76.0 |   60.0 |    88.2% | $0.52 |    $0.05 |     2.3 |
-|   3 | codex  |       16 |   4 |       20 |   9 |  11 |       22.5 |    2.5 |    13.1% | $0.41 |    $0.06 |     4.6 |
-|   4 | codex  |       14 |   2 |       22 |   8 |   6 |       26.0 |    4.0 |    12.1% | $0.44 |    $0.07 |     2.7 |
-|   5 | codex  |       19 |   4 |       26 |   7 |   9 |       28.2 |    2.2 |     6.9% | $0.48 |    $0.08 |     2.5 |
-|   6 | codex  |       12 |  11 |       37 |  18 |   9 |       52.0 |   15.0 |    20.5% | $0.33 |    $0.07 |     1.5 |
-|   7 | codex  |       13 |   7 |       44 |  20 |  14 |       56.2 |   12.2 |    19.1% | $0.35 |    $0.06 |     1.8 |
-|   8 | codex  |       11 |   7 |       50 |  23 |  16 |       64.5 |   14.5 |    20.2% | $0.35 |    $0.06 |     1.9 |
-|   9 | codex  |       12 |   2 |       52 |  21 |  16 |       64.3 |   12.2 |    16.6% | $0.31 |    $0.07 |     1.4 |
-|  10 | codex  |       12 |   1 |       53 |  20 |  15 |       65.0 |   12.0 |    14.7% | $0.33 |    $0.07 |     1.7 |
-|  11 | codex  |       10 |   8 |       61 |  28 |  15 |       84.8 |   23.8 |    20.2% | $0.38 |    $0.07 |     2.0 |
-|  12 | codex  |       10 |   7 |       68 |  32 |  18 |       94.1 |   26.1 |    21.5% | $0.37 |    $0.07 |     1.8 |
-|  13 | codex  |        7 |   2 |       70 |  31 |  19 |       93.3 |   23.3 |    19.8% | $0.31 |    $0.07 |     1.4 |
-|  14 | codex  |        8 |   0 |       70 |  28 |  19 |       89.2 |   19.2 |    16.9% | $0.33 |    $0.07 |     1.3 |
-|  15 | codex  |        8 |   2 |       72 |  30 |  16 |       98.3 |   26.3 |    17.5% | $0.35 |    $0.08 |     1.5 |
-|  16 | codex  |        9 |   9 |       81 |  39 |  16 |      125.6 |   44.6 |    22.0% | $0.41 |    $0.07 |     2.8 |
-|  17 | codex  |       11 |   7 |       88 |  42 |  20 |      129.5 |   41.5 |    22.1% | $0.47 |    $0.07 |     3.4 |
-|  18 | codex  |       12 |   4 |       92 |  42 |  20 |      133.7 |   41.6 |    20.8% | $0.43 |    $0.07 |     2.7 |
-|  19 | codex  |        9 |   5 |       97 |  46 |  20 |      147.1 |   50.1 |    21.9% | $0.45 |    $0.07 |     2.5 |
-|  20 | codex  |       10 |   4 |      101 |  48 |  22 |      150.7 |   49.7 |    21.8% | $0.41 |    $0.08 |     2.2 |
+|   1 | codex  |        1 |   0 |        1 |   1 |   0 |          – |      – |        – | $0.23 |    $0.23 |     0.5 |
+|   2 | codex  |       18 |  17 |       18 |  17 |   1 |       52.0 |   34.0 |    80.1% | $0.52 |    $0.04 |     2.3 |
+|   3 | codex  |       16 |   4 |       22 |  10 |  11 |       25.0 |    3.0 |    13.6% | $0.41 |    $0.05 |     4.6 |
+|   4 | codex  |       14 |   2 |       24 |   9 |   6 |       29.1 |    5.1 |    12.7% | $0.44 |    $0.07 |     2.7 |
+|   5 | codex  |       19 |   4 |       28 |   8 |   9 |       30.8 |    2.8 |     7.5% | $0.48 |    $0.07 |     2.5 |
+|   6 | codex  |       12 |  11 |       39 |  19 |   9 |       55.7 |   16.7 |    20.0% | $0.33 |    $0.06 |     1.5 |
+|   7 | codex  |       13 |   7 |       46 |  20 |  15 |       57.4 |   11.4 |    17.2% | $0.35 |    $0.06 |     1.8 |
+|   8 | codex  |       11 |   7 |       53 |  24 |  17 |       67.8 |   14.8 |    19.2% | $0.35 |    $0.06 |     1.9 |
+|   9 | codex  |       12 |   2 |       55 |  21 |  18 |       65.9 |   10.9 |    14.9% | $0.31 |    $0.06 |     1.4 |
+|  10 | codex  |       12 |   1 |       56 |  20 |  16 |       67.3 |   11.3 |    13.3% | $0.33 |    $0.07 |     1.7 |
+|  11 | codex  |       10 |   8 |       64 |  28 |  15 |       87.8 |   23.8 |    18.3% | $0.38 |    $0.06 |     2.0 |
+|  12 | codex  |       10 |   7 |       71 |  32 |  18 |       97.1 |   26.1 |    19.6% | $0.37 |    $0.06 |     1.8 |
+|  13 | codex  |        7 |   2 |       73 |  31 |  19 |       96.3 |   23.3 |    18.1% | $0.31 |    $0.07 |     1.4 |
+|  14 | codex  |        8 |   0 |       73 |  28 |  19 |       92.2 |   19.2 |    15.6% | $0.33 |    $0.07 |     1.3 |
+|  15 | codex  |        8 |   2 |       75 |  30 |  16 |      101.3 |   26.3 |    16.2% | $0.35 |    $0.07 |     1.5 |
+|  16 | codex  |        9 |   9 |       84 |  39 |  16 |      128.6 |   44.6 |    20.4% | $0.41 |    $0.07 |     2.8 |
+|  17 | codex  |       11 |   7 |       91 |  42 |  20 |      132.5 |   41.5 |    20.6% | $0.47 |    $0.07 |     3.4 |
+|  18 | codex  |       12 |   4 |       95 |  42 |  20 |      136.7 |   41.6 |    19.5% | $0.43 |    $0.07 |     2.7 |
+|  19 | codex  |        9 |   5 |      100 |  46 |  20 |      150.1 |   50.1 |    20.6% | $0.45 |    $0.07 |     2.5 |
+|  20 | codex  |       10 |   4 |      104 |  48 |  22 |      153.7 |   49.7 |    20.5% | $0.41 |    $0.07 |     2.2 |
+|  21 | codex  |        9 |   8 |      112 |  56 |  21 |      183.1 |   71.1 |    23.3% | $0.47 |    $0.07 |     2.8 |
+|  22 | codex  |        9 |   4 |      116 |  56 |  25 |      175.9 |   59.9 |    22.3% | $0.42 |    $0.07 |     2.2 |
+|  23 | codex  |        8 |   2 |      118 |  56 |  24 |      180.5 |   62.5 |    21.6% | $0.43 |    $0.08 |     2.5 |
+|  24 | codex  |        5 |   0 |      118 |  55 |  24 |      178.4 |   60.4 |    20.9% | $0.43 |    $0.08 |     2.5 |
+|  25 | codex  |        9 |   2 |      120 |  55 |  25 |      178.1 |   58.1 |    20.1% | $0.45 |    $0.08 |     3.0 |
 
 ## Estimates
 
@@ -43,8 +48,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       29 |       50.6 |   21.6 |    30.3% |       – |
-| all sources | Chao2     |        21 |      101 |       20.0 |   49.9 |    21.9% |       – |
+| codex       | Chao2     |         5 |       18 |       28.8 |   10.8 |    19.3% |       – |
+| all sources | Chao2     |        26 |      120 |       25.0 |   58.2 |    20.1% |       – |
 
 ## Defects
 
@@ -92,7 +97,7 @@ Each source's column counts the occasions that found the defect.
 | D38  | A listener stays on the old node after a child-only replacement                                                                         | packages/react/src/useListenOn.ts:11 (useListenOn)                                      |     6 |     3 | medium   |
 | D39  | A near-viewport observer stays on the old node after a child-only replacement                                                           | packages/react/src/useNearViewport.ts:76 (useNearViewport)                              |     6 |     2 | medium   |
 | D40  | A near-viewport result survives removal of the observed element                                                                         | packages/react/src/useNearViewport.ts:79 (useNearViewport)                              |     7 |     2 | medium   |
-| D41  | A loop suspended only by document visibility misses a target arriving in another document                                               | packages/react/src/visibleRafTarget.ts:88 (syncRemoval)                                 |     7 |     2 | medium   |
+| D41  | A loop suspended only by document visibility misses a target arriving in another document                                               | packages/react/src/visibleRafTarget.ts:88 (syncRemoval)                                 |     7 |     7 | medium   |
 | D42  | Resize listeners can miss border-box changes under the default options                                                                  | packages/react/src/watchResize.ts:23 (watchResize)                                      |     7 |     1 | low      |
 | D43  | A synchronous first frame can run before the offscreen gate is initialized                                                              | packages/react/src/useVisibleRaf.ts:141 (request)                                       |     7 |     1 | medium   |
 | D44  | The matchMedia test stub keeps firing a listener registered with once                                                                   | packages/react/src/testing/stubMatchMedia.ts:25 (stubMatchMedia)                        |     7 |     1 | low      |
@@ -134,7 +139,7 @@ Each source's column counts the occasions that found the defect.
 | D80  | A slotted element misses scrolls in the shadow tree that lays it out, so its near-viewport answer goes stale                            | packages/react/src/useNearViewport.ts:37 (observeNear)                                  |    16 |     1 | low      |
 | D81  | An observed display-none target can run a frame before its first intersection report                                                    | packages/react/src/visibleRafTarget.ts:77 (useRafTarget)                                |    16 |     2 | medium   |
 | D82  | A four-pixel box can shrink a whole pixel without a move report                                                                         | packages/react/src/watchElementMove.ts:86 (watchRatio)                                  |    16 |     1 | medium   |
-| D83  | useElapsed overflows the stack on a synchronous frame clock                                                                             | packages/react/src/useElapsed.ts:48 (useElapsed)                                        |    16 |     1 | low      |
+| D83  | useElapsed overflows the stack on a synchronous frame clock                                                                             | packages/react/src/useElapsed.ts:48 (useElapsed)                                        |    16 |     2 | medium   |
 | D84  | The border-box fallback drops padding and borders from the reported size                                                                | packages/react/src/watchResize.ts:50 (borderBoxOf)                                      |    16 |     5 | low      |
 | D85  | Restoring a frame stub installed inside actSettled reinstalls its expired wrapper                                                       | packages/react/src/testing/renderSettled.tsx:100 (wrapFrames)                           |    17 |     2 | low      |
 | D86  | Media query stubs miss equivalent queries written without a space after the colon                                                       | packages/react/src/testing/stubMatchMedia.ts:62 (stubColorScheme and stubReducedMotion) |    17 |     2 | low      |
@@ -156,3 +161,19 @@ Each source's column counts the occasions that found the defect.
 | D102 | The media stub can send an old transition to a newly subscribed list listener                                                           | packages/react/src/testing/stubMatchMedia.ts:42 (stubMatchMedia)                        |    20 |     1 | low      |
 | D103 | Frame settling misses loops that captured the native clock before the helper ran                                                        | packages/react/src/testing/renderSettled.tsx:74 (wrapFrames)                            |    20 |     1 | low      |
 | D104 | Waiting for a zero-area anchor measures layout in hidden documents                                                                      | packages/react/src/watchElementMove.ts:125 (awaitArea)                                  |    20 |     1 | low      |
+| D105 | The reduced-motion stub never matches the no-preference query                                                                           | packages/react/src/testing/stubMatchMedia.ts:75 (stubReducedMotion)                     |    21 |     2 | low      |
+| D106 | Media preference stubs ignore query negation                                                                                            | packages/react/src/testing/stubMatchMedia.ts:66 (asksFor)                               |    21 |     5 | low      |
+| D107 | Programmatic focus can make the focus state and its getter disagree                                                                     | packages/react/src/useCanvasFocus.ts:117 (useCanvasFocus)                               |    21 |     2 | medium   |
+| D108 | The removal callback is skipped for an Activity that was never visible                                                                  | packages/react/src/useOnRemoval.ts:25 (useOnRemoval)                                    |    21 |     3 | medium   |
+| D109 | An Activity's window listener can still fire in the commit that hides it                                                                | packages/react/src/useWindowEvent.ts:49 (useWindowEvent)                                |    21 |     4 | medium   |
+| D110 | Updates to a hidden settings provider change reads without notifying subscribers                                                        | packages/react/src/useKitSetting.ts:43 (KitSettingsProvider)                            |    21 |     5 | medium   |
+| D111 | React 18 Strict Mode drops async work started in a mount ref callback                                                                   | packages/react/src/useLatestOnly.ts:15 (useLatestOnly)                                  |    21 |     3 | low      |
+| D112 | The media stub dispatches a plain event for changes even where the native event class is available                                      | packages/react/src/testing/stubMatchMedia.ts:46 (stubMatchMedia)                        |    21 |     1 | low      |
+| D113 | A window listener misses events sent by a mounting descendant's layout effect                                                           | packages/react/src/useWindowEvent.ts:39 (useWindowEvent)                                |    22 |     2 | low      |
+| D114 | A scaled clipping root can hide movement larger than a viewport pixel                                                                   | packages/react/src/watchElementMove.ts:49 (marginAround)                                |    22 |     1 | low      |
+| D115 | Border-box dimensions can be swapped for an SVG graphic in vertical writing mode                                                        | packages/react/src/watchResize.ts:66 (borderBoxOf)                                      |    22 |     1 | low      |
+| D116 | A later media list misses a change when an earlier listener subscribes it                                                               | packages/react/src/testing/stubMatchMedia.ts:36 (stubMatchMedia)                        |    22 |     1 | low      |
+| D117 | The first empty ref is reported as a change of element or roots                                                                         | packages/react/src/useElementTracking.ts:35 (useElementTracking)                        |    23 |     1 | low      |
+| D118 | A clipped element stops getting immediate scroll checks after slot reassignment                                                         | packages/react/src/useNearViewport.ts:38 (observeNear)                                  |    23 |     1 | low      |
+| D119 | A hidden claim continues winning after its owner commits a null slot                                                                    | packages/react/src/useClaim.ts:28 (useClaim)                                            |    25 |     1 | medium   |
+| D120 | A host already focused when focusProps attach stays reported as blurred                                                                 | packages/react/src/useCanvasFocus.ts:118 (useCanvasFocus)                               |    25 |     1 | medium   |

@@ -1,11 +1,11 @@
 # prefs.store: saturation
 
-Repeated blind reviews of the area `prefs.store` (24 files, 1614 lines) at the frozen commit
+Repeated blind reviews of the area `prefs.store` (26 files, 1614 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D93 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.31. `skulkr scour report prefs.store` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: D72 has been found 6 times, so it goes to a spot fix first. The next defect should cost about $0.35. `skulkr ledger report prefs.store` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,26 +20,34 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       19 |   8 |       24 |  13 |  11 |       29.1 |    5.1 |    20.1% | $0.45 |    $0.03 |     3.2 |
 |   4 | codex  |       17 |   5 |       29 |  15 |   4 |       50.1 |   21.1 |    24.0% | $0.41 |    $0.04 |     2.9 |
 |   5 | codex  |       16 |   4 |       33 |  18 |   3 |       76.2 |   43.2 |    24.1% | $0.41 |    $0.05 |     2.6 |
-|   6 | codex  |       18 |   4 |       36 |  17 |   6 |       56.1 |   20.1 |    17.1% | $0.41 |    $0.06 |     3.1 |
-|   7 | codex  |       13 |   7 |       43 |  24 |   6 |       84.1 |   41.1 |    23.6% | $0.73 |    $0.06 |     3.3 |
-|   8 | codex  |       14 |   5 |       48 |  25 |  10 |       75.3 |   27.3 |    21.8% | $0.75 |    $0.07 |     3.8 |
-|   9 | codex  |       11 |   3 |       51 |  26 |   9 |       84.4 |   33.4 |    21.6% | $0.66 |    $0.08 |     2.5 |
-|  10 | codex  |        8 |   8 |       59 |  34 |   9 |      116.8 |   57.8 |    27.0% | $0.38 |    $0.08 |     1.4 |
-|  11 | codex  |        8 |   4 |       63 |  34 |  13 |      103.4 |   40.4 |    24.9% | $0.41 |    $0.08 |     1.4 |
-|  12 | codex  |       10 |   3 |       66 |  32 |  15 |       97.3 |   31.3 |    21.4% | $0.46 |    $0.08 |     1.9 |
-|  13 | codex  |        9 |   4 |       70 |  35 |  13 |      113.5 |   43.5 |    22.4% | $0.44 |    $0.08 |     1.7 |
-|  14 | codex  |        8 |   2 |       71 |  35 |  10 |      127.9 |   56.9 |    21.6% | $0.47 |    $0.09 |     1.9 |
-|  15 | codex  |        6 |   6 |       76 |  40 |  10 |      150.7 |   74.7 |    24.1% | $0.52 |    $0.09 |     2.4 |
-|  16 | codex  |        6 |   5 |       81 |  45 |  10 |      175.9 |   94.9 |    26.5% | $0.52 |    $0.09 |     2.7 |
-|  17 | codex  |        4 |   3 |       83 |  46 |  11 |      173.5 |   90.5 |    26.6% | $0.53 |    $0.10 |     2.3 |
-|  18 | codex  |        5 |   2 |       85 |  47 |  11 |      179.8 |   94.8 |    26.6% | $0.45 |    $0.10 |     1.7 |
-|  19 | codex  |        4 |   2 |       87 |  48 |  12 |      177.9 |   90.9 |    26.7% | $0.56 |    $0.10 |     2.3 |
-|  20 | codex  |        5 |   0 |       87 |  47 |  12 |      174.4 |   87.4 |    25.7% | $0.43 |    $0.11 |     1.7 |
-|  21 | codex  |       10 |   8 |       95 |  55 |  12 |      215.0 |  120.0 |    28.9% | $0.76 |    $0.11 |     4.4 |
-|  22 | codex  |       10 |   7 |      102 |  61 |  13 |      238.6 |  136.6 |    30.8% | $0.87 |    $0.11 |     5.3 |
-|  23 | codex  |        7 |   3 |      105 |  61 |  15 |      223.6 |  118.6 |    29.7% | $0.73 |    $0.11 |     4.7 |
-|  24 | codex  |        5 |   2 |      107 |  61 |  17 |      211.9 |  104.9 |    28.9% | $0.64 |    $0.12 |     3.5 |
-|  25 | codex  |       10 |   2 |      109 |  58 |  20 |      189.7 |   80.7 |    26.1% | $0.73 |    $0.12 |     4.6 |
+|   6 | codex  |       18 |   4 |       37 |  18 |   6 |       59.5 |   22.5 |    18.0% | $0.41 |    $0.06 |     3.1 |
+|   7 | codex  |       13 |   7 |       44 |  24 |   7 |       79.3 |   35.3 |    22.8% | $0.73 |    $0.06 |     3.3 |
+|   8 | codex  |       14 |   5 |       49 |  25 |  11 |       73.9 |   24.9 |    21.2% | $0.75 |    $0.07 |     3.8 |
+|   9 | codex  |       11 |   3 |       52 |  26 |  10 |       82.0 |   30.0 |    21.0% | $0.66 |    $0.08 |     2.5 |
+|  10 | codex  |        8 |   8 |       60 |  34 |  10 |      112.0 |   52.0 |    26.4% | $0.38 |    $0.08 |     1.4 |
+|  11 | codex  |        8 |   4 |       64 |  34 |  14 |      101.5 |   37.5 |    24.4% | $0.41 |    $0.08 |     1.4 |
+|  12 | codex  |       10 |   3 |       67 |  32 |  16 |       96.3 |   29.3 |    21.0% | $0.46 |    $0.08 |     1.9 |
+|  13 | codex  |        9 |   4 |       71 |  35 |  14 |      111.4 |   40.4 |    22.0% | $0.44 |    $0.08 |     1.7 |
+|  14 | codex  |        8 |   2 |       73 |  36 |  11 |      127.7 |   54.7 |    21.8% | $0.47 |    $0.09 |     1.9 |
+|  15 | codex  |        6 |   6 |       79 |  42 |  11 |      153.8 |   74.8 |    24.7% | $0.52 |    $0.09 |     2.4 |
+|  16 | codex  |        6 |   5 |       84 |  46 |  12 |      166.7 |   82.7 |    26.1% | $0.52 |    $0.09 |     2.7 |
+|  17 | codex  |        4 |   3 |       87 |  48 |  13 |      170.4 |   83.4 |    26.7% | $0.53 |    $0.09 |     2.3 |
+|  18 | codex  |        5 |   2 |       89 |  48 |  14 |      166.7 |   77.7 |    25.9% | $0.45 |    $0.09 |     1.7 |
+|  19 | codex  |        4 |   2 |       91 |  49 |  14 |      172.2 |   81.2 |    26.0% | $0.56 |    $0.10 |     2.3 |
+|  20 | codex  |        5 |   0 |       91 |  48 |  13 |      175.2 |   84.2 |    24.8% | $0.43 |    $0.10 |     1.7 |
+|  21 | codex  |       10 |   8 |       99 |  56 |  13 |      213.9 |  114.9 |    27.6% | $0.76 |    $0.10 |     4.4 |
+|  22 | codex  |       10 |   7 |      106 |  61 |  15 |      224.4 |  118.4 |    28.7% | $0.87 |    $0.10 |     5.3 |
+|  23 | codex  |        7 |   3 |      109 |  61 |  17 |      213.7 |  104.7 |    27.7% | $0.73 |    $0.11 |     4.7 |
+|  24 | codex  |        5 |   2 |      111 |  61 |  19 |      204.8 |   93.8 |    27.0% | $0.64 |    $0.11 |     3.5 |
+|  25 | codex  |       10 |   2 |      113 |  58 |  22 |      186.4 |   73.4 |    24.4% | $0.73 |    $0.12 |     4.6 |
+|  26 | codex  |        5 |   4 |      117 |  62 |  21 |      205.0 |   88.0 |    25.7% | $0.75 |    $0.12 |     3.9 |
+|  27 | codex  |        5 |   3 |      120 |  64 |  22 |      209.6 |   89.6 |    26.0% | $0.72 |    $0.12 |     3.3 |
+|  28 | codex  |       14 |  10 |      130 |  72 |  23 |      238.7 |  108.7 |    27.7% | $1.02 |    $0.12 |    11.2 |
+|  29 | codex  |        8 |   7 |      137 |  79 |  22 |      273.9 |  136.9 |    29.6% | $0.84 |    $0.12 |     4.7 |
+|  30 | codex  |        7 |   5 |      142 |  82 |  24 |      277.4 |  135.4 |    29.9% | $0.76 |    $0.12 |     4.2 |
+|  31 | codex  |        8 |   4 |      146 |  84 |  25 |      282.6 |  136.6 |    29.7% | $0.72 |    $0.12 |     3.7 |
+|  32 | codex  |        5 |   0 |      146 |  81 |  27 |      263.7 |  117.7 |    28.1% | $0.62 |    $0.13 |     3.0 |
+|  33 | codex  |        9 |   2 |      148 |  82 |  25 |      278.4 |  130.4 |    27.7% | $0.74 |    $0.13 |     3.5 |
 
 ## Estimates
 
@@ -48,8 +56,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       23 |       32.7 |    9.7 |    27.0% |       – |
-| all sources | Chao2     |        26 |      109 |       25.0 |   80.9 |    26.1% |       – |
+| codex       | Chao2     |         5 |       20 |       32.1 |   12.1 |    25.2% |       – |
+| all sources | Chao2     |        34 |      148 |       33.0 |  130.5 |    27.7% |       – |
 
 ## Defects
 
@@ -133,7 +141,7 @@ Each source's column counts the occasions that found the defect.
 | D74  | A scope cycle can display a different selector option from the one the store uses                                | packages/prefs/src/snapshot.ts:156 (createSnapshots)                                                                                                          |    15 |     4 | medium   |
 | D75  | Breaking one link in a pair chain also breaks the intact pair after it                                           | packages/prefs/src/pair.ts:27 (pairRuns)                                                                                                                      |    15 |     1 | medium   |
 | D76  | A clearable enum encoding can turn a stored empty pin back into a visible selection                              | packages/prefs/src/prefBindings.ts:53 (useShown)                                                                                                              |    15 |     1 | medium   |
-| D77  | An offset in a unit scope changes the inspector's displayed widths and heights                                   | packages/prefs/src/scopedUnit.ts:43 (prefLeafInUnitScopes)                                                                                                    |    15 |     2 | medium   |
+| D77  | An offset in a unit scope changes the inspector's displayed widths and heights                                   | packages/prefs/src/scopedUnit.ts:43 (prefLeafInUnitScopes)                                                                                                    |    15 |     6 | medium   |
 | D78  | An empty auto value falls through to the pinned scope when the user edits one option                             | packages/prefs/src/storeWrites.ts:113 (prefWrites.set)                                                                                                        |    15 |     1 | medium   |
 | D79  | Retiring an unread React store can leave its cache retrying indefinitely                                         | packages/prefs/src/usePrefsStore.ts:63 (closeUnheldSoon)                                                                                                      |    15 |     4 | medium   |
 | D80  | Stored order cannot move numeric group keys                                                                      | packages/prefs/src/order.ts:30 (orderPrefGroup)                                                                                                               |    16 |     1 | low      |
@@ -143,7 +151,7 @@ Each source's column counts the occasions that found the defect.
 | D84  | The first scoped edit loses default alternatives after a schema stops allowing empty pins                        | packages/prefs/src/storeWrites.ts:115 (prefWrites.set)                                                                                                        |    16 |     2 | medium   |
 | D85  | A failed migration can permanently retain a later shared store cache                                             | packages/prefs/src/usePrefsStore.ts:84 (acquire)                                                                                                              |    17 |     2 | medium   |
 | D86  | The store treats the root path as an empty subtree                                                               | packages/prefs/src/store.ts:350 (leavesUnder)                                                                                                                 |    17 |     1 | medium   |
-| D87  | An encoded toggle can discard a change that encodes to an absent field                                           | packages/prefs/src/prefBindings.ts:69 (usePrefToggle)                                                                                                         |    17 |     2 | medium   |
+| D87  | An encoded toggle can discard a change that encodes to an absent field                                           | packages/prefs/src/prefBindings.ts:69 (usePrefToggle)                                                                                                         |    17 |     4 | medium   |
 | D88  | Clearing the last stored scope member restores a nonempty scoped default                                         | packages/prefs/src/storeWrites.ts:121 (prefWrites)                                                                                                            |    18 |     1 | medium   |
 | D89  | Vite builds the defaults stylesheet under the runner's mode instead of the application's mode                    | packages/prefs/src/vite.ts:100 (buildSheet)                                                                                                                   |    18 |     1 | medium   |
 | D90  | A closed store reports a still-pending initial storage read as complete                                          | packages/prefs/src/store.ts:263 (createPrefsStore)                                                                                                            |    19 |     1 | low      |
@@ -170,3 +178,38 @@ Each source's column counts the occasions that found the defect.
 | D111 | Clearing the final option of a names-only closed scope leaves a stored preference                                | packages/prefs/src/storeWrites.ts:47 (dropCleared)                                                                                                            |    24 |     1 | low      |
 | D112 | A scope write can persist a selector that the store refuses to read                                              | packages/prefs/src/storeWrites.ts:138 (prefWrites)                                                                                                            |    25 |     1 | low      |
 | D113 | Fixing an import that broke the first CSS load can leave the dev page in error                                   | packages/prefs/src/vite.ts:67 (load)                                                                                                                          |    25 |     1 | low      |
+| D114 | Schema imports requiring a Vite plugin fail during CSS generation                                                | packages/prefs/src/schemaModule.ts:80 (clientLikeEnvironment)                                                                                                 |    26 |     3 | medium   |
+| D115 | Flushing during a hold bypasses pending persistent writes                                                        | packages/prefs/src/store.ts:280 (createPrefsStore)                                                                                                            |    26 |     2 | medium   |
+| D116 | Pinning an empty scoped paint loses that option on JSON reload                                                   | packages/prefs/src/storeWrites.ts:155 (prefWrites)                                                                                                            |    26 |     1 | medium   |
+| D117 | Reusing a CSS plugin across overlapping roots serves the second root's sheet to the first                        | packages/prefs/src/vite.ts:70 (weaselPrefsCss)                                                                                                                |    26 |     1 | low      |
+| D118 | Resetting an alias row can reset the target of a different alias                                                 | packages/prefs/src/sources/policy.ts:32 (sourceResetPlan)                                                                                                     |    27 |     1 | medium   |
+| D119 | A held scoped value depends on where its selector appears in the input object                                    | packages/prefs/src/store.ts:287 (createPrefsStore, hold)                                                                                                      |    27 |     1 | medium   |
+| D120 | Rebuilding the stylesheet reuses stale CommonJS schema inputs                                                    | packages/prefs/src/schemaModule.ts:104 (importSchemaModule)                                                                                                   |    27 |     2 | medium   |
+| D121 | An alias group reset can write over a target already at its default                                              | packages/prefs/src/sources/policy.ts:22 (sourceResetPlan)                                                                                                     |    28 |     1 | low      |
+| D122 | A write from a batch subscriber can deliver a stale value to later subscribers                                   | packages/prefs/src/store.ts:159 (createTeller)                                                                                                                |    28 |     1 | medium   |
+| D123 | The choice binding promises option-local deselection for a shared member                                         | packages/prefs/src/prefBindings.ts:96 (usePrefChoice)                                                                                                         |    28 |     1 | medium   |
+| D124 | The choice binding can type a nullable encoded selection as a string                                             | packages/prefs/src/prefBindings.ts:25 (PrefChoiceValue)                                                                                                       |    28 |     1 | low      |
+| D125 | Store writes mistake unscoped object values for selector scopes                                                  | packages/prefs/src/storeWrites.ts:125 (prefWrites.set)                                                                                                        |    28 |     1 | medium   |
+| D126 | Late-read replay can flatten a legacy scope under the wrong selection                                            | packages/prefs/src/storeWrites.ts:144 (prefWrites.set)                                                                                                        |    28 |     1 | medium   |
+| D127 | One pending partner can block a different neighboring pair                                                       | packages/prefs/src/pair.ts:45 (runEnd)                                                                                                                        |    28 |     1 | low      |
+| D128 | A browser ESM side-effect dependency can be sent to Node as CommonJS                                             | packages/prefs/src/schemaModule.ts:17 (isCommonJs)                                                                                                            |    28 |     1 | low      |
+| D129 | An earlier handled import error can be blamed for a later schema failure                                         | packages/prefs/src/schemaModule.ts:118 (importSchemaModule)                                                                                                   |    28 |     1 | low      |
+| D130 | Store reads can return encoded leaves' defaults outside their declared value type                                | packages/prefs/src/store.ts:243 (createPrefsStore)                                                                                                            |    28 |     1 | medium   |
+| D131 | Selection reset discards the leaf explicitly supplied by a row                                                   | packages/prefs/src/sources/selectionSource.ts:64 (createSelectionSource)                                                                                      |    29 |     5 | medium   |
+| D132 | Reset can mistake a nondefault encoded value for the default                                                     | packages/prefs/src/sources/selectionSource.ts:56 (createSelectionSource), packages/prefs/src/sources/valuesSource.ts:64 (createValuesSource)                  |    29 |     3 | medium   |
+| D133 | Setting a scope read from the store loses explicitly empty options                                               | packages/prefs/src/storeWrites.ts:130 (prefWrites)                                                                                                            |    29 |     2 | medium   |
+| D134 | Schema stylesheet loading sends client plugin hooks through a server environment                                 | packages/prefs/src/schemaModule.ts:86 (clientLikeEnvironment)                                                                                                 |    29 |     3 | medium   |
+| D135 | A stylesheet runner can escape cleanup when initialization fails                                                 | packages/prefs/src/schemaModule.ts:122 (importSchemaModule)                                                                                                   |    29 |     4 | medium   |
+| D136 | Late-read replay drops a scoped edit that a later clear depends on                                               | packages/prefs/src/storeWrites.ts:143 (prefWrites)                                                                                                            |    29 |     1 | medium   |
+| D137 | A selector name that also names an option makes axis selection throw                                             | packages/prefs/src/weightAxes.ts:27 (createWeightAxes)                                                                                                        |    29 |     1 | low      |
+| D138 | Unreadable override proposals read differently before and after an edit                                          | packages/prefs/src/repairedOverrides.ts:47 (lookupsFor)                                                                                                       |    30 |     2 | low      |
+| D139 | Plain and explicit reads disagree after an override list is replaced                                             | packages/prefs/src/snapshot.ts:162 (createSnapshots.current)                                                                                                  |    30 |     1 | low      |
+| D140 | Unpinning before a late read can leave the stored value pinned                                                   | packages/prefs/src/storeWrites.ts:174 (autoWrite)                                                                                                             |    30 |     1 | medium   |
+| D141 | Two defaults for one path can make a group reset alternate values                                                | packages/prefs/src/sources/policy.ts:37 (sourceResetPlan)                                                                                                     |    30 |     1 | medium   |
+| D142 | A scoped encoding loses a valid null value                                                                       | packages/prefs/src/snapshot.ts:55 (readStored)                                                                                                                |    30 |     2 | medium   |
+| D143 | Ordering a preference group cannot move its numeric keys                                                         | packages/prefs/src/order.ts:22 (orderPrefGroup)                                                                                                               |    31 |     3 | low      |
+| D144 | A relative edit can start from a different value than its alias row shows                                        | packages/prefs/src/sources/valuesSource.ts:75 (createValuesSource)                                                                                            |    31 |     1 | medium   |
+| D145 | Renaming a named preference type leaves the old name in its return type                                          | packages/prefs/src/type.ts:11 (namedPrefType)                                                                                                                 |    31 |     1 | low      |
+| D146 | Edits to a virtual schema dependency can be missed during stylesheet generation                                  | packages/prefs/src/schemaModule.ts:133 (importSchemaModule)                                                                                                   |    31 |     1 | low      |
+| D147 | Selection readings ignore the leaf supplied by an alias row                                                      | packages/prefs/src/sources/selectionSource.ts:47 (createSelectionSource)                                                                                      |    33 |     1 | medium   |
+| D148 | The stylesheet runner can take a schema's server branch                                                          | packages/prefs/src/schemaModule.ts:87 (clientLikeEnvironment)                                                                                                 |    33 |     1 | medium   |

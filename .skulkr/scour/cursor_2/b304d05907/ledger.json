@@ -73,6 +73,42 @@
    "at": "2026-12-26T15:58:23.166Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.39211740000000006,
+   "minutes": 2.4783,
+   "at": "2026-12-27T06:48:21.810Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.38817749999999995,
+   "minutes": 2.1793,
+   "at": "2026-12-27T06:51:08.498Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4396407,
+   "minutes": 2.4589333333333334,
+   "at": "2026-12-27T06:54:24.222Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -701,7 +737,8 @@
     2,
     3,
     4,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
@@ -709,7 +746,8 @@
      2,
      3,
      4,
-     5
+     5,
+     6
     ]
    },
    "fix": [
@@ -732,12 +770,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6
     ]
    }
   },
@@ -821,6 +861,47 @@
    "sources": {
     "codex": [
      4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A lazy pointer read in current() can return a frame for a cursor that was cleared during the read",
+   "where": "packages/cursor/src/paintedCursorState.ts:153 (current)",
+   "severity": "low",
+   "scenario": "A custom surface uses the documented pointer reader to map its last client point. If the read discovers that the pointer is now over native chrome, it can set the override to 'none' while still returning valid canvas coordinates. current() returns a frame for the old painted cursor because it captured the cursor before calling the reader. The layer should get null once the override has hidden the painted cursor. The same stale frame occurs if the reader clears the pointer during surface teardown and returns the coordinates it had already measured.",
+   "size": "function",
+   "cause": "state snapshot predates an external callback",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The subscribe contract promises a notification for fallback changes, but the state deliberately skips notifying on a fallback-only change",
+   "where": "packages/cursor/src/paintedCursorState.ts:65 (PaintedCursorState.subscribe)",
+   "severity": "low",
+   "scenario": "A custom surface follows the subscription comment and caches the frame from current(), including the fallback it may need. Replace an active override with the same glyph and geometry and change its fallback from 'crosshair' to 'wait'. A fresh current() reports 'wait' while the subscriber still has 'crosshair'. The test explicitly pins skipping redraw for fallback-only changes, so the public contract should state that restriction.",
+   "size": "line",
+   "cause": "drawing equality used for frame notifications",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
     ]
    }
   }
@@ -1193,7 +1274,7 @@
   "after": 33,
   "lines": 1346
  },
- "reviewAt": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
+ "reviewAt": "3e3d217cbda3a34b3b695f95262d35f10ad5a715",
  "drifts": [
   {
    "after": 0,
@@ -1212,6 +1293,15 @@
    "from": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
    "to": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
    "changed": false
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 2044,
+   "after": 5,
+   "from": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
+   "to": "3e3d217cbda3a34b3b695f95262d35f10ad5a715",
+   "changed": true
   }
  ]
 }

@@ -1,0 +1,1337 @@
+{
+ "area": "svg.unpack",
+ "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+ "files": [
+  "packages/svg/src/unpack/draftBounds.ts",
+  "packages/svg/src/unpack/draftFades.ts",
+  "packages/svg/src/unpack/draftLeaf.ts",
+  "packages/svg/src/unpack/draftPaint.ts",
+  "packages/svg/src/unpack/draftPose.ts",
+  "packages/svg/src/unpack/draftSceneMeta.ts",
+  "packages/svg/src/unpack/draftSpecs.ts",
+  "packages/svg/src/unpack/draftTakes.ts",
+  "packages/svg/src/unpack/draftWalk.ts",
+  "packages/svg/src/unpack/fileText.ts",
+  "packages/svg/src/unpack/unpack.ts",
+  "packages/svg/src/unpack/unpackFiles.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.7308781999999999,
+   "minutes": 4.321483333333333,
+   "at": "2026-12-26T19:05:10.679Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5241297,
+   "minutes": 2.9682,
+   "at": "2026-12-26T19:08:15.557Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5308676999999999,
+   "minutes": 3.056366666666667,
+   "at": "2026-12-26T19:11:29.450Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6394042999999999,
+   "minutes": 3.36335,
+   "at": "2026-12-26T19:15:02.003Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A live path effect can reference a draft that was skipped during import",
+   "where": "packages/svg/src/draftSpecs.ts:57 (svgDraftSpecs)",
+   "severity": "medium",
+   "scenario": "Pass drafts for a live effect A with a fallback path child P, followed by effect B that names P as a source. A opens live and P is skipped. P remains in the precomputed readable set, so B opens live with a nonexistent source instead of keeping its fallback drawing.",
+   "size": "design",
+   "cause": "Source eligibility is based on draft kind before pruning",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/draftSpecs.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "svg.groups",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D17",
+     "sightings": [
+      10,
+      11,
+      12,
+      13,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Framed text recovery ignores the inner group's opacity",
+   "where": "packages/svg/src/draftWalk.ts:124 (visitFramedText)",
+   "severity": "low",
+   "scenario": "Take a shadowed framed text export and set opacity=\"0.5\" on the inner group holding the box and text. The edited group still passes framedTextParts and becomes one text draft, but the inner group's opacity is never visited, leaving its formerly translucent box and glyphs opaque.",
+   "size": "function",
+   "cause": "Frame recovery skips the inner group's fade",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "svg.groups",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D18",
+     "sightings": [
+      10,
+      11,
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Framed text recovery drops the text element's own opacity",
+   "where": "packages/svg/src/draftWalk.ts:126 (visitFramedText)",
+   "severity": "medium",
+   "scenario": "A marked text frame with an opaque box and a text child with opacity=\".5\" lowers the text at the outer group's opacity, so the text becomes opaque while its background correctly stays opaque.",
+   "size": "function",
+   "cause": "special traversal bypasses the child's opacity multiplication",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "svg.groups",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D21",
+     "sightings": [
+      11,
+      12,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Framed text recovery drops opacity animation bindings",
+   "where": "packages/svg/src/draftWalk.ts:131 (visitFramedText)",
+   "severity": "medium",
+   "scenario": "Add an opacity animation to the ancestor of a framed label and import its animation clip and drafts. Ordinary leaves under that ancestor carry the fade source and unfaded data. The framed label's pushLeaf call supplies no unfaded data, so the animation cannot update its paint.",
+   "fix": [
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "size": "function",
+   "cause": "missing unfaded draft callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "svg.groups",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D23",
+     "sightings": [
+      12,
+      13,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Clipped mark import counts static opacity twice in an animated fade",
+   "where": "packages/svg/src/draftWalk.ts:67 (visitFaded)",
+   "severity": "medium",
+   "scenario": "Import a recognized mark wrapper with an outer clip and opacity 0.5 under a group with an opacity animation. The synthetic clipping group wraps an unclipped copy that retains the 0.5 opacity. The scalar used to build the draft counts it once, but the animation fade walk visits both copies and records 0.25 as the static multiplier.",
+   "size": "function",
+   "cause": "redispatch of the same opacity through the fade walk",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "svg.groups",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D27",
+     "sightings": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Rotated framed text can import with its box dimensions swapped",
+   "where": "packages/svg/src/draftWalk.ts:127 (visitFramedText)",
+   "severity": "medium",
+   "scenario": "Export a 100 by 40 text box with a background at a quarter turn and import the SVG. The background path is baked into its rotated coordinates. boxContentIn only takes a box back through a pose with a linear transform, so the draft uses the rotated 40 by 100 bounds while retaining the text's quarter-turn rotation. The background and text layout should use the original 100 by 40 box in that rotation.",
+   "fix": [
+    "packages/svg/src/framedPath.ts"
+   ],
+   "size": "function",
+   "cause": "framed text uses world bounds as local dimensions for a rotation-only pose",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "svg.groups",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D33",
+     "sightings": [
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An unrecognized MIME charset suppresses a usable XML encoding declaration",
+   "where": "packages/svg/src/fileText.ts:23 (encodingOf)",
+   "severity": "low",
+   "scenario": "Read a Windows-1252 SVG containing é, with a matching XML encoding declaration and a file MIME type carrying an unrecognized charset. The unsupported label triggers a UTF-8 fallback and corrupts é even though the XML declaration supplies a supported encoding.",
+   "size": "function",
+   "cause": "fallback skips remaining encoding hints",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D35",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An explicitly endian-tagged UTF-16 SVG without a BOM is decoded as UTF-8",
+   "where": "packages/svg/src/fileText.ts:19 (encodingOf)",
+   "severity": "low",
+   "scenario": "Drop a UTF-16LE SVG with no charset in its MIME type, no BOM, and an XML declaration naming UTF-16LE → byte-wise scanning misses the declaration because of the intervening zero bytes. The UTF-8 fallback exposes zero bytes in the markup and the SVG fails to parse.",
+   "size": "function",
+   "cause": "XML declaration sniffing assumes an ASCII-compatible byte layout",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/fileText.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D48",
+    "sightings": [
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Fitting a dropped SVG scales text padding while leaving its other frame metrics at full size.",
+   "where": "packages/svg/src/unpackFiles.ts:45 (scaleDraftData)",
+   "severity": "medium",
+   "scenario": "Drop a saved text frame with a thick edge and shadow so the viewport fit scales it to one quarter. The pose, font and padding shrink, but the edge width, shadow offset and blur keep their original sizes. The frame looks different from the original scaled uniformly.",
+   "size": "function",
+   "cause": "fit-clamp skips text frame metadata",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D2",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "When an SVG is dropped, fitting and centering ignore any content that lies outside a mark's pose.",
+   "where": "packages/svg/src/unpackFiles.ts:93 (unpackSvgFiles)",
+   "severity": "medium",
+   "scenario": "Drop a single exported mark whose 20-unit shape has an unclipped child 1,000 units away. The mark draft has the shape's own pose and the child has its own draft. The fit only measures the root mark, so the shape is centered unscaled and the child can arrive offscreen.",
+   "size": "function",
+   "cause": "root draft poses are treated as subtree bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D7",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Page backgrounds inside page groups are imported as editable scene marks instead of being treated as the page background",
+   "where": "packages/svg/src/unpack.ts:137 (svgNodesToKitDrafts)",
+   "severity": "medium",
+   "scenario": "Draft a page group containing a background path marked `wzs:role=\"background\"` followed by a normal shape. The root-only check lets the page walker draft both paths as marks on the page. The documented result is one shape draft, with the background left out.",
+   "fix": [
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "size": "line",
+   "cause": "background filtering stops at the top level",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D14",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An empty import can silently use up a slot in the drop cascade",
+   "where": "packages/svg/src/unpackFiles.ts:112 (unpackSvgFiles)",
+   "severity": "low",
+   "scenario": "Drop an SVG whose only draft is a saved path effect with no baked children, followed by an ordinary SVG. Drafting preserves the empty effect group, so the earlier emptiness check passes. Spec generation drops the group because there is no derivation or fallback drawing. Ingestion submits an empty op batch, emits no skip warning, and offsets the ordinary SVG as though a previous file landed.",
+   "size": "line",
+   "cause": "the empty-file check runs before spec generation can drop drafts",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D18",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D19",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "SVG file ingestion ignores the character encoding named in the XML declaration, so a file in a non-UTF-8 encoding is decoded wrongly",
+   "where": "packages/svg/src/unpackFiles.ts:23 (readFileText)",
+   "severity": "low",
+   "scenario": "Drop a valid ISO-8859-1 SVG whose XML declaration specifies that encoding and whose text says Café. A File typed image/svg+xml with no charset is decoded as UTF-8 before DOMParser sees it, so the accented character becomes a replacement character even though an XML reader consuming the bytes can decode it correctly.",
+   "size": "function",
+   "cause": "default text decoding before XML encoding detection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D19",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D20",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Import registers markers permanently even when the drafts that use them are dropped.",
+   "where": "packages/svg/src/unpack.ts:132 (svgNodesToKitDrafts)",
+   "severity": "medium",
+   "scenario": "Repeatedly unpack documents with distinct custom marker geometry and a leaf callback returning null for every leaf. Every call returns no nodes but adds entries to the process-wide marker registry. There is no bound and the unregister callbacks are discarded.",
+   "size": "design",
+   "cause": "eager global registration without a lifetime",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/unpackFiles.ts",
+    "packages/stroke/src/strokeMarkers.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D6",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Dropping an SVG silently removes saved node locks.",
+   "where": "packages/svg/src/unpackFiles.ts:111 (unpackSvgFiles)",
+   "severity": "medium",
+   "scenario": "Drop a scene SVG containing a locked mark. The draft holds locked=true, but unpackSvgFiles uses svgDraftSpecs and only inserts its specs. The imported node is editable because svgDraftSpecs leaves locking for the caller to apply.",
+   "fix": [
+    "packages/svg/src/draftSpecs.ts"
+   ],
+   "size": "function",
+   "cause": "ingest drops draft fields applied by the document-open path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D27",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An effect that uses another live effect as its source reopens flattened.",
+   "where": "packages/svg/src/unpack.ts:138 (svgNodesToKitDrafts)",
+   "severity": "medium",
+   "scenario": "Save a roughen effect over a shape and a zigzag over the roughened result. Both live effects are saved as identified groups. During reopen only mark drafts are indexed as possible sources, so the zigzag cannot link to the roughen result and becomes static paths.",
+   "fix": [
+    "packages/svg/src/draftSceneMeta.ts",
+    "packages/svg/src/draftSpecs.ts"
+   ],
+   "size": "design",
+   "cause": "effect groups are excluded from dependency resolution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D22",
+     "sightings": [],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D31",
+      "sightings": [
+       2,
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Imported marker registrations survive disposal of their scenes.",
+   "where": "packages/svg/src/unpack.ts:132 (svgNodesToKitDrafts)",
+   "severity": "medium",
+   "scenario": "A long-lived editor imports and closes many SVGs with distinct custom arrowhead paths. Each path stays in the global marker registry after the corresponding scene is closed. The draft converter drops the disposer, so even imports that draft no retained nodes can keep new marker entries forever.",
+   "fix": [
+    "packages/svg/src/unpackFiles.ts"
+   ],
+   "size": "design",
+   "cause": "global marker registrations have no import or scene lifetime owner",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "svg.smil",
+      "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+      "id": "D50",
+      "sightings": [
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Flattening a page group can discard the paint its children inherit from it.",
+   "where": "packages/svg/src/unpack.ts:137 (svgNodesToKitDrafts)",
+   "severity": "medium",
+   "scenario": "Import a wzs page group with fill=\"red\" and a rectangle with no fill of its own. The parser records the rectangle as inheriting the group's fill. visitPage discards the page draft but passes groupTakes for that page to the rectangle, which can emit 'inherit' even though its emitted parent has no such fill. The page's red should be materialized on the rectangle.",
+   "fix": [
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "size": "function",
+   "cause": "paint inheritance through an omitted container",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D30",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Fit bounds can omit visible children of a clipped mark.",
+   "where": "packages/svg/src/unpackFiles.ts:58 (treeBounds)",
+   "severity": "low",
+   "scenario": "Drop an exported mark with clipped children and an unclipped baked copy outside the mark's pose. visitMark assigns the clip to the mark and attaches the extra copy as a further child. treeBounds stops at any clip flag, so it gives the copy no weight in viewport fit or drop centering even when that extra child is represented as drawing outside the clipped portion in the SVG.",
+   "fix": [
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "size": "design",
+   "cause": "child-only clip scope collapsed into a mark-wide clip",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D31",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Flat SVG groups make file placement copy a quadratic number of child entries.",
+   "where": "packages/svg/src/unpackFiles.ts:57 (treeBounds)",
+   "severity": "medium",
+   "scenario": "Drop an SVG exported from a vector editor with thousands of paths in a single layer group. Adding the next child spreads every preceding child into a new array, blocking synchronous placement on work quadratic in the number of paths. A child can be appended to the parent's existing array.",
+   "size": "function",
+   "cause": "repeated sibling array copying",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/unpackFiles.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D32",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Fitting a dropped SVG leaves the visible width of strokes out of the bounds.",
+   "where": "packages/svg/src/unpackFiles.ts:59 (treeBounds)",
+   "severity": "medium",
+   "scenario": "Drop a 300-unit horizontal path with a 200-unit stroke into a viewport 100 units high and wide enough to fit the path horizontally. The centerline box has zero height, so the height check imposes no scale and the inserted stroke extends beyond both viewport edges. The fit calculation should include the world-space stroke when enforcing the 90% viewport limit.",
+   "size": "function",
+   "cause": "fit bounds fold pose boxes alone",
+   "confidence": "sure",
+   "recurs": "D5",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D41",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The mark option documents a child requirement that the importer does not enforce.",
+   "where": "packages/svg/src/unpack.ts:89 (SvgNodesToKitDraftsOptions.mark)",
+   "severity": "low",
+   "scenario": "A caller's mark predicate claims a group containing exactly one path. Following the option's documentation, the caller expects a group because the second element is missing. The draft walker accepts an absent second element and emits a mark instead, so the documented condition cannot be used to predict the output tree.",
+   "size": "line",
+   "cause": "documentation omits the allowed single-child case",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D42",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Fit bounds include hidden SVG layers, so dropping a file can shrink and displace its visible art.",
+   "where": "packages/svg/src/unpackFiles.ts:55 (treeBounds)",
+   "severity": "medium",
+   "scenario": "Drop an SVG with a visible 100 by 100 rectangle and a distant display-none layer kept for later editing. Fit and centering include the hidden layer's pose and its descendants, so the visible rectangle can arrive tiny and far from the drop point. The hidden nodes should be retained without contributing to the visible fit.",
+   "fix": [
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "size": "function",
+   "cause": "fit bounds include hidden subtrees and their contribution to group bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D43",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Dropping an SVG file flattens registered live path effects instead of reopening them as live effects.",
+   "where": "packages/svg/src/unpackFiles.ts:127 (unpackSvgFiles)",
+   "severity": "medium",
+   "scenario": "Drop an exported SVG with a live path effect and source leaves into a scene where its derivation is registered. The drafts link the sources, but unpack omits the scene's path-effect derivations when materializing specs, so the effect becomes static paths even though the scene can run it.",
+   "size": "line",
+   "cause": "missing path-effect registry forwarding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_6",
+    "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+    "id": "D45",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A framed text leaf's opacity is not applied to its shadow, which imports unchanged",
+   "where": "packages/svg/src/unpack/draftWalk.ts:144 (visitFramedText)",
+   "severity": "medium",
+   "scenario": "Add opacity=\".5\" to the outer group of a Weasel-exported text frame with a drop shadow. The framed reader recognizes it and fades the text and background, but keeps the original shadow alpha. At opacity=\"0\" the SVG is invisible while the imported text still casts a shadow.",
+   "fix": [
+    "packages/svg/src/binder/smilFades.ts",
+    "packages/svg/src/unpack/draftSceneMeta.ts",
+    "packages/text-tools/src/node/textFrame.ts"
+   ],
+   "size": "design",
+   "cause": "shadow metadata bypasses the frame opacity multiplier",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An outer clip on a boolean mark is discarded on import",
+   "where": "packages/svg/src/unpack/draftWalk.ts:51 (clippedMark)",
+   "severity": "medium",
+   "scenario": "Add a clip-path to the outer group of a union exported by Weasel, with the clip covering only half the union. The boolean operands marker causes the clipping wrapper to be skipped, then visitMark only reads a clip from the operands group. The reconstructed union draws in full.",
+   "size": "function",
+   "cause": "boolean marks bypass the outer clip wrapper",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "File placement scales the measured width of a non-scaling stroke",
+   "where": "packages/svg/src/unpack/unpackFiles.ts:98 (unpackSvgFiles)",
+   "severity": "medium",
+   "scenario": "Drop a diagram wider than the viewport with a thick non-scaling stroke on one side. The bounds calculation uses the original stroke, then scales the entire measured AABB for centering and fitting. scaleStroke retains the screen-pinned width, so the inserted drawing's painted center is offset and its extent can exceed the promised viewport fit.",
+   "fix": [
+    "packages/svg/src/unpack/draftBounds.ts"
+   ],
+   "size": "design",
+   "cause": "placement assumes all measured ink scales with geometry",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Dropping a document SVG discards the exported page clip",
+   "where": "packages/svg/src/unpack/draftWalk.ts:130 (visitPage)",
+   "severity": "medium",
+   "scenario": "Drop an SVG exported from a page that clips artwork crossing its edge. The page group becomes no node and the children are emitted without its outline. Ingest does not insert them on the original page, so the clipped portions reappear and can affect the fit.",
+   "fix": [
+    "packages/svg/src/unpack/unpackFiles.ts",
+    "packages/svg/src/unpack/unpack.ts"
+   ],
+   "size": "design",
+   "cause": "flattening page groups drops their clip",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Clipping a shape that inherits its paint can erase that paint",
+   "where": "packages/svg/src/unpack/draftTakes.ts:25 (groupTakes)",
+   "severity": "medium",
+   "scenario": "Parse <g fill=\"red\" stroke=\"blue\"><rect clip-path=\"url(#c)\" width=\"20\" height=\"20\"/></g> with a defined clip. The parser inserts a paintless wrapper around the rectangle and the rectangle still says it inherits both paints. The wrapper offers both as inheritable just because they are undefined. The rectangle imports with INHERIT and core resolves both paints to null at the wrapper, so it disappears.",
+   "fix": [
+    "packages/svg/src/unpack/draftWalk.ts",
+    "packages/svg/src/references/readClips.ts"
+   ],
+   "size": "function",
+   "cause": "an absent wrapper paint is treated as a usable inheritance source",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A mark predicate that depends on the clip loses the mark it claimed",
+   "where": "packages/svg/src/unpack/draftWalk.ts:53 (clippedMark)",
+   "severity": "medium",
+   "scenario": "Use the public mark callback to claim a group with one rectangle when the group has its own clip. The callback accepts the source, then wrapping removes its clip and tests the callback again on the rewritten group. That second result rejects it, leaving a redundant container around the rectangle instead of drafting the claimed group as a mark.",
+   "size": "function",
+   "cause": "mark classification is repeated on a modified source",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/svg/src/unpack/draftWalk.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "An empty boolean result contributes its operands' bounds to file fitting",
+   "where": "packages/svg/src/unpack/draftBounds.ts:23 (draftScene)",
+   "severity": "medium",
+   "scenario": "Drop a saved document containing a small visible icon and an empty intersection of two widely separated shapes. The empty intersection's mark draft carries the operands' union as its pose. The bounds reader suppresses its children but still counts that whole pose as painted, shrinking and moving the icon to fit artwork that draws nothing.",
+   "fix": [
+    "packages/svg/src/unpack/draftWalk.ts"
+   ],
+   "size": "function",
+   "cause": "an empty derived result is measured as a painted mark",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An effect containing only an empty nested effect leaves a phantom fallback group",
+   "where": "packages/svg/src/unpack/draftSpecs.ts:59 (svgDraftSpecs)",
+   "severity": "low",
+   "scenario": "Open an SVG with a path effect whose fallback group contains only a nested effect with no fallback paths, where both effects have unavailable sources. The nested group is skipped, but the outer group remains because it had a child in the draft list. The result inserts an empty group even though an effect with no remaining paths is supposed to open as nothing.",
+   "size": "function",
+   "cause": "fallback retention checks draft children before pruning them",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A clipped effect loses its clip when its source is available",
+   "where": "packages/svg/src/unpack/draftSpecs.ts:79 (svgDraftSpecs)",
+   "severity": "medium",
+   "scenario": "Add a clip-path to the exported group of a zigzag, leaving its referenced source in the file. The draft has the clip, and opening as fallback respects it. With registered path effects the same SVG becomes a live mark with no enclosing clip, so the part of the zigzag outside the outline reappears.",
+   "size": "design",
+   "cause": "live effect substitution drops the clipping container",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A generic UTF-16 MIME charset misdecodes a big-endian SVG",
+   "where": "packages/svg/src/unpack/fileText.ts:26 (encodingOf)",
+   "severity": "low",
+   "scenario": "Drop an SVG encoded in UTF-16BE with the FE FF byte-order mark and File.type set to image/svg+xml;charset=utf-16. The generic label wins and TextDecoder treats it as UTF-16LE, so the XML parser sees garbled markup instead of reading the byte order from the BOM.",
+   "size": "line",
+   "cause": "the generic UTF-16 label is treated as an explicit byte order",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A rotated clipping group applies its pose transform to an outline that is already transformed",
+   "where": "packages/svg/src/unpack/draftWalk.ts:113 (visitGroup)",
+   "severity": "medium",
+   "scenario": "Round-trip a rotated group with an asymmetric triangular clip. Export writes the clip in world coordinates and records the group's turn in scene metadata. Import stores that world clip as data.path while restoring the turned pose. The outline painter fits data.path to the pose box and applies the turn again, changing which parts of the children are visible.",
+   "size": "design",
+   "cause": "world-space clip geometry is stored in a restored local frame",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   },
+   "fix": [
+    "packages/svg/src/unpack/draftSpecs.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "Dropping a file with multiple empty fallback effects inserts an empty wrapper",
+   "where": "packages/svg/src/unpack/unpackFiles.ts:89 (unpackSvgFiles)",
+   "severity": "medium",
+   "scenario": "Drop a document containing two root effects with unavailable sources and no saved fallback paths. Both become drafts, so ingest adds a multi-root wrapper. Spec generation removes both effects but keeps that wrapper. Ingest commits an empty insertion, consumes an undo step and advances the cascade index instead of warning and skipping the file.",
+   "fix": [
+    "packages/svg/src/unpack/draftSpecs.ts"
+   ],
+   "size": "function",
+   "cause": "wrapping happens before the surviving roots are known",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A fully transparent shape counts toward fit bounds and can dominate the file's fit",
+   "where": "packages/svg/src/unpack/draftBounds.ts:21 (draftScene)",
+   "severity": "medium",
+   "scenario": "Drop a small visible icon plus a distant rectangle with opacity=\"0\", used as a placeholder for later editing. The rectangle's imported paint has zero opacity, but the bounds view still measures its pose as drawn. The visible icon is shrunk and placed away from the drop point because the fit includes the invisible placeholder.",
+   "size": "function",
+   "cause": "the measurement view treats every visible mark pose as ink",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "An animated group opacity leaves the group's reconstructed background and border frozen",
+   "where": "packages/svg/src/unpack/draftWalk.ts:122 (visitGroup)",
+   "severity": "medium",
+   "scenario": "Add an opacity animation to the outer group of an exported painted group with a visible background and a child path. The child receives a fade record and changes opacity, but the reconstructed background and border retain their initial opacity throughout playback.",
+   "fix": [
+    "packages/svg/src/unpack/draftFades.ts",
+    "packages/svg/src/unpack/unpack.ts",
+    "packages/svg/src/binder/smilBinder.ts",
+    "packages/svg/src/binder/smilFades.ts"
+   ],
+   "size": "design",
+   "cause": "animated fade data is emitted for leaves only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Flattening a mark's children group can revive a disabled stroke",
+   "where": "packages/svg/src/unpack/draftTakes.ts:35 (takesThrough)",
+   "severity": "medium",
+   "scenario": "Import a marked outer group with a red stroke, a first path inheriting it, then an inner group with stroke=\"none\" containing a second path. The parser represents the inner group's disabled stroke as absent and marks the second path as inheriting it. Flattening interprets that absence as passing through red, so the second path gains a stroke.",
+   "fix": [
+    "packages/svg/src/paint/groupPaint.ts",
+    "packages/svg/src/unpack/draftWalk.ts"
+   ],
+   "size": "design",
+   "cause": "an explicit stroke reset is indistinguishable from an unset field",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Fit-clamping measures non-scaling strokes as though the canvas were at 100% zoom",
+   "where": "packages/svg/src/unpack/draftBounds.ts:41 (drawnDraftBounds)",
+   "severity": "medium",
+   "scenario": "Drop a large non-scaling-stroked rectangle on a canvas zoomed out to 25%. Bounds measurement treats a 20 CSS px stroke as 20 world units even though it occupies 80 world units. Placement then scales the measured stroke extent along with the geometry, while the inserted stroke stays 20 CSS px. Drawn content can exceed the 90% fit limit.",
+   "fix": [
+    "packages/svg/src/unpack/unpackFiles.ts"
+   ],
+   "size": "design",
+   "cause": "viewport scale is absent from measurement and fixed-pixel extent is scaled with geometry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A hidden mark element hides siblings that SVG still draws",
+   "where": "packages/svg/src/unpack/draftWalk.ts:159 (visitMark)",
+   "severity": "medium",
+   "scenario": "Open a visible marked group whose first path has display=\"none\" and whose second element is a group containing a visible path. With keepHidden enabled, the first path becomes a hidden mark and the visible sibling is reparented under it. The scene then hides the sibling along with the mark.",
+   "size": "function",
+   "cause": "element hiding becomes subtree hiding after reparenting",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Shapes with neither fill nor stroke count toward fit bounds and can shrink and displace visible imports",
+   "where": "packages/svg/src/unpack/draftBounds.ts:41 (drawnDraftBounds)",
+   "severity": "medium",
+   "scenario": "Drop an SVG with a visible 20-unit rectangle and a distant rectangle with fill=\"none\" and no stroke. The latter's path painter still reports its pose box to the generic bounds reader, so fit and centering account for the invisible rectangle even though the file has visible content elsewhere.",
+   "size": "function",
+   "cause": "generic geometric bounds count unpainted marks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Reopening a live path effect drops its declared minimum size",
+   "where": "packages/svg/src/unpack/draftSpecs.ts:79 (svgDraftSpecs)",
+   "severity": "low",
+   "scenario": "Reopen a document SVG containing a live path effect with valid sources and a wzs:min-size value on its group. Draft creation retains the minimum and fallback specs keep it, but the live spec copies only the label from group data. The resulting node loses its resize floor when the derivation is available.",
+   "size": "line",
+   "cause": "live effects rebuild data with only the label carried forward",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Legacy-encoded files fall back to UTF-8 when the XML declaration extends past 256 bytes",
+   "where": "packages/svg/src/unpack/fileText.ts:25 (encodingOf)",
+   "severity": "low",
+   "scenario": "Drop an ISO-8859-1 SVG with no MIME charset or BOM, a declaration padded with spaces before encoding=\"ISO-8859-1\", and the text café. XML permits the whitespace, but the fixed prefix misses the encoding and decodes the accented text with a replacement character.",
+   "size": "function",
+   "cause": "fixed-length declaration scan",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A marker with its own paint stays visible on an invisible path",
+   "where": "packages/svg/src/unpack/draftLeaf.ts:103 (leafDraft)",
+   "severity": "medium",
+   "scenario": "Import a path with opacity=\"0\", marker-end pointing to a marker with a red fill, and a black stroke. The draft zeroes the stroke paint's opacity and retains the marker drawing unchanged. The renderer resolves the marker's explicit red paint independently of the stroke, so the arrowhead stays visible.",
+   "fix": [
+    "packages/svg/src/paint/fadePaint.ts",
+    "packages/svg/src/binder/smilFades.ts"
+   ],
+   "size": "design",
+   "cause": "fade only reaches the line paint",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Drop placement measures baked effect paths that the scene replaces with the live effect's own result",
+   "where": "packages/svg/src/unpack/unpackFiles.ts:88 (unpackSvgFiles)",
+   "severity": "medium",
+   "scenario": "Drop a saved zigzag effect after moving its source in an SVG editor while leaving the baked effect paths where they were. The fit union spans the old paths and the moved source. The spec then opens the effect live over the moved source and drops the old paths. The visible import is offset from the drop point and can be much smaller than needed.",
+   "fix": [
+    "packages/svg/src/unpack/draftBounds.ts",
+    "packages/svg/src/unpack/draftSpecs.ts"
+   ],
+   "size": "design",
+   "cause": "measurement precedes live effect materialization",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A replacement mark paint leaks into its SVG siblings",
+   "where": "packages/svg/src/unpack/draftWalk.ts:163 (visitMark)",
+   "severity": "medium",
+   "scenario": "Import a claimed mark group with red fill, a first rectangle, and a second group containing a rectangle taking that red fill. Use the documented leaf callback to recolor only the first rectangle blue. The walk still emits the second rectangle with inherited fill based on the original first rectangle, so it draws blue instead of the SVG group's red.",
+   "fix": [
+    "packages/svg/src/unpack/draftTakes.ts"
+   ],
+   "size": "function",
+   "cause": "inheritance inferred from source paint after callback replaces draft data",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A retained clipped empty group contributes no bounds to its parent",
+   "where": "packages/svg/src/unpack/draftWalk.ts:119 (visitGroup)",
+   "severity": "low",
+   "scenario": "Use keepEmpty to retain an empty clipped group inside an ordinary group with no other children. The retained group gets its clip box, but returns null. Its parent survives because it has a retained descendant and gets a zero box at the origin instead of the clip box.",
+   "size": "line",
+   "cause": "kept clipped group's return value disagrees with its assigned pose",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "carried": {
+  "area": "svg.part1",
+  "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+  "occasions": [],
+  "after": 0
+ },
+ "reviewAt": "869a11e308edbd3522149c1b3b8378fb6e627607",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "to": "869a11e308edbd3522149c1b3b8378fb6e627607",
+   "kept": 1
+  }
+ ],
+ "lines": 1226
+}

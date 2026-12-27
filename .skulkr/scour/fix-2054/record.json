@@ -1,0 +1,316 @@
+{
+ "run": 2054,
+ "areas": [
+  {
+   "area": "gestures.ui_2",
+   "ledgerCommit": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e645bbd6b7b6af48d42f7aa1d528fe83a56b6ed7",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/keyOwner.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/keyOwner.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/keyOwner.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/keyOwner.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/keyOwner.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/keyLetter.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/keyLetter.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/modal.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/gestures/src/ui/modal.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+        "packages/routing/src/interactions/dispatcher/channels/paste.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/grammar/routeToSpec.ts",
+        "packages/routing/src/interactions/dispatcher/channels/paste.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/pointerEnd.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/pointerEnd.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/match.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "packages/gestures/src/ui/nativeMenus.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Capitalized input types lose their activation keys in XHTML (scour): fixed 08e4ed1f25",
+       "sha": "08e4ed1f25"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] A focusable child of a summary or ARIA button loses its activation key (scour): fixed 08e4ed1f25",
+       "sha": "08e4ed1f25"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Canvas shortcuts take the arrows from focused tabs (scour): fixed 08e4ed1f25",
+       "sha": "08e4ed1f25"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Canvas shortcuts take the arrows from a focused menu bar (scour): fixed 08e4ed1f25",
+       "sha": "08e4ed1f25"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] AltGr type-ahead on a native select triggers a canvas binding (scour): fixed 3197ede5ef",
+       "sha": "3197ede5ef"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] German Mac Option+L misses an Alt+L binding (scour): fixed eadb01e5a4",
+       "sha": "eadb01e5a4"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] A shifted non-ASCII digit-row symbol also fires the digit's shortcut (scour): fixed eadb01e5a4",
+       "sha": "eadb01e5a4"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] A shared `aria-hidden` ancestor makes a modeless dialog modal (scour): fixed 1615e399a4",
+       "sha": "1615e399a4"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] A closed native dialog exposes a modal's keys to page shortcuts (scour): fixed 8dff892860",
+       "sha": "8dff892860"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] A closed shadow root hides the modal around a slotted control (scour): fixed deeb112241. This covers a canvas inside the closed root. From outside the root the dialog can't be seen, and `inModalOver`'s doc now says so.",
+       "sha": "deeb112241"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] `PasteSpec` accepts required modifiers that can never match (scour): fixed 420e59a100. This is a breaking type change, and its changeset says so.",
+       "sha": "420e59a100"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] A press dispatched on a foreign document has its end listeners on the wrong document (scour): fixed a3f6cfb706",
+       "sha": "a3f6cfb706"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] NumberField keeps stepping after its button is released (scour): fixed ead51f21e6",
+       "sha": "ead51f21e6"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Greek final sigma and capital sigma fail to match (scour): fixed dbfe7481c9",
+       "sha": "dbfe7481c9"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] A second device's press discards a pending native menu (scour): fixed 39afa7217a",
+       "sha": "39afa7217a"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] A missed release is recorded as one that will raise a menu (scour): fixed f957a1f99a",
+       "sha": "f957a1f99a"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour2054-gestures.ui_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 66,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.193425000000001,
+     "minutes": 35.90195
+    },
+    {
+     "n": 2,
+     "on": "2a572443eb89045dbea2a7422d526374296e8111",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/ownElements.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/spec.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/specificity.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] Slotted items found by `ownClosest` but missing from `ownMatches` (scour): fixed f68443435e. When the root holds a slot, or is one, `ownMatches` now lists what is slotted in at the slot's place. Slots passed on to other slots and fallback content are covered.",
+       "sha": "f68443435e"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] The `KeySpec.code` comment promises a match whatever modifier is held (scour): fixed 302e0a9163. The comment and the guide's `code` row now say `mods` must still allow each held modifier. Documentation only, so no changeset.",
+       "sha": "302e0a9163"
+      },
+      {
+       "id": "D33",
+       "verdict": "question",
+       "line": "- [D33] An always-matching named phase outranks a binding with no phase (scour): question (does `[pen:*]` drop from rank 1 to 0?). `docs/unruled.md:1034` says \"Ruled 2026-11-10: `specificity` ranks a named channel at any phase (`[rect:*]`) 1, above `[*:*]`'s 0, though both match every context: naming the channel is the more specific route.\" The scour's direction to rank it 0 reverses that ruling without mentioning it, so I changed nothing. If the direction stands:",
+       "sha": null
+      }
+     ],
+     "commits": 2,
+     "branch": "scour2054-gestures.ui_2-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 66,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.1200626000000002,
+     "minutes": 6.092533333333333
+    }
+   ]
+  }
+ ],
+ "commit": "e645bbd6b7b6af48d42f7aa1d528fe83a56b6ed7",
+ "on": "main",
+ "started": "2026-12-26T21:11:24.291Z",
+ "finished": "2026-12-27T01:49:37.544Z",
+ "stopped": true,
+ "landing": "main merged 56b0160edc by hand",
+ "landedAt": "2026-12-27T00:52:23.000Z"
+}

@@ -244,6 +244,54 @@
    "at": "2026-12-26T03:31:27.099Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.5420942,
+   "minutes": 2.6871833333333335,
+   "at": "2026-12-26T16:20:29.880Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.5507423,
+   "minutes": 2.3336,
+   "at": "2026-12-26T16:22:55.456Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.5818955000000001,
+   "minutes": 2.5282333333333336,
+   "at": "2026-12-26T16:25:31.207Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.5356747,
+   "minutes": 2.1368666666666667,
+   "at": "2026-12-26T16:27:45.200Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -1487,6 +1535,141 @@
      21
     ]
    }
+  },
+  {
+   "id": "D55",
+   "claim": "An offscreen id frame changes the shader version used to pick the visible frame",
+   "where": "packages/renderer/src/WeaselRenderer.ts:335 (idFrame)",
+   "severity": "medium",
+   "scenario": "Render a pickable custom shader that outputs opaque red on WebGL. Replace its source with a shader that outputs transparent pixels. Call renderIds(commands), then renderIds(commands, undefined, { drawnPrograms: true }). The first id frame installs the replacement in the shared program registry. The second skips refreshing that registry but still uses the replacement, so it misses the opaque object still on the canvas. The drawnPrograms query should use the shader that painted the visible frame. A tile bake can also refresh the registry, and explicitly registering the replacement on the renderer has the same result.",
+   "fix": [
+    "packages/renderer/src/shaders/CustomPrograms.ts"
+   ],
+   "size": "design",
+   "cause": "offscreen rendering and registration mutate the only compiled program registry",
+   "confidence": "sure",
+   "recurs": "D52",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    24
+   ],
+   "sources": {
+    "codex": [
+     22,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "TextDrawCommand documents a false default for justified alignment",
+   "where": "packages/renderer/src/DrawCommand.ts:199 (TextDrawCommand.justify)",
+   "severity": "low",
+   "scenario": "Set align to 'justify' and maxWidth to a finite box width, with text long enough to wrap across several words. A command that omits justify still spreads wrapped lines, and explicitly setting justify to false also spreads them. The command's false-default comment should state that 'justify' alignment implies spreading, as LayoutRunsOptions already does.",
+   "size": "line",
+   "cause": "command documentation omits the alignment shorthand",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Picking can use a replacement shader before it appears on the canvas",
+   "where": "packages/renderer/src/WeaselRenderer.ts:335 (idFrame)",
+   "severity": "medium",
+   "scenario": "On WebGL, render a tagged shader that paints opaque pixels, re-register its source with a transparent output and call the renderer's documented registerProgram precompile method before the next render. A renderIds call with drawnPrograms: true now reports 0 on the still-visible opaque pixels. registerProgram installs the replacement immediately in CustomPrograms, and idFrame only skips refresh of that already-updated registry. A default id frame or a tile bake between the replacement and the drawnPrograms query can also advance the same registry without updating the canvas.",
+   "fix": [
+    "packages/renderer/src/shaders/CustomPrograms.ts"
+   ],
+   "size": "design",
+   "cause": "compiled program state doubles as the last presented frame's state",
+   "confidence": "sure",
+   "recurs": "D52",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    25
+   ],
+   "sources": {
+    "codex": [
+     23,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "The shader command contract promises overrides that picking replaces",
+   "where": "packages/renderer/src/DrawCommand.ts:331 (ShaderDrawCommand)",
+   "severity": "low",
+   "scenario": "A WGSL fragment uses the documented kit id uniform and a command supplies a type-correct four-component u_weaselId override. In an id render inside a tagged group, drawShader writes that override, then drawTriangles calls idDrawn and overwrites it with the group's id and threshold. u_weaselIdMap follows the same ordering. The command documentation says its values are written last and replace the kit values.",
+   "size": "line",
+   "cause": "uniform precedence documentation omits the id draw setup",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "WebGPU target documentation says moving a target erases pixels it leaves behind",
+   "where": "packages/renderer/src/WeaselRenderer.ts:180 (setTarget)",
+   "severity": "low",
+   "scenario": "Render an opaque mark on the left side of a canvas using one WebGPU renderer, then set a right-side target and render another frame. The left mark survives, contrary to the documented statement that everything outside the rect is replaced. FrameEncoder opens with a load for a partial clear, clears only the scissor and presents the entire persistent CanvasTarget attachment.",
+   "size": "line",
+   "cause": "presentation coverage is mistaken for clear coverage",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "programsReady can report ready while a WebGPU draw pipeline is still awaiting validation",
+   "where": "packages/renderer/src/WeaselRenderer.ts:415 (programsReady)",
+   "severity": "medium",
+   "scenario": "Let the initial WGSL modules finish compiling, then render the first path. That draw creates a pipeline and records the outstanding GPU error-scope promises in WgpuProgram.unsettled. Calling programsReady immediately after render can return true while those promises are pending. WgpuProgram.ready checks the module and, for a replacement in trial, the trial's pipelines, so the renderer's readiness check misses ordinary draw pipelines despite its documented guarantee.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ],
+   "size": "function",
+   "cause": "the readiness predicate omits ordinary pipeline validation",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1509,7 +1692,7 @@
   "lines": 5384
  },
  "firstArea": "renderer.part1_1",
- "reviewAt": "c2ebd82c2015dd7a2c83125e1e97e5ac4de60656",
+ "reviewAt": "25296b63bb1fda8e3089eb0afa1ee5fd246c86f1",
  "fixMoves": [
   {
    "run": 710,
@@ -1557,6 +1740,12 @@
    "from": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
    "to": "c2ebd82c2015dd7a2c83125e1e97e5ac4de60656",
    "kept": 0.986
+  },
+  {
+   "after": 21,
+   "from": "15536d5120d2a5cf4d086abc858224a5321aa96e",
+   "to": "25296b63bb1fda8e3089eb0afa1ee5fd246c86f1",
+   "kept": 1
   }
  ],
  "lines": 921,
@@ -1577,6 +1766,15 @@
    "after": 11,
    "from": "2ef2346663e8e5fe69bca0eed554a032a7335823",
    "to": "ee7ad59ecdbb951980d52f0a0bdf966332210bad",
+   "changed": true
+  },
+  {
+   "id": "D42",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "c2ebd82c2015dd7a2c83125e1e97e5ac4de60656",
+   "to": "15536d5120d2a5cf4d086abc858224a5321aa96e",
    "changed": true
   }
  ]

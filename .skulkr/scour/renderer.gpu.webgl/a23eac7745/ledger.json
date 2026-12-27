@@ -6,10 +6,13 @@
   "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
   "packages/renderer/src/gpu/webgl/bitmapCanvas.ts",
   "packages/renderer/src/gpu/webgl/contextAttributes.ts",
+  "packages/renderer/src/gpu/webgl/fragmentOutputs.ts",
   "packages/renderer/src/gpu/webgl/glCache.ts",
   "packages/renderer/src/gpu/webgl/glResources.ts",
+  "packages/renderer/src/gpu/webgl/glStages.ts",
   "packages/renderer/src/gpu/webgl/glTargets.ts",
   "packages/renderer/src/gpu/webgl/glUniformTypes.ts",
+  "packages/renderer/src/gpu/webgl/linkedUniforms.ts",
   "packages/renderer/src/gpu/webgl/openWebGL.ts",
   "packages/renderer/src/gpu/webgl/uniformUpload.ts"
  ],
@@ -73,6 +76,66 @@
    "at": "2026-12-26T16:13:46.070Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.486457,
+   "minutes": 3.3230166666666667,
+   "at": "2026-12-27T08:07:32.975Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6009853000000001,
+   "minutes": 4.48565,
+   "at": "2026-12-27T08:12:15.885Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5471428,
+   "minutes": 3.208266666666667,
+   "at": "2026-12-27T08:15:37.029Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5175084999999999,
+   "minutes": 2.8173166666666667,
+   "at": "2026-12-27T08:18:33.790Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5211313,
+   "minutes": 2.9710666666666667,
+   "at": "2026-12-27T08:21:38.843Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1224,6 +1287,235 @@
      5
     ]
    }
+  },
+  {
+   "id": "D52",
+   "claim": "A leading shader comment disables fragment-output detection",
+   "where": "packages/renderer/src/gpu/webgl/fragmentOutputs.ts:19 (fragmentOutputNames)",
+   "severity": "medium",
+   "scenario": "Put a license comment before the valid version directive in a GLSL ES 3.00 color-only shader. Draw it into an ID target with both writes requested. The raw prefix check bypasses the comment-aware scanner, so the draw enables the unwritten ID attachment and invalidates its mipmaps. The same shader without the comment enables only color and preserves the ID mipmaps.",
+   "size": "function",
+   "cause": "version check runs before comment handling",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgl/fragmentOutputs.ts"
+   ]
+  },
+  {
+   "id": "D53",
+   "claim": "Resolving between passes clobbers another context user's scissor",
+   "where": "packages/renderer/src/gpu/webgl/glCache.ts:223 (suspendScissor)",
+   "severity": "medium",
+   "scenario": "End an unscissored pass, let another user of the shared context enable a 2×2 scissor, then call resolve outside a pass. This is the sequence exercised by the shared-scissor resolve test. The resolve correctly copies its full extent, but it leaves the actual scissor disabled because it saves the earlier pass's cached state. The other user's next draw under its existing scissor can overwrite neighboring pixels.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glTargets.ts"
+   ],
+   "size": "function",
+   "cause": "scissor restoration uses stale cached state",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Single-sampled targets throw on the context-loss path meant to return an inert target",
+   "where": "packages/renderer/src/gpu/webgl/glTargets.ts:150 (createTarget)",
+   "severity": "medium",
+   "scenario": "When the context is lost just before a normal single-sampled target allocates its color texture, createTexture returns no GL handle and the allocation throws. The target allocator explicitly handles a lost context by accepting null GL handles and returning an inert target, but even an ordinary color-only target cannot reach that path if the loss is observed during texture creation.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glResources.ts",
+    "packages/renderer/src/gpu/webgl/glTargets.ts"
+   ],
+   "size": "function",
+   "cause": "texture allocation bypasses lost-context handling",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Large bitmaps can fail in the scratch canvas before a valid WebGL upload",
+   "where": "packages/renderer/src/gpu/webgl/bitmapCanvas.ts:39 (withFlagHonoringSource)",
+   "severity": "medium",
+   "scenario": "Load a 6000 × 4000 photo through the renderer's normal bitmap loader on a browser whose 2D canvas area limit is about 16 megapixels but whose WebGL texture limit is 8192 or larger. The texture size passes the WebGL check, then the upload requires a 24-megapixel 2D scratch canvas. On that browser the intermediate cannot draw the image, so the result can be a blank image or a failed upload for a photo the GPU could hold.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glResources.ts"
+   ],
+   "size": "design",
+   "cause": "The scratch canvas must hold the entire image in one allocation.",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "An index buffer update can write into another context user's index buffer",
+   "where": "packages/renderer/src/gpu/webgl/glResources.ts:66 (bindBuffer)",
+   "severity": "medium",
+   "scenario": "A draw leaves geometry A's VAO in the device cache. A second user of the shared GL context binds its own VAO B. Between frames, the application calls writeBuffer or resizeBuffer for A's index buffer. The cached VAO bind is skipped and the update goes to B's element buffer. A keeps its old indices, and B's mesh may be corrupted.",
+   "size": "function",
+   "cause": "Buffer updates use a VAO's element binding and trust cached VAO state across calls.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glResources.ts"
+   ]
+  },
+  {
+   "id": "D57",
+   "claim": "Precompiling a textured shader replaces the shared context's current program",
+   "where": "packages/renderer/src/gpu/webgl/GlProgram.ts:353 (assignSamplerUnit)",
+   "severity": "medium",
+   "scenario": "With an application program bound on a shared context, call WeaselRenderer.registerProgram for a custom shader using a sampler2D. Linked sampler setup makes the new renderer program current. The application's next uniform write or draw still uses its own locations and geometry, but GL now applies it against the renderer program. Precompiling a shader with no samplers does not change the current program.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/GlCache.ts",
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+   ],
+   "size": "function",
+   "cause": "Link-time sampler initialization does not restore the previous program.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Canvas pixel readback leaves a shared context's pixel pack buffer unbound",
+   "where": "packages/renderer/src/gpu/webgl/glTargets.ts:270 (readRgba)",
+   "severity": "medium",
+   "scenario": "An application using the shared WebGL context binds a PIXEL_PACK_BUFFER for offset-based readback and calls WeaselRenderer.readPixelsSync before issuing that read. The renderer temporarily switches the read framebuffer and restores that binding, but it leaves the pack buffer unbound and overwrites the application's row layout. The following offset-based read fails with INVALID_OPERATION because there is no pack buffer.",
+   "size": "function",
+   "cause": "Pack-state overrides are left in place after CPU readback.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glTargets.ts"
+   ]
+  },
+  {
+   "id": "D59",
+   "claim": "Vertex attributes the geometry does not supply read the constant attribute values left by another user of a shared context",
+   "where": "packages/renderer/src/gpu/webgl/WebGLDevice.ts:278 (draw)",
+   "severity": "medium",
+   "scenario": "Another user of the shared context sets a constant attribute with vertexAttrib4f. On the next Weasel frame, a custom vertex shader reads that location from geometry which leaves it disabled. The VAO does not own the constant value, so the shader sees the previous user's value. WebGPU explicitly supplies the default (0, 0, 0, 1) for this same geometry and shader combination.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/GlProgram.ts",
+    "packages/renderer/src/gpu/webgl/glResources.ts"
+   ],
+   "size": "design",
+   "cause": "frame reset omits generic vertex attribute values",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Writes to a single-member uniform through its wrapper name are silently dropped on WebGL",
+   "where": "packages/renderer/src/gpu/webgl/GlProgram.ts:329 (readLinkedUniforms)",
+   "severity": "medium",
+   "scenario": "In a reflected custom program declare `struct Tint { vec4 value; }; uniform Tint u_tint;` and use `u_tint.value` in the fragment shader. A caller supplying the documented flat value under `u_tint` gets neither a type from uniformType nor a write through set. The linker reports `u_tint.value`, and the WebGL backend records only that spelling. Setting `u_tint` should reach the member for this single-member case.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/linkedUniforms.ts"
+   ],
+   "size": "design",
+   "cause": "link reflection does not resolve wrapper names",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1401,7 +1693,7 @@
   "lines": 1674,
   "kept": 0.952
  },
- "reviewAt": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
+ "reviewAt": "a2a5f41e71021cdc07a22e1a58974e4b651baeff",
  "fixMoves": [
   {
    "run": 1102,
@@ -1417,7 +1709,34 @@
    "from": "c8fa9eab3ce6df7dc9447fc667c0d75d5cfb7037",
    "to": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
    "kept": 0.908
+  },
+  {
+   "after": 5,
+   "from": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "to": "a2a5f41e71021cdc07a22e1a58974e4b651baeff",
+   "kept": 1,
+   "gained": 3
   }
  ],
- "lines": 1500
+ "lines": 1500,
+ "spotFixes": [
+  {
+   "id": "D33",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": true
+  },
+  {
+   "id": "D35",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": false
+  }
+ ]
 }

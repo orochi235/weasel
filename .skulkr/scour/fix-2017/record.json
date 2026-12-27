@@ -361,5 +361,9 @@
  ],
  "commit": "299de7b19dfd3d7c54d3f0a4591775602c6ad288",
  "on": "main",
- "started": "2026-12-26T17:28:44.352Z"
+ "started": "2026-12-26T17:28:44.352Z",
+ "finished": "2026-12-27T02:23:16.062Z",
+ "stopped": true,
+ "landing": "main merged 76d99a8186 by hand",
+ "landedAt": "2026-12-27T00:51:26.000Z"
 }

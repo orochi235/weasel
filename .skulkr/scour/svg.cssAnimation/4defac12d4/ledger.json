@@ -2607,7 +2607,7 @@
   "occasions": [],
   "after": 0
  },
- "reviewAt": "c6bdc5dae0d2358ddcfbf332d422b478c14e21b8",
+ "reviewAt": "0612902756e6c6858928e7c10742cb9a50f2cef8",
  "drifts": [
   {
    "after": 0,
@@ -2669,6 +2669,33 @@
    "from": "a99f9502f1742b4605012297da8bfe12707b7402",
    "to": "a99f9502f1742b4605012297da8bfe12707b7402",
    "changed": false
+  },
+  {
+   "id": "D71",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "0612902756e6c6858928e7c10742cb9a50f2cef8",
+   "to": "0612902756e6c6858928e7c10742cb9a50f2cef8",
+   "changed": false
+  },
+  {
+   "id": "D73",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "0612902756e6c6858928e7c10742cb9a50f2cef8",
+   "to": "0612902756e6c6858928e7c10742cb9a50f2cef8",
+   "changed": false
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 2309,
+   "after": 10,
+   "from": "c6bdc5dae0d2358ddcfbf332d422b478c14e21b8",
+   "to": "0612902756e6c6858928e7c10742cb9a50f2cef8",
+   "changed": true
   }
  ]
 }

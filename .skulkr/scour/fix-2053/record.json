@@ -1,0 +1,708 @@
+{
+ "run": 2053,
+ "areas": [
+  {
+   "area": "svg.cssAnimation",
+   "ledgerCommit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e645bbd6b7b6af48d42f7aa1d528fe83a56b6ed7",
+     "defects": [
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssAnimation.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cascade/cascade.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cascade/underlyingValue.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cascade/underlyingValue.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssGeometry.ts",
+        "packages/svg/src/cssAnimation/cssTransformBox.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssAnimationList.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cascade/underlyingValue.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssTransformBox.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssTransformBox.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssKeys.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/cssAnimation/cssStack.ts",
+        "packages/svg/src/cssAnimation/cssKeys.ts",
+        "packages/svg/src/smil/smilPathData.ts",
+        "packages/svg/src/cssAnimation/cssAnimation.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/smil/smilPathData.ts",
+        "packages/svg/src/cssAnimation/cssKeys.ts",
+        "packages/svg/src/binder/smilGeometry.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/smil/animations.ts",
+        "packages/svg/src/read/parse.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/read/parse.ts",
+        "packages/svg/src/cascade/cascade.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssAnimation.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "- [D61] a keyframe moves an attribute CSS leaves alone (scour): fixed 35a3fc34ac",
+       "sha": "35a3fc34ac"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] an animation overrides an `!important` declaration (scour): fixed 35a3fc34ac",
+       "sha": "35a3fc34ac"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] a sparse path animation has no endpoints without a base `d` (scour): fixed bdf0253d92. The new test over every movable property on each element kind also found sizes missing on `image`, `use`, and `svg`; those now answer `auto`.",
+       "sha": "bdf0253d92"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "- [D58] keyframes lose CSS-wide keywords (scour): fixed f175b4b336. A keyword that comes to `auto` (`width: initial`) is still reported and not imported, as a written `auto` is (`docs/unruled.md`).",
+       "sha": "f175b4b336"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "- [D63] an unreadable `transform-origin` discards the box a percentage translation needs (scour): fixed f175b4b336",
+       "sha": "f175b4b336"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] `animation-name: initial` is looked up as a name (scour): fixed f175b4b336",
+       "sha": "f175b4b336"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] inherited CSS geometry loses the parent's value (scour): fixed f175b4b336",
+       "sha": "f175b4b336"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] `transform-origin: initial` turns about the wrong point (scour): fixed f175b4b336, but not to the ledger's `0 0`. A cached Chromium build (1255) computes `initial` and `unset` as the center of the reference box; `0 0` is what it gives for `revert`, from its own stylesheet. The ledger's rect now scales about its center (`docs/unruled.md`).",
+       "sha": "f175b4b336"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] `transform-origin: inherit` is not followed (scour): fixed f175b4b336",
+       "sha": "f175b4b336"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] a display animation hides content halfway (scour): fixed d066cb795c",
+       "sha": "d066cb795c"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] a matching path morph freezes at the wrong shape when cut (scour): fixed 4ea61c37b4",
+       "sha": "4ea61c37b4"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] unlike path keyframes blend coordinates before switching (scour): fixed 4ea61c37b4",
+       "sha": "4ea61c37b4"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] animations inside an undisplayed subtree make the clip endless (scour): fixed 95e3de4969. I added one exception to the ruling: an element a `<use>` names, or anything inside it, keeps its animation, since the copy is drawn (`docs/unruled.md`).",
+       "sha": "95e3de4969"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] generated ids activate author selectors (scour): fixed ff8ead90a3",
+       "sha": "ff8ead90a3"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- [D54] detached roots can get duplicate generated ids (scour): fixed ff8ead90a3",
+       "sha": "ff8ead90a3"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2053-svg.cssAnimation-b1",
+     "verify": {
+      "ok": true,
+      "files": 93,
+      "testFiles": {
+       "failed": 0,
+       "passed": 840,
+       "total": 840
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 6.4774398,
+     "minutes": 37.41128333333333
+    },
+    {
+     "n": 2,
+     "on": "4546e9e4f2fb256cf76d04a100f984e58657536f",
+     "defects": [
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssStack.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssKeys.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssStack.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssAnimation.ts",
+        "packages/svg/src/binder/smilPaints.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssTransformBox.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssTransformBox.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cascade/useInstances.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/cssAnimation/cssTransformBox.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties/lengths.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssTransformBox.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssTransformBox.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssTransformList.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssTransformList.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssAnimation.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssAnimation.ts",
+        "packages/svg/src/cssAnimation/cssKeys.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed 406a3d0171 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "406a3d0171"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 406a3d0171 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "406a3d0171"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed b5aac6c79e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b5aac6c79e"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed 2bab286ce1 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2bab286ce1"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 8600c670c1 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "8600c670c1"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] (scour): fixed 8600c670c1 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "8600c670c1"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed 8600c670c1 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "8600c670c1"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 8600c670c1 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "8600c670c1"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 84659b1888 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "84659b1888"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] (scour): fixed 84659b1888 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "84659b1888"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] (scour): fixed bf14ca9861 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "bf14ca9861"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed c67f80a5ec (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "c67f80a5ec"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed 452ce3b9b4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "452ce3b9b4"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] (scour): fixed be7271cb97 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "be7271cb97"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] (scour): fixed 25d8395525 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "25d8395525"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour2053-svg.cssAnimation-b2",
+     "verify": {
+      "ok": true,
+      "files": 93,
+      "testFiles": {
+       "failed": 0,
+       "passed": 840,
+       "total": 840
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 45.4437
+    },
+    {
+     "n": 3,
+     "on": "218e1270deebd992b301fe95e4e9c22545ac6795",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/smil/animations.ts",
+        "packages/svg/src/binder/smilTransforms.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssStack.ts",
+        "packages/svg/src/smil/animations.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssGeometry.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssGeometry.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cascade/shorthands.ts",
+        "packages/svg/src/properties/properties.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties/properties.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cascade/shorthands.ts",
+        "packages/svg/src/cssAnimation/cssTransformList.ts",
+        "packages/svg/src/properties/properties.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/cssAnimation/cssKeyframes.ts",
+        "packages/svg/src/cascade/shorthands.ts",
+        "packages/svg/src/cascade/cascade.ts",
+        "packages/svg/src/cssAnimation/cssGeometry.ts",
+        "packages/svg/src/properties/properties.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssTransformList.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssKeyframes.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssTiming.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssTiming.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssKeyframes.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cssAnimation/cssKeyframes.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/smil/smilLayout.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/smil/smilLayout.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] mixed CSS and SMIL transform tracks lose the CSS transform (scour): fixed 7038621fdb",
+       "sha": "7038621fdb"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] a delayed endless transform animation loses the static CSS transform in its delay (scour): fixed 7038621fdb",
+       "sha": "7038621fdb"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] escapes in CSS path strings copied undecoded (scour): fixed 258b339120",
+       "sha": "258b339120"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] uppercase `PATH()` loses its geometry (scour): fixed 258b339120",
+       "sha": "258b339120"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] invalid unitless CSS geometry erases valid lower-priority CSS (scour): fixed 7e2d33d3db",
+       "sha": "7e2d33d3db"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] an invalid CSS transform clears a valid lower-priority one (scour): fixed 7e2d33d3db",
+       "sha": "7e2d33d3db"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] an invalid transform declaration erases a valid keyframe (scour): fixed 7e2d33d3db",
+       "sha": "7e2d33d3db"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] unitless CSS translations treated as valid (scour): fixed 7e2d33d3db",
+       "sha": "7e2d33d3db"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] CSS transform lists accept commas between functions (scour): fixed 7e2d33d3db",
+       "sha": "7e2d33d3db"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] the keyframe selector parser drops negative zero (scour): fixed 196373ed9f",
+       "sha": "196373ed9f"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] the CSS time parser rejects valid number spellings (scour): fixed 196373ed9f",
+       "sha": "196373ed9f"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] signed iteration counts invalidate valid animations (scour): fixed 196373ed9f",
+       "sha": "196373ed9f"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] keyframe shorthands never reach the properties they animate (scour): fixed 23a6f10556",
+       "sha": "23a6f10556"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] a keyframe's timing-function list falls back to the default easing (scour): fixed 34e3720a32",
+       "sha": "34e3720a32"
+      },
+      {
+       "id": "D26",
+       "verdict": "not a defect",
+       "line": "[D26] a negative delay moves the remaining jumps of `steps()` (scour): not a defect (no longer applies). b2d5277153, already in the starting tree, cuts passes through `keysWithin`. The ledger's example now holds .25 until 200 ms and then jumps to .5.",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "not a defect",
+       "line": "[D25] a fractional last pass straightens a `linear()` curve (scour): not a defect (no longer applies). b2d5277153 fixed this too, and the ledger's example shows 0 at 250 ms. A throwaway test, since deleted, compared cut runs with uncut ones for beziers, `linear()`, and `steps()` with each jump, in all four directions, cut at the start, the end, and both, and found no difference.",
+       "sha": null
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2053-svg.cssAnimation-b3-v",
+     "verify": {
+      "ok": true,
+      "files": 93,
+      "testFiles": {
+       "failed": 0,
+       "passed": 840,
+       "total": 840
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 2,
+     "costUsd": 6.1819094,
+     "minutes": 28.973666666666666
+    }
+   ]
+  }
+ ],
+ "commit": "e645bbd6b7b6af48d42f7aa1d528fe83a56b6ed7",
+ "on": "main",
+ "started": "2026-12-26T21:09:32.017Z",
+ "finished": "2026-12-27T01:49:37.640Z",
+ "stopped": true,
+ "landing": "main merged 7033b2c302 by hand",
+ "landedAt": "2026-12-27T02:27:21.000Z"
+}

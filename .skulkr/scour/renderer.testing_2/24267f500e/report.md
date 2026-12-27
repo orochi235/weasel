@@ -1,11 +1,11 @@
 # renderer.testing_2: saturation
 
-Repeated blind reviews of the area `renderer.testing_2` (16 files, 622 lines) at the frozen commit
+Repeated blind reviews of the area `renderer.testing_2` (18 files, 622 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D70 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.23. `skulkr scour report renderer.testing_2` rewrites this file from the ledger.
+Stopped: the next defect would cost about $0.42, over the limit of $0.36 (4× the $0.09 going rate). The next defect should cost about $0.42. `skulkr ledger report renderer.testing_2` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -44,6 +44,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  27 | codex  |        8 |   1 |       80 |  41 |  17 |      127.6 |   47.6 |    24.5% | $0.48 |    $0.13 |     2.2 |
 |  28 | codex  |        7 |   3 |       83 |  44 |  15 |      145.2 |   62.2 |    25.4% | $0.49 |    $0.13 |     2.2 |
 |  29 | codex  |       12 |   3 |       86 |  45 |  14 |      155.8 |   69.8 |    24.3% | $0.54 |    $0.13 |     2.8 |
+|  30 | codex  |        8 |   7 |       93 |  51 |  15 |      176.8 |   83.8 |    26.4% | $0.54 |    $0.13 |     3.2 |
+|  31 | codex  |        7 |   3 |       96 |  50 |  19 |      159.7 |   63.7 |    24.9% | $0.66 |    $0.13 |     3.7 |
+|  32 | codex  |        6 |   1 |       97 |  48 |  20 |      152.8 |   55.8 |    23.1% | $0.63 |    $0.13 |     3.2 |
+|  33 | codex  |        5 |   0 |       97 |  47 |  19 |      153.4 |   56.4 |    22.1% | $0.59 |    $0.14 |     2.9 |
 
 ## Estimates
 
@@ -52,8 +56,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       22 |       38.1 |   16.1 |    20.6% |       – |
-| all sources | Chao2     |        30 |       87 |       29.0 |   73.1 |    24.8% |       – |
+| codex       | Chao2     |         4 |       12 |       13.5 |    1.5 |     9.2% |       – |
+| all sources | Chao2     |        34 |       98 |       33.0 |   58.8 |    22.5% |       – |
 
 ## Defects
 
@@ -122,7 +126,7 @@ Each source's column counts the occasions that found the defect.
 | D59 | Program attribute tables survive renderer context loss and restoration                                                                                                                                      | packages/renderer/src/testing/recordedProgramState.ts:8 (recordAttributes)          |    21 |     3 | low      |
 | D60 | A trim starting at a sharp curve anchor uses the arriving tangent for its cut band                                                                                                                          | packages/renderer/src/testing/trimCutBands.ts:80 (trimCutBands)                     |    21 |     4 | low      |
 | D61 | A WebGL vertex upload through a copy binding is invisible to the tracker                                                                                                                                    | packages/renderer/src/testing/recordedVertices.ts:139 (recordVertexState.record)    |    21 |     1 | low      |
-| D62 | Changing the enabled attributes can leave a stale inferred stride                                                                                                                                           | packages/renderer/src/testing/recordedVertices.ts:56 (setEnabled)                   |    22 |     1 | medium   |
+| D62 | Changing the enabled attributes can leave a stale inferred stride                                                                                                                                           | packages/renderer/src/testing/recordedVertices.ts:56 (setEnabled)                   |    22 |     2 | medium   |
 | D63 | Cut bands stay at the authored trim station when the ribbon uses insets, so they miss where the ribbon is actually cut                                                                                      | packages/renderer/src/testing/trimCutBands.ts:77 (trimCutBands)                     |    23 |     1 | low      |
 | D64 | A draw can replace the stride of an upload that was already overwritten before the draw                                                                                                                     | packages/renderer/src/testing/recordedVertices.ts:87 (draw)                         |    24 |     1 | low      |
 | D65 | A draw claims uploads for enabled attributes that its program does not use                                                                                                                                  | packages/renderer/src/testing/recordedVertices.ts:84 (draw)                         |    24 |     1 | medium   |
@@ -148,3 +152,14 @@ Each source's column counts the occasions that found the defect.
 | D85 | Upload inspection assigns a per-vertex stride to a buffer mixing per-vertex and per-instance data                                                                                                           | packages/renderer/src/testing/recordedLayout.ts:52 (strideOf)                       |    29 |     1 | low      |
 | D86 | A zero-byte buffer copy discards the known indices of the destination buffer                                                                                                                                | packages/renderer/src/testing/recordedVertices.ts:146 (copyBuffer)                  |    29 |     1 | low      |
 | D87 | Two valid names for the first element of a uniform array mint different recorded locations                                                                                                                  | packages/renderer/src/testing/recordedProgramState.ts:120 (recordUniforms.location) |    29 |     1 | low      |
+| D88 | Attributes with different instance divisors in one buffer get a single reported stride                                                                                                                      | packages/renderer/src/testing/recordedLayout.ts:95 (strideOf)                       |    30 |     2 | low      |
+| D89 | Descriptor snapshots promise class methods in their type that the recorded copy discards                                                                                                                    | packages/renderer/src/testing/recordedArg.ts:34 (recordedDescriptor)                |    30 |     2 | low      |
+| D90 | A shader field name matching an unused vertex input makes that input count as active                                                                                                                        | packages/renderer/src/testing/vertexInputs.ts:100 (vertexInputs)                    |    30 |     3 | low      |
+| D91 | Watching draws after the program is already selected misses that program's draws                                                                                                                            | packages/renderer/src/testing/watchDraws.ts:22 (watchDraws)                         |    30 |     4 | medium   |
+| D92 | Starting a second draw watcher on the same context throws                                                                                                                                                   | packages/renderer/src/testing/watchDraws.ts:26 (watchDraws)                         |    30 |     4 | low      |
+| D93 | Multi-frame trim comparisons count draws from earlier frames in the reported draws                                                                                                                          | packages/renderer/src/testing/trimClip.ts:55 (paint)                                |    30 |     1 | medium   |
+| D94 | The recorder lets a deleted vertex buffer or vertex array be bound again                                                                                                                                    | packages/renderer/src/testing/recordedVertices.ts:161 (recordVertexState.record)    |    30 |     2 | medium   |
+| D95 | An indexed draw whose indices are all primitive restarts is recorded as a draw that read vertices                                                                                                           | packages/renderer/src/testing/recordedVertices.ts:118 (recordVertexState.draw)      |    31 |     3 | low      |
+| D96 | A stencil pass with stencil writes disabled is counted as a parity mark                                                                                                                                     | packages/renderer/src/testing/watchDraws.ts:12 (marksParity)                        |    31 |     2 | low      |
+| D97 | A curved trim end that falls in the ribbon's dash gap gets no cut band even though it can still cut a dash in the rebuilt stroke                                                                            | packages/renderer/src/testing/trimCutBands.ts:105 (trimCutBands)                    |    31 |     1 | low      |
+| D98 | Trim comparison edges include the wrong side of an aligned polygon stroke                                                                                                                                   | packages/renderer/src/testing/trimClip.ts:115 (edgesOf)                             |    32 |     1 | low      |

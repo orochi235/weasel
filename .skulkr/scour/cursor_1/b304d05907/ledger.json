@@ -82,6 +82,42 @@
    "at": "2026-12-26T16:03:41.362Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.40927710000000006,
+   "minutes": 2.4577,
+   "at": "2026-12-27T08:24:31.612Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4099241,
+   "minutes": 2.72995,
+   "at": "2026-12-27T08:27:29.807Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3761601,
+   "minutes": 2.1563499999999998,
+   "at": "2026-12-27T08:29:45.972Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -903,7 +939,7 @@
    "id": "D36",
    "claim": "Fallback hotspots using custom properties are refused before CSS can resolve them",
    "where": "packages/cursor/src/cssMath.ts:147 (readCssValue)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A themed surface sets `--hot-x: 6` and supplies `url(cursor.png) calc(var(--hot-x) + 2) 4, crosshair` as a fallback. CSS substitutes the custom property and gets a numeric hotspot of 8. Baking throws because the parser requires every math operand to have a statically recognized type.",
    "fix": [
     "packages/cursor/src/fallback.ts",
@@ -912,8 +948,14 @@
    "size": "design",
    "cause": "no deferred validation for CSS substitution functions",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
    "carried": {
     "area": "cursor",
     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
@@ -921,7 +963,8 @@
     "sightings": [
      29
     ]
-   }
+   },
+   "firstOccasion": 8
   },
   {
    "id": "D37",
@@ -1173,6 +1216,50 @@
    "sources": {
     "codex": [
      4
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Escaped percent units pass fallback math validation, so an invalid hotspot expression is accepted",
+   "where": "packages/cursor/src/cssTokens.ts:61 (scan)",
+   "severity": "low",
+   "scenario": "Pass `String.raw` with the fallback text `url(cursor.png) calc(10\\25 / 5%) 4, crosshair` to `bakeCursor`. CSS tokenizes the escaped percent as the name of a dimension unit and rejects the unknown unit. The reader folds that dimension and a literal percentage into the same token, so the quotient passes as a number and the baker emits a cursor declaration that CSS rejects. The bake should reject the fallback.",
+   "fix": [
+    "packages/cursor/src/cssMath.ts"
+   ],
+   "size": "function",
+   "cause": "percentage and dimension tokens conflated",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A target adapter can expose an inline cursor priority that the sink has no way to restore, so the priority is lost on release",
+   "where": "packages/cursor/src/cursorSink.ts:159 (restore)",
+   "severity": "low",
+   "scenario": "A style adapter forwards its cursor getter and setter and getPropertyPriority to a real CSSStyleDeclaration, but does not expose setProperty, which the target type makes optional. With `cursor: wait !important` initially present, set an override and clear it. Probing and teardown restore `wait` through the cursor setter and lose its priority, so a stylesheet's important cursor rule can now win.",
+   "size": "design",
+   "cause": "priority reader and priority writer are independently optional",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
     ]
    }
   }
@@ -1545,14 +1632,31 @@
   "after": 33,
   "lines": 1346
  },
- "reviewAt": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
+ "reviewAt": "a27927ed3778b107b629fdb77b8e8e8f18f4bbb3",
  "drifts": [
   {
    "after": 0,
    "from": "b304d05907f360836880c10dcb00bef01a53d6b1",
    "to": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
    "kept": 1
+  },
+  {
+   "after": 6,
+   "from": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "to": "a27927ed3778b107b629fdb77b8e8e8f18f4bbb3",
+   "kept": 1
   }
  ],
- "lines": 968
+ "lines": 968,
+ "spotFixes": [
+  {
+   "id": "D40",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "3f6be2b7536bfcb317c6bc8bf6597edbd5c2289c",
+   "to": "a99f9502f1742b4605012297da8bfe12707b7402",
+   "changed": true
+  }
+ ]
 }

@@ -244,5 +244,9 @@
  "commit": "0d7aa8192034e624afc95fca52866c70ad8f3e61",
  "on": "main",
  "pooled": true,
- "started": "2026-12-26T19:41:14.876Z"
+ "started": "2026-12-26T19:41:14.876Z",
+ "finished": "2026-12-27T01:49:39.461Z",
+ "stopped": true,
+ "landing": "main merged 240725f14d by hand",
+ "landedAt": "2026-12-27T00:51:47.000Z"
 }

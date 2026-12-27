@@ -1,0 +1,395 @@
+{
+ "run": 2060,
+ "areas": [
+  {
+   "area": "svg.unpack",
+   "ledgerCommit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d92e71e6e1145bbf6ce28894eab0ff8a0ce9ff21",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftBounds.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftWalk.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftBounds.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/unpackFiles.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftBounds.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paint/fadePaint.ts",
+        "packages/svg/src/binder/smilFades.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftFades.ts",
+        "packages/svg/src/unpack/unpack.ts",
+        "packages/svg/src/binder/smilBinder.ts",
+        "packages/svg/src/binder/smilFades.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/binder/smilFades.ts",
+        "packages/svg/src/unpack/draftSceneMeta.ts",
+        "packages/text-tools/src/node/textFrame.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftSpecs.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftBounds.ts",
+        "packages/svg/src/unpack/draftSpecs.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftSpecs.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/fileText.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/fileText.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftTakes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] a fully transparent shape counts toward the fit (scour): fixed 8381b01418",
+       "sha": "8381b01418"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] an empty boolean result counts its operands' bounds (scour): fixed 8381b01418",
+       "sha": "8381b01418"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] shapes with neither fill nor stroke count toward the fit (scour): fixed 8381b01418",
+       "sha": "8381b01418"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] fit measures non-scaling strokes as at 100% zoom (scour): fixed 5f43df0df6",
+       "sha": "5f43df0df6"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] placement scales a non-scaling stroke's measured width (scour): fixed 5f43df0df6",
+       "sha": "5f43df0df6"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] a marker with its own paint stays visible on an invisible path (scour): fixed 013fae6727",
+       "sha": "013fae6727"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] animated group opacity leaves the group's background and border frozen (scour): fixed 013fae6727. As the ruling directed, group drafts now carry the public `fade` field.",
+       "sha": "013fae6727"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] a framed text's opacity skips its shadow (scour): fixed 013fae6727",
+       "sha": "013fae6727"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] an effect holding only an empty nested effect leaves a phantom group (scour): fixed 2ab26a82d3",
+       "sha": "2ab26a82d3"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] placement measures baked effect paths, not the live result (scour): fixed 2ab26a82d3",
+       "sha": "2ab26a82d3"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] several empty effects insert an empty wrapper (scour): fixed 2ab26a82d3",
+       "sha": "2ab26a82d3"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] an XML declaration past 256 bytes falls back to UTF-8 (scour): fixed 7357bed280",
+       "sha": "7357bed280"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] a plain `charset=utf-16` misreads a big-endian file (scour): fixed 630f3a3025",
+       "sha": "630f3a3025"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] a mark repainted by `leaf` leaks its paint into its siblings (scour): fixed 60fc97d6b9",
+       "sha": "60fc97d6b9"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour2060-svg.unpack-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "apps/chart/src/pipeline/audio.browser.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.9838625999999997,
+     "minutes": 32.6214
+    },
+    {
+     "n": 2,
+     "on": "510c20cd8a202202ff57eef249196b54018600f5",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftSpecs.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftWalk.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftWalk.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftSpecs.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftWalk.ts",
+        "packages/svg/src/references/readClips.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paint/groupPaint.ts",
+        "packages/svg/src/unpack/draftWalk.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftSpecs.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftWalk.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/unpackFiles.ts",
+        "packages/svg/src/unpack/unpack.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftWalk.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] A clipped effect loses its clip when its source is available (scour): fixed 79ab340aa2",
+       "sha": "79ab340aa2"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] An outer clip on a boolean mark is discarded (scour): fixed 79ab340aa2",
+       "sha": "79ab340aa2"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] A mark predicate that reads the clip loses the mark it claimed (scour): fixed 79ab340aa2",
+       "sha": "79ab340aa2"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] A live path effect drops its minimum size (scour): fixed c2a3a4e381",
+       "sha": "c2a3a4e381"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] Clipping a shape that inherits its paint erases the paint (scour): fixed d07f184ac1",
+       "sha": "d07f184ac1"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] Flattening a mark's children group revives a disabled stroke (scour): fixed d07f184ac1. `SvgGroupNode.stroke` can now have paint `none`, and an absent one means only \"states nothing\". This is recorded in `docs/unruled.md`.",
+       "sha": "d07f184ac1"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] A rotated clipping group is turned twice (scour): fixed 1c13da80dd. A group that paints its box but whose clip is a different box now opens as a box beside a clipped group. This is recorded in `docs/unruled.md`.",
+       "sha": "1c13da80dd"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] A kept, clipped empty group gives its parent no bounds (scour): fixed e323b1e3b9",
+       "sha": "e323b1e3b9"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] Dropping a document SVG discards the page clip (scour): fixed fcad3c36b6. This adds the option `pageGroups` to `svgNodesToKitDrafts`, off by default, with a `minor` changeset. This is recorded in `docs/unruled.md`.",
+       "sha": "fcad3c36b6"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] A hidden mark element hides siblings SVG still draws (scour): fixed 2316b98796. Such a `<g>` opens as a plain group, which was my call and is recorded in `docs/unruled.md`.",
+       "sha": "2316b98796"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour2060-svg.unpack-b2",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "apps/chart/src/pipeline/audio.browser.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.4822242,
+     "minutes": 26.76385
+    }
+   ]
+  }
+ ],
+ "commit": "d92e71e6e1145bbf6ce28894eab0ff8a0ce9ff21",
+ "on": "main",
+ "started": "2026-12-26T22:06:06.143Z",
+ "finished": "2026-12-27T01:49:39.505Z",
+ "stopped": true,
+ "landing": "main merged 5cb13ccaec by hand",
+ "landedAt": "2026-12-27T00:52:27.000Z"
+}

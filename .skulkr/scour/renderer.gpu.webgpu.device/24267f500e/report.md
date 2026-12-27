@@ -1,11 +1,11 @@
 # renderer.gpu.webgpu.device: saturation
 
-Repeated blind reviews of the area `renderer.gpu.webgpu.device` (10 files, 1040 lines) at the frozen commit
+Repeated blind reviews of the area `renderer.gpu.webgpu.device` (11 files, 1040 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.32. `skulkr scour report renderer.gpu.webgpu.device` rewrites this file from the ledger.
+Stopped: the next defect would cost about $0.65, over the limit of $0.36 (4× the $0.09 going rate). The next defect should cost about $0.65. `skulkr ledger report renderer.gpu.webgpu.device` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -22,19 +22,24 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   5 | codex  |        8 |   0 |       15 |   6 |   5 |       17.9 |    2.9 |    14.1% | $0.46 |    $0.12 |     2.4 |
 |   6 | codex  |        6 |   0 |       15 |   6 |   2 |       22.5 |    7.5 |    14.7% | $0.35 |    $0.14 |     1.5 |
 |   7 | codex  |        5 |   4 |       19 |  10 |   2 |       40.4 |   21.4 |    22.9% | $0.38 |    $0.13 |     1.8 |
-|   8 | codex  |        5 |   3 |       21 |  11 |   3 |       38.6 |   17.6 |    22.7% | $0.39 |    $0.14 |     1.9 |
-|   9 | codex  |        4 |   2 |       23 |  13 |   2 |       60.6 |   37.6 |    25.5% | $0.36 |    $0.14 |     1.5 |
-|  10 | codex  |        4 |   1 |       24 |  13 |   3 |       49.4 |   25.4 |    23.3% | $0.39 |    $0.15 |     2.2 |
-|  11 | codex  |        3 |   1 |       25 |  13 |   4 |       44.2 |   19.2 |    21.9% | $0.36 |    $0.16 |     1.8 |
-|  12 | codex  |        5 |   3 |       28 |  15 |   5 |       48.6 |   20.6 |    23.2% | $0.59 |    $0.16 |     3.2 |
-|  13 | codex  |        3 |   2 |       30 |  17 |   5 |       56.7 |   26.7 |    25.3% | $0.41 |    $0.17 |     2.2 |
-|  14 | codex  |        4 |   1 |       31 |  17 |   5 |       57.8 |   26.8 |    23.9% | $0.40 |    $0.17 |     2.1 |
-|  15 | codex  |        5 |   2 |       33 |  18 |   6 |       58.2 |   25.2 |    23.9% | $0.33 |    $0.17 |     1.6 |
-|  16 | codex  |        5 |   1 |       34 |  17 |   7 |       53.4 |   19.4 |    20.9% | $0.35 |    $0.18 |     1.6 |
-|  17 | codex  |        3 |   1 |       35 |  18 |   7 |       56.8 |   21.8 |    21.5% | $0.38 |    $0.18 |     1.8 |
-|  18 | codex  |        4 |   0 |       35 |  18 |   5 |       65.6 |   30.6 |    20.8% | $0.38 |    $0.19 |     2.0 |
-|  19 | codex  |        3 |   2 |       37 |  20 |   5 |       74.9 |   37.9 |    22.4% | $0.52 |    $0.20 |     2.8 |
-|  20 | codex  |        5 |   2 |       39 |  21 |   6 |       73.9 |   34.9 |    22.2% | $0.54 |    $0.20 |     3.4 |
+|   8 | codex  |        5 |   3 |       22 |  12 |   3 |       43.0 |   21.0 |    24.3% | $0.39 |    $0.13 |     1.9 |
+|   9 | codex  |        4 |   2 |       24 |  14 |   2 |       67.6 |   43.6 |    27.0% | $0.36 |    $0.13 |     1.5 |
+|  10 | codex  |        4 |   1 |       25 |  14 |   3 |       54.4 |   29.4 |    24.7% | $0.39 |    $0.14 |     2.2 |
+|  11 | codex  |        3 |   1 |       26 |  14 |   4 |       48.3 |   22.3 |    23.2% | $0.36 |    $0.15 |     1.8 |
+|  12 | codex  |        5 |   3 |       29 |  16 |   5 |       52.5 |   23.5 |    24.4% | $0.59 |    $0.16 |     3.2 |
+|  13 | codex  |        3 |   2 |       31 |  18 |   5 |       60.9 |   29.9 |    26.5% | $0.41 |    $0.16 |     2.2 |
+|  14 | codex  |        4 |   1 |       32 |  18 |   5 |       62.1 |   30.1 |    25.0% | $0.40 |    $0.17 |     2.1 |
+|  15 | codex  |        5 |   2 |       34 |  18 |   7 |       55.6 |   21.6 |    23.0% | $0.33 |    $0.17 |     1.6 |
+|  16 | codex  |        5 |   1 |       35 |  17 |   8 |       51.9 |   16.9 |    20.2% | $0.35 |    $0.17 |     1.6 |
+|  17 | codex  |        3 |   1 |       36 |  18 |   8 |       55.1 |   19.1 |    20.8% | $0.38 |    $0.18 |     1.8 |
+|  18 | codex  |        4 |   0 |       36 |  18 |   6 |       61.5 |   25.5 |    20.1% | $0.38 |    $0.19 |     2.0 |
+|  19 | codex  |        3 |   2 |       38 |  20 |   6 |       69.6 |   31.6 |    21.7% | $0.52 |    $0.19 |     2.8 |
+|  20 | codex  |        5 |   2 |       40 |  21 |   7 |       69.9 |   29.9 |    21.6% | $0.54 |    $0.20 |     3.4 |
+|  21 | codex  |        4 |   2 |       42 |  23 |   7 |       78.0 |   36.0 |    22.8% | $0.50 |    $0.20 |     2.6 |
+|  22 | codex  |        5 |   3 |       45 |  25 |   8 |       82.3 |   37.3 |    23.6% | $0.50 |    $0.20 |     3.0 |
+|  23 | codex  |        4 |   0 |       45 |  23 |  10 |       70.3 |   25.3 |    20.7% | $0.52 |    $0.21 |     2.5 |
+|  24 | codex  |        3 |   1 |       46 |  24 |  10 |       73.6 |   27.6 |    21.1% | $0.45 |    $0.21 |     2.5 |
+|  25 | codex  |        4 |   0 |       46 |  23 |   9 |       74.2 |   28.2 |    19.5% | $0.48 |    $0.22 |     3.0 |
 
 ## Estimates
 
@@ -43,8 +48,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         2 |        6 |        8.0 |    2.0 |    25.0% |       – |
-| all sources | Chao2     |        21 |       40 |       20.0 |   38.4 |    23.0% |       – |
+| codex       | Chao2     |         5 |        8 |        8.8 |    0.8 |     6.7% |       – |
+| all sources | Chao2     |        26 |       47 |       25.0 |   30.8 |    20.3% |       – |
 
 ## Defects
 
@@ -58,7 +63,7 @@ Each source's column counts the occasions that found the defect.
 | D4  | Disposing a renderer leaves its canvas configured on the shared GPU device                                                                                                                 | packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:272 (dispose)                                                                                                                                   |     2 |     1 | low      |
 | D5  | The translucent atlas fixture leaves the decoded bitmap open                                                                                                                               | packages/renderer/src/gpu/webgpu/straightAtlas.fixture.ts:11 (straightAtlasUrl)                                                                                                                  |     2 |     5 | low      |
 | D6  | A scissored WebGPU canvas pass can erase its neighboring pane                                                                                                                              | packages/renderer/src/gpu/webgpu/wgpuFrame.ts:149 (close)                                                                                                                                        |     2 |     3 | high     |
-| D7  | A custom WGSL vertex stage draws a partially clipped tile at the wrong scale                                                                                                               | packages/renderer/src/gpu/webgpu/wgpuFrame.ts:183 (applyViewport)                                                                                                                                |     2 |    17 | medium   |
+| D7  | A custom WGSL vertex stage draws a partially clipped tile at the wrong scale                                                                                                               | packages/renderer/src/gpu/webgpu/wgpuFrame.ts:183 (applyViewport)                                                                                                                                |     2 |    22 | medium   |
 | D8  | Drawing overwrites a custom shader's u_targetHeight uniform                                                                                                                                | packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:189 (draw)                                                                                                                                      |     2 |     4 | medium   |
 | D9  | Canvas pixel reads can return the previous backing store after a resize                                                                                                                    | packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:263 (readCanvas)                                                                                                                                |     3 |     3 | medium   |
 | D10 | GPU resources deleted outside a pass can accumulate until the next draw or disposal                                                                                                        | packages/renderer/src/gpu/webgpu/wgpuFrame.ts:92 (retire)                                                                                                                                        |     3 |     2 | medium   |
@@ -77,7 +82,7 @@ Each source's column counts the occasions that found the defect.
 | D23 | Canvas readback can return a frame from before the drawing buffer was resized                                                                                                              | packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:266 (readCanvas)                                                                                                                                |     8 |     1 | medium   |
 | D24 | Disposing an old GPU wrapper twice revokes its replacement's canvas                                                                                                                        | packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:274 (dispose)                                                                                                                                   |     9 |     2 | medium   |
 | D25 | A queue flush can change the active viewport and scissor without a setter call                                                                                                             | packages/renderer/src/gpu/webgpu/wgpuFrame.ts:129 (begin), packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:166 (setViewport), packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:173 (setScissor) |     9 |     1 | low      |
-| D26 | Bindings are charged to both shader stages regardless of where they are used                                                                                                               | packages/renderer/src/gpu/webgpu/wgpuProgram.ts:371 (layoutEntry)                                                                                                                                |    10 |     5 | low      |
+| D26 | Bindings are charged to both shader stages regardless of where they are used                                                                                                               | packages/renderer/src/gpu/webgpu/wgpuProgram.ts:371 (layoutEntry)                                                                                                                                |    10 |     8 | low      |
 | D27 | A large canvas can render successfully but read back transparent pixels                                                                                                                    | packages/renderer/src/gpu/webgpu/requestRendererDevice.ts:36 (open)                                                                                                                              |    11 |     1 | low      |
 | D28 | A full WGSL module can silently read viewport data through its own uniform                                                                                                                 | packages/renderer/src/gpu/webgpu/wgpuProgram.ts:117 (WgpuProgram.constructor)                                                                                                                    |    12 |     1 | low      |
 | D29 | Finishing a tile bake keeps its freed scratch buffers until another GPU operation                                                                                                          | packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:258 (WebGPUDevice.resolve)                                                                                                                      |    12 |     1 | medium   |
@@ -93,3 +98,9 @@ Each source's column counts the occasions that found the defect.
 | D39 | Drawing after a same-size resize in an open pass writes into discarded canvas textures                                                                                                     | packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:81 (canvasResized)                                                                                                                              |    19 |     1 | medium   |
 | D40 | A missing integer vertex input invalidates a whole-module shader draw                                                                                                                      | packages/renderer/src/gpu/webgpu/wgpuPipelines.ts:111 (ensurePipeline)                                                                                                                           |    20 |     1 | low      |
 | D41 | Programs report ready while their newly created pipelines are still unanswered                                                                                                             | packages/renderer/src/gpu/webgpu/wgpuProgram.ts:239 (ready)                                                                                                                                      |    20 |     1 | medium   |
+| D42 | A caller's WebGPU error scope misses pipeline creation errors                                                                                                                              | packages/renderer/src/gpu/webgpu/wgpuPipelines.ts:142 (ensurePipeline)                                                                                                                           |    21 |     2 | medium   |
+| D43 | A superseded shader replacement can still reject its registration promise                                                                                                                  | packages/renderer/src/gpu/webgpu/wgpuProgram.ts:264 (WgpuProgram.settled)                                                                                                                        |    21 |     2 | low      |
+| D44 | A refused draw discards the target's valid mip chain                                                                                                                                       | packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:215 (draw)                                                                                                                                      |    22 |     3 | medium   |
+| D45 | A shader can report ready while its pipeline scopes are still pending                                                                                                                      | packages/renderer/src/gpu/webgpu/wgpuProgram.ts:246 (ready)                                                                                                                                      |    22 |     3 | medium   |
+| D46 | Synchronous shader reflection failures leave a second asynchronous error report behind                                                                                                     | packages/renderer/src/gpu/webgpu/wgpuProgram.ts:93 (constructor)                                                                                                                                 |    22 |     1 | low      |
+| D47 | A missing vertex attribute can put otherwise valid geometry over the vertex-buffer limit                                                                                                   | packages/renderer/src/gpu/webgpu/wgpuPipelines.ts:130 (ensurePipeline)                                                                                                                           |    24 |     1 | low      |

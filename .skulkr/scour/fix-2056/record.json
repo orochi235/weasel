@@ -1,0 +1,400 @@
+{
+ "run": 2056,
+ "areas": [
+  {
+   "area": "svg.stylesheets",
+   "ledgerCommit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e645bbd6b7b6af48d42f7aa1d528fe83a56b6ed7",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/container.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/stylesheets/media.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/cascade/cascade.ts",
+        "packages/svg/src/stylesheets/media.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/stylesheets/media.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/media.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/media.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/media.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/stylesheet.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/stylesheet.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/cssScan.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/cssScan.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/stylesheets/cssScan.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/specificity.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/specificity.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/supports.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/supports.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] A trailing comma or an empty container query matches (scour): fixed f577de4af5",
+       "sha": "f577de4af5"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Container queries accept media types and features that aren't about size (scour): fixed f577de4af5",
+       "sha": "f577de4af5"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] `em` in a container query uses media's 16px (scour): fixed f577de4af5",
+       "sha": "f577de4af5"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Media feature names and units don't decode escapes (scour): fixed b1773d38ad",
+       "sha": "b1773d38ad"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] `300.px` is read as a dimension (scour): fixed b1773d38ad",
+       "sha": "b1773d38ad"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] `8.0` and `8e0` are accepted for an integer feature (scour): fixed b1773d38ad",
+       "sha": "b1773d38ad"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] An uppercase media environment type doesn't match (scour): fixed 45d42be366",
+       "sha": "45d42be366"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] A comment-only prelude drops an anonymous `@layer` block (scour): fixed 42878a9cac",
+       "sha": "42878a9cac"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] An `@import` that ends the sheet with no semicolon isn't reported (scour): fixed a691ce94c9. A final `@layer a, b` with no semicolon now declares its layers too.",
+       "sha": "a691ce94c9"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] `Rock\\!important` is read as a priority (scour): fixed a6a43a8c42",
+       "sha": "a6a43a8c42"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] `!\\69 mportant` loses its priority (scour): fixed a6a43a8c42",
+       "sha": "a6a43a8c42"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] A newline in a bad string swallows later rules (scour): fixed 19caa97cb3. The exported `CssTokenKind` gains `bad-string`, as the ruling directed, so its changeset is `major` and tagged `breaking`.",
+       "sha": "19caa97cb3"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] `::slotted()` arguments add no specificity (scour): fixed 003bfa0f74, along with `:host()` and `:host-context()`",
+       "sha": "003bfa0f74"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] `col||td` loses the type on its left (scour): fixed bdc8155c1a",
+       "sha": "bdc8155c1a"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] `@supports selector()` accepts a selector list (scour): fixed d108265f60",
+       "sha": "d108265f60"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] `@supports (line-height: normal)` holds although the property is never read (scour): fixed dd735c8d3c",
+       "sha": "dd735c8d3c"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour2056-svg.stylesheets-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/loupe/lens/LensOverlay.stories.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.0484830000000005,
+     "minutes": 19.7902
+    },
+    {
+     "n": 2,
+     "on": "db611eabd53454e9191a3a70468e450fc6a7cbd0",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/media.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/stylesheet.ts",
+        "packages/svg/src/stylesheets/condition.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/container.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/stylesheets/container.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/container.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/stylesheet.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/stylesheet.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/stylesheets/container.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/properties/lengths.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "not a defect",
+       "line": "- [D43] escapes in condition keywords and function names, scour: not a defect (no longer applies). 5b9d89f84d already reads them with the CSS tokenizer. `s\\65 lector(…)`, `n\\6ft`, and `an\\64 ` all evaluate correctly through `parseSvg` at the starting commit.",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] a comment fails `@supports selector()`, scour: fixed bdad136a45. Conditions now reach their leaves as written, for `@supports`, `@media`, and `@container`, and the selector leaf reads comments as a style rule does.",
+       "sha": "bdad136a45"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] escaped reserved words pass `container-name`, scour: fixed 1d5456f1b2",
+       "sha": "1d5456f1b2"
+      },
+      {
+       "id": "D34",
+       "verdict": "not a defect",
+       "line": "- [D34] escaped container names can't be queried, scour: not a defect (no longer applies). 08ee733486 already decodes both sides. `container: c\\61 rd / size` answers `@container card` at the starting commit, and the reverse works too.",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "not a defect",
+       "line": "- [D39] double-hyphen container names can't be selected, scour: not a defect (no longer applies). The query's name has been read as an identifier token since 08ee733486 or earlier, and `--card` matched at the starting commit. 1d5456f1b2 adds a test for it.",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] layer names accept CSS-wide keywords, scour: fixed 1d5456f1b2",
+       "sha": "1d5456f1b2"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] a bare reserved keyframes name overrides a quoted one, scour: fixed 1d5456f1b2",
+       "sha": "1d5456f1b2"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] `scroll-state` disables a size container, scour: fixed 6d40722857",
+       "sha": "6d40722857"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] calculated media breakpoints never match, scour: fixed 3f3eed0ffc",
+       "sha": "3f3eed0ffc"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour2056-svg.stylesheets-b2",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/labkit/src/loupe/lens/LensOverlay.stories.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.5657254000000003,
+     "minutes": 10.960033333333334
+    }
+   ]
+  }
+ ],
+ "commit": "e645bbd6b7b6af48d42f7aa1d528fe83a56b6ed7",
+ "on": "main",
+ "started": "2026-12-26T21:30:41.387Z",
+ "finished": "2026-12-27T01:49:36.655Z",
+ "stopped": true,
+ "landing": "main merged df54e85ff2 by hand",
+ "landedAt": "2026-12-27T00:52:17.000Z"
+}

@@ -9,6 +9,7 @@
   "packages/renderer/src/gpu/webgpu/openWebGPU.ts",
   "packages/renderer/src/gpu/webgpu/requestRendererDevice.ts",
   "packages/renderer/src/gpu/webgpu/straightAtlas.fixture.ts",
+  "packages/renderer/src/gpu/webgpu/wgpuBindings.ts",
   "packages/renderer/src/gpu/webgpu/wgpuFrame.ts",
   "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts",
   "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
@@ -236,6 +237,66 @@
    "at": "2026-12-26T18:08:28.918Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.5029132999999999,
+   "minutes": 2.5928,
+   "at": "2026-12-27T07:21:38.955Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.49882930000000003,
+   "minutes": 2.9991666666666665,
+   "at": "2026-12-27T07:24:43.132Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.5173993,
+   "minutes": 2.5164166666666667,
+   "at": "2026-12-27T07:27:23.979Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.4544532,
+   "minutes": 2.481866666666667,
+   "at": "2026-12-27T07:29:59.452Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.4818917,
+   "minutes": 3.009933333333333,
+   "at": "2026-12-27T07:33:14.885Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -416,7 +477,12 @@
     17,
     18,
     19,
-    20
+    20,
+    21,
+    22,
+    23,
+    24,
+    25
    ],
    "sources": {
     "codex": [
@@ -436,7 +502,12 @@
      17,
      18,
      19,
-     20
+     20,
+     21,
+     22,
+     23,
+     24,
+     25
     ]
    }
   },
@@ -867,7 +938,8 @@
    "severity": "low",
    "scenario": "A documented complete WGSL module uses nine distinct texture/sampler pairs for vertex displacement via textureSampleLevel and eight other pairs for fragment shading, in distinct bindings across groups 0 and 1. Each stage is within WebGPU's default limit of sixteen sampled textures and sixteen samplers. The explicit layout marks every pair visible to both stages, so layout creation exceeds both limits and the shader cannot draw.",
    "fix": [
-    "packages/renderer/src/gpu/webgpu/wgslReflect.ts"
+    "packages/renderer/src/gpu/webgpu/wgslReflect.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
    ],
    "size": "design",
    "cause": "unconditional vertex and fragment visibility",
@@ -878,7 +950,10 @@
     12,
     14,
     15,
-    20
+    20,
+    21,
+    23,
+    24
    ],
    "sources": {
     "codex": [
@@ -886,7 +961,10 @@
      12,
      14,
      15,
-     20
+     20,
+     21,
+     23,
+     24
     ]
    }
   },
@@ -1229,6 +1307,149 @@
      20
     ]
    }
+  },
+  {
+   "id": "D42",
+   "claim": "A caller's WebGPU error scope misses pipeline creation errors",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts:142 (ensurePipeline)",
+   "severity": "medium",
+   "scenario": "A host supplies its GPUDevice and uses pushErrorScope('validation') around the first draw of a custom shader to collect GPU errors, as the repository's scoped parity helper does. If the module compiles but pipeline creation fails, the renderer's inner scope consumes the pipeline error. The renderer dispatches an uncapturederror event instead. The caller sees at most a secondary error from using the invalid pipeline, and a replacement trial that only creates the pipeline can leave the caller's scope empty.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+   ],
+   "size": "design",
+   "cause": "scoped errors are forwarded as events that bypass the caller's scope",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A superseded shader replacement can still reject its registration promise",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:264 (WgpuProgram.settled)",
+   "severity": "low",
+   "scenario": "Await registerProgramAsync for a replacement of a shader that has drawn. Its pipeline fails validation, and the host's uncapturederror listener responds by registering a corrected replacement. The renderer records the first failure before synchronously notifying that listener, which supersedes and deletes the first candidate before its wait resumes. The first promise still rejects because settled calls settle after leaving the loop on deletion. The registration API says a replacement superseded while waiting resolves.",
+   "fix": [
+    "packages/renderer/src/shaders/CustomPrograms.ts"
+   ],
+   "size": "design",
+   "cause": "cancellation exits the wait but leaves the final failure check active",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A refused draw discards the target's valid mip chain",
+   "where": "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:215 (draw)",
+   "severity": "medium",
+   "scenario": "Generate mipmaps for a texture-backed target, then draw into it with a newly created pipeline that the GPU refuses, such as a custom vertex shader with an input incompatible with the geometry's format. The isolated submission is rejected and leaves the target pixels alone, but dropMips has already switched the attachment to a base-level-only view. Later minified draws sample that view even though the previously generated mip chain still matches the target.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+   ],
+   "size": "design",
+   "cause": "attachment state changes before the GPU accepts the draw",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A shader can report ready while its pipeline scopes are still pending",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:246 (ready)",
+   "severity": "medium",
+   "scenario": "Render with a newly registered shader before the GPU has answered for it. WebGPUDevice creates a pipeline and records its outstanding error scopes. If the shader module's compilation diagnostics arrive first and contain an error, ready reports true as soon as the module failure is stored, even while unsettled still contains that pipeline. This makes programsReady report completion early when the other programs are ready, contrary to its promise to wait for every started pipeline answer.",
+   "size": "function",
+   "cause": "module failure bypasses the pending-pipeline check",
+   "confidence": "sure",
+   "recurs": "D41",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     25
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "Synchronous shader reflection failures leave a second asynchronous error report behind",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:93 (constructor)",
+   "severity": "low",
+   "scenario": "Register a whole-module WGSL replacement that has a vertex entry point and a syntax error that prevents finding the fragment entry point, such as a mistyped fragment annotation. Construction has already started shader compilation and attached a diagnostics handler when reflectEntries throws. The caller gets the synchronous registration failure, and the abandoned program logs the shader error later because it never reached the point where a replacement is put in trial.",
+   "size": "function",
+   "cause": "diagnostics reporting begins before synchronous validation",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A missing vertex attribute can put otherwise valid geometry over the vertex-buffer limit",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts:130 (ensurePipeline)",
+   "severity": "low",
+   "scenario": "On a device with eight vertex-buffer slots, draw geometry supplying eight attributes in separate streams with a shader that also reads an optional color attribute. The renderer promises to supply the missing attribute's constant. The pipeline adds a ninth vertex buffer for that constant, so the GPU refuses the whole draw.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+   ],
+   "size": "design",
+   "cause": "the default attribute always consumes another vertex-buffer slot",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1251,7 +1472,7 @@
   "lines": 3304
  },
  "firstArea": "renderer.gpu.webgpu_1",
- "reviewAt": "a470458785c5c6c1298c148f220ee3ebd1ef60b3",
+ "reviewAt": "8d7533158352e1c74cfdc1963d60896405b23d32",
  "fixMoves": [
   {
    "run": 713,
@@ -1272,6 +1493,13 @@
    "after": 11,
    "from": "2241175b7d5b06b1efd9897d28107b5535625910",
    "to": "881516960580715d6b72bfe9a382e557a2218ce3",
+   "changed": true
+  },
+  {
+   "run": 2038,
+   "after": 20,
+   "from": "a470458785c5c6c1298c148f220ee3ebd1ef60b3",
+   "to": "8d7533158352e1c74cfdc1963d60896405b23d32",
    "changed": true
   }
  ],

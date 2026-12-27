@@ -1,11 +1,11 @@
 # history_1: saturation
 
-Repeated blind reviews of the area `history_1` (13 files, 1696 lines) at the frozen commit
+Repeated blind reviews of the area `history_1` (15 files, 1696 lines) at the frozen commit
 `a4e95c0c3b`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D36 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.15. `skulkr scour report history_1` rewrites this file from the ledger.
+Stopped: D58 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.31. `skulkr ledger report history_1` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |        9 |   4 |       16 |   9 |   5 |       21.4 |    5.4 |    23.1% | $0.41 |    $0.07 |     2.0 |
 |   4 | codex  |       10 |   2 |       18 |   9 |   3 |       28.1 |   10.1 |    21.0% | $0.49 |    $0.09 |     2.8 |
 |   5 | codex  |       10 |   4 |       22 |  13 |   2 |       55.8 |   33.8 |    26.8% | $0.46 |    $0.10 |     2.6 |
+|   6 | codex  |        7 |   7 |       29 |  20 |   2 |      112.3 |   83.3 |    37.0% | $0.63 |    $0.10 |     4.0 |
+|   7 | codex  |        5 |   2 |       31 |  19 |   5 |       61.9 |   30.9 |    30.6% | $0.51 |    $0.11 |     2.7 |
+|   8 | codex  |        8 |   4 |       35 |  22 |   3 |      105.6 |   70.6 |    32.6% | $0.51 |    $0.11 |     3.0 |
+|   9 | codex  |        4 |   2 |       37 |  23 |   4 |       95.8 |   58.8 |    31.9% | $0.56 |    $0.12 |     3.3 |
+|  10 | codex  |        6 |   1 |       38 |  21 |   6 |       71.1 |   33.1 |    26.3% | $0.51 |    $0.13 |     2.3 |
+|  11 | codex  |        6 |   2 |       40 |  22 |   7 |       71.4 |   31.4 |    25.5% | $0.57 |    $0.14 |     3.2 |
 
 ## Estimates
 
@@ -28,9 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        18 |       52 |      109.4 |   57.4 |    22.7% |       – |
-| claude      | Chao2     |         8 |        6 |        8.0 |    2.0 |    25.2% |       – |
-| all sources | Chao2     |        26 |       57 |        5.0 |   57.8 |    22.6% |       – |
+| codex       | Chao2     |         6 |       18 |       24.8 |    6.8 |    20.5% |       – |
+| all sources | Chao2     |        32 |       75 |       11.0 |   58.3 |    23.0% |       – |
 
 ## Defects
 
@@ -95,3 +100,21 @@ Each source's column counts the occasions that found the defect.
 | D55 | Cancel observers miss recovered writes if the failed push never produced an entry                                                                                                                  | packages/history/src/journal.ts:155 (cancelSteps)                                                                |     5 |     1 | medium   |
 | D56 | Commit drops the history of edits left by a failed rollback                                                                                                                                        | packages/history/src/journal.ts:350 (commit)                                                                     |     5 |     1 | medium   |
 | D57 | Changing a reused options object can make restore silently drop branches                                                                                                                           | packages/history/src/history.ts:308 (restore)                                                                    |     5 |     1 | low      |
+| D58 | Saving a journal without interleaved writes timestamps its edits at save time                                                                                                                      | packages/history/src/projectCommits.ts:57 (projectCommits)                                                       |     6 |     5 | medium   |
+| D59 | A selection listener can cancel the same journal twice and undo its edits twice                                                                                                                    | packages/history/src/journal.ts:332 (cancel)                                                                     |     6 |     1 | medium   |
+| D60 | Committing nested scene journals bypasses the scene batch guard                                                                                                                                    | packages/history/src/journal.ts:82 (commitJournalsWithin)                                                        |     6 |     2 | medium   |
+| D61 | A nested commit can throw for a sibling already closed by a commit listener                                                                                                                        | packages/history/src/journal.ts:80 (commitJournalsWithin)                                                        |     6 |     2 | medium   |
+| D62 | Session discard restores a redo future the host explicitly dropped                                                                                                                                 | packages/history/src/history.ts:112 (retentionActions.dropRedo)                                                  |     6 |     3 | medium   |
+| D63 | A suspended journal defeats the base history's retention cap                                                                                                                                       | packages/history/src/history.ts:202 (currentWrites)                                                              |     6 |     1 | medium   |
+| D64 | The default commit label can differ from the label saved for the same journal                                                                                                                      | packages/history/src/journal.ts:305 (commit)                                                                     |     6 |     5 | low      |
+| D65 | A failed session open modifies the write log before a session exists                                                                                                                               | packages/history/src/history.ts:289 (beginSession)                                                               |     7 |     4 | low      |
+| D66 | Cancel rebuilds inverses after the journal has already closed                                                                                                                                      | packages/history/src/cancelSteps.ts:16 (cancelSteps)                                                             |     7 |     1 | medium   |
+| D67 | A journal with an empty undo stack can hide interleaved writes from a save                                                                                                                         | packages/history/src/history.ts:270 (serialize)                                                                  |     8 |     1 | medium   |
+| D68 | Committing sibling journals can put the earliest edit on top of the undo stack                                                                                                                     | packages/history/src/journal.ts:80 (commitJournalsWithin)                                                        |     8 |     2 | medium   |
+| D69 | Cancel observers can publish a new edit between reports of already-completed inverse writes                                                                                                        | packages/history/src/journal.ts:338 (cancel)                                                                     |     8 |     1 | medium   |
+| D70 | Restoring an evicted branch after session discard changes which branch counts as oldest                                                                                                            | packages/history/src/forks.ts:40 (evictBranchesPast)                                                             |     8 |     1 | low      |
+| D71 | Canceling a large coalesced edit can throw after it has rolled back and closed                                                                                                                     | packages/history/src/cancelSteps.ts:19 (cancelSteps)                                                             |     9 |     2 | low      |
+| D72 | A bulk mutation followed by a no-op can change the document without recording an undo entry                                                                                                        | packages/history/src/entryOps.ts:69 (recordedOps)                                                                |     9 |     2 | low      |
+| D73 | Ending a session before its journal closes leaves a stale write scope in the log                                                                                                                   | packages/history/src/history.ts:202 (_createHistoryInternal, currentWrites)                                      |    10 |     1 | medium   |
+| D74 | Undoing a folded entry leaves its canceled writes pinned in a journal                                                                                                                              | packages/history/src/recording.ts:145 (recordRan)                                                                |    11 |     1 | medium   |
+| D75 | A cancel report can include an inverse that reported a no-op                                                                                                                                       | packages/history/src/cancelSteps.ts:16 (cancelSteps)                                                             |    11 |     1 | medium   |

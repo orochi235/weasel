@@ -15,8 +15,10 @@
   "packages/renderer/src/testing/trimClip.ts",
   "packages/renderer/src/testing/trimCutBands.ts",
   "packages/renderer/src/testing/trimRibbonPolygons.ts",
+  "packages/renderer/src/testing/uploadStrides.ts",
   "packages/renderer/src/testing/vertexInputs.ts",
   "packages/renderer/src/testing/vertexUploads.ts",
+  "packages/renderer/src/testing/watchDraws.ts",
   "packages/renderer/src/testing/wgsl.ts"
  ],
  "occasions": [
@@ -349,6 +351,54 @@
    "at": "2026-12-26T17:03:34.098Z",
    "matcher": "claude-opus-5-6",
    "findings": 12
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.5438324999999999,
+   "minutes": 3.2182,
+   "at": "2026-12-27T07:00:52.919Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.6566954,
+   "minutes": 3.674233333333333,
+   "at": "2026-12-27T07:05:08.128Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 32,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/32-codex.md",
+   "costUsd": 0.6291907,
+   "minutes": 3.2482833333333336,
+   "at": "2026-12-27T07:08:35.026Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 33,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/33-codex.md",
+   "costUsd": 0.593257,
+   "minutes": 2.8620333333333337,
+   "at": "2026-12-27T07:11:44.510Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1804,11 +1854,13 @@
    "confidence": "sure",
    "firstOccasion": 22,
    "sightings": [
-    22
+    22,
+    30
    ],
    "sources": {
     "codex": [
-     22
+     22,
+     30
     ]
    }
   },
@@ -2374,6 +2426,254 @@
      29
     ]
    }
+  },
+  {
+   "id": "D88",
+   "claim": "Attributes with different instance divisors in one buffer get a single reported stride",
+   "where": "packages/renderer/src/testing/recordedLayout.ts:95 (strideOf)",
+   "severity": "low",
+   "scenario": "Interleave two vec2 attributes at offsets 0 and 8 in a 16-byte record and use instance divisors 1 and 2. The tracker reports one four-float stride for the instance records even though instance 1 reads the second record for the first attribute and the first record for the other.",
+   "size": "line",
+   "cause": "distinct nonzero divisors reduced to the same boolean",
+   "confidence": "sure",
+   "recurs": "D85",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    32
+   ],
+   "sources": {
+    "codex": [
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Descriptor snapshots promise class methods in their type that the recorded copy discards",
+   "where": "packages/renderer/src/testing/recordedArg.ts:34 (recordedDescriptor)",
+   "severity": "low",
+   "scenario": "Pass a class implementing GPUBufferDescriptor with size, usage, and a resize method to recordedDescriptor. The returned type still exposes resize, so calling it typechecks and throws because the snapshot only contains data members. The return type should describe the snapshot's normalized shape.",
+   "size": "design",
+   "cause": "normalized dictionaries cast back to the caller's subtype",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    33
+   ],
+   "sources": {
+    "codex": [
+     30,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A shader field name matching an unused vertex input makes that input count as active",
+   "where": "packages/renderer/src/testing/vertexInputs.ts:100 (vertexInputs)",
+   "severity": "low",
+   "scenario": "Declare an unused input named color and a struct uniform with its own color field. If the shader reads the uniform's color to calculate gl_Position, token counting marks the unrelated input active. The recorder returns a location for it and can attribute an upload to a draw that never reads it.",
+   "size": "function",
+   "cause": "member selectors counted as references to global shader inputs",
+   "confidence": "sure",
+   "recurs": "D83",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    33
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Watching draws after the program is already selected misses that program's draws",
+   "where": "packages/renderer/src/testing/watchDraws.ts:22 (watchDraws)",
+   "severity": "medium",
+   "scenario": "Bind a linked program, start watching it, then issue a nonempty draw without rebinding. The watcher reports no program because its local current state starts at null. It should report the program already selected when watching began.",
+   "size": "function",
+   "cause": "watcher starts with synthetic program state",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     32,
+     33
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/testing/trimClip.test.ts"
+   ]
+  },
+  {
+   "id": "D92",
+   "claim": "Starting a second draw watcher on the same context throws",
+   "where": "packages/renderer/src/testing/watchDraws.ts:26 (watchDraws)",
+   "severity": "low",
+   "scenario": "Start one watcher, draw a frame, then start another watcher to count draws during the next frame. Standard WebGL draw methods are inherited. The first watcher installs nonconfigurable, nonwritable own properties, so the second throws when redefining drawArrays after already replacing useProgram.",
+   "size": "function",
+   "cause": "permanent method wrappers",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Multi-frame trim comparisons count draws from earlier frames in the reported draws",
+   "where": "packages/renderer/src/testing/trimClip.ts:55 (paint)",
+   "severity": "medium",
+   "scenario": "The retained-group stencil case renders twice. The first frame draws the trim and the second composites cached pixels. The returned program count is still one because the watcher covers both renders, while the pixels and retained stats describe the second alone. The helper's documented last-frame result should report zero trim programs on the cache hit, and the test should check the warm-up draw separately.",
+   "size": "function",
+   "cause": "one watcher accumulates across all frames",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "The recorder lets a deleted vertex buffer or vertex array be bound again",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:161 (recordVertexState.record)",
+   "severity": "medium",
+   "scenario": "Delete a buffer after use, then accidentally bind its retained handle again before uploading. The recorder accepts the bind and attributes the upload to that buffer. Deleting and rebinding a VAO likewise creates a fresh recorded layout for the same handle. WebGL rejects those binds and keeps the previous binding.",
+   "fix": [
+    "packages/renderer/src/testing/glRecorder.ts"
+   ],
+   "size": "function",
+   "cause": "deletion clears bindings without invalidating handles",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "An indexed draw whose indices are all primitive restarts is recorded as a draw that read vertices",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:118 (recordVertexState.draw)",
+   "severity": "low",
+   "scenario": "Upload a Uint16 index buffer containing only 0xffff and issue drawElements with a positive count. windowOf decodes an empty vertex list after dropping the restart markers, but recordedDraw still returns a draw with the current program. Helpers that enumerate recordedDraw results then report a draw even though it fetched no vertices.",
+   "fix": [
+    "packages/renderer/src/testing/drawnReads.ts"
+   ],
+   "size": "function",
+   "cause": "the positive count check precedes index decoding and the empty window does not stop draw recording",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     31,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "A stencil pass with stencil writes disabled is counted as a parity mark",
+   "where": "packages/renderer/src/testing/watchDraws.ts:12 (marksParity)",
+   "severity": "low",
+   "scenario": "Enable stencil testing, set the comparison to ALWAYS and depth-pass operation to INVERT, then set stencilMask(0) before issuing a triangle draw. The watch increments parityMarks even though the write mask prevents any stencil bit from changing.",
+   "size": "function",
+   "cause": "parity detection ignores the stencil write mask",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    32
+   ],
+   "sources": {
+    "codex": [
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A curved trim end that falls in the ribbon's dash gap gets no cut band even though it can still cut a dash in the rebuilt stroke",
+   "where": "packages/renderer/src/testing/trimCutBands.ts:105 (trimCutBands)",
+   "severity": "low",
+   "scenario": "Start a trim between flattening vertices on the open cubic used in trimCutBands.test.ts. Set the dash offset so an on-to-off transition falls between the rebuilt stroke's starting dash phase and the ribbon's projected starting phase. The rebuilt run starts at the exact curve point and adjusts its phase to keep the next flattening vertex aligned, so it starts inside a dash. The ribbon starts in the gap. trimCutBands returns no band because it checks only the ribbon's pieces, leaving the rebuilt cut cap unaccounted for.",
+   "size": "function",
+   "cause": "dash membership is tested in the clipped ribbon only",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "Trim comparison edges include the wrong side of an aligned polygon stroke",
+   "where": "packages/renderer/src/testing/trimClip.ts:115 (edgesOf)",
+   "severity": "low",
+   "scenario": "Pass a closed polygon with a width-10 inner-aligned stroke and a trim to edgesOf and paint. The renderer builds a doubled ribbon and restricts it to the inside of the fill. The comparison helper builds two centered ribbons, returning edges outside the polygon and omitting the boundary along the actual alignment cut. If the trim comparison only supports strokes that use the shader path, the helper's input should exclude this stroke.",
+   "size": "design",
+   "cause": "the helper accepts sided strokes but bypasses the renderer's alignment path",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -2395,7 +2695,7 @@
   ],
   "lines": 1347
  },
- "reviewAt": "76ae48f721d27ab2d1af6b589a280018d9f9b1ff",
+ "reviewAt": "2d608cae7214bcd08746734a6d86a0f8eb3c10c8",
  "fixMoves": [
   {
    "run": 765,
@@ -2465,6 +2765,13 @@
    "kept": 1,
    "gained": 4,
    "lost": 1
+  },
+  {
+   "after": 29,
+   "from": "e3b7f8128b3512ee108d9a86e7e301ea00909eb6",
+   "to": "2d608cae7214bcd08746734a6d86a0f8eb3c10c8",
+   "kept": 0.96,
+   "gained": 2
   }
  ],
  "lines": 622,
@@ -2531,6 +2838,24 @@
    "from": "57d3adf486f3b9849a86f71ba093bef24a0f04a8",
    "to": "36abbf2ca711085a5d626b161c9b4407f8cd5fc8",
    "changed": true
+  },
+  {
+   "id": "D70",
+   "run": null,
+   "verdict": "fixed",
+   "after": 29,
+   "from": "76ae48f721d27ab2d1af6b589a280018d9f9b1ff",
+   "to": "e3b7f8128b3512ee108d9a86e7e301ea00909eb6",
+   "changed": true
+  },
+  {
+   "id": "D72",
+   "run": null,
+   "verdict": "fixed",
+   "after": 29,
+   "from": "e3b7f8128b3512ee108d9a86e7e301ea00909eb6",
+   "to": "e3b7f8128b3512ee108d9a86e7e301ea00909eb6",
+   "changed": false
   }
  ]
 }
