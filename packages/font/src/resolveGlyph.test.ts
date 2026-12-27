@@ -29,7 +29,10 @@ beforeEach(() => {
     },
   });
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 async function registerOutlineFace(family: string): Promise<void> {
   registerFontOutlines(family, { weight: 400, style: 'normal' }, new ArrayBuffer(4), {

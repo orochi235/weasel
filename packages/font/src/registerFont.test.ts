@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   registerFont, getAtlasFont,
   fontRegistry, isFontPending,
@@ -46,6 +46,7 @@ beforeEach(() => {
   _resetFontRegistryForTests();
   stubFetch();
 });
+afterEach(() => vi.unstubAllGlobals());
 
 describe('registerFont', () => {
   it('stores a parsed BmFont after successful fetch', async () => {

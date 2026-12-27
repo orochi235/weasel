@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { getAtlasFont, textureCacheKey, _resetFontRegistryForTests } from './registerFont';
 import { registerTestFont } from './testing/registerTestFont';
 import {
@@ -7,6 +7,8 @@ import {
 import { SDF_RADIUS } from './dynamic/dynamicAtlas';
 import { BAKE_SIZE, PAD } from './dynamic/glyphRasterizer';
 import { FIXTURE_FONT, parseBmFont } from './FontAtlas';
+
+afterEach(() => vi.unstubAllGlobals());
 
 /**
  * Source-level assertions, because what this GLSL does needs a GL context and
