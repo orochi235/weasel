@@ -6,6 +6,7 @@ import {
   type ActionItem,
   type Scene,
 } from '@weasel-js/core';
+import { dynamicActionId } from '@weasel-js/routing';
 import { RAD_TO_DEG } from '@weasel-js/geom';
 import { decimal, qty } from '@weasel-js/quantity';
 import { reasonLabel, useActionStates } from '@weasel-js/ui/components/ActionBar';
@@ -37,7 +38,7 @@ export interface MeasureReadoutProps {
   className?: string;
 }
 
-function useCommands(): { items: ActionItem[]; trigger: (id: string) => void } {
+function useCommands(): { items: ActionItem[]; trigger: (item: ActionItem) => void } {
   const registry = useActionsRegistry();
   const all = useSyncExternalStore(
     registry ? registry.subscribe : noSubscribe,
@@ -45,7 +46,7 @@ function useCommands(): { items: ActionItem[]; trigger: (id: string) => void } {
     registry ? registry.list : () => NONE,
   );
   const items = COMMANDS.flatMap(([id]) => all.filter((a) => a.id === id).flatMap(actionItems));
-  return { items, trigger: (id) => { registry?.trigger(id); } };
+  return { items, trigger: ({ action, params }) => { registry?.trigger(dynamicActionId(action.id), params); } };
 }
 
 /**
@@ -81,18 +82,19 @@ export function MeasureReadout({ scene, measurements: ms, className }: MeasureRe
       <div className={s.actions} role="toolbar" aria-label="Measurement commands">
         {COMMANDS.map(([cmd, label]) => {
           const i = items.findIndex((it) => it.action.id === cmd);
-          if (i < 0) return null;
-          const state = states[i]!;
+          const item = items[i];
+          const state = states[i];
+          if (!item || !state) return null;
           return (
             <ActionButton
               key={cmd}
               label={label}
-              description={items[i]!.description}
-              grade={items[i]!.grade}
+              description={item.description}
+              grade={item.grade}
               labeled
               disabled={state.disabled}
               {...(state.disabledReason !== undefined ? { disabledReason: reasonLabel(state.disabledReason) } : {})}
-              onPress={() => trigger(cmd)}
+              onPress={() => trigger(item)}
             />
           );
         })}

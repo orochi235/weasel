@@ -5,6 +5,7 @@ import { IDENTITY_POSE_COMPOSITION,
   createScene,
   DepRegistryProvider,
   useDepSource,
+  type Action,
   type DepName,
   type NodeId,
   type Scene,
@@ -12,6 +13,7 @@ import { IDENTITY_POSE_COMPOSITION,
 import { measureNode, type MeasureFrames } from '../measurement';
 import { createMeasurements, measureIds } from '../measurements';
 import { createMeasurementsContribution } from '../measureContribution';
+import { MEASURE_ACTION_IDS } from '../actionIds';
 import { MeasureReadout } from './MeasureReadout';
 import s from './MeasureReadout.module.css';
 import { RegisterActions } from '@weasel-js/routing/testing/registerAction';
@@ -25,14 +27,14 @@ function Deps({ scene, selected }: { scene: AnyScene; selected: string[] }) {
   return null;
 }
 
-function setup() {
+function setup(adapt: (a: Action) => Action = (a) => a) {
   const scene = createScene<unknown, 'main' | 'notes', unknown>({ composition: IDENTITY_POSE_COMPOSITION,
     systemLayers: [{ id: 'main' }, { id: 'notes', annotation: true }],
   }) as unknown as AnyScene;
   const ms = createMeasurements({ layer: 'notes' });
   const add = (id: string, a: { x: number; y: number }, b: { x: number; y: number }, frames?: MeasureFrames) =>
     act(() => { scene.add(measureNode(id as NodeId, 'notes', a, b, frames)); });
-  const actions = createMeasurementsContribution(scene, ms).actions ?? [];
+  const actions = (createMeasurementsContribution(scene, ms).actions ?? []).map(adapt);
   const view = (selected: string[]) => (
     <DepRegistryProvider>
       <ActionsProvider>
@@ -141,5 +143,15 @@ describe('MeasureReadout', () => {
     expect(measureIds(rig.scene, rig.ms)).toEqual(['a']);
     fireEvent.click(button('Clear all'));
     expect(measureIds(rig.scene, rig.ms)).toEqual([]);
+  });
+
+  it('runs Delete with the params of the variant it was drawn from', () => {
+    const rig = setup((a) => (a.id === MEASURE_ACTION_IDS.delete
+      ? { ...a, settings: undefined, variants: [{ key: 'first', label: 'Delete first', params: { id: 'a' } }] } : a));
+    render(rig.view([]));
+    rig.add('a', { x: 0, y: 0 }, { x: 5, y: 0 });
+    rig.add('b', { x: 0, y: 0 }, { x: 9, y: 0 });
+    fireEvent.click(button('Delete'));
+    expect(measureIds(rig.scene, rig.ms)).toEqual(['b']);
   });
 });
