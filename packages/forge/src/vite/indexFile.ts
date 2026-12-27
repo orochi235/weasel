@@ -92,7 +92,7 @@ export function foreignCalleesOf(program: t.Program): ForeignCallee[] {
     }
     if (stmt.type === 'ExportDefaultDeclaration') exported.push(stmt.declaration);
     if (stmt.type !== 'ExportNamedDeclaration' || stmt.exportKind === 'type') continue;
-    if (stmt.declaration?.type === 'VariableDeclaration') exported.push(...stmt.declaration.declarations.map((d) => d.init));
+    if (stmt.declaration?.type === 'VariableDeclaration') exported.push(...stmt.declaration.declarations.flatMap((d) => patternNames(d.id).map((name) => bindings.get(name))));
     if (stmt.source) continue;
     for (const spec of stmt.specifiers) if (spec.type === 'ExportSpecifier') exported.push(bindings.get(exportedName(spec.local)));
   }
@@ -124,7 +124,7 @@ export function scan(program: t.Program, extra: Wrappers): { bindings: Bindings;
       }
     }
   }
-  return { bindings: bindingsOf(program), wrappers, imports };
+  return { bindings: bindingsOf(program, wrappers), wrappers, imports };
 }
 
 export function indexProgram(
@@ -152,7 +152,7 @@ export function indexProgram(
     const decl = stmt.declaration;
     if (decl?.type === 'VariableDeclaration' && !decl.declare) {
       for (const d of decl.declarations) {
-        for (const name of patternNames(d.id)) exported.push({ name, local: name, node: declaredValue(d, name, bindings, wrappers), doc: docOf(d) ?? doc });
+        for (const name of patternNames(d.id)) exported.push({ name, local: name, node: bindings.get(name), doc: docOf(d) ?? doc });
       }
     } else if (decl?.type === 'FunctionDeclaration' && decl.id) {
       exported.push({ name: decl.id.name, local: decl.id.name, node: decl, doc });
@@ -225,20 +225,6 @@ function foreignSpec(name: string, node: t.Node | undefined, from: boolean | und
   if (from) return foreign?.spec(name);
   const bare = uncast(node);
   return bare?.type === 'Identifier' ? foreign?.spec(bare.name) : undefined;
-}
-
-/**
- * What the top-level declarator `d` binds `name` to, as the bindings read it: the declarator itself for a value
- * nothing here can read, as a reassigned `let`'s. A name destructured off an object literal reads as its property.
- */
-function declaredValue(d: t.VariableDeclarator, name: string, bindings: Bindings, wrappers: Wrappers): t.Node | undefined {
-  const bound = bindings.get(name);
-  if (d.id.type !== 'ObjectPattern') return bound;
-  const picked = d.id.properties.find(
-    (p): p is t.ObjectProperty => p.type === 'ObjectProperty' && !p.computed && p.value.type === 'Identifier' && p.value.name === name,
-  );
-  const key = picked?.key.type === 'Identifier' ? picked.key.name : picked?.key.type === 'StringLiteral' ? picked.key.value : undefined;
-  return (key !== undefined && prop(objectOf(d.init ?? undefined, bindings, wrappers), key, bindings, wrappers)) || bound;
 }
 
 /**

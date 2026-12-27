@@ -3,8 +3,9 @@ import type * as t from '@babel/types';
 import { patternNames } from './topLevel.ts';
 
 /**
- * A program's top-level locals by name: a variable's initializer, a function, class or enum declaration, and the
- * declarator of a variable with no initializer, a destructured one, or a `let` or `var` assigned anywhere.
+ * A program's top-level locals by name: a variable's initializer, a function, class, or enum declaration, the
+ * expression a destructured name takes out of an object or array written out, and, for a variable with no initializer,
+ * a `let` or `var` assigned anywhere, or a destructured name nothing here can read, its declarator.
  */
 export type Bindings = Map<string, t.Node>;
 
@@ -306,6 +307,10 @@ export function objectOf(
   }
 }
 
+/** The key a property is written under, where it is a name or a literal string. */
+export const keyOf = ({ key, computed }: t.ObjectProperty | t.ObjectMethod): string | undefined =>
+  !computed && key.type === 'Identifier' ? key.name : stringLiteral(key);
+
 const ABSENT = Symbol('absent');
 
 /**
@@ -338,8 +343,7 @@ function lookup(
       if (found !== ABSENT) return found;
       continue;
     }
-    const name = p.computed ? stringLiteral(p.key) : p.key.type === 'Identifier' ? p.key.name : p.key.type === 'StringLiteral' ? p.key.value : null;
-    if (name === key) return p.type === 'ObjectProperty' ? p.value : p;
+    if (keyOf(p) === key) return p.type === 'ObjectProperty' ? p.value : p;
   }
   return ABSENT;
 }

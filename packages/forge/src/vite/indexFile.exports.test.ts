@@ -116,4 +116,15 @@ export { Args, Shape, Version };
 `;
     expect(index(code).map((e) => e.exportName)).toEqual(['Primary']);
   });
+
+  it('reads a destructured story the same whether it is exported where it is declared or by name', () => {
+    const csf = (body: string) => index(`export default { title: 'ui/A' };\n${body}`).map((e) => [e.exportName, e.name]);
+    const declared = "const { Basic } = { Basic: { name: 'First step' } };";
+    expect(csf(`export ${declared}`)).toEqual([['Basic', 'First step']]);
+    expect(csf(`${declared}\nexport { Basic };`)).toEqual([['Basic', 'First step']]);
+    expect(csf("const { set: { Basic }, more: [, Last] } = { set: { Basic: { name: 'First step' } }, more: [{}, { name: 'End' }] };\nexport { Basic, Last };")).toEqual([
+      ['Basic', 'First step'],
+      ['Last', 'End'],
+    ]);
+  });
 });

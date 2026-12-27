@@ -9,11 +9,12 @@ const source = { root: ROOT, stories: ['src/**/*.stories.tsx'] };
 const FORGE = `export const meta = (spec) => spec;\nexport const story = (spec) => spec;\n`;
 const resolve = async (spec: string) => (spec === '@weasel-js/forge' ? `${ROOT}/forge/index.ts` : `${ROOT}/src/${spec.slice(2)}.ts`);
 
-const exportsOf = async (files: Record<string, string>) => {
+const entriesOf = async (files: Record<string, string>) => {
   const all: Record<string, string> = { ...files, [`${ROOT}/forge/index.ts`]: FORGE };
   const { entries } = await indexStoryResolved(all[STORY]!, STORY, source, resolve, createWrapperResolver((path) => all[path] ?? ''));
-  return entries.map((e) => e.exportName);
+  return entries;
 };
+const exportsOf = async (files: Record<string, string>) => (await entriesOf(files)).map((e) => e.exportName);
 
 describe('foreignStories', () => {
   it('settles when imported functions call each other', async () => {
@@ -71,5 +72,13 @@ describe('foreignStories', () => {
       [`${ROOT}/src/barrel.ts`]: `export { meta, story } from '@weasel-js/forge';\n`,
     };
     expect(await exportsOf(files)).toEqual(['Variant']);
+  });
+
+  it('reads a story a helper destructures as the property it takes out', async () => {
+    const files = {
+      [STORY]: `import { meta } from '@weasel-js/forge';\nexport default meta({ title: 'ui/S' });\nexport { Demo } from './h';\n`,
+      [`${ROOT}/src/h.ts`]: `import { story } from '@weasel-js/forge';\nexport const { Demo, rows } = { Demo: story({ name: 'Custom demo' }), rows: [1] };\n`,
+    };
+    expect((await entriesOf(files)).map((e) => e.name)).toEqual(['Custom demo']);
   });
 });
