@@ -18,7 +18,9 @@ export function useSessionState<T>(
     setHeld((prior) => {
       const prev = prior.session === from ? prior.value : none;
       const value = change(prev);
-      return Object.is(value, prev) ? prior : { session: from, value };
+      // Another session's value is let go even where nothing shows of it, or it would be held until the next publish.
+      const kept = Object.is(value, prior.value) && (prior.session === from || Object.is(value, none));
+      return kept ? prior : { session: from, value };
     });
   }, [publishingRef, none]);
   return [held.session === session ? held.value : none, publish];
