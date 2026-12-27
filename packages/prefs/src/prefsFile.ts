@@ -1,131 +1,45 @@
-import { chmodSync, mkdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { setTimeout } from 'node:timers';
-import { after, createEmitter } from '@weasel-js/registry';
-import { sameStored, type StorageChange, type SyncStorageAdapter, toJson } from '@weasel-js/storage';
-import { locked, lockHolder } from './prefsFileLock';
-import { recordsIn, valuesToWrite } from './prefsFileRecords';
-import { type FileText, NEW_TEXT, parseFileText, withEntries } from './prefsFileText';
+import { resolve } from 'node:path';
+import { after } from '@weasel-js/registry';
+import { sameStored, type SyncStorageAdapter } from '@weasel-js/storage';
+import { type FileRead, isMarkedSame, linkedFrom, parsed, readFile } from './prefsFileDisk';
+import { createLastSeen, type LastSeen } from './prefsFileSeen';
+import type { FileText } from './prefsFileText';
 import { type PathsWatch, watchPaths } from './prefsFileWatch';
+import { type AmendedLayer, createWrites, pause, SETTLE_MS, writeFile } from './prefsFileWrites';
 
 /** What {@link prefsFile} opens. */
 export interface PrefsFileAdapter extends SyncStorageAdapter {
   /** A person edits what it stores. So a store over it takes a file with no `$version` to be at the current one, writes nothing
    *  as it opens or because of an edit, and sends migrated records with the app's next write. */
   readonly handEdited: true;
+  /** This storage, for writes that also bring the records under `prefix` up to date. As each is made, `amend` is given the
+   *  records there at that moment, by their names after the prefix, and answers what to change of them, `undefined`
+   *  deleting one: all of it lands together or not at all. Where it throws, nothing is written, and the write is
+   *  refused. What it changes is told of as another's change is. */
+  amending(prefix: string, amend: (found: ReadonlyMap<string, unknown>) => Iterable<readonly [name: string, record: unknown]>): SyncStorageAdapter;
   /** Stop watching the file, for good. Reading and writing it still work, and a write still tells of the changes it finds. */
   close(): void;
 }
 
-/** How long after hearing of a change the file is read, so that one made in several steps is read once. A file that is
- *  gone for as long again is a missing one, and not one an editor is putting back. */
-const SETTLE_MS = 50;
-/** How often a watched file is read though nothing was heard. A watch misses changes made as it opens, and on a busy Mac later
- *  ones too: 3 of 30 went untold for 5 s on one (measured 2026-12-26). */
+/** How often a watched file is looked at though nothing was heard. A watch misses changes made as it opens, and on a busy Mac
+ *  later ones too: 3 of 30 went untold for 5 s on one (measured 2026-12-26). */
 const UNASKED_MS = 2000;
-/** How long a write waits for a lock another process holds. */
-const LOCK_WAIT_MS = 5000;
-/** The longest wait between two tries for it, each of a random length, so that processes waiting together fall out of step. */
-const LOCK_TRY_MS = 30;
 
-const pause = (ms: number): Promise<void> => new Promise((done) => { after(ms, done); });
+const readText = (path: string): FileText | undefined => parsed(readFile(path));
 
-/** Runs `read`; `undefined` where what it reads does not exist. */
-function ifThere<T>(read: () => T): T | undefined {
-  try {
-    return read();
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-    throw error;
-  }
-}
-
-/** `path`, and what it links to if it is a link, and so on: the last is the file, or where it would be. */
-function linkedFrom(path: string): string[] {
-  const paths = [path];
-  // As many as a system follows before it gives up.
-  while (paths.length <= 32) {
-    const at = paths.at(-1)!;
-    let to: string;
-    try {
-      to = readlinkSync(at);
-    } catch {
-      return paths;
-    }
-    paths.push(resolve(realpathSync(dirname(at)), to));
-  }
-  throw new Error(`[prefs] ${path} is a link that leads nowhere`);
-}
-
-/** The file as it is; `undefined` where there is none. Throws where it is not a JSON object. */
-function readText(path: string): FileText | undefined {
-  const text = ifThere(() => readFileSync(path, 'utf8'));
-  if (text === undefined) return undefined;
-  try {
-    return parseFileText(text);
-  } catch (error) {
-    throw new Error(`[prefs] ${path} does not parse as JSON: ${(error as Error).message}`, { cause: error });
-  }
-}
-
-/** Puts a file holding `text` in place of the one at `path`, at once: whoever reads it reads the old or the new, whole. */
-function replaceFile(path: string, text: string): void {
-  const temporary = `${path}.${process.pid}-${Math.random().toString(36).slice(2)}.tmp`;
-  const mode = ifThere(() => statSync(path).mode & 0o7777);
-  try {
-    // Never open to more than the old one is, not even while it is written.
-    writeFileSync(temporary, text, { flag: 'wx', mode });
-    if (mode !== undefined) chmodSync(temporary, mode);
-    renameSync(temporary, path);
-  } catch (error) {
-    rmSync(temporary, { force: true });
-    throw error;
-  }
-}
-
-const valuesOf = ({ entries }: FileText): Map<string, unknown> => new Map([...entries].map(([key, { value }]) => [key, value]));
-
-/** The file as last read or written here, and who hears what others change in it since. */
-function createLastSeen() {
-  const told = createEmitter<[StorageChange[]]>();
-  let records = new Map<string, unknown>();
-  let isThere = false;
-  return {
-    get isThere() {
-      return isThere;
-    },
-    get records(): ReadonlyMap<string, unknown> {
-      return records;
-    },
-    get isHeard() {
-      return told.size > 0;
-    },
-    subscribe: told.subscribe,
-    /** Takes the file to have been found as `found`, and to be `left` so. Answers what tells of what others changed in it. */
-    now(found: FileText | undefined, left = found): () => void {
-      const theirs = recordsIn(valuesOf(found ?? NEW_TEXT));
-      const changes: StorageChange[] = [...theirs].filter(([key, record]) => !sameStored(records.get(key), record));
-      for (const key of records.keys()) if (!theirs.has(key)) changes.push([key, undefined]);
-      records = left === found ? theirs : recordsIn(valuesOf(left ?? NEW_TEXT));
-      isThere = left !== undefined;
-      return () => {
-        if (changes.length > 0) told.emit(changes);
-      };
-    },
-  };
-}
-type LastSeen = ReturnType<typeof createLastSeen>;
-
-/** Reads the file `path` leads to for `seen` when something happens to it, until stopped. */
+/** Reads the file `path` leads to for `seen` when something happens to it, until stopped. It never keeps the process alive. */
 function lookWhenChanged(path: string, seen: LastSeen): () => void {
-  let soon: NodeJS.Timeout | undefined;
-  let unasked: NodeJS.Timeout | undefined;
+  let cancelSoon: (() => void) | undefined;
+  let cancelUnasked: (() => void) | undefined;
   let goneAt: number | undefined;
+  /** The last read made here, and what `seen` held after it. */
+  let last: { read: FileRead; records: LastSeen['records'] } | undefined;
   const look = (): void => {
-    watched.follow();
     let text: FileText | undefined;
     try {
-      text = readText(path);
+      const read = readFile(path);
+      last = { read, records: seen.records };
+      text = parsed(read);
     } catch {
       // Half saved, or being edited: what was read last stands, and the next save is heard of too.
       return;
@@ -135,95 +49,31 @@ function lookWhenChanged(path: string, seen: LastSeen): () => void {
       if (Date.now() - goneAt < SETTLE_MS) return lookSoon();
     }
     goneAt = undefined;
-    seen.now(text)();
+    const tell = seen.now(text);
+    last.records = seen.records;
+    tell();
   };
   const lookSoon = (): void => {
-    soon ??= setTimeout(() => {
-      soon = undefined;
+    cancelSoon ??= after(SETTLE_MS, () => {
+      cancelSoon = undefined;
+      watched.follow();
       look();
-    }, SETTLE_MS).unref();
+    }, false);
   };
   const lookUnasked = (): void => {
-    unasked = setTimeout(() => {
+    cancelUnasked = after(UNASKED_MS, () => {
       lookUnasked();
-      look();
-    }, UNASKED_MS).unref();
+      watched.follow();
+      // A read or write made elsewhere has taken another file into account since.
+      if (!last || last.records !== seen.records || !isMarkedSame(last.read)) look();
+    }, false);
   };
   const watched: PathsWatch = watchPaths(() => linkedFrom(path), lookSoon);
   lookUnasked();
   return () => {
-    clearTimeout(soon);
-    clearTimeout(unasked);
+    cancelSoon?.();
+    cancelUnasked?.();
     watched.stop();
-  };
-}
-
-interface Write {
-  key: string;
-  record: unknown;
-  resolve: () => void;
-  reject: (error: unknown) => void;
-}
-
-/** Puts `writes` in the file `path` leads to, once no other process is writing it. */
-async function writeFile(path: string, writes: ReadonlyMap<string, unknown>, seen: LastSeen): Promise<void> {
-  /** Answers what tells of the changes found; `undefined` where the file was there a moment ago, and may be put back. */
-  const rewrite = (file: string, isGone: boolean): (() => void) | undefined => {
-    const found = readText(file);
-    if (!found && seen.isThere && !isGone) return undefined;
-    const old = found ?? NEW_TEXT;
-    const text = withEntries(old, valuesToWrite(valuesOf(old), writes));
-    if (text === undefined) return seen.now(found);
-    replaceFile(file, text);
-    return seen.now(found, parseFileText(text));
-  };
-
-  const until = Date.now() + LOCK_WAIT_MS;
-  for (let isGone = false; ;) {
-    const file = linkedFrom(path).at(-1)!;
-    const lock = `${file}.lock`;
-    mkdirSync(dirname(file), { recursive: true });
-    const done = locked(lock, () => rewrite(file, isGone));
-    if (done?.answer) {
-      // With the lock let go of, as those who hear may do anything; and before the writes count as made, so that a cache
-      // knows a change to what it wrote came first.
-      done.answer();
-      return;
-    }
-    if (done) {
-      isGone = true;
-      await pause(SETTLE_MS);
-    } else if (Date.now() < until) await pause(Math.random() * LOCK_TRY_MS);
-    else throw new Error(`[prefs] ${file} was not written: process ${lockHolder(lock) ?? '(unknown)'} holds ${lock}. Delete that if nothing is writing the file`);
-  }
-}
-
-/** Takes writes in the order they are made, and sends all those made in one tick, or while others are on their way, at once. */
-function createWrites(send: (writes: ReadonlyMap<string, unknown>) => Promise<void>): (key: string, value: unknown) => Promise<void> {
-  let waiting: Write[] = [];
-  let isSending = false;
-  const sendAll = async (): Promise<void> => {
-    while (waiting.length > 0) {
-      const batch = waiting;
-      waiting = [];
-      try {
-        await send(new Map(batch.map(({ key, record }) => [key, record])));
-        for (const { resolve } of batch) resolve();
-      } catch (error) {
-        for (const { reject } of batch) reject(error);
-      }
-    }
-    isSending = false;
-  };
-  return async (key, value) => {
-    // As it is now, and as it will read back. One JSON has no text for fails here, on its own.
-    const record: unknown = value === undefined ? undefined : JSON.parse(toJson(value));
-    await new Promise<void>((resolve, reject) => {
-      waiting.push({ key, record, resolve, reject });
-      if (isSending) return;
-      isSending = true;
-      queueMicrotask(() => void sendAll());
-    });
   };
 }
 
@@ -233,12 +83,17 @@ function createWrites(send: (writes: ReadonlyMap<string, unknown>) => Promise<vo
  * with its version beside it.
  *
  * Each write reads the file again, changes its own keys, and puts a new file in its place, under a lock file beside it, so
- * two processes lose none of each other's keys. Keys it doesn't know stay, as do the order and the layout. A linked file
- * stays a link. The first write makes a missing one, and its directory.
+ * two processes lose none of each other's keys, nor any a person saves meanwhile. Keys it doesn't know stay, as do the order
+ * and the layout. A linked file stays a link. The first write makes a missing one, and its directory. A read-only one is left
+ * alone, and the write refused.
  *
  * It is watched while anything subscribes, which never keeps the process alive. With `watch: false`, a change others made is
  * told of only when a read or a write finds it. A file that does not parse can't be read: listing it throws, and a write is
  * refused rather than go over it. While it is watched, what it last said stands until it parses again.
+ *
+ * A store over it sends a refused write again until it lands, and that does keep the process alive: over a file nobody mends, for
+ * good. So a command-line tool calls the store's `close` once it is done, which tries a last time and gives up. One that only
+ * reads need not: it ends by itself, whatever the file holds.
  */
 export function prefsFile(path: string, options: { watch?: boolean } = {}): PrefsFileAdapter {
   const at = resolve(path);
@@ -267,15 +122,16 @@ export function prefsFile(path: string, options: { watch?: boolean } = {}): Pref
     return under(prefix, seen.records);
   };
   const set = createWrites((writes) => writeFile(at, writes, seen));
-
-  return {
-    handEdited: true,
+  /** Its methods, for writes made for `layer`. */
+  const storageFor = (layer?: AmendedLayer): SyncStorageAdapter => ({
     listSync,
     list,
     get: async (key) => (await list(key)).find(([each]) => each === key)?.[1],
-    set,
-    delete: (key) => set(key, undefined),
+    set: (key, value) => set(key, value, layer),
+    delete: (key) => set(key, undefined, layer),
     sameStored,
+    // Whatever is found in the file once a write is in it was put there after.
+    tellsInOrder: true,
     subscribe: (prefix, on) => {
       if (!seen.isHeard) {
         // Watched first: a change made in between is found by reading.
@@ -293,6 +149,12 @@ export function prefsFile(path: string, options: { watch?: boolean } = {}): Pref
         if (!seen.isHeard) stop();
       };
     },
+  });
+
+  return {
+    ...storageFor(),
+    handEdited: true,
+    amending: (prefix, amend) => storageFor({ prefix, amend }),
     close: () => {
       isWatching = false;
       stop();

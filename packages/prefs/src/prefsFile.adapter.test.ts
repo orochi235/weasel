@@ -95,7 +95,22 @@ describe('what prefsFile writes', () => {
     expect([file.read(), statSync(file.path).ino]).toEqual([text, ino]);
     const missing = fileOf();
     await missing.open().delete('b');
+    await missing.open({}, join(missing.directory, 'config', 'app', 'prefs.json')).delete('b');
     expect(readdirSync(missing.directory)).toEqual([]);
+  });
+
+  it('a file its owner cannot write to is left alone, and the write refused, naming it', async () => {
+    const file = fileOf('{ "a": 1 }');
+    const adapter = file.open();
+    chmodSync(file.path, 0o444);
+    const { ino } = statSync(file.path);
+    await expect(adapter.set('a', 2)).rejects.toThrow(/prefs\.json.*read-only/);
+    expect([file.read(), statSync(file.path).ino, statSync(file.path).mode & 0o777, readdirSync(file.directory)]).toEqual(['{ "a": 1 }', ino, 0o444, [basename(file.path)]]);
+    // Nothing would change.
+    await adapter.set('a', 1);
+    chmodSync(file.path, 0o644);
+    await adapter.set('a', 2);
+    expect(file.json()).toEqual({ a: 2 });
   });
 });
 
@@ -260,8 +275,68 @@ describe('what prefsFile hears', () => {
   });
 });
 
+describe('a write for a layer whose records it brings up to date', () => {
+  const file = (records: object): TempFile => fileOf(JSON.stringify(records));
+
+  it('makes the changes given for the records found, less those it writes itself, and tells of them', async () => {
+    const at = file({ $version: 1, old: 1, both: 2, mine: 3 });
+    const adapter = at.open({ watch: false });
+    const { batches } = hearing(adapter);
+    at.write(JSON.stringify({ $version: 1, old: 5, both: 2, mine: 3 }));
+    const amend = vi.fn((found: ReadonlyMap<string, unknown>) => [
+      ['$version', 2], ['old', undefined], ['new', { $at: 2, value: (found.get('old') as { value: number }).value * 2 }], ['both', { $at: 2, value: 7 }],
+    ] as const);
+    const layer = adapter.amending('', amend);
+    await Promise.all([layer.set('both', { $at: 2, value: 9 }), layer.set('more', { $at: 2, value: 1 })]);
+    expect(at.json()).toEqual({ $version: 2, both: 9, mine: { $at: 1, value: 3 }, new: 10, more: 1 });
+    expect(batches).toEqual([[['$version', 2], ['old', undefined], ['new', { $at: 2, value: 10 }]]]);
+    expect(amend).toHaveBeenCalledTimes(1);
+  });
+
+  it('is refused where they are, with what was found told of', async () => {
+    const at = file({ a: 1 });
+    const adapter = at.open({ watch: false });
+    const { heard } = hearing(adapter);
+    at.write('{"a":2}');
+    await expect(adapter.amending('', () => { throw new Error('too new'); }).set('b', 1)).rejects.toThrow('too new');
+    expect([heard, at.read()]).toEqual([[['a', 2]], '{"a":2}']);
+  });
+
+  it('is given the records under its prefix alone, by their names there, and none of a layer kept under a longer one', async () => {
+    const at = file({ $version: 1, a: 1, 'app.$version': 4, 'app.b': 2 });
+    const found: unknown[] = [];
+    const amend = (records: ReadonlyMap<string, unknown>): [] => { found.push(Object.fromEntries(records)); return []; };
+    await at.open().amending('app.', amend).set('app.c', 1);
+    await at.open().amending('', amend).set('d', 1);
+    expect(found).toEqual([{ $version: 4, b: { $at: 4, value: 2 } }, { $version: 1, a: { $at: 1, value: 1 } }]);
+  });
+
+  it('makes no missing file to delete from', async () => {
+    const at = fileOf();
+    await at.open().amending('', () => [['$version', 2]]).delete('a');
+    expect(readdirSync(at.directory)).toEqual([]);
+  });
+});
+
 describe('the lock beside the file', () => {
   const backdate = (path: string, ms: number): void => { const then = (Date.now() - ms) / 1000; utimesSync(path, then, then); };
+
+  it('taking a stale one over removes what this file\'s writers left beside it over a minute ago, and nothing else', async () => {
+    const file = fileOf('{}');
+    const name = basename(file.path);
+    const left = [`${name}.123-ab1.tmp`, `${name}.lock.45-678`, `${name}.lock.45-678.9-10`, `${name}.lock.123-ab1.new`, `${name}.lock.45-678.123-ab1.new`];
+    const kept = [`${name}.bak`, `${name}.tmp`, `${name}.mine-ab1.tmp`, `x${name}.123-ab1.tmp`, `${name}.123-ab1.tmp.txt`, `${name}.lock.45`, `other.json.123-ab1.tmp`];
+    const recent = [`${name}.124-ab1.tmp`, `${name}.lock.46-678`];
+    for (const each of [...left, ...kept, ...recent]) writeFileSync(join(file.directory, each), '');
+    for (const each of [...left, ...kept]) backdate(join(file.directory, each), 61_000);
+    await file.open().set('a', 1);
+    expect(readdirSync(file.directory).sort()).toEqual([name, ...left, ...kept, ...recent].sort());
+
+    writeFileSync(`${file.path}.lock`, String(process.ppid));
+    backdate(`${file.path}.lock`, 61_000);
+    await file.open().set('a', 2);
+    expect([file.json(), readdirSync(file.directory).sort()]).toEqual([{ a: 2 }, [name, ...kept, ...recent].sort()]);
+  });
 
   it('an empty one is waited for until it is a few seconds old, as is one of a process that was given this one\'s number', async () => {
     for (const held of ['', String(process.pid)]) {

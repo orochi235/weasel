@@ -38,6 +38,15 @@ export function foundLateLocks(cache: Pick<RecordCache, 'get' | 'set'>, stored: 
   else late.stored = locksIn(migrated([[LOCKS_RECORD, stored]], version, migrations, () => {}));
 }
 
+/** Whether the lock record in `cache` is one still to be put together with that its storage holds. */
+export const hasLateLocks = (cache: Pick<RecordCache, 'get'>): boolean => lateIn(cache) !== undefined;
+
+/** Takes note that the storage of `cache` locks `stored`, paths of this build's version. */
+export function noteStoredLocks(cache: Pick<RecordCache, 'get'>, stored: readonly string[]): void {
+  const late = lateIn(cache);
+  if (late) late.stored = stored;
+}
+
 /** Puts the locks this session stored in `cache` before it was read together with those its storage held. Answers whether
  *  there were any to put. */
 export function settleLateLocks(cache: Pick<RecordCache, 'get' | 'set' | 'delete'>, version: number): boolean {

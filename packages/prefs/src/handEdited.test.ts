@@ -142,7 +142,7 @@ describe('a hand edit to a file a store writes', () => {
     expect([store.get('gates.max'), file.json()]).toEqual([10, { $version: 2, mine: 2 }]);
   });
 
-  it.each([[{ $version: 3 }, 'version 3'], [{ $version: 'two' }, '"two"'], [{ $version: 2, 'gates.limit': { $at: 3, value: 1 } }, 'version 3']])('%j stops the layer saving, at open and later', async (change, why) => {
+  it.each([[{ $version: 3 }, 'version 3'], [{ $version: 'two' }, '"two"'], [{ $version: 2, 'gates.limit': { $at: 3, value: 1 } }, 'version 3']])('%j keeps the layer from saving while it is there, at open and later', async (change, why) => {
     const newer = text({ ...change, 'gates.max': 7 });
     const file = fileOf();
     file.write(newer);

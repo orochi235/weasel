@@ -1,61 +1,29 @@
 // The cache of a layer whose storage a person edits by hand. Its records are
-// migrated in memory, and nothing is stored until the app writes: what was
-// migrated goes along with that.
+// migrated in memory, and nothing is stored until the app writes. What storage
+// then holds is migrated by that write, as it is made: the person may have
+// changed it since it was last read here.
 
 import { createEmitter } from '@weasel-js/registry';
 import { cloneEqualNow, type OwnedRecordCache, type RecordChange, type StorageAdapter } from '@weasel-js/storage';
-import { LOCKS_RECORD, VERSION_RECORD } from '@weasel-js/prefs-schema';
-import { foundLateLocks, settleLateLocks } from './lateLocks';
-import { bringUp, faultOf, type MigrationFault, type PrefsMigration } from './migrated';
+import { VERSION_RECORD } from '@weasel-js/prefs-schema';
+import { hasLateLocks, noteStoredLocks, settleLateLocks } from './lateLocks';
+import { locksIn } from './layers';
+import { bringUp, type MigrationFault, type PrefsMigration } from './migrated';
+import type { PrefsFileAdapter } from './prefsFile';
 import { readRecord } from './stamp';
 
-/** Whether a person edits what `storage` holds. Then no version record means the current version, and the store writes
- *  only because the app does. Such storage gives each record that is not at the current version with a stamp, as its version
- *  record alone may change under those held. */
-export const isHandEdited = (storage: StorageAdapter): boolean => (storage as { handEdited?: unknown }).handEdited === true;
+/** Storage a person edits. No version record in it means the current version, and the store writes only because the app does.
+ *  It gives each record that is not at the current version with a stamp, as its version record alone may change under those
+ *  held. */
+type HandEditedStorage = Pick<PrefsFileAdapter, 'handEdited' | 'amending'> & StorageAdapter;
 
-export interface HandEditedCache extends OwnedRecordCache {
-  /** From here until what it answers is called, something writes to the cache: records this build can't bring to its own
-   *  version stop it saving, as they are never to be written over. */
-  written(): () => void;
-  /** Warns where the records are read as stored because this build can't bring them to its version. */
-  warnOfFault(): void;
-}
+export const isHandEdited = (storage: StorageAdapter): storage is HandEditedStorage => (storage as { handEdited?: unknown }).handEdited === true;
 
 type Records = ReadonlyMap<string, unknown>;
 
-/** The migrated records the app's writes took with them that have not landed, the version aside. */
-function createCarried(raw: OwnedRecordCache) {
-  /** What each held before it was migrated. */
-  const before = new Map<string, unknown>();
-  /** Those the app wrote itself, which count over any edit made meanwhile, as they do in any storage. */
-  const written = new Set<string>();
-  const forgetLanded = (): void => {
-    for (const names of [before, written]) for (const name of [...names.keys()]) if (!raw.pending(name)) names.delete(name);
-  };
-  return {
-    take(names: Iterable<string>): void {
-      forgetLanded();
-      for (const name of names) if (name !== VERSION_RECORD && !before.has(name)) before.set(name, raw.get(name));
-    },
-    write(name: string): void {
-      before.delete(name);
-      written.add(name);
-    },
-    /** What to store instead, where a person changed records to `edited` while these were on their way: what `migrate` makes
-     *  of them as edited. */
-    corrected(edited: Records, migrate: (records: [string, unknown][]) => Records): [string, unknown][] {
-      forgetLanded();
-      if (![...edited.keys()].some((name) => before.has(name))) return [];
-      for (const name of before.keys()) if (edited.has(name)) before.set(name, edited.get(name));
-      const next = migrate([...before].filter(([, record]) => record !== undefined));
-      // One it holds that was not migrated is newer than what is.
-      const names = [...new Set([...before.keys(), ...next.keys()])].filter((name) => !written.has(name) && (before.has(name) || !raw.has(name)));
-      for (const name of names) if (!before.has(name)) before.set(name, undefined);
-      return names.map((name) => [name, next.get(name)]);
-    },
-  };
-}
+/** `found` as `migrations` leave it, and what that changes. */
+const broughtUp = (found: Records, migrations: readonly PrefsMigration[]) =>
+  bringUp([...found], found.has(VERSION_RECORD) ? found.get(VERSION_RECORD) : migrations.length, migrations);
 
 /** Whether two records say the same, one with no stamp being at version `target`. */
 function isSame(a: unknown, b: unknown, target: number): boolean {
@@ -64,27 +32,75 @@ function isSame(a: unknown, b: unknown, target: number): boolean {
   return x.at === y.at && cloneEqualNow(x.value, y.value);
 }
 
-/** What `raw` holds as `migrations` leave it, and what of that no notice has told of yet. */
+/** Those of the app's writes to `raw` that have not landed, over what storage holds under their names. */
+function createOwnWrites(raw: OwnedRecordCache) {
+  const stored = new Map<string, unknown>();
+  /** Once `raw` is done, what is written to it never lands. */
+  let isDone = false;
+  return {
+    done: () => { isDone = true; },
+    names: () => stored.keys(),
+    /** Take note that `name` is about to be written. */
+    add(name: string): void {
+      if (!stored.has(name)) stored.set(name, raw.get(name));
+    },
+    /** Take note that storage was changed to hold `record` under `name`, which is still being written. */
+    overrule(name: string, record: unknown): void {
+      stored.set(name, record);
+    },
+    forgetLanded(): void {
+      if (!isDone) for (const name of [...stored.keys()]) if (!raw.pending(name)) stored.delete(name);
+    },
+    /** What storage holds. */
+    under(): Map<string, unknown> {
+      return withRecords(raw.entries(), stored);
+    },
+    /** `records` with those written. */
+    over(records: Records): Map<string, unknown> {
+      return withRecords(records, new Map([...stored.keys()].map((name) => [name, raw.get(name)])));
+    },
+  };
+}
+
+function withRecords(records: Iterable<[string, unknown]>, changes: Records): Map<string, unknown> {
+  const out = new Map(records);
+  for (const [name, record] of changes) {
+    if (record === undefined) out.delete(name);
+    else out.set(name, record);
+  }
+  return out;
+}
+
+/** What `raw` holds as `migrations` leave it, with the app's writes over that, and what of it no notice has told of yet. */
 function createMigratedRecords(raw: OwnedRecordCache, migrations: readonly PrefsMigration[]) {
   const target = migrations.length;
+  const own = createOwnWrites(raw);
   const untold = new Map<string, RecordChange>();
   let held: Records = new Map();
-  let due: [string, unknown][] = [];
   let fault: MigrationFault | undefined;
   let seen: number | undefined;
-  /** Several records of `raw` are being changed, and are not to be read until all have. */
-  let isPartway = false;
+  /** Whether storage was read, and has once been without a fault. */
+  let isRead = false;
+  let wasGood = false;
 
-  const versionNow = (): unknown => (raw.has(VERSION_RECORD) ? raw.get(VERSION_RECORD) : target);
-  /** Migrates what `raw` holds now, which may have changed ahead of its notice. */
+  /** What storage says but for the app's writes: what it last did, while a fault keeps it from being migrated. */
+  const migrate = (): Records => {
+    const up = broughtUp(own.under(), migrations);
+    fault = up.fault;
+    if (fault) return wasGood ? held : up.records;
+    wasGood ||= isRead;
+    noteStoredLocks(raw, locksIn(up.records));
+    // They are at this version, whatever storage says until the app writes.
+    return up.records.set(VERSION_RECORD, target);
+  };
+  /** Reads `raw` as it is now, which may have changed ahead of its notice. */
   const upToDate = (): void => {
-    if (isPartway || raw.revision === seen) return;
+    if (raw.revision === seen) return;
     seen = raw.revision;
+    isRead ||= raw.writable;
+    own.forgetLanded();
     const was = held;
-    const up = bringUp(raw.entries(), versionNow(), migrations);
-    // They are at this version, whatever `raw` is still to be told.
-    if (!up.fault) up.records.set(VERSION_RECORD, target);
-    ({ records: held, changes: due, fault } = up);
+    held = own.over(migrate());
     for (const name of new Set([...was.keys(), ...held.keys()])) {
       if (!isSame(was.get(name), held.get(name), target)) untold.set(name, { name, value: held.get(name), origin: untold.get(name)?.origin ?? 'remote' });
     }
@@ -93,33 +109,41 @@ function createMigratedRecords(raw: OwnedRecordCache, migrations: readonly Prefs
   untold.clear();
 
   return {
-    versionNow,
+    done: own.done,
     now(): Records {
       upToDate();
       return held;
     },
-    /** What bringing `raw` up to date changes, which the app's next write takes with it. */
-    due(): readonly [string, unknown][] {
-      upToDate();
-      return due;
-    },
-    /** Why they are as `raw` holds them, where this build can't migrate them. */
+    /** Why storage can't be migrated to this build's version, where it can't. */
     fault(): MigrationFault | undefined {
       upToDate();
       return fault;
     },
-    /** Puts `changes` in `raw` together: a notice of one before the last says nothing of the rest. */
-    put(changes: readonly (readonly [string, unknown])[]): void {
-      // Deleting what is not there raises no notice, and the last of these has to.
-      changes.filter(([name, record]) => record !== undefined || raw.has(name)).forEach(([name, record], i, { length }) => {
-        isPartway = i < length - 1;
-        raw.set(name, record);
-      });
-    },
-    /** The app's own write of one. */
+    /** Whether what is read is what storage said before the fault. */
+    isKept: () => wasGood,
+    /** The app's own write of one. Deleting one that isn't there does nothing, once that can be told. */
     write(name: string, record: unknown): void {
+      upToDate();
+      if (record === undefined && isRead && !held.has(name)) return;
+      own.add(name);
       untold.set(name, { name, value: record, origin: 'local' });
+      // It may be there only by an older name, and `raw` deletes only what it holds.
+      if (record === undefined && !raw.has(name)) raw.seed([[name, null]]);
       raw.set(name, record);
+    },
+    /** Take note of changes to storage that `raw` left out, as it is still writing those records. */
+    overruled(changes: readonly [string, unknown][]): void {
+      for (const [name, record] of changes) own.overrule(name, record);
+      // What is read may change, though nothing `raw` holds does.
+      raw.seed(changes.map(([name]) => [name, raw.get(name)]));
+    },
+    hasWrites(): boolean {
+      own.forgetLanded();
+      return !own.names().next().done;
+    },
+    hasNews(): boolean {
+      upToDate();
+      return untold.size > 0;
     },
     /** What changed since this was last asked. */
     news(): RecordChange[] {
@@ -131,84 +155,96 @@ function createMigratedRecords(raw: OwnedRecordCache, migrations: readonly Prefs
   };
 }
 
-/** `raw`, the cache of the layer called `layer`, read as `migrations` leave its records and written through. It raises a notice
- *  for each of `raw`'s, of the migrated records that changed, which may be none. */
-export function handEditedCache(raw: OwnedRecordCache, layer: string, migrations: readonly PrefsMigration[]): HandEditedCache {
+/** What a layer that a person edits is opened from. */
+export interface HandEditedOptions {
+  prefix: string;
+  /** What the layer is called, in what is warned of it. */
+  layer: string;
+  migrations: readonly PrefsMigration[];
+  /** Opens the cache of the records as `storage` holds them. */
+  open(storage: StorageAdapter): OwnedRecordCache;
+}
+
+/**
+ * The cache of a layer kept in `storage`, read as `migrations` leave its records and written through. It raises a notice for each
+ * of the cache under it, of the migrated records that changed, which may be none.
+ *
+ * Records this build can't bring to its own version are a fault, which lasts until a person puts it right: meanwhile what was
+ * read before it stands, or the records as they are where nothing was, the cache is not `writable`, and what is written
+ * to it waits.
+ */
+export function openHandEdited(storage: HandEditedStorage, { prefix, layer, migrations, open }: HandEditedOptions): OwnedRecordCache {
   const target = migrations.length;
-  const told = createEmitter<[RecordChange[]]>();
+  const raw: OwnedRecordCache = open(storage.amending(prefix, (found) => {
+    const { changes, fault } = broughtUp(found, migrations);
+    if (fault) throw new Error(`[prefs] the layer "${layer}" ${fault[0]}`, { cause: fault[1] });
+    // Written now, they would go over those the file holds.
+    if (hasLateLocks(raw)) throw new Error(`[prefs] the locks of the layer "${layer}" are still to be put together with those stored`);
+    return found.get(VERSION_RECORD) === target ? changes : [[VERSION_RECORD, target], ...changes];
+  }));
   const records = createMigratedRecords(raw, migrations);
-  const carried = createCarried(raw);
-  let isWritten = false;
-  /** Something was written before `raw` was read. */
-  let isEarly = false;
+  const told = createEmitter<[RecordChange[]]>();
 
-  const said = new Set<string>();
-  const heed = ([why, ...more]: MigrationFault): void => {
-    const text = `[prefs] the layer "${layer}" ${why}; ${isWritten ? 'reading it as it is, and saving nothing to it' : 'reading it as it is'}`;
-    if (!said.has(text)) console.warn(text, ...more);
-    said.add(text);
-    if (isWritten) raw.stopWriting();
+  /** The fault last warned of, until it is put right. */
+  let warned: string | undefined;
+  /** Warns of a fault that has come, and sends what waited on one that has gone. Answers whether either was so. */
+  const heedFault = (): boolean => {
+    const [why, ...more] = records.fault() ?? [];
+    const now = why && [why, ...more].map(String).join();
+    if (now === warned) return false;
+    const isGone = now === undefined;
+    warned = now;
+    if (isGone) {
+      if (records.hasWrites()) void raw.flush();
+    } else {
+      console.warn(`[prefs] the layer "${layer}" ${why}; until that is put right ${records.isKept() ? 'what was read before stands' : 'it is read as it is'}, and nothing is saved to it`, ...more);
+    }
+    return true;
   };
-  const warnOfFault = (): void => {
-    const fault = records.fault();
-    if (fault) heed(fault);
+  const cache = {
+    get: (name: string) => records.now().get(name),
+    set: records.write,
+    delete: (name: string) => records.write(name, undefined),
   };
-
-  /** Puts what is migrated in `raw`, to go to storage with the write that calls for it. */
-  const carry = (): void => {
-    isEarly = !raw.writable;
-    if (isEarly || records.fault()) return;
-    const changes = [...(raw.get(VERSION_RECORD) === target ? [] : [[VERSION_RECORD, target] as const]), ...records.due()];
-    carried.take(changes.map(([name]) => name));
-    records.put(changes);
+  const settleLocks = (): void => {
+    if (!raw.writable || records.fault()) return;
+    // Sent at once: a list without the stored ones may be on its way.
+    if (settleLateLocks(cache, target)) void raw.flush();
   };
-  const set = (name: string, record: unknown): void => {
-    if (record === undefined && raw.writable && !records.now().has(name)) return;
-    carry();
-    carried.write(name);
-    records.write(name, record);
-  };
-
+  heedFault();
   raw.subscribe(() => {
-    warnOfFault();
-    // Read at last: what was written before goes with what is migrated.
-    if (isEarly && raw.writable) carry();
+    heedFault();
+    settleLocks();
     told.emit(records.news());
   });
   raw.onOverruled((changes) => {
-    const edited = new Map(changes);
-    const version = edited.get(VERSION_RECORD);
-    const newer = version === undefined ? undefined : faultOf(version, target);
-    if (newer) return heed(newer);
-    if (edited.get(LOCKS_RECORD) !== undefined) foundLateLocks(raw, edited.get(LOCKS_RECORD), migrations, version ?? records.versionNow());
-    // One being migrated was edited: the edit counts, though what was migrated without it is on its way.
-    const corrected = carried.corrected(edited, (entries) => bringUp(entries, target, migrations).records);
-    records.put(corrected.filter(([name, record]) => !isSame(raw.get(name), record, target)));
+    records.overruled(changes);
+    const isHeeded = heedFault();
+    settleLocks();
+    // `raw` took none of them, so it may raise no notice.
+    if (isHeeded || records.hasNews()) raw.seed([], 'remote');
   });
-  const locksHeld = { get: (name: string) => records.now().get(name), set, delete: (name: string) => set(name, undefined) };
-  void raw.whenRead().then(() => {
-    // A file with nothing in it raises no notice.
-    if (isEarly && raw.writable) carry();
-    // Sent at once: a list without the stored ones may be on its way.
-    if (settleLateLocks(locksHeld, target)) void raw.flush();
-  });
+  // A file with nothing in it raises no notice.
+  void raw.whenRead({ isIdle: true }).then(settleLocks);
 
+  const ended = <T>(end: () => T) => (): T => {
+    records.done();
+    return end();
+  };
   return {
+    ...cache,
     prefix: raw.prefix,
     get revision() {
       records.now();
       return raw.revision;
     },
     get writable() {
-      return raw.writable;
+      return raw.writable && !records.fault();
     },
     // Its own are told as `raw`'s are.
     notices: raw.notices,
     has: (name) => records.now().has(name),
-    get: locksHeld.get,
     entries: (namePrefix = '') => [...records.now()].filter(([name]) => name.startsWith(namePrefix)),
-    set,
-    delete: locksHeld.delete,
     seed: raw.seed,
     subscribe: told.subscribe,
     sameStored: raw.sameStored,
@@ -217,21 +253,13 @@ export function handEditedCache(raw: OwnedRecordCache, layer: string, migrations
     flush: raw.flush,
     read: raw.read,
     whenRead: raw.whenRead,
-    close: raw.close,
-    stopWriting: raw.stopWriting,
+    close: ended(raw.close),
+    stopWriting: ended(raw.stopWriting),
     detached: () => {
       const copy = raw.detached();
       const now = records.now();
       copy.seed([...copy.entries().filter(([name]) => !now.has(name)).map(([name]): [string, unknown] => [name, undefined]), ...now]);
       return copy;
     },
-    written: () => {
-      isWritten = true;
-      warnOfFault();
-      return () => {
-        isWritten = false;
-      };
-    },
-    warnOfFault,
   };
 }

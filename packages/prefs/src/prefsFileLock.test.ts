@@ -1,10 +1,21 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { tempFile, type TempFile } from './prefsFile.fixture';
 import { breakStaleLock, locked, staleLock } from './prefsFileLock';
+
+const links = vi.hoisted(() => ({ refusal: undefined as string | undefined, held: [] as string[] }));
+vi.mock('node:fs', async (original) => {
+  const fs = await original<typeof import('node:fs')>();
+  const linkSync = (from: string, to: string): void => {
+    if (links.refusal !== undefined) throw Object.assign(new Error('no links'), { code: links.refusal });
+    links.held.push(fs.readFileSync(from, 'utf8'));
+    fs.linkSync(from, to);
+  };
+  return { ...fs, linkSync };
+});
 
 let file: TempFile;
 let lock: string;
@@ -14,7 +25,12 @@ beforeEach(() => {
   lock = join(file.directory, 'x.lock');
   dead ??= execFileSync(process.execPath, ['-p', 'process.pid'], { encoding: 'utf8' }).trim();
 });
-afterEach(() => file.clean());
+afterEach(() => {
+  links.refusal = undefined;
+  links.held = [];
+  file.clean();
+});
+const backdate = (path: string, ageMs: number): void => { const then = (Date.now() - ageMs) / 1000; utimesSync(path, then, then); };
 
 it('is held while the work runs, and let go of when it throws', () => {
   expect(locked(lock, () => [existsSync(lock), locked(lock, () => 'inside')])).toEqual({ answer: [true, undefined] });
@@ -22,15 +38,38 @@ it('is held while the work runs, and let go of when it throws', () => {
   expect(readdirSync(file.directory)).toEqual([]);
 });
 
-it('is stale when its process is dead, and when it is empty or names this process and is old', () => {
+it('is there from the first with the number of its process in it', () => {
+  locked(lock, () => {});
+  expect(links.held).toEqual([String(process.pid)]);
+});
+
+it.each(['ENOTSUP', 'EPERM'])('is held where the file system has no hard links (%s), and let go of', (refusal) => {
+  links.refusal = refusal;
+  expect(locked(lock, ({ isHeld }) => [readFileSync(lock, 'utf8'), isHeld(), locked(lock, () => 'inside')])).toEqual({ answer: [String(process.pid), true, undefined] });
+  expect(readdirSync(file.directory)).toEqual([]);
+});
+
+it('is stale when its process is dead, when it is empty or names this process and is old, and whatever it names once it is a minute old', () => {
   const is = (held: string, ageMs = 0): boolean => {
     writeFileSync(lock, held);
-    const then = (Date.now() - ageMs) / 1000;
-    utimesSync(lock, then, then);
+    backdate(lock, ageMs);
     return staleLock(lock) !== undefined;
   };
-  expect([is(dead), is(String(process.ppid)), is(String(process.ppid), 60_000)]).toEqual([true, false, false]);
-  expect([is(''), is('', 60_000), is(String(process.pid)), is(String(process.pid), 60_000)]).toEqual([false, true, false, true]);
+  expect([is(dead), is(String(process.ppid)), is(String(process.ppid), 50_000), is(String(process.ppid), 61_000)]).toEqual([true, false, false, true]);
+  expect([is(''), is('', 10_000), is(String(process.pid)), is(String(process.pid), 10_000)]).toEqual([false, true, false, true]);
+});
+
+it('one held so long that another took it over is held no more, and the other keeps its own', () => {
+  const inside = locked(lock, ({ isHeld, isTakenOver }) => {
+    const before = isHeld();
+    backdate(lock, 61_000);
+    const other = locked(lock, (hold) => [hold.isHeld(), hold.isTakenOver, isHeld()]);
+    rmSync(lock, { force: true });
+    writeFileSync(lock, String(process.ppid));
+    return { before, isTakenOver, other, after: isHeld() };
+  });
+  expect(inside).toEqual({ answer: { before: true, isTakenOver: false, other: { answer: [true, true, false] }, after: false } });
+  expect(readFileSync(lock, 'utf8')).toBe(String(process.ppid));
 });
 
 it('a stale one two waiters found is taken from neither once one of them has it', () => {

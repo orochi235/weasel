@@ -3,7 +3,7 @@
 // itself, so two caches over one would never hear of each other's writes.
 
 import { openRecordsSync, openRecordsUnread, type OwnedRecordCache, type StorageAdapter, type SyncStorageAdapter } from '@weasel-js/storage';
-import { handEditedCache, type HandEditedCache, isHandEdited } from './handEdited';
+import { isHandEdited, openHandEdited } from './handEdited';
 import type { OpenedSource } from './layers';
 import { runPrefsMigrations, watchPrefsVersion } from './migrate';
 import type { PrefsMigration } from './migrated';
@@ -37,7 +37,7 @@ export interface OpenCaches {
 }
 
 interface Entry {
-  cache: OwnedRecordCache | HandEditedCache;
+  cache: OwnedRecordCache;
   holders: number;
   /** How many of them write to it. */
   writers: number;
@@ -89,8 +89,9 @@ export function createOpenCaches({ areLent }: { areLent: boolean }): OpenCaches 
         entry.stopWatch = undefined;
       }
     };
-    const raw = now && canListNow(storage) ? openRecordsSync({ storage, prefix }, onWritesDrained) : openRecordsUnread({ storage, prefix }, onWritesDrained);
-    const cache = isHandEdited(storage) ? handEditedCache(raw, name ?? prefix, migrations) : raw;
+    const openOn = (from: StorageAdapter): OwnedRecordCache =>
+      (now && canListNow(from) ? openRecordsSync({ storage: from, prefix }, onWritesDrained) : openRecordsUnread({ storage: from, prefix }, onWritesDrained));
+    const cache = isHandEdited(storage) ? openHandEdited(storage, { prefix, layer: name ?? prefix, migrations, open: openOn }) : openOn(storage);
     const entry: Entry = { cache, holders: 0, writers: 0, drained: [] };
     byPrefix.set(prefix, entry);
     return { entry, isNew: true };
@@ -115,11 +116,8 @@ export function createOpenCaches({ areLent }: { areLent: boolean }): OpenCaches 
       };
       try {
         let migrated = false;
-        const isEdited = 'written' in cache;
-        if (isEdited) {
-          if (!isWriter) cache.warnOfFault();
-          else entry.stopWatch ??= cache.written();
-        } else if (isWriter && !entry.stopWatch) {
+        const isEdited = isHandEdited(asked.storage);
+        if (isWriter && !isEdited && !entry.stopWatch) {
           // Watched before migrations run, so that a peer's version bump during the open's own flush is heard, and unread
           // too: a late read reports its records' version the same way.
           entry.stopWatch = watchPrefsVersion(cache, migrations);

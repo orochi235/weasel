@@ -36,9 +36,9 @@ describe('per-repository keys', () => {
   const layerOf = (storage: SyncStorageAdapter, repo: string) => ({ storage, prefix: `dash.repo.${repo}/` });
   const opened = (browser: Map<string, unknown>) => {
     const storage = createMemoryAdapter(browser);
-    const layers = [{ name: 'repo', ...layerOf(storage, 'none') }, { name: 'user', storage, prefix: 'dash.prefs.' }];
+    // No repository is shown yet.
+    const layers = [{ name: 'repo', values: {} }, { name: 'user', storage, prefix: 'dash.prefs.' }];
     const { store, heard } = open(SCHEMA, layers, { writes: 'user' });
-    store.setLayer('repo', undefined);
     return { store, heard, show: (repo: string | undefined) => store.setLayer('repo', repo === undefined ? undefined : layerOf(storage, repo)) };
   };
 
@@ -162,6 +162,8 @@ describe('prefs kept on a server', () => {
   });
   const opened = (seen = new Map<string, unknown>(), user = new Map<string, unknown>()) => {
     const { storage, bind } = serverStorage(SCHEMA, createMemoryAdapter(seen));
+    // Opened before `bind` gives it the server, which matters: a store stamps the unstamped records it opens on and writes them
+    // back, and to a server already given that would send what was last seen over what it holds since.
     return { ...open(SCHEMA, [{ name: 'server', storage }, { name: 'user', storage: createMemoryAdapter(user) }], { writes: 'user' }), bind, user };
   };
 

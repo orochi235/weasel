@@ -27,6 +27,15 @@ export function recordsIn(values: ReadonlyMap<string, unknown>): Map<string, unk
   }));
 }
 
+/** The records of the layer kept under `prefix` in a file that holds `values`, by their names there: not those of one under a
+ *  longer prefix, which has a version of its own. */
+export function layerRecordsIn(values: ReadonlyMap<string, unknown>, prefix: string): Map<string, unknown> {
+  const inner = [...values.keys()].filter((key) => isVersionKey(key) && key.startsWith(prefix) && key.length > prefix.length + VERSION_RECORD.length)
+    .map((key) => key.slice(0, -VERSION_RECORD.length));
+  return new Map([...recordsIn(values)].filter(([key]) => key.startsWith(prefix) && !inner.some((longer) => key.startsWith(longer)))
+    .map(([key, record]) => [key.slice(prefix.length), record]));
+}
+
 /** The values to change in a file that holds `values`, for it to hold the records `writes`, `undefined` deleting one: each
  *  plain where the file's version says what its stamp did. Every other record still reads as it does, so where `writes`
  *  changes the version, those that went by it are stamped, and those stamped with the new one go by it. */
