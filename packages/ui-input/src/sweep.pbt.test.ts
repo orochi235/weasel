@@ -101,6 +101,24 @@ describe('framesSweep', () => {
     t.atLeast('walked', RUNS / 2);
   }, timeoutFor(RUNS, 3));
 
+  it('walks from a time what a walk from 0 holds from there on', async () => {
+    const t = tally();
+    await fc.assert(fc.property(
+      fc.oneof(fc.constantFrom(0.1, 0.7, 16.1, 1000), fc.double({ min: 1, max: 2000, noNaN: true })),
+      fc.oneof(fc.constantFrom(1000 / 60, 100, 0.1), fc.double({ min: 1, max: 500, noNaN: true })),
+      fc.constantFrom<boolean | number>(false, 2, 2.5),
+      fc.oneof(fc.record({ step: fc.nat(60) }), fc.record({ at: fc.double({ min: 0, max: 6000, noNaN: true }) })),
+      (duration, every, loop, start) => {
+        const whole = stepsOf(framesSweep({ duration, loop }, { every, passes: 'all' }), 60_000).steps;
+        const from = 'at' in start ? start.at : whole[start.step % whole.length]!;
+        const { steps } = stepsOf(framesSweep({ duration, loop }, { every, passes: 'all', from }), 60_000);
+        expect(steps).toEqual(whole.filter((v) => v >= from));
+        t.count(steps.length > 0 ? 'some' : 'none');
+      },
+    ), runs(RUNS));
+    t.atLeast('some', RUNS / 4);
+  }, timeoutFor(RUNS, 3));
+
   it('walks from 0 a frame apart, ends a run on its end and a looping pass short of its own', async () => {
     const t = tally();
     await fc.assert(fc.property(

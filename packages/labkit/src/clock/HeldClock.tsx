@@ -228,7 +228,7 @@ export function useHeldClock(): TrialClockHandle | null {
 
 /** Props for {@link ClockFrames}: a `Sequence`'s, less the sweep it makes itself, and how far apart its frames are. */
 export type ClockFramesProps = Omit<SequenceProps<number>, 'sweep' | 'across' | 'children'> &
-  Omit<FrameOptions, 'label'> & {
+  Omit<FrameOptions, 'label' | 'from'> & {
     spec: ClockCapability;
     /** What each frame shows; anything in it reading the trial's clock reads the frame's. */
     children: ReactNode | ((elapsed: number) => ReactNode);
@@ -237,13 +237,13 @@ export type ClockFramesProps = Omit<SequenceProps<number>, 'sweep' | 'across' | 
 /** The frames of `spec`'s run a held clock can stand at. A clock that is not seekable stands at none before it opens,
  *  so its frames are its opening and those of the sweep after it; with no `step` to run by, its opening alone. */
 function reachableSweep(spec: ClockCapability, options: FrameOptions): Sweep<number> {
-  const sweep = framesSweep(spec, options);
-  if (spec.seekable !== false) return sweep;
+  if (spec.seekable !== false) return framesSweep(spec, options);
   // Read off a clock, as `start` may be `'end'` or past the run; its mix is not needed for that.
   const { mix: _unplayed, ...bare } = spec;
   const handle = openHeld(bare);
   const opens = handle.clock.elapsed;
   const further = runs(handle);
+  const sweep = framesSweep(spec, { ...options, from: opens });
   return {
     ...sweep,
     at: (u) => (further ? Math.max(opens, sweep.at(u)) : opens),

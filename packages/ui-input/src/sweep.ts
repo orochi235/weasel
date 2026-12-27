@@ -151,6 +151,9 @@ export interface FrameOptions {
   /** `'first'`, the default, walks one pass; `'all'` walks the whole run, which
    *  for an endless loop never ends. */
   passes?: 'first' | 'all';
+  /** The elapsed ms the walk starts from, leaving out the frames before it: those from it on stay where they are,
+   *  `every` apart from 0. It costs no more however late it is. Default 0. */
+  from?: number;
   label?: (elapsed: number) => string;
 }
 
@@ -163,8 +166,9 @@ const ms = (t: number): string => `${shown(t)} ms`;
  * line as a clock places it, the pass times `duration`. `at` is continuous over the span walked.
  */
 export function framesSweep(span: FrameSpan, options: FrameOptions): Sweep<number> {
-  const { every } = options;
+  const { every, from = 0 } = options;
   if (!(every > 0)) throw new RangeError(`frames are a time above 0 apart, not ${every}`);
+  if (!(Number.isFinite(from) && from >= 0)) throw new RangeError(`frames are walked from a time of 0 ms or later, not ${from}`);
   const duration = span.duration ?? Infinity;
   if (!(duration >= 0)) throw new RangeError(`a run lasts 0 ms or more, not ${duration}`);
   const loop = span.loop ?? false;
@@ -185,18 +189,21 @@ export function framesSweep(span: FrameSpan, options: FrameOptions): Sweep<numbe
   return {
     at: (u) => {
       if (!Number.isFinite(end)) throw new RangeError('an endless run has no point a fraction of the way along');
-      return end * fraction(u);
+      const along = fraction(u);
+      if (from === 0) return end * along;
+      return along === 1 ? end : Math.min(end, lerp(from, end, along));
     },
     *walk() {
       // A frame that lands on the end is the end itself, which only a run that ends shows, after the frames before it.
       const { last, lands } = wholeSteps(end, every, end);
       const before = lands ? last : last + 1;
-      for (let i = 0; i < before; i++) {
+      // One before the quotient's, which can round past the first frame wanted.
+      for (let i = Math.max(0, Math.floor(from / every) - 1); i < before; i++) {
         const t = nth(i);
         if (t >= end) break;
-        yield t;
+        if (t >= from) yield t;
       }
-      if (ends) yield end;
+      if (ends && end >= from) yield end;
     },
     label,
   };
