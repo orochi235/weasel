@@ -516,6 +516,18 @@ describe('intersect reads a closed outline by whether it is filled', () => {
   });
 });
 
+describe('hitTestRect — a rect-tagged pose drawn turned', () => {
+  it('takes it where it is drawn, not where its unturned box is', () => {
+    const pose = { kind: 'rect', x: 20, y: 45, width: 60, height: 10, rotation: Math.PI / 2 };
+    const scene = createScene<unknown, string, unknown>({ composition: IDENTITY_POSE_COMPOSITION,
+      systemLayers: [{ id: 'default' }],
+      initial: [{ id: 'strip' as NodeId, kind: 'mark' as const, layer: 'default', pose, data: null }],
+    });
+    expect(hitTestRect(scene, { x: 48, y: 73, width: 4, height: 4 })).toEqual(['strip']);
+    expect(hitTestRect(scene, { x: 70, y: 48, width: 4, height: 4 })).toEqual([]);
+  });
+});
+
 describe('hitTestRect — a box flipped through its anchor', () => {
   it('takes a bare box with a negative width or height, as a resize past the opposite edge leaves it', async () => {
     const { createScene } = await import('core/scene/scene');

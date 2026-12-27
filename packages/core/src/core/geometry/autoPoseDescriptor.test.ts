@@ -91,6 +91,31 @@ describe('AUTO_POSE_DESCRIPTOR', () => {
   });
 });
 
+describe('AUTO on a rect-tagged pose drawn in a frame of its own', () => {
+  const turned = { kind: 'rect', x: 20, y: 45, width: 60, height: 10, rotation: Math.PI / 2 };
+  const skewed = { kind: 'rect', x: 0, y: 0, width: 10, height: 10, transform: [1, 0, 0.5, 1] };
+
+  it('keeps the frame and the kind through a move, a resize and a rotate', () => {
+    for (const p of [turned, skewed]) {
+      const { kind, ...frame } = p;
+      expect(AUTO_POSE_DESCRIPTOR.translate!(p, 1, 2)).toEqual({ ...p, x: p.x + 1, y: p.y + 2 });
+      const box = { x: p.x, y: p.y, width: p.width, height: p.height };
+      expect(AUTO_POSE_DESCRIPTOR.remapBounds(p, box, { ...box, width: p.width * 2 })).toEqual({ ...p, width: p.width * 2 });
+      expect(AUTO_POSE_DESCRIPTOR.withRotation!(p, 1)).toEqual({ kind, ...frame, rotation: 1 });
+      expect(AUTO_POSE_DESCRIPTOR.supportsRotation!(p)).toBe(true);
+    }
+    expect(AUTO_POSE_DESCRIPTOR.getRotation!(turned)).toBe(Math.PI / 2);
+  });
+
+  it('interpolates the frame, from either end that has one', () => {
+    const flat = { kind: 'rect', x: 20, y: 45, width: 60, height: 10 };
+    expect(AUTO_POSE_DESCRIPTOR.lerp!(flat, turned, 0.5)).toEqual({ ...turned, rotation: Math.PI / 4 });
+    expect(AUTO_POSE_DESCRIPTOR.lerp!(turned, flat, 0.5)).toEqual({ ...turned, rotation: Math.PI / 4 });
+    const axes = AUTO_POSE_DESCRIPTOR.axes!(turned)!;
+    expect(axes.from(axes.to(turned))).toEqual(turned);
+  });
+});
+
 describe('AUTO fromBounds / withRotation', () => {
   const box = { x: 1, y: 2, width: 30, height: 40 };
 

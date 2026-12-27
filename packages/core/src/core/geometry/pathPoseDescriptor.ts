@@ -113,10 +113,9 @@ export const pathPoseDescriptor: PoseDescriptor<Path> = {
       },
     };
   },
-  // Path poses carry no x/y/width/height/rotation fields — the kit's
-  // `wrapWithPoseRotation` helper has nothing to bind a rotation to, and
-  // `remapBounds` would drop a synthetic rotation field on every commit.
-  // Returning false here hides the rotation affordance for Path consumers
-  // so the rotate cursor doesn't appear without a working interaction.
+  // A geom `Path` has no field for a rotation, and `remapBounds` would drop one
+  // on every commit, so the rotation affordance hides. A `{kind: 'rect'}` pose
+  // that does carry a frame is not a Path to `AUTO_POSE_DESCRIPTOR`, which
+  // reads it as a rect pose.
   supportsRotation: () => false,
 };

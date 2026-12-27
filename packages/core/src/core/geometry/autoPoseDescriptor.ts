@@ -1,4 +1,4 @@
-import type { Path, Rect } from '@weasel-js/geom';
+import { poseFrameOf, type Path, type Rect } from '@weasel-js/geom';
 import { pathPoseDescriptor } from './pathPoseDescriptor';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from './poseDescriptor';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -23,42 +23,51 @@ export function isRectPose(p: unknown): p is { x: number; y: number; width: numb
     && typeof r.width === 'number' && typeof r.height === 'number';
 }
 
-/** Per-call dispatch: if the pose looks like a Path, route to
- *  `pathPoseDescriptor`; otherwise treat as a plain rect pose. Avoids forcing
- *  demos with Path TPose to wire `poseDescriptor={pathPoseDescriptor}`
- *  explicitly. `getRotation` reads a non-Path pose's `rotation`, so a
- *  `RotatedPose` scene needs no descriptor of its own. */
+/** Whether `p` is a `{kind: 'rect'}` drawn in a frame of its own: a rotation or a `transform`, which no geom `RectPath`
+ *  holds and the rect painter draws. */
+const isFramedRect = (p: unknown): p is Bounds => (p as { kind?: unknown } | null)?.kind === 'rect' && poseFrameOf(p) !== null;
+
+/** Whether `p` is read through `pathPoseDescriptor`: a Path that no frame of its own turns. */
+const readsAsPath = (p: unknown): p is Path => isPathLike(p) && !isFramedRect(p);
+
+/** Per-call dispatch: a Path pose routes to `pathPoseDescriptor`, and
+ *  anything else to `RECT_POSE_DESCRIPTOR`, so neither a Path scene nor a
+ *  `RotatedPose` one needs a descriptor of its own. A `{kind: 'rect'}` pose
+ *  with a `rotation` or a `transform` is drawn in that frame, so it is read as
+ *  a rect pose and keeps both, and its `kind`. */
 export const AUTO_POSE_DESCRIPTOR: PoseDescriptor<unknown> = {
-  getBounds: (p) => isPathLike(p)
+  getBounds: (p) => readsAsPath(p)
     ? pathPoseDescriptor.getBounds(p)
     : RECT_POSE_DESCRIPTOR.getBounds(p as Rect),
-  remapBounds: (p, src, dst) => isPathLike(p)
+  remapBounds: (p, src, dst) => readsAsPath(p)
     ? pathPoseDescriptor.remapBounds(p, src, dst)
     : RECT_POSE_DESCRIPTOR.remapBounds(p as Rect, src, dst),
+  // The result carries no frame, so only the template's kind counts.
   fromBounds: (b, template) => isPathLike(template)
     ? pathPoseDescriptor.fromBounds(b, template)
     : RECT_POSE_DESCRIPTOR.fromBounds(b, template as Bounds),
-  translate: (p, dx, dy) => isPathLike(p)
+  translate: (p, dx, dy) => readsAsPath(p)
     ? pathPoseDescriptor.translate!(p, dx, dy)
     : RECT_POSE_DESCRIPTOR.translate!(p as Rect, dx, dy),
   lerp: (a, b, t) => {
     const pa = isPathLike(a), pb = isPathLike(b);
     if (pa !== pb) throw new Error('AUTO_POSE_DESCRIPTOR.lerp: cannot interpolate a Path pose and a rect pose');
-    return pa ? pathPoseDescriptor.lerp!(a as Path, b as Path, t) : RECT_POSE_DESCRIPTOR.lerp!(a as Bounds, b as Bounds, t);
+    const asPaths = pa && !(a.kind === 'rect' && (b as Path).kind === 'rect' && (isFramedRect(a) || isFramedRect(b)));
+    return asPaths ? pathPoseDescriptor.lerp!(a, b as Path, t) : RECT_POSE_DESCRIPTOR.lerp!(a as Bounds, b as Bounds, t);
   },
-  axes: (p) => (isPathLike(p)
+  axes: (p) => (readsAsPath(p)
     ? pathPoseDescriptor.axes!(p) as never
     : isRectPose(p) ? RECT_POSE_DESCRIPTOR.axes!(p) as never : null),
   getRotation: (p) => {
-    if (isPathLike(p)) return 0;
+    if (readsAsPath(p)) return 0;
     const r = (p as { rotation?: unknown }).rotation;
     return typeof r === 'number' ? r : 0;
   },
-  // Path-shaped poses can't carry rotation (see `pathPoseDescriptor`).
+  // A Path with no frame has nowhere to hold a rotation (see `pathPoseDescriptor`).
   // Everything else flows through `wrapWithPoseRotation`'s x/y/w/h gate at
   // paint time, so report `true` and let the wrapper no-op for poses
   // missing AABB fields.
-  supportsRotation: (p) => !isPathLike(p),
-  withRotation: (p, rotation) => isPathLike(p) ? p : { ...(p as object), rotation },
-  withTransform: (p, transform) => !isPathLike(p) && isRectPose(p) ? RECT_POSE_DESCRIPTOR.withTransform!(p, transform) : p,
+  supportsRotation: (p) => !readsAsPath(p),
+  withRotation: (p, rotation) => readsAsPath(p) ? p : { ...(p as object), rotation },
+  withTransform: (p, transform) => !readsAsPath(p) && isRectPose(p) ? RECT_POSE_DESCRIPTOR.withTransform!(p, transform) : p,
 };
