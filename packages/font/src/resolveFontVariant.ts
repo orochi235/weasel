@@ -11,7 +11,7 @@ import { getFontFallbackPolicy, getDefaultFontFamily } from './fallback';
 import { hasFontOutlines, listFontOutlines, outlineFace, outlineStatus } from './outline/outlineRegistry';
 import { pickFamilyAtlas, type ChainPick } from './familyFace';
 import { atlasResult, sharedExactResult } from './atlasResult';
-import type { ResolveResult } from './resolveResult';
+import type { MissedResolveResult, ResolveResult } from './resolveResult';
 import {
   atlasPending, familyFailure, firstRegisteredFamily, fontRegistry, isFontPending, isRegisteredFamily, variantKeysOf,
   wakeVariant,
@@ -152,7 +152,7 @@ function atlasServe(family: string, weight: number, style: FontStyle, p: ChainPi
 }
 
 /** A miss that is only late: nothing substituted, nothing warned. */
-function pendingMiss(family: string, weight: number, style: FontStyle): ResolveResult {
+function pendingMiss(family: string, weight: number, style: FontStyle): MissedResolveResult {
   return {
     entry: null,
     resolved: { family, weight, style },
@@ -180,7 +180,7 @@ export function resolveFontVariant(
  * match is one frozen object per face rather than a new one each call, so text
  * laid out every frame resolves its faces without allocating.
  */
-export function cachedFontVariant(family: string, weight: number, style: FontStyle): Readonly<ResolveResult> {
+export function cachedFontVariant(family: string, weight: number, style: FontStyle): ResolveResult {
   return resolveFontVariantInternal(family, weight, style, false, true);
 }
 

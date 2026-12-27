@@ -22,7 +22,9 @@ export {
   getAtlasFont, isFontPending, isRegisteredFamily, registeredFamilyNames, variantKeysOf, variantLoad,
 } from './atlasState';
 export { textureCacheKey } from './textureCacheKey';
-export type { ResolveResult } from './resolveResult';
+export type {
+  AtlasResolveResult, CanvasResolveResult, FaceIdentity, MissedResolveResult, OutlineResolveResult, ResolveResult,
+} from './resolveResult';
 
 /** Test helper. Do not call from product code. */
 export function _resetFontRegistryForTests(): void {
