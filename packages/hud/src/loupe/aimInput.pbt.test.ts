@@ -21,7 +21,7 @@ const ev = (type: string, pointerId: number, x = 0, y = 0) =>
   Object.assign(new Event(type, { bubbles: true }), { clientX: x, clientY: y, pointerId, pointerType: pointerId === MOUSE ? 'mouse' : 'touch' });
 
 describe('a HUD lens’s aim (stateful)', () => {
-  it('follows every move but those of a press that began on the held part, until that pointer lets go', () => {
+  it('follows every move but those of a press that began on the held part, until that pointer lets go', async () => {
     const seen = tally();
     const at = { x: fc.integer({ min: -50, max: 250 }), y: fc.integer({ min: -50, max: 250 }) };
     const pointer = fc.constantFrom(MOUSE, 2, 3);
@@ -31,7 +31,7 @@ describe('a HUD lens’s aim (stateful)', () => {
       { arbitrary: fc.record({ kind: fc.constant('up' as const), pointer, type: fc.constantFrom('pointerup', 'pointercancel') }), weight: 7 },
       { arbitrary: fc.constant({ kind: 'blur' as const }), weight: 1 },
     );
-    fc.assert(fc.property(fc.integer({ min: -100, max: 100 }), fc.integer({ min: -100, max: 100 }), fc.array(step, { maxLength: 40, size: 'large' }), (left, top, steps) => {
+    await fc.assert(fc.property(fc.integer({ min: -100, max: 100 }), fc.integer({ min: -100, max: 100 }), fc.array(step, { maxLength: 40, size: 'large' }), (left, top, steps) => {
       const element = document.createElement('div');
       element.getBoundingClientRect = () => new DOMRect(left, top, 200, 200);
       document.body.append(element);
