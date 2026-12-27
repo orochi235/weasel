@@ -1,0 +1,371 @@
+{
+ "run": 2303,
+ "areas": [
+  {
+   "area": "forge.vite.modules",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "09e6962a32a16b2ba895cbc1111370c1875a8ab7",
+     "defects": [
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/nativeExports.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/nativeExports.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/indexStory.test.ts",
+        "packages/forge/src/vite/nativeExports.ts",
+        "packages/forge/src/vite/foreignStories.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/indexFile.ts",
+        "packages/forge/src/vite/foreignStories.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/topLevel.ts",
+        "packages/forge/src/vite/indexStory.test.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/ast.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/topLevel.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/nativeExports.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/moduleInfo.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/moduleInfo.test.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/moduleInfo.test.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/bindings.ts",
+        "packages/forge/src/vite/moduleInfo.test.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/bindings.ts",
+        "packages/forge/src/vite/moduleInfo.test.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/plugin.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/plugin.ts",
+        "packages/forge/src/vite/componentGraph.ts",
+        "packages/forge/src/vite/depsFeed.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/plugin.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] a cast callee hides a story from the native index (scour): fixed c5c0dab331. Casts on `story` and `meta` themselves already read correctly; the test now pins them too.",
+       "sha": "c5c0dab331"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] a story on an object's prototype is dropped (scour): fixed f23bea0b45. Also covers `Object.create`, `__proto__`, and a later `setPrototypeOf`.",
+       "sha": "f23bea0b45"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] a spread copy of a `meta` over a story leaves a phantom entry (scour): fixed f23bea0b45. Imported helpers are read the same way.",
+       "sha": "f23bea0b45"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] a story branded by a separate `Object.assign` statement is lost (scour): fixed f23bea0b45. Its name, tags, and viewport are read from that statement too. By the ruling only top-level statements and a `const`'s own value count, so an `Object.assign` in a function, in an `if`, or inside another expression still does not make its target a story. That call is in `docs/unruled.md`.",
+       "sha": "f23bea0b45"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] a factory method reassigned later is read from the original literal (scour): fixed f23bea0b45",
+       "sha": "f23bea0b45"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] an imported spread's factory is mistaken for a non-story method (scour): fixed f23bea0b45. `prop` is unchanged for titles and names.",
+       "sha": "f23bea0b45"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] a TypeScript namespace's factory is read as a global (scour): fixed f23bea0b45",
+       "sha": "f23bea0b45"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] a class's static factory is rejected unread (scour): fixed f23bea0b45",
+       "sha": "f23bea0b45"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] an `Object.assign` result misses members added through the target's other name (scour): fixed f07baa12bc",
+       "sha": "f07baa12bc"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] a member assignment gives the assigned value a member it lacks (scour): fixed f07baa12bc",
+       "sha": "f07baa12bc"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] members written through the `Object.assign` result are missing on the original (scour): fixed f07baa12bc",
+       "sha": "f07baa12bc"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] a component taken from an alias of a namespace import loses its import (scour): fixed 448eb1d53e",
+       "sha": "448eb1d53e"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] a member overwritten by an inline component keeps the old link (scour): fixed f07baa12bc. Recorded in `docs/unruled.md`.",
+       "sha": "f07baa12bc"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] a second Windows drive is not counted as outside the root (scour): fixed 9a966d47d2",
+       "sha": "9a966d47d2"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] the graph goes stale when an unopened component outside the root changes (scour): fixed e14a75284c",
+       "sha": "e14a75284c"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] a file added outside the root that takes over an import goes unnoticed (scour): fixed e14a75284c. When polling or using `fs.watch`, vite's chokidar reliably follows only one missing file per directory. As the ruling's fallback allows, forge now checks those directories itself once a second, without descending into them. The new timer is on the allowlist in `scripts/check-frame-loops.mjs`.",
+       "sha": "e14a75284c"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour2303-forge.vite.modules-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 326,
+       "total": 326
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 5.779972799999999,
+     "minutes": 37.0947
+    },
+    {
+     "n": 2,
+     "on": "e04731431ca3b978e42185157a34c5279246b6b4",
+     "defects": [
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/propTypes.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/propTypes.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/propTypes.test.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/csf/argsToSchema.ts",
+        "packages/forge/src/vite/propTypes.test.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/propControls.test.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/propControls.serve.test.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/componentProps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "- [D67] Old language services stay pinned after a tsconfig edit (scour): fixed bb2826872d",
+       "sha": "bb2826872d"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "- [D62] Editing a type-only table behind `keyof typeof` leaves the select stale (scour): fixed b9283f856c",
+       "sha": "b9283f856c"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "- [D68] Editing an imported alias of a boolean literal does not refresh the controls (scour): fixed b9283f856c",
+       "sha": "b9283f856c"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "- [D59] A tuple with optional or rest elements gets a fixed-length control (scour): fixed 25fceddd29. This breaks a public type: `ArgShape`'s array variant takes `min` and `max` in place of `length`. It is recorded in `docs/unruled.md` and has a `major` changeset.",
+       "sha": "25fceddd29"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "- [D60] The generated table calls a story module's own `JSON` binding (scour): fixed 7bf6cfa202",
+       "sha": "7bf6cfa202"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "- [D72] TypeDoc's first JSON write can land before the polling baseline (scour): fixed 75a7cb1281",
+       "sha": "75a7cb1281"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "- [D66] A prop shared by union variants gets options from incompatible variants (scour): fixed 8c4ff67798. I made one call the ruling did not cover: a member typing the prop `never` counts as not having it, so the other members' type decides. Both this and the single-literal distinction are in `docs/unruled.md`.",
+       "sha": "8c4ff67798"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour2303-forge.vite.modules-b2",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 326,
+       "total": 326
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.908811,
+     "minutes": 15.041666666666666
+    }
+   ]
+  }
+ ],
+ "commit": "09e6962a32a16b2ba895cbc1111370c1875a8ab7",
+ "on": "main",
+ "started": "2026-12-27T20:22:39.134Z"
+}

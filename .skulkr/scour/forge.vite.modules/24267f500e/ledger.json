@@ -68,6 +68,66 @@
    "at": "2026-12-05T21:10:01.358Z",
    "matcher": "gpt-6.2-sol",
    "findings": 15
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4335813,
+   "minutes": 2.4130833333333332,
+   "at": "2026-12-27T13:03:28.910Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.48996569999999995,
+   "minutes": 2.8924000000000003,
+   "at": "2026-12-27T13:06:35.825Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.44263430000000004,
+   "minutes": 2.2723166666666668,
+   "at": "2026-12-27T13:08:54.879Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4420117,
+   "minutes": 2.219133333333333,
+   "at": "2026-12-27T13:11:14.392Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.39583290000000004,
+   "minutes": 1.8754499999999998,
+   "at": "2026-12-27T13:13:13.755Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -767,11 +827,13 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     6
     ]
    }
   },
@@ -1112,6 +1174,848 @@
      25
     ]
    }
+  },
+  {
+   "id": "D44",
+   "claim": "A type assertion on a default-exported wrapper stops wrapper tracing.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:110 (moduleInfo)",
+   "severity": "medium",
+   "scenario": "A helper imports forge's `meta` and writes `export default (meta as typeof meta)`. A story imports that helper and passes it `{ title: 'UI/Buttons' }`. The export is mapped to a synthetic local instead of the imported binding, so the index cannot recognize the factory or read the supplied title and uses the path-derived title instead.",
+   "size": "function",
+   "cause": "default exports bypass the existing transparent identifier unwrapping",
+   "confidence": "sure",
+   "fix": [
+    "packages/forge/src/vite/moduleInfo.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.entries",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "forge.vite.modules",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D2",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Computed literal namespace picks lose their import identity.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:58 (moduleInfo)",
+   "severity": "low",
+   "scenario": "A story names a component obtained via `import * as ui from './ui'; const { ['Button']: Button } = ui`. The component graph has no named import to follow for `Button` and cannot link the component to its declaration, even though the key is statically known and equivalent to `{ Button }`.",
+   "size": "line",
+   "cause": "unconditional rejection of computed destructuring keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.entries",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "forge.vite.modules",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D3",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Namespace destructuring is traced to the original import after reassignment.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:56 (moduleInfo)",
+   "severity": "low",
+   "scenario": "A story destructures `let { Button } = ui` from an imported namespace and then assigns a local replacement before declaring its meta. The component graph links the story to the imported button despite the meta receiving the local replacement.",
+   "size": "function",
+   "cause": "mutable bindings modeled as fixed import aliases",
+   "confidence": "sure",
+   "fix": [
+    "packages/forge/src/vite/moduleInfo.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.entries",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "forge.vite.modules",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D4",
+     "sightings": [
+      2,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A later enum declaration erases dependencies of earlier members.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:35 (moduleInfo)",
+   "severity": "low",
+   "scenario": "A component reads a merged enum declared as `enum Mode { A = first() } enum Mode { B = second() }` with each helper imported. Both initializers run, but storing the second declaration's references replaces the first declaration's set. The component dependency walk misses everything reached through `first`.",
+   "size": "function",
+   "cause": "replacing references for a merged runtime binding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.entries",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "forge.vite.modules",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D10",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A repeated var declaration without an initializer erases component dependencies",
+   "where": "packages/forge/src/vite/moduleInfo.ts:49 (moduleInfo)",
+   "severity": "low",
+   "scenario": "A JavaScript component module writes `var Widget = () => <Child />; var Widget; export { Widget };`. The second declaration leaves the runtime widget intact but replaces its reference set with an empty set, so the component dependency graph loses Child.",
+   "size": "function",
+   "cause": "uninitialized declarations replace recorded initializer references",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.entries",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "forge.vite.modules",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D24",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A namespace member forwarded as a const loses its Forge wrapper identity",
+   "where": "packages/forge/src/vite/moduleInfo.ts:50 (moduleInfo)",
+   "severity": "medium",
+   "scenario": "A project helper writes `import * as forge from '@weasel-js/forge'; export const defineMeta = forge.meta;`. A story importing and calling defineMeta gets no Forge wrapper match because the tracer stops at the helper's local const. The runtime calls Forge's actual meta function.",
+   "size": "function",
+   "cause": "binding aliases only follow bare identifiers and simple namespace destructuring",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.entries",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "forge.vite.modules",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D25",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A TypeScript namespace cuts off component dependency traversal",
+   "where": "packages/forge/src/vite/moduleInfo.ts:71 (moduleInfo)",
+   "severity": "low",
+   "scenario": "A component file imports Child and writes `namespace Parts { export const Item = Child; } export const Parent = () => <Parts.Item />;`. Give Child and Parent their own stories. Parent's reference to Parts is recorded, but the namespace has no recorded declaration or references, so Forge's graph misses Parent's use of Child.",
+   "size": "line",
+   "cause": "runtime namespace declarations are absent from the top-level reference map",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.entries",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "forge.vite.modules",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D27",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A numeric key in a namespace destructure is recorded as a number rather than a string import name",
+   "where": "packages/forge/src/vite/moduleInfo.ts:53 (moduleInfo, declareStatement)",
+   "severity": "low",
+   "scenario": "`import * as ns from './x'; const { 0: zero } = ns;` — `p.key` is a NumericLiteral, cast to StringLiteral, and `nameOf` returns its numeric `value`, so `imports.get('zero').imported` is the number `0`, breaking the `Import.imported: string` contract and `mod.exports.get(0)` lookups in trace (finds nothing where `'0'` is the export). Should `String()` it or skip non-identifier/string keys.",
+   "size": "line",
+   "cause": "unchecked cast of key node",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.entries",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D60",
+    "sightings": [],
+    "from": {
+     "area": "forge.vite.part2",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D15",
+     "sightings": [
+      5,
+      7,
+      9,
+      22
+     ]
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "`export default interface` is read as a value default export",
+   "where": "packages/forge/src/vite/moduleInfo.ts:96 (moduleInfo, ExportDefaultDeclaration)",
+   "severity": "low",
+   "scenario": "`export default interface Props { … }` — `decl.type` is `TSInterfaceDeclaration`, not Function/Class/Identifier, so it falls to `declare(DEFAULT_LOCAL, decl)` and `exports.set('default', local)`, making a type-only export look like a value export that `declaring(..., 'default')` resolves to a binding. Type declarations (`TSInterfaceDeclaration`, `TSDeclareFunction`) should be skipped like `import type`.",
+   "size": "line",
+   "cause": "type-only default not filtered",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.entries",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D61",
+    "sightings": [],
+    "from": {
+     "area": "forge.vite.part2",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D23",
+     "sightings": [
+      9,
+      23,
+      24
+     ]
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "moduleInfo exports `declare`d values, which have no runtime binding",
+   "where": "packages/forge/src/vite/moduleInfo.ts:43 (declareStatement)",
+   "severity": "low",
+   "scenario": "`export declare const meta: ...` or `export declare function story(...)` in a `.ts` file is recorded as a local export and traced as the binding a name is declared as; `TSEnumDeclaration` already skips `declare`, but `VariableDeclaration`/`FunctionDeclaration` (`TSDeclareFunction` aside) with `declare: true` do not, so the tracer can resolve a name to a declaration that does not exist at runtime instead of following on.",
+   "fix": [
+    "packages/forge/src/vite/moduleInfo.ts"
+   ],
+   "size": "line",
+   "cause": "missing `declare` check",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "forge.vite.entries",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D62",
+    "sightings": [],
+    "from": {
+     "area": "forge.vite.part2",
+     "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+     "id": "D26",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A component picked from an alias of a namespace import loses its imported identity.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:190 (moduleInfo)",
+   "severity": "medium",
+   "scenario": "A story file uses `import * as UI from './ui'; const Parts = UI; const Button = Parts.Button` and identifies Button as its component. The pick looks up Parts directly in imports, so the graph treats Button as local and drops it as an external component. Picking directly from UI links to the component correctly. A named import of an `export * as UI` barrel also loses the link because its import record does not carry the namespace marker.",
+   "fix": [
+    "packages/forge/src/vite/bindings.ts",
+    "packages/forge/src/vite/moduleInfo.test.ts"
+   ],
+   "size": "design",
+   "cause": "namespace picks require a direct namespace import",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A member assignment gives the assigned value a fictitious member.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:119 (moduleInfo)",
+   "severity": "low",
+   "scenario": "With `const Panel = (Tabs.Panel = Body)`, where Body is a compound component with its own Panel, a story referencing Panel.Panel resolves to Body itself. The initializer returns Body and only mutates Tabs, but the index records a synthetic Panel member on the result.",
+   "size": "function",
+   "cause": "assignment result treated as the target object",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/moduleInfo.test.ts"
+   ]
+  },
+  {
+   "id": "D56",
+   "claim": "Overwriting a compound component member with an inline component leaves the old link in place.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:231 (assignedMembers)",
+   "severity": "medium",
+   "scenario": "`const Tabs = Object.assign(Root, { Panel: OldPanel }, { Panel: () => null })` renders the inline component at Tabs.Panel. Forge keeps the first source's OldPanel link because the second source's non-identifier value is skipped.",
+   "fix": [
+    "packages/forge/src/vite/bindings.ts",
+    "packages/forge/src/vite/moduleInfo.test.ts"
+   ],
+   "size": "design",
+   "cause": "untraceable writes do not invalidate earlier member bindings",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A factory that puts a story on an object's prototype is dropped from the native index.",
+   "where": "packages/forge/src/vite/nativeExports.ts:161 (objectCallSources)",
+   "severity": "medium",
+   "scenario": "A native story exports `Object.setPrototypeOf({}, story({ render }))` to inherit the story and its render function. Runtime checks the brand through ordinary property access and accepts it. The index only tests the first argument, decides the export is a plain object, and omits it.",
+   "size": "function",
+   "cause": "prototype replacement modeled as preserving the original brand",
+   "confidence": "sure",
+   "recurs": "D41",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "The native index loses stories branded by a separate Object.assign statement.",
+   "where": "packages/forge/src/vite/nativeExports.ts:249 (mayBeStory)",
+   "severity": "medium",
+   "scenario": "A native story exports `const Preview = { render }` and then calls `Object.assign(Preview, story({ render }))` to preserve Preview's identity. The runtime sees the copied story brand, but the index looks at Preview's unbranded initializer and omits the export.",
+   "fix": [
+    "packages/forge/src/vite/indexFile.ts",
+    "packages/forge/src/vite/foreignStories.ts"
+   ],
+   "size": "design",
+   "cause": "only initializer expressions are considered for the brand",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A tuple with optional or rest elements gets a fixed-length control.",
+   "where": "packages/forge/src/vite/propTypes.ts:267 (shapeOf)",
+   "severity": "medium",
+   "scenario": "A component prop typed `[number, number?]` is passed `[10]`, or a prop typed `[number, ...number[]]` is passed `[10, 20, 30]`. The reader makes both controls require exactly two entries, preventing the user from editing the valid range of lengths.",
+   "size": "design",
+   "cause": "counting tuple type arguments without checking element flags",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/forge/src/csf/argsToSchema.ts",
+    "packages/forge/src/vite/propTypes.test.ts"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "Generated prop tables can call a story module's local JSON binding instead of the global.",
+   "where": "packages/forge/src/vite/propControls.ts:33 (jsonValue)",
+   "severity": "medium",
+   "scenario": "A CSF story imports a component named JSON and names it as its component. The appended table evaluates JSON.parse against that component and throws at module load, preventing the story from opening.",
+   "size": "function",
+   "cause": "generated decoder references a shadowable identifier",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/propControls.test.ts"
+   ]
+  },
+  {
+   "id": "D61",
+   "claim": "Workspaces on a second Windows drive miss Forge's outside-root watches.",
+   "where": "packages/forge/src/vite/plugin.ts:73 (isOutside)",
+   "severity": "low",
+   "scenario": "A Windows project on C: resolves a story's metadata helper through a Vite alias pointing to a workspace on D:. Path relative returns an absolute D: path, which the outside check rejects. Forge skips installing the watcher for the traced helper, so editing it does not trigger the story index's file-change handler.",
+   "size": "line",
+   "cause": "outside-root detection only checks parent-relative paths",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Editing a type-only table used by keyof leaves the generated prop control stale.",
+   "where": "packages/forge/src/vite/propTypes.ts:162 (propTable)",
+   "severity": "medium",
+   "scenario": "A component imports a lookup table with `import type { sizes } from './sizes'` and declares `size: keyof typeof sizes`. Renaming a key in sizes.ts does not refresh the derived select in an open workshop. The control reader records the prop's declaration and resolved literal types, which have no symbol for the lookup table. Its written-order pass stops at keyof, and the type-only import supplies no Vite runtime edge.",
+   "size": "function",
+   "cause": "resolved literal types discard the declaration dependencies of keyof",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "An Object.assign result misses members added to its target through another name.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:117 (moduleInfo)",
+   "severity": "medium",
+   "scenario": "A compound component is declared as `export const Tabs = Object.assign(Root, { Panel }); Root.Extra = Extra;` in the story file, with Extra imported. A story referencing Tabs.Extra loses its component link, while Root.Extra links to Extra. Both accesses return the same component at runtime.",
+   "size": "design",
+   "cause": "the Object.assign result gets a copy of known members instead of sharing target identity",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Type-only wrappers around Object.freeze hide a story from the native index.",
+   "where": "packages/forge/src/vite/nativeExports.ts:156 (objectCallSources)",
+   "severity": "low",
+   "scenario": "A native file exports `(Object.freeze as typeof Object.freeze)(story({ render: () => null }))`. The cast erases and the runtime recognizes the frozen story. The pass-through check uses the raw cast node and misses the call. The later method check sees the unwrapped global method and rejects it.",
+   "size": "line",
+   "cause": "pass-through detection uses the unnormalized callee",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A factory supplied by an imported spread can be mistaken for a non-story method, so its story is omitted.",
+   "where": "packages/forge/src/vite/nativeExports.ts:194 (methodMayCallStory)",
+   "severity": "medium",
+   "scenario": "Import `overrides` from a helper that exports `{ make: () => story({ render: () => null }) }`. In the native story file, `const factories = { make: (): unknown => null, ...overrides }; export const Basic = factories.make();` exports a valid story. The static property lookup skips the unresolved spread and returns the earlier method, so the index rejects Basic. The unresolved overwrite should leave the classification open.",
+   "fix": [
+    "packages/forge/src/vite/ast.ts"
+   ],
+   "size": "function",
+   "cause": "property lookup treats an unknown spread as an absent property",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A discriminated prop shared by union variants gets options drawn from incompatible variants.",
+   "where": "packages/forge/src/vite/propTypes.ts:166 (propTable)",
+   "severity": "medium",
+   "scenario": "A component takes `{ kind: 'text'; format: 'plain' | 'markdown' } | { kind: 'image'; format: 'png' | 'svg' }`. A story with kind text gets a format control that offers png and svg. For a prop present in every member, propsOf supplies just the merged symbol, so the agreement check compares it with itself and accepts the combined type.",
+   "fix": [
+    "packages/forge/src/vite/componentProps.ts"
+   ],
+   "size": "function",
+   "cause": "agreement compares a merged property with itself",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Reloading tsconfig leaves the old TypeScript documents pinned.",
+   "where": "packages/forge/src/vite/propTypes.ts:102 (createPropReader)",
+   "severity": "medium",
+   "scenario": "Open a story, edit tsconfig, then reopen or reload the story, repeating with new compiler settings or a different project file set. Each refresh clears the service map without disposing the services. The still-live shared document registry retains the old services' document acquisitions, including files or option buckets no current service uses. Refresh should release the superseded services' acquisitions.",
+   "size": "line",
+   "cause": "language services are dropped without disposal",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Editing an imported type alias that resolves to a boolean literal may not refresh the generated controls.",
+   "where": "packages/forge/src/vite/propTypes.ts:189 (recordTypeOf)",
+   "severity": "medium",
+   "scenario": "With API reading disabled, a component declares `enabled: Enabled` and imports `Enabled` as a type from a file declaring `export type Enabled = true`. The resolved literal has no alias or own symbol and gets no control. Only the component file is recorded. Changing the alias to boolean should add a toggle, but the alias file is absent from the watched type sources and the type-only import is absent from Vite's runtime graph.",
+   "size": "function",
+   "cause": "dependency tracking uses only symbols surviving type normalization",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/propTypes.test.ts"
+   ]
+  },
+  {
+   "id": "D69",
+   "claim": "Spreading a copy of meta over a story leaves a phantom index entry.",
+   "where": "packages/forge/src/vite/nativeExports.ts:168 (copyMayBeStory)",
+   "severity": "medium",
+   "scenario": "In a native file, `const info = { ...meta({ title: 'Examples' }) }; export const Basic = { ...story({ render: () => null }), ...info };` copies the meta brand over the story brand, so the loader rejects Basic. The classifier treats info as a source that contributes no story, then finds the earlier story and indexes Basic. Spreading a direct meta call in the same place is correctly rejected.",
+   "size": "design",
+   "cause": "boolean classification loses a nested copy's brand overwrite",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/forge/src/vite/indexStory.test.ts",
+    "packages/forge/src/vite/nativeExports.ts",
+    "packages/forge/src/vite/foreignStories.ts"
+   ]
+  },
+  {
+   "id": "D70",
+   "claim": "Members written through an Object.assign result are not recorded on the original target object.",
+   "where": "packages/forge/src/vite/moduleInfo.ts:202 (canonicalMembers)",
+   "severity": "medium",
+   "scenario": "`const Tabs = Object.assign(Root, { List }); Tabs.Panel = Body; export { Root };` adds Panel to Root at runtime. A local story that renders Root.Panel cannot trace it to Body because only Tabs receives the later member record. The initial assign's member records are copied into separate maps for the same object.",
+   "fix": [
+    "packages/forge/src/vite/moduleInfo.test.ts"
+   ],
+   "size": "function",
+   "cause": "target identity lost after Object.assign",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A new sibling file outside the Vite root can change what an import resolves to without refreshing the story index.",
+   "where": "packages/forge/src/vite/plugin.ts:143 (onRead)",
+   "severity": "medium",
+   "scenario": "A story inside the Vite root imports a story helper outside it through an alias that resolves an extensionless path to `helper/index.ts`. Adding `helper.ts` beside the directory should make that import resolve to the new helper. Forge watches only the resolved file outside the root, so the sibling addition supplies no add event to the re-resolution logic in storyIndex.",
+   "size": "design",
+   "cause": "outside-root watches cover resolved files but miss competing resolution candidates",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "TypeDoc's first JSON write can land before the polling baseline is taken, so the reload is missed.",
+   "where": "packages/forge/src/vite/propControls.ts:100 (reloadOnTypedoc)",
+   "severity": "low",
+   "scenario": "Start Forge without TypeDoc JSON, serve a story's live API table, then finish the TypeDoc build before watchFile completes its first stat. The existing JSON is taken as the baseline, and the open story stays on the live API until another write or reload. The serving test explicitly rewrites the JSON to bypass this timing window.",
+   "fix": [
+    "packages/forge/src/vite/propControls.serve.test.ts"
+   ],
+   "size": "function",
+   "cause": "poll baseline is later than the serving path's initial observation",
+   "confidence": "sure",
+   "recurs": "D37",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Updating a factory method on an object can leave the stories it returns out of the native index.",
+   "where": "packages/forge/src/vite/nativeExports.ts:193 (methodMayCallStory)",
+   "severity": "medium",
+   "scenario": "`const factories = { make: (): StorySpec | null => null }; factories.make = () => story({ render }); export const Example = factories.make();` returns a story the runtime loader accepts. The index omits it because the method lookup concludes from the literal's original arrow function that the call cannot return a story.",
+   "fix": [
+    "packages/forge/src/vite/topLevel.ts",
+    "packages/forge/src/vite/indexStory.test.ts"
+   ],
+   "size": "design",
+   "cause": "property lookup treats a const object binding as an immutable object",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "The component graph goes stale when an unopened component outside the Vite root changes.",
+   "where": "packages/forge/src/vite/plugin.ts:141 (forge)",
+   "severity": "medium",
+   "scenario": "A CSF story's meta points at a component imported from a sibling directory outside the Vite root. The workshop loads deps.js before that story has been opened, so the graph reads the component directly off disk and Vite has yet to load it. The index's onRead hook watches wrapper and story tracing inputs, while the component graph's own read paths never reach the watcher. Changing the external component's imports leaves the Uses graph stale until another watched event rebuilds it.",
+   "fix": [
+    "packages/forge/src/vite/plugin.ts",
+    "packages/forge/src/vite/componentGraph.ts",
+    "packages/forge/src/vite/depsFeed.ts"
+   ],
+   "size": "design",
+   "cause": "graph filesystem reads do not register watch dependencies",
+   "confidence": "likely",
+   "recurs": "D13",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A story factory in a local TypeScript namespace is classified as a global method, so the story it returns is omitted from the native index.",
+   "where": "packages/forge/src/vite/nativeExports.ts:198 (methodMayCallStory)",
+   "severity": "medium",
+   "scenario": "A native story file declares `namespace Examples { export function make() { return story(spec); } }` and exports `Demo = Examples.make()`. The runtime namespace provides the factory, but bindingsOf omits namespaces and the classifier sees Examples as global. Demo is filtered out of the index even though the loader accepts the value.",
+   "fix": [
+    "packages/forge/src/vite/topLevel.ts"
+   ],
+   "size": "function",
+   "cause": "runtime namespaces are missing from the top-level bindings used to detect shadowing",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A story made by calling a class's static factory method is omitted from the native index.",
+   "where": "packages/forge/src/vite/nativeExports.ts:198 (methodMayCallStory)",
+   "severity": "medium",
+   "scenario": "A native file defines `class Examples { static make() { return story(spec); } }` and exports `Demo = Examples.make()`. The static classifier handles object-literal methods but treats the class declaration as a literal with no possible story-returning methods. The runtime factory returns a branded story, so the index should retain Demo.",
+   "size": "function",
+   "cause": "class static methods are rejected without inspecting their return values",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1400,7 +2304,8 @@
     "at": "2026-11-26T10:55:12.666Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 2516
  },
  "lines": 1075,
  "firstArea": "forge.vite.part2_1",
@@ -1415,5 +2320,22 @@
    "changed": true
   }
  ],
- "reviewAt": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e"
+ "reviewAt": "70bc4b07b37927fe6d49fc0186860da82f7785ab",
+ "fixMoves": [
+  {
+   "run": 497,
+   "after": 5,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "b374ce6b006298319970f82ddcef243cdba3d664",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "b374ce6b006298319970f82ddcef243cdba3d664",
+   "to": "70bc4b07b37927fe6d49fc0186860da82f7785ab",
+   "kept": 0.968
+  }
+ ]
 }
