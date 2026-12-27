@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { Dialog as RACDialog } from 'react-aria-components';
 import type { TrialContribution } from '../chrome/types';
+import { focusLost } from '../focusNear';
 import { icon } from '../icons.gen';
 
 /** What the toggle opens: the trial's sidebar sections, and the trial they belong to. */
@@ -47,8 +48,7 @@ function FloatSidebar() {
   // Undocking a section takes its focused button out of the panel, leaving focus on <body>, where the panel's
   // Escape never hears it. Only lost focus is pulled back, so a select's menu outside the panel keeps its own.
   useLayoutEffect(() => {
-    const page = body.current?.ownerDocument;
-    if (open && page && page.activeElement === page.body) body.current?.focus();
+    if (open && body.current && focusLost(body.current)) body.current.focus();
   });
   if (!value) return null;
   return (

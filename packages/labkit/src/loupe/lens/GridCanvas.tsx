@@ -5,7 +5,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'r
 import { type ThemeColorSpec, useThemeColors } from '../../canvas/useThemeColors';
 import { captureOrigin } from '../sources/captureRect';
 import { clearCell } from '../sources/frameCell';
-import { axesOf } from '../sources/lensAim';
+import { axesOf, mirrorTransform } from '../sources/lensAim';
 import type { LensCapture, LensSource, LensSourceRequest } from '../sources/lensSource';
 import { type GridStatus, LensCellsContext } from './lensCells';
 import { drawPixelGrid, gridFits, readBitmap, softEdgeMask } from './pixelGrid';
@@ -30,6 +30,7 @@ interface Read<C> extends Answered<C> {
   dpr: { x: number; y: number };
   /** CSS px each host px is shown at, on each axis. */
   drawn: { x: number; y: number };
+  mirrored: { x: boolean; y: boolean } | undefined;
   mask: Uint8Array | null;
   /** The capture's size in its own pixels. */
   columns: number;
@@ -124,6 +125,7 @@ export function GridCanvas<C>({
           at: got.at,
           dpr: densityOf(got),
           drawn: axesOf(got.drawn ?? asked.factor),
+          mirrored: got.mirrored,
           mask: maskOf(got.bitmap),
           columns: got.bitmap.width,
           rows: got.bitmap.height,
@@ -159,7 +161,8 @@ export function GridCanvas<C>({
       clearCell(ctx);
       return;
     }
-    const { drawn } = current;
+    const { drawn, mirrored } = current;
+    el.style.transform = mirrored ? mirrorTransform(mirrored) : '';
     const view = {
       factor: drawn,
       dpr: current.dpr,

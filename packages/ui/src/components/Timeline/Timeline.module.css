@@ -188,7 +188,7 @@
 .label { padding: var(--wzl-space-2) var(--wzl-space-3); color: var(--wzl-fg-muted); }
 
 /* The same gutter and end inset as `.lanes`, so a time on the ruler sits over the same time on every lane. */
-.body { display: flex; align-items: stretch; overflow: hidden; scrollbar-gutter: stable; padding-inline-end: var(--timeline-edge); }
+.body { flex: none; display: flex; align-items: stretch; overflow: hidden; scrollbar-gutter: stable; padding-inline-end: var(--timeline-edge); }
 .gutter { box-sizing: border-box; flex: 0 0 var(--wzl-timeline-label-w, 120px); border-right: 1px solid var(--wzl-border); }
 .rulerWrap { flex: 1 1 auto; min-width: 0; }
 

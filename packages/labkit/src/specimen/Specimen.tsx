@@ -12,8 +12,8 @@ export { SPECIMEN_SECTIONS } from './Section';
 /**
  * One page of the kit's controls and chrome, each in a small working state: a
  * preview surface for a theme, where every token has something on screen that
- * reads it. Popovers, dialogs and toasts portal into the page itself, so they
- * take whatever theme the page is under.
+ * reads it. Popovers and dialogs portal into the page itself, and the demo
+ * toast into its own cell, so they take whatever theme the page is under.
  */
 export function Specimen({ className }: { className?: string }) {
   return (

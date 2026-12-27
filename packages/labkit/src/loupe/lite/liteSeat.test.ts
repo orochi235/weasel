@@ -1,54 +1,81 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { liteSeatOf } from './liteSeat';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { liteSeatOf, showInTopLayer } from './liteSeat';
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  document.body.replaceChildren();
+  Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
+});
 
-/** A lens host in a themed box, inside a plain `outer` one. */
-function page(outerStyle: string, themedStyle: string) {
-  const outer = document.body.appendChild(document.createElement('div'));
-  const themed = outer.appendChild(document.createElement('div'));
-  const host = themed.appendChild(document.createElement('div'));
-  outer.setAttribute('style', outerStyle);
-  themed.setAttribute('style', themedStyle);
+const giveTopLayer = (showPopover: () => void = () => {}) =>
+  Object.defineProperty(HTMLElement.prototype, 'showPopover', {
+    configurable: true,
+    value: showPopover,
+  });
+
+/** A lens host of kind `tag` in a themed box. */
+function page(tag = 'div') {
+  const themed = document.body.appendChild(document.createElement('div'));
   themed.setAttribute('data-wzl-theme', 'dusk');
-  themed.setAttribute('data-wzl-mode', 'dark');
-  return { outer, themed, host };
+  themed.setAttribute('data-wzl-density', 'compact');
+  return { themed, host: themed.appendChild(document.createElement(tag)) };
 }
 
-const DUSK = { theme: 'dusk', mode: 'dark' };
-
 describe('liteSeatOf', () => {
-  it.each([
-    ['paint containment around the themed host', 'contain: paint', ''],
-    ['content-visibility around it', 'content-visibility: auto', ''],
-    ['overflow on the block that contains it', 'overflow: hidden; transform: scale(1)', ''],
-    ['overflow outside a themed host that contains it', 'overflow: hidden', 'transform: scale(1)'],
-  ])('seats the lens past %s, carrying the theme', (_, outer, themed) => {
-    const { host } = page(outer, themed);
-    const seat = liteSeatOf(host);
-    expect(seat.host).toBe(document.body);
-    expect(seat.theme).toEqual(DUSK);
-  });
-
-  it.each([
-    ['the themed host', '', 'overflow: hidden'],
-    ['an ancestor', 'overflow: hidden', ''],
-  ])('stays in the themed host under overflow on %s, which clips no fixed box', (_, outer, own) => {
-    const { host, themed } = page(outer, own);
+  it('seats the lens in its themed host whatever clips there, in the top layer', () => {
+    giveTopLayer();
+    const { themed, host } = page();
+    themed.setAttribute('style', 'contain: paint; clip-path: circle(); transform: scale(2)');
     const seat = liteSeatOf(host);
     expect(seat.host).toBe(themed);
-    expect(seat.theme).toBeNull();
+    expect(seat.topLayer).toBe(true);
+    expect(seat.toLocal(30, 40)).toEqual({ x: 30, y: 40 });
+    expect(seat.carried.size).toBe(0);
   });
 
-  it('finds the unclipped themed host outside a shadow root, carrying the inner theme', () => {
-    const { host, themed } = page('', '');
-    const root = host.attachShadow({ mode: 'open' });
-    const inner = root.appendChild(document.createElement('div'));
-    inner.setAttribute('data-wzl-mode', 'light');
-    inner.setAttribute('style', 'contain: paint');
-    const lensHost = inner.appendChild(document.createElement('div'));
-    const seat = liteSeatOf(lensHost);
+  it('counts the zoom its host is drawn at, which still scales the top layer', () => {
+    giveTopLayer();
+    const { themed, host } = page();
+    Object.defineProperty(themed, 'currentCSSZoom', { value: 2 });
+    const seat = liteSeatOf(host);
+    expect(seat.scale).toEqual({ x: 2, y: 2 });
+    expect(seat.toLocal(30, 40)).toEqual({ x: 15, y: 20 });
+  });
+
+  it('fixes the lens in the same host with no top layer, or once that refused it', () => {
+    const { themed, host } = page();
+    expect(liteSeatOf(host)).toMatchObject({ host: themed, topLayer: false });
+    giveTopLayer();
+    expect(liteSeatOf(host, true)).toMatchObject({ host: themed, topLayer: false });
+  });
+
+  it('seats the lens outside a themed canvas, carrying every axis the canvas names', () => {
+    const { themed, host } = page('canvas');
+    host.setAttribute('data-wzl-portal-host', '');
+    host.setAttribute('data-wzl-mode', 'light');
+    host.setAttribute('data-wzl-density', 'roomy');
+    const seat = liteSeatOf(host);
     expect(seat.host).toBe(themed);
-    expect(seat.theme).toEqual({ theme: 'dusk', mode: 'light' });
+    expect(Object.fromEntries(seat.carried)).toEqual({
+      'data-wzl-mode': 'light',
+      'data-wzl-density': 'roomy',
+    });
+  });
+});
+
+describe('showInTopLayer', () => {
+  it.each([
+    [
+      'throws',
+      () => {
+        throw new DOMException('disconnected', 'InvalidStateError');
+      },
+    ],
+    ['does nothing, as when the page cancels it', () => {}],
+  ])('leaves the lens an ordinary element when the browser %s', (_, show) => {
+    giveTopLayer(show);
+    const el = document.body.appendChild(document.createElement('div'));
+    vi.spyOn(el, 'matches').mockReturnValue(false);
+    expect(showInTopLayer(el)).toBe(false);
+    expect(el.hasAttribute('popover')).toBe(false);
   });
 });

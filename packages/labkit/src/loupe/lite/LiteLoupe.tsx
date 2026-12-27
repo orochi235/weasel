@@ -1,10 +1,12 @@
 import { useLatest } from '@weasel-js/react';
+import { clientToCanvas } from '@weasel-js/routing';
 import {
   type ReactNode,
   type RefObject,
   useCallback,
   useContext,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,16 +16,19 @@ import { LoupeSwitchContext } from '../../trial/loupeSwitch';
 import type { LoupePoint } from '../lens/lensTypes';
 import { LensRegionsContext } from '../regions/lensRegionContext';
 import type { LensSource } from '../sources/lensSource';
+import { hostCornerRadius } from './cornerRadius';
+import type { LensCorner } from './insideLens';
 import { LoupeBubble } from './LoupeBubble';
 import { LoupeGestures } from './LoupeGestures';
+import { showInTopLayer } from './liteSeat';
 import { liteSourceOf } from './liteSource';
-import { useSecondLoupeWarning } from './secondLoupe';
+import { LabOwnedLiteContext, type ReadThroughLens, useSecondLoupeWarning } from './secondLoupe';
 import { type LoupeLens, type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
 import { useRoutedRemeasure } from './useHostMoves';
 import { useLensDamage } from './useLensDamage';
-import { clientPointIn, useLitePlacement } from './useLitePlacement';
+import { clientPointIn, type LitePlacement, useLitePlacement } from './useLitePlacement';
 import { useCarriedTheme, useLiteSlot } from './useLiteSlot';
-import { useLoupe } from './useLoupe';
+import { type LoupeState, useLoupe } from './useLoupe';
 
 const UNSCALED: LoupePoint = { x: 1, y: 1 };
 
@@ -101,6 +106,41 @@ function useResolvedLite(options: LoupeOptions, onLens: LoupeOptions['onLens']):
   );
 }
 
+/** The color `shows` has at a host point, or, given the lens a pick is made through, what that lens shows there. */
+function useLiteSample(
+  shows: LensSource<unknown> | null,
+  hostRef: RefObject<HTMLElement | null>,
+  lensId: string,
+) {
+  return useCallback(
+    (p: LoupePoint, through?: LoupeLens) => {
+      const at = hostRef.current;
+      const doc = at?.ownerDocument;
+      const lens = through && { lensId, reticle: clientPointIn(at, through.shows), doc };
+      return shows?.sample?.(clientPointIn(at, p), lens, doc) ?? null;
+    },
+    [shows, hostRef, lensId],
+  );
+}
+
+/** Hands the lab whose own loupe this lens is, if it is one, how to read a color through it. */
+function useReadByLab(host: RefObject<HTMLElement | null>, read: LoupeState['read']): void {
+  const labRef = useContext(LabOwnedLiteContext);
+  useLayoutEffect(() => {
+    if (!labRef) return;
+    const through: ReadThroughLens = (client, doc = document) => {
+      const el = host.current;
+      if (el?.ownerDocument !== doc) return null;
+      const at = clientToCanvas(el, client.x, client.y);
+      return at && read({ x: at[0], y: at[1] });
+    };
+    labRef.current = through;
+    return () => {
+      if (labRef.current === through) labRef.current = null;
+    };
+  }, [labRef, host, read]);
+}
+
 /**
  * One hover lens over a host, and nothing else: no lens scene, no lens actions, no history. Its interior is a
  * `LensSource`, the same sources `<LensOverlay>` draws through, and it renders out of the host (into the lab body
@@ -132,19 +172,18 @@ export function LiteLoupe({
   const shows = source ?? routed;
 
   const lensId = useId();
-  const sample = useCallback(
-    (p: LoupePoint, through?: LoupeLens) => {
-      const at = hostLatest.current.current;
-      const doc = at?.ownerDocument;
-      const lens = through && { lensId, reticle: clientPointIn(at, through.shows), doc };
-      return shows?.sample?.(clientPointIn(at, p), lens, doc) ?? null;
-    },
-    [shows, hostLatest, lensId],
-  );
+  const sample = useLiteSample(shows, host, lensId);
   const subscribeResample = useMemo(
     () => (shows ? (fn: () => void) => shows.subscribe(fn) : undefined),
     [shows],
   );
+
+  /** The bubble as last drawn, which the pick reads its corners off. */
+  const drawnRef = useRef<{ bubble: HTMLElement; placement: LitePlacement } | null>(null);
+  const cornerRadius = useCallback((corner: LensCorner) => {
+    const at = drawnRef.current;
+    return at && hostCornerRadius(at.bubble, at.placement, corner);
+  }, []);
 
   const loupe = useLoupe({
     options,
@@ -154,11 +193,25 @@ export function LiteLoupe({
     subscribeResample,
     dropping: dropping ?? loupeSwitch?.dropper,
     onPick: onPick ?? loupeSwitch?.pick,
+    cornerRadius,
   });
 
+  useReadByLab(host, loupe.read);
   useRoutedRemeasure(routed, host, loupe.visible, loupe.resample);
   const { center, width, height, factor, shape } = loupe.lens;
-  const placement = useLitePlacement(host, loupe.visible, center, loupe.lens.shows);
+  const [refused, setRefused] = useState(false);
+  const placement = useLitePlacement(host, loupe.visible, center, loupe.lens.shows, refused);
+  const topLayer = placement?.topLayer ?? false;
+  const attachLens = useCallback(
+    (el: HTMLDivElement | null) => {
+      setSlot(el);
+      if (el && topLayer && !showInTopLayer(el)) setRefused(true);
+    },
+    [topLayer],
+  );
+  useLayoutEffect(() => {
+    drawnRef.current = slot && placement && { bubble: slot, placement };
+  }, [slot, placement]);
   const reticle = placement?.reticle ?? loupe.lens.shows;
   const dpr = placement?.dpr ?? 1;
   const slotScale = placement?.slotScale ?? UNSCALED;
@@ -175,7 +228,7 @@ export function LiteLoupe({
     dpr,
     ...drawn,
   });
-  useCarriedTheme(slot, placement?.theme ?? null);
+  useCarriedTheme(slot, placement?.carried);
 
   // Outside the visibility gate: hold-to-peek is what raises a lens that is down.
   const gestures = (
@@ -196,7 +249,7 @@ export function LiteLoupe({
       hollow={options.hollow}
       into={placement.into}
       fixed={placement.fixed}
-      hostRef={setSlot}
+      hostRef={attachLens}
     />
   ) : null;
 

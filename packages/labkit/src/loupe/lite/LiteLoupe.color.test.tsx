@@ -48,8 +48,14 @@ it('picks the host’s own color in a square lens’s rounded-off corner, and th
     sample: (p) => (p.x < 10 && p.y < 10 ? '#000001' : '#ffffff'),
   };
   const place = () => ({ center: { x: 100, y: 100 }, width: 200, height: 200 });
-  render(<Host source={source} shape="square" place={place} dropping onPick={onPick} />);
-  host().style.setProperty('--wzl-radius-sm', '20px');
+  render(
+    <>
+      <style>{'.lk-loupe--square { border-radius: 20px }'}</style>
+      <Host source={source} shape="square" place={place} dropping onPick={onPick} />
+    </>,
+  );
+  // The host's own radius is not what the bubble is drawn with.
+  host().style.setProperty('--wzl-radius-sm', '0px');
   const click = (x: number, y: number) => {
     const at = { button: 0, pointerId: 1, clientX: x, clientY: y };
     fireEvent.pointerMove(host(), at);

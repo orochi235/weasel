@@ -13,8 +13,10 @@ import {
   createHostLoupeModel,
   type HostPointer,
   hostPointOf,
+  leaveHost,
+  stillOver,
 } from './hostLoupe';
-import { squareRadiusOf } from './LoupeBubble';
+import { type LensCornerRadius, useInLens } from './insideLens';
 import type { LoupeLens, ResolvedLoupe } from './types';
 import { useFollowHost } from './useFollowHost';
 import { useLensReport } from './useLensReport';
@@ -41,6 +43,10 @@ export interface UseLoupeOptions {
   dropping?: boolean;
   /** Called with the color a pick lands on, from the eyedropper or the lens. */
   onPick?: (hex: string) => void;
+  /** The radii the lens as drawn is rounded by at one corner, in host px, which a pick at a square lens's corner goes
+   *  by: whatever draws the lens knows them. `corner` is the way the corner lies from the lens's center, in the host's
+   *  axes. Omitted, or answering null, `--wzl-radius-sm` as the host resolves it. */
+  cornerRadius?: LensCornerRadius;
 }
 
 /** A loupe as a React view reads it. */
@@ -62,6 +68,9 @@ export interface LoupeState {
   /** Sample what the lens shows at a point inside it, or at the aim given none. `null`, reporting nothing, for a point
    *  outside the lens as drawn. */
   pick: (p?: LoupePoint) => string | null;
+  /** The color the lens shows at a host point, as `pick` samples it but reporting nothing. `null` while the lens is
+   *  down or, as drawn, does not cover the point. */
+  read: (p: LoupePoint) => { hex: string | null } | null;
   /** What `<LoupeGestures>` drives the lens through. Stable for the life of
    *  the hook, so registering the actions on it does not churn. */
   input: LoupeInputApi;
@@ -70,21 +79,6 @@ export interface LoupeState {
 /** Whether the lens is up: the pointer is over the host, and the loupe is on or peeked. */
 function lensShown(over: boolean, enabled: boolean, peeking: boolean): boolean {
   return over && (enabled || peeking);
-}
-
-/** Whether a host point falls inside the lens as drawn: the ellipse a round one is clipped to, or a square one's box
- *  with its corners rounded by `radius`. */
-function insideLens(lens: LoupeLens, p: LoupePoint, radius: number): boolean {
-  const dx = Math.abs(p.x - lens.center.x);
-  const dy = Math.abs(p.y - lens.center.y);
-  const hw = lens.width / 2;
-  const hh = lens.height / 2;
-  if (lens.shape === 'circle') return (dx / hw) ** 2 + (dy / hh) ** 2 <= 1;
-  if (dx > hw || dy > hh) return false;
-  const r = Math.min(radius, hw, hh);
-  const cx = dx - (hw - r);
-  const cy = dy - (hh - r);
-  return cx <= 0 || cy <= 0 || cx * cx + cy * cy <= r * r;
 }
 
 /** The box the lens is drawn in and what it shows: where the host's `place` puts it, asked only while the lens
@@ -158,26 +152,16 @@ function useCurrentColor(
   }, [visible, sample, subscribeResample, model]);
 }
 
-/** Whether a host point falls inside the lens as last drawn. Stable. */
-function useInLens(
-  lensRef: { readonly current: LoupeLens },
-  hostRefRef: { readonly current: RefObject<HTMLElement | null> },
-): (p: LoupePoint) => boolean {
-  return useCallback(
-    (p) => insideLens(lensRef.current, p, squareRadiusOf(hostRefRef.current.current)),
-    [lensRef, hostRefRef],
-  );
-}
-
 /** The one pick through the lens, a gesture's or a caller's: `holds` says whether the lens as drawn covers a host point,
  *  and `pick` is the model's, which takes nothing at a point it does not. `throughRef` holds the lens while the model
- *  samples through it. */
+ *  samples through it, and `quietRef` is set while `read` does, whose pick is reported to nobody. */
 function useLensPick(
   model: LoupeModel,
   shown: () => boolean,
   inLens: (p: LoupePoint) => boolean,
   lensRef: { readonly current: LoupeLens },
   throughRef: { current: LoupeLens | null },
+  quietRef: { current: boolean },
 ) {
   const holds = useCallback((p: LoupePoint): boolean => shown() && inLens(p), [shown, inLens]);
   const pick = useCallback(
@@ -192,30 +176,52 @@ function useLensPick(
     },
     [model, lensRef, throughRef],
   );
-  return { holds, pick };
+  const read = useCallback(
+    (p: LoupePoint) => {
+      if (!holds(p)) return null;
+      quietRef.current = true;
+      try {
+        return { hex: pick(p) };
+      } finally {
+        quietRef.current = false;
+      }
+    },
+    [holds, pick, quietRef],
+  );
+  return { holds, pick, read };
 }
 
-/** Aims the model at the pointer's last spot over the host, for a lens that has just come up under a pointer that has
- *  not moved since, as one turned on has. Stable, because the loupe's `input` captures it once. */
-function useAimAtPointer(
+/** `aimAtPointer` aims the model at the pointer's last spot over the host, which an event there has just given.
+ *  `followPointer` does for a pointer that has not moved since, as under a lens turned on or a host that moved, and
+ *  counts it as having left where the host is no longer under it. Stable, because the loupe's `input` captures them
+ *  once. */
+function usePointerAim(
   modelRef: { readonly current: LoupeModel | null },
   hostRefRef: { readonly current: RefObject<HTMLElement | null> },
   pointer: HostPointer,
   enabled: boolean,
   changed: () => void,
-): () => void {
+): { aimAtPointer: () => void; followPointer: () => void } {
   const aimAtPointer = useCallback((): void => {
     const at = hostPointOf(hostRefRef.current.current, pointer);
     if (at) modelRef.current?.aimAt(at);
   }, [modelRef, hostRefRef, pointer]);
+  const followPointer = useCallback((): void => {
+    if (!pointer.over) return;
+    if (stillOver(pointer)) aimAtPointer();
+    else {
+      leaveHost(pointer);
+      changed();
+    }
+  }, [pointer, aimAtPointer, changed]);
   // Turning the loupe off with the pointer still inside must put the lens away,
   // and the model only reconsiders on an aim; turning it on must open the lens
   // where the pointer already is, which the model takes only once it is on.
   useEffect(() => {
-    if (enabled) aimAtPointer();
+    if (enabled) followPointer();
     changed();
-  }, [enabled, aimAtPointer, changed]);
-  return aimAtPointer;
+  }, [enabled, followPointer, changed]);
+  return { aimAtPointer, followPointer };
 }
 
 /** Whether the hook's host has unmounted. The model holds no resources, and `dispose` is one-way, so unmounting only
@@ -248,6 +254,7 @@ export function useLoupe({
   subscribeResample,
   dropping = false,
   onPick,
+  cornerRadius,
 }: UseLoupeOptions): LoupeState {
   const [, bump] = useReducer((n: number) => n + 1, 0);
 
@@ -275,6 +282,7 @@ export function useLoupe({
   );
 
   const throughRef = useRef<LoupeLens | null>(null);
+  const quietRef = useRef(false);
   const optionsRef = useLatest(options);
   const modelRef = useRef<LoupeModel | null>(null);
   modelRef.current ??= createHostLoupeModel(() => optionsRef.current, {
@@ -288,7 +296,9 @@ export function useLoupe({
       bump();
       onColorChangeRef.current?.(hex);
     },
-    onPick: (hex) => onPickRef.current?.(hex),
+    onPick: (hex) => {
+      if (!quietRef.current) onPickRef.current?.(hex);
+    },
   });
   const model = modelRef.current;
 
@@ -297,7 +307,13 @@ export function useLoupe({
   useFollowOptions(model, options);
 
   const hostRefRef = useLatest(hostRef);
-  const aimAtPointer = useAimAtPointer(modelRef, hostRefRef, pointer, enabled, bump);
+  const { aimAtPointer, followPointer } = usePointerAim(
+    modelRef,
+    hostRefRef,
+    pointer,
+    enabled,
+    bump,
+  );
 
   // Off as soon as this render's `enabled` is, but on only once `enabledRef`
   // has committed it and the effect above has aimed the model at the pointer,
@@ -306,12 +322,12 @@ export function useLoupe({
 
   const lens = lensOf(options, model, visible);
   const lensRef = useLatest(lens);
-  const inLens = useInLens(lensRef, hostRefRef);
+  const inLens = useInLens(lensRef, hostRefRef, cornerRadius);
 
   useLensReport(options.onLens, visible ? lens : null);
   useCurrentColor(model, visible, { sample, subscribeResample });
 
-  const { holds, pick } = useLensPick(model, shown, inLens, lensRef, throughRef);
+  const { holds, pick, read } = useLensPick(model, shown, inLens, lensRef, throughRef, quietRef);
 
   const wheelRateRef = useLatest(useKitSetting('loupe.wheelRate') ?? LOUPE_WHEEL_RATE);
   const inputRef = useRef<LoupeInputApi | null>(null);
@@ -319,6 +335,7 @@ export function useLoupe({
     shown,
     host: () => hostRefRef.current.current,
     aimAtPointer,
+    followPointer,
     changed: bump,
     magnifyBy: (deltaY) => magnify(modelRef.current, deltaY, wheelRateRef.current),
     dropping: () => droppingRef.current,
@@ -331,7 +348,7 @@ export function useLoupe({
   });
 
   const input = inputRef.current;
-  useFollowHost(hostRef, visible, pointer, { leave: input.leave, aimAtPointer });
+  useFollowHost(hostRef, visible, pointer, { leave: input.leave, followPointer });
 
   return {
     visible,
@@ -344,6 +361,7 @@ export function useLoupe({
     setFactor: model.setFactor,
     resample: model.resample,
     pick,
+    read,
     input,
   };
 }

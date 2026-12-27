@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
+import { createRef } from 'react';
 import { createPortal } from 'react-dom';
 import userEvent from '@testing-library/user-event';
 import { Pressable } from '../Pressable';
@@ -163,5 +164,38 @@ describe('Callout onDismiss and Escape', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on Escape from the trigger focus stays on, composed or by triggerRef, reporting once', () => {
+    const onDismiss = vi.fn();
+    const composed = renderWithIcons(<Composed onDismiss={onDismiss} />);
+    const explain = screen.getByRole('button', { name: 'Explain' });
+    explain.focus();
+    fireEvent.click(explain);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.keyDown(explain, { key: 'Escape', repeat: true });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.keyDown(explain, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(explain, { key: 'Escape' });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    composed.unmount();
+
+    const byRef = vi.fn();
+    const onOpenChange = vi.fn();
+    const enclosing = vi.fn();
+    const ref = createRef<HTMLButtonElement>();
+    renderWithIcons(
+      <div onKeyDown={enclosing}>
+        <button type="button" ref={ref}>Anchor</button>
+        <Callout triggerRef={ref} defaultOpen title="Note" onDismiss={byRef} onOpenChange={onOpenChange}>Body</Callout>
+      </div>,
+    );
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Anchor' }), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(byRef).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(enclosing).not.toHaveBeenCalled();
   });
 });

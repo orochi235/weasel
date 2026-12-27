@@ -201,3 +201,42 @@ it('picks inside the lens from the region it shows, where the point it maps to l
   click(140);
   expect(onPick).toHaveBeenLastCalledWith('#bbbbbb');
 });
+
+it('routes and samples a still lens again as a region under it comes off data-pending, or scrolls inside', async () => {
+  const seen: string[] = [];
+  const regions = createLensRegions<unknown>();
+  let color = '#111111';
+  const story = { live: { ...named('story', 'live', seen), sample: () => color } };
+  const onColorChange = vi.fn();
+  function Page() {
+    const host = useRef<HTMLDivElement | null>(null);
+    const region = useRef<HTMLDivElement | null>(null);
+    useLensRegion(region, story);
+    return (
+      <div ref={host} data-testid="host">
+        <div ref={region} data-testid="story" data-pending="" />
+        <LiteLoupe hostRef={host} enabled onColorChange={onColorChange} />
+      </div>
+    );
+  }
+  render(
+    <LensRegionsContext.Provider value={regions}>
+      <Page />
+    </LensRegionsContext.Provider>,
+  );
+  const region = screen.getByTestId('story');
+  vi.spyOn(document, 'elementsFromPoint').mockImplementation(() =>
+    region.hasAttribute('data-pending') ? [] : [region],
+  );
+  const scroller = region.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+  fireEvent.pointerMove(screen.getByTestId('host'), { clientX: 40, clientY: 25 });
+  expect(seen).toEqual([]);
+  await act(async () => region.removeAttribute('data-pending'));
+  expect(seen).toEqual(['story']);
+  expect(onColorChange).toHaveBeenLastCalledWith('#111111');
+  color = '#222222';
+  act(() => {
+    scroller.dispatchEvent(new Event('scroll'));
+  });
+  expect(onColorChange).toHaveBeenLastCalledWith('#222222');
+});
