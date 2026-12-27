@@ -49,6 +49,16 @@ describe('lane affordances', () => {
   });
 });
 
+describe('lane affordances on a scrolled pool', () => {
+  it('draw the boundary where the scrolled lane draws it', () => {
+    const { scene, poolId, first } = pool();
+    scene.scroll.set(poolId as NodeId, { x: 0, y: 20 });
+    const regions = createLaneAffordance(scene as never).regions({} as never, AT_ONE);
+    const boundary = regions.find((r) => r.id === `${first}:boundary`)!.shape as unknown as { path: never };
+    expect(boundsOfPath(boundary.path).y).toBeCloseTo(100);
+  });
+});
+
 describe('lane affordances on a turned pool', () => {
   it('draw the boundary and the add-lane button where the turned pool draws them', () => {
     const { scene, poolId, first } = pool();

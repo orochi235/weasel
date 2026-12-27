@@ -5,7 +5,6 @@
  * `targetId`, composed into a layer whose id is the kind a press reports.
  */
 import { handleLookIn } from '../chromeColors';
-import { worldWith } from '../worldWith';
 import {
   composeAffordanceLayer,
   ellipsePath,
@@ -15,6 +14,7 @@ import {
   rotatedRectCorners,
   targetTransformOf,
   viewToTransform,
+  worldPoses,
   worldToLocal,
   type Affordance,
   type AffordanceRegion,
@@ -51,7 +51,7 @@ export function laneScratchOf(hit: unknown): LaneScratch | null {
 }
 
 /** A pool as the affordances see it: its box, the axis it stacks along, and its lanes in order.
- *  `pose` is as stored, `at` where it draws. */
+ *  `pose` is as stored, `at` where it draws, scrolled and mid-gesture included. */
 export interface PoolLanes {
   id: string;
   axis: 'x' | 'y';
@@ -61,7 +61,7 @@ export interface PoolLanes {
 }
 
 /** Pool `id` as the affordances see it, whether or not it is drawn or locked; null for no pool. */
-export function poolLanesOf(scene: AnyScene, id: string, world = worldWith(scene)): PoolLanes | null {
+export function poolLanesOf(scene: AnyScene, id: string, world = worldPoses(scene)): PoolLanes | null {
   const node = scene.get(id as NodeId);
   const trait = node === undefined ? null : diagramContainerOf(node);
   if (node === undefined || trait?.role !== 'pool') return null;
@@ -77,7 +77,7 @@ export function poolLanesOf(scene: AnyScene, id: string, world = worldWith(scene
 /** Every pool in `scene` that is drawn and not locked. */
 export function poolsOf(scene: AnyScene): PoolLanes[] {
   const out: PoolLanes[] = [];
-  const world = worldWith(scene);
+  const world = worldPoses(scene);
   for (const node of scene.renderOrderNodes()) {
     if (scene.isHidden(node.id) || scene.isLocked(node.id)) continue;
     const pool = poolLanesOf(scene, node.id, world);
