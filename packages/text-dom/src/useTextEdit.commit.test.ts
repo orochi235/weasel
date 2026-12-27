@@ -326,7 +326,7 @@ describe('useTextEdit — commit routes on the styling the edit produced', () =>
     expect(h.textCommits).toEqual([{ id: 'a', text: 'one\n' }]);
   });
 
-  for (const [text, caret, want] of [['ab', 2, 'abx\n'], ['ab\n', 3, 'ab\nx\n'], ['ab', 1, 'ax\nb']] as const) {
+  for (const [text, caret, want] of [['ab', 2, 'abx\n'], ['ab\n', 3, 'ab\nx\n'], ['ab', 1, 'ax\nb'], ['a😀', 2, 'ax\n😀']] as const) {
     it(`keeps the line break a paste of "x\\n" at ${caret} into ${JSON.stringify(text)} brings`, () => {
       const h = makeHarness({ a: text });
       const { result } = renderHook(() => useTextEdit(h.opts));

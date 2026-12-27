@@ -1,5 +1,5 @@
 /** Where text entering the edit overlay lands, the style it takes there, and whether the browser would give it that. */
-import { runsToPlainText, supersededKeys, type RunStylePatch, type StyledRun } from '@weasel-js/text';
+import { runsToPlainText, snapToCodePoints, supersededKeys, type RunStylePatch, type StyledRun } from '@weasel-js/text';
 import { setOwn } from '@weasel-js/registry';
 import { withArmed } from './armedStyle';
 import { domPositionToCharOffset, domToRuns } from './domRuns';
@@ -26,13 +26,14 @@ export interface Landing {
   readonly style: RunStylePatch;
 }
 
-/** The overlay's runs without its caret holder, and `at` kept inside their text. */
+/** The overlay's runs without its caret holder, and `at` kept inside their text and off the middle of a surrogate pair. */
 export function ownRuns(
   overlay: HTMLElement, holder: LandingHost['holder'], at: TextEditSelection,
 ): { runs: StyledRun[]; at: TextEditSelection } {
   const runs = holder.trim(domToRuns(overlay));
-  const end = runsToPlainText(runs).length;
-  return { runs, at: { start: Math.min(at.start, end), end: Math.min(at.end, end) } };
+  const length = runsToPlainText(runs).length;
+  const [start, end] = snapToCodePoints(runs, Math.min(at.start, length), Math.min(at.end, length));
+  return { runs, at: { start, end } };
 }
 
 /** The characters `ie` replaces: the range it names, else the selection. */
@@ -50,9 +51,8 @@ export function replacedOffsets(overlay: HTMLElement, ie: InputEvent, host: Land
  *  style armed there. */
 export function landingAt(overlay: HTMLElement, host: LandingHost, range: TextEditSelection): Landing {
   const { at } = ownRuns(overlay, host.holder, range);
-  const caret = at.start === at.end;
   // The runs as shown: with no other text left, the caret holder still has the style.
-  const joined = runStyleAt(domToRuns(overlay), caret ? at.start : at.start + 1);
+  const joined = runStyleAt(domToRuns(overlay), at.start, at.end);
   return { at, style: range.start === range.end ? withArmed(joined, host.pending(range.start)) : joined };
 }
 
