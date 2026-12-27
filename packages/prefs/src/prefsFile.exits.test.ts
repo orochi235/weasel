@@ -1,5 +1,6 @@
 /** Whether a process that opened a settings file, and never closed it, ends by itself. */
 import { spawn } from 'node:child_process';
+import { renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -60,6 +61,22 @@ describe('a process that never closes its store', { timeout: 120_000 }, () => {
     file.write('{ "$version": 2, "gates.max": 4 }');
     await until(() => at.ended !== undefined, 'the process to end');
     expect([at.ended, file.json()]).toEqual([0, { $version: 2, 'gates.max': 4, 'gates.limit': 6 }]);
+  });
+
+  it('outlasts a path that nothing can be asked about, and hears of the file once it can be', async () => {
+    const { file, at } = started('{ "$version": 2, "gates.max": 4 }', 'watch');
+    await until(() => at.said !== '', 'the value');
+    // Past the first look made unasked: those after it ask whether the file is the one last read.
+    await pause(HELD_MS);
+    const next = `${file.path}.next`;
+    symlinkSync(file.path, next);
+    renameSync(next, file.path);
+    await pause(HELD_MS);
+    expect([at.said, at.ended]).toEqual(['max 4\n', undefined]);
+    writeFileSync(next, '{ "$version": 2, "gates.max": 5 }');
+    renameSync(next, file.path);
+    await until(() => at.said === 'max 4\nmax 5\n', 'the file to be heard of');
+    expect(at.ended).toBeUndefined();
   });
 
   it('ends after a flush with nothing to send', async () => {

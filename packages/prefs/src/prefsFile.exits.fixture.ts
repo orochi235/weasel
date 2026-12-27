@@ -1,6 +1,7 @@
 /** Opens a store over a settings file, as a script does that never closes it: `<path> <what it then does>`.
  *  Test-only: `prefsFile.exits.test.ts` runs it. */
 import type { PrefGroup } from '@weasel-js/prefs-schema';
+import { after } from '@weasel-js/registry';
 import { openPrefs, openPrefsSync } from './open';
 import { prefsFile } from './prefsFile';
 import { GATES, TO_NOW } from './prefsFile.fixture';
@@ -13,6 +14,11 @@ const store = (does === 'open' ? await openPrefs(GATES, options()) : openPrefsSy
 store.subscribe(() => {});
 if (does === 'set') store.set('gates.limit', 6);
 say(`max ${store.get('gates.max')}`);
+if (does === 'watch') {
+  store.subscribe(() => say(`max ${store.get('gates.max')}`));
+  // Until it is killed.
+  after(600_000, () => {});
+}
 if (does === 'whenRead') {
   await store.whenRead();
   say(`read ${store.get('gates.max')}`);

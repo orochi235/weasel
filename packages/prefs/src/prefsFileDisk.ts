@@ -67,10 +67,15 @@ export function readFile(path: string): FileRead {
   }
 }
 
-/** Whether the mark of the file `read` was read from shows that it is still as it was read. */
+/** Whether the mark of the file `read` was read from shows that it is still as it was read. It never throws: a file whose mark
+ *  can't be had is taken to differ, and reading it again says why. */
 export function isMarkedSame({ path, mark, isSettled }: FileRead): boolean {
-  const at = statSync(path, { bigint: true, throwIfNoEntry: false });
-  return isSettled && mark === (at && markOf(at));
+  try {
+    const at = statSync(path, { bigint: true, throwIfNoEntry: false });
+    return isSettled && mark === (at && markOf(at));
+  } catch {
+    return false;
+  }
 }
 
 /** Whether that file is still as it was read, by reading it again where its mark can't tell. */
