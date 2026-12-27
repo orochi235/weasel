@@ -1,6 +1,6 @@
 /** A stroke that runs over itself paints each pixel once, whatever was drawn before it. */
 import { describe, expect, it } from 'vitest';
-import { pathFromD } from '@weasel-js/geom';
+import { pathFromD, polygonFromPoints } from '@weasel-js/geom';
 import type { CommandStroke } from '@weasel-js/paint';
 import type { DrawCommand } from './DrawCommand';
 import { dispatch, flushBatch } from './draw';
@@ -58,4 +58,21 @@ it('batches a translucent stroke that never crosses itself with what is around i
   const stroke = { paint: { color: '#ff0000', opacity: 0.5 } };
   expect(draws([before, stroked(ZIGZAG, stroke), before])).toEqual({ batched: 1, own: [] });
   expect(draws([before, stroked(ZIGZAG, { vertexColors: RAMP }), before])).toEqual({ batched: 1, own: [] });
+});
+
+describe('an aligned stroke whose cut is too large for a run', () => {
+  /** A closed ring of 48 corners, every other one at `dent` of the radius. */
+  const ring = (dent: number) => polygonFromPoints(Array.from({ length: 48 }, (_, k) => {
+    const r = k % 2 ? dent : 1, a = (k * Math.PI) / 24;
+    return { x: 48 + 36 * r * Math.cos(a), y: 40 + 31 * r * Math.sin(a) };
+  }));
+  const stroke: Partial<CommandStroke> = { width: 5, align: 'outer', join: 'miter', paint: { color: '#ff0000', opacity: 0.5 } };
+
+  it('draws once, unmarked, where its ribbon never runs over itself', () => {
+    expect(draws([before, stroked(ring(1), stroke)])).toEqual({ batched: 1, own: ['paint'] });
+  });
+
+  it('is marked where its ribbon runs over itself', () => {
+    expect(draws([before, stroked(ring(0.8), stroke)])).toEqual({ batched: 1, own: ['mark', 'paint once'] });
+  });
 });

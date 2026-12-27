@@ -139,10 +139,8 @@ function drawPathStroke(ctx: DrawContext, rawCmd: StrokedPathCommand): void {
   // built in, and one an inner stroke overfills has no shifted rect, so each
   // is cut to its side like any polygon.
   const sided = align !== 'center' && !ribbonAligns(cmd.path, stroke, metric) ? align : null;
-  const cut = sided ? cutAlignedRibbon(ctx, cmd, sided, spaces) : null;
-  if (cut !== null) {
-    drawRibbon(ctx, cmd, cut);
-  } else if (sided) {
+  if (sided) {
+    if (drawCutRibbon(ctx, cmd, sided, spaces)) return;
     flushForOwnDraw(ctx);
     drawPathStrokeStenciled(ctx, cmd, sided, spaces);
   } else {
@@ -172,23 +170,32 @@ function drawPathStrokeUnclipped(ctx: DrawContext, cmd: StrokedPathCommand, spac
   drawRibbon(ctx, cmd, strokeMesh(cmd.path, cmd.stroke, flattenToleranceOf(ctx), spaces));
 }
 
-/** An aligned stroke's ribbon cut to its side of the fill on the CPU, or
- *  `null` where only the stencil can cut it (`alignedRibbon`), or with
- *  per-vertex colors, which the cut has no anchors to carry. */
-function cutAlignedRibbon(
+/** Draw an aligned stroke's ribbon cut to its side of the fill on the CPU, or return false where only the stencil can
+ *  cut it (`alignedRibbon`), or with per-vertex colors, which the cut has no anchors to carry. */
+function drawCutRibbon(
   ctx: DrawContext, cmd: StrokedPathCommand, align: 'inner' | 'outer', spaces: StrokeSpaces,
-): Mesh | null {
-  if (cmd.stroke.vertexColors && cmd.stroke.vertexColors.length > 0) return null;
-  if (ctx.batchVariants?.cuts === false) return null;
+): boolean {
+  if (hasVertexColors(cmd.stroke) || ctx.batchVariants?.cuts === false) return false;
   const ribbon = strokeMesh(cmd.path, alignedRibbonStroke(cmd.stroke), flattenToleranceOf(ctx), spaces);
-  return alignedRibbon(ribbon, fillMesh(ctx, cmd.path), align === 'inner');
+  const cut = alignedRibbon(ribbon, fillMesh(ctx, cmd.path), align === 'inner');
+  if (cut === null) return false;
+  drawRibbon(ctx, cmd, cut, ribbon);
+  return true;
 }
 
-function drawRibbon(ctx: DrawContext, cmd: StrokedPathCommand, mesh: Mesh): void {
+/** Draw `mesh`, a stroke's ribbon or what was cut from `whole`. */
+function drawRibbon(ctx: DrawContext, cmd: StrokedPathCommand, mesh: Mesh, whole?: Mesh): void {
   const { paint, vertexColors } = cmd.stroke;
-  // One too large for a run is drawn alone whatever it covers, and a mark costs less than asking.
-  if (overlapShows(ctx, cmd.stroke) && (!fitsARun(mesh) || coversTwice(mesh))) drawRibbonOnce(ctx, cmd.stroke, mesh);
+  if (overlapShows(ctx, cmd.stroke) && mayCoverTwice(mesh, whole)) drawRibbonOnce(ctx, cmd.stroke, mesh);
   else drawStrokeRibbon(ctx, paint, vertexColors, mesh);
+}
+
+/** Whether to mark `mesh` before painting it. One too large for a run is drawn alone whatever it covers, and a mark
+ *  costs less than asking, unless it was cut from `whole`: a cut's pieces never overlap each other, so the far smaller
+ *  ribbon answers for them. */
+function mayCoverTwice(mesh: Mesh, whole: Mesh | undefined): boolean {
+  if (fitsARun(mesh)) return coversTwice(mesh);
+  return whole === undefined || coversTwice(whole);
 }
 
 /** Mark what `mesh` covers on stencil bit 0 and paint it there once, however often it covers it. */
