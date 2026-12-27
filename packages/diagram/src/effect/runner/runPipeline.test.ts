@@ -259,6 +259,40 @@ it('releases values made by an evaluator that settles after disposal, the abando
   expect(await pass.step()).toBeUndefined();
 });
 
+it('neither shows nor previews what an evaluator hands back after its pass is abandoned', async () => {
+  const kind = { show: vi.fn(() => 'x'), preview: vi.fn(() => undefined), dispose: vi.fn() };
+  let settle!: () => void;
+  const gate = new Promise<void>((r) => { settle = r; });
+  const pass = createPass({ stages: [stage('source', 'two')], wires: [] }, {
+    evaluators: { two: async () => { await gate; return { outputs: { out: 2 } }; } }, kinds: { number: kind },
+  });
+  const step = pass.step();
+  await new Promise((r) => setTimeout(r, 0));
+  pass.dispose();
+  settle();
+  await expect(step).rejects.toThrow(expect.objectContaining({ name: 'AbortError' }));
+  expect(kind.show).not.toHaveBeenCalled();
+  expect(kind.preview).not.toHaveBeenCalled();
+  expect(kind.dispose).toHaveBeenCalledExactlyOnceWith(2);
+});
+
+it('stops between ports when its pass is abandoned during a preview, closing the preview it made', async () => {
+  const close = vi.fn();
+  let settle!: () => void;
+  const gate = new Promise<void>((r) => { settle = r; });
+  const preview = vi.fn(async () => { await gate; return { close } as unknown as ImageBitmap; });
+  const pass = createPass({ stages: [stage('source', 'pair', [], ['a', 'b'])], wires: [] }, {
+    evaluators: { pair: () => ({ outputs: { a: 1, b: 2 } }) }, kinds: { number: { preview } },
+  });
+  const step = pass.step();
+  await new Promise((r) => setTimeout(r, 0));
+  pass.dispose();
+  settle();
+  await expect(step).rejects.toThrow(expect.objectContaining({ name: 'AbortError' }));
+  expect(preview).toHaveBeenCalledTimes(1);
+  expect(close).toHaveBeenCalledTimes(1);
+});
+
 it('skips a sink whose only wire names an input it no longer has', async () => {
   const sink = vi.fn(() => ({ outputs: {} }));
   const run = await runPipeline({

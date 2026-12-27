@@ -90,10 +90,11 @@ export function createOwnedPass(
         entry = { cost: performance.now() - start, ...(result.taken !== undefined ? { taken: result.taken } : {}) };
       }
       owned.push([stage, outputs]);
+      signal.throwIfAborted();
       made.set(stage.id, outputs);
       let full: EffectStageRun;
       try {
-        full = { ...entry, ...(await shown(stage, inputs, outputs, kindOf, size, opts.previews !== false, held)) };
+        full = { ...entry, ...(await shown(stage, inputs, outputs, kindOf, size, opts.previews !== false, held, signal)) };
       } catch (err) {
         signal.throwIfAborted();
         full = { ...entry, cost: entry.cost ?? performance.now() - start, error: messageOf(err) };
@@ -161,7 +162,7 @@ export function createOwnedPass(
 async function shown(
   stage: EffectStage, inputs: Readonly<Record<string, unknown>>, outputs: Readonly<Record<string, unknown>>,
   kindOf: (type: string) => EffectValueKind | undefined, size: ReturnType<typeof previewBoxFor>,
-  enabled: boolean, held: ReturnType<ReturnType<typeof createPreviewLedger>['hold']>,
+  enabled: boolean, held: ReturnType<ReturnType<typeof createPreviewLedger>['hold']>, signal: AbortSignal,
 ) {
   const values: Record<string, string> = {};
   const previews: Record<string, ImageBitmap> = {};
@@ -180,6 +181,7 @@ async function shown(
         if (held.add(preview)) added.push(preview);
         setOwn(previews, port.id, preview);
       }
+      signal.throwIfAborted();
     }
   } catch (err) {
     for (const bitmap of added) held.remove(bitmap);
