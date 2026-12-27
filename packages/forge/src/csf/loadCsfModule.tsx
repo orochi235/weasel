@@ -20,6 +20,7 @@ import {
   appliedLocal,
   coverOf,
   createLocalsHolder,
+  type LocalArg,
   type LocalArgs,
   type LocalsHolder,
   StoryRoleContext,
@@ -161,25 +162,36 @@ function Scoped({
   }, [reports, trialId, render, local, holder]);
   useLayoutEffect(() => (reports ? () => holder.drop(trialId, render) : undefined), [reports, trialId, render, holder]);
   const [scope, context] = build(shared);
-  const { config } = scope;
+  const { config, defaults } = scope;
   const previous = useRef(config);
   const prune = shared.setLocal;
   useLayoutEffect(() => {
     if (!owns) return;
+    const echoed = new Set<string>();
     for (const [key, writes] of pending) {
       const current = coverOf(getOwn(config, key));
       const at = writes.lastIndexOf(current);
+      if (at >= 0) echoed.add(key);
       if (at === writes.length - 1 || (at < 0 && current !== coverOf(getOwn(previous.current, key)))) {
         pending.delete(key);
       }
       else if (at >= 0) pending.set(key, writes.slice(at + 1));
     }
+    const before = previous.current;
+    const unsettled = new Set([...echoed, ...pending.keys()]);
     previous.current = config;
+    // The default, once the panel puts it back, stands for the story's own arg, not the object the story last wrote.
+    const restarts = (key: string, current: string): boolean =>
+      !unsettled.has(key) && Object.hasOwn(defaults, key) && current === coverOf(getOwn(defaults, key)) && current !== coverOf(getOwn(before, key));
     prune((prev) => {
       let changed = false;
       const next: LocalArgs = {};
-      for (const [key, entry] of Object.entries(prev)) {
+      for (const [key, held] of Object.entries(prev)) {
         const current = coverOf(getOwn(config, key));
+        const { base, ...rest } = held;
+        const entry: LocalArg = base && restarts(key, current) ? rest : held;
+        if (entry !== held) changed = true;
+        if (!entry.base && !entry.overlay) continue;
         const reset = entry.overlay?.resetTo === current && !pending.has(key);
         const at = reset ? -1 : entry.overlay?.covers.lastIndexOf(current) ?? 0;
         if (at === 0) setOwn(next, key, entry);
@@ -192,7 +204,7 @@ function Scoped({
       }
       return changed ? next : prev;
     });
-  }, [config, owns, pending, prune]);
+  }, [config, defaults, owns, pending, prune]);
   return createElement(
     LocalArgsContext.Provider,
     { value: shared },

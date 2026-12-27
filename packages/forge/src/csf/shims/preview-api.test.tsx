@@ -392,6 +392,40 @@ describe('useArgs with values that cannot cross the port', () => {
     expect(captured?.[0].button).toEqual({ label: 'panel' });
   });
 
+  describe.each([['synchronous', false], ['async', true]])('a story that replaced an object holding a callback, on a %s host', (_name, isAsync) => {
+    const replaced = async (written: Args) => {
+      let captured: ReturnType<typeof useArgs> | undefined;
+      const [story] = loadCsfModule({
+        default: { args: { button: { label: 'open', callback: original } } },
+        A: { render: function Read() { captured = useArgs(); return null; } },
+      }, 'Auto');
+      const { replace } = mount(story!, undefined, { async: isAsync });
+      const write = async (button: Args) => {
+        act(() => captured?.[1]({ button }));
+        await flush();
+      };
+      await write(written);
+      return { replace, write, button: () => captured?.[0].button, defaults: story!.config.defaults() as Args };
+    };
+
+    it('shows its own arg again once the panel resets it, and after an edit from there', async () => {
+      const { replace, button, defaults } = await replaced({ label: 'close' });
+      expect(button()).toEqual({ label: 'close' });
+      replace({ button: { label: 'panel' } });
+      expect(button()).toEqual({ label: 'panel' });
+      replace(defaults);
+      expect(button()).toEqual({ label: 'open', callback: original });
+      replace({ button: { label: 'panel' } });
+      expect(button()).toEqual({ label: 'panel', callback: original });
+    });
+
+    it('keeps an object it wrote that reads as the default without its callback', async () => {
+      const { button, write } = await replaced({ label: 'close' });
+      await write({ label: 'open' });
+      expect(button()).toEqual({ label: 'open' });
+    });
+  });
+
   const label = (value: unknown) =>
     value === original ? 'original' : typeof value === 'function' ? 'fn' : String(value);
 
