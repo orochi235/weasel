@@ -75,6 +75,7 @@ export { useLabBody } from './lens/useLabBody';
 export { useLensApi } from './lens/useLensApi';
 export type { Remeasurable } from './lens/useLensRemeasure';
 export { useLensRemeasure } from './lens/useLensRemeasure';
+export type { LensCorner, LensCornerRadius } from './lite/insideLens';
 export type { LoupeBubbleProps } from './lite/LoupeBubble';
 export { LoupeBubble } from './lite/LoupeBubble';
 export type { LoupeGesturesProps } from './lite/LoupeGestures';
@@ -105,7 +106,7 @@ export { createRoutedSource } from './regions/routedSource';
 export type { LoupeSource, LoupeSourceTarget } from './sourceLens';
 export { drawSourceLens, resolveLoupeSource, sourceBoxIn, sourcePlacementIn } from './sourceLens';
 export type { PerAxis } from './sources/lensAim';
-export { lensFactor } from './sources/lensAim';
+export { lensFactor, lensMirror, mirrorTransform } from './sources/lensAim';
 export type {
   LensCapture,
   LensDescribeContext,

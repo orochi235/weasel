@@ -6,7 +6,7 @@ import { labZoomAt } from '../../canvas/camera';
 import type { WorldFrame } from '../../canvas/worldSpec';
 import type { ViewTransform2D } from '../../instrument/types';
 import type { LoupeRenderArgs } from '../lite/types';
-import { lensAimIn } from './lensAim';
+import { lensAimIn, mirrorTransform } from './lensAim';
 import type { LensSource, LensSourceRequest } from './lensSource';
 
 /** A Live source whose content is React, rendered into each lens slot by a `<RenderSourcePortals>` the host mounts. */
@@ -110,14 +110,18 @@ export function domLensContent<C>({
     const el = host();
     if (!el) return null;
     const box = contentBoxOf(el);
-    const { aim, factor } = lensAimIn(el, request);
+    const { aim, factor, mirrored } = lensAimIn(el, request);
     const stretch = factor.y / factor.x;
     const slide = `translate(${request.size.width / 2 - aim.x}px, ${request.size.height / 2 - aim.y * stretch}px)`;
+    // The stage scales about its own corner, so a mirrored one is first moved over by the lens it is mirrored in.
+    const { width: w, height: h } = request.size;
+    const flip = mirrorTransform(mirrored);
+    const over = flip && `translate(${mirrored.x ? w : 0}px, ${mirrored.y ? h : 0}px) ${flip} `;
     const size = { width: box.width, height: box.height };
     const style: CSSProperties = {
       width: `${size.width}px`,
       height: `${size.height}px`,
-      transform: stretch === 1 ? slide : `${slide} scale(1, ${stretch})`,
+      transform: `${over}${slide}${stretch === 1 ? '' : ` scale(1, ${stretch})`}`,
     };
     return (
       <div className="lk-loupe__stage" style={style}>

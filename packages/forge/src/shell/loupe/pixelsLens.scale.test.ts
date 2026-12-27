@@ -44,6 +44,22 @@ describe('a Pixels lens over a scaled story or in a scaled slot', () => {
     { name: 'both, with unequal axes', host: [0.5, 1], slot: { x: 1, y: 0.25 }, drawn: { x: 2, y: 16 } },
   ] as const;
 
+  it('mirrors its canvas, and says so of its capture, in a slot reflected where the story is not', async () => {
+    stubContext();
+    hosts();
+    const { fetch, posts } = endpoint();
+    const source = createPixelsSource({ base: '/', payloadFor, fetch, ...revisions() });
+    const slot = document.createElement('div');
+    const asked = { ...request(10), reticle: { x: 10, y: 10 }, slotScale: { x: -0.5, y: 1 } };
+    const handle = source.attach(slot, asked);
+    await settle();
+    posts[0]!.answer();
+    await settle();
+    expect(slot.querySelector('canvas')!.style.transform).toBe('scale(-1, 1)');
+    expect(await source.capture!(asked)).toMatchObject({ drawn: { x: 8, y: 4 }, mirrored: { x: true, y: false } });
+    handle.detach();
+  });
+
   for (const c of cases) {
     it(`reports the slot px it draws a host px at for ${c.name}`, async () => {
       const { a } = hosts();

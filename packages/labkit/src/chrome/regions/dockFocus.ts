@@ -1,4 +1,5 @@
 import { createContext } from 'react';
+import { focusLost } from '../../focusNear';
 
 /** Which of a section's controls is meant: the Dock button on its torn-out panel, or the Undock button on its
  *  docked bar. */
@@ -22,13 +23,7 @@ export const DockFocusContext = createContext<DockFocusHandoff | null>(null);
 /** How long a move waits for its control before focus goes to the trial. */
 const FALLBACK_MS = 100;
 
-/** Whether focus is lost: on the body, as it is once the element holding it is removed. */
-const focusLost = (el: Element): boolean => {
-  const doc = el.ownerDocument;
-  return doc.activeElement === null || doc.activeElement === doc.body;
-};
-
-/** A handoff whose fallback is `trial`, the trial's own focusable element. Only focus lost to the body is
+/** A handoff whose fallback is `trial`, the trial's own focusable element. Only lost focus is
  *  pulled: a floating panel that keeps other sections holds focus itself. */
 export function createDockFocusHandoff(trial: () => HTMLElement | null): DockFocusHandoff {
   let waiting: { sectionId: string; to: DockControl; timer: ReturnType<typeof setTimeout> } | null =

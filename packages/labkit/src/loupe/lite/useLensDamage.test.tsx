@@ -36,7 +36,7 @@ function hosted() {
 }
 
 describe('a hollow lens’s damage', () => {
-  it('invalidates the last box where the host now shows it, after a scroll', () => {
+  it('invalidates the last box where it was drawn and where the host now shows it, after a move', () => {
     const { el, invalidateBox, wrapper, scroll } = hosted();
     const { result } = renderHook(
       () => useLensDamage(true, undefined, { current: { current: el } }),
@@ -49,6 +49,8 @@ describe('a hollow lens’s damage', () => {
     invalidateBox.mockClear();
     result.current?.(lensAt(60, 50));
     expect(invalidateBox).toHaveBeenCalledWith({ left: 40, top: 10, width: 20, height: 20 });
+    // Over a surface that stayed put, the old pixels did too.
+    expect(invalidateBox).toHaveBeenCalledWith({ left: 40, top: 40, width: 20, height: 20 });
   });
 });
 

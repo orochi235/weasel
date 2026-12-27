@@ -26,6 +26,17 @@ describe('nearestPortalHost', () => {
   });
 });
 
+describe('nearestPortalHost, past what draws no children', () => {
+  it.each([
+    ['a canvas', '<canvas data-wzl-theme="x" id="from"></canvas>'],
+    ['an image', '<img data-wzl-portal-host id="from">'],
+    ['an SVG', '<svg data-wzl-mode="dark"><foreignObject data-wzl-theme="x"><i id="from"></i></foreignObject></svg>'],
+  ])('passes over %s', (_, inner) => {
+    expect(nearestPortalHost(mount(`<div data-wzl-theme="y" id="h">${inner}</div>`))?.id).toBe('h');
+    expect(fixedSeat(mount(inner)).host).toBe(document.body);
+  });
+});
+
 describe('subscribePortalHosts', () => {
   it('tells a subscriber when an element becomes or stops being a host, and stops once it unsubscribes', async () => {
     const from = mount('<div id="wrap"><i id="from"></i></div>');

@@ -8,10 +8,26 @@ import type { LensSource } from '../sources/lensSource';
 /** The routed source a lite lens shows in each mode. */
 type LiteSources = Record<LoupeMode, LensSource<unknown> & Remeasurable>;
 
+/** The routed source of `first`, else of `second`. A color comes from `second` too where what `first` shows has none to
+ *  give: a Live source can show DOM and sample nothing over a canvas that can be read. */
+function eitherKind(
+  regions: LensRegions<unknown>,
+  first: 'live' | 'pixels',
+  second: 'live' | 'pixels',
+): LensSource<unknown> & Remeasurable {
+  const other = createRoutedSource(regions, second, null);
+  const source = createRoutedSource(regions, first, other);
+  return {
+    ...source,
+    sample: (client, through, doc) =>
+      source.sample?.(client, through, doc) ?? other.sample?.(client, through, doc) ?? null,
+  };
+}
+
 const liteSourcesOf = createPart(
   (regions: LensRegions<unknown>): LiteSources => ({
-    vector: createRoutedSource(regions, 'live', createRoutedSource(regions, 'pixels', null)),
-    pixel: createRoutedSource(regions, 'pixels', createRoutedSource(regions, 'live', null)),
+    vector: eitherKind(regions, 'live', 'pixels'),
+    pixel: eitherKind(regions, 'pixels', 'live'),
   }),
 );
 

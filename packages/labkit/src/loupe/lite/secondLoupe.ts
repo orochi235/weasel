@@ -3,8 +3,16 @@ import { createPart } from '@weasel-js/registry';
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 import { type LabLoupeSwitch, LabLoupeSwitchContext } from '../../trial/loupeSwitch';
 
-/** True around `LOUPE_LITE`'s own lens, which is the lab's loupe rather than a second one beside it. */
-export const LabOwnedLiteContext = createContext(false);
+/** What the lens shows at a client point of `doc` (omitted, the page's own), or null where it is down or does not cover
+ *  the point. */
+export type ReadThroughLens = (
+  client: { x: number; y: number },
+  doc?: Document,
+) => { hex: string | null } | null;
+
+/** Set around `LOUPE_LITE`'s own lens, which is the lab's loupe rather than a second one beside it: the lens puts here
+ *  how the lab's eyedropper reads through it. */
+export const LabOwnedLiteContext = createContext<{ current: ReadThroughLens | null } | null>(null);
 
 export const SECOND_LOUPE_WARNING =
   '<LiteLoupe> inside a lab whose loupe is mounted adds a second magnifier beside the lab’s. In a lab, pass ' +

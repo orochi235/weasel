@@ -1,6 +1,6 @@
 import { createEmitter, type Emitter } from '@weasel-js/registry';
 import type { Point } from '../recognizer/multiTouch';
-import { composedParentOf } from './domNode';
+import { composedParentOf, drawsHtmlChildren } from './domNode';
 
 /**
  * Elements an overlay may portal into: anything a theme has been stamped on
@@ -14,12 +14,15 @@ const HOST_SELECTOR = HOST_ATTRIBUTES.map((name) => `[${name}]`).join(',');
 
 /**
  * The nearest element `from` sits inside that can host a portalled overlay,
- * or `null` when there is none and the body is the only answer. The walk goes
+ * or `null` when there is none and the body is the only answer. An element
+ * that draws no HTML children, such as a themed canvas, is passed over. The walk goes
  * as the page is drawn: out of a shadow root to its host, and from slotted
  * content into its slot.
  */
 export function nearestPortalHost(from: Element | null | undefined): HTMLElement | null {
-  for (let el = from ?? null; el; el = composedParentOf(el)) if (el.matches(HOST_SELECTOR)) return el as HTMLElement;
+  for (let el = from ?? null; el; el = composedParentOf(el)) {
+    if (el.matches(HOST_SELECTOR) && drawsHtmlChildren(el)) return el as HTMLElement;
+  }
   return null;
 }
 

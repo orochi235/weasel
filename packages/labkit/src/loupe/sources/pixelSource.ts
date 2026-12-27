@@ -94,7 +94,7 @@ async function capturePixels<C>(
 ): Promise<LensCapture | { reason: string }> {
   const frame = src.frame();
   if (!frame) return { reason: NO_FRAME };
-  const { aim, factor } = lensAimIn(el, request);
+  const { aim, factor, mirrored } = lensAimIn(el, request);
   // Read now: the canvas can be resized while the bitmap is made, and the crop is taken at this size.
   const backing = imageSizeOf(frame);
   const span = patchSize(request.size, factor);
@@ -117,6 +117,7 @@ async function capturePixels<C>(
       box: { width: got.bitmap.width / got.k.x, height: got.bitmap.height / got.k.y },
       at: { x: aim.x - got.origin.x, y: aim.y - got.origin.y },
       drawn: factor,
+      mirrored,
     };
   }
   const rect = wholePixels(sourceRegion(aim, 1, span, box, backing));
@@ -133,6 +134,7 @@ async function capturePixels<C>(
     box: { width: sw / kx, height: sh / ky },
     at: { x: aim.x - box.x - sx / kx, y: aim.y - box.y - sy / ky },
     drawn: factor,
+    mirrored,
   };
 }
 
@@ -192,15 +194,20 @@ export function createPixelSource<C>({
         onFrame,
         (ctx, r, dpr) => {
           const current = ready(reading.resolve());
-          if ('reason' in current) return clearCell(ctx);
+          if ('reason' in current) {
+            clearCell(ctx);
+            return;
+          }
           const { src, el, placement } = current;
+          const { mirrored, ...lens } = lensAimIn(el, r);
           drawSourceLens(ctx, {
-            ...lensAimIn(el, r),
+            ...lens,
             diameter: r.size,
             dpr,
             source: src,
             placement,
           });
+          return mirrored;
         },
         () => true,
         () => reading.count(-1),

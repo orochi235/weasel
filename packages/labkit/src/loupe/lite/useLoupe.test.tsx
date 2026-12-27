@@ -8,7 +8,7 @@ import { type RefObject, StrictMode, useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { LoupeGestures } from './LoupeGestures';
 import { type LoupeOptions, type LoupeShape, resolveLoupe } from './types';
-import { type LoupeState, useLoupe } from './useLoupe';
+import { type LoupeState, type UseLoupeOptions, useLoupe } from './useLoupe';
 
 interface HarnessProps {
   enabled?: boolean;
@@ -25,6 +25,7 @@ interface HarnessProps {
   seen?: (loupe: LoupeState) => void;
   dropping?: boolean;
   onPick?: (hex: string) => void;
+  cornerRadius?: UseLoupeOptions['cornerRadius'];
   /** A wheel listener of the host's own, attached before the loupe's, as a
    *  camera's controls on the same canvas would be. */
   hostWheel?: (e: WheelEvent) => void;
@@ -43,6 +44,7 @@ function Harness({
   hostWheel,
   dropping,
   onPick,
+  cornerRadius,
   ...rest
 }: HarnessProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -55,6 +57,7 @@ function Harness({
     options,
     dropping,
     onPick,
+    cornerRadius,
   });
   seen?.(loupe);
   return (
@@ -429,6 +432,25 @@ describe('useLoupe', () => {
     expect(onPick).not.toHaveBeenCalled();
     expect(loupe.pick({ x: 40, y: 40 })).toBe('#ff0000');
     expect(loupe.pick()).toBe('#ff0000');
+  });
+
+  it('rounds each corner of a square lens by the radii it is told that corner is drawn with', () => {
+    let loupe!: LoupeState;
+    render(
+      <Harness
+        shape="square"
+        sample={() => '#ff0000'}
+        cornerRadius={({ x, y }) => (x < 0 && y < 0 ? { x: 40, y: 20 } : { x: 0, y: 0 })}
+        seen={(l) => {
+          loupe = l;
+        }}
+      />,
+    );
+    move(100, 100);
+    // The default lens spans 0 to 200 on each axis.
+    expect(loupe.pick({ x: 4, y: 4 })).toBeNull();
+    expect(loupe.pick({ x: 4, y: 19 })).toBe('#ff0000');
+    expect(loupe.pick({ x: 199, y: 199 })).toBe('#ff0000');
   });
 
   it('still aims after a mount / unmount / remount', () => {

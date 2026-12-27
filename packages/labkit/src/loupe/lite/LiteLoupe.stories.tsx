@@ -40,7 +40,7 @@ function RawCanvas(props: Omit<LiteLoupeProps, 'source' | 'children'>) {
     createPixelSource<unknown>({ source: () => ref.current, onFrame }),
   );
   return (
-    <LiteLoupe source={pixels} {...props}>
+    <LiteLoupe source={pixels} hostRef={ref} {...props}>
       <DetailCanvas canvasRef={ref} />
     </LiteLoupe>
   );
@@ -103,7 +103,7 @@ function HollowHost() {
   }, []);
   useLayoutEffect(() => paint(null), [paint]);
   return (
-    <LiteLoupe enabled hollow factor={6} onLens={paint}>
+    <LiteLoupe hostRef={ref} enabled hollow factor={6} onLens={paint}>
       <canvas ref={ref} className="lk-story-loupe-canvas" />
     </LiteLoupe>
   );

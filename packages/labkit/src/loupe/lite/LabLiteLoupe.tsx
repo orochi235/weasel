@@ -1,11 +1,11 @@
-import { useContext, useEffect, useSyncExternalStore } from 'react';
+import { useContext, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useLabBodyMarker } from '../../lab/labBody';
 import { type LabLoupeSwitch, LabLoupeSwitchContext } from '../../trial/loupeSwitch';
 import type { LoupePreset } from '../presets';
 import { LensRegionsContext } from '../regions/lensRegionContext';
 import { LiteLoupe } from './LiteLoupe';
 import { liteSourceOf } from './liteSource';
-import { LabOwnedLiteContext } from './secondLoupe';
+import { LabOwnedLiteContext, type ReadThroughLens } from './secondLoupe';
 
 const NO_SWITCH = { subscribe: () => () => {}, on: () => false };
 
@@ -17,25 +17,29 @@ function useSwitchOn(lab: LabLoupeSwitch | null): boolean {
 
 /**
  * The lite loupe over a lab's body: one hover lens showing the region under it, which the trial toolbar's Loupe
- * toggle turns on, and whose regions the Eyedropper samples. Mounted by `<Lab loupe={LOUPE_LITE}>`.
+ * toggle turns on. The Eyedropper takes what the lens shows where it covers the click, and the regions' color elsewhere. Mounted by `<Lab loupe={LOUPE_LITE}>`.
  */
 export function LabLiteLoupe() {
   const lab = useContext(LabLoupeSwitchContext);
   const regions = useContext(LensRegionsContext);
   const { body, bodyRef, attachMarker } = useLabBodyMarker();
   const on = useSwitchOn(lab);
+  const lens = useRef<ReadThroughLens | null>(null);
 
   useEffect(() => {
     if (!lab) return;
     const source = regions ? liteSourceOf(regions) : null;
-    return lab.mount((client, doc) => source?.sample?.(client, undefined, doc) ?? null);
+    return lab.mount((client, doc) => {
+      const shown = lens.current?.(client, doc);
+      return shown ? shown.hex : (source?.sample?.(client, undefined, doc) ?? null);
+    });
   }, [lab, regions]);
 
   return (
     <>
       <span hidden className="lk-lite-loupe" ref={attachMarker} />
       {body && (
-        <LabOwnedLiteContext.Provider value={true}>
+        <LabOwnedLiteContext.Provider value={lens}>
           <LiteLoupe hostRef={bodyRef} enabled={on} />
         </LabOwnedLiteContext.Provider>
       )}

@@ -35,7 +35,7 @@ async function captureStack<C>(
 ): Promise<LensCapture | { reason: string }> {
   if (!ready) return { reason: NO_STACK };
   const { surface, el, canvases } = ready;
-  const { aim, factor } = lensAimIn(el, request);
+  const { aim, factor, mirrored } = lensAimIn(el, request);
   const images = surface.layers
     .filter((l) => l.visible)
     .map((l) => canvases.get(l.id))
@@ -54,6 +54,7 @@ async function captureStack<C>(
     box: { width: rect.sw / k.x, height: rect.sh / k.y },
     at: { x: aim.x - rect.sx / k.x, y: aim.y - rect.sy / k.y },
     drawn: factor,
+    mirrored,
   };
 }
 
@@ -101,10 +102,14 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
         (ctx, r, dpr) => {
           repaints.refresh();
           const ready = readyStack(stack());
-          if (!ready) return clearCell(ctx);
+          if (!ready) {
+            clearCell(ctx);
+            return;
+          }
           const { s, surface, el, canvases } = ready;
+          const { mirrored, ...lens } = lensAimIn(el, r);
           drawCanvasLens(ctx, {
-            ...lensAimIn(el, r),
+            ...lens,
             diameter: r.size,
             dpr,
             sourceDpr: surface.size.dpr,
@@ -116,6 +121,7 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
             layers: surface.layers,
             canvases,
           });
+          return mirrored;
         },
         () => true,
         undefined,

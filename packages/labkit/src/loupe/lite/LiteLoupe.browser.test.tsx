@@ -8,7 +8,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import { createPixelSource } from '../sources/pixelSource';
 import { LiteLoupe } from './LiteLoupe';
-import type { LoupeOptions } from './types';
+import type { LoupeLens, LoupeOptions } from './types';
 
 // The lens has to open where the pointer already is, however it comes up: the peek key held over a still pointer,
 // or the lens turned on under one. Its position and what it draws are layout and pixels, which is why this is a
@@ -324,4 +324,26 @@ test('a hollow lens on a surface dirties the tiles it leaves and lands on, and n
     fireEvent.pointerLeave(host(container));
   });
   await waitFor(() => expect(dirtied).toEqual([['t1']]));
+});
+
+test('a still lens stays on the pointer as a toolbar above its host collapses', async () => {
+  const lenses: (LoupeLens | null)[] = [];
+  const page = (bar: number) => (
+    <>
+      <div style={{ height: bar }} />
+      <div style={{ width: CSS_W, height: 200 }}>
+        <LiteLoupe enabled factor={4} diameter={DIAMETER} onLens={(l) => lenses.push(l)}>
+          <div style={{ width: CSS_W, height: 200 }} />
+        </LiteLoupe>
+      </div>
+    </>
+  );
+  const { container, rerender } = render(page(60));
+  await frames(2);
+  move(container, 30, 50);
+  await waitFor(() => expect(lensCenter(container)).toEqual({ x: 30, y: 50 }));
+  rerender(page(0));
+  // The report first: a fixed bubble that has not followed yet is already at y 110 of the host that moved up under it.
+  await waitFor(() => expect(lenses.at(-1)?.center).toEqual({ x: 30, y: 110 }));
+  expect(lensCenter(container)).toEqual({ x: 30, y: 110 });
 });

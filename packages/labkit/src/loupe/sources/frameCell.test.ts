@@ -18,7 +18,7 @@ it('keeps painting a continuous cell after a paint throws', () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as never);
   const frames: (() => void)[] = [];
   let failing = true;
-  const paint = vi.fn(() => {
+  const paint = vi.fn((): undefined => {
     if (failing) throw new Error('resource unavailable');
   });
   attachFrameCell(
