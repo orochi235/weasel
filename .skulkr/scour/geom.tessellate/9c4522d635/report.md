@@ -1,11 +1,11 @@
 # geom.tessellate: saturation
 
-Repeated blind reviews of the area `geom.tessellate` (12 files, 1412 lines) at the frozen commit
+Repeated blind reviews of the area `geom.tessellate` (16 files, 1412 lines) at the frozen commit
 `9c4522d635`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.23. `skulkr scour report geom.tessellate` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: D30 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.25. `skulkr ledger report geom.tessellate` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |        4 |   0 |       25 |  10 |   7 |       31.3 |    6.3 |    16.7% | $0.32 |    $0.12 |     1.3 |
 |   9 | codex  |        5 |   2 |       27 |  12 |   6 |       37.7 |   10.7 |    19.4% | $0.36 |    $0.13 |     1.7 |
 |  10 | codex  |        4 |   2 |       29 |  14 |   6 |       43.7 |   14.7 |    21.7% | $0.35 |    $0.13 |     1.3 |
+|  11 | codex  |        5 |   5 |       34 |  19 |   6 |       61.3 |   27.3 |    27.9% | $0.40 |    $0.12 |     2.4 |
+|  12 | codex  |        4 |   1 |       35 |  17 |   9 |       49.7 |   14.7 |    22.8% | $0.47 |    $0.13 |     3.0 |
+|  13 | codex  |        5 |   1 |       36 |  16 |   9 |       49.1 |   13.1 |    20.0% | $0.42 |    $0.14 |     2.4 |
+|  14 | codex  |        6 |   2 |       38 |  17 |   9 |       52.9 |   14.9 |    19.9% | $0.46 |    $0.14 |     3.1 |
+|  15 | codex  |        6 |   2 |       40 |  19 |   8 |       61.1 |   21.1 |    21.1% | $0.44 |    $0.15 |     3.0 |
 
 ## Estimates
 
@@ -33,7 +38,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        10 |       29 |       10.0 |   14.7 |    21.7% |       – |
+| codex       | Chao2     |         5 |       11 |       16.0 |    5.0 |    16.0% |       – |
+| all sources | Chao2     |        15 |       40 |       15.0 |   21.1 |    21.1% |       – |
 
 ## Defects
 
@@ -70,3 +76,14 @@ Each source's column counts the occasions that found the defect.
 | D27 | A flattened reversal can erase a nonempty curve trim                                                                                                                                     | packages/geom/src/tessellate/polyline.ts:184 (extractPolygon)                                                      |     9 |     1 | low      |
 | D28 | Nonzero resolution scales with the square of the input even when coincident contours add no cuts                                                                                         | packages/geom/src/tessellate/crossings.ts:157 (cutAtContacts)                                                      |    10 |     1 | low      |
 | D29 | Dropping a repeated closing point can erase a real Bézier from the exact length table                                                                                                    | packages/geom/src/tessellate/polyline.ts:235 (dropDuplicateClosingPoint)                                           |    10 |     1 | medium   |
+| D30 | Resolving a contact can make a column of disjoint shapes take quadratic time in the crossing sweep                                                                                       | packages/geom/src/tessellate/sweep.ts:27 (forEachCrossing)                                                         |    11 |     5 | medium   |
+| D31 | The even-odd work gate counts duplicate edges that the resolver would discard                                                                                                            | packages/geom/src/tessellate/crossings.ts:58 (resolveEvenOdd)                                                      |    11 |     2 | low      |
+| D32 | A repeated closing anchor loses one of its two fill colors in a nonzero fill                                                                                                             | packages/geom/src/tessellate/tessellate.ts:197 (tessellateNonzero)                                                 |    11 |     5 | medium   |
+| D33 | The resolver's weld collapses authored thin rectangles to zero area                                                                                                                      | packages/geom/src/tessellate/outlineEdges.ts:136 (weld)                                                            |    11 |     1 | low      |
+| D34 | Disjoint collinear segments can be reported as touching                                                                                                                                  | packages/geom/src/tessellate/evenOdd.ts:146 (properCross)                                                          |    11 |     4 | low      |
+| D35 | A near contact can make an unrelated nonzero bow tie disappear from the fill                                                                                                             | packages/geom/src/tessellate/boundary.ts:105 (windingBeside)                                                       |    12 |     3 | medium   |
+| D36 | A zero-length line can make a free curve end use joined-end flattening                                                                                                                   | packages/geom/src/tessellate/polyline.ts:223 (extractPolygon)                                                      |    13 |     2 | medium   |
+| D37 | Indexed boundary winding scans all the other rows above each stacked rectangle, so boundary classification stays quadratic for vertically stacked shapes                                 | packages/geom/src/tessellate/boundary.ts:37 (boundaryPieces)                                                       |    14 |     1 | medium   |
+| D38 | Welding can pull apart edges that shared an exact endpoint                                                                                                                               | packages/geom/src/tessellate/outlineEdges.ts:127 (weld)                                                            |    14 |     1 | low      |
+| D39 | A move-only subpath can force an otherwise simple even-odd fill onto the stencil path                                                                                                    | packages/geom/src/tessellate/evenOdd.ts:18 (evenOddRings)                                                          |    15 |     1 | low      |
+| D40 | A trim snaps to an anchor only from one side                                                                                                                                             | packages/geom/src/tessellate/trim.ts:155 (cutBetween)                                                              |    15 |     1 | low      |
