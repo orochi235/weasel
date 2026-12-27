@@ -54,8 +54,9 @@ export interface PrefsStore<S extends PrefGroup> {
    *  read nothing, a clearable one or one whose default is `undefined`, pins it empty; only `reset` stores nothing for
    *  it. On a scoped one it clears the value it names, and clearing the last pins the leaf empty, unless it reads
    *  nothing with nothing stored. With `cascade`, every option below the one written, of the selectors `at` names, is
-   *  reset too, in the same change: at the shared value, every option. Each is put back whole, whatever splits it by
-   *  a selector `at` does not name. Where `at` names a second selector, at an option of its own, what one below holds
+   *  reset too, in the same change: at the shared value, every option. A list cascades along the selectors in it alone,
+   *  and of any other `at` names reaches only the option named. Each option below is put back whole, whatever splits it
+   *  by a selector `at` does not name. Where `at` names a second selector, at an option of its own, what one below holds
    *  for that selector's options out of reach stays.
    *
    *  It goes to the layer `layer` names; else to the first the leaf's `layers` lists that can be written, or the one the
@@ -72,7 +73,7 @@ export interface PrefsStore<S extends PrefGroup> {
    *
    *  A record split in another order than the schema's is made over in the schema's, in a store of one layer too: it keeps
    *  only what it reads under the current options, at every other option, and loses the rest. */
-  set<P extends PrefPath<S>>(path: P, value: PrefValueAt<S, P> | PrefScope, write?: { at?: PrefSelection; cascade?: boolean; layer?: string }): void;
+  set<P extends PrefPath<S>>(path: P, value: PrefValueAt<S, P> | PrefScope, write?: { at?: PrefSelection; cascade?: boolean | readonly string[]; layer?: string }): void;
   /** Runs `write`, telling subscribers once, when it ends, of every leaf it changed, at the value each is left at.
    *  Reads inside it see each write at once. Nests, the outermost telling; a throw keeps and tells of the writes
    *  before it. Returns what `write` does. */
@@ -96,18 +97,20 @@ export interface PrefsStore<S extends PrefGroup> {
    *  In a store of several layers it takes away what one of them holds, the one `set` would write each leaf in, and gives
    *  nothing back: the leaf reads what lies behind. An option's own split, or a record, left holding nothing goes whole.
    *  A leaf a write to is `blocked` keeps its value: with a warning where `path` is its own, and without under a group's. */
-  reset(path?: string, write?: { at?: PrefSelection; cascade?: boolean; layer?: string }): void;
+  reset(path?: string, write?: { at?: PrefSelection; cascade?: boolean | readonly string[]; layer?: string }): void;
   /** Whether every leaf at or under `path` already is as `reset` leaves it, whatever selection it is read under:
    *  auto or pinned as its schema starts it, and pinned at exactly what holding nothing reads, every scope member
-   *  included. With no path, or `''`, the root's, all. With `at`, whether `reset` there would change nothing.
+   *  included. With no path, or `''`, the root's, all. With `at`, whether `reset` there, with
+   *  the same `cascade`, would change nothing.
    *
    *  In a store of several layers, whether the layer a reset would go to holds nothing that it would take away: a value
    *  equal to the one behind it is still the layer's own, and one that does not fit the leaf is nothing. A leaf a write to
    *  is `blocked` counts as at its reset. */
-  isAtReset(path?: string, read?: { at?: PrefSelection; layer?: string }): boolean;
-  /** What the leaf would read after `reset`, of all it holds or, with `at`, there, and where that would come from: what
-   *  `get` and `origin` would then answer for the same `read`. What it reads now, where a write to it is `blocked`. */
-  resetReading(path: PrefPath<S>, read?: { at?: PrefSelection; layer?: string }): { value: unknown; origin: PrefOrigin };
+  isAtReset(path?: string, read?: { at?: PrefSelection; cascade?: boolean | readonly string[]; layer?: string }): boolean;
+  /** What the leaf would read after `reset`, of all it holds or, with `at`, there and with the same `cascade`, and where
+   *  that would come from: what `get` and `origin` would then answer for the same `read`. What it reads now, where a
+   *  write to it is `blocked`. */
+  resetReading(path: PrefPath<S>, read?: { at?: PrefSelection; cascade?: boolean | readonly string[]; layer?: string }): { value: unknown; origin: PrefOrigin };
   /** Where the value `get` reads comes from. */
   origin(path: PrefPath<S>, read?: { at?: PrefSelection; layer?: string }): PrefOrigin;
   /** The options of `selector` below the one it is read at that hold a value of their own for the leaf, stored or given

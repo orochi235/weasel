@@ -15,8 +15,8 @@ export interface ScopeReach {
   /** The selectors the caller named an option of. A value that also stands for other options of one of these is left
    *  alone. At the option named, though not at those below, so is one that only an option of some other selector holds. */
   named: ReadonlySet<string>;
-  /** Whether every option below, of the selectors `named`, is reset too, whole. */
-  cascade: boolean;
+  /** The selectors, each of them `named`, that every option below is reset of too, whole. */
+  cascade: ReadonlySet<string>;
   /** Reset only those below, leaving what a write at `under` just set. */
   belowOnly?: boolean;
   overridesOf: PrefOverridesLookup;
@@ -127,8 +127,8 @@ const isOwn = (step: Step | undefined): boolean => step !== undefined && step.op
  * `held` itself where that changes nothing.
  *
  * In a cascade an option below is put back whole, however the selectors not named split it. Only a selector named, and
- * set to an option of its own, holds part of it back: what stands for that selector's other options stays. An option
- * whose split is left holding nothing follows again, or holds what `given` has for it.
+ * set to an option of its own or left out of `cascade`, holds part of it back: what stands for that selector's other
+ * options stays. An option whose split is left holding nothing follows again, or holds what `given` has for it.
  *
  * It walks `held` in the order it is split, whatever the pref declares now, and splits further only a value that no
  * scope splits, by a selector not met on the way: so no selector splits it twice, which a store could not read.
@@ -157,7 +157,8 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
     const kept = layer?.kept(scope);
     return prefScopeSupplier(isPrefScope(kept) ? kept : scope, option, overridesOf, chainOf).option;
   };
-  const isApart = (by: string): boolean => named.has(by) && askedOf(by) !== PREF_ELSE;
+  /** Whether what `by` splits is held apart: all its options are reached only in a cascade along it from the shared value. */
+  const isApart = (by: string): boolean => named.has(by) && (askedOf(by) !== PREF_ELSE || (cascade.size > 0 && !cascade.has(by)));
   const isBelowOne = (path: readonly Step[]): boolean => path.some(({ below }) => below);
 
   const walk = (node: unknown, from: unknown, path: readonly Step[]): unknown => {
@@ -199,7 +200,7 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
       if (next !== was) out = withMember(out, option, next);
     };
     if (canHold(by, target)) visit(target, false);
-    if (isWhole || (cascade && named.has(by))) {
+    if (isWhole || cascade.has(by)) {
       const top = selectors.includes(by) ? target : askedOf(by);
       for (const option of new Set([...Object.keys(scope.$in), ...givenOptionsOf(from, by, overridesOf), PREF_ELSE])) {
         if (option !== target && canHold(by, option) && (isWhole || isBelow(chainOf, by, option, top))) visit(option, option !== PREF_ELSE);

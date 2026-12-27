@@ -94,16 +94,20 @@ export const holdersOf = (source: SelectorSource, path: string): readonly string
   return options && groups ? [...options, ...groups] : options;
 };
 
-/** What of `leaf` a reset or a cascade at the options `at` names reaches, read under `selection`; `undefined` where
- *  `at` names none of a selector the leaf is split by. */
+/** Which selectors a write reaches every option below of: each one its `at` names, or those of them listed. */
+export type ScopeCascade = boolean | readonly string[];
+
+/** What of `leaf` a reset at the options `at` names reaches, read under `selection`; `undefined` where `at` names none of
+ *  a selector the leaf is split by. */
 export function scopeReachOf(
-  source: SelectorSource & Pick<SnapshotSource, 'chainOf'>, leaf: PrefLeaf, selection: PrefSelection, at: PrefSelection,
-): Omit<ScopeReach, 'cascade'> | undefined {
+  source: SelectorSource & Pick<SnapshotSource, 'chainOf'>, leaf: PrefLeaf, selection: PrefSelection, at: PrefSelection, cascade: ScopeCascade = false,
+): ScopeReach | undefined {
   const known = knownSelectorsOf(source);
   const selectors = (declaredSelectorsOf(leaf) ?? []).filter((path) => known.includes(path));
   const named = new Set(Object.keys(selectionAt(readSelectorsOf(source), {}, at, source.admitted, source.groups)));
   if (!selectors.some((path) => named.has(path))) return undefined;
-  return { selectors, under: selection, named, overridesOf: prefOverridesLookup(leaf), holdersOf: (path) => holdersOf(source, path), chainOf: source.chainOf };
+  const along = new Set(typeof cascade === 'boolean' ? (cascade ? named : []) : cascade.filter((path) => named.has(path)));
+  return { selectors, under: selection, named, cascade: along, overridesOf: prefOverridesLookup(leaf), holdersOf: (path) => holdersOf(source, path), chainOf: source.chainOf };
 }
 
 /** `held` folded under `weights`: itself where it is not split. A tie goes to the option its selector lists first. */

@@ -7,7 +7,7 @@ import { prefChildrenOf, prefOverrideOptions, prefSectionLeaves, prefValueAbsent
 import { dropUnlisted, mapScopeValues, PREF_NO_MEMBER, prefIsClearable, prefScopeSupplier, repairScope, writeDeclared, prefOverridesLookup, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
 import { type LayerReach, ownMemberOf, resetScope, schemaAt, stopsOf, withMember } from './scopeReset';
 import { scopeGivenBy } from './scopeQueries';
-import { holdersOf, knownSelectorsOf, readStored, resolveSelection, scopeReachOf, type Snapshot, type SnapshotSource } from './snapshot';
+import { holdersOf, knownSelectorsOf, readStored, resolveSelection, scopeReachOf, type ScopeCascade, type Snapshot, type SnapshotSource } from './snapshot';
 import { prefStartsAuto } from './autoReset';
 import { holdsValue, keptOf, withoutEmptied } from './layeredSource';
 import { askLayers } from './layerQueries';
@@ -58,7 +58,7 @@ const dropCleared = (held: unknown, overrides?: ReturnType<typeof prefOverridesL
 /** How a write lands: at the options `at` names, and with `cascade` on those below them too. */
 export interface LeafWrite {
   at?: PrefSelection;
-  cascade?: boolean;
+  cascade?: ScopeCascade;
 }
 
 /** What the writes of a store with one layer are made over. */
@@ -148,8 +148,8 @@ export function prefWrites({ cache, selectors, readSelectors, admitted, groups, 
     const overridesOf = prefOverridesLookup(leaf);
     const absent = encodeInfinity(leaf, leaf.default);
     let next = writeDeclared(dropUnlisted(had, overridesOf), declaredSelectorsOf(leaf)!, under, now, stored, absent, overridesOf, had !== undefined, chainOf);
-    const reach = write?.at && write.cascade ? scopeReachOf({ selectors, readSelectors, admitted, groups, chainOf }, leaf, under, write.at) : undefined;
-    if (reach) next = resetScope(next, unsetScope(leaf) ?? PREF_NO_MEMBER, { ...reach, cascade: true, belowOnly: true });
+    const reach = write?.at && write.cascade ? scopeReachOf({ selectors, readSelectors, admitted, groups, chainOf }, leaf, under, write.at, write.cascade) : undefined;
+    if (reach?.cascade.size) next = resetScope(next, unsetScope(leaf) ?? PREF_NO_MEMBER, { ...reach, belowOnly: true });
     if (stored === undefined) storeCleared(path, leaf, next);
     else store(path, next);
   };
@@ -298,9 +298,9 @@ export function ownWrites({ source, cache, current, version }: OwnWritesSource):
       const next = encoded !== undefined ? encoded : canClearOption(leaf) ? null : PREF_NO_MEMBER;
       const now = current();
       const under = write?.at ? resolveSelection(source, now.selectorsHeld, write.at) : now.selection;
-      const reach = write?.at && write.cascade ? scopeReachOf(source, leaf, under, write.at) : undefined;
+      const reach = write?.at && write.cascade ? scopeReachOf(source, leaf, under, write.at, write.cascade) : undefined;
       const wrote = written(leaf, base, under, next);
-      const left = reach ? resetScope(wrote, PREF_NO_MEMBER, { ...reach, cascade: true, belowOnly: true, layer: own.layer }) : wrote;
+      const left = reach?.cascade.size ? resetScope(wrote, PREF_NO_MEMBER, { ...reach, belowOnly: true, layer: own.layer }) : wrote;
       if (next !== PREF_NO_MEMBER) store(path, left);
       else if (left !== base.stored || own.is === 'auto') store(path, own.layer.holds(left) ? left : PREF_NO_MEMBER);
     },

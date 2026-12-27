@@ -4,12 +4,12 @@
 import { compositeKey, deepEqual } from '@weasel-js/registry';
 import type { PrefLeaf, PrefSelection } from '@weasel-js/prefs-schema';
 import { prefCanAuto } from './autoReset';
-import type { LayerQueries, LayerRead, PrefReading } from './layerQueries';
+import type { LayerQueries, PrefReading } from './layerQueries';
 import type { OpenedLayers } from './layeredSource';
 import { canWriteTo, type LayerCache, leavesUnder, lockerOf, locksIn, mayHold, type PrefBlock, type StoreLayer } from './layers';
 import { readValue } from './readAt';
 import type { SnapshotSource } from './snapshot';
-import type { LeafEdits } from './storeResets';
+import type { LeafEdits, ResetRead } from './storeResets';
 import type { LeafWrite } from './storeWrites';
 
 /** What a store's writes are sent to its layers over. */
@@ -34,8 +34,8 @@ export interface LayerWrites {
   set(path: string, value: unknown, write?: LeafWrite & InLayer): void;
   setAuto(path: string, next: boolean, write?: InLayer): void;
   reset(path?: string, write?: LeafWrite & InLayer): void;
-  isAtReset(path?: string, read?: LayerRead): boolean;
-  resetReading(path: string, read?: LayerRead): PrefReading;
+  isAtReset(path?: string, read?: ResetRead): boolean;
+  resetReading(path: string, read?: ResetRead): PrefReading;
   blocked(path: string, read?: InLayer): PrefBlock | undefined;
 }
 
@@ -183,7 +183,7 @@ export function layerWrites({ source, layered, opened, layersNow, edits, caches,
         const leaf = leaves.get(p)!;
         if (blockOf(p, leaf, read?.layer)) return true;
         const index = targetOf(leaf, read?.layer);
-        if (!made.has(index)) made.set(index, edits[index]!.areAtReset(read?.at));
+        if (!made.has(index)) made.set(index, edits[index]!.areAtReset(read?.at, read?.cascade));
         return made.get(index)!(p, leaf);
       });
     },

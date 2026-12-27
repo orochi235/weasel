@@ -14,9 +14,14 @@ import { canPinEmpty, leafRecordOf } from './leafRecord';
 import { readValue } from './readAt';
 import { originOf, scopeGivenBy } from './scopeQueries';
 import { resetScope, sameScope, type ScopeReach, withoutEmpty } from './scopeReset';
-import { readStored, resolveSelection, scopeReachOf, type Snapshot, type SnapshotSource, unsetHeldOf } from './snapshot';
+import { readStored, resolveSelection, type ScopeCascade, scopeReachOf, type Snapshot, type SnapshotSource, unsetHeldOf } from './snapshot';
 import { autoRecord, stampRecord } from './stamp';
 import { canClearOption, type LeafWrite, ownHeldOf, type OwnHeld, ownWrites, type OwnWritesSource, type prefWrites } from './storeWrites';
+
+/** What a question about a reset names of it. */
+export interface ResetRead extends LayerRead {
+  cascade?: ScopeCascade;
+}
 
 /** What can be done to the leaves of one layer that a write to it may change. */
 export interface LeafEdits {
@@ -24,11 +29,11 @@ export interface LeafEdits {
   setAuto(path: string, leaf: PrefLeaf, next: boolean): void;
   /** The record a reset leaves a leaf, whole or, with `at`, at the options it names: none for `undefined`. Nothing for a
    *  leaf it does not reach. */
-  resets(at: PrefSelection | undefined, cascade?: boolean): (path: string, leaf: PrefLeaf) => { record: unknown } | undefined;
+  resets(at: PrefSelection | undefined, cascade?: ScopeCascade): (path: string, leaf: PrefLeaf) => { record: unknown } | undefined;
   /** Whether that reset would change nothing. */
-  areAtReset(at: PrefSelection | undefined): (path: string, leaf: PrefLeaf) => boolean;
+  areAtReset(at: PrefSelection | undefined, cascade?: ScopeCascade): (path: string, leaf: PrefLeaf) => boolean;
   /** What a read answers after a reset at what it names. */
-  resetReading(path: string, leaf: PrefLeaf, read?: LayerRead): PrefReading;
+  resetReading(path: string, leaf: PrefLeaf, read?: ResetRead): PrefReading;
 }
 
 /** What the resets of a store with one layer are made over. */
@@ -63,12 +68,9 @@ export function storeResets({ source, cache, current, version, writes }: StoreRe
   const { leaves } = source;
 
   /** What a reset at `at` reaches of the leaf at each path; nothing of one that is auto. */
-  const reachAt = (now: Snapshot, at: PrefSelection, cascade = false): ReachOf => {
+  const reachAt = (now: Snapshot, at: PrefSelection, cascade?: ScopeCascade): ReachOf => {
     const under = resolveSelection(source, now.selectorsHeld, at);
-    return (path) => {
-      const reach = now.auto.has(path) ? undefined : scopeReachOf(source, leaves.get(path)!, under, at);
-      return reach && { ...reach, cascade };
-    };
+    return (path) => (now.auto.has(path) ? undefined : scopeReachOf(source, leaves.get(path)!, under, at, cascade));
   };
 
   /** What a reset makes of what the leaf at `path` reads as holding, whatever its record holds that no read reaches. */
@@ -105,9 +107,9 @@ export function storeResets({ source, cache, current, version, writes }: StoreRe
         return left && { record: left.unset ? undefined : writes.recordOf(left.held) };
       };
     },
-    areAtReset: (at) => {
+    areAtReset: (at, cascade) => {
       const now = current();
-      const reachOf = at && reachAt(now, at);
+      const reachOf = at && reachAt(now, at, cascade);
       return (path, leaf) => {
         if (reachOf) return heldAfter(now, path, reachOf) === undefined;
         const auto = now.auto.has(path);
@@ -116,7 +118,7 @@ export function storeResets({ source, cache, current, version, writes }: StoreRe
     },
     resetReading: (path, leaf, read) => {
       const now = current();
-      const left: AfterReset | undefined = read?.at ? readAfter(path, leaf, reachAt(now, read.at)) : { unset: true };
+      const left: AfterReset | undefined = read?.at ? readAfter(path, leaf, reachAt(now, read.at, read.cascade)) : { unset: true };
       const then = left ? snapshotWith(source, now, path, leaf, left) : now;
       return { value: readValue(source, then, path, { at: read?.at ?? {} }), origin: originOf(source, then, path, read) };
     },
@@ -159,12 +161,12 @@ export function layerEdits({ index, snapshots, layered, ...own }: LayerEditsSour
   const { set, pin } = ownWrites(own);
 
   /** What a reset at `at` leaves of `held`, which the layer holds for a leaf; nothing for `undefined`, where it reaches none of it. */
-  const leavesAt = (at: PrefSelection, cascade = false) => {
+  const leavesAt = (at: PrefSelection, cascade?: ScopeCascade) => {
     const under = resolveSelection(source, current().selectorsHeld, at);
     return (leaf: PrefLeaf, { is, layer }: OwnHeld, held: unknown): { left: unknown } | undefined => {
-      const reach = is !== 'auto' && layer.holds(held) ? scopeReachOf(source, leaf, under, at) : undefined;
+      const reach = is !== 'auto' && layer.holds(held) ? scopeReachOf(source, leaf, under, at, cascade) : undefined;
       if (!reach) return undefined;
-      const left = resetScope(held, PREF_NO_MEMBER, { ...reach, cascade, layer });
+      const left = resetScope(held, PREF_NO_MEMBER, { ...reach, layer });
       if (left === held) return undefined;
       if (!layer.holds(left)) return { left: PREF_NO_MEMBER };
       if (is !== 'empty') return { left };
@@ -173,7 +175,7 @@ export function layerEdits({ index, snapshots, layered, ...own }: LayerEditsSour
     };
   };
   /** The record a reset leaves a leaf, none for `undefined`; nothing where it leaves the one there. */
-  const recordAfter = (at: PrefSelection | undefined, cascade?: boolean) => {
+  const recordAfter = (at: PrefSelection | undefined, cascade?: ScopeCascade) => {
     const leaves = at && leavesAt(at, cascade);
     return (path: string, leaf: PrefLeaf): { record: unknown } | undefined => {
       if (!leaves) return { record: undefined };
@@ -192,15 +194,15 @@ export function layerEdits({ index, snapshots, layered, ...own }: LayerEditsSour
       else pin(path, leaf, now.held.get(path));
     },
     resets: recordAfter,
-    areAtReset: (at) => {
-      const leaves = at && leavesAt(at);
+    areAtReset: (at, cascade) => {
+      const leaves = at && leavesAt(at, cascade);
       return (path, leaf) => {
         const held = ownHeldOf(source, cache, path, leaf);
         return leaves ? leaves(leaf, held, held.kept) === undefined : held.is !== 'auto' && !held.layer.holds(held.stored);
       };
     },
     resetReading: (path, leaf, read) => {
-      const change = recordAfter(read?.at)(path, leaf);
+      const change = recordAfter(read?.at, read?.cascade)(path, leaf);
       return layered.reading(path, read, change && snapshots.supposing(index, path, change.record));
     },
   };
