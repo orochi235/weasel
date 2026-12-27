@@ -27,14 +27,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A git dir holding `HEAD` and `refs/tags`, watched through a git that names it. */
-async function watched() {
+/** A git dir holding `HEAD` and `refs/tags`, watched through a git that names it, `own` the checkout's own inside it. */
+async function watched(own = '.') {
   const dir = mkdtempSync(join(tmpdir(), 'forge-refs-'));
   dirs.push(dir);
   mkdirSync(join(dir, 'refs', 'tags'), { recursive: true });
-  writeFileSync(join(dir, 'HEAD'), 'ref: refs/heads/main\n');
+  mkdirSync(join(dir, own), { recursive: true });
+  writeFileSync(join(dir, own, 'HEAD'), 'ref: refs/heads/main\n');
   const onMove = vi.fn();
-  const named = Promise.resolve(`${dir}\n${dir}\n`);
+  const named = Promise.resolve(`${join(dir, own)}\n${dir}\n`);
   stops.push(watchGitRefs('/repo', onMove, (err) => { throw err; }, () => named));
   await named;
   return { dir, onMove };
@@ -57,6 +58,19 @@ describe('watchGitRefs', () => {
     expect(onMove).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(2000);
     expect(onMove).toHaveBeenCalledTimes(1);
+  });
+
+  it('finds a commit or a tag in a reftable, whose HEAD and refs files never change', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    watch.silenced = true;
+    const { dir, onMove } = await watched('worktree');
+    for (const at of [dir, join(dir, 'worktree')]) {
+      onMove.mockClear();
+      mkdirSync(join(at, 'reftable'), { recursive: true });
+      writeFileSync(join(at, 'reftable', 'tables.list'), '0x1-0x2-ab.ref\n');
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(onMove).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('ignores writes that move nothing, such as the index or an unchanged HEAD', async () => {
