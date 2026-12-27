@@ -159,7 +159,9 @@ function knife(path: Path, cut: Point[], opts: SplitBySegmentOptions, budget: nu
  * Returns `null` when nothing is cut.
  */
 export function snipPathByPolyline(path: Path, cut: readonly Point[]): Path[] | null {
-  return snipSubpaths(parseSubpaths(path, false), cut)?.map(pieceWriter(path)) ?? null;
+  const pts = distinctPoints(cut);
+  if (pts.length < 2) return null;
+  return snipSubpaths(parseSubpaths(path, false), (sub) => cutStations(sub.segs, sub.closed, pts))?.map(pieceWriter(path)) ?? null;
 }
 
 /** Writes subpaths snipped from `path` as a piece filled as it is. */
@@ -172,14 +174,15 @@ export function pieceWriter(path: Path): (subs: Subpath[]) => PolygonPath {
   };
 }
 
-/** `subpaths` snipped by `cut` as {@link snipPathByPolyline} snips a path, a piece as its subpaths. */
-export function snipSubpaths(subpaths: readonly Subpath[], cut: readonly Point[]): Subpath[][] | null {
-  const pts = distinctPoints(cut);
-  if (pts.length < 2) return null;
+/** `subpaths` cut at each one's `stationsOf`, in any order, a piece as its subpaths: each run between two cuts, then
+ *  those with none together. Null when nothing is cut. */
+export function snipSubpaths<S extends Subpath>(
+  subpaths: readonly S[], stationsOf: (sub: S) => readonly Station[],
+): Subpath[][] | null {
   const runs: Contour[] = [];
   const missed: Subpath[] = [];
   for (const sub of subpaths) {
-    const stops = snipStations(sub, pts);
+    const stops = snipStops(sub, stationsOf(sub));
     if (stops.length === 0) { missed.push(sub); continue; }
     const segs = sub.segs;
     if (sub.closed) {
@@ -202,11 +205,11 @@ export function snipSubpaths(subpaths: readonly Subpath[], cut: readonly Point[]
   return pieces;
 }
 
-/** Where the cut splits one subpath, in order along it: a point the cut crosses more than once splits it once. */
-function snipStations(sub: Subpath, cut: Point[]): Station[] {
+/** `stations` in order along `sub`, less any at an open end: one place is one stop however often it is crossed. */
+function snipStops(sub: Subpath, stations: readonly Station[]): Station[] {
   const n = sub.segs.length;
   const eps = 1e-9;
-  const sorted = cutStations(sub.segs, sub.closed, cut)
+  const sorted = stations
     .filter((st) => sub.closed || (st.seg + st.t > eps && st.seg + st.t < n - eps))
     .sort((x, y) => x.seg - y.seg || x.t - y.t);
   const out: Station[] = [];

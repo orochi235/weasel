@@ -10526,3 +10526,9 @@ Calls the lanes made without a ruling:
 - 2026-12-26 (the ruling's direction, scour fix 2054): on a Mac an Option chord typing anything but a Latin letter or
   digit reads as its key's letter or digit, shifted or not, beside the character it typed. Elsewhere a shifted digit-row
   key reads as what it typed alone, a dead key included (`gestures.ui_2` D28, D46).
+
+## Audit scour fix 2116 (2026-12-27): geom's cuts and snaps
+
+- 2026-12-27 (the fixer's call): `snipPathsAtCrossings` cuts two paths that share a stretch at one point, where the first
+  of them in the list leaves it, so both end at the same place. Each path used to be cut where it left the stretch itself,
+  which is the other end for a path drawn the other way (`geom.booleans.crossings` D36).
