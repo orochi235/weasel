@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { carryTransportHold, transportHoldOf } from './transportHold';
-import { createTrialClock } from './trialClock';
+import { clockPosition, createTrialClock, type TrialClock } from './trialClock';
 
 describe('transportHoldOf', () => {
   it('notifies nobody for a write of the speed and direction it holds', () => {
@@ -81,7 +81,65 @@ describe('transportHoldOf over a ramping clock', () => {
   });
 });
 
+describe('a newly declared speed', () => {
+  const was = { duration: 10_000, start: 5000 };
+  const now = { ...was, speed: 2 };
+  /** Changes the declared speed on the clock itself, or on one opened in its place where `speeds` changes with it. */
+  const ways: [string, (handle: ReturnType<typeof createTrialClock>) => TrialClock][] = [
+    [
+      'alone',
+      (handle) => {
+        handle.declare(now);
+        return handle.clock;
+      },
+    ],
+    [
+      'with the offered speeds',
+      (handle) => {
+        const next = createTrialClock(
+          { ...now, speeds: [1, 2, 4] },
+          clockPosition(handle.clock, was.duration),
+        );
+        carryTransportHold(handle.clock, next.clock);
+        return next.clock;
+      },
+    ],
+  ];
+  const playAt = (rate: number) => (clock: TrialClock) => {
+    clock.rate = rate;
+  };
+  const states: [string, (clock: TrialClock) => void, number][] = [
+    ['paused', () => {}, 0],
+    ['playing', playAt(1), 2],
+    ['playing backward', playAt(-1), -2],
+    ['ramping from rest', (c) => c.ramp(1, 500), 2],
+    ['ramping backward from rest', (c) => c.ramp(-1, 500), -2],
+  ];
+  it.each(ways.flatMap(([way, change]) => states.map((s) => [way, ...s, change] as const)))(
+    'changed %s, is what a clock %s goes on at',
+    (_way, _state, set, rate, change) => {
+      const handle = createTrialClock(was);
+      transportHoldOf(handle.clock);
+      set(handle.clock);
+      const clock = change(handle);
+      expect(clock.rate).toBe(rate);
+      expect(clock.ramping).toBe(false);
+      expect(transportHoldOf(clock).get()).toMatchObject({ speed: 2, backward: rate < 0 });
+    },
+  );
+});
+
 describe('carryTransportHold', () => {
+  it('leaves a rate written to a playing clock where the declared speed stays the same', () => {
+    const was = createTrialClock({ duration: 1000, start: 500 }).clock;
+    transportHoldOf(was);
+    was.rate = 3;
+    const next = createTrialClock({ duration: 1000, speeds: [1, 2] }, clockPosition(was, 1000));
+    carryTransportHold(was, next.clock);
+    expect(next.clock.rate).toBe(3);
+    expect(transportHoldOf(next.clock).get().speed).toBe(3);
+  });
+
   it('gives a replacing clock the direction, the touch, and a picked speed of the one it replaces', () => {
     const was = createTrialClock({ duration: 1000 }).clock;
     const hold = transportHoldOf(was);
