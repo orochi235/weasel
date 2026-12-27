@@ -24,6 +24,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   statement or a `const`'s own value. An `Object.assign` in a function, in an `if`, or inside another expression does not
   make its target a story, so such an export is left out; counting each would list plain settings a file merges into
   (`forge.vite.modules` D58).
+- 2026-12-27 (the ruling's direction, scour fix 2303): forge's array `ArgShape` carries `min` and `max` in place of
+  `length`, and a tuple prop's control holds between the fewest and the most items its type admits. A rest element
+  leaves the most open, and a tuple spreading one it cannot read gets no control. Keeping `length` beside them was the
+  alternative, and gave a fixed tuple two spellings (`forge.vite.modules` D59).
+
 ## Audit scour fix 2286 (2026-12-27): core's geometry and the insert and delete ops
 
 - 2026-12-27 (the ruling's direction, scour fix 2286): a Path pose that draws before its first `M` animates its implicit

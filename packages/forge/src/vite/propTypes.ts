@@ -273,13 +273,7 @@ function shapeOf(reading: Reading, type: ts.Type, depth: number): ArgShape | nul
     const shape = item && shapeOf(reading, item, depth + 1);
     return shape ? { name: 'array', value: shape } : null;
   }
-  if (checker.isTupleType(whole)) {
-    const items = checker.getTypeArguments(whole as ts.TypeReference).map((item) => shapeOf(reading, item, depth + 1));
-    const [first] = items;
-    // eslint-disable-next-line no-restricted-syntax -- node loads this plugin from source, so it imports no package; one builder made every shape.
-    const same = first && items.every((item) => JSON.stringify(item) === JSON.stringify(first));
-    return same ? { name: 'array', value: first, length: items.length } : null;
-  }
+  if (checker.isTupleType(whole)) return tupleShape(reading, whole as ts.TupleTypeReference, depth);
   if (!(whole.flags & (TypeFlags.Object | TypeFlags.Intersection))) return null;
   if (whole.getCallSignatures().length > 0 || whole.getConstructSignatures().length > 0) return null;
   if (checker.getIndexInfosOfType(whole).length > 0) return null;
@@ -295,6 +289,21 @@ function shapeOf(reading: Reading, type: ts.Type, depth: number): ArgShape | nul
     record(reading, files);
   }
   return Object.keys(fields).length > 0 ? { name: 'object', value: fields } : null;
+}
+
+/** A tuple whose items share one shape, as an array holding as many of them as the tuple admits. */
+function tupleShape(reading: Reading, tuple: ts.TupleTypeReference, depth: number): ArgShape | null {
+  const { ElementFlags } = reading.tsm;
+  const { elementFlags, minLength } = tuple.target;
+  // What a spread of an unknown tuple holds is not known.
+  if (elementFlags.some((flags) => flags & ElementFlags.Variadic)) return null;
+  const items = reading.checker.getTypeArguments(tuple).map((item) => shapeOf(reading, item, depth + 1));
+  const [first] = items;
+  // eslint-disable-next-line no-restricted-syntax -- node loads this plugin from source, so it imports no package; one builder made every shape.
+  const same = first && items.every((item) => JSON.stringify(item) === JSON.stringify(first));
+  if (!same) return null;
+  const open = elementFlags.some((flags) => flags & ElementFlags.Rest);
+  return { name: 'array', value: first, min: minLength, ...(open ? {} : { max: elementFlags.length }) };
 }
 
 /**

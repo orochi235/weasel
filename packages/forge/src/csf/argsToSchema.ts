@@ -25,8 +25,8 @@ export type ArgCondition = ({ arg: string } | { global: string }) & {
 export type ArgShape =
   | { name: 'boolean' | 'string' | 'number' }
   | { name: 'enum'; value: readonly string[] }
-  /** `length`, where given, is the one number of items the array holds, as a tuple's type fixes it. */
-  | { name: 'array'; value: ArgShape; length?: number }
+  /** `min` and `max`, where given, are the fewest and the most items the array holds, as a tuple's type bounds them. */
+  | { name: 'array'; value: ArgShape; min?: number; max?: number }
   | { name: 'object'; value: Readonly<Record<string, ArgShape>> }
   | { name: 'union'; value: readonly ArgShape[] };
 
@@ -174,7 +174,8 @@ function shaped(shape: ArgShape, given: unknown): Leaf | null {
       const item = shaped(shape.value, undefined);
       if (!item) return null;
       const list = f.list(Array.isArray(value) ? value : [], item);
-      return (shape.length === undefined ? list : list.count(shape.length, shape.length)) as unknown as Leaf;
+      const { min, max } = shape;
+      return (min === undefined && max === undefined ? list : list.count(min, max)) as unknown as Leaf;
     }
     case 'object': {
       const fields = fieldsOf(shape, value);

@@ -40,6 +40,8 @@ export interface ChipProps extends Shared {
   fit?: 'cover' | Fitter | 'contain';
   stops?: { at: number; label?: string }[];
   bounds?: readonly [number, number];
+  span?: [from: number, to?: number];
+  points?: [number, ...number[], number];
   fill?: { kind: 'solid'; color: string } | { kind: 'hatch'; gap?: number; angle?: number } | { kind: 'hatch'; cross?: boolean };
   table?: Record<string, number>;
   handle?: { current: () => void };
@@ -118,6 +120,8 @@ export const Odd = (_props: OddProps) => null;
       fit: expect.any(Object),
       stops: expect.any(Object),
       bounds: expect.any(Object),
+      span: expect.any(Object),
+      points: expect.any(Object),
       fill: expect.any(Object),
     });
     expect(table?.argTypes.size?.options).toHaveLength(2);
@@ -142,7 +146,7 @@ export const Odd = (_props: OddProps) => null;
       name: 'array',
       value: { name: 'object', value: { at: { name: 'number' }, label: { name: 'string' } } },
     });
-    expect(bounds?.type).toEqual({ name: 'array', value: { name: 'number' }, length: 2 });
+    expect(bounds?.type).toEqual({ name: 'array', value: { name: 'number' }, min: 2, max: 2 });
     expect(fill?.type).toEqual({
       name: 'union',
       value: [
@@ -151,6 +155,12 @@ export const Odd = (_props: OddProps) => null;
         { name: 'object', value: { kind: { name: 'enum', value: ['hatch'] }, cross: { name: 'boolean' } } },
       ],
     });
+  });
+
+  it('bounds a tuple by the lengths its type admits, open above for a rest element', () => {
+    const { span, points } = reader.read(at('chip.stories.ts'))?.argTypes ?? {};
+    expect(span?.type).toEqual({ name: 'array', value: { name: 'number' }, min: 1, max: 2 });
+    expect(points?.type).toEqual({ name: 'array', value: { name: 'number' }, min: 2 });
   });
 
   it('gives no control to an object open to any key, or one a required field of which has none', () => {
