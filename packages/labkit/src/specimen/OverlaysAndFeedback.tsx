@@ -11,12 +11,48 @@ import { useMemo, useState } from 'react';
 import { Cell } from './Cell';
 import { Section } from './Section';
 
+/** A demo queue whose region sits in a box of its own: in the viewport's corner it would cover the host app's region,
+ *  or another specimen's. */
+function ToastCell() {
+  const toasts = useMemo(() => createToastQueue(), []);
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  return (
+    <Cell label="Toast">
+      <div className="lk-specimen__row">
+        <Button
+          onClick={() =>
+            // One id, so a second press replaces the toast rather than queueing a copy behind it; sticky, so it
+            // stays up as a preview of the theme.
+            toasts.add('success', 'Saved', {
+              id: 'saved',
+              description: 'All changes stored.',
+              ttlMs: null,
+            })
+          }
+        >
+          Toast
+        </Button>
+      </div>
+      <div ref={setBox} className="lk-specimen__floating-host">
+        {/* The app's own region keeps the refused-command toasts. */}
+        {box && (
+          <ToastRegion
+            queue={toasts}
+            placement="bottom-right"
+            refusals={false}
+            portalContainer={box}
+          />
+        )}
+      </div>
+    </Cell>
+  );
+}
+
 export function OverlaysAndFeedback() {
   const [dialogOpen, setDialogOpen] = useState(false);
-  const toasts = useMemo(() => createToastQueue(), []);
   return (
     <Section title="Overlays & feedback">
-      <Cell label="Tooltip, Callout, Dialog, Toast">
+      <Cell label="Tooltip, Callout, Dialog">
         <div className="lk-specimen__row">
           <TooltipTrigger>
             <Focusable>
@@ -45,23 +81,9 @@ export function OverlaysAndFeedback() {
           >
             <p>Dialog body.</p>
           </Dialog>
-          <Button
-            onClick={() =>
-              // One id, so a second press replaces the toast rather than queueing a copy behind it; sticky, so it
-              // stays up as a preview of the theme.
-              toasts.add('success', 'Saved', {
-                id: 'saved',
-                description: 'All changes stored.',
-                ttlMs: null,
-              })
-            }
-          >
-            Toast
-          </Button>
-          {/* A local demo queue: the app's own region keeps the refused-command toasts. */}
-          <ToastRegion queue={toasts} placement="bottom-right" refusals={false} />
         </div>
       </Cell>
+      <ToastCell />
       <Cell label="Powerline">
         <Powerline variant="solid" size="sm">
           <Badge emphasis="high" endCap="chevron">

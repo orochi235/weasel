@@ -9,6 +9,12 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2274 (2026-12-27): labkit's specimen and lite loupe
+
+- 2026-12-27 (the ruling's direction, scour fix 2274): the `Specimen`'s demo toast shows in a box in its own cell. The viewport's corner, where
+  any other placement could still meet the host app's region or a second specimen's, was the alternative
+  (`labkit.specimen` D24).
+
 ## Audit scour fix 2236 (2026-12-27): the HUD's focus and inset shadows
 
 - 2026-12-27 (the ruling's direction, scour fix 2236): a press that is not the primary one leaves HUD focus as it is,
