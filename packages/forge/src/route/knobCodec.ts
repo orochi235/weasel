@@ -3,7 +3,7 @@ import {
   type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject, type PrefUnion, prefChildrenOf, prefClampNumber,
   prefIsClearable, prefIsEncoded, prefLeafLacks, prefListHeld, prefObjectField, prefObjectWithField, prefSectionLeaves, prefVariantOf,
 } from '@weasel-js/prefs-schema';
-import { decodeJson, encodeJson } from './knobJson';
+import { decodeJson, encodeJson, isMarkedJson } from './knobJson';
 import { encodeKnob } from './encodeKnob';
 
 /** What a knob's value is decoded against: its schema leaf's declared kind, its default, and below its kind an
@@ -132,16 +132,14 @@ function fits(value: unknown, leaf: KnobLeaf): boolean {
 /**
  * One param read as `leaf`'s type: `{ value }`, or undefined for a param that does not parse as one — a number that
  * is not a number, an option the enum does not list, malformed JSON. A bare boolean param (`?dark`) reads as true.
- * A number is held to its leaf's range, nested ones included, as a stored trial's is.
+ * A number is held to its leaf's range, nested ones included, as a stored trial's is. An enum's param is one of its
+ * options, else `~` and JSON: a value the story wrote that its control does not offer, which {@link encodeLeafValue}
+ * marks so, since a bare string no option lists is a stale or mistyped one.
  */
 export function decodeKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined {
   const decoded = parsedKnob(raw, leaf);
   return decoded && { value: clamped(prefOf(leaf), decoded.value) };
 }
-
-/** The param carrying `value` of `leaf`, which {@link decodeKnob} reads back; undefined for a value none can carry. */
-export const encodeLeafValue = (leaf: KnobLeaf, value: unknown): string | undefined =>
-  codecOf(leaf) === 'json' ? encodeJson(value) : encodeKnob(value);
 
 /** `value`, which `leaf` {@link holds}, with each number in it held to its own leaf's range. */
 function clamped(leaf: PrefLeaf, value: unknown): unknown {
@@ -181,6 +179,21 @@ function clampedFields(leaf: PrefObject, value: Record<string, unknown>): Record
   return out;
 }
 
+/** Whether `raw` is one of the options `leaf` lists; true of any where it lists none. */
+export const isListedOption = (leaf: KnobLeaf, raw: unknown): boolean =>
+  !leaf.annotations?.options || leaf.annotations.options.some((o) => o.value === raw);
+
+/** The param carrying `value` of `leaf`, which {@link decodeKnob} reads back; undefined for a value none can carry. */
+export function encodeLeafValue(leaf: KnobLeaf, value: unknown): string | undefined {
+  const codec = codecOf(leaf);
+  if (codec === 'json') return encodeJson(value);
+  if (codec !== 'enum' || isListedOption(leaf, value)) return encodeKnob(value);
+  let raw = encodeJson(value, true);
+  // An option may itself be labeled as this reads; JSON allows a space anywhere.
+  while (raw !== undefined && isListedOption(leaf, raw)) raw = `~ ${raw.slice(1)}`;
+  return raw;
+}
+
 function parsedKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined {
   const codec = codecOf(leaf);
   if (raw === '' && leaf.annotations?.clearable && (codec === 'number' || codec === 'enum')) return { value: undefined };
@@ -195,19 +208,22 @@ function parsedKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined
       return undefined;
     case 'string':
       return { value: raw };
-    case 'enum': {
-      const options = leaf.annotations?.options;
-      return !options || options.some((o) => o.value === raw) ? { value: raw } : undefined;
-    }
+    case 'enum':
+      if (isListedOption(leaf, raw)) return { value: raw };
+      return isMarkedJson(raw) ? parsedJson(raw) : undefined;
     case 'json': {
-      try {
-        const value: unknown = decodeJson(raw);
-        return fits(value, leaf) ? { value } : undefined;
-      } catch {
-        return undefined;
-      }
+      const parsed = parsedJson(raw);
+      return parsed && fits(parsed.value, leaf) ? parsed : undefined;
     }
     default:
       return undefined;
+  }
+}
+
+function parsedJson(raw: string): { value: unknown } | undefined {
+  try {
+    return { value: decodeJson(raw) };
+  } catch {
+    return undefined;
   }
 }

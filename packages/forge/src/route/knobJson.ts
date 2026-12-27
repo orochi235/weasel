@@ -4,7 +4,8 @@ import { getOwn } from '@weasel-js/registry';
 const TAGGED = '~';
 const tag = (type: string, value: unknown) => ({ $type: type, value });
 
-export function encodeJson(value: unknown): string | undefined {
+/** `value` as JSON, after a `~` where a part of it needed a tag, or always where `marked`. */
+export function encodeJson(value: unknown, marked = false): string | undefined {
   const open = new Set<object>();
   let tagged = false;
   const visit = (member: unknown): unknown => {
@@ -25,7 +26,7 @@ export function encodeJson(value: unknown): string | undefined {
   };
   try {
     const packed = visit(value);
-    return tagged ? TAGGED + JSON.stringify(packed) : JSON.stringify(value);
+    return tagged || marked ? TAGGED + JSON.stringify(packed) : JSON.stringify(value);
   } catch {
     return undefined;
   }
@@ -55,6 +56,9 @@ function unpack(value: unknown): unknown {
   throw new TypeError('Invalid JSON knob tag');
 }
 
+/** Whether `raw` is JSON written with its `~`. */
+export const isMarkedJson = (raw: string): boolean => raw.startsWith(TAGGED);
+
 export function decodeJson(raw: string): unknown {
-  return raw.startsWith(TAGGED) ? unpack(JSON.parse(raw.slice(TAGGED.length))) : JSON.parse(raw);
+  return isMarkedJson(raw) ? unpack(JSON.parse(raw.slice(TAGGED.length))) : JSON.parse(raw);
 }

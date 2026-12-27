@@ -1,6 +1,6 @@
 import { isConfigSegment } from '../configSegment';
 import { encodeKnob } from './encodeKnob';
-import { codecOf, decodeKnob, encodeLeafValue, knobDefault, type KnobLeaf } from './knobCodec';
+import { codecOf, decodeKnob, encodeLeafValue, isListedOption, knobDefault, type KnobLeaf } from './knobCodec';
 import { type ConfigSchema, type ConfigShape, isConfigBranch, configValueAt, hasConfigPath } from '@weasel-js/labkit/config';
 import { isPlainObject } from '@weasel-js/core';
 import { isCloneBuiltin, type StoryGlobals, taggedClone } from '../protocol/messages';
@@ -206,7 +206,7 @@ export function paramsToPins(
   const pins: Record<string, string> = {};
   for (const [key, leaf] of Object.entries(group.children)) {
     const raw = params[`${PIN_PREFIX}${key}`];
-    if (raw === undefined || isConfigBranch(leaf)) continue;
+    if (raw === undefined || isConfigBranch(leaf) || !isListedOption(leaf, raw)) continue;
     const decoded = decodeKnob(raw, leaf);
     if (typeof decoded?.value === 'string') pins[`${PIN_PREFIX}${key}`] = decoded.value;
   }

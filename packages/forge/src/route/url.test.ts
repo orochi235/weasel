@@ -262,6 +262,17 @@ describe('paramsToKnobs', () => {
     expect(knobs).toEqual({ label: 'a=b&c', ink: '#ff0000', 'look.px': 0 });
   });
 
+  it('marks an enum value its options do not list, and reads it back as it was, type and all', () => {
+    const csf = argsToSchema({ size: 'small' }, { size: { control: 'select', options: ['small', 'large', '~odd', '~"x"', 2] } });
+    const link = (size: unknown) => knobsToParams(csf, { size });
+    expect(link('large')).toEqual({ size: 'large' });
+    expect(link('~odd')).toEqual({ size: '~odd' });
+    expect(link('auto')).toEqual({ size: '~"auto"' });
+    for (const size of ['large', '~odd', '~"x"', 'x', 'auto', '~~2', 3, null, true]) expect(paramsToKnobs(csf, link(size))).toEqual({ size });
+    expect(paramsToKnobs(csf, { size: 'auto' })).toEqual({});
+    expect(paramsToKnobs(csf, { size: '~auto' })).toEqual({});
+  });
+
   it('reads a CSF story’s args by their control types', () => {
     const csf = argsToSchema(
       { variant: 'primary', count: 1, open: false },
@@ -300,7 +311,7 @@ describe('pins in the URL', () => {
 
   it('reads back only a pin the schema declares, at a value it offers', () => {
     expect(paramsToPins(pinned, { '$globals.mode': 'dark', '$globals.font': 'serif', label: 'Go' })).toEqual({ '$globals.mode': 'dark' });
-    expect(paramsToPins(pinned, { '$globals.mode': 'sepia' })).toEqual({});
+    for (const mode of ['sepia', '~"sepia"']) expect(paramsToPins(pinned, { '$globals.mode': mode })).toEqual({});
     expect(paramsToPins(schema, { '$globals.mode': 'dark' })).toEqual({});
   });
 });

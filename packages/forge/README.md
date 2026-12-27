@@ -121,8 +121,9 @@ story applies them.
 A knob inside a group is named by its dotted path (`look.px`). Each value is
 read as its control's type, or its default's when the control declares none:
 a number, `true`/`false` (`1`/`0`, or a bare `?disabled`, also work), one of an
-enum's options, a string, or JSON for a list or object. A value that does not
-read as its type, or names no knob, is ignored. `t` is reserved for the
+enum's options, a string, or JSON for a list or object. A value a story writes
+that its enum does not list is written as `~` and JSON (`?size=~"auto"`). A
+value that does not read as its type, or names no knob, is ignored. `t` is reserved for the
 workshop and is never a knob.
 
 The functions behind this are exported from `@weasel-js/forge`, for a host
