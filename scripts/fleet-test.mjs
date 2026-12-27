@@ -26,7 +26,8 @@
  * already has a pass in the ledger is skipped, and the passes a run's log shows go on record
  * (`scripts/lib/fleet-plan.mjs`).
  *
- * A run that stops as too loaded (`scripts/vitest-timeout-retries.ts`) is placed again, once.
+ * A run that stops as too loaded, which exits 75 (`scripts/vitest-timeout-retries.ts`), or as a vitest process crashes,
+ * which exits 70 (`scripts/lib/overlap-verdict.mjs`), is placed again, once; stopping again either way is its exit status.
  *
  * Each test the run says failed under load and passed alone goes on record (`scripts/lib/load-record.mjs`).
  */
@@ -37,10 +38,10 @@ import { killOnSignal, runSuite, shouldPlaceAgain } from './lib/fleet-parts.mjs'
 import { passCollector } from './lib/fleet-passes.mjs';
 import { planRun, recordRun } from './lib/fleet-plan.mjs';
 import { armTree, changedFiles, lockScope, runsEverything } from './lib/fleet-tree.mjs';
-import { failedFileOf, firstFor, recordFailed } from './lib/fleet-first.mjs';
+import { failedFileOf, firstFor, recordFailed, toRunFirst } from './lib/fleet-first.mjs';
 import { SCOPED, TRIGGERS } from './lib/fleet-triggers.mjs';
 import { cli } from './lib/help.mjs';
-import { appendLoadFailures, loadFailureOf, loadRecordPath, readLoadFailures, repeatOffenders } from './lib/load-record.mjs';
+import { appendLoadFailures, loadFailureOf, loadRecordPath, readLoadFailures, recordedLine, repeatOffenders } from './lib/load-record.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -104,8 +105,7 @@ const recordLoadFailures = () => {
   try {
     const date = new Date().toISOString();
     appendLoadFailures(path, [...loadFailed].map(([test, file]) => ({ test, file, commit, branch, date })));
-    const repeats = repeatOffenders(readLoadFailures(path)).length;
-    if (repeats > 0) say(`${loadFailed.size} load failure(s) recorded; ${repeats} test(s) now failed under load in three runs or more (npm run load-failures)`);
+    say(recordedLine(loadFailed.size, repeatOffenders(readLoadFailures(path)).length, path));
   } catch (error) {
     say(`load failures not recorded in ${path}: ${error.message}`);
   }
@@ -124,17 +124,21 @@ const runPlanned = async ({ base, newer, files, select, reshaped, locked }, firs
   // few tests would otherwise seed a full run's.
   const scope = !tests && (!select || runsEverything(select, { triggers: TRIGGERS, scoped: SCOPED, lockScope: locked })) ? 'full' : 'branch';
   const failed = [];
+  const passedAlone = new Set();
   const onLine = (line, part) => {
     plan.collector.heard(line, part);
     const file = failedFileOf(line);
     if (file) failed.push(file);
     const load = loadFailureOf(line);
-    if (load) loadFailed.set(load.test, load.file);
+    if (!load) return;
+    loadFailed.set(load.test, load.file);
+    passedAlone.add(load.file);
   };
-  const status = await runSuite({ tree, base, scope, ontoArgs, jobs, onLine, say });
-  recordFailed(ROOT, branch, status === 0 ? [] : failed);
+  const run = await runSuite({ tree, base, scope, ontoArgs, jobs, onLine, onEnd: plan.collector.ended, say });
+  const next = toRunFirst(run.status, failed, passedAlone);
+  if (next) recordFailed(ROOT, branch, next);
   recordRun(plan, say);
-  return status;
+  return run;
 };
 
 let status = 1;
@@ -149,9 +153,13 @@ try {
   } else {
     for (let attempt = 1; ; attempt++) {
       // A second placement hears its own lines: the first's failures and its stop say nothing about it.
-      status = await runPlanned(changes, first, attempt === 1 ? plan : { ...plan, collector: passCollector(commit) });
-      if (!shouldPlaceAgain(status, attempt)) break;
-      say('the node was too loaded; placing the run again (once)');
+      const run = await runPlanned(changes, first, attempt === 1 ? plan : { ...plan, collector: passCollector(commit) });
+      status = run.status;
+      if (!shouldPlaceAgain(status, attempt)) {
+        if (run.why) say(`${run.why}; the run was already placed again once, so it exits ${status}`);
+        break;
+      }
+      say(`${run.why}; placing the run again (once)`);
     }
   }
 } finally {

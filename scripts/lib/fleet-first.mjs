@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { MARKER } from './fleet-tree.mjs';
+import { stoppedShort } from './too-loaded.mjs';
 
 const STORE = 'fleet-failed.json';
 
@@ -41,6 +42,16 @@ export const recordFailed = (root, branch, files) => {
   const store = Object.fromEntries(Object.entries(readStore(root)).filter(([b]) => b !== branch && live.has(b)));
   if (files.length > 0) store[branch] = { files: [...new Set(files)].sort(), at: new Date().toISOString() };
   writeFileSync(storeAt(root), `${JSON.stringify(store, null, 1)}\n`);
+};
+
+/**
+ * The files a run that ended `status` leaves its branch to run first: those in `failed` whose rerun did not pass
+ * (`passedAlone`), none when the run passed. Undefined when it stopped short: its failures are the node's, and what the
+ * branch had on record stands.
+ */
+export const toRunFirst = (status, failed, passedAlone) => {
+  if (stoppedShort(status)) return undefined;
+  return status === 0 ? [] : failed.filter((file) => !passedAlone.has(file));
 };
 
 /** On a fleet node: the files the tree's marker says to run first, relative to `root`; none off the fleet. */
