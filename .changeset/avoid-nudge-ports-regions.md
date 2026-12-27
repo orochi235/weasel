@@ -2,6 +2,6 @@
 "@weasel-js/diagram": patch
 ---
 
-`avoid` connectors sharing a channel spread apart without turning back over their ports, across the border of a container holding their ends, and by a `spacing` under one unit.
+`avoid` connectors spread apart without doubling back over their ports, across their own container's border, and at a `spacing` under 1.
 
 <!-- entry: fix visual -->

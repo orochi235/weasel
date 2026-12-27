@@ -2,6 +2,6 @@
 "@weasel-js/diagram": patch
 ---
 
-A paused drag shows `avoid` routes made for the scene as it stands when another canvas or editor changes it, and leaves alone a connector that edit locked.
+A paused drag reroutes its `avoid` connectors when another canvas or editor changes the scene, leaving any that edit locked.
 
 <!-- entry: fix -->

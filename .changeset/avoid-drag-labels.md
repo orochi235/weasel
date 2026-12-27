@@ -2,6 +2,6 @@
 "@weasel-js/diagram": patch
 ---
 
-While shapes are dragged, `avoid` connectors keep clear of labels where the drag has moved them, and a connector that had no way through takes one as soon as the drag opens it.
+A drag keeps `avoid` connectors clear of labels where it has moved them, and routes one that had no way through as soon as it opens a way.
 
 <!-- entry: fix -->
