@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Instrument } from '../instrument/types';
 import { createLabStore } from './store';
-import { onTrialRestart } from './trialRestarts';
+import { onTrialRestart, trialRestarts } from './trialRestarts';
 
 const counter: Instrument = {
   name: 'Counter',
@@ -73,5 +73,28 @@ describe("the store's restart of a trial's undo", () => {
     store.getState().resetTrial('t', [counter]);
     expect(after).toHaveBeenCalledOnce();
     error.mockRestore();
+  });
+});
+
+describe("a trial's restarts", () => {
+  it('count its loads and resets, and are forgotten once the trial is closed and another restarts', () => {
+    const store = storeWithTrial();
+    const add = (id: string) =>
+      store.getState().addTrial({
+        id,
+        instrumentName: 'Counter',
+        config: { step: 1 },
+        state: { n: 0 },
+        view: null,
+      });
+    store.getState().saveSnapshot('t', 'first');
+    store.getState().loadSnapshot(store.getState().savedSnapshots[0]?.id ?? '', 't');
+    store.getState().resetTrial('t', [counter]);
+    expect(trialRestarts(store, 't')).toEqual({ loads: 1, resets: 1, last: 'reset' });
+    add('u');
+    store.getState().removeTrial('t');
+    store.getState().resetTrial('u', [counter]);
+    expect(trialRestarts(store, 't').last).toBeNull();
+    expect(trialRestarts(store, 'u').resets).toBe(1);
   });
 });

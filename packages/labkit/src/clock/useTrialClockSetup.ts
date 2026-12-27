@@ -13,6 +13,7 @@ import {
 import { useStore } from 'zustand/react';
 import type { Instrument } from '../instrument/types';
 import type { LabStore } from '../state/store';
+import { type TrialRestarts, trialRestarts } from '../state/trialRestarts';
 import type { TrialRecord } from '../state/types';
 import { ClockRegistryContext, NO_CLOCK, PENDING_CLOCK } from './contexts';
 import { carryTransportHold } from './transportHold';
@@ -29,7 +30,6 @@ import {
   type TrialClockHandle,
 } from './trialClock';
 import { trialClockDeclarations } from './trialDeclarations';
-import { trialLoadCount } from './trialLoads';
 
 interface Held {
   handle: TrialClockHandle;
@@ -48,8 +48,8 @@ function open(spec: ClockCapability, at: ClockPosition | undefined, stored = fal
   return { handle, reopenAt, declared: spec, unrecorded: fresh && stored };
 }
 
-/** The hold waiting for a clock's `reopenAt`, while the effect that keeps the trial's record has one. */
-const restores = new WeakMap<Held, PlayheadHold>();
+/** The hold a clock waits for its `reopenAt` with, while the effect that keeps the trial's record has one. */
+const restores = new WeakMap<TrialClockHandle, PlayheadHold>();
 
 /** `at` as a clock declared `spec` can take it up: one that cannot run backward drops a backward rate, and a ramp to
  *  one, and keeps its place. */
@@ -62,7 +62,7 @@ function playable(spec: ClockCapability, at: ClockPosition): ClockPosition {
 /** `held`'s clock, last declared `from`, opened again from `spec` where it stands, or at the stored position it
  *  still waits for. */
 function reopen(held: Held, from: ClockCapability, spec: ClockCapability): Held {
-  const waiting = restores.get(held)?.pending() != null ? held.reopenAt : null;
+  const waiting = restores.get(held.handle)?.pending() != null ? held.reopenAt : null;
   const at = waiting ?? standing(held, from, spec);
   // Recorded against `from`, which a reload would read against `spec`.
   return { ...open(spec, playable(spec, at)), unrecorded: true };
@@ -107,39 +107,50 @@ function createSlot() {
  * makes none and StrictMode's second effect pass reuses the first one's. It
  * opens at `seed` when it is the first of the mount, or when `seed` changed
  * while there was none; else fresh. A new
- * `opening` while there is one has `remake` open it again. A new `restart`, a snapshot loaded over the trial, opens
- * it again at `seed` whatever stood before, with `carry` handed the clock it replaces. `current` reads the clock as
- * it stands, which a layout effect after this one's sees before React renders again.
+ * `opening` while there is one has `remake` open it again. New `restarts` start it over whatever stood before: a
+ * snapshot loaded over the trial opens it again at `seed`, and a Reset has `rewind` start the clock itself over, or
+ * opens it fresh where `opening` changed too, with `carry` handed each clock replaced. One that lands with no `opening`
+ * holds for the next clock. `current` reads the clock as it stands, which a layout effect after this one's sees before
+ * React renders again.
  */
 function useSeededClock(
   opening: string | null,
   seed: ClockPosition | undefined,
-  restart: number,
-  make: (at: ClockPosition | undefined) => Held | null,
-  remake: (held: Held) => Held | null,
-  carry: (from: Held, to: Held) => void,
+  restarts: TrialRestarts,
+  hooks: {
+    make: (at: ClockPosition | undefined) => Held | null;
+    remake: (held: Held) => Held | null;
+    rewind: (held: Held) => void;
+    carry: (from: Held, to: Held) => void;
+  },
 ): { held: Held | null; current: () => Held | null } {
   const [slot] = useState(createSlot);
   const held = useSyncExternalStore(slot.subscribe, slot.get, slot.get);
   /** The seed as the last clock was dropped; null before the mount's first. */
   const dropped = useRef<{ seed: ClockPosition | undefined } | null>(null);
   const openedFor = useRef<string | null>(null);
-  const restarted = useRef(restart);
-  const latest = useLatest({ make, remake, carry, seed });
+  const seen = useRef(restarts);
+  const latest = useLatest({ ...hooks, seed });
   useLayoutEffect(() => {
-    const { make, remake, carry, seed } = latest.current;
+    const { make, remake, rewind, carry, seed } = latest.current;
     const now = slot.get();
-    const reload = restarted.current !== restart;
-    restarted.current = restart;
+    const restart = seen.current === restarts ? null : restarts.last;
+    seen.current = restarts;
     if (opening === null) {
       if (now) dropped.current = { seed };
+      if (restart) dropped.current = null;
       slot.set(null);
       return;
     }
-    if (reload) {
-      // The loaded record says where the clock stands, or that it opens fresh, whatever this one did.
+    if (restart) {
+      const kept = openedFor.current === opening;
       openedFor.current = opening;
-      const next = make(seed);
+      if (now && kept && restart === 'reset') {
+        rewind(now);
+        return;
+      }
+      // The loaded record says where the clock stands, or that it opens fresh, whatever this one did.
+      const next = make(restart === 'load' ? seed : undefined);
       if (now && next) carry(now, next);
       slot.set(next);
       return;
@@ -149,7 +160,7 @@ function useSeededClock(
     if (now) slot.set(remake(now));
     else
       slot.set(make(dropped.current === null || dropped.current.seed !== seed ? seed : undefined));
-  }, [opening, restart, latest, slot]);
+  }, [opening, restarts, latest, slot]);
   return { held: opening === null ? null : held, current: slot.get };
 }
 
@@ -194,24 +205,39 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     shape: string;
     spec: ClockCapability;
   } | null>(null);
+  /** Has `handle`'s clock take up `spec`, unless it opened from it or has already. */
+  const takeUp = (handle: TrialClockHandle, spec: ClockCapability): void => {
+    const shape = declaredShape(spec);
+    const last = lastDeclared.current;
+    lastDeclared.current = { handle, shape, spec };
+    if (last?.handle === handle && last.shape !== shape) handle.declare(spec);
+  };
   const { held, current } = useSeededClock(
     spec ? openingShape(spec) : null,
     record.clock,
-    trialLoadCount(store, record.id),
-    (at) => {
-      const declared = declaredSpec.current;
-      return declared ? open(declared, at, storedClock.current !== undefined) : null;
+    trialRestarts(store, record.id),
+    {
+      make: (at) => {
+        const declared = declaredSpec.current;
+        return declared ? open(declared, at, storedClock.current !== undefined) : null;
+      },
+      remake: (was) => {
+        const declared = declaredSpec.current;
+        const last = lastDeclared.current;
+        const from = last?.handle === was.handle ? last.spec : was.declared;
+        if (!declared) return null;
+        const next = reopen(was, from, declared);
+        carryTransportHold(was.handle.clock, next.handle.clock);
+        return next;
+      },
+      rewind: ({ handle }) => {
+        // Taken up first, so the clock goes to where the reset declaration opens.
+        if (declaredSpec.current) takeUp(handle, declaredSpec.current);
+        restores.get(handle)?.release();
+        handle.reset();
+      },
+      carry: (was, next) => carryTransportHold(was.handle.clock, next.handle.clock),
     },
-    (was) => {
-      const declared = declaredSpec.current;
-      const last = lastDeclared.current;
-      const from = last?.handle === was.handle ? last.spec : was.declared;
-      if (!declared) return null;
-      const next = reopen(was, from, declared);
-      carryTransportHold(was.handle.clock, next.handle.clock);
-      return next;
-    },
-    (was, next) => carryTransportHold(was.handle.clock, next.handle.clock),
   );
   const handle = onLab ? (clocks?.shared ?? null) : (held?.handle ?? null);
 
@@ -231,19 +257,12 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     [declarations, record.id, owner],
   );
 
-  const shape = spec ? declaredShape(spec) : null;
   useLayoutEffect(() => {
     // `held` may be gone already: a reopen earlier in this commit opened its replacement from `spec`.
     const now = current();
-    if (!now || !spec || shape === null) {
-      lastDeclared.current = null;
-      return;
-    }
-    const last = lastDeclared.current;
-    lastDeclared.current = { handle: now.handle, shape, spec };
-    if (last?.handle !== now.handle || last.shape === shape) return;
-    now.handle.declare(spec);
-  }, [current, shape, spec]);
+    if (now && spec) takeUp(now.handle, spec);
+    else lastDeclared.current = null;
+  });
 
   useEffect(() => {
     if (!handle || !clocks) return;
@@ -266,7 +285,7 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     // The record keeps a position the clock waits for until it comes back to it or is moved elsewhere.
     const own = held?.handle === handle ? held : null;
     const restore = own?.reopenAt ? restorePosition(handle, own.reopenAt, write) : null;
-    if (own && restore) restores.set(own, restore);
+    if (restore) restores.set(handle, restore);
     const changed = () => {
       if (restore?.pending() == null) write();
     };
@@ -276,7 +295,7 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
     const stopLeave = onLeave(() => clock.rate !== 0 && write(), { capture: true });
     const stop = clock.subscribe(changed);
     return () => {
-      if (own && restores.get(own) === restore) restores.delete(own);
+      if (restores.get(handle) === restore) restores.delete(handle);
       restore?.release();
       stopLeave();
       stop();
