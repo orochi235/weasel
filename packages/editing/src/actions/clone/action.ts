@@ -9,12 +9,12 @@
 import type { Action, BindingOptions, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import type { OperandsDep, CloneEnd } from '@weasel-js/core/engine';
 import type { NodeId, Op } from '@weasel-js/core';
-import { defaultCommitAdapter, operandMethods, translatePoseViaDescriptor, type TranslateLead, SNAP_ROLES } from '@weasel-js/core/engine';
-import { runBehaviorCancel, runBehaviorSettled, copyOps, effectivePose, inPlane, planeOf, selectionLayer, recordTransform, forgetTransform, quantizedPreview } from '@weasel-js/core';
+import { defaultCommitAdapter, operandMethods, planeToPlane, translatePoseViaDescriptor, type TranslateLead, SNAP_ROLES } from '@weasel-js/core/engine';
+import { runBehaviorCancel, runBehaviorSettled, copyOps, effectivePose, inPlane, planeOf, carryPose, selectionLayer, recordTransform, forgetTransform, quantizedPreview } from '@weasel-js/core';
 import { captureClone, landed, landedInPlane, landedWorld, rootOf, type CloneScratch } from './scratch';
 import { startCloneBehaviors, type CloneBehaviors } from './behaviors';
 import { cancelQuietly } from '../../cancelQuietly';
-import { acceptFrame, releaseMoved } from '../endRun';
+import { acceptFrame, releaseFrameAt } from '../endRun';
 import { snappedDelta } from '../move/dragSnap';
 import { copiesLocked } from '../lockedWrites';
 import { createEmitter } from '@weasel-js/registry';
@@ -31,11 +31,34 @@ interface CopyRepeat {
   readonly lead?: TranslateLead<unknown>;
 }
 
+/** The layer the copy of `id`, under `root`, goes on when `root`'s goes into `parent`, as `copyOps` picks it. */
+function copyLayer(scratch: CloneScratch, id: NodeId, root: NodeId, parent: NodeId | null): string {
+  const { scene } = scratch;
+  const own = scene.get(id)!.layer;
+  const into = parent === null ? undefined : scene.get(parent)?.layer;
+  if (into === undefined) return own;
+  const rank = (layer: string): number => scene.layers.findIndex((l) => l.id === layer);
+  return own === scene.get(root)?.layer || rank(own) < rank(into) ? into : own;
+}
+
+/** `pose`, `id`'s in the world of layer `from`, in the world of layer `to`. */
+function acrossLayers(scratch: CloneScratch, id: NodeId, pose: unknown, from: string, to: string): unknown {
+  return from === to ? pose : carryPose(scratch.descriptorOf(id), pose, planeToPlane(planeOf(scratch.view, from), planeOf(scratch.view, to)));
+}
+
+/** Where `placement` poses the copy of `root`, in the world of the layer `root` is on, or undefined where it gives none. */
+function placedWorld(scratch: CloneScratch, root: NodeId, placement: Placement): unknown {
+  const placed = placement.poses.get(root);
+  const node = scratch.scene.get(root);
+  if (placed === undefined || !node) return undefined;
+  return acrossLayers(scratch, root, placed, copyLayer(scratch, root, root, placement.parentId as NodeId | null), node.layer);
+}
+
 /** How far a placement moves the copy of `root` from where the drag alone leaves it, in world. */
 function placementShift(
   scratch: CloneScratch, root: NodeId, placement: Placement, dx: number, dy: number,
 ): CopyRepeat {
-  const placed = placement.poses.get(root);
+  const placed = placedWorld(scratch, root, placement);
   if (placed === undefined) return { dx: 0, dy: 0 };
   const d = scratch.descriptorOf(root);
   const dragged = landedWorld(scratch, root, dx, dy) ?? translatePoseViaDescriptor(scratch.frame.world(root), dx, dy, d);
@@ -62,8 +85,12 @@ function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?
     if (placement === undefined) {
       return scratch.originPoses.has(id) ? kept(landed(scratch, id, dx, dy), node.pose) : node.pose;
     }
+    const root = isRoot ? id : rootOf(scratch, id);
+    const carried = (world: unknown): unknown =>
+      acrossLayers(scratch, id, world, scratch.scene.get(id)!.layer, copyLayer(scratch, id, root, parent ?? null));
     if (isRoot) {
-      const world = placement.poses.get(id) ?? landedWorld(scratch, id, dx, dy) ?? node.pose;
+      const dragged = landedWorld(scratch, id, dx, dy);
+      const world = placement.poses.get(id) ?? (dragged === undefined ? node.pose : carried(dragged));
       return kept(scratch.frame.localUnder(parent ?? null, world), node.pose);
     }
     // An envelope's child is stored in the frame the envelope sits in, which is now `parent`'s, and lands
@@ -71,8 +98,9 @@ function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?
     if (!scratch.originPoses.has(id)) return node.pose;
     const world = landedWorld(scratch, id, dx, dy);
     if (world === undefined) return node.pose;
-    const shift = placementShift(scratch, rootOf(scratch, id), placement, dx, dy);
-    return kept(scratch.frame.localUnder(parent ?? null, translatePoseViaDescriptor(world, shift.dx, shift.dy, scratch.descriptorOf(id), shift.lead)), node.pose);
+    const shift = placementShift(scratch, root, placement, dx, dy);
+    const moved = translatePoseViaDescriptor(world, shift.dx, shift.dy, scratch.descriptorOf(id), shift.lead);
+    return kept(scratch.frame.localUnder(parent ?? null, carried(moved)), node.pose);
   };
   const { ops, copies } = copyOps(
     scratch.scene,
@@ -131,7 +159,7 @@ function placedOffset(scratch: CloneScratch, placement: Placement | undefined): 
   if (!oneWorldScale(scratch)) return null;
   const { dx, dy } = scratch.currentDelta;
   const first = scratch.ids.find((id) => scratch.originPoses.has(id));
-  const to = first && (placement?.poses.get(first) ?? landedWorld(scratch, first, dx, dy));
+  const to = first && ((placement && placedWorld(scratch, first, placement)) ?? landedWorld(scratch, first, dx, dy));
   const led = first === undefined || to === undefined ? {} : { lead: { from: scratch.frame.world(first), to } };
   if (placement === undefined) return { dx, dy, ...led };
   let offset: { dx: number; dy: number } | null = null;
@@ -192,7 +220,7 @@ export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlan
   activeCursor: 'copy',
   eligible: { capability: ['scene.edit', 'node.select'] },
   modifierRoles: SNAP_ROLES,
-  requires: ['operands', 'scene', 'applyOps', 'poseDescriptor', 'geometryProjection', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'hitAt', 'selection', 'enteredGroup'],
+  requires: ['operands', 'scene', 'applyOps', 'poseDescriptor', 'geometryProjection', 'canDropInto', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'hitAt', 'selection', 'enteredGroup'],
   invoker: {
     timing: 'ongoing',
     start: (ctx: InvocationCtx, opts?: BindingOptions): OngoingHandle => (() => {
@@ -210,8 +238,13 @@ export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlan
         const { snap, originPoses } = scratch;
         const behaviors = startCloneBehaviors(ctx, opts, scene, scratch.ids, originPoses, (id, dx, dy) => landedInPlane(scratch, id, dx, dy));
 
+        // The move the last frame was tried for, and the last whose frame was accepted; null until the first.
+        let tried: InvocationCtx | null = null;
+        let accepted: InvocationCtx | null = null;
         const show = (moveCtx: InvocationCtx): void => {
-          const next = acceptFrame({ delta: scratch.currentDelta, previews: scratch.previews }, { gctx: behaviors.gctx, key: 'current' }, moveCtx, () => {
+          tried = moveCtx;
+          const prev = { delta: scratch.currentDelta, previews: scratch.previews };
+          const next = acceptFrame(prev, { gctx: behaviors.gctx, key: 'current' }, moveCtx, () => {
             const delta = behaviors.shape(moveCtx, snappedDelta(snap, moveCtx));
             const previews = new Map<NodeId, unknown>();
             if (delta.dx === 0 && delta.dy === 0) return { delta, previews };
@@ -224,15 +257,15 @@ export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlan
             }
             return { delta, previews };
           }, (f) => f.previews);
+          if (next !== prev) accepted = moveCtx;
           scratch.currentDelta = next.delta;
           scratch.previews = next.previews;
           scratch.previewData.clear();
         };
-        let lastMove: InvocationCtx | null = null;
         const shown = createEmitter();
         behaviors.gctx.refresh = () => {
-          if (!lastMove) return;
-          show(lastMove);
+          if (!accepted) return;
+          show(accepted);
           shown.emit();
         };
 
@@ -244,7 +277,6 @@ export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlan
           previewHidesSource: false,
           onMove(moveCtx: InvocationCtx): void {
             if (!moveCtx.drag) return;
-            lastMove = moveCtx;
             show(moveCtx);
           },
           subscribe: (changed) => shown.subscribe(changed),
@@ -253,14 +285,12 @@ export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlan
             // Whether the behaviors were told the gesture ended, by onEnd or onCancel.
             let told = false;
             try {
-              if (reason === 'commit' && endCtx.drag && releaseMoved(lastMove ?? ctx, endCtx, lastMove !== null)) {
-                lastMove = endCtx;
-                show(endCtx);
-              }
+              const last = reason === 'commit' ? releaseFrameAt({ press: ctx, tried, accepted }, endCtx) : null;
+              if (last) show(last);
               told = true;
               // A press that never moved makes no clone, so its behaviors are canceled. One that moved asks them
               // for the commit even back at a zero delta: a container can take a copy at its source's position.
-              if (reason === 'commit' && lastMove !== null) {
+              if (reason === 'commit' && tried !== null) {
                 const commit = commitClone(scratch, behaviors, selection);
                 committed = commit.committed;
                 if (commit.repeat) recordTransform(scene, { kind: 'duplicate', ...commit.repeat }, selection.get());

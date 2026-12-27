@@ -1,7 +1,20 @@
 import type { NodeId, Scene, Op } from '@weasel-js/core';
 import { translateNodeOps } from '@weasel-js/core';
-import { translatePoseViaDescriptor, definesFrame, composeChildFrame, frameAtOrAbove, rebaseLocalPose, sceneViewPoseAdapter, type PoseDescriptor } from '@weasel-js/core/engine';
+import { translatePoseViaDescriptor, composesFrames, definesFrame, type PoseComposition, type PoseDescriptor } from '@weasel-js/core/engine';
 import * as coreOps from '@weasel-js/core/ops';
+
+/** `pose`, stored beside a root at `from`, where it sat on that root once the root is at `to`. `null` when `from`
+ *  is singular. `pose` and `from` share a frame, and the answer is in `to`'s. */
+export function riddenPose(pc: PoseComposition<unknown>, { from, to }: { from: unknown; to: unknown }, pose: unknown): unknown {
+  const onRoot = pc.decompose(from, pose);
+  return onRoot === null ? null : pc.compose(to, onRoot);
+}
+
+/** Whether a root landing under `parent` keeps what rides on it by {@link riddenPose}, turn and scale included,
+ *  rather than by a translation in the frame both stay in. */
+export function reframes(scene: Scene<unknown, string, unknown>, root: NodeId, parent: string | null): boolean {
+  return composesFrames(scene.composition) && parent !== (scene.get(root)?.parent ?? null);
+}
 
 /** What a move gesture captured at its start, as this pass reads it. */
 export interface LandedDescendantsInput {
@@ -20,8 +33,8 @@ export interface LandedDescendantsInput {
  * layout drop or a behavior places a dragged root somewhere the drag delta
  * does not describe, and a layout shifts siblings to make room, so each
  * descendant stored in the same frame as its nearest transformed ancestor (an
- * envelope's members) moves in that frame by the ancestor's landed pose less
- * its document pose; when `ops` also reparents the ancestor, it is stored in
+ * envelope's members, or any group's in a scene of world poses) moves in that
+ * frame by the ancestor's landed pose less its document pose; when `ops` also reparents the ancestor, it is stored in
  * the frame the ancestor moves into, where it sat on the ancestor before. A descendant `ops` already writes, or that a frame
  * under the ancestor carries, is left alone.
  */
@@ -44,22 +57,23 @@ export function landedDescendantOps(input: LandedDescendantsInput, ops: readonly
     const a = op.args as { id: string; toParentId?: string | null };
     if (op.name === 'reparent' && a.toParentId !== undefined) into.set(a.id as NodeId, a.toParentId);
   }
+  const carries = (node: Parameters<typeof definesFrame>[0]): boolean => composesFrames(scene.composition) && definesFrame(node);
   const shifts = new Map<NodeId, { dx: number; dy: number }>();
   const walk = (at: NodeId, shift: { dx: number; dy: number }): void => {
     for (const id of scene.childrenOf(at)) {
       const node = scene.get(id);
       if (!node || landed.has(id)) continue;
       shifts.set(id, shift);
-      if (!definesFrame(node)) walk(id, shift);
+      if (!carries(node)) walk(id, shift);
     }
   };
   const reframed: Op[] = [];
   for (const [root, { from, to }] of landed) {
     const node = scene.get(root);
-    if (from === undefined || to === undefined || !node || definesFrame(node)) continue;
+    if (from === undefined || to === undefined || !node || carries(node)) continue;
     const parent = into.get(root);
-    if (parent !== undefined && parent !== (node.parent ?? null)) {
-      reframed.push(...reframedOps(scene, root, { from, to }, parent, landed, label));
+    if (parent !== undefined && reframes(scene, root, parent)) {
+      reframed.push(...reframedOps(scene, root, { from, to }, landed, label));
       continue;
     }
     const d = descriptorOf(root);
@@ -71,36 +85,23 @@ export function landedDescendantOps(input: LandedDescendantsInput, ops: readonly
 }
 
 /**
- * The ops that keep what shares `root`'s frame where it sits on `root` as `root` moves into `parent`: each
- * such descendant, stored in the frame `root` leaves, gets the pose under `parent` that holds it where it was
- * on `root` once `root` lands at `to`. One a frame under it carries rides that frame; one `landed` writes,
- * or one whose pose no frame can show, is left alone.
+ * The ops that keep what shares `root`'s frame where it sits on `root` as `root` moves into another parent: each
+ * such descendant gets the pose there that holds it where it was on `root` once `root` lands at `to`. One a frame
+ * under it carries rides that frame; one `landed` writes is left alone.
  */
 function reframedOps(
   scene: Scene<unknown, string, unknown>,
   root: NodeId,
   pose: { from: unknown; to: unknown },
-  parent: string | null,
   landed: ReadonlyMap<NodeId, unknown>,
   label: string,
 ): Op[] {
-  const adapter = sceneViewPoseAdapter(scene);
-  const pc = scene.composition;
-  const frameWorld = (at: string | null): unknown => {
-    const frame = frameAtOrAbove(adapter, at);
-    return frame === null ? null : composeChildFrame(adapter, frame, pc.compose);
-  };
-  const inWorld = (frame: unknown, local: unknown): unknown => (frame === null ? local : pc.compose(frame, local));
-  const left = frameWorld(scene.get(root)?.parent ?? null);
-  const before = inWorld(left, pose.from);
-  const after = inWorld(frameWorld(parent), pose.to);
   const ops: Op[] = [];
   const walk = (at: NodeId): void => {
     for (const id of scene.childrenOf(at)) {
       const node = scene.get(id);
       if (!node || landed.has(id)) continue;
-      const onRoot = pc.decompose(before, inWorld(left, node.pose));
-      const to = onRoot === null ? null : rebaseLocalPose(adapter, pc.compose(after, onRoot), parent, pc.compose, pc.decompose);
+      const to = riddenPose(scene.composition, pose, node.pose);
       if (to !== null) ops.push(coreOps.setPose<unknown>({ id: id as string, from: node.pose, to, label }));
       if (!definesFrame(node)) walk(id);
     }

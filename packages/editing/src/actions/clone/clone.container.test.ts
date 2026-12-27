@@ -1,7 +1,7 @@
 /** An Alt-drag clone running a move's container behaviors through their `clone` parts. */
 import { describe, it, expect } from 'vitest';
 import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
-import { createScene } from '@weasel-js/core/engine';
+import { createScene, scenePoseFrame } from '@weasel-js/core/engine';
 import type { NodeId, RectPose } from '@weasel-js/core';
 import type { MoveBehavior } from '@weasel-js/core/engine';
 import { snapToContainer } from '../move/behaviors/snapToContainer';
@@ -104,6 +104,39 @@ describe('cloneAction dropping an envelope into a container', () => {
     const [ca, cb] = scene.childrenOf(copy!);
     expect(scene.get(ca!)!.pose).toMatchObject({ x: SLOT.x - BIN.x, y: SLOT.y - BIN.y });
     expect(scene.get(cb!)!.pose).toMatchObject({ x: SLOT.x - BIN.x + 6, y: SLOT.y - BIN.y });
+  });
+});
+
+describe('cloneAction dropping a copy inside its own original', () => {
+  it.each([['the original itself', 'group'], ['a group inside it', 'inner']] as const)('lands the copy in %s, as one undo step', (_, into) => {
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const group = scene.add({ kind: 'group', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 200, height: 200 } });
+    const inner = scene.add({ kind: 'group', layer: 'main', parent: group, data: {}, pose: { x: 100, y: 100, width: 50, height: 50 } });
+    const parent = into === 'group' ? group : inner;
+    let selected: NodeId[] = [group];
+    const selection = { get: () => selected, set: (ids: NodeId[]) => { selected = ids; } };
+    const at = (x: number, y: number): InvocationCtx => ({
+      world: { x, y }, modifiers: MODS, deps: { operands: selection, scene },
+      drag: { start: { x: 5, y: 5 }, current: { x, y }, delta: { x: x - 5, y: y - 5 } },
+    }) as unknown as InvocationCtx;
+    const behaviors = [
+      snapToContainer<RectPose>({
+        dwellMs: 0, isInstant: () => true, findTarget: () => ({ parentId: parent, slotPose: { x: 110, y: 110, width: 200, height: 200 } }),
+      }),
+      snapBackOrDelete<RectPose>({ radius: 5, onFreeRelease: 'snap-back' }),
+    ];
+    const handle = (cloneAction.invoker as OngoingInvoker).start(at(5, 5), { behaviors: behaviors.map((b) => b.clone!) } as BindingOptions) as OngoingHandle;
+    handle.onMove!(at(120, 120));
+    handle.onEnd!(at(120, 120), 'commit');
+    const [copy] = selected;
+    expect(copy).not.toBe(group);
+    expect(scene.get(copy!)!.parent).toBe(parent);
+    expect(scenePoseFrame(scene as never).world(copy!)).toMatchObject({ x: 110, y: 110 });
+    expect(scene.childrenOf(copy!)).toHaveLength(1);
+    scene.undo();
+    expect(scene.get(copy!)).toBeUndefined();
+    expect(scene.childrenOf(group)).toEqual([inner]);
+    expect(scene.childrenOf(inner)).toEqual([]);
   });
 });
 

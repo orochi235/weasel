@@ -1,10 +1,11 @@
 import type { InvocationCtx } from '@weasel-js/routing';
-import { pointerStateOf, composeChildFrame, composeWorldPose, frameAtOrAbove, invertPlane, planeOf, sceneGestureFrames, boundsOffset, poseDescriptorOf, translateTargets, followerOpsFor, documentOf, nodeDescriptors, translatePoseViaDescriptor, type CarriedWorld } from '@weasel-js/core';
+import { pointerStateOf, composeChildFrame, composeWorldPose, frameAtOrAbove, invertPlane, planeOf, sceneGestureFrames, boundsOffset, poseDescriptorOf, translateTargets, followerOpsFor, documentOf, nodeDescriptors, translatePoseViaDescriptor, childVerdict, type CarriedWorld } from '@weasel-js/core';
 import type { PoseDescriptor, ReflowTransition, GestureContext } from '@weasel-js/core/engine';
 import { effectivePose, toPlane, sceneViewPoseAdapter, scenePoseFrame, poseDescriptorForNode, pageIdOf } from '@weasel-js/core/engine';
 import type { NodeId, Scene, GestureReaders } from '@weasel-js/core';
 import type { MoveGestureAdapter } from './gestureAdapter';
 import { catchGliding } from './layout/glide';
+import { outermost } from '@weasel-js/select';
 
 /** Start pose of each root and descendant, the descendants in walk order, and
  *  the offsets of any caught mid-glide. */
@@ -149,6 +150,9 @@ export function buildGestureContext(
     followerOps: (landed, label, carriedBy) => followerOpsFor(scene, new Map([...landed]
       .map(([id, parent]) => [id, parent === null ? null : pageIdOf(scene, parent as NodeId)])), label,
     carriedBy && carriedWorld(scene, projection, carriedBy)),
+    admits: (parent) => childVerdict(
+      scene, parent as NodeId, outermost(ids.filter((id) => scene.get(id) !== undefined), (id) => scene.get(id)?.parent ?? null), ctx.deps.canDropInto,
+    ) === true,
     adapter,
     scratch: {},
   };

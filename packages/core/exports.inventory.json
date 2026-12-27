@@ -2765,6 +2765,7 @@
     "runBehaviorEnd": "function",
     "runBehaviorSettled": "function",
     "runBehaviorStart": "function",
+    "runEvery": "function",
     "runIngest": "function",
     "runLifecycleParams": "function",
     "rungIndexAt": "function",

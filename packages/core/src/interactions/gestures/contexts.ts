@@ -116,6 +116,13 @@ export interface GestureContext<TPose, TNode extends { id: string } = { id: stri
   ) => Op[] | null;
   adapter: MoveAdapter<TNode, TPose>;
   /**
+   * Whether the container `parentId` takes what this gesture would put in it
+   * (`childVerdict`), as the scene and the `canDropInto` dep stand now: the
+   * dragged roots on a move, copies not made yet on a clone. Set by move and
+   * clone; a behavior that drops into a container of its own finding asks it.
+   */
+  admits?: (parentId: string) => boolean;
+  /**
    * Run the gesture's frame again at the pointer's last place and show it, for
    * a behavior whose answer changed with no input to carry it: a dwell timer
    * elapsing while the pointer is held still. Set by move and clone; a no-op

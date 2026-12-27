@@ -1,7 +1,8 @@
 import type { NodeId, Scene } from '@weasel-js/core';
 import type { PoseDescriptor, ReflowTransition } from '@weasel-js/core/engine';
-import { documentPose, planeToPlane, poseDescriptorForNode, sceneViewPoseAdapter } from '@weasel-js/core/engine';
-import { carryPose, composeChildFrame, frameAtOrAbove, planeOf, rebaseLocalPose } from '@weasel-js/core';
+import { documentPose, planeToPlane, poseDescriptorForNode, scenePoseFrame } from '@weasel-js/core/engine';
+import { carryPose, planeOf, runEvery } from '@weasel-js/core';
+import { outermostFirst } from '../../resize/held';
 import type { MoveSession } from '../session';
 
 /** Hold a node still gliding from an earlier reflow where it is shown. Returns
@@ -22,17 +23,30 @@ export function catchGliding(
   return { dx: at.x - home.x, dy: at.y - home.y };
 }
 
+/** Settle `id`, or stop showing it anywhere else when the transition cannot, so no failed glide keeps its override. */
+function settleOrStop(reflow: ReflowTransition, id: NodeId, ...opts: [] | [{ from: unknown }]): void {
+  try {
+    reflow.settle(id as string, ...opts);
+  } catch (err) {
+    reflow.stop(id as string);
+    throw err;
+  }
+}
+
+/** Settle every one of `ids`, one that throws included, then rethrow the first error. */
+export function settleAll(reflow: ReflowTransition, ids: Iterable<NodeId>): void {
+  runEvery(ids, (id) => settleOrStop(reflow, id));
+}
+
 /** Send this frame's reflow targets gliding and settle what stopped reflowing. */
 export function stepGlide(reflow: ReflowTransition, gliding: Set<NodeId>, targets: ReadonlyMap<NodeId, unknown>): void {
   for (const [id, pose] of targets) {
     reflow.glide(id as string, pose);
     gliding.add(id);
   }
-  for (const id of gliding) {
-    if (targets.has(id)) continue;
-    reflow.settle(id as string);
-    gliding.delete(id);
-  }
+  const done = [...gliding].filter((id) => !targets.has(id));
+  for (const id of done) gliding.delete(id);
+  settleAll(reflow, done);
 }
 
 /** Where a dragged id was shown when the gesture ended: that pose in world, in
@@ -44,43 +58,52 @@ export interface Released {
 
 export function releasedPoses(session: MoveSession, previews: ReadonlyMap<NodeId, unknown>): Map<NodeId, Released> {
   const out = new Map<NodeId, Released>();
-  const { scene, pc } = session;
-  const adapter = sceneViewPoseAdapter(scene);
+  const { scene } = session;
+  // A dragged frame is shown at its preview, and what it holds with it.
+  const shown = scenePoseFrame(scene, previews);
   for (const id of session.startPoses.keys()) {
-    const local = previews.get(id);
     const node = scene.get(id);
-    if (local === undefined || node === undefined) continue;
-    const frame = frameAtOrAbove(adapter, node.parent ?? null);
-    const world = frame === null ? local : pc.compose(composeChildFrame(adapter, frame, pc.compose), local);
-    out.set(id, { world, layer: node.layer });
+    if (!previews.has(id) || node === undefined) continue;
+    out.set(id, { world: shown.world(id), layer: node.layer });
   }
   return out;
 }
 
-/** Hand every dragged id to the reflow transition to glide from where it was
+/** The transition that lands `id`: the one that caught it while that still shows it, else `live`, the canvas's now. */
+function landerOf(session: MoveSession, live: ReflowTransition | null, id: NodeId): ReflowTransition | null {
+  const { catcher } = session;
+  return catcher !== null && session.caught.has(id) && catcher.poseOf(id as string) !== undefined ? catcher : live;
+}
+
+/** Hand every dragged id to its reflow transition to glide from where it was
  *  let go onto the pose the document now holds, that release pose carried into
  *  the plane of the layer it landed on and stored in the frame it landed in,
- *  whichever parent that is. An id caught mid-glide that never moved resumes
- *  settling from where it was held. */
+ *  whichever parent that is, where that frame is shown as its own glide starts. An id caught mid-glide that never moved resumes
+ *  settling from where it was held. One that throws does not stop the rest; its
+ *  error is rethrown after. */
 export function landReleased(
   session: MoveSession,
-  reflow: ReflowTransition,
+  live: ReflowTransition | null,
   released: Map<NodeId, Released>,
 ): void {
-  const { scene, pc } = session;
-  const adapter = sceneViewPoseAdapter(scene);
-  for (const id of session.startPoses.keys()) {
+  const { scene } = session;
+  const startsAt = new Map<NodeId, unknown>();
+  const shown = scenePoseFrame(scene, startsAt);
+  runEvery(outermostFirst(shown, [...session.startPoses.keys()]), (id) => {
+    const reflow = landerOf(session, live, id);
+    if (reflow === null) return;
     const r = released.get(id);
     if (!r) {
-      if (session.caught.has(id)) reflow.settle(id as string);
-      continue;
+      if (session.caught.has(id)) settleOrStop(reflow, id);
+      return;
     }
     const node = scene.get(id);
-    if (node === undefined) { reflow.settle(id as string); continue; }
+    if (node === undefined) return settleOrStop(reflow, id);
     const world = node.layer === r.layer ? r.world
       : carryPose(session.descriptorOf(id), r.world, planeToPlane(planeOf(session.view, r.layer), planeOf(session.view, node.layer)));
-    const from = rebaseLocalPose(adapter, world, node.parent ?? null, pc.compose, pc.decompose);
-    if (from === null) reflow.settle(id as string);
-    else reflow.settle(id as string, { from });
-  }
+    const from = shown.localUnder(node.parent ?? null, world);
+    if (from === null) return settleOrStop(reflow, id);
+    startsAt.set(id, from);
+    settleOrStop(reflow, id, { from });
+  });
 }
