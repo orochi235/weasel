@@ -27,10 +27,16 @@ export interface TypedocOptions {
   href?: TypedocHref;
 }
 
-
-/** `value` as a JavaScript expression. Parsed rather than written as an object literal, where a `__proto__` key would
- *  set the prototype instead of making a prop or a field of that name. */
-const jsonValue = (value: unknown): string => `JSON.parse(${JSON.stringify(JSON.stringify(value))})`;
+/**
+ * `value`, plain JSON data, as a JavaScript literal. It names no global, `JSON` included, since the story module it goes
+ * in may bind any name; and a `__proto__` key is written computed, where a plain one would set the prototype.
+ */
+function literal(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map((item) => literal(item ?? null)).join(',')}]`;
+  if (typeof value !== 'object' || value === null) return JSON.stringify(value);
+  const fields = Object.entries(value).filter(([, field]) => field !== undefined);
+  return `{${fields.map(([key, field]) => `${key === '__proto__' ? '["__proto__"]' : JSON.stringify(key)}:${literal(field)}`).join(',')}}`;
+}
 
 /**
  * What to append to story module `file`: the argTypes read from its component's props, and its component's API, each
@@ -52,7 +58,7 @@ export function storyExports(
       const table = reader.read(file);
       // Watched with no control too, since an edit there could make a prop editable.
       if (table) sources.push(...table.sources);
-      if (table && Object.keys(table.argTypes).length > 0) code += `\nexport const ${PROP_ARG_TYPES_EXPORT} = ${jsonValue(table.argTypes)};\n`;
+      if (table && Object.keys(table.argTypes).length > 0) code += `\nexport const ${PROP_ARG_TYPES_EXPORT} = ${literal(table.argTypes)};\n`;
     } catch (err) {
       warn(`could not read the props for ${file}: ${messageOf(err)}`);
     }
@@ -69,7 +75,7 @@ export function storyExports(
         ...(read.types ? { types: read.types } : {}),
         ...(read.href ? { href: read.href } : {}),
       };
-      code += `\nexport const ${API_EXPORT} = ${jsonValue(table)};\n`;
+      code += `\nexport const ${API_EXPORT} = ${literal(table)};\n`;
       if (read) sources.push(...read.sources);
       // Watched only once it exists: vite resolves a watched file as an import, and a missing one fails the story.
       if (read && typedoc && docs && read.component) sources.push(typedoc.file);

@@ -74,6 +74,12 @@ describe('storyExports', () => {
     expect(Object.getOwnPropertyDescriptor(read, '__proto__')?.value).toEqual({ control: { type: 'text' } });
   });
 
+  it('evaluates in a story module that binds the name JSON itself', () => {
+    const out = storyExports(readerOf(), '/repo/json.stories.ts', 'JSON', { controls: true, api: true }, vi.fn());
+    const run = new Function('JSON', `${out.code.replaceAll('export const', 'const')}\nreturn [__forgeArgTypes, ${API_EXPORT}];`);
+    expect(run(() => null)).toEqual([{ label: { control: { type: 'text' } } }, { props: API.props, inherited: [], ref: null }]);
+  });
+
   it('names the files of a component whose props get no control, so an edit making one editable reaches the story', () => {
     const read = () => ({ argTypes: {}, sources: ['/repo/PickProps.ts'] });
     const out = storyExports(readerOf({ read }), '/repo/pick.stories.ts', 'Pick', { controls: true, api: false }, vi.fn());
