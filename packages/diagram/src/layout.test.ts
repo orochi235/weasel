@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { at, graphOf, moved } from './layoutFixture';
+import { at, graphOf, moved, type Box } from './layoutFixture';
 import { createForceRelaxation, force } from './force';
 import { backEdges, layered, longestPathRanks } from './layered';
 import { DEFAULT_NODE_GAP, DEFAULT_RANK_GAP, type LayoutResult } from './layout';
@@ -111,6 +111,29 @@ describe('tree', () => {
     expect(children.get('r')!.map((n) => n.id)).toEqual(['a']);
     expect(children.get('a')!.map((n) => n.id)).toEqual(['b']);
     expect(depth.get('b')).toBe(2);
+  });
+
+  it('gives a shared node to the same parent wherever its parents sit', () => {
+    const edges = [['r', 'a'], ['r', 'b'], ['a', 'shared'], ['b', 'shared']] as const;
+    for (const [a, b] of [[0, 300], [300, 0]] as const) {
+      const { children } = forestOf(graphOf({ r: [0, 0], a: [a, 200], b: [b, 200], shared: [0, 400] }, edges), 0);
+      expect(children.get('a')!.map((n) => n.id)).toEqual(['shared']);
+      expect(children.get('r')!.map((n) => n.id)).toEqual(a < b ? ['a', 'b'] : ['b', 'a']);
+    }
+  });
+
+  // n2 is n1's child and n4's too, and centers under n4, whose other child can put n2 before n4 or after it.
+  it.each([
+    ['alone under it', {}, []],
+    ['first of its two children', { n5: [500, 400] }, [['n4', 'n5']]],
+    ['second of its two children', { n5: [-500, 400] }, [['n4', 'n5']]],
+  ] as const)('moves nothing on a second run when a node has two parents, one the other\'s child: %s', (_where, more, extra) => {
+    for (const n2 of [-300, 0, 300]) {
+      const boxes = { n1: [0, 0], n2: [n2, 200], n4: [0, 200], ...more } as Record<string, Box>;
+      const edges: [string, string][] = [['n1', 'n2'], ['n1', 'n4'], ['n4', 'n2'], ...extra.map(([x, y]): [string, string] => [x, y])];
+      const first = tree(graphOf(boxes, edges));
+      expect([...tree(graphOf(moved(boxes, first), edges))]).toEqual([]);
+    }
   });
 
   it('places a node nothing points at and nothing reaches', () => {

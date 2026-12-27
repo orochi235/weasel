@@ -6,10 +6,12 @@
  * packed as a solid block so two siblings' descendants never interleave.
  *
  * A graph that is not a tree still lays out. Roots are the nodes nothing points
- * at, in graph order; a node reachable from two parents belongs to whichever
- * the depth-first walk reaches first; and anything the walk never reaches — a
+ * at; a node reachable from two parents belongs to whichever a depth-first walk
+ * in graph order reaches first; and anything the walk never reaches — a
  * disconnected part, or a pure cycle — becomes a root of its own. So the answer
- * is always a forest, and which forest depends only on the node order.
+ * is always a forest, and which forest depends only on the node order. Where the
+ * nodes sit orders siblings and roots, and never picks a parent: the layout moves
+ * the nodes, so a second run would pick another.
  *
  * The block packing is deliberately not Reingold–Tilford: it never slides a
  * deep subtree under a shallow neighbor's overhang. That costs horizontal
@@ -41,7 +43,8 @@ export interface Forest {
   depth: Map<string, number>;
 }
 
-/** The forest a depth-first walk in graph order finds. Exported because "which
+/** The forest a depth-first walk in graph order finds, its roots and each node's
+ *  children in the order they sit along `crossAxis`. Exported because "which
  *  node ended up whose child" is the question anyone debugging a tree layout
  *  asks first. */
 export function forestOf(graph: Graph, crossAxis: PlaneAxis): Forest {
@@ -66,18 +69,15 @@ export function forestOf(graph: Graph, crossAxis: PlaneAxis): Forest {
         const child = graph.node(edge.to);
         if (child !== undefined && !kids.includes(child)) kids.push(child);
       }
-      const ordered = seededOrder(kids, crossAxis, order);
-      for (let i = ordered.length - 1; i >= 0; i--) stack.push({ node: ordered[i]!, parent: node.id, at: d + 1 });
+      kids.sort((a, b) => order(b.id) - order(a.id));
+      for (const kid of kids) stack.push({ node: kid, parent: node.id, at: d + 1 });
     }
   };
 
   const rootish = graph.nodes.filter((node) =>
     graph.incoming(node.id).every((edge) => edge.from === node.id));
-  for (const node of seededOrder(rootish, crossAxis, order)) {
-    if (depth.has(node.id)) continue;
-    roots.push(node);
-    claim(node, 0);
-  }
+  for (const node of rootish) claim(node, 0);
+  roots.push(...seededOrder(rootish, crossAxis, order));
   // Whatever the walk could not reach: a disconnected part, or a component
   // every node of which is inside a cycle.
   for (const node of graph.nodes) {
@@ -86,6 +86,7 @@ export function forestOf(graph: Graph, crossAxis: PlaneAxis): Forest {
     claim(node, 0);
   }
 
+  for (const [id, kids] of children) children.set(id, seededOrder(kids, crossAxis, order));
   return { roots, children, depth };
 }
 
