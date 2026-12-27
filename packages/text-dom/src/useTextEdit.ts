@@ -13,16 +13,17 @@ import {
   type InheritedStyle, type RangeRuns, type RangeStyle, type ResolvedTextStyle, type RunStylePatch, type TextStyle,
 } from '@weasel-js/text';
 import { armedOver, usePendingStyle } from './armedStyle';
-import { openEditOverlay, type EditedFrame } from './editOverlay';
+import { openEditOverlay, type EditedFrame, type EditedNode } from './editOverlay';
 import { useEditingId } from './editSession';
 import { useHeldNodeStyle } from './heldNodeStyle';
 import { isPlainText, openingRuns, saversFor, type EditDraft } from './overlayDraft';
 import { useEditEnd } from './editEnd';
 import { createOverlayEdits } from './overlayEdits';
-import { useEditCarry } from './overlayCarry';
+import { useEditCarry, type CarriedEdit } from './overlayCarry';
 import { useOverlayFollow } from './overlayFollow';
 import type { OverlayHistory } from './overlayHistory';
 import { listenToOverlay } from './overlayListeners';
+import { isCaretAt } from './overlaySelection';
 import { usePublishedRange } from './publishedRange';
 import { useSelectionStyling } from './selectionStyling';
 import { useStartEdit, type StartEditHost } from './startEdit';
@@ -45,7 +46,6 @@ export function useTextEdit(
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const { nodeStyle, nodeStyleRef, baseRef, holdNodeStyle, styleOf, restyleNode, placeRef } = useHeldNodeStyle(optsRef, publishing);
   const follow = useOverlayFollow();
-  const initialCaretRef = useRef<number | 'all' | 'end'>('all');
   const moveCaretRef = useRef<StartEditHost['moveCaretRef']['current']>(null);
   const draftRef = useRef<EditDraft | null>(null);
   const { pendingStyle, pendingRef, pendingAtRef, armPending, dropPending, pendingAt } = usePendingStyle(publishing);
@@ -63,7 +63,7 @@ export function useTextEdit(
     liveIdRef, liveSessionRef, overlayRef, draftRef, nodeStyleRef, optsRef, takeCarry, putCarry, holdNodeStyle, setEditingId,
   });
 
-  const startEdit = useStartEdit({ liveIdRef, liveSessionRef, initialCaretRef, moveCaretRef, draftRef, commit, setEditingId });
+  const { startEdit, takeCaret } = useStartEdit({ liveIdRef, liveSessionRef, moveCaretRef, draftRef, commit, setEditingId });
 
   const isEditing = useCallback((id: string) => editingId === id, [editingId]);
 
@@ -79,7 +79,7 @@ export function useTextEdit(
   });
 
   useEffect(() => {
-    const { container, getText, getStyle, getPaint } = optsRef.current;
+    const { container, getStyle, getPaint } = optsRef.current;
     const carried = takeCarry(editingId, session, container != null);
     publishingRef.current = session;
     // A carried edit keeps what it published, while it waits for a container too.
@@ -87,23 +87,22 @@ export function useTextEdit(
     holdNodeStyle(editingId == null ? null : carried?.held ?? null);
     if (editingId == null || !container) return;
 
-    const style = resolveTextStyle(carried?.held ?? getStyle(editingId), getPaint?.(editingId));
-    baseRef.current = style;
-    const node = { text: getText(editingId), runs: openingRuns(optsRef.current, editingId), style, carried: carried ?? undefined };
+    const style = (baseRef.current = resolveTextStyle(carried?.held ?? getStyle(editingId), getPaint?.(editingId)));
+    const { caret, focused, asked } = takeCaret(carried);
+    const node = editedNode(optsRef.current, editingId, style, carried && { ...carried, hadFocus: focused });
     const frame = editedFrame(optsRef, editingId, baseRef, styleOf);
     const holdFor = optsRef.current.fontHold ?? TEXT_EDIT_FONT_HOLD;
-    const opened = openEditOverlay(container, node, frame, holdFor, carried?.selection ?? initialCaretRef.current);
+    const opened = openEditOverlay(container, node, frame, holdFor, caret);
     const { overlay, boxes, draft, place } = opened;
     draftRef.current = draft;
     overlayRef.current = overlay;
     focusRef.current = boxes.scroller.focus;
     placeRef.current = place;
-    moveCaretRef.current = { session, move: (caret) => { opened.moveCaret(caret); syncSelection(); } };
+    moveCaretRef.current = { session, move: (to) => { opened.moveCaret(to); syncSelection(); } };
     // Publish now rather than on the `selectionchange` task — a control mounted
     // alongside the editor would otherwise render one frame with no selection.
-    if (carried && !carried.hadFocus) {
-      if (carried.selection) publishRange(overlay, carried.selection);
-    } else syncSelection();
+    if (focused) syncSelection();
+    else if (carried?.selection) publishRange(overlay, carried.selection);
 
     const { history, typing } = createOverlayEdits(overlay, {
       holder: draft.holder,
@@ -120,8 +119,9 @@ export function useTextEdit(
       dropPending, publishRange, sendDraft, steps: carried?.steps,
     });
     historyRef.current = history;
-    if (carried?.armed) armPending(carried.armed.patch, carried.armed.at);
+    if (carried?.armed && isCaretAt(selectionRef.current, carried.armed.at)) armPending(carried.armed.patch, carried.armed.at);
     if (carried) boxes.scroller.seed(carried.scroll);
+    if (asked) boxes.scroller.reveal();
 
     // The overlay's own ways out end only the edit it was opened for: a blur can reach it after another has opened.
     const own = (end: () => void) => () => { if (liveSessionRef.current === session) end(); };
@@ -141,7 +141,7 @@ export function useTextEdit(
       overlayRef.current = null;
       historyRef.current = null;
     };
-  }, [editingId, session, opts.container, optsRef, takeCarry, stashCarry, commit, cancelEdit, syncSelection, clearSelection,
+  }, [editingId, session, opts.container, optsRef, takeCarry, takeCaret, stashCarry, commit, cancelEdit, syncSelection, clearSelection,
       follow, toggleStyle, dropPending, armPending, publishRange, holdNodeStyle, sendDraft, restyleNode, pendingAt,
       selectionRef, baseRef, nodeStyleRef, placeRef, focusRef, styleOf, liveSessionRef]);
 
@@ -150,6 +150,13 @@ export function useTextEdit(
     selection, rangeStyle, pendingStyle, applyStyleToSelection, toggleStyle,
     effectiveStyle: editingId === null ? null : shownStyle(inherited, rangeStyle, pendingStyle, rangeRuns),
   };
+}
+
+/** What an overlay opens on: the node `id` in `style`, or the edit of it carried from another container. */
+function editedNode(
+  opts: Pick<UseTextEditOptions, 'getText' | 'getRuns' | 'isPlain'>, id: string, style: ResolvedTextStyle, carried: CarriedEdit | null,
+): EditedNode {
+  return { text: opts.getText(id), runs: openingRuns(opts, id), style, carried: carried ?? undefined };
 }
 
 /** Where the node `id` is on screen now, and the style the edit holds it in, read through the latest options. */
