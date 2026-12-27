@@ -141,12 +141,23 @@ describe('a ClockFrames frame’s mix', () => {
     expect(played.frames).toBe(0);
   });
 
-  it('plays a run for each frame where the mix is not one blits can read at another time', () => {
+  it.each([
+    ['keeps', () => ({})],
+    [
+      'forwards the methods of',
+      (inner: Mix<string, Pose>) => ({
+        probe: inner.probe.bind(inner),
+        assess: inner.assess.bind(inner),
+        project: inner.project.bind(inner),
+      }),
+    ],
+  ])('plays a run for each frame of a mix that only %s one on the clock', (_name, forwarded) => {
     const spec = {
       ...specOf(mixOf(climb)),
       mix: (transport: Transport) => {
         const inner = mixOf(climb)(transport);
         return {
+          ...forwarded(inner),
           get now() {
             return inner.now;
           },

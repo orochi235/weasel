@@ -17,11 +17,17 @@ export interface HeldMixRun {
   view(clock: TrialClock): ClockedMix;
 }
 
-/** Whether `mix` is one blits can read at another time, and not just something that keeps the clock's. */
-const readable = (mix: ClockedMix | null): mix is AnyMix =>
-  mix !== null &&
-  typeof (mix as Partial<AnyMix>).project === 'function' &&
-  typeof (mix as Partial<AnyMix>).probe === 'function';
+/** Whether `mix` is a mix of `transport`'s own, which its projections read at another time. A wrapper that only follows
+ *  one is not, whatever methods it forwards. */
+function readable(transport: Transport, mix: ClockedMix | null): mix is AnyMix {
+  if (mix === null) return false;
+  try {
+    transport.project(transport.now).of(mix as AnyMix);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 interface OpenRun {
   handle: SteppedClock;
@@ -49,7 +55,7 @@ function open(spec: ClockCapability): OpenRun | null {
     },
   });
   const { mix } = handle;
-  if (!runs(handle) || !transport || !readable(mix)) return null;
+  if (!runs(handle) || !transport || !readable(transport, mix)) return null;
   return { handle, transport, mix, opensAt: handle.clock.elapsed };
 }
 
