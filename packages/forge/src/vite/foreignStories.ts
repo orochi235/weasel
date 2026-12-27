@@ -1,14 +1,14 @@
 import { getOwn, setOwn } from './ownKeys.ts';
 import type * as t from '@babel/types';
-import { objectOf, parseFile, prop, stringOf, uncast, type Wrappers } from './ast.ts';
+import { parseFile, type Wrappers } from './ast.ts';
 import { indexProgram, scan } from './indexFile.ts';
-import { type Foreign, type ForeignAnswer, type ForeignSpec, type ForeignStories, mayBeStory, mayCallStory, type Scope } from './nativeExports.ts';
-import { isolateOf, tagsOf, viewportOf } from './storySpec.ts';
+import { type Foreign, type ForeignAnswer, type ForeignStories, mayBeStory, mayCallStory, type Scope } from './nativeExports.ts';
+import { calledFields, fieldsOf } from './specReader.ts';
 import type { Trace } from './trace.ts';
 import type { ForgeKind } from './wrappers.ts';
 
-type Kind = Exclude<keyof ForeignStories, 'specs'>;
-type Answer = (ForeignAnswer & { spec?: ForeignSpec }) | undefined;
+type Kind = keyof ForeignStories;
+type Answer = ForeignAnswer | undefined;
 type Ask = (kind: Kind, name: string) => Promise<Answer>;
 
 const MAX_DEPTH = 8;
@@ -18,7 +18,7 @@ const MAX_DEPTH = 8;
  * is synchronous and following an import is not, so each pass reads with what the passes before it learned.
  */
 async function settled<T>(read: (foreign: Foreign) => T, ask: Ask): Promise<{ result: T; known: ForeignStories }> {
-  const known: ForeignStories = { values: {}, calls: {}, reexports: {}, specs: {} };
+  const known: ForeignStories = { values: {}, calls: {}, reexports: {} };
   const asked = new Set<string>();
   for (;;) {
     const fresh: [Kind, string][] = [];
@@ -30,16 +30,12 @@ async function settled<T>(read: (foreign: Foreign) => T, ask: Ask): Promise<{ re
       value: answer('values'),
       call: answer('calls'),
       reexport: answer('reexports'),
-      spec: (name) => getOwn(known.specs, name),
     });
     if (fresh.length === 0) return { result, known };
     for (const [kind, name] of fresh) {
       asked.add(`${kind}:${name}`);
       const found = await ask(kind, name);
-      if (!found) continue;
-      const { spec, ...what } = found;
-      setOwn(known[kind], name, what);
-      if (spec) setOwn(known.specs, name, spec);
+      if (found) setOwn(known[kind], name, found);
     }
   }
 }
@@ -83,12 +79,7 @@ export async function foreignStories(
     }
     const node = scope.bindings.get(local);
     if (!node) return undefined;
-    const { result, known } = await settled(
-      (foreign) => (called ? mayCallStory : mayBeStory)(node, { ...scope, foreign }),
-      asking(at, depth + 1),
-    );
-    const spec = result && !called ? (specOf(node, scope) ?? aliasedSpec(node, known)) : undefined;
-    return { story: result, ...(spec ? { spec } : {}) };
+    return (await settled((foreign) => answerFor(node, called, { ...scope, foreign }), asking(at, depth + 1))).result;
   };
 
   const asking =
@@ -104,39 +95,26 @@ export async function foreignStories(
       return target ? exported(target, member ?? from.imported, kind === 'calls', depth) : undefined;
     };
 
+  let program: ReturnType<typeof parseFile>;
+  try {
+    program = parseFile(read(file), file);
+  } catch {
+    return { values: {}, calls: {}, reexports: {} };
+  }
   // Indexing the file is what asks: it reads exactly the exports a native file's index depends on.
-  try {
-    const program = parseFile(read(file), file);
-    return (await settled((foreign) => void indexProgram(program, file, '', wrappers, foreign), asking(file, 0))).known;
-  } catch {
-    return { values: {}, calls: {}, reexports: {}, specs: {} };
-  }
-}
-
-/** What the declaration of an import that `node` only renames sets. */
-function aliasedSpec(node: t.Node, known: ForeignStories): ForeignSpec | undefined {
-  const bare = uncast(node);
-  return bare?.type === 'Identifier' ? getOwn(known.specs, bare.name) : undefined;
-}
-
-/** The name, isolate, viewport, and tags a story's declaration sets on its own spec, where it sets any. */
-function specOf(node: t.Node, { bindings, wrappers }: Scope): ForeignSpec | undefined {
-  const spec = objectOf(node, bindings, wrappers);
-  if (!spec) return undefined;
-  let isolate: string | undefined;
-  try {
-    isolate = isolateOf(spec, bindings, wrappers, '') ?? undefined;
-  } catch {
-    // A reason that is not a literal is refused where the story file declares it, not here.
-  }
-  const name = stringOf(prop(spec, 'name', bindings, wrappers), bindings);
-  const viewport = viewportOf(spec, bindings, wrappers);
-  const tags = tagsOf(spec, bindings, wrappers);
-  const out: ForeignSpec = {
-    ...(name ? { name } : {}),
-    ...(isolate === undefined ? {} : { isolate }),
-    ...(viewport === undefined ? {} : { viewport }),
-    ...(tags === undefined ? {} : { tags }),
+  const index = (foreign: Foreign) => {
+    try {
+      indexProgram(program, file, '', wrappers, foreign);
+    } catch {
+      // What it asked before it refused the file still counts: indexing it for real then refuses it too.
+    }
   };
-  return Object.keys(out).length === 0 ? undefined : out;
+  return (await settled(index, asking(file, 0))).known;
+}
+
+/** What `node`, a declaration in a helper, is: a story and what it sets, or, `called`, a function handing one back. */
+function answerFor(node: t.Node, called: boolean, scope: Scope): ForeignAnswer {
+  const story = (called ? mayCallStory : mayBeStory)(node, scope);
+  const fields = (called ? calledFields : fieldsOf)(node, scope);
+  return { story, ...(fields && Object.keys(fields).length > 0 ? { fields } : {}) };
 }

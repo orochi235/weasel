@@ -146,4 +146,18 @@ export { Args, Shape, Version };
     expect(unreadOf("import { define } from './define'; export default define({ title: 'ui/A' });")).toEqual([]);
     expect(unreadOf("const own = { title: 'ui/A' }; export { own as default };")).toEqual([]);
   });
+
+  it('reads a CSF2 annotation set through one name of a story under every other', () => {
+    const code = `export default { title: 'ui/A' };
+const Primary = () => null;
+Primary.storyName = 'Default button';
+export const Preview = Primary;
+Preview.tags = ['new'];
+export { Primary };
+`;
+    expect(index(code).map((e) => [e.exportName, e.name, e.tags])).toEqual([
+      ['Preview', 'Default button', ['new']],
+      ['Primary', 'Default button', ['new']],
+    ]);
+  });
 });

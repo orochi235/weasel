@@ -4,50 +4,61 @@ import { regexFilter } from '../story/exportFilter.ts';
 import { type Bindings, isLiteralValue, isUndefined, objectOf, prop, stringOf, stringsOf, valueOf as expressionOf, type Wrappers } from './ast.ts';
 
 /**
- * The reason `obj` isolates its story: `isolate` on a native meta or story, `parameters.forge.isolate` in CSF.
- * `undefined` there sets none, and so does `null` on a native story. `null` answers that `obj` clears a reason its
- * meta sets: in CSF, `parameters.forge` replaced by anything but an object, or `isolate` by `null`, as the loader's
- * parameter merge replaces them.
- * It must be a string literal, inline or in a top-level `const`, because the shell reads it without importing the module.
+ * What a story's or a meta's isolation is set to: a `reason`; `cleared`, which drops the one its meta sets; `computed`,
+ * a value that is no string literal; or none of them, which sets nothing.
  */
-export function isolateOf(obj: t.ObjectExpression | null, bindings: Bindings, wrappers: Wrappers, exportName: string): string | null | undefined {
-  const own = prop(obj, 'isolate', bindings, wrappers);
-  if (own !== undefined) return expressionOf(own, bindings)?.type === 'NullLiteral' ? undefined : reasonOf(own, bindings, exportName);
-  const parameters = objectOf(prop(obj, 'parameters', bindings, wrappers), bindings, wrappers);
-  const held = prop(parameters, 'forge', bindings, wrappers);
-  if (held === undefined || isUndefined(held, bindings)) return undefined;
+export interface Isolate {
+  reason?: string;
+  cleared?: true;
+  computed?: true;
+}
+
+/** What `isolate: value` on a native meta or story sets. */
+export function isolateOf(value: t.Node, bindings: Bindings): Isolate {
+  if (isUndefined(value, bindings) || expressionOf(value, bindings)?.type === 'NullLiteral') return {};
+  const reason = stringOf(value, bindings);
+  return reason === undefined ? { computed: true } : { reason };
+}
+
+/**
+ * What `parameters: value` sets by its `forge.isolate`. In CSF, `parameters.forge` replaced by anything but an object,
+ * or `isolate` by `null`, clears the reason its meta sets, as the loader's parameter merge replaces them.
+ */
+export function forgeIsolateOf(value: t.Node, bindings: Bindings, wrappers: Wrappers): Isolate {
+  const held = prop(objectOf(value, bindings, wrappers), 'forge', bindings, wrappers);
+  if (held === undefined || isUndefined(held, bindings)) return {};
   const forge = objectOf(held, bindings, wrappers);
-  if (!forge) return isLiteralValue(held, bindings) ? null : undefined;
-  const value = prop(forge, 'isolate', bindings, wrappers);
-  return value === undefined ? undefined : reasonOf(value, bindings, exportName);
+  if (!forge) return isLiteralValue(held, bindings) ? { cleared: true } : {};
+  const isolate = prop(forge, 'isolate', bindings, wrappers);
+  if (isolate === undefined) return {};
+  return expressionOf(isolate, bindings)?.type === 'NullLiteral' ? { cleared: true } : isolateOf(isolate, bindings);
 }
 
-function reasonOf(value: t.Node, bindings: Bindings, exportName: string): string | null | undefined {
-  if (isUndefined(value, bindings)) return undefined;
-  if (expressionOf(value, bindings)?.type === 'NullLiteral') return null;
-  const literal = stringOf(value, bindings);
-  if (literal === undefined) throw new Error(`${exportName}: isolate must be a string literal`);
-  return literal;
+/** The isolation `fields` set. It must be a string literal, because the shell reads it without importing the module. */
+export function isolationIn(fields: { isolate?: Isolate; forgeIsolate?: Isolate }, exportName: string): Isolate {
+  const set = fields.isolate ?? fields.forgeIsolate ?? {};
+  if (set.computed) throw new Error(`${exportName}: isolate must be a string literal`);
+  return set;
 }
 
-/** A native story's `viewport`, when both sides are number literals. */
-export function viewportOf(obj: t.ObjectExpression | null, bindings: Bindings, wrappers: Wrappers): StoryViewport | undefined {
-  const value = objectOf(prop(obj, 'viewport', bindings, wrappers), bindings, wrappers);
-  const width = expressionOf(prop(value, 'width', bindings, wrappers), bindings);
-  const height = expressionOf(prop(value, 'height', bindings, wrappers), bindings);
+/** A native story's `viewport: value`, when both sides are number literals. */
+export function viewportOf(value: t.Node, bindings: Bindings, wrappers: Wrappers): StoryViewport | undefined {
+  const size = objectOf(value, bindings, wrappers);
+  const width = expressionOf(prop(size, 'width', bindings, wrappers), bindings);
+  const height = expressionOf(prop(size, 'height', bindings, wrappers), bindings);
   return width?.type === 'NumericLiteral' && height?.type === 'NumericLiteral'
     ? { width: width.value, height: height.value }
     : undefined;
 }
 
-/** `obj`'s `tags`: the string literals of an array literal. */
-export function tagsOf(obj: t.ObjectExpression | null, bindings: Bindings, wrappers: Wrappers): string[] | undefined {
-  return stringsOf(expressionOf(prop(obj, 'tags', bindings, wrappers), bindings), bindings)?.flatMap((tag) => tag ?? []);
+/** The string literals of `tags: value`, an array literal. */
+export function tagsOf(value: t.Node, bindings: Bindings): string[] | undefined {
+  return stringsOf(expressionOf(value, bindings), bindings)?.flatMap((tag) => tag ?? []);
 }
 
 /** A story's tags as Storybook combines them: the meta's, then its own, where `!tag` at either level removes `tag`. */
-export function combineTags(meta: string[] | undefined, own: string[] | undefined): string[] | undefined {
-  if (meta === undefined && own === undefined) return undefined;
+export function combineTags(meta: string[] | null | undefined, own: string[] | null | undefined): string[] | undefined {
+  if (!meta && !own) return undefined;
   const out = new Set<string>();
   for (const tag of [...(meta ?? []), ...(own ?? [])]) {
     if (tag.startsWith('!')) out.delete(tag.slice(1));

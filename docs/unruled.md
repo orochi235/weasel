@@ -10712,3 +10712,12 @@ Calls the lanes made without a ruling:
   alternative (`labkit.clock.transport` D36).
 - 2026-12-27 (the ruling's direction, scour fix 2168): a trial's Reset drops its stored clock position, so a trial that
   is not mounted opens afresh too (`labkit.clock.hooks` D48).
+## Audit scour fix 2209 (2026-12-27): forge's story index
+
+- 2026-12-27 (the ruling's direction, scour fix 2209): a story a function returns, whose `isolate` is computed or
+  differs between the stories the function may return, is refused with "isolate must be a string literal", in the file
+  exporting it, as is one re-exported from a helper no story glob matches. Listing it as an inline story, which mounts
+  it in the wrong document, was the alternative (`forge.vite.entries` D71, D92).
+- 2026-12-27 (the fixer's call): a name, a viewport, or tags that differ between the stories a function may return read
+  as not set, so the story takes its name from its export. Taking the first one's was the alternative
+  (`forge.vite.entries` D71).

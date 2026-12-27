@@ -1,5 +1,5 @@
 import type * as t from '@babel/types';
-import type { StoryViewport } from '../protocol/messages.ts';
+import type { StoryFields } from './specReader.ts';
 import { getOwn } from './ownKeys.ts';
 import { type Bindings, isLiteralValue, isTransparent, prop, stringLiteral, type Target, targetOf, type Wrappers } from './ast.ts';
 import { patternNames } from './topLevel.ts';
@@ -15,6 +15,8 @@ export interface ForeignAnswer {
   story: boolean;
   /** Which of forge's functions it is, where it was asked about as one that is called. */
   wraps?: 'meta' | 'story';
+  /** What its declaration sets on it, or on what it returns. */
+  fields?: StoryFields;
 }
 
 /** What following a file's imports found, by local name, or `ns.member`; a name it could not decide is absent. */
@@ -25,16 +27,6 @@ export interface ForeignStories {
   calls: Record<string, ForeignAnswer>;
   /** Each name re-exported from another module, by exported name. */
   reexports: Record<string, ForeignAnswer>;
-  /** What the declaration of an imported or re-exported story sets, by the name `values` or `reexports` asks it by. */
-  specs: Record<string, ForeignSpec>;
-}
-
-/** The fields the index reads off a story's own spec, as its declaration in another module sets them. */
-export interface ForeignSpec {
-  name?: string;
-  isolate?: string;
-  viewport?: StoryViewport;
-  tags?: string[];
 }
 
 /** `ForeignStories` as it is asked; `undefined` is "not known". */
@@ -42,14 +34,12 @@ export interface Foreign {
   value(name: string): ForeignAnswer | undefined;
   call(name: string): ForeignAnswer | undefined;
   reexport(name: string): ForeignAnswer | undefined;
-  spec(name: string): ForeignSpec | undefined;
 }
 
 export const foreignFrom = (known: ForeignStories): Foreign => ({
   value: (name) => getOwn(known.values, name),
   call: (name) => getOwn(known.calls, name),
   reexport: (name) => getOwn(known.reexports, name),
-  spec: (name) => getOwn(known.specs, name),
 });
 
 /** What a file is read against: its top-level bindings, its callees that are forge's, its imports, and what they are. */
@@ -57,7 +47,12 @@ export interface Scope {
   bindings: Bindings;
   wrappers: Wrappers;
   imports: ReadonlySet<string>;
+  /** The properties assigned after declaration, `Primary.storyName = '…'`, in source order, by what they are set on: an
+   *  import's name, or the expression or declaration a name leads to, so every alias of a story finds them. */
+  assigned: ReadonlyMap<string | t.Node, t.ObjectProperty[]>;
   foreign?: Foreign;
+  /** Set in a CSF file, where any object or function is a story. */
+  csf?: boolean;
   /** Names a function being read binds itself, which shadow the file's and read as unknown. */
   locals?: ReadonlySet<string>;
   /** The file's own scope, where a top-level binding is read wherever it is reached from; absent in that scope. */
@@ -74,7 +69,7 @@ export function reach(node: t.Node | undefined, scope: Scope): Target & { at: Sc
   return { ...target, at: target.followed ? file : scope };
 }
 
-const rootOf = (name: string): string => name.split('.')[0] ?? name;
+export const rootOf = (name: string): string => name.split('.')[0] ?? name;
 
 /** Which of forge's functions `name`, a callee's `Target` read in `at`, is. */
 export function wrapperNamed({ name, at }: { name?: string; at: Scope }): 'meta' | 'story' | undefined {
@@ -151,20 +146,32 @@ function shadowed(scope: Scope, names: readonly string[]): Scope {
   return { ...scope, bindings, wrappers, locals, file: fileScope(scope) };
 }
 
-/**
- * Whether any `return` of `statements`, through every block they run, may hand back a story; a bare `return` cannot.
- * Each block's own declarations hide outer names only inside it.
- */
-function returnsStory(statements: readonly t.Statement[], outer: Scope, depth: number): boolean {
-  const scope = shadowed(outer, lexicalIn(statements));
-  return statements.some((stmt) =>
-    stmt.type === 'ReturnStatement'
-      ? stmt.argument != null && mayBeStory(stmt.argument, scope, depth)
-      : blocksIn(stmt).some((block) => returnsStory(block.statements, shadowed(scope, block.names ?? []), depth)),
-  );
+/** An expression a function may hand back, and the scope it is written in. */
+export interface Returned {
+  node: t.Node;
+  scope: Scope;
 }
 
-const isGlobal = (node: t.Node, scope: Scope): boolean =>
+/**
+ * What each `return` of `statements` hands back, through every block they run, but for a bare one. Each block's own
+ * declarations hide outer names only inside it.
+ */
+function returnsIn(statements: readonly t.Statement[], outer: Scope): Returned[] {
+  const scope = shadowed(outer, lexicalIn(statements));
+  return statements.flatMap((stmt) => {
+    if (stmt.type === 'ReturnStatement') return stmt.argument ? [{ node: stmt.argument, scope }] : [];
+    return blocksIn(stmt).flatMap((block) => returnsIn(block.statements, shadowed(scope, block.names ?? [])));
+  });
+}
+
+/** What calling `fn` may hand back; nothing for an async function's promise or a generator's iterator, which are no story. */
+export function returnedBy(fn: Fn, outer: Scope): Returned[] {
+  if (fn.async || fn.generator) return [];
+  const scope = shadowed(outer, namesBoundBy(fn));
+  return fn.body.type === 'BlockStatement' ? returnsIn(fn.body.body, scope) : [{ node: fn.body, scope }];
+}
+
+export const isGlobal = (node: t.Node, scope: Scope): boolean =>
   node.type === 'Identifier' && !scope.bindings.has(node.name) && !scope.imports.has(node.name) && !scope.locals?.has(node.name);
 
 /** `Object`'s methods that hand back the object they are given first. */
@@ -175,7 +182,7 @@ const memberName = (node: t.MemberExpression): string | undefined =>
   node.computed ? stringLiteral(node.property) : node.property.type === 'Identifier' ? node.property.name : undefined;
 
 /** What an `Object.assign` call copies from, or what a pass-through `Object` call hands back; else null. */
-function objectCallSources(node: t.CallExpression, scope: Scope): readonly t.Node[] | null {
+export function objectCallSources(node: t.CallExpression, scope: Scope): readonly t.Node[] | null {
   const { callee } = node;
   if (callee.type !== 'MemberExpression') return null;
   if (callee.object.type !== 'Identifier' || callee.object.name !== 'Object' || !isGlobal(callee.object, scope)) return null;
@@ -197,15 +204,12 @@ function copyMayBeStory(sources: readonly t.Node[], scope: Scope, depth: number)
   return false;
 }
 
-/** Whether calling `fn` may hand back a story: an async function hands back a promise, and a generator an iterator. */
-export function mayReturnStory(fn: Fn, outer: Scope, depth = 0): boolean {
-  if (fn.async || fn.generator) return false;
-  const scope = shadowed(outer, namesBoundBy(fn));
-  return fn.body.type === 'BlockStatement' ? returnsStory(fn.body.body, scope, depth + 1) : mayBeStory(fn.body, scope, depth + 1);
-}
+/** Whether calling `fn` may hand back a story. */
+const mayReturnStory = (fn: Fn, outer: Scope, depth: number): boolean =>
+  returnedBy(fn, outer).some(({ node, scope }) => mayBeStory(node, scope, depth + 1));
 
 /** What the object literal `callee` is a member of holds there, and the scope it is written in. */
-function literalMember(callee: t.MemberExpression, scope: Scope): { held: t.Node; at: Scope } | undefined {
+export function literalMember(callee: t.MemberExpression, scope: Scope): { held: t.Node; at: Scope } | undefined {
   const { node: object, at } = reach(callee.object, scope);
   const name = memberName(callee);
   if (object?.type !== 'ObjectExpression' || name === undefined) return undefined;

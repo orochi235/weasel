@@ -125,3 +125,90 @@ export const viaPick = () => pick({});
     expect(entries[0]?.title).toBe('ui/Aliased');
   });
 });
+
+describe("a story's name, isolation, viewport, and tags, however it reaches the index", () => {
+  const SPEC = `{ name: 'Full demo', isolate: 'needs its own document', viewport: { width: 320, height: 200 }, tags: ['slow'] }`;
+  const EXPECTED = { name: 'Full demo', isolate: 'needs its own document', viewport: { width: 320, height: 200 }, tags: ['slow'] };
+  const HELPER = `import { story } from '@weasel-js/forge';
+import * as kit from './kit';
+export const Shared = story(${SPEC});
+export const make = () => story(${SPEC});
+export const makeByKit = () => kit.declare(${SPEC});
+export const makeNamed = () => { if (Math.random() > 2) return null; return Shared; };
+const Late = story({ name: 'Early' });
+Late.name = 'Full demo';
+Object.freeze(Late);
+Late.isolate = 'needs its own document';
+Late.viewport = { width: 320, height: 200 };
+Late.tags = ['slow'];
+export { Late };
+export const base = ${SPEC};
+export const why = (reason) => story({ isolate: reason });
+export const varied = (x) => { if (x) return story({ isolate: 'a' }); return story({ isolate: 'b' }); };
+export const Computed = story({ isolate: why('x') });
+`;
+  const files = (body: string) => ({
+    [STORY]: `import { meta, story } from '@weasel-js/forge';
+import * as all from './h';
+import { Shared, base, make, makeByKit, makeNamed, why, varied } from './h';
+import { declare } from './kit';
+export default meta({ title: 'ui/S' });
+${body}
+`,
+    [`${ROOT}/src/h.ts`]: HELPER,
+    [`${ROOT}/src/kit.ts`]: `export { story as declare } from '@weasel-js/forge';\n`,
+    [`${ROOT}/src/other.ts`]: `import { story } from '@weasel-js/forge';\nexport const Shared = story({ name: 'Another', viewport: { width: 1, height: 2 } });\n`,
+  });
+  const read = async (body: string) =>
+    (await entriesOf(files(body))).map(({ name, isolate, viewport, tags }) => ({ name, isolate, viewport, tags }));
+
+  it.each([
+    ['direct', `export const Demo = story(${SPEC});`],
+    ['a local alias', `const One = story(${SPEC});\nconst Two = One;\nexport const Demo = Two;`],
+    ['an import', 'export { Shared as Demo };'],
+    ['an alias of an import', 'const Alias = Shared;\nexport const Demo = Alias;'],
+    ['a namespace member', 'export const Demo = all.Shared;'],
+    ['a re-export', "export { Shared as Demo } from './h';"],
+    ['a local factory', `const make2 = () => story(${SPEC});\nexport const Demo = make2();`],
+    ['a local factory calling a forwarded story', `const make2 = () => declare(${SPEC});\nexport const Demo = make2();`],
+    ['an imported factory', 'export const Demo = make();'],
+    ['an imported factory through a kit', 'export const Demo = makeByKit();'],
+    ['an imported factory returning a shared story', 'export const Demo = makeNamed();'],
+    ['a frozen import', 'export const Demo = Object.freeze(Shared);'],
+    ['a copy of an import', "export const Demo = story({ name: 'x', ...Shared });"],
+    ['an imported spec', 'export const Demo = story(base);'],
+    ['a helper assigning after declaring', "export { Late as Demo } from './h';"],
+    ['an assignment over an import', "Shared.viewport = { width: 320, height: 200 };\nexport { Shared as Demo };"],
+    [
+      'assignments through either alias',
+      `const Demo = story({ name: 'x', isolate: 'needs its own document', tags: ['slow'] });
+const Preview = Demo;
+Preview.name = 'Full demo';
+Demo.viewport = { width: 1, height: 1 };
+Preview.viewport = { width: 320, height: 200 };
+export { Demo };`,
+    ],
+  ])('reads %s', async (_, body) => {
+    expect(await read(body)).toEqual([EXPECTED]);
+  });
+
+  it('keeps apart an import and a re-export of one name from two modules', async () => {
+    const entries = await read("export { Shared as First };\nexport { Shared } from './other';");
+    expect(entries.map((e) => [e.name, e.viewport?.width])).toEqual([['Full demo', 320], ['Another', 1]]);
+  });
+
+  it('lays an assignment over only the field it sets', async () => {
+    const [entry] = await read("Shared.name = 'Renamed';\nexport const Demo = Shared;");
+    expect(entry).toEqual({ ...EXPECTED, name: 'Renamed' });
+  });
+
+  it.each([
+    ['a re-export from a helper no glob matches', "export { Computed as Demo } from './h';"],
+    ['a namespace member', 'export const Demo = all.Computed;'],
+    ['an imported factory given the reason', "export const Demo = why('x');"],
+    ['an imported factory whose stories differ', 'export const Demo = varied();'],
+    ['a local factory given the reason', "const own = (isolate) => story({ isolate });\nexport const Demo = own('x');"],
+  ])('refuses an isolate that is not a literal through %s', async (_, body) => {
+    await expect(read(body)).rejects.toThrow(`${STORY}: Demo: isolate must be a string literal`);
+  });
+});

@@ -48,7 +48,9 @@ shows the reason and a link to the story rather than a specimen. The frame path
 gets no new features; `npm run check:forge-isolate`
 lists the isolated stories and fails when their number goes above the one the
 script holds, so the count only goes down. The value is read from the source
-without running it, and must be a string literal.
+without running it, and must be a string literal. A story a function returns is
+held to that too: every story the function may return has to give the same
+literal, so one built from the function's arguments is refused.
 
 If the count ever reaches
 zero, the frame side goes: `FrameView`, `framePool`, `keptFrame`, `trialFrames`,
