@@ -1,0 +1,385 @@
+{
+ "run": 2225,
+ "areas": [
+  {
+   "area": "diagram.sequence.authoring",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ce94a229298b6e584eade4f394b00fda8f09c393",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/actions.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/actions.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/actions.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/actions.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/actions.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/actions.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/sequence/actions.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorDrags.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorDrags.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/actions.ts",
+        "packages/diagram/src/sequence/authorDrags.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/author.ts",
+        "packages/diagram/src/sequence/authorSteps.ts",
+        "packages/diagram/src/sequence/specs.ts",
+        "packages/diagram/src/sequence/actions.ts",
+        "packages/diagram/src/sequence/layer.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/specs.ts",
+        "packages/diagram/src/sequence/actions.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/README.md"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] activation bars stay behind a dragged fragment that holds both their ends (scour): fixed 712d58c267",
+       "sha": "712d58c267"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] dragging a message row leaves its activation bar's edge behind (scour): fixed 712d58c267",
+       "sha": "712d58c267"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] dragging a message carries a participant or box with the same id (scour): fixed 712d58c267",
+       "sha": "712d58c267"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] a small vertical drag reconnects an end on a densely activated lifeline (scour): fixed a16e0436b8",
+       "sha": "a16e0436b8"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] a fragment dropped nearest its own inner slot goes nowhere (scour): fixed a16e0436b8",
+       "sha": "a16e0436b8"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] a message dragged out and back crosses the marks beside it (scour): fixed a16e0436b8",
+       "sha": "a16e0436b8"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] reconnecting a message to its other end previews a collapsing line, not a loop (scour): fixed a9c5d4850a",
+       "sha": "a9c5d4850a"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] a message drag previews an end where it cannot land (scour): fixed a9c5d4850a",
+       "sha": "a9c5d4850a"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] a fragment drag outlines unrelated lifelines (scour): fixed a9c5d4850a",
+       "sha": "a9c5d4850a"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] an active drag edits a replacement sequence that reuses the root id (scour): fixed 88e6f436e1",
+       "sha": "88e6f436e1"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] a fresh message's scene ids collide with an existing part's (scour): fixed 91e8351bbe",
+       "sha": "91e8351bbe"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] `insertStep` accepts ids whose scene ids collide (scour): fixed 91e8351bbe",
+       "sha": "91e8351bbe"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] the README overstates which notes `removeParticipant` takes (scour): fixed 503fb2ceac",
+       "sha": "503fb2ceac"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour2225-diagram.sequence.authoring-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 278,
+       "total": 278
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.8516163999999997,
+     "minutes": 39.097633333333334
+    },
+    {
+     "n": 2,
+     "on": "0928c9c166fd2fd837397032c82fed2728c0e12d",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/author.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorDrags.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorDrags.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorDrags.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorDrags.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorActions.ts",
+        "packages/diagram/src/sequence/authorDrags.ts",
+        "packages/diagram/src/sequence/authorPlace.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorPlace.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorSteps.ts",
+        "packages/diagram/src/sequence/types.ts",
+        "packages/diagram/src/sequence/specs.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorSteps.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorSteps.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorSteps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] adding a box treats missing members of another box as columns (scour): fixed 344f9fac93",
+       "sha": "344f9fac93"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] a drag anchored at a section's end can land in a different branch (scour): fixed 8be87c5598. The anchor logic is now in `sequence/slotAnchor.ts`. The drag cancels when the pressed section or mark can't be told for certain, including when steps of two sections were mixed.",
+       "sha": "8be87c5598"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] a drag anchored before a reused mark inserts at the wrong occurrence (scour): fixed 8be87c5598",
+       "sha": "8be87c5598"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] a multi-column note forgets the intermediate lifelines (scour): fixed 1b9dd4f6ea. Departs from the ruling in one case: a lifeline between the ends whose head is created below the note's row is left out, because naming it would undo its creation and the note would be refused. Recorded in `docs/unruled.md`. The Mermaid writer already writes such a note from its first participant to its last.",
+       "sha": "1b9dd4f6ea"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] wrapping an empty run after a still press rebases to a different slot (scour): fixed 40c09a51c7",
+       "sha": "40c09a51c7"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Note, Mark, and authoring drags edit a sequence behind a locked one (scour): fixed a4f330e1f2. I also corrected the 2026-11-20 entry in `docs/unruled.md`, which said authoring clicks pass over a locked sequence.",
+       "sha": "a4f330e1f2"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] mark-only sequences leave slivers for interior slots (scour): fixed 681724d0ef. It is the case D12's fix left out, and it now goes through the same band code.",
+       "sha": "681724d0ef"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] a second cross is silently dropped (scour): fixed 21ef48a6f1. It is drawn as a new part, `/cross:from`, and recorded in `docs/unruled.md`.",
+       "sha": "21ef48a6f1"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] `insertStep` authors duplicate creations that `insertMark` rejects (scour): fixed 4c196f26ad. The ruling's conditions as written still allowed this scenario, a second `create` above the first, so the check counts creations that draw nothing before and after the edit. The changeset is `major`, as the earlier `create` refusal's was.",
+       "sha": "4c196f26ad"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] the Mark tool adds an invisible deactivation (scour): fixed 4c196f26ad. As ruled, only the inserted `deactivate` is checked. One placed ahead of an existing `deactivate` for the same activation is accepted, and the later one then ends nothing. Recorded in `docs/unruled.md`.",
+       "sha": "4c196f26ad"
+      },
+      {
+       "id": "D23",
+       "verdict": "not a defect",
+       "line": "[D23] an earlier lifeline mark silently undoes an existing creation (scour): not a defect (no longer applies). `keepingCreates` already refused this at the base commit for `insertStep`, `moveStep`, and `reconnectMessage`, and `edit.test.ts` covers it. My new test for it also passes against the old source. The check stays in 4c196f26ad, reworked to count idle creations.",
+       "sha": null
+      }
+     ],
+     "commits": 8,
+     "branch": "scour2225-diagram.sequence.authoring-b2",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 278,
+       "total": 278
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.7483812000000003,
+     "minutes": 26.403716666666668
+    }
+   ]
+  }
+ ],
+ "commit": "ce94a229298b6e584eade4f394b00fda8f09c393",
+ "on": "main",
+ "started": "2026-12-27T14:13:42.980Z"
+}
