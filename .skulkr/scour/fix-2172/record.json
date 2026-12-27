@@ -1,0 +1,198 @@
+{
+ "run": 2172,
+ "areas": [
+  {
+   "area": "prefs-schema.kinds",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "9d24fe1ab05240d01dee46220d2631d4ee706862",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/kinds.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/kinds.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/kinds.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/quantity.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/kinds.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/quantity.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/quantity.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": true,
+       "files": [
+        "packages/prefs-schema/src/quantity.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/quantity.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/quantity.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-schema/src/paths.test.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/prefField.tsx",
+        "packages/ui/src/components/Properties/fieldTypes.ts",
+        "packages/ui/src/components/Properties/ColorControls.tsx",
+        "packages/ui/src/components/PaintInput/PaintInput.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed d341dfd3a5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d341dfd3a5"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed d527a94364 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d527a94364"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed d527a94364 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "d527a94364"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed ffc383817e (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ffc383817e"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 5e093d5cf4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "5e093d5cf4"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 5e093d5cf4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "5e093d5cf4"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed 5e093d5cf4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "5e093d5cf4"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed ffcfa65702 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ffcfa65702"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed ffcfa65702 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ffcfa65702"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 5e093d5cf4 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "5e093d5cf4"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 37b3e44d51 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "37b3e44d51"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 17d2544175 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "17d2544175"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2172-prefs-schema.kinds-b1",
+     "verify": {
+      "ok": true,
+      "files": 47,
+      "testFiles": {
+       "failed": 0,
+       "passed": 822,
+       "total": 822
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.42333220000000005,
+     "minutes": 66.71178333333333
+    }
+   ]
+  }
+ ],
+ "commit": "9d24fe1ab05240d01dee46220d2631d4ee706862",
+ "on": "main",
+ "started": "2026-12-27T10:21:32.718Z"
+}

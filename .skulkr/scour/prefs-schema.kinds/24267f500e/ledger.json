@@ -2,19 +2,10 @@
  "area": "prefs-schema.kinds",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
-  "packages/prefs-schema/src/holding.ts",
   "packages/prefs-schema/src/index.ts",
   "packages/prefs-schema/src/internal.ts",
-  "packages/prefs-schema/src/judge.ts",
-  "packages/prefs-schema/src/label.ts",
-  "packages/prefs-schema/src/leafValue.ts",
-  "packages/prefs-schema/src/list.ts",
-  "packages/prefs-schema/src/map.ts",
-  "packages/prefs-schema/src/number.ts",
-  "packages/prefs-schema/src/object.ts",
-  "packages/prefs-schema/src/order.ts",
-  "packages/prefs-schema/src/params.ts",
-  "packages/prefs-schema/src/paths.ts"
+  "packages/prefs-schema/src/kinds.ts",
+  "packages/prefs-schema/src/quantity.ts"
  ],
  "occasions": [
   {
@@ -94,6 +85,66 @@
    "at": "2026-12-22T14:34:30.615Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.41171840000000004,
+   "minutes": 2.4450666666666665,
+   "at": "2026-12-27T04:33:41.608Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3893995,
+   "minutes": 2.39045,
+   "at": "2026-12-27T04:36:45.563Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3454783,
+   "minutes": 2.639033333333333,
+   "at": "2026-12-27T04:40:08.751Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.40882090000000004,
+   "minutes": 3.2757,
+   "at": "2026-12-27T04:45:02.435Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.38150090000000003,
+   "minutes": 2.6218666666666666,
+   "at": "2026-12-27T04:48:34.309Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -125,7 +176,11 @@
      5
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D1"
+   }
   },
   {
    "id": "D2",
@@ -164,7 +219,11 @@
      6
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D2"
+   }
   },
   {
    "id": "D3",
@@ -185,6 +244,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D3"
    }
   },
   {
@@ -211,7 +274,11 @@
    },
    "fix": [
     "packages/prefs-schema/src/judge.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D4"
+   }
   },
   {
    "id": "D5",
@@ -236,6 +303,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_3",
+    "id": "D1"
    }
   },
   {
@@ -255,6 +326,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D5"
    }
   },
   {
@@ -278,6 +353,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D6"
    }
   },
   {
@@ -310,6 +389,10 @@
      6,
      7
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D7"
    }
   },
   {
@@ -331,6 +414,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_3",
+    "id": "D2"
    }
   },
   {
@@ -357,7 +444,11 @@
    },
    "fix": [
     "packages/prefs-schema/src/schema.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "prefs-kernel_3",
+    "id": "D3"
+   }
   },
   {
    "id": "D11",
@@ -382,6 +473,10 @@
      2,
      4
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D8"
    }
   },
   {
@@ -401,6 +496,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_3",
+    "id": "D4"
    }
   },
   {
@@ -420,6 +519,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D9"
    }
   },
   {
@@ -442,6 +545,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D10"
    }
   },
   {
@@ -466,7 +573,11 @@
    },
    "fix": [
     "packages/prefs-schema/src/repair.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D11"
+   }
   },
   {
    "id": "D16",
@@ -489,6 +600,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_3",
+    "id": "D5"
    }
   },
   {
@@ -508,6 +623,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_3",
+    "id": "D6"
    }
   },
   {
@@ -531,6 +650,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_3",
+    "id": "D7"
    }
   },
   {
@@ -550,6 +673,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D12"
    }
   },
   {
@@ -569,6 +696,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D13"
    }
   },
   {
@@ -591,6 +722,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D14"
    }
   },
   {
@@ -612,6 +747,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_3",
+    "id": "D8"
    }
   },
   {
@@ -634,6 +773,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D15"
    }
   },
   {
@@ -653,6 +796,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D16"
    }
   },
   {
@@ -672,6 +819,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_3",
+    "id": "D9"
    }
   },
   {
@@ -694,6 +845,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D17"
    }
   },
   {
@@ -721,6 +876,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D18"
    }
   },
   {
@@ -745,7 +904,11 @@
    },
    "fix": [
     "packages/prefs-schema/src/order.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "prefs-kernel_3",
+    "id": "D10"
+   }
   },
   {
    "id": "D29",
@@ -770,7 +933,11 @@
    },
    "fix": [
     "packages/prefs-schema/src/paths.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "prefs-kernel_3",
+    "id": "D11"
+   }
   },
   {
    "id": "D30",
@@ -795,7 +962,11 @@
    },
    "fix": [
     "packages/prefs-schema/src/object.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "prefs-kernel_3",
+    "id": "D12"
+   }
   },
   {
    "id": "D31",
@@ -820,6 +991,10 @@
      6,
      7
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D19"
    }
   },
   {
@@ -839,6 +1014,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D20"
    }
   },
   {
@@ -861,6 +1040,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_2",
+    "id": "D21"
    }
   },
   {
@@ -885,6 +1068,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_3",
+    "id": "D13"
    }
   },
   {
@@ -907,6 +1094,296 @@
    "sources": {
     "codex": [
      7
+    ]
+   },
+   "movedTo": {
+    "area": "prefs-kernel_3",
+    "id": "D14"
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Paint leaves expose an opacity option the paint field ignores",
+   "where": "packages/prefs-schema/src/kinds.ts:44 (PrefPaint)",
+   "severity": "medium",
+   "scenario": "Declare a solid Fill leaf with alpha: false, then open it in a preferences form → the field receives the same props as it does with alpha: true, so the schema cannot control whether the opacity control is offered.",
+   "fix": [
+    "packages/ui/src/components/Prefs/prefField.tsx",
+    "packages/ui/src/components/Properties/fieldTypes.ts",
+    "packages/ui/src/components/Properties/ColorControls.tsx",
+    "packages/ui/src/components/PaintInput/PaintInput.tsx"
+   ],
+   "size": "design",
+   "cause": "paint field drops the leaf's alpha option",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Paint defaults accept values the preferences form cannot render",
+   "where": "packages/prefs-schema/src/kinds.ts:42 (PrefPaint)",
+   "severity": "medium",
+   "scenario": "Set the default of a Fill paint leaf to '#fff', as paint fixtures in packages/prefs-schema/src/paths.test.ts and packages/prefs/src/store.scopeStored.test.ts do → it typechecks but opening the form without a saved override shows no paint because paintFieldProps rejects the string default. The leaf type should require a paint object or an allowed absent value.",
+   "size": "design",
+   "cause": "paint's value type is unknown",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/paths.test.ts"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "Conditions compare quantities before the field applies their bounds",
+   "where": "packages/prefs-schema/src/kinds.ts:83 (quantity scalar)",
+   "severity": "medium",
+   "scenario": "Pass a saved margin of 12 cm to prefReader for a quantity capped at 100 mm. A showIf test of above: 100 passes, while prefQuantityShown displays 10 cm and repairPrefValue reads 10 cm. The condition should compare the bounded quantity the field shows.",
+   "size": "function",
+   "cause": "scalar reads the raw quantity instead of applying quantityHeld",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/quantity.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "Switching angle units can change whether an equality condition passes",
+   "where": "packages/prefs-schema/src/quantity.ts:68 (prefQuantityIn)",
+   "severity": "medium",
+   "scenario": "With ANGLE_RADIANS, store 180 deg and switch the quantity field to rad. The conversion rounds the stored result to 3.14159265359, so a condition testing is: Math.PI no longer matches. The same half-turn expressed in radians should still satisfy the condition.",
+   "size": "function",
+   "cause": "unconditional significant-digit rounding of converted values",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Clamping a quantity can produce a value still above its maximum",
+   "where": "packages/prefs-schema/src/quantity.ts:51 (quantityFromBase)",
+   "severity": "medium",
+   "scenario": "With ANGLE_RADIANS and max: 1, enter 60 deg. Repair clamps in radians and returns 57.2957795131 deg. resolveUnit reads that as greater than 1 rad, so the repaired value still exceeds its declared bound.",
+   "size": "function",
+   "cause": "inverse conversion rounds to nearest even at an upper bound",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     12
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/kinds.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "Showing a quantity with a stale default unit throws",
+   "where": "packages/prefs-schema/src/quantity.ts:89 (prefQuantityShown)",
+   "severity": "medium",
+   "scenario": "A schema editor changes a quantity's unit table from millimeters to inches while its default still says mm, or removes the unit used by the default. With the field unset, quantityHeld can reject invalid held data, but prefQuantityShown uses the default tag unchecked and unitScale throws before the field can offer a valid replacement.",
+   "size": "function",
+   "cause": "fallback unit comes from an unchecked default",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Quantity controls reverse their minimum and maximum in descending units",
+   "where": "packages/prefs-schema/src/quantity.ts:102 (prefQuantityShown)",
+   "severity": "low",
+   "scenario": "Use the quantity schema editor's numeric unit scale to add a reversed coordinate unit worth -1 base unit, then show a value in that unit with base bounds 0 to 10. The control receives min: 0 and max: -10, although it should accept displayed values from -10 to 0.",
+   "size": "function",
+   "cause": "bounds keep their original ordering under a descending conversion",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A recognized unit spelling can appear as a different unit with the same scale",
+   "where": "packages/prefs-schema/src/quantity.ts:93 (prefQuantityShown)",
+   "severity": "low",
+   "scenario": "Define an imperial system with `{ in: 1, tile: 12, ft: 12 }` and hold `{ value: 2, unit: 'foot' }`. The catalog resolves “foot” through `ft`, but the field selects `tile` because it is the first matching scale. Editing the number through `prefQuantityWith` then stores it as tiles. The field should select `ft` and keep the measurement in feet.",
+   "size": "function",
+   "cause": "matching unit identity by scale",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A quantity leaf with an incomplete unit table passes the renderer's schema check",
+   "where": "packages/prefs-schema/src/kinds.ts:79 (quantity kind registration)",
+   "severity": "medium",
+   "scenario": "A data-authored leaf `{ kind: 'quantity', name: 'Margin', description: '', default: 12, units: { base: 'mm' } }` is assignable to `PrefLeaf` through `PrefCustom`. The quantity kind reports that it lacks no fields, so the prefs renderer calls `prefQuantityShown`. Unit lookup reads the absent conversion table and throws. The renderer should take its existing missing-field path for this leaf.",
+   "size": "function",
+   "cause": "required-field predicate checks only objectness",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The quantity write helper can return a value that repair rejects",
+   "where": "packages/prefs-schema/src/quantity.ts:112 (prefQuantityWith)",
+   "severity": "medium",
+   "scenario": "A custom quantity control uses the quantity README's `parseAs('never', withInfinity(unit('ms'), 'never'))` to edit a timeout with a finite default and a maximum of 60,000 ms. Passing the parsed Infinity to `prefQuantityWith` returns Infinity, because the helper returns the input when validation fails. A subsequent `prefQuantityShown` shows an empty value and repair returns the default. The caller should receive a value within the declared bounds or an explicit rejection.",
+   "size": "design",
+   "cause": "write fallback returns a value the quantity validator rejects",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The color leaf documents a canonical hex format that repair does not enforce",
+   "where": "packages/prefs-schema/src/kinds.ts:25 (PrefColor)",
+   "severity": "low",
+   "scenario": "Repair a color preference with stored `red` or `rgba(255, 0, 0, 0.5)`. Both strings are returned verbatim by the registered check, although a reader following the documented `#rrggbb` or `#rrggbbaa` contract will interpret them as hex. The declaration should describe the CSS color strings the leaf actually preserves.",
+   "size": "line",
+   "cause": "hex-only documentation for a CSS color validator",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A zero unit scale can turn a normal edit into a nonfinite stored quantity",
+   "where": "packages/prefs-schema/src/quantity.ts:51 (quantityFromBase)",
+   "severity": "medium",
+   "scenario": "Set a secondary unit's Worth to 0 in the quantity schema editor, which exposes it as an unrestricted number, and give the quantity a minimum of 1 base unit. Entering 2 in the secondary unit resolves to 0, then clamping divides 1 by 0 and returns a tagged Infinity. Repair rejects that same result on the next read. The schema should reject a scale that cannot convert back from the base.",
+   "fix": [
+    "packages/prefs-schema/src/kinds.ts"
+   ],
+   "size": "function",
+   "cause": "inverse conversion assumes a nonzero scale",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
     ]
    }
   }
@@ -991,9 +1468,18 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
    "changed": true
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
+   "to": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
+   "changed": false
   }
  ],
- "reviewAt": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+ "reviewAt": "1d5848b3037a9be77ee0449c101868d37e540973",
  "fixMoves": [
   {
    "run": 744,
@@ -1008,6 +1494,13 @@
    "from": "a971eceb1b90f50f1e105ec0a7c43cac8fc7849f",
    "to": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
    "changed": false
+  },
+  {
+   "run": 879,
+   "after": 7,
+   "from": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+   "to": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1017,6 +1510,14 @@
    "to": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
    "kept": 0.966,
    "gained": 1
+  },
+  {
+   "after": 7,
+   "from": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
+   "to": "1d5848b3037a9be77ee0449c101868d37e540973",
+   "kept": 0.061,
+   "gained": 2,
+   "lost": 11
   }
  ]
 }
