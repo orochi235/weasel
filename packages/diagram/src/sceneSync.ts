@@ -9,7 +9,7 @@ import { reconcileSpecs, useLatest, type PoseComposition, type RectPose, type Sc
 import { specWorldPoses } from './specWorld';
 import { worldWith } from './worldWith';
 import type { Vec2 } from '@weasel-js/core/math';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { diagramContainerOf } from './containers/trait';
 import { diagramEdgeOf, layoutOwnsPort, layoutOwnsRoute, samePoints, type DiagramEdge, type EdgeEnd } from './edgeTrait';
 import type { DiagramSceneData, DiagramSpec } from './dataTypes';
@@ -182,7 +182,8 @@ export function useSceneSync(scene: DiagramScene, specs: readonly DiagramSpec[],
       for (const edit of found.containers) reportsRef.current.onEditContainer?.(edit);
     });
   }, [scene, reportsRef]);
-  useEffect(() => {
+  // Before paint, and before a layout effect declared after this one, so an overlay is placed against the scene its specs make.
+  useLayoutEffect(() => {
     if (applied.current === specs) return;
     syncing.current = true;
     try {

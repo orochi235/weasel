@@ -11,11 +11,11 @@ import type { EffectDoc } from './types';
 /** The looks an editor draws a doc in. */
 export type EditorLook = 'nodeGraph' | 'rack' | 'lanes';
 
-/** Each editor look's options. Rack's `chain` is left out: a reorder follows
- *  the wiring, and a chain given here would draw some other order. */
+/** Each editor look's options. Rack takes no `chain`: a reorder follows the
+ *  wiring, and a chain given here would draw some other order. */
 export interface EditorLookOptions {
   nodeGraph: NodeGraphOptions;
-  rack: Omit<RackOptions, 'chain'>;
+  rack: Omit<RackOptions, 'chain'> & { chain?: never };
   lanes: LanesOptions;
 }
 

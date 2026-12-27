@@ -136,9 +136,9 @@ export const reconnectChangeOf =({ edgeId, end, target }: EndChange): ReconnectC
   ...(isBodyEnd(target) ? {} : { port: target.id }),
 });
 
-/** `specs` with every edge pickable, so a click selects it. */
-export function withPickableEdges(specs: readonly DiagramSpec[]): DiagramSpec[] {
-  return specs.map((s) => (diagramEdgeOf(s) !== null ? { ...s, pickable: true } : s));
+/** `specs` with every edge pickable, so a click selects it, or with only those `picks` answers true for. */
+export function withPickableEdges(specs: readonly DiagramSpec[], picks: (edge: string) => boolean = () => true): DiagramSpec[] {
+  return specs.map((s) => (diagramEdgeOf(s) !== null ? { ...s, pickable: picks(s.id as string) } : s));
 }
 
 type EditingProps = Pick<

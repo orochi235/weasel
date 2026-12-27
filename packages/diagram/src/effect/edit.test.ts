@@ -76,6 +76,15 @@ describe('edit', () => {
     expect(nextStageId(d.pipeline, 'blur')).toBe('blur');
     expect(nextStageId(addStage(d, stageFromType(blur, 'blur')).pipeline, 'blur')).toBe('blur-2');
     expect(nextWireId(d.pipeline)).toBe('w3');
+    expect(nextStageId(d.pipeline, 'fx/blur')).toBe('fx/blur');
+    expect(nextStageId(d.pipeline, `${d.pipeline.stages[0]!.id}/blur`)).toBe(`${d.pipeline.stages[0]!.id}-blur`);
+  });
+
+  it('nextStageId leaves off a leading "~", which rack and lanes refuse', () => {
+    const p: EffectPipeline = { stages: [stageFromType(blur, 'vendor/blur')], wires: [] };
+    expect(nextStageId(p, '~vendor/blur')).toBe('vendor/blur-2');
+    expect(nextStageId({ stages: [stageFromType(blur, 'vendor')], wires: [] }, '~vendor/blur')).toBe('vendor-blur');
+    expect(nextStageId(p, '~')).toBe('stage');
   });
 
   it('mints stage and wire ids no stage, group, or wire has, since they share one scene', () => {

@@ -58,6 +58,15 @@ describe('DiagramView editing', () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith('a', ['a']);
   });
 
+  it('picks only the edges a pickEdges function answers for', () => {
+    const onSelectionChange = vi.fn();
+    const { canvas } = mount({ onReconnect: () => {}, onSelectionChange, pickEdges: (id) => id !== AB });
+    click(canvas, 200, 20);
+    expect(onSelectionChange).toHaveBeenLastCalledWith(null, []);
+    click(canvas, 350, 120);
+    expect(onSelectionChange).toHaveBeenLastCalledWith(edgeIdOf(DATA.edges[1]!), [edgeIdOf(DATA.edges[1]!)]);
+  });
+
   it('lets an edge be picked, and reports a drag of its end onto another shape', () => {
     const onReconnect = vi.fn();
     const onSelectionChange = vi.fn();

@@ -44,7 +44,8 @@ export function useClusterTitle(
       if (text !== null && text !== was.trim()) latest.current.onChange(renameCluster(latest.current.doc, id, text), 'Rename group');
     };
     const placement = over === id ? TOP : 'center';
-    return [{ target: over, placement, content: <ClusterTitleField key={id} initial={was} onDone={done} /> }];
+    // Keyed by the cluster: what it is held over differs by look, and a new field would lose what was typed.
+    return [{ key: id, target: over, placement, content: <ClusterTitleField key={id} initial={was} onDone={done} /> }];
   }, [id, was, over, setRenaming, latest]);
 }
 

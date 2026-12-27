@@ -15,17 +15,18 @@ interface SeenProps {
   };
 }
 const seen: SeenProps[] = [];
-const view = { mounts: 0 };
+const view = { mounts: 0, fits: 0 };
 vi.mock('../DiagramView', async () => {
-  const { useEffect } = await import('react');
+  const { forwardRef, useEffect, useImperativeHandle } = await import('react');
   return {
-    DiagramView: (props: SeenProps) => {
+    DiagramView: forwardRef<{ fit(): void }, SeenProps>(function Seen(props, ref) {
       seen.push(props);
+      useImperativeHandle(ref, () => ({ fit: () => { view.fits++; } }), []);
       useEffect(() => {
         view.mounts++;
       }, []);
       return null;
-    },
+    }),
   };
 });
 
@@ -41,6 +42,7 @@ afterEach(() => {
   cleanup();
   seen.length = 0;
   view.mounts = 0;
+  view.fits = 0;
 });
 
 describe('EffectChart picking', () => {
@@ -157,25 +159,27 @@ describe('EffectChart and a pipeline rebuilt each render', () => {
     const onProblems = vi.fn();
     const { rerender } = render(<EffectChart pipeline={make()} width={100} height={100} selected={null} onProblems={onProblems} />);
     rerender(<EffectChart pipeline={make()} width={100} height={100} selected="a" onProblems={onProblems} />);
-    expect(view.mounts).toBe(1);
+    expect(view).toEqual({ mounts: 1, fits: 0 });
     expect(onProblems).toHaveBeenCalledTimes(1);
   });
 
-  it('opens afresh, once, for a pipeline that says something else', () => {
+  it('fits again, once, in the same view, for a pipeline that says something else', () => {
     const onProblems = vi.fn();
     const { rerender } = render(<EffectChart pipeline={make()} width={100} height={100} onProblems={onProblems} />);
     rerender(<EffectChart pipeline={make('B')} width={100} height={100} onProblems={onProblems} />);
-    expect(view.mounts).toBe(2);
+    expect(view).toEqual({ mounts: 1, fits: 1 });
     expect(onProblems).toHaveBeenCalledTimes(2);
   });
 
-  it('opens afresh for another look, and not for another selection', () => {
+  it('fits again for another look or options, and not for another selection', () => {
     const pipeline = make();
     const { rerender } = render(<EffectChart pipeline={pipeline} width={100} height={100} selected={null} />);
     rerender(<EffectChart pipeline={pipeline} width={100} height={100} selected="a" />);
-    expect(view.mounts).toBe(1);
+    expect(view).toEqual({ mounts: 1, fits: 0 });
     rerender(<EffectChart pipeline={pipeline} look={rack} width={100} height={100} selected="a" />);
-    expect(view.mounts).toBe(2);
+    expect(view).toEqual({ mounts: 1, fits: 1 });
+    rerender(<EffectChart pipeline={pipeline} look={rack} options={{ direction: 'down' }} width={100} height={100} selected="a" />);
+    expect(view).toEqual({ mounts: 1, fits: 2 });
   });
 
   it('keeps the view through a new run, and hands it the run painted on', () => {
@@ -183,7 +187,7 @@ describe('EffectChart and a pipeline rebuilt each render', () => {
     const { rerender } = render(<EffectChart pipeline={pipeline} width={100} height={100} />);
     rerender(<EffectChart pipeline={pipeline} run={{ stages: { a: { cost: 3 } } }} width={100} height={100} />);
     rerender(<EffectChart pipeline={pipeline} run={{ stages: { a: { cost: 4 } } }} width={100} height={100} />);
-    expect(view.mounts).toBe(1);
+    expect(view).toEqual({ mounts: 1, fits: 0 });
     const specs = (seen[seen.length - 1] as { specs: { id: string; data: { text?: string } }[] }).specs;
     expect(specs.find((s) => s.id === 'a/cost')?.data.text).toBe('4 ms');
   });
