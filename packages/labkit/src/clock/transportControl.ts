@@ -39,15 +39,15 @@ export interface TransportControl {
 }
 
 /** Whether `clock` has played out in the direction it plays, so play starts it over: a forward run at its end, a
- *  backward one at its start. */
+ *  backward one at its start, or where its mix's history goes no further back. */
 export function playedOut(clock: TrialClock, backward: boolean): boolean {
-  if (backward && clock.seekable) return clock.elapsed <= 0;
+  if (backward && clock.seekable) return clock.elapsed <= clock.horizon;
   return clock.ended;
 }
 
 /** The control over `clock`, given the speed and direction it last ran at
- *  and where to keep a change to either. `startOver` is the clock handle's `restart`, which a forward play after the
- *  end calls; without one, such a play seeks to 0. */
+ *  and where to keep a change to either. `startOver` is the clock handle's `restart`, which a play after the
+ *  run has played out calls; without one, such a play seeks. */
 export function transportControl(
   clock: TrialClock,
   held: { speed: number; backward: boolean; touched?: boolean },
@@ -82,7 +82,9 @@ export function transportControl(
     else if (kept.backward) {
       // An endless run starts over from the end of its first pass; one with no length has no end to start from.
       const end = Number.isFinite(spanOf(clock)) ? spanOf(clock) : clock.duration;
-      if (Number.isFinite(end)) clock.seek(end, 'end');
+      if (!Number.isFinite(end)) return;
+      if (startOver) startOver(-1, end);
+      else clock.seek(end, 'end');
     } else if (startOver) startOver(1);
     else clock.seek(0);
   };

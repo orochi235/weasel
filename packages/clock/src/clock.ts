@@ -120,6 +120,9 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
     get owed() {
       return run.owed;
     },
+    get horizon() {
+      return seekable ? Math.max(0, run.t.horizon) : run.elapsed;
+    },
     get ended() {
       return Number.isFinite(run.span) && run.elapsed >= run.span;
     },
@@ -329,12 +332,12 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
 
   /** Starts a run over at `at`, the opening rate with it. Where a mix's history no longer reaches `at`, the mix is
    *  made again on a transport of its own, standing at 0 as it first opened. */
-  const startOver = (at: number, rate = openRate): void => {
+  const startOver = (at: number, rate = openRate, atEnd = spec.start === 'end'): void => {
     if (mix && at < run.t.horizon) remake();
     run.owed = null;
     run.elapsed = at;
     // An end on a pass line of a run made endless is that pass's end, not the next one's start.
-    run.edge = spec.start === 'end' && at > 0;
+    run.edge = atEnd && at > 0;
     run.rate = rate;
     change(run, hub);
     hub.subs.emit();
@@ -354,10 +357,16 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
       return step;
     },
     reset: () => startOver(hub.opening()),
-    restart(direction = openRate < 0 ? -1 : 1) {
+    restart(direction = openRate < 0 ? -1 : 1, from) {
       checkRate(direction, seekable);
-      const at = hub.opening();
       const rate = openRate === 0 ? 0 : direction * Math.abs(openRate);
+      if (from !== undefined) {
+        const to = clamp(run, from);
+        if (!Number.isFinite(to)) throw new RangeError(`a clock restarts from a time in its run, not ${from}`);
+        startOver(to, rate, true);
+        return;
+      }
+      const at = hub.opening();
       // Where that direction has nothing left to play, the run starts over from its other end.
       if (!seekable) startOver(at, rate);
       else if (direction > 0 && at >= run.span) startOver(0, rate);

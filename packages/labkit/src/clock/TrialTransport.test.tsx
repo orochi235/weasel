@@ -1,3 +1,4 @@
+import { kit, mix as makeMix, type Transport } from '@msb235/blits';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { actSettled, renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
@@ -190,6 +191,16 @@ describe('<TrialTransport>', () => {
     act(() => vi.advanceTimersByTime(3000));
     expect(c().elapsed).toBe(1000);
     expect(c().rate).toBe(-1);
+  });
+
+  it('replays a mix run played backward to the end of its history, from its end', async ({ mount }) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const mix = (transport: Transport) => makeMix(kit({}), { transport });
+    await mount({ duration: 10_000, keep: 1000, rate: -1, start: 'end', mix }, { replay: 3000 });
+    act(() => c().seek(0));
+    expect(c().elapsed).toBe(9000);
+    act(() => vi.advanceTimersByTime(3000));
+    expect([c().elapsed, c().rate]).toEqual([10_000, -1]);
   });
 
   it('replays a finished run that is not seekable from its start', async ({ mount }) => {

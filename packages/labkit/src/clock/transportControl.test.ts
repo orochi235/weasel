@@ -164,6 +164,40 @@ describe('transportControl replaying a mix clock whose history does not reach it
   });
 });
 
+describe('transportControl playing a mix clock backward past what its history keeps', () => {
+  const opened = (spec: { duration: number; loop?: boolean; keep?: number }) =>
+    createTrialClock({
+      ...spec,
+      rate: 1,
+      mix: (transport) =>
+        mix<string, { x: number }>(kit<{ x: number }>({ x: sum() }), { transport }),
+    });
+
+  it.each([
+    ['a finite run', { duration: 10_000, keep: 1000 }, 10_100, 10_000],
+    ['an endless loop several passes on', { duration: 1000, loop: true }, 5500, 1000],
+  ])('starts %s over from its end', (_name, spec, played, end) => {
+    const handle = opened(spec);
+    const { clock } = handle;
+    let t = 0;
+    const run = (until: () => boolean) => {
+      for (let i = 0; i < 2000 && !until(); i++) clock.sync((t += 10));
+    };
+    run(() => t >= played);
+    clock.rate = -1;
+    run(() => clock.rate === 0);
+    expect(clock.elapsed).toBeGreaterThan(0);
+    expect(playedOut(clock, true)).toBe(true);
+
+    const back = { speed: 2, backward: true };
+    transportControl(clock, back, () => {}, undefined, handle.restart).play();
+    expect([clock.elapsed, clock.phase, clock.rate]).toEqual([end, 1, -2]);
+    expect(handle.mix?.now).toBe(end);
+    run(() => clock.elapsed < end - 50);
+    expect(clock.rate).toBe(-2);
+  });
+});
+
 describe('transportControl in the shorter last pass of a fractional loop', () => {
   it('ends the bar at the end of the run and seeks within it', () => {
     const { clock } = createTrialClock({ duration: 1000, loop: 2.5 });

@@ -14,6 +14,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-27 (the ruling's direction, scour fix 2295): a clock that is not seekable and stands at its run's end stays at
   the end of that pass when its loop grows, as a seekable one does, however it got there. Reading it as the next pass's
   start was what it did unless `runTo` had asked for the `'end'` (`labkit.clock.transport` D57).
+- 2026-12-27 (the ruling's direction, scour fix 2295): `Clock.horizon` reports the earliest time a clock can go back to.
+  A run played backward to it counts as played out, and starts over from its end, or its first pass's end for an endless
+  loop, with the mix made again where its history does not reach there, through `ClockHandle.restart`'s new `from`.
+  Playing on from the end of the history with a mix made again there was the alternative (`labkit.clock.transport` D54).
 
 ## Audit scour fix 2264 (2026-12-27): quantity's calendars and ranges
 

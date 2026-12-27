@@ -131,6 +131,23 @@ describe('HeldClock', () => {
     warn.mockRestore();
   });
 
+  it.each([
+    ['held late', {}, 9000],
+    ['that starts late', { start: 9000 }, 9500],
+  ])('reaches an `at` before the history of a mix clock %s', (_name, late, from) => {
+    const spec = { duration: 10_000, keep: 1000, mix: emptyMix, ...late };
+    const held = (at: number) => (
+      <HeldClock spec={spec} at={at}>
+        <Readout />
+      </HeldClock>
+    );
+    const { rerender } = render(held(from));
+    for (const at of [0, from, 300]) {
+      rerender(held(at));
+      expect(screen.getByLabelText('elapsed')).toHaveTextContent(new RegExp(`^${at}$`));
+    }
+  });
+
   it('runs a clock that is not seekable there from its start, `step` ms a frame', () => {
     render(
       <HeldClock spec={{ duration: 1000, seekable: false, step: 100 }} at={300}>

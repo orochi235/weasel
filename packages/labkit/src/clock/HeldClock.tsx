@@ -68,7 +68,11 @@ function openPlaced(
     return { ...placed, mix: run.view(placed.clock) };
   }
   const handle = openHeld(spec);
-  if (runs(handle) && !handle.mix && at > handle.clock.elapsed) {
+  // A `start` can open a seekable clock with a mix past what its history reaches back to.
+  const straight = handle.clock.seekable
+    ? !reaches(handle, at)
+    : runs(handle) && !handle.mix && at > handle.clock.elapsed;
+  if (straight) {
     const passEnd = sideOf(handle, at, line) === 'end';
     return openHeld(spec, { elapsed: at, rate: 0, ...(passEnd ? { passEnd } : {}) });
   }
@@ -77,9 +81,9 @@ function openPlaced(
 }
 
 /** Whether `handle`'s clock can be moved to `at` where it stands, rather than opened again: a clock that runs there
- *  goes only forward. */
+ *  goes only forward, and one with a mix back only as far as its history. */
 const reaches = (handle: TrialClockHandle, at: number): boolean =>
-  !runs(handle) || at >= handle.clock.elapsed;
+  handle.clock.seekable || runs(handle) ? Math.max(0, at) >= handle.clock.horizon : true;
 
 /** Whether `at` falls on the end of a pass: held there, a looping clock shows that pass's end, not the next's start.
  *  Settled against the product, as the clock places a pass: `%` can leave a remainder on the line. */

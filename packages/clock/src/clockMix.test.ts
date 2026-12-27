@@ -107,6 +107,21 @@ describe('the history a clock with a mix keeps', () => {
     expect(m.now).toBe(clock.elapsed);
   });
 
+  it('reports the earliest time it can go back to, and restarts from one its history does not reach', () => {
+    const handle = createClock({ duration: 2000, rate: 1, keep: 500, mix: (transport) => mix<string, Pose>(K, { transport }) });
+    const { clock } = handle;
+    clock.sync(0);
+    expect(clock.horizon).toBe(0);
+    clock.sync(1500);
+    expect(clock.horizon).toBe(1000);
+    handle.restart(-1, 700);
+    expect([clock.elapsed, clock.rate, handle.mix?.now]).toEqual([700, -1, 700]);
+    clock.rate = 0;
+    clock.seek(200);
+    expect(clock.elapsed).toBe(200);
+    expect(() => handle.restart(1, Number.NaN)).toThrow(RangeError);
+  });
+
   it('tells subscribers when playing backward stops it at the earliest time its history keeps', () => {
     const { clock } = trial(undefined, 500);
     let t = 0;
