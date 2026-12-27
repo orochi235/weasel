@@ -271,7 +271,8 @@ export function TokenReadout({ lens, settings, sources, reticle, interior }: Len
   return (
     <span className="fg-lens-token">
       {reading.steps.map((step, i) => (
-        <Fragment key={step}>
+        // biome-ignore lint/suspicious/noArrayIndexKey: a step can come up twice, as `color` does through `currentColor`
+        <Fragment key={i}>
           {i > 0 ? ' ← ' : null}
           {isToken(step) && i < reading.steps.length - 1 ? (
             <button type="button" className="fg-lens-token__link" onClick={() => revealVar(step)}>

@@ -1,5 +1,6 @@
 import { composedParentOf } from '@weasel-js/gestures';
 import { createPart, getOwn } from '@weasel-js/registry';
+import { closeOf, tokenAt } from '@weasel-js/svg';
 import { varRefs } from '../../frame/cssVarUse';
 import type { ColorAt } from './paintedColor';
 import { compareMatch, type Match, matching, type Reach, reachesOf } from './styleMatch';
@@ -109,6 +110,16 @@ function declarationOf(el: Element, property: string, declaring: Declaring): Cha
   return null;
 }
 
+/** Whether `value` names `currentColor` itself: one in a `var()` is a fallback, which may not be what applies. */
+function namesCurrentColor(value: string): boolean {
+  for (let t = tokenAt(value, 0); t; ) {
+    if (t.kind === 'ident' && t.value.toLowerCase() === 'currentcolor') return true;
+    const skipped = t.kind === 'function' && t.value.toLowerCase() === 'var' ? closeOf(value, t.start) : null;
+    t = tokenAt(value, skipped ?? t.end);
+  }
+  return false;
+}
+
 /** Every attribute of `el` and its ancestors as drawn: what a selector or an inherited value can read from its context. */
 function ancestry(el: Element): string {
   let out = '';
@@ -141,13 +152,14 @@ function scopesAlong(el: Element): StyleScope[] {
 
 /**
  * How a color came to be: the declaration that sets its property, then, for each `var()` that names, the winning
- * declaration of that custom property on the element or its nearest ancestor declaring it, until a value names no
- * `var()`. A forge override is a rule like any other. An element is read under the stylesheets of its own tree, of each
- * slot it is assigned to, and of the open shadow root it hosts, and inherits through its slot or host. User-agent
- * styles are not modeled: where the user agent sets an element's own color, as for a link or a button, an inherited
- * property's chain is that of the nearest ancestor an author rule declares it on, and empty when none does. Reused
- * while the element's computed value, its and its ancestors' attributes, and the rules each tree applies stand as they
- * were; an edit to one rule's declarations in place goes unseen.
+ * declaration of that custom property on the element or its nearest ancestor declaring it, and, for `currentColor`,
+ * that of the `color` it stands for, until a value names neither. A forge override is a rule like any other. An element
+ * is read under the stylesheets of its own tree, of each slot it is assigned to, and of the open shadow root it hosts,
+ * and inherits through its slot or host. User-agent styles are not modeled: where the user agent sets an element's own
+ * color, as for a link or a button, an inherited property's chain is that of the nearest ancestor an author rule
+ * declares it on, and empty when none does. Reused while the element's computed value, its and its ancestors'
+ * attributes, and the rules each tree applies stand as they were; an edit to one rule's declarations in place goes
+ * unseen.
  */
 export function tokenChain(at: ColorAt): readonly ChainLink[] {
   const key = `${at.value}|${ancestry(at.element)}`;
@@ -166,15 +178,19 @@ function chainOf(at: ColorAt, byScope: ReadonlyMap<StyleScope, readonly StyleRul
   const declaring: Declaring = (el, property) =>
     reachesOf(el).map((reach) => ({ reach, rules: indexes.get(reach.tree)?.(property) ?? [] }));
   const chain: ChainLink[] = [];
-  const seen = new Set<string>();
-  const follow = (el: Element, property: string) => {
-    if (seen.has(property)) return;
-    seen.add(property);
+  const seen: { link: ChainLink; ink: Element | null }[] = [];
+  /** `ink` is the element whose `color` a `currentColor` means where the value of `property` ends up. */
+  const follow = (el: Element, property: string, ink: Element | null) => {
     const link = declarationOf(el, property, declaring);
-    if (!link) return;
+    if (!link || seen.some((s) => s.link.element === link.element && s.link.property === property && s.ink === ink)) return;
+    seen.push({ link, ink });
     chain.push(link);
-    for (const name of varRefs(link.declared)) follow(link.element, name);
+    // In `color` itself the keyword is the inherited color.
+    const inkHere = property === 'color' ? composedParentOf(link.element) : ink;
+    for (const name of varRefs(link.declared)) follow(link.element, name, inkHere);
+    if (inkHere && namesCurrentColor(link.declared)) follow(inkHere, 'color', null);
   };
-  follow(at.element, at.property);
+  // The keyword is passed on as written, by inheritance and through a custom property, to the element painted.
+  follow(at.element, at.property, at.element);
   return chain;
 }

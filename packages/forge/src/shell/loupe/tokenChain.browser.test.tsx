@@ -165,6 +165,44 @@ describe('tokenChain', () => {
     expect(tokensUnder(`${PLAIN} ${css}`, '<div class="card"><p class="fg-tc-aim c&amp;d" title="a &amp; b">Hi</p></div>')).toEqual(['--wzl-two']);
   });
 
+  /** The chain after its first link for the `property` of the `<i>` in `body`, which has to end on the color it shows. */
+  function behind(property: ColorAt['property'], body: string): string[] {
+    document.body.insertAdjacentHTML('beforeend', `<div style="--one: rgb(1, 1, 1); --two: rgb(2, 2, 2)">${body}</div>`);
+    const element = document.querySelector('i')!;
+    const value = getComputedStyle(element).getPropertyValue(property);
+    const chain = tokenChain({ element, property, value });
+    expect(chain.at(-1)?.declared).toBe(value);
+    return chain.slice(1).map((l) => l.property);
+  }
+
+  it.each([
+    ['of a background, on the element', 'background-color', '<i style="background: currentColor; color: var(--one)"></i>', ['color', '--one']],
+    ['of a background, inherited', 'background-color', '<b style="color: var(--one)"><i style="background: CURRENTCOLOR"></i></b>', ['color', '--one']],
+    [
+      'in a custom property, which means the color of the element using it',
+      'background-color',
+      '<b style="--fill: currentColor; color: var(--two)"><i style="background: var(--fill); color: var(--one)"></i></b>',
+      ['--fill', 'color', '--one'],
+    ],
+    [
+      'of an inherited text fill, which stays a keyword',
+      '-webkit-text-fill-color',
+      '<b style="-webkit-text-fill-color: currentColor; color: var(--two)"><i style="color: var(--one)"></i></b>',
+      ['color', '--one'],
+    ],
+    ['of color itself, which is the inherited one', 'color', '<b style="color: var(--one)"><i style="color: currentColor"></i></b>', ['color', '--one']],
+    [
+      'of color itself through a custom property',
+      'color',
+      '<b style="--ink: currentColor; color: var(--one)"><i style="color: var(--ink)"></i></b>',
+      ['--ink', 'color', '--one'],
+    ],
+    ['as a fallback that does not apply', 'background-color', '<i style="background: var(--one, currentColor); color: var(--two)"></i>', ['--one']],
+    ['inside another name', 'background-color', '<i style="--currentcolor: var(--one); background: var(--currentcolor); color: var(--two)"></i>', ['--currentcolor', '--one']],
+  ] as const)('follows currentColor %s', (_name, property, body, tokens) => {
+    expect(behind(property, body)).toEqual(tokens);
+  });
+
   /** The tokens behind the color of `pick`'s element, under `outer` in the page and `inner` in a host's shadow root. */
   function acrossTrees(outer: string, inner: string, pick: (host: Element, root: ShadowRoot) => Element): string[] {
     const sheet = document.createElement('style');
@@ -353,6 +391,15 @@ describe('TokenReadout', () => {
     } finally {
       off();
     }
+  });
+
+  it('lists color again where it stands for the inherited one', () => {
+    const root = story();
+    const text = root.querySelector<HTMLElement>('.fg-tc-text')!;
+    root.style.color = 'var(--wzl-gray-900)';
+    text.style.color = 'currentColor';
+    mountReadout({}, 'live', centerOf(rangeOf(text)));
+    expect(document.querySelector('.fg-lens-token')!.textContent).toBe('color ← color ← --wzl-gray-900 ← #18181b');
   });
 
   it('ends on the color a color-mix() of one token computes to, not on the token’s literal', () => {
