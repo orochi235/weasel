@@ -158,6 +158,14 @@ describe('each specimen control answers', () => {
     expect(redo).toBeDisabled();
   });
 
+  it('shows which Button was pressed', () => {
+    renderWithIcons(<ButtonsAndToggles />);
+    for (const name of ['Save', 'Cancel', 'Ghost', 'Add']) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(screen.getByText(`Pressed ${name}`)).toBeInTheDocument();
+    }
+  });
+
   it('toggles the Callout from its button, which says so, and closes it on Escape there', async () => {
     const user = userEvent.setup();
     renderWithIcons(<OverlaysAndFeedback />);

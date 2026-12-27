@@ -63,6 +63,7 @@ const TRIAL_KINDS = [
 ];
 
 export function ButtonsAndToggles() {
+  const [pressed, setPressed] = useState<string | null>(null);
   const [snap, setSnap] = useState(true);
   // Mixed until first pressed, which leaves it checked, as a native mixed box does; a plain box after.
   const [mixed, setMixed] = useState<boolean | 'mixed'>('mixed');
@@ -76,13 +77,18 @@ export function ButtonsAndToggles() {
     <Section title="Buttons & toggles">
       <Cell label="Button">
         <div className="lk-specimen__row">
-          <Button stance="confirm">Save</Button>
-          <Button>Cancel</Button>
-          <Button variant="ghost">Ghost</Button>
+          <Button stance="confirm" onClick={() => setPressed('Save')}>
+            Save
+          </Button>
+          <Button onClick={() => setPressed('Cancel')}>Cancel</Button>
+          <Button variant="ghost" onClick={() => setPressed('Ghost')}>
+            Ghost
+          </Button>
           <Button disabled>Disabled</Button>
-          <Button iconOnly aria-label="Add">
+          <Button iconOnly aria-label="Add" onClick={() => setPressed('Add')}>
             <Dot />
           </Button>
+          {pressed !== null && <span>Pressed {pressed}</span>}
         </div>
       </Cell>
       <Cell label="Badge">
