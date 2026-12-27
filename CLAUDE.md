@@ -300,7 +300,8 @@ cores, less 3 kept for it, leave jsdom at least 4 workers and its GPU is at most
 (`scripts/vitest-overlap.mjs` prints its reading); that saved 16–23% on 10-, 14- and 18-core nodes on 2026-10-21. The reserve came from
 `scripts/bench-overlap-reserve.mjs`, whose runs are in `scripts/bench-overlap-reserve.runs.jsonl`. On
 10 cores or more each of the browser project's tabs gets a Chromium of its own, 12 beside the rest
-and 18 alone (`scripts/lib/browser-shape.mjs`, 2026-11-07): 18 beside the rest took CPU from the jsdom
+and 18 alone (`scripts/lib/browser-shape.mjs`, 2026-11-07), or fewer where the node has fewer cores or less than
+3.5 GB of memory for each: 18 beside the rest took CPU from the jsdom
 projects, which finish last, and slowed the suite.
 
 **Nothing outside the batch's runs gates a merge (2026-11-03).** A compatibility check (another Node
