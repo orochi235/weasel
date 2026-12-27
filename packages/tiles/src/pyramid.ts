@@ -83,6 +83,8 @@ export class TilePyramid<K, V, P> {
   /** The level the view's scale chose last frame, before any byte bound coarsened it: the scheme's
    *  hysteresis reads this, so a level the bound forced is never held as the scale's own. */
   private level: number | undefined;
+  /** The working set of the last frame drawn in tiles, which bounds the count while the content draws live. */
+  private workingSet = 0;
   private readonly levelFade = new LevelFade();
   private readonly bakes = new BakeLedger<K>();
 
@@ -120,22 +122,21 @@ export class TilePyramid<K, V, P> {
     const { scheme } = this.opts;
     const frame = ++this.frameNo;
     let level = scheme.levelFor(view, this.level);
-    const maxLevel = this.opts.maxLevel ?? Infinity;
-    if (!Number.isFinite(level) || level > maxLevel) {
-      this.level = level;
+    this.level = level;
+    const floor = this.opts.floor();
+    this.cache.pinFloor(floor.map((k) => scheme.idOf(k)));
+    if (!Number.isFinite(level) || level > (this.opts.maxLevel ?? Infinity)) {
       this.levelFade.reset();
+      this.cache.trim(frame, this.workingSet);
       return { level, draws: [], live: true, baked: 0, pending: 0, fading: false, stale: [] };
     }
-    const floor = this.opts.floor();
     const per = this.opts.bytesPerTile;
-    this.level = level;
     const chosen = levelUnderBytes(scheme, view, level, floor, per, this.cache.maxBytes);
     const wanted = chosen.wanted;
     level = chosen.level;
     const onScreen = wanted.filter((w) => !w.ring).map((w) => w.key);
     const n = onScreen.length;
     const ring = wanted.filter((w) => w.ring).map((w) => w.key);
-    this.cache.pinFloor(floor.map((k) => scheme.idOf(k)));
 
     const upTo = this.opts.standInLevels ?? 8, downTo = this.opts.finerLevels ?? 2;
 
@@ -201,8 +202,8 @@ export class TilePyramid<K, V, P> {
     // The tiles of the level the view is leaving are in use too. Left out, they would push those held for the next pan
     // or zoom past the count bound, to be baked again.
     const fadingFrom = shows.from === level ? 0 : new Set(picture.draws.filter((d) => scheme.levelOf(d.tile.key) !== level).map((d) => d.tile.id)).size;
-    const workingSet = onScreen.length + ring.length + floor.length + fadingFrom;
-    this.cache.trim(frame, workingSet);
+    this.workingSet = onScreen.length + ring.length + floor.length + fadingFrom;
+    this.cache.trim(frame, this.workingSet);
     // Trim never evicts a tile drawn this frame, but a release it runs may clear the pyramid or replace a drawn tile:
     // the picture is then drawn again from what is held, with no bake, release or fade step.
     if (picture.draws.some((d) => this.cache.get(d.tile.id) !== d.tile)) picture = pictureOf(input);
@@ -219,6 +220,7 @@ export class TilePyramid<K, V, P> {
   clear(): void {
     this.bakes.clear(this.frameNo);
     this.level = undefined;
+    this.workingSet = 0;
     this.levelFade.reset();
     this.cache.clear();
   }
