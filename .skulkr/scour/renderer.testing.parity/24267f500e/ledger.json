@@ -3,10 +3,14 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/renderer/src/testing/batch.ts",
+  "packages/renderer/src/testing/coverageEdges.ts",
+  "packages/renderer/src/testing/drawnRanges.ts",
   "packages/renderer/src/testing/fakeGpuDevice.ts",
+  "packages/renderer/src/testing/fakeMapping.ts",
   "packages/renderer/src/testing/glRecorder.ts",
   "packages/renderer/src/testing/ownDrawPaint.ts",
-  "packages/renderer/src/testing/parityHarness.ts"
+  "packages/renderer/src/testing/parityHarness.ts",
+  "packages/renderer/src/testing/pendingUploads.ts"
  ],
  "occasions": [
   {
@@ -196,6 +200,126 @@
    "at": "2026-12-23T04:15:28.156Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3544906,
+   "minutes": 1.3701999999999999,
+   "at": "2026-12-26T00:58:45.272Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.39827619999999997,
+   "minutes": 2.1085833333333333,
+   "at": "2026-12-26T01:01:00.744Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.4355761,
+   "minutes": 2.2269333333333337,
+   "at": "2026-12-26T01:03:17.520Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.4325538,
+   "minutes": 2.5070833333333336,
+   "at": "2026-12-26T01:05:53.522Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.4156953,
+   "minutes": 1.9710833333333333,
+   "at": "2026-12-26T01:07:58.706Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.5004192,
+   "minutes": 2.7150333333333334,
+   "at": "2026-12-26T16:08:03.546Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.390835,
+   "minutes": 1.6302500000000002,
+   "at": "2026-12-26T16:09:45.730Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.3781991,
+   "minutes": 1.7425666666666668,
+   "at": "2026-12-26T16:11:38.150Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.42813219999999996,
+   "minutes": 2.1484,
+   "at": "2026-12-26T16:14:00.883Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.4767886,
+   "minutes": 2.1853333333333333,
+   "at": "2026-12-26T16:16:17.731Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -970,11 +1094,13 @@
    "confidence": "sure",
    "firstOccasion": 12,
    "sightings": [
-    12
+    12,
+    21
    ],
    "sources": {
     "codex": [
-     12
+     12,
+     21
     ]
    }
   },
@@ -1436,6 +1562,890 @@
      17
     ]
    }
+  },
+  {
+   "id": "D56",
+   "claim": "Zero-area polygons add edges to the coverage mask",
+   "where": "packages/renderer/src/testing/coverageEdges.ts:72 (coverageEdges)",
+   "severity": "medium",
+   "scenario": "A clipped triangle collapses to three collinear vertices along a 10-pixel segment. The cover builder drops the triangle, but the edge walk still emits its segment because neither offset probe finds coverage. A triangle that covers zero area should contribute no boundary and should not exempt nearby pixels from the trim parity comparison.",
+   "size": "function",
+   "cause": "edge candidates and covers use different degeneracy rules",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A broken fragment module passes fake pipeline validation",
+   "where": "packages/renderer/src/testing/fakeGpuDevice.ts:131 (fakeGpuDevice)",
+   "severity": "medium",
+   "scenario": "Create a vertex module, enable failModules, then create a fragment module and build a render pipeline using both. The fragment reports a compile error, but the pipeline's validation scope resolves to null. A pipeline using a broken fragment module should fail just as one using a broken vertex module does.",
+   "size": "line",
+   "cause": "pipeline failure check only inspects the vertex stage",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21,
+     22
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/testing/fakeGpuDevice.ts"
+   ]
+  },
+  {
+   "id": "D58",
+   "claim": "Destroying a mapped fake buffer leaves all its backing bytes retained",
+   "where": "packages/renderer/src/testing/fakeMapping.ts:41 (fakeMappings)",
+   "severity": "low",
+   "scenario": "A test keeps a GPUBuffer handle to inspect its state after destroy, or retains it through recorded pass calls. The mapping methods still close over the entire fixed-size byte array after destroy. The handle can stay inspectable after destroy without retaining its backing storage.",
+   "fix": [
+    "packages/renderer/src/testing/fakeGpuDevice.ts"
+   ],
+   "size": "function",
+   "cause": "destroy unmaps without releasing the mapping storage",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "The GL recorder reports a lost context as usable when a renderer attaches",
+   "where": "packages/renderer/src/testing/glRecorder.ts:362 (createGLRecorder)",
+   "severity": "medium",
+   "scenario": "Dispatch webglcontextlost on the recorder canvas, then attach a renderer before dispatching webglcontextrestored. WeaselRenderer seeds its loss watcher through WebGLDevice.isContextLost(), but the recorder's unhandled isContextLost call returns undefined. The renderer therefore sees a usable context during the interval in which the fake has already discarded its GL state.",
+   "size": "function",
+   "cause": "loss events clear objects without updating the context's loss query",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Overlapping parity frames can swap ownership of an uncaptured GPU error",
+   "where": "packages/renderer/src/testing/parityHarness.ts:331 (renderFrame)",
+   "severity": "medium",
+   "scenario": "Start renderEach for two backend pairs on the shared device before either readback finishes. The second frame's pipeline validation can emit an uncaptured error while both readbacks are pending. When the first frame finishes, it drains that error and rejects; the frame that caused it can then pass. Each frame's verdict should reflect its own GPU work, or the harness should serialize frame comparisons.",
+   "size": "design",
+   "cause": "concurrent frames drain one shared error queue",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Releasing the parity device leaves its loss callback able to report into a new case",
+   "where": "packages/renderer/src/testing/parityHarness.ts:94 (openDevice)",
+   "severity": "medium",
+   "scenario": "A device is lost for reason unknown and releaseDevice runs before the device.lost promise callback runs. Release aborts the uncaptured-error listener, but the queued loss callback still appends an error. If the next case opens a fresh device and renders, it can fail on the old device's loss even though the old device was released before the callback ran.",
+   "size": "line",
+   "cause": "loss callback ignores the release signal",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Buffer writes vanish from fake mapped reads",
+   "where": "packages/renderer/src/testing/fakeGpuDevice.ts:117 (fakeGpuDevice)",
+   "severity": "medium",
+   "scenario": "Write a four-byte value through queue.writeBuffer into a MAP_READ | COPY_DST buffer, then map and read the range. The fake returns four zeros because it only updates its buffer storage through mapped writes. A readback test sees the wrong bytes even without any drawing.",
+   "fix": [
+    "packages/renderer/src/testing/fakeMapping.ts"
+   ],
+   "size": "function",
+   "cause": "writeBuffer is disconnected from the fake buffer backing store",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Recorded passes can change when a texture view descriptor is reused",
+   "where": "packages/renderer/src/testing/fakeGpuDevice.ts:94 (fakeGpuDevice)",
+   "severity": "low",
+   "scenario": "Create a view with baseMipLevel 0, begin a pass with it, then change the descriptor to baseMipLevel 1 to create another view for the next pass. The first pass still holds the original view, but its desc now says mip 1. Each view should retain the descriptor it was created with.",
+   "size": "line",
+   "cause": "texture views retain the caller's descriptor by reference",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     22
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/testing/fakeGpuDevice.ts"
+   ]
+  },
+  {
+   "id": "D64",
+   "claim": "The GL recorder retains attribute and uniform tables across context loss",
+   "where": "packages/renderer/src/testing/glRecorder.ts:283 (createGLRecorder)",
+   "severity": "medium",
+   "scenario": "Link a program and look up an attribute and a uniform, then lose and restore the context. The old program still resolves to its pre-loss locations and both strong tables retain it. Repeating restoration while dropping old handles leaves those tables growing for the lifetime of the recorder.",
+   "fix": [
+    "packages/renderer/src/testing/recordedProgramState.ts"
+   ],
+   "size": "function",
+   "cause": "program lookup tables are omitted from context-loss cleanup",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "An inactive uniform gets a usable location in the GL recorder",
+   "where": "packages/renderer/src/testing/glRecorder.ts:330 (createGLRecorder)",
+   "severity": "low",
+   "scenario": "Supply activeUniforms for a linked program and request a location for an optimized-away uniform. GlProgram.lookupUniforms only skips null, but the recorder mints a location regardless of the supplied reflection list. A uniform-upload test can consequently observe an upload that real WebGL skips.",
+   "size": "function",
+   "cause": "location lookup is independent of supplied active uniform metadata",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "An in-flight parity frame can pass after its backend pair is closed",
+   "where": "packages/renderer/src/testing/parityHarness.ts:327 (renderFrame)",
+   "severity": "medium",
+   "scenario": "Start renderEach, then call closeBackends while the luminance-independent RGBA readback is waiting for mapAsync. The copy buffer belongs to readGpu and survives renderer disposal, so the earlier call can still return a successful frame. Its completion also takes the shared error queue, which can now hold errors from the next case. The closed-pair check needs to cover completion as well as entry.",
+   "size": "function",
+   "cause": "closed status is checked only before asynchronous frame work",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Overwritten uploads inherit the layout of an unrelated later draw",
+   "where": "packages/renderer/src/testing/pendingUploads.ts:78 (consume)",
+   "severity": "medium",
+   "scenario": "Upload floats before configuring pointers, replace the entire buffer with bufferData, then configure pointers and draw the replacement. The original upload has no surviving bytes but remains pending because its stride was undefined when overwritten. It receives the replacement draw's stride and vertexUploads can report the discarded payload as matching that stride. Repeated staging uploads before setting up the layout also retain all discarded payloads until draw or reset.",
+   "size": "function",
+   "cause": "superseded unresolved uploads remain eligible for later stride inference",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A draw consumes uploads from untouched ranges of its vertex buffer",
+   "where": "packages/renderer/src/testing/pendingUploads.ts:74 (consume)",
+   "severity": "medium",
+   "scenario": "Stage two disjoint sets of vertices in one buffer, point at that buffer, and draw the sets separately with drawArrays first/count. The first draw receives both uploads in its recorded metadata and the second receives neither. A stagedVertices assertion can attribute vertices to the wrong draw even when each range was uploaded once and read once.",
+   "fix": [
+    "packages/renderer/src/testing/recordedVertices.ts",
+    "packages/renderer/src/testing/pendingUploads.ts"
+   ],
+   "size": "design",
+   "cause": "consumption tracks buffer identity and stride without the range read",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A point-sized clipped triangle can erase whole coverage edges",
+   "where": "packages/renderer/src/testing/coverageEdges.ts:31 (coverOf)",
+   "severity": "medium",
+   "scenario": "trimRibbonPolygons can emit three copies of one vertex when a trim bound lands exactly on that triangle's only surviving vertex. The polygon has zero area and zero longest side, so the strict comparison accepts it with no half-planes. An offset edge probe whose bounding box crosses that point's slack box is then marked covered along its entire length. For the quad in coverageEdges.test.ts, adding [10, -1/256, 10, -1/256, 10, -1/256] hides the edge at y = 0.",
+   "size": "line",
+   "cause": "zero area compared strictly against zero",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "The GL recorder can rebind a framebuffer from before context loss",
+   "where": "packages/renderer/src/testing/glRecorder.ts:209 (recordFramebuffers)",
+   "severity": "medium",
+   "scenario": "Extend the recorder's context-loss test by binding its old framebuffer after restore, just as that test rebinds its old texture. DRAW_FRAMEBUFFER_BINDING returns the stale framebuffer even though restoration invalidated the handle. A test can therefore miss a renderer reusing an invalid target.",
+   "size": "function",
+   "cause": "framebuffer bindings reset without invalidating handles",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/testing/glRecorder.ts"
+   ]
+  },
+  {
+   "id": "D71",
+   "claim": "Reusing a texture size descriptor changes the fake's earlier creation record",
+   "where": "packages/renderer/src/testing/fakeGpuDevice.ts:85 (texture)",
+   "severity": "low",
+   "scenario": "Create a 64×64 texture using a size object, then change that object's width to 128 and use it to create a second texture. The first fake texture still reports width 64, while fake.textures[0].desc.size reports width 128. The creation record should preserve the extent the first texture was created with.",
+   "size": "line",
+   "cause": "shallow copy aliases the caller's extent",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A shallow crossing extends a coverage edge into the interior of the union",
+   "where": "packages/renderer/src/testing/coverageEdges.ts:78 (coverageEdges)",
+   "severity": "low",
+   "scenario": "Use a rectangle spanning x=0 to 40 and y=0 to 10 and a convex polygon extending from y=-10 to a bottom side that slopes from (0,-0.02) to (40,0.02). The union's top edge follows the rectangle only up to x=20, but its outside probe at y=-1/256 remains uncovered until about x=23.85. The returned rectangle edge therefore masks pixels near a several-pixel internal seam in the trim parity comparison.",
+   "fix": [
+    "packages/renderer/src/testing/coverageEdges.ts"
+   ],
+   "size": "design",
+   "cause": "probe displacement is amplified at shallow crossings",
+   "confidence": "likely",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Relinking a program leaves its old uniform locations valid in the GL recorder",
+   "where": "packages/renderer/src/testing/glRecorder.ts:324 (createGLRecorder)",
+   "severity": "low",
+   "scenario": "Link a program, look up a uniform location, then relink it successfully and look up the same uniform. The recorder returns the first link's exact location token again, even though successful WebGL relinking invalidates locations from the previous link. The attribute cache is refreshed on that same link call.",
+   "fix": [
+    "packages/renderer/src/testing/glRecorder.ts"
+   ],
+   "size": "line",
+   "cause": "linking never clears per-program uniform locations",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A recovered parity device's first frame can fail on the previous device's loss",
+   "where": "packages/renderer/src/testing/parityHarness.ts:331 (renderFrame)",
+   "severity": "medium",
+   "scenario": "Open a pair, lose its device, and open a replacement pair through openBackends after the loss handler runs. With no intervening takeErrors or global teardown, a successful frame on the replacement fails with the old device's loss message. The device cache already moved to a new GPUDevice, but the frame still drains errors from the previous one.",
+   "fix": [
+    "packages/renderer/src/testing/parityHarness.ts"
+   ],
+   "size": "design",
+   "cause": "error collection is shared across device generations",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A draw consumes uploads in the padding between strided vertices",
+   "where": "packages/renderer/src/testing/drawnRanges.ts:58 (readRanges)",
+   "severity": "medium",
+   "scenario": "With a single enabled float attribute at offset 0 and stride 16, upload a float at byte 8, then draw vertices 0 and 1. The draw reads bytes 0–4 and 16–20, but the recorder returns 0–20 and consumes the upload at byte 8. A later draw with the attribute at offset 8 then loses that upload from its trace.",
+   "fix": [
+    "packages/renderer/src/testing/pendingUploads.ts"
+   ],
+   "size": "design",
+   "cause": "strided reads collapsed into a contiguous bounding range",
+   "confidence": "sure",
+   "recurs": "D68",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     25,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "An indexed draw consumes uploads for vertices its index buffer skips",
+   "where": "packages/renderer/src/testing/drawnRanges.ts:36 (indexSpan)",
+   "severity": "medium",
+   "scenario": "Upload vertex 1 separately, then draw a triangle with indices [0, 2, 3] and later one with [0, 1, 2]. The first draw's index span includes vertex 1 and consumes its upload, although only the second draw fetches that vertex.",
+   "fix": [
+    "packages/renderer/src/testing/recordedVertices.ts",
+    "packages/renderer/src/testing/pendingUploads.ts"
+   ],
+   "size": "design",
+   "cause": "known nonconsecutive indices reduced to their minimum and maximum",
+   "confidence": "sure",
+   "recurs": "D68",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25,
+    27
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     25,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A texture created from a one-shot extent iterable has no width",
+   "where": "packages/renderer/src/testing/fakeGpuDevice.ts:98 (texture)",
+   "severity": "low",
+   "scenario": "Use the iterable extent accepted by GPUTextureDescriptor.size, for example the iterator from [64, 32].values(). The descriptor snapshot consumes it and correctly records [64, 32]. Texture creation consumes the same iterator again and returns width undefined and height 1, where the recorded texture should be 64 by 32.",
+   "size": "line",
+   "cause": "texture extent iterated twice",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     25,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Deleting the current GL program changes which vertex attributes its draws read",
+   "where": "packages/renderer/src/testing/glRecorder.ts:353 (createGLRecorder apply)",
+   "severity": "medium",
+   "scenario": "Link and use a program with one vertex input, leave a second attribute enabled on another buffer, and call deleteProgram before the next draw. GL keeps the current executable and its vertex inputs until a different program is bound. The recorder still reports the deleted program as CURRENT_PROGRAM, but discards its input list immediately, so the next draw consumes the second buffer's pending upload.",
+   "fix": [
+    "packages/renderer/src/testing/recordedVertices.ts",
+    "packages/renderer/src/testing/recordedProgramState.ts"
+   ],
+   "size": "design",
+   "cause": "deferred program deletion modeled as immediate metadata removal",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    27
+   ],
+   "sources": {
+    "codex": [
+     23,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "STREAM_DRAW uploads are recorded with usage zero",
+   "where": "packages/renderer/src/testing/glRecorder.ts:97 (GL_CONSTANTS)",
+   "severity": "low",
+   "scenario": "The streaming upload cases in vertexUploads.test.ts and glRecorder.test.ts call bufferData with gl.STREAM_DRAW. The constant is missing and falls back to zero, so the calls log an invalid buffer usage and a check against gl.STREAM_DRAW cannot distinguish it from another unlisted usage such as STREAM_READ.",
+   "size": "line",
+   "cause": "streaming usage omitted from constants table",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A sub-float overwrite erases untouched bytes from the upload trace",
+   "where": "packages/renderer/src/testing/pendingUploads.ts:42 (uncovered)",
+   "severity": "low",
+   "scenario": "Use a packed UNSIGNED_BYTE attribute as in vertexUploads.test.ts, upload its backing bytes through a Float32Array, then patch byte 0 with bufferSubData and a one-byte Uint8Array. If a draw reads the other three components, the recorder drops their original upload because the one-byte overwrite is rounded up to a full float.",
+   "fix": [
+    "packages/renderer/src/testing/recordedVertices.ts"
+   ],
+   "size": "design",
+   "cause": "byte overwrites tracked at float granularity",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    27
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Reporting a clean replacement-device frame fails on the previous device's loss",
+   "where": "packages/renderer/src/testing/parityHarness.ts:411 (report)",
+   "severity": "medium",
+   "scenario": "Lose the shared device, acquire its replacement, and render a matching frame on the replacement. The existing replacement-device test shows renderEach succeeds and the old loss is still queued. Passing the new frame's diff to report with its ordinary two arguments drains that old error and throws against the successful replacement frame.",
+   "size": "design",
+   "cause": "frame comparison reports drain the global device error queue",
+   "confidence": "sure",
+   "recurs": "D74",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A frame on a caller-supplied device can pass despite an uncaptured GPU error",
+   "where": "packages/renderer/src/testing/parityHarness.ts:352 (renderFrame)",
+   "severity": "medium",
+   "scenario": "Use the hand-built pair pattern from parityHarness.test.ts with its own fakeGpuDevice and have the GPU render callback raise an uncapturederror, as the existing overlapping-frame test does. RenderFrame allocates a record for this device but no code subscribes to its errors unless parityDevice opened it, so the frame succeeds and the error is never reported.",
+   "size": "design",
+   "cause": "device records and device listeners acquired through different paths",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    26,
+    27
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A delayed pipeline rejection can be charged to the next frame",
+   "where": "packages/renderer/src/testing/parityHarness.ts:369 (renderFrame)",
+   "severity": "medium",
+   "scenario": "Render the custom-paint frame from parityHarness.test.ts with a pipeline trial whose validation pop settles after the outer frame scope and readback, as can be simulated with the deferred popErrorScope pattern in the same tests. The renderer forwards the trial error only once its own pops settle. The first frame can return successfully, then the forwarded error lands in the shared queue and a clean queued frame takes it.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts"
+   ],
+   "size": "design",
+   "cause": "frame settles without awaiting the renderer's pipeline trials",
+   "confidence": "likely",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Fully overwritten uploads with no stride accumulate in the draw's pending list",
+   "where": "packages/renderer/src/testing/pendingUploads.ts:69 (cover)",
+   "severity": "medium",
+   "scenario": "Repeat the two-block, ambiguous vertex layout from vertexUploads.test.ts, streaming the next frame's data to one buffer with two bufferData calls before each draw. Each first upload is fully overwritten before drawing, but stays pending with a null stride. Both covering and drawing rescan every such upload from every previous frame. This adds quadratic work to a long recording and keeps references to old data even though no draw can consume it.",
+   "size": "design",
+   "cause": "overwritten stride bookkeeping shares the live draw queue",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     23,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Writing to a buffer on the wrong WebGPU device silently succeeds in the fake",
+   "where": "packages/renderer/src/testing/fakeGpuDevice.ts:92 (writeBuffer)",
+   "severity": "medium",
+   "scenario": "Make two fake devices, create a COPY_DST buffer on the first, and call the second device's queue.writeBuffer with that buffer inside a validation scope. The scope resolves to null because the second device cannot find the buffer in its store. A real queue reports validation for a resource owned by a different device.",
+   "size": "line",
+   "cause": "missing local buffer treated as a successful no-op",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     25,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "The GL recorder creates usable objects while its context is lost",
+   "where": "packages/renderer/src/testing/glRecorder.ts:418 (createGLRecorder)",
+   "severity": "medium",
+   "scenario": "Dispatch webglcontextlost on the recorder canvas, then call createTexture, bindTexture, and isTexture before the restore. The recorder returns a handle and recognizes it as a texture while isContextLost is true. WebGL returns null from createTexture in this interval and cannot bind a texture. This lets context-loss tests accept resource creation attempted before restoration.",
+   "size": "function",
+   "cause": "dispatch checks stale handle arguments but ignores the context's current lost state",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Teardown lets a canceled frame's late GPU error fail the next case",
+   "where": "packages/renderer/src/testing/parityHarness.ts:366 (renderFrame)",
+   "severity": "medium",
+   "scenario": "Start a frame on the shared device and closeBackends while its readback is pending. If an uncaptured error from that frame arrives after closeBackends cleared errors but before readback settles, requireUnclosed throws before the old frame drains the error. Open another pair and render on the shared device. The new frame takes the queued error and fails even if its own work succeeded.",
+   "size": "function",
+   "cause": "both frame completion paths check for closure before cleaning up the closing frame's errors",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "The fake buffer rejects an empty mapped range that falls inside an existing mapped range",
+   "where": "packages/renderer/src/testing/fakeMapping.ts:101 (getMappedRange)",
+   "severity": "low",
+   "scenario": "Map a 32-byte buffer and take getMappedRange(0, 32), then call getMappedRange(8, 0). The offset and size are aligned, and the zero-byte range shares no bytes with the first range. The fake throws an overlap error. The reverse request order has the same problem.",
+   "size": "line",
+   "cause": "the interval overlap predicate assumes both ranges are nonempty",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    27
+   ],
+   "sources": {
+    "codex": [
+     24,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Releasing the shared device can leave an opening pair on a destroyed device",
+   "where": "packages/renderer/src/testing/parityHarness.ts:264 (releaseDevice)",
+   "severity": "medium",
+   "scenario": "Start openBackends and hold its validation promise open, as the teardown test does. Call releaseDevice, then resolve validation with null. Release destroys the pair's device without invalidating the setup generation or disposing the pair, so openBackends can fulfill with renderers over the destroyed device. The pending setup should reject and release its contexts.",
+   "size": "function",
+   "cause": "device release bypasses backend setup cancellation",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    27
+   ],
+   "sources": {
+    "codex": [
+     25,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Device error events bypass the onuncapturederror handler in the fake device",
+   "where": "packages/renderer/src/testing/fakeGpuDevice.ts:203 (fakeErrors)",
+   "severity": "low",
+   "scenario": "Assign device.onuncapturederror, then use a misaligned queue write to a COPY_DST buffer without an error scope. The backing EventTarget dispatches the event to addEventListener subscribers only. Code using the declared handler property never sees the error.",
+   "size": "function",
+   "cause": "handler property is disconnected from the event target",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Invalid map requests on a fake buffer leave validation error scopes empty",
+   "where": "packages/renderer/src/testing/fakeMapping.ts:76 (mapAsync)",
+   "severity": "low",
+   "scenario": "Push a validation scope and request MAP_READ on a COPY_DST-only buffer. The fake rejects the mapping promise but popErrorScope resolves to null. WebGPU also generates a validation error for the invalid usage, which the scope should capture.",
+   "fix": [
+    "packages/renderer/src/testing/fakeGpuDevice.ts"
+   ],
+   "size": "function",
+   "cause": "mapping validation only rejects the promise",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Draining a lost device's errors keeps the device alive",
+   "where": "packages/renderer/src/testing/parityHarness.ts:125 (takeErrors)",
+   "severity": "low",
+   "scenario": "Use parityDevice to test device loss and recovery, drain each expected loss with takeErrors, then release the current device once at the end. The records map strongly retains every previous lost device, including its now-empty error record. This grows with each replacement unless closeBackends also runs, even in a caller that only uses the harness's device helpers and has no backends.",
+   "size": "function",
+   "cause": "drained records for retired devices are never removed by the device helpers",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "An empty vertex upload can be attributed to a draw",
+   "where": "packages/renderer/src/testing/pendingUploads.ts:24 (piecesIn)",
+   "severity": "low",
+   "scenario": "Stream an empty Float32Array with bufferSubData at byte 8 into an existing vertex buffer, then draw a contiguous position range from byte 0 through byte 24. The empty upload is reported by the draw even though it supplied no bytes. A draw with unknown indices also takes it because its list of pieces is nonempty.",
+   "size": "line",
+   "cause": "zero-length uploads start out with a piece",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1458,7 +2468,7 @@
   "lines": 1347
  },
  "firstArea": "renderer.testing_1",
- "reviewAt": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
+ "reviewAt": "608c0cf191224e8fbf3c24436bdbe6d8625684f7",
  "fixMoves": [
   {
    "run": 765,
@@ -1500,6 +2510,20 @@
    "from": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
    "to": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
    "kept": 1
+  },
+  {
+   "after": 17,
+   "from": "f643b072817ca88e8bb1da460223b646c3e17816",
+   "to": "aacd3660caa18555e62bd2e3c21e0ce86913cc6b",
+   "kept": 0.859,
+   "gained": 3
+  },
+  {
+   "after": 22,
+   "from": "d7ddd6217ddf72006b0492a07800a2cc74c2f4bb",
+   "to": "608c0cf191224e8fbf3c24436bdbe6d8625684f7",
+   "kept": 0.987,
+   "gained": 1
   }
  ],
  "lines": 731,
@@ -1557,6 +2581,24 @@
    "from": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
    "to": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
    "changed": false
+  },
+  {
+   "id": "D45",
+   "run": null,
+   "verdict": "fixed",
+   "after": 17,
+   "from": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
+   "to": "f643b072817ca88e8bb1da460223b646c3e17816",
+   "changed": true
+  },
+  {
+   "id": "D57",
+   "run": null,
+   "verdict": "fixed",
+   "after": 22,
+   "from": "aacd3660caa18555e62bd2e3c21e0ce86913cc6b",
+   "to": "d7ddd6217ddf72006b0492a07800a2cc74c2f4bb",
+   "changed": true
   }
  ]
 }
