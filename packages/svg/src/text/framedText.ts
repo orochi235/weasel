@@ -14,7 +14,6 @@ import { svgLeafFromKit } from '../export/kitLeaf';
 import { boxOfPath, leafDraft, NO_INHERIT } from '../unpack/draftLeaf';
 import { boxContentIn } from '../geometry/framedPath';
 import { fillDataFromSvg } from '../unpack/draftPaint';
-import { fadeFill } from '../paint/fadePaint';
 import { sceneMetaOf } from '../meta/sceneMeta';
 import { frameOf } from '../meta/sceneMetaNode';
 import { writtenAlike } from '../geometry/writtenAlike';
@@ -72,7 +71,7 @@ export function framedTextParts(g: SvgGroupNode): FramedTextParts | null {
 export function framedTextReading(g: SvgGroupNode): FramedTextReading | null {
   const parts = framedTextParts(g);
   if (!parts || !isPlainPart(parts.text) || parts.text.meta !== undefined) return null;
-  const { pose, data } = framedTextDraft(parts, 1);
+  const { pose, data } = framedTextDraft(parts);
   const stated = frameOf(sceneMetaOf(g));
   const shadow = stated.shadow ?? (parts.shadow ? shadowOf(parts.shadow, pose) : undefined);
   const edges: (TextEdge | undefined)[] = stated.edge ? [stated.edge] : parts.edge ? edgesOf(parts.edge, data.background, pose) : [undefined];
@@ -160,23 +159,22 @@ function shadeOf(background: Fill, color: string): number | null {
 }
 
 /**
- * One text leaf's draft from a framed group's parts, faded by `by`: the box's pose, its paint, if any, as
+ * One text leaf's draft from a framed group's parts, before any opacity fades it: the box's pose, its paint, if any, as
  * `background`, the text's inset as `padding`, and `overflow: 'clip'` where the group clips. The inset is the larger
  * of the two, since a padding past half the box's shorter side is clamped on that axis alone (`textBoxOf`).
  */
-export function framedTextDraft(parts: FramedTextParts, by: number): { pose: SvgDraftPose; data: SvgKitLeafData } {
-  const text = leafDraft(parts.text, NO_INHERIT, by);
+export function framedTextDraft(parts: FramedTextParts): { pose: SvgDraftPose; data: SvgKitLeafData } {
+  const text = leafDraft(parts.text, NO_INHERIT);
   const content = boxContentIn(parts.box, text.pose);
   const box = boxOfPath(content.path);
   const fill = fillDataFromSvg(content.fill, box);
-  const paint = fill && fadeFill(fill, by);
   const pose: SvgDraftPose = { ...text.pose, ...box };
   const padding = Math.max(0, text.pose.x - box.x, text.pose.y - box.y);
   return {
     pose,
     data: {
       ...text.data,
-      ...(paint ? { background: { paint } } : {}),
+      ...(fill ? { background: { paint: fill } } : {}),
       ...(padding > 0 ? { padding } : {}),
       ...(parts.framed.clip ? { overflow: 'clip' as const } : {}),
     },

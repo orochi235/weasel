@@ -93,7 +93,7 @@ export function sourceViewport(parsed: Parsed): Rect {
 /** Lower a parsed source to the drafts a scene adds, with the viewport it is seen through. */
 function lower(parsed: Parsed) {
   let seq = 0;
-  return { parsed, viewport: sourceViewport(parsed), drafts: svgNodesToKitDrafts(parsed, () => `svg-${seq++}`) };
+  return { parsed, viewport: sourceViewport(parsed), drafts: svgNodesToKitDrafts(parsed, () => `svg-${seq++}`, { pageGroups: true }) };
 }
 
 type Imported = ReturnType<typeof lower>;

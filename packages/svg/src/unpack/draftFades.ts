@@ -1,20 +1,20 @@
 /**
  * Which animated opacities reach a draft. An element's `opacity` is multiplied into the paints of
- * every leaf under it (`svgNodesToKitDrafts`), so a clip moving one needs each leaf to say which
+ * every leaf and group box under it (`svgNodesToKitDrafts`), so a clip moving one needs each to say which
  * animated elements it is faded by, and by how much everything else fades it.
  */
 import type { Clip, ClipTrack } from '@weasel-js/animator';
 import type { SvgKitLeafData } from '../export/fromKit';
 import type { SvgAnimatedFrom, SvgNode } from '../types';
 
-/** What fades a leaf: the static `opacity` of each animated element over it or on it, by id, and
+/** What fades a leaf or a group's box: the static `opacity` of each animated element over it or on it, by id, and
  *  the product of every other opacity that does. */
 export interface Fades {
   readonly by: Readonly<Record<string, number>>;
   readonly rest: number;
 }
 
-/** A leaf draft's fades, and its paints as they are before any opacity fades them. */
+/** A draft's fades, and its paints as they are before any opacity fades them. */
 export interface DraftFade extends Fades {
   readonly unfaded: SvgKitLeafData;
   /** Beside `unfaded.runs`, what reaches each run's own paints: `SvgTextNode.runsAnimatedFrom`. */
@@ -47,7 +47,7 @@ function fadesUnder(fades: Fades, n: SvgNode, animated: ReadonlySet<string>): Fa
 export interface FadeWalk {
   readonly now: Fades;
   under<T>(n: SvgNode, visit: () => T): T;
-  /** The `fade` a leaf `source` drafted now carries, or undefined where no animation reaches it. */
+  /** The `fade` what `source` drafts now carries, or undefined where no animation reaches it. */
   fadeOf(source: SvgNode, unfaded: () => SvgKitLeafData): DraftFade | undefined;
 }
 

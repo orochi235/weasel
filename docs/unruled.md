@@ -85,6 +85,26 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `note` outline in a Mermaid class diagram, a Mermaid block diagram's grid with cells placed, and the colors of a
   Mermaid sequence region, whose own table reports those it loses. Dismissing the finding, with `unless` covering
   both, was the alternative (`registry` D84).
+## Audit scour fix 2060 (2026-12-26): fitting and fading an imported SVG
+
+- 2026-12-26 (the ruling's direction, scour fix 2060): a group draft from `svgNodesToKitDrafts` carries `fade` where an
+  animated opacity reaches the background or border it paints, which only a leaf's did (`svg.unpack~b1` D38).
+- 2026-12-26 (the ruling's direction, scour fix 2060): opening an SVG drops a group that held only path effects with
+  nothing left to show, and keeps one that was empty in the file (`svg.unpack~b1` D32, D36).
+- 2026-12-26 (the fixer's call, scour fix 2060): `unpackSvgFiles` fits a shape with a fill that shows and a transparent
+  stroke by its fill alone. Counting the stroke's width was the alternative (`svg.unpack~b1` D37).
+- 2026-12-26 (the ruling's direction, scour fix 2060): where a dropped file's pixel-wide strokes cannot fit 90% of the
+  view by themselves, `unpackSvgFiles` fits the rest and lets them run past it (`svg.unpack~b1` D27, D40).
+- 2026-12-26 (the ruling's direction, scour fix 2060): `parseSvg` gives a `<g>` that turns its stroke off a `stroke` of paint `none`, and an absent `fill` or
+  `stroke` on an `SvgGroupNode` means only that it states nothing (`svg.unpack~b2` D29, D39).
+- 2026-12-26 (the fixer's call, scour fix 2060): a `<g>` that would be a mark or a boolean opens as a plain group where its own element is hidden
+  and something after it shows, since hiding a mark hides what it holds. Keeping the mark and moving its children out
+  from under it was the alternative (`svg.unpack~b2` D41).
+- 2026-12-26 (the ruling's direction, scour fix 2060): a clipping group whose clip is not the box its file states takes its box from the clip and keeps
+  the stated turn, and one that also paints its box opens as a box beside a clipped group (`svg.unpack~b2` D35).
+- 2026-12-26 (the ruling's direction, scour fix 2060): a page of a dropped file arrives as a group clipped to the page, through `svgNodesToKitDrafts`' new
+  `pageGroups`; loose content running past the page was the alternative. WeaselDraw's Import SVG does the same
+  (the fixer's call) (`svg.unpack~b2` D28).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 

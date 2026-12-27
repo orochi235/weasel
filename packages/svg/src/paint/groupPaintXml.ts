@@ -5,6 +5,7 @@
  * attribute a group above it set, or it picks the group's up.
  */
 import { dashPattern } from '@weasel-js/core';
+import { hasMarker } from '@weasel-js/paint';
 import { hasOwnKey, lossesOf } from '@weasel-js/registry';
 import { GROUP_STROKE_COVERAGE } from '../write/coverage';
 
@@ -47,7 +48,8 @@ export function groupPaintAttrs(
   if (node.fill && !node.inherits?.fill) own(paintAttrs(node.fill, 'fill', registry), FILL_ATTRS);
   if (node.stroke && !node.inherits?.stroke) {
     for (const { lost } of lossesOf(GROUP_STROKE_COVERAGE, node.stroke)) warn(lost);
-    const attrs = strokeAttrsFor(node.stroke, registry, warn);
+    const drawsNone = node.stroke.paint.kind === 'none' && !hasMarker(node.stroke);
+    const attrs = drawsNone ? ['stroke="none"'] : strokeAttrsFor(node.stroke, registry, warn);
     // A non-finite dash inherits as the native attribute does, so one is stated for what is below to reset.
     if (node.stroke.dash && dashPattern(node.stroke.dash) === 'non-finite') attrs.push(`stroke-dasharray="${INITIAL['stroke-dasharray']}"`);
     own(attrs, STROKE_ATTRS);

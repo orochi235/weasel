@@ -7,12 +7,10 @@
  */
 import { createTarget, type Target } from '@weasel-js/animator';
 import { restDataField, showDataField, type DataLens, type DataTargetScene, type NodeId } from '@weasel-js/core';
-import { mapFillPaint } from '../paint/fillPaint';
+import { fadeData, type FadeStrength } from '../paint/fadePaint';
 import type { DraftFade } from '../unpack/draftFades';
 import type { SvgAnimatedFrom } from '../types';
 import type { SvgKitLeafData } from '../export/fromKit';
-import type { Paint, Stroke } from '@weasel-js/core';
-import type { StyledRun } from '@weasel-js/text';
 
 /** The element a paint's `fill-opacity` or `stroke-opacity` comes from where a clip moves it, and the value it
  *  takes there, which the unfaded paint is without. */
@@ -26,7 +24,7 @@ export const ownFadesOf = (from: SvgAnimatedFrom | undefined): OwnFades => ({
   ...(from?.['fill-opacity'] ? { fill: from['fill-opacity'] } : {}), ...(from?.['stroke-opacity'] ? { stroke: from['stroke-opacity'] } : {}),
 });
 
-/** A leaf a fade reaches: its node, its fades, and the fill and stroke opacity it shows at full strength. */
+/** A leaf or a painted group a fade reaches: its node, its fades, and the fill and stroke opacity it shows at full strength. */
 export interface FadedLeaf {
   readonly node: string;
   readonly fade: DraftFade;
@@ -38,58 +36,6 @@ export interface FadedLeaf {
 }
 
 type Data = SvgKitLeafData & Record<string, unknown>;
-
-const isPaintHolder = (v: unknown): v is { paint?: Paint } => typeof v === 'object' && v !== null;
-
-const opacityTo = (p: Paint | undefined, base: Paint | undefined, k: number): Paint | undefined =>
-  p && { ...p, opacity: (base?.opacity ?? 1) * k };
-
-function strokeTo(stroke: unknown, base: unknown, k: number): unknown {
-  if (!isPaintHolder(stroke) || !stroke.paint) return stroke;
-  return { ...(stroke as Stroke), paint: opacityTo(stroke.paint, (base as Stroke | undefined)?.paint, k) };
-}
-
-/** A fade's strengths: on the node's fill and stroke, on each run's, and on the whole element, which a paint
- *  opacity does not reach and which is all a paint no animated paint opacity reaches is faded by. */
-interface Strength {
-  readonly fill: number;
-  readonly stroke: number;
-  readonly whole: number;
-  readonly runs?: readonly (readonly [fill: number, stroke: number])[];
-}
-
-/** `runs` with each run's paints at its strengths times the opacity its counterpart in `unfaded` has. */
-function fadedRuns(runs: readonly StyledRun[], unfaded: readonly StyledRun[] | undefined, { whole, runs: strengths }: Strength): StyledRun[] {
-  return runs.map((r, i) => {
-    const base = unfaded?.[i];
-    const [fill, stroke] = strengths?.[i] ?? [whole, whole];
-    return {
-      ...r,
-      ...(r.fill?.paint ? { fill: { ...r.fill, paint: opacityTo(r.fill.paint, base?.fill?.paint, fill) } } : {}),
-      ...(r.stroke ? { stroke: strokeTo(r.stroke, base?.stroke, stroke) as Stroke } : {}),
-    };
-  });
-}
-
-/** `data` with its paints at their strengths times what they are unfaded, and an image and a background at the whole one. */
-function faded(data: Data, unfaded: Data, strength: Strength): Data {
-  const { fill, stroke, whole } = strength;
-  const out: Data = { ...data };
-  if (isPaintHolder(data.fill) && 'paint' in data.fill) {
-    out.fill = { ...data.fill, paint: opacityTo(data.fill.paint, (unfaded.fill as { paint?: Paint } | undefined)?.paint, fill) } as Data['fill'];
-  } else if (typeof data.text === 'string' && data.fill && isPaintHolder(unfaded.fill)) {
-    out.fill = mapFillPaint(unfaded.fill as never, (p: Paint) => ({ ...p, opacity: (p.opacity ?? 1) * fill })) as Data['fill'];
-  }
-  if (data.stroke !== undefined) out.stroke = strokeTo(data.stroke, unfaded.stroke, stroke) as Data['stroke'];
-  if (Array.isArray(data.runs)) out.runs = fadedRuns(data.runs as StyledRun[], unfaded.runs as StyledRun[] | undefined, strength);
-  if (isPaintHolder(data.image)) out.image = { ...(data.image as object), opacity: whole } as Data['image'];
-  // A text's background is the box its element draws, which the element's opacity fades and its text's fill-opacity does not.
-  if (isPaintHolder(data.background) && data.background.paint) {
-    const base = (unfaded.background as { paint?: Paint } | undefined)?.paint;
-    out.background = { ...data.background, paint: opacityTo(data.background.paint, base, whole) } as Data['background'];
-  }
-  return out;
-}
 
 /**
  * A maker of opacity targets over `leaves`: `target(key)` is the target of `<id>.opacity`,
@@ -116,15 +62,15 @@ export function createFadeTargets(
     ...[leaf.own, ...(leaf.runs ?? [])].flatMap((own) => [fillKey(own), strokeKey(own)].filter((k): k is string => k !== undefined)),
   ];
 
-  const lensOf = (leaf: FadedLeaf): DataLens<Data, Strength> => {
+  const lensOf = (leaf: FadedLeaf): DataLens<Data, FadeStrength> => {
     const base = leaf.fade.unfaded as Data;
-    return { key: 'svg:fade', get: () => ({ fill: 1, stroke: 1, whole: 1 }), with: (data, strength) => faded(data, base, strength) };
+    return { key: 'svg:fade', get: () => ({ fill: 1, stroke: 1, whole: 1 }), with: (data, strength) => fadeData(data, base, strength) };
   };
   const lenses = new Map(leaves.map((l) => [l, lensOf(l)]));
 
   /** `leaf`'s strengths with each factor read by `factor`: committed data never takes a shown one. A paint takes
    *  every element opacity over it, and the one paint opacity its own element's cascade names, if any. */
-  const strengthOf = (leaf: FadedLeaf, factor: (key: string) => number): Strength => {
+  const strengthOf = (leaf: FadedLeaf, factor: (key: string) => number): FadeStrength => {
     let whole = leaf.fade.rest;
     for (const id of Object.keys(leaf.fade.by)) whole *= factor(`${id}.opacity`);
     const times = (key: string | undefined): number => (key === undefined ? whole : whole * factor(key));

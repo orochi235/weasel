@@ -190,6 +190,14 @@ describe('Save then Open: a mark with children', () => {
 });
 
 describe('importSvgText', () => {
+  it('keeps what a page of the file cuts off cut, on the document\'s own page', () => {
+    const scene = drawScene();
+    importSvgText(scene, '<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzs="urn:weasel-js:scene"><clipPath id="c"><rect width="50" height="50"/></clipPath>'
+      + '<g wzs:role="page" wzs:page-id="other" clip-path="url(#c)"><rect x="40" width="30" height="10"/></g></svg>');
+    const [group] = contentRoots(scene).map((id) => scene.get(id)!);
+    expect(group).toMatchObject({ kind: 'group', clip: 'outline', pose: { width: 50, height: 50 } });
+  });
+
   it('adds the file to the document, as one undo entry labeled Import SVG', () => {
     const scene = sceneWithOneShape();
     importSvgText(scene, svg(TWO));

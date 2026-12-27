@@ -39,4 +39,19 @@ describe('readFileText', () => {
     const text = await readFileText(file([0xef, 0xbb, 0xbf, ...latin1('<svg>Café</svg>')], 'image/svg+xml; charset=iso-8859-1'));
     expect(text).toContain('Café');
   });
+
+  it('reads the encoding of a declaration padded past its first 256 bytes', async () => {
+    const text = await readFileText(file(latin1(`<?xml version="1.0"${' '.repeat(400)}encoding="ISO-8859-1"?><svg>Café</svg>`)));
+    expect(text).toContain('Café');
+  });
+
+  it('takes the byte order of a charset naming plain UTF-16 from the bytes', async () => {
+    const doc = '<svg>Café</svg>';
+    const be = Array.from(doc).flatMap((c) => [c.charCodeAt(0) >> 8, c.charCodeAt(0) & 0xff]);
+    const le = Array.from(doc).flatMap((c) => [c.charCodeAt(0) & 0xff, c.charCodeAt(0) >> 8]);
+    const type = 'image/svg+xml;charset=utf-16';
+    expect(await readFileText(file([0xfe, 0xff, ...be], type))).toBe(doc);
+    expect(await readFileText(file(be, type))).toBe(doc);
+    expect(await readFileText(file([0xff, 0xfe, ...le], type))).toBe(doc);
+  });
 });

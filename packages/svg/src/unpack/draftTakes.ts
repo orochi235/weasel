@@ -10,21 +10,24 @@ import type { SvgGroupNode, SvgNode, SvgPaint } from '../types';
 export type Takes = { fill?: number; stroke?: number };
 export const NO_TAKES: Takes = {};
 
-/** Which paints `n` takes from its container as `'inherit'`: those it sets
- *  none of, when it is faded no further than the source was, and not a framed path's stroke. */
+/** Whether `n` leaves `paint` to its container: one it sets none of, or a group that states nothing of it. */
+const leaves = (n: SvgNode, paint: 'fill' | 'stroke'): boolean =>
+  n.kind !== 'image' && (n.inherits?.[paint] === true || (n.kind === 'group' && n[paint] === undefined));
+
+/** Which paints `n` takes from its container as `'inherit'`: those it leaves
+ *  to it, when it is faded no further than the source was, and not a framed path's stroke. */
 export function takesOf(n: SvgNode, from: Takes, k: number): { fill: boolean; stroke: boolean } {
-  const inherits = n.kind === 'path' || n.kind === 'text' || n.kind === 'group' ? n.inherits : undefined;
   // A framed path's stroke is drawn in its frame, where its container's is not.
   const framed = n.kind === 'path' && n.frame !== undefined;
-  return { fill: inherits?.fill === true && from.fill === k, stroke: !framed && inherits?.stroke === true && from.stroke === k };
+  return { fill: leaves(n, 'fill') && from.fill === k, stroke: !framed && leaves(n, 'stroke') && from.stroke === k };
 }
 
-const solidOrNone = (p: SvgPaint | undefined): boolean => p === undefined || p.kind === 'solid' || p.kind === 'none';
+const solidOrNone = (p: SvgPaint | undefined): boolean => p?.kind === 'solid' || p?.kind === 'none';
 
 /** What `group`'s children can take from its container. */
 export function groupTakes(group: SvgGroupNode, takes: { fill: boolean; stroke: boolean }, k: number): Takes {
-  const fill = group.inherits?.fill ? takes.fill : solidOrNone(group.fill);
-  const stroke = group.inherits?.stroke ? takes.stroke : solidOrNone(group.stroke?.paint);
+  const fill = leaves(group, 'fill') ? takes.fill : solidOrNone(group.fill);
+  const stroke = leaves(group, 'stroke') ? takes.stroke : solidOrNone(group.stroke?.paint);
   return { ...(fill ? { fill: k } : {}), ...(stroke ? { stroke: k } : {}) };
 }
 
@@ -32,7 +35,7 @@ export function groupTakes(group: SvgGroupNode, takes: { fill: boolean; stroke: 
  *  itself. A paint `group` sets is held by no draft. */
 export function takesThrough(group: SvgGroupNode, from: Takes, k: number): Takes {
   if (group.animatedFrom) return NO_TAKES;
-  const passes = (paint: 'fill' | 'stroke'): boolean => (group.inherits?.[paint] === true || group[paint] === undefined) && from[paint] === k;
+  const passes = (paint: 'fill' | 'stroke'): boolean => leaves(group, paint) && from[paint] === k;
   return { ...(passes('fill') ? { fill: k } : {}), ...(passes('stroke') ? { stroke: k } : {}) };
 }
 

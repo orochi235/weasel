@@ -4,7 +4,7 @@
  * and its children's as `'inherit'`. A paint set on the root `<svg>`, or a
  * nested one, belongs to no group, so the leaves beneath keep it resolved.
  */
-import type { StyleContext } from '../cascade/cascade';
+import { setsOwn, type StyleContext } from '../cascade/cascade';
 import { isPlacedInCoordinates, needsBox, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from '../geometry/paintThroughMatrix';
 import { readPaint, readStroke, setsOwnFill, setsOwnStroke } from './readPaint';
 import { withNonFiniteDash } from '../stroke/strokeOutlineSvg';
@@ -79,6 +79,9 @@ export function contentPaintFrom(
   };
 }
 
+/** The stroke of a group whose children draw none. */
+export const NO_STROKE: Readonly<SvgStroke> = Object.freeze({ paint: { kind: 'none' as const }, width: 1 });
+
 /**
  * A `<g>`'s paint for its children and what they take from it: the fill and
  * stroke in effect under it, wherever it or a group above it sets them. `own` is its transform, `ctm` the one it
@@ -101,7 +104,9 @@ export function groupPaint(
   if (fill?.kind === 'gradient' && needsBox(fill.paint, ctm)) children.fill = false;
   else if (fill) paint.fill = paintThroughMatrix(fill, ctm);
   const read = children.stroke ? readStroke(style, gradients, onWarn) : undefined;
-  const stroke = read && withNonFiniteDash(el, read);
+  // A `none` a group sets is stated, as its fill's is: absent, a group says nothing of its stroke. `initial` leaves no value in `style`.
+  const none = children.stroke && !read && (style['stroke'] != null || setsOwn(el, 'stroke')) ? NO_STROKE : undefined;
+  const stroke = read ? withNonFiniteDash(el, read) : none;
   if (stroke?.paint.kind === 'gradient' && needsBox(stroke.paint.paint, ctm)) children.stroke = false;
   else if (stroke) paint.stroke = strokeThroughMatrix(stroke, ctm);
   // A stroke `own` scales, or a paint it moves, is the group's own, as a leaf's is.
