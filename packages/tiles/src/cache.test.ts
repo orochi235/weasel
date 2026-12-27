@@ -116,6 +116,19 @@ describe('TileCache trim', () => {
     expect(cache.get('0/1/0')).toBeUndefined();
   });
 
+  it('keeps a tile drawn this frame whose payload is put again', () => {
+    const cache = setup();
+    cache.put(b, 'b', 1, 0);
+    cache.put(a, 'a', 1, 0)!.drawnAt = 5;
+    cache.put(a, 'a', 5, 0);
+    cache.put(b, 'b', 5, 0)!.drawnAt = 5;
+    cache.trim(5, 0);
+    expect(cache.count).toBe(2);
+    cache.put(a, 'a2', 5, 0);
+    cache.trim(5, 0);
+    expect(cache.get('0/0/0')).toBeUndefined();
+  });
+
   it('frees each tile once when a release during trim replaces a tile the trim has yet to reach', () => {
     const freed: string[] = [];
     const cache: TileCache<typeof a, string> = new TileCache<typeof a, string>(scheme, {

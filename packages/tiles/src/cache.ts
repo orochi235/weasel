@@ -99,8 +99,10 @@ export class TileCache<K, P> {
     const id = this.scheme.idOf(key);
     const bytes = this.opts.bytesOf(payload);
     const was = this.held.get(id);
+    // The same payload put again may be in a draw of this frame, so it keeps the frame it was drawn in.
+    const drawnAt = was !== undefined && was.payload === payload ? Math.max(was.drawnAt, frame - 1) : frame - 1;
     const tile: HeldTile<K, P> = {
-      key, id, payload, bytes, stale: dirtiedAt >= 0, drawnAt: frame - 1, bornAt: was ? was.bornAt : now, dirtiedAt,
+      key, id, payload, bytes, stale: dirtiedAt >= 0, drawnAt, bornAt: was ? was.bornAt : now, dirtiedAt,
     };
     if (was?.fade) tile.fade = was.fade;
     this.held.set(id, tile);
