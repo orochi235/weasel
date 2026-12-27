@@ -1,7 +1,5 @@
-import type { PlayheadHold } from '@weasel-js/clock';
 import { useLatest } from '@weasel-js/core';
 import { createEmitter } from '@weasel-js/registry';
-import { onLeave } from '@weasel-js/storage';
 import {
   useContext,
   useEffect,
@@ -17,6 +15,7 @@ import { type TrialRestarts, trialRestarts } from '../state/trialRestarts';
 import type { TrialRecord } from '../state/types';
 import { carriedPosition } from './carriedPosition';
 import { ClockRegistryContext, NO_CLOCK, PENDING_CLOCK } from './contexts';
+import { awaitsPosition, forgetPosition, recordPlayhead } from './recordPlayhead';
 import { carryTransportHold } from './transportHold';
 import {
   type ClockCapability,
@@ -26,7 +25,6 @@ import {
   declaredShape,
   openingShape,
   reopenTrialClock,
-  restorePosition,
   type TrialClockHandle,
 } from './trialClock';
 import { trialClockDeclarations } from './trialDeclarations';
@@ -48,14 +46,11 @@ function open(spec: ClockCapability, at: ClockPosition | undefined, stored = fal
   return { handle, reopenAt, declared: spec, unrecorded: moved || (fresh && stored) };
 }
 
-/** The hold a clock waits for its `reopenAt` with, while the effect that keeps the trial's record has one. */
-const restores = new WeakMap<TrialClockHandle, PlayheadHold>();
-
 /** `held`'s clock, last declared `from`, opened again from `spec` where it stands, or at the stored position it
  *  still waits for. */
 function reopen(held: Held, from: ClockCapability, spec: ClockCapability): Held {
   const { handle } = held;
-  const waiting = restores.get(handle)?.pending() != null ? held.reopenAt : null;
+  const waiting = awaitsPosition(handle) ? held.reopenAt : null;
   // Recorded against `from`, which a reload would read against `spec`.
   const next = open(spec, carriedPosition(handle.clock, from, spec, waiting));
   // A clock that waited for nothing plays on as near as the new run comes, as it does through a `declare`.
@@ -209,7 +204,7 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
       rewind: ({ handle }) => {
         // Taken up first, so the clock goes to where the reset declaration opens.
         if (declaredSpec.current) takeUp(handle, declaredSpec.current);
-        restores.get(handle)?.release();
+        forgetPosition(handle);
         handle.reset();
       },
       carry: (was, next) => carryTransportHold(was.handle.clock, next.handle.clock),
@@ -247,36 +242,20 @@ export function useTrialClockSetup({ instrument, config, record, store, target }
 
   useEffect(() => {
     if (!handle || onLab) return;
-    const { clock } = handle;
-    const write = () =>
-      updateTrialClock(
-        record.id,
-        clockPosition(
-          clock,
-          declaredSpec.current?.duration,
-          declaredSpec.current?.origin,
-          declaredSpec.current?.loop,
-        ),
-      );
-    // The record keeps a position the clock waits for until it comes back to it or is moved elsewhere.
     const own = held?.handle === handle ? held : null;
-    const restore = own?.reopenAt ? restorePosition(handle, own.reopenAt, write) : null;
-    if (restore) restores.set(handle, restore);
-    const changed = () => {
-      if (restore?.pending() == null) write();
-    };
-    if (own?.unrecorded) changed();
-    // A playing clock notifies only when its run changes, so where it stands is written again as the page goes;
-    // captured, so it lands ahead of the lab storage's own flush.
-    const stopLeave = onLeave(() => clock.rate !== 0 && write(), { capture: true });
-    const stop = clock.subscribe(changed);
-    return () => {
-      if (restores.get(handle) === restore) restores.delete(handle);
-      restore?.release();
-      stopLeave();
-      stop();
-    };
-  }, [handle, held, onLab, record.id, updateTrialClock, declaredSpec]);
+    return recordPlayhead(handle, {
+      reopenAt: own?.reopenAt ?? null,
+      unrecorded: own?.unrecorded ?? false,
+      write: () => {
+        const spec = declaredSpec.current;
+        const at = clockPosition(handle.clock, spec?.duration, spec?.origin, spec?.loop);
+        updateTrialClock(record.id, at);
+      },
+      // Not the record of the clock that replaced this one, which a snapshot may just have loaded.
+      owns: () =>
+        current()?.handle === handle && store.getState().trials.some((t) => t.id === record.id),
+    });
+  }, [handle, held, current, onLab, record.id, store, updateTrialClock, declaredSpec]);
 
   const pending = !onLab && spec !== null && held === null;
   return { handle, provided: pending ? PENDING_CLOCK : (handle ?? NO_CLOCK) };
