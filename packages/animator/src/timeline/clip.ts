@@ -40,7 +40,7 @@ function bindTrack(track: ClipTrack, binder: ClipBinder): Track {
     if (track.shown !== undefined && !shown) throw new Error(`bindClip: the binder has no target named "${track.shown}".`);
     return defined<TimelineTrack>({
       kind: 'timeline', label: track.label, at: track.at, timeline: bindTimeline(track.timeline, binder),
-      window: track.window && [track.window[0], track.window[1] ?? Infinity], shown, shownName: track.shown,
+      window: track.window && [track.window[0], track.window[1] ?? Infinity], restores: track.restores, shown, shownName: track.shown,
       rate: track.rate, loop: track.loop, remap: track.remap && remapCopy(track.remap),
     });
   }
@@ -244,6 +244,7 @@ function trackToClip(track: Track, index: number): ClipTrack {
     return defined<ClipTimelineTrack>({
       kind: 'timeline', label: track.label, at: finiteOrThrow(track.at, `${where} is at #`), timeline: timelineToClip(track.timeline, `${where}'s`),
       window: window && [finiteOrThrow(window[0], `${where}'s window opens at #`), endlessOr(window[1], `${where}'s window closes at #`)],
+      restores: track.restores,
       shown: track.shownName,
       ...retimingToClip(track, where),
     });

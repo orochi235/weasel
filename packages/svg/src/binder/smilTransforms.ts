@@ -45,7 +45,7 @@ const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
 
 const quiet = (): void => {};
 
-/** A SMIL type's values as axes, with one more that is 0 where the animation has let go, the empty list. A value
+/** A transform type's values as axes, with one more that is 0 where the animation has let go, the empty list. A value
  *  shorter than `neutral` takes the rest from it. */
 function letGoAxes(neutral: readonly number[]): TargetAxes<number[]> {
   const n = neutral.length;
@@ -70,9 +70,8 @@ function poseMovedBy(rest: SvgDraftPose, by: Affine): SvgDraftPose {
   return { ...rest, x: rest.x + x - cx, y: rest.y + y - cy, transform };
 }
 
-/** The matrix of one type's values: a CSS animation's whole transform, or one SMIL function. */
-const matrixOf = (type: string, v: number[]): Affine =>
-  (isCssTransformType(type) ? cssTransformMatrix(type, v) : parseTransform(`${type}(${v.join(' ')})`, quiet));
+/** The matrix of one SMIL function's values. */
+const matrixOf = (type: string, v: number[]): Affine => parseTransform(`${type}(${v.join(' ')})`, quiet);
 
 /** `record`'s transform under `values`, keyed by {@link transformKeyOf}: each animation in its stack added onto what
  *  comes before it or replacing it, and an `<animateMotion>`'s move (`motion`) and turn outside it all, in its parent's space. */
@@ -85,8 +84,9 @@ function transformUnder(record: AnimatedTransform, values: ReadonlyMap<string, n
   return multiply(matrixOf('translate', [x, y]), turned);
 }
 
-/** {@link transformUnder} without its motion. */
+/** {@link transformUnder} without its motion. A CSS animation's value is the whole transform, over any SMIL ones. */
 function ownUnder(record: AnimatedTransform, values: ReadonlyMap<string, number[]>): Affine {
+  for (const [key, v] of values) if (v.length > 0 && isCssTransformType(key)) return cssTransformMatrix(key, v);
   if (!record.stack) {
     const moved = [...values].filter(([key]) => key !== 'motion');
     // An element only a motion moves keeps its own transform, unless that is the motion at rest.
@@ -271,7 +271,7 @@ export function createTransformTargets(
     const el = e;
     if (el.leaves.length === 0) return undefined;
     const target: Target<number[]> = createTarget<number[]>({
-      ...(css ? {} : { axes: letGoAxes(neutral) }),
+      axes: letGoAxes(neutral),
       get: () => el.committed.get(name) ?? neutral,
       set(value) {
         if (value.length > 0) el.committed.set(name, value);

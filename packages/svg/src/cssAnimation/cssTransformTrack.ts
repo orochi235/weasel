@@ -41,17 +41,26 @@ export interface TransformStop<E> { offset: number; easing: E; fns: readonly Tra
 export const aboutOrigin = (fns: readonly TransformFn[], origin: readonly [number, number]): Affine =>
   multiply(multiply([1, 0, 0, 1, origin[0], origin[1]], matrixOfList(fns)), [1, 0, 0, 1, -origin[0], -origin[1]]);
 
+/** One keyframe as a value of a transform target. `switches` marks one with nothing between it and the next. */
+export interface TransformValue<E> { offset: number; easing: E; value: number[]; switches?: 'halfway' }
+
 /**
  * `stops` as values of one type, turning about `origin`. A keyframe between two pairs that interpolate
  * by different schemas becomes two stops at its offset, the first ending the one pair and the second
- * starting the next. Null where a pair goes by a matrix that has no inverse.
+ * starting the next. A pair that goes by a matrix with no inverse does not interpolate, so its two ends are plain
+ * matrices that turn over halfway.
  */
 export function transformValuesOf<E>(
   stops: readonly TransformStop<E>[], origin: readonly [number, number],
-): { type: string; stops: { offset: number; easing: E; value: number[] }[] } | null {
-  const pairs = stops.length > 1 ? stops.slice(1).map((s, i) => [stops[i], s] as const) : [[stops[0], stops[0]] as const];
-  const schemas = pairs.map(([a, b]) => schemaOf(a.fns, b.fns));
-  const distinct = [...new Set(schemas)];
+): { type: string; stops: TransformValue<E>[] } {
+  const pairs = (stops.length > 1 ? stops.slice(1).map((s, i) => [stops[i], s] as const) : [[stops[0], stops[0]] as const]).map(([a, b]) => {
+    const schema = schemaOf(a.fns, b.fns);
+    const from = encoded(a.fns, schema);
+    const to = encoded(b.fns, schema);
+    return { a, b, ends: from && to ? { schema, from, to } : undefined };
+  });
+  const distinct = [...new Set(pairs.flatMap(({ ends }) => ends?.schema ?? []))];
+  const type = PREFIX + distinct.join('|');
   const offsets = distinct.map((_s, i) => distinct.slice(0, i).reduce((n, s) => n + widthOf(s), 0));
   const neutral = distinct.flatMap(neutralOf);
   const value = (schema: string, numbers: number[]): number[] => {
@@ -60,24 +69,24 @@ export function transformValuesOf<E>(
     v.splice(at, numbers.length, ...numbers);
     return [origin[0], origin[1], ...v, ...IDENTITY];
   };
-  const out: { offset: number; easing: E; value: number[] }[] = [];
-  for (let i = 0; i < pairs.length; i++) {
-    const [a, b] = pairs[i];
-    const from = encoded(a.fns, schemas[i]);
-    const to = encoded(b.fns, schemas[i]);
-    if (!from || !to) return null;
-    if (i === 0 || schemas[i] !== schemas[i - 1]) out.push({ offset: a.offset, easing: a.easing, value: value(schemas[i], from) });
-    out.push({ offset: b.offset, easing: b.easing, value: value(schemas[i], to) });
-  }
+  const held = (fns: readonly TransformFn[]): number[] => cssTransformRest(type, aboutOrigin(fns, origin));
+  const out: TransformValue<E>[] = [];
+  pairs.forEach(({ a, b, ends }, i) => {
+    if (i === 0 || ends?.schema !== pairs[i - 1].ends?.schema) out.push({ offset: a.offset, easing: a.easing, value: ends ? value(ends.schema, ends.from) : held(a.fns) });
+    if (!ends) out.at(-1)!.switches = 'halfway';
+    out.push({ offset: b.offset, easing: b.easing, value: ends ? value(ends.schema, ends.to) : held(b.fns) });
+  });
   if (stops.length === 1) out.pop();
-  return { type: PREFIX + distinct.join('|'), stops: out };
+  return { type, stops: out };
 }
 
 /** One type whose values can show whatever a value of any of `types` shows. */
 export const commonTransformType = (types: readonly string[]): string => PREFIX + [...new Set(types.flatMap(schemasOf))].join('|');
 
-/** `v`, a value of type `from`, as the value of type `into` that shows the same; `into` has each of `from`'s schemas. */
+/** `v`, a value of type `from`, as the value of type `into` that shows the same; `into` has each of `from`'s schemas. The
+ *  empty list, a target let go, stays one. */
 export function recastTransform(from: string, into: string, v: readonly number[]): number[] {
+  if (v.length === 0) return [];
   const blocks = new Map<string, readonly number[]>();
   let at = 2;
   for (const schema of schemasOf(from)) blocks.set(schema, v.slice(at, at += widthOf(schema)));

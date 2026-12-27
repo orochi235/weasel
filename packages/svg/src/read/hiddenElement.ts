@@ -8,6 +8,7 @@ import { SMIL_TAGS } from '../smil/smilElement';
 import { isAnimated } from '../smil/smilShapes';
 import { isStrokeOutline } from '../stroke/strokeOutlineSvg';
 import { SVG_NS, tagOf } from './svgTag';
+import { idOf } from './elementId';
 import type { SvgNode } from '../types';
 import { insideUse } from '../cascade/useInstances';
 
@@ -38,10 +39,10 @@ export const leavesOutHidden = (el: Element, keepHidden: boolean): boolean =>
 /** What `el`, animated or not, draws as `nodes`, marked for its animated `display`: where that is what hides it, or a `<use>`
  *  draws a copy of it, one group the animation shows and hides, under its `id`; otherwise as they are. */
 export function shownByDisplay(el: Element, style: StyleContext, nodes: SvgNode[]): SvgNode[] {
-  if (nodes.length === 0 || !el.id || !isAnimated(el, 'display') || booleanAttrOf(el).boolean !== undefined || isInvisible(el, style)) return nodes;
+  if (nodes.length === 0 || !idOf(el) || !isAnimated(el, 'display') || booleanAttrOf(el).boolean !== undefined || isInvisible(el, style)) return nodes;
   const hidden = undisplayed(el);
   if (!hidden && !insideUse()) return nodes;
-  return [{ kind: 'group', children: nodes, ...(hidden ? { hidden: true } : {}), shownBy: el.id }];
+  return [{ kind: 'group', children: nodes, ...(hidden ? { hidden: true } : {}), shownBy: idOf(el) }];
 }
 
 export const SUPPORTED_GROUP_TAGS: ReadonlySet<string> = new Set(['g', 'svg']);

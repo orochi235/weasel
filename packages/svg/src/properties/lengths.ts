@@ -7,6 +7,7 @@
  * `vh`, `vmin`, or `vmax` of the viewport the document's media queries read.
  */
 
+import type { Rect } from '@weasel-js/geom';
 import { isLengthUnit } from './lengthUnits';
 import { emsPer, fixedPx, fontSizeOf } from './fontSize';
 import { mediaOf, rootFontSizeOf } from '../cascade/cascade';
@@ -41,8 +42,7 @@ function viewportFrom(start: Element | null): Viewport | undefined {
     const box = parseViewBoxAttr(e.getAttribute('viewBox'));
     if (box) return { width: box.width, height: box.height };
     if (tag === 'marker') return markerViewport(e);
-    // The root's font size is settled with its stylesheets, as the media environment reads it (`rootFontSizeOf`).
-    if (tag === 'svg' && !hasSvgAbove(e)) return orUndefined(outerViewportOf(e, e === e.ownerDocument.documentElement ? rootFontSizeOf(e.ownerDocument) : undefined));
+    if (isOutermostSvg(e)) return orUndefined(outermostViewportOf(e));
     let outer: Viewport | undefined | null = null;
     const around = (): Viewport | undefined => {
       if (outer === null) outer = viewportOf(e);
@@ -66,6 +66,19 @@ export function markerSide(marker: Element, name: 'markerWidth' | 'markerHeight'
 
 const orUndefined = (v: Viewport): Viewport | undefined =>
   (Number.isFinite(v.width) || Number.isFinite(v.height) ? v : undefined);
+
+/** Whether `el` is an `<svg>` with none above it, which CSS lays out as a box of its own. */
+export const isOutermostSvg = (el: Element): boolean => tagOf(el) === 'svg' && !hasSvgAbove(el);
+
+/** The box the outermost `<svg>` `root` is, in the user units its content is drawn in: its `viewBox`, or its size at 0 0. */
+export function outermostBoxOf(root: Element): Rect {
+  return parseViewBoxAttr(root.getAttribute('viewBox')) ?? { x: 0, y: 0, ...outermostViewportOf(root) };
+}
+
+/** The size of the outermost `<svg>` `root`. The root's font size is settled with its stylesheets, as the media environment
+ *  reads it (`rootFontSizeOf`). */
+const outermostViewportOf = (root: Element): Viewport =>
+  outerViewportOf(root, root === root.ownerDocument.documentElement ? rootFontSizeOf(root.ownerDocument) : undefined);
 
 function hasSvgAbove(el: Element): boolean {
   for (let e = instanceParentOf(el); e; e = instanceParentOf(e)) if (tagOf(e) === 'svg') return true;
@@ -174,6 +187,15 @@ export function resolveLength(
   if (raw == null) return fallback;
   const n = lengthOf(raw, el, name, axis, onWarn, fontSize);
   return Number.isFinite(n) ? n : fallback;
+}
+
+/** `raw` as a length of CSS's on `el` in user units, no percentage: null for anything else, and for a unit this reader does
+ *  not convert. */
+export function cssLength(raw: string, el: Element): number | null {
+  if (raw.includes('%') || raw.trim() === '') return null;
+  let read = true;
+  const n = lengthOf(raw, el, '', 'other', () => { read = false; });
+  return read && Number.isFinite(n) ? n : null;
 }
 
 /** {@link resolveLength} with a percentage of the viewport `viewport` establishes (or the nearest around it) rather

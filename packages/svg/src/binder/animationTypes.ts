@@ -35,7 +35,7 @@ export type SvgAnimatedPaint = 'fill' | 'stroke' | 'fill-opacity' | 'stroke-opac
 export interface AnimatedTransform {
   /** Every transform above the element. */
   above: Affine;
-  /** Its own `transform`, as the document wrote it. */
+  /** Its own transform at rest: where a CSS animation moves it, what CSS sets over the attribute, else the attribute's. */
   own: Affine;
   /** Where set, `own` is where the element's motion (`<id>.transform.motion`) stands at rest, so a motion replaces it.
    *  Else a motion moves the element with `own` inside it, as an `<animateMotion>` does. */

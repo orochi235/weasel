@@ -16,7 +16,7 @@ import { isPassedOver, leavesOutHidden, shownByDisplay, undisplayed } from '../r
 import { IGNORED_TAGS } from '../read/lowerLeaf';
 import { contentPaintFrom, type GroupPaintFrom } from '../paint/groupPaint';
 import type { GradientTable } from '../paint/readGradients';
-import { enterUse, isDrawingUse, isInstanceAncestor, leaveUse } from '../cascade/useInstances';
+import { enterUse, isUseCycle, leaveUse } from '../cascade/useInstances';
 
 /** Lowers one element drawn in a copy, taking from its group the paint `from` says. */
 type Draw = (target: Element, ctm: Matrix, style: StyleContext, from: GroupPaintFrom) => SvgNode | SvgNode[] | null;
@@ -63,7 +63,7 @@ export function parseUse(
     onWarn(`<use> references ${href ?? 'nothing'}, which the document does not define`);
     return null;
   }
-  if (isDrawingUse(el) || target.contains(el) || isInstanceAncestor(target, el)) {
+  if (isUseCycle(el, target)) {
     onWarn(`<use> referencing #${target.id} is part of a reference cycle; it is not drawn`);
     return null;
   }

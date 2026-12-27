@@ -6,10 +6,10 @@
 import type { KeyRule, ReadKey } from '@weasel-js/registry';
 import { declaredOf } from './cascade';
 import {
-  CSS_WIDE_KEYWORDS, readProperty, type InheritedPropertyName, type PropertyName, type PropertyValue, type ReadPropertyName, type Warn,
+  readProperty, type InheritedPropertyName, type PropertyName, type PropertyValue, type ReadPropertyName, type Warn,
 } from '../properties/properties';
 import { readRatio } from '../properties/propertyLengths';
-import { instanceParentOf } from './useInstances';
+import { followed } from './specified';
 import type { UnreadOwn } from '../properties/unreadProperties';
 
 /** A property that does not inherit. */
@@ -117,12 +117,8 @@ export type OwnRead<E extends ElementKind> = ReadKey<(typeof OWN)[E]> & ReadOwn;
 /** {@link ownOf}, before the property's reader: `el`'s value as written, its parent's for `inherit`, and null for none
  *  or another CSS-wide keyword. */
 export function ownRaw<E extends ElementKind>(el: Element, _kind: E, prop: NoInfer<OwnRead<E>>): string | null {
-  for (let at: Element | null = el; at; at = instanceParentOf(at)) {
-    const own = declaredOf(at, prop);
-    const word = own?.trim().toLowerCase();
-    if (word !== 'inherit') return own == null || CSS_WIDE_KEYWORDS.has(word!) ? null : own;
-  }
-  return null;
+  const { value } = followed(el, (at) => declaredOf(at, prop));
+  return value === 'initial' ? null : value;
 }
 
 /** What `el`, an element of `kind`, sets `prop` to, read by the property's one reader. */

@@ -157,6 +157,11 @@ export interface TimelineTrack {
    * it no track of it is sampled, and its targets are let go. Without one it plays throughout.
    */
   window?: readonly [number, number];
+  /**
+   * Whether its targets go back to what they showed before it once its `window` closes, and past any
+   * track's last key, rather than keeping the last value it moved them to.
+   */
+  restores?: boolean;
   /** Held at 1 inside `window` and 0 outside it: what hides the thing that does not exist then. */
   shown?: Target<number>;
   /** `shown`'s name, so `toClip` can write it. */

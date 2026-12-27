@@ -10,13 +10,14 @@ import type { TransformStack } from './smilShapes';
  * It loops when every track repeats forever from 0 on one period. Otherwise each animation that
  * repeats forever, SMIL's or CSS's, loops in a nested timeline of its own and the clip plays for
  * good. Each animated element is entered in `targets` with what it moves, and in `stacks` with its
- * `<animateTransform>`s the clip takes.
+ * `<animateTransform>`s the clip takes, and in `cssMoved` where a CSS animation moves its transform.
  */
 export function readAnimations(
-  root: Element, warn: (message: string) => void, targets?: Map<Element, Set<string>>, stacks?: Map<Element, TransformStack>,
+  root: Element, warn: (message: string) => void, targets?: Map<Element, Set<string>>, stacks = new Map<Element, TransformStack>(),
+  cssMoved?: Set<Element>,
 ): Clip | undefined {
   const smil = readSmil(root, warn, targets, stacks);
-  const css = readCssAnimations(root, warn, targets);
+  const css = readCssAnimations(root, warn, targets, stacks, cssMoved);
   if (css.tracks.length === 0) return smil;
   const smilPeriod = smil?.loop === true && typeof smil.duration === 'number' ? smil.duration : undefined;
   const smilTracks = smil?.tracks ?? [];
