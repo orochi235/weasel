@@ -216,6 +216,13 @@ describe('serialize', () => {
     expect(Object.keys(dollar).map(unescapeKey)).toEqual([`$${'x'.repeat(19)}…`]);
   });
 
+  it('names a typed array by its real kind, whatever the string limit or a tag of its own', () => {
+    expect(serialize([new Uint8Array(2), new Uint8ClampedArray(3)], { chars: 5 }))
+      .toEqual([{ $type: 'Uint8Array', length: 2 }, { $type: 'Uint8ClampedArray', length: 3 }]);
+    const mine = Object.defineProperty(new Uint8Array(2), Symbol.toStringTag, { value: 'DataView' });
+    expect(serialize(mine)).toEqual({ $type: 'Uint8Array', length: 2 });
+  });
+
   it('keeps every entry whose key reads the same once cut', () => {
     const long = 'x'.repeat(30);
     expect(serialize({ [`${long}a`]: 1, [`${long}b`]: 2, [`${long}c`]: 3 }, { chars: 20 })).toEqual({

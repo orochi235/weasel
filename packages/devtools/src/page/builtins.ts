@@ -44,12 +44,15 @@ function slot<T>(read: (this: never) => T, obj: object): T | undefined {
   }
 }
 
-const getterOf = <T>(proto: object, key: string): ((this: never) => T) =>
+const getterOf = <T>(proto: object, key: PropertyKey): ((this: never) => T) =>
   Object.getOwnPropertyDescriptor(proto, key)!.get as (this: never) => T;
 const MAP_SIZE = getterOf<number>(Map.prototype, 'size');
 const SET_SIZE = getterOf<number>(Set.prototype, 'size');
 const REGEXP_FLAG = getterOf<boolean | undefined>(RegExp.prototype, 'global');
 const BUFFER_LENGTH = getterOf<number>(ArrayBuffer.prototype, 'byteLength');
+const TYPED_ARRAY = Object.getPrototypeOf(Uint8Array.prototype) as object;
+const TYPED_KIND = getterOf<string | undefined>(TYPED_ARRAY, Symbol.toStringTag);
+const TYPED_LENGTH = getterOf<number>(TYPED_ARRAY, 'length');
 const UNBOX: readonly ((this: never) => unknown)[] = [
   Number.prototype.valueOf, String.prototype.valueOf, Boolean.prototype.valueOf, BigInt.prototype.valueOf, Symbol.prototype.valueOf,
 ];
@@ -64,6 +67,12 @@ export function isOrdinary(obj: object): boolean {
 
 /** `obj`'s time if it is a real date, from any realm, whatever its `toStringTag`; otherwise undefined. */
 export const timeOf = (obj: object): number | undefined => slot(Date.prototype.getTime, obj);
+
+/** `obj`'s kind and length if it is a real typed array, from any realm, whatever its `toStringTag`; otherwise null. */
+export function typedArrayOf(obj: object): { kind: string; length: number } | null {
+  const kind = slot(TYPED_KIND, obj);
+  return kind === undefined ? null : { kind, length: slot(TYPED_LENGTH, obj) ?? 0 };
+}
 
 /** `obj` as a map's or set's contents, from any realm, whatever its `toStringTag`; otherwise null. */
 export function collectionOf(obj: object): { kind: 'Map' | 'Set'; entries: Entries & { size: number } } | null {

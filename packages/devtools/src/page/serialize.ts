@@ -14,7 +14,7 @@
  */
 import { codePointFloor, getOwn, setOwn } from '@weasel-js/registry';
 import {
-  builtinState, collectionOf, Entries, isOrdinary, tagOf, Threw, timeOf, type BuiltinState,
+  builtinState, collectionOf, Entries, isOrdinary, tagOf, Threw, timeOf, typedArrayOf, type BuiltinState,
 } from './builtins';
 
 /** What {@link serialize} produces: JSON-safe apart from `undefined`, which structured clone carries. */
@@ -96,10 +96,6 @@ export function describeUnknown(value: unknown): string {
 const symbolKeysOf = (obj: object): symbol[] =>
   Object.getOwnPropertySymbols(obj).filter((key) => Object.prototype.propertyIsEnumerable.call(obj, key));
 
-function isTyped(value: object): value is ArrayBufferView {
-  return ArrayBuffer.isView(value) && tagOf(value) !== 'DataView';
-}
-
 const tagged = (tag: SerializedTag): SerializedValue => tag as SerializedValue;
 
 /** A function's or class's name, or null for none: a class's static `name` can be anything, a throwing getter included. */
@@ -155,7 +151,8 @@ class Writer {
     const obj = v as object;
     if (this.open.has(obj)) return tagged({ $type: 'cycle' });
     if (level >= this.depth) return tagged({ $type: 'depth' });
-    if (isTyped(obj)) return tagged({ $type: this.clip(tagOf(obj)), length: (obj as unknown as { length: number }).length });
+    const typed = typedArrayOf(obj);
+    if (typed) return tagged({ $type: typed.kind, length: typed.length });
     if (obj instanceof Entries) return this.list(obj, level);
     const ordinary = isOrdinary(obj);
     const time = ordinary ? undefined : timeOf(obj);
