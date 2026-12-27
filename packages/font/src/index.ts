@@ -25,7 +25,7 @@ export { atlasUrlsOf } from './heldFontUrls';
 export { listAtlasFonts, listFontWeights } from './fontCatalog';
 export type {
   AtlasResolveResult, CanvasResolveResult, FaceIdentity, FontEntry, FontFamilyFaces, MissedResolveResult,
-  OutlineResolveResult, ResolveResult, RegisterFontOptions,
+  OutlineResolveResult, ResolveResult, ResolveResultBase, RegisterFontOptions,
 } from './registerFont';
 export type { FontRequest } from './warmFonts';
 export type { RegisteredFont } from './fontCatalog';

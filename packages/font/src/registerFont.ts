@@ -24,6 +24,7 @@ export {
 export { textureCacheKey } from './textureCacheKey';
 export type {
   AtlasResolveResult, CanvasResolveResult, FaceIdentity, MissedResolveResult, OutlineResolveResult, ResolveResult,
+  ResolveResultBase,
 } from './resolveResult';
 
 /** Test helper. Do not call from product code. */

@@ -10,7 +10,8 @@ export interface FaceIdentity {
   readonly style: FontStyle;
 }
 
-interface ResolveResultBase {
+/** What every {@link ResolveResult} says, whichever tier serves it. */
+export interface ResolveResultBase {
   /**
    * The (family, weight, style) of the face that serves the text. May differ
    * from the requested values when the resolver walked the fallback chain —
@@ -28,9 +29,6 @@ interface ResolveResultBase {
    */
   readonly resolved: FaceIdentity;
   readonly synthetic: { readonly bold: boolean; readonly italic: boolean };
-}
-
-interface ServedBase extends ResolveResultBase {
   /**
    * Set when no face of the requested family could serve the variant and the
    * fallback policy drew it in another one, so a UI can say "Inter — not
@@ -38,30 +36,39 @@ interface ServedBase extends ResolveResultBase {
    * have failed to load, or its only face be an outline of another weight.
    */
   readonly substituted?: { readonly requested: string; readonly resolved: string };
-  readonly awaiting?: undefined;
+  /**
+   * Set on a miss that is only late: the face still loading that serves the
+   * text once it lands. It may be another variant of the family, or a face of
+   * the one the fallback policy substitutes, where `resolved` still names what
+   * was asked for.
+   */
+  readonly awaiting?: FaceIdentity;
 }
 
 /** A {@link ResolveResult} drawn from a baked MSDF atlas. */
-export interface AtlasResolveResult extends ServedBase {
+export interface AtlasResolveResult extends ResolveResultBase {
   readonly source: 'atlas';
   readonly entry: FontEntry;
+  readonly awaiting?: undefined;
   readonly dynamicFace?: undefined;
   readonly outlineFace?: undefined;
 }
 
 /** A {@link ResolveResult} drawn from the runtime canvas-SDF atlas. */
-export interface CanvasResolveResult extends ServedBase {
+export interface CanvasResolveResult extends ResolveResultBase {
   readonly source: 'canvas';
   readonly entry: null;
+  readonly awaiting?: undefined;
   /** The dynamic face whose BmFont-shaped `font` layoutRuns consumes in place of `entry.font`. */
   readonly dynamicFace: DynamicFace;
   readonly outlineFace?: undefined;
 }
 
 /** A {@link ResolveResult} drawn from a parsed font face. */
-export interface OutlineResolveResult extends ServedBase {
+export interface OutlineResolveResult extends ResolveResultBase {
   readonly source: 'outline';
   readonly entry: null;
+  readonly awaiting?: undefined;
   readonly dynamicFace?: undefined;
   /** The parsed face supplying advances, kerning and the baseline. There is no atlas behind this tier, so it is
    *  the only metrics source the run has. */
@@ -75,13 +82,6 @@ export interface MissedResolveResult extends ResolveResultBase {
   readonly dynamicFace?: undefined;
   readonly outlineFace?: undefined;
   readonly substituted?: undefined;
-  /**
-   * Set on a miss that is only late: the face still loading that serves the
-   * text once it lands. It may be another variant of the family, or a face of
-   * the one the fallback policy substitutes, where `resolved` still names what
-   * was asked for.
-   */
-  readonly awaiting?: FaceIdentity;
 }
 
 /** What `resolveFontVariant` found: the face to draw with, the one it
