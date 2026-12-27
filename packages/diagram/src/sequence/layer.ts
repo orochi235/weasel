@@ -73,15 +73,16 @@ export const sequenceLocked = (scene: AnyScene, id: string): boolean =>
 
 /** Every sequence root in `scene` that is neither hidden nor held by a lock on it or any of its parts. */
 export function placedSequences(scene: AnyScene): PlacedSequence[] {
-  return collectSequences(scene, false);
+  return shownSequences(scene).filter((placed) => !sequenceLocked(scene, placed.id));
 }
 
-export function collectSequences(scene: AnyScene, includeLocked: boolean): PlacedSequence[] {
+/** Every sequence root in `scene` that is not hidden, bottom to top, those a lock holds included. */
+export function shownSequences(scene: AnyScene): PlacedSequence[] {
   const out: PlacedSequence[] = [];
   const worldOf = worldPoses(scene);
   for (const node of scene.renderOrderNodes()) {
     const root = sequenceRootOf(node);
-    if (root === null || scene.isHidden(node.id) || (!includeLocked && sequenceLocked(scene, node.id))) continue;
+    if (root === null || scene.isHidden(node.id)) continue;
     const pose = worldOf(node.id) as RectPose;
     const frame = targetTransformOf(pose);
     let nodes: ReadonlyMap<string, string> | undefined;

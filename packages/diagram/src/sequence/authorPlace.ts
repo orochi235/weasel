@@ -5,7 +5,7 @@
  */
 import type { Vec2, AnyScene } from '@weasel-js/core';
 import { samePlace } from './edit';
-import { collectSequences, placedSequences, type PlacedSequence } from './layer';
+import { placedSequences, sequenceLocked, shownSequences, type PlacedSequence } from './layer';
 import type { SeqSlot } from './layout';
 import { SLOT_STEP } from './rows';
 import { sequenceRootOf } from './trait';
@@ -18,13 +18,15 @@ export interface SequenceHit {
   local: Vec2;
 }
 
-/** The topmost unlocked, shown sequence root whose box holds `world`, or `null`. */
+/** The topmost shown sequence root whose box holds `world`, or `null` for none or one a lock holds: it covers those behind it. */
 export function sequenceAt(scene: AnyScene, world: Vec2): SequenceHit | null {
-  return sequenceUnderPointer(scene, world, false);
+  const hit = sequenceUnder(scene, world);
+  return hit === null || sequenceLocked(scene, hit.root.id) ? null : hit;
 }
 
-export function sequenceUnderPointer(scene: AnyScene, world: Vec2, includeLocked: boolean): SequenceHit | null {
-  const all = collectSequences(scene, includeLocked);
+/** The topmost shown sequence root whose box holds `world`, locked or not, or `null`. */
+export function sequenceUnder(scene: AnyScene, world: Vec2): SequenceHit | null {
+  const all = shownSequences(scene);
   for (let i = all.length - 1; i >= 0; i--) {
     const root = all[i]!;
     const local = root.toLocal(world);

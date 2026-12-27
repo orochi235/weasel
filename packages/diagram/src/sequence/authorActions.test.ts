@@ -227,6 +227,23 @@ describe('the Message and Note actions', () => {
     expect(dataOf(scene)).toEqual(data);
   });
 
+  it('edits nothing behind a sequence with a locked part', () => {
+    const scene = sceneOf();
+    for (const spec of sequenceSpecs(data, { id: 'front', at: AT })) scene.add(spec as never);
+    const world = { x: col(scene, 'b'), y: AT.y + geometry(scene).slots[0]!.y };
+    const to = { x: col(scene, 'c'), y: world.y + 60 };
+    scene.setLocked('front/msg:m1' as never, true);
+    expect(run(createAddNoteAction(), { scene }, { world })).toBe('pass');
+    expect(run(createAddMarkAction(), { scene }, { world })).toBe('pass');
+    for (const make of [createDrawMessageAction, createDrawNoteAction, createWrapFragmentAction]) {
+      expect(drag(make(), scene, world, to).handle).toEqual({});
+    }
+    expect(dataOf(scene)).toEqual(data);
+    scene.setHidden('front' as never, true);
+    run(createAddNoteAction(), { scene }, { world });
+    expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'note' });
+  });
+
   it('can draw a message after two trailing lifeline marks', () => {
     const scene = createScene<unknown, 'main', RectPose>({
       systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),
