@@ -166,8 +166,20 @@ export function ButtonsAndToggles() {
             mode="momentary"
             aria-label="History"
             items={[
-              { value: 'undo', label: 'Undo', onAction: text.undo, disabled: !text.canUndo },
-              { value: 'redo', label: 'Redo', onAction: text.redo, disabled: !text.canRedo },
+              {
+                value: 'undo',
+                label: 'Undo',
+                onAction: text.undo,
+                disabled: !text.canUndo,
+                disabledReason: 'Nothing to undo',
+              },
+              {
+                value: 'redo',
+                label: 'Redo',
+                onAction: text.redo,
+                disabled: !text.canRedo,
+                disabledReason: 'Nothing to redo',
+              },
             ]}
           />
         </div>

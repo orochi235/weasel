@@ -76,11 +76,26 @@ export function LabChrome() {
       <Cell label="Bar" wide>
         <Bar label="My Trial" lead="label" roving size="sm" framed="band">
           <Bar.Group>
-            <ActionButton label="Undo" onPress={trial.undo} disabled={trial.done === 0} />
-            <ActionButton label="Redo" onPress={trial.redo} disabled={trial.undone === 0} />
+            <ActionButton
+              label="Undo"
+              onPress={trial.undo}
+              disabled={trial.done === 0}
+              disabledReason="Nothing to undo"
+            />
+            <ActionButton
+              label="Redo"
+              onPress={trial.redo}
+              disabled={trial.undone === 0}
+              disabledReason="Nothing to redo"
+            />
           </Bar.Group>
           <Bar.Group end>
-            <ActionButton label="Save" onPress={trial.save} disabled={trial.saved} />
+            <ActionButton
+              label="Save"
+              onPress={trial.save}
+              disabled={trial.saved}
+              disabledReason="Already saved"
+            />
           </Bar.Group>
         </Bar>
         <span className="lk-specimen__label">

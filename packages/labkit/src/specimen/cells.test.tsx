@@ -93,18 +93,18 @@ describe('each specimen control answers', () => {
     const italic = within(screen.getByRole('group', { name: 'Text style' })).getByRole('button', {
       name: 'I',
     });
-    expect(undo).toBeDisabled();
-    expect(redo).toBeDisabled();
+    expect(undo).toHaveAttribute('aria-disabled', 'true');
+    expect(redo).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(italic);
     expect(italic).toHaveAttribute('aria-pressed', 'true');
-    expect(undo).toBeEnabled();
+    expect(undo).not.toHaveAttribute('aria-disabled');
     fireEvent.click(undo);
     expect(italic).toHaveAttribute('aria-pressed', 'false');
-    expect(undo).toBeDisabled();
-    expect(redo).toBeEnabled();
+    expect(undo).toHaveAttribute('aria-disabled', 'true');
+    expect(redo).not.toHaveAttribute('aria-disabled');
     fireEvent.click(redo);
     expect(italic).toHaveAttribute('aria-pressed', 'true');
-    expect(redo).toBeDisabled();
+    expect(redo).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('shows which Add trial item was picked', () => {
@@ -144,18 +144,40 @@ describe('each specimen control answers', () => {
     const undo = bar.getByRole('button', { name: 'Undo' });
     const redo = bar.getByRole('button', { name: 'Redo' });
     const save = bar.getByRole('button', { name: 'Save' });
-    expect(redo).toBeDisabled();
+    expect(redo).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('1 edit, unsaved')).toBeInTheDocument();
     fireEvent.click(save);
     expect(screen.getByText('1 edit, saved')).toBeInTheDocument();
-    expect(save).toBeDisabled();
+    expect(save).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(undo);
     expect(screen.getByText('0 edits, unsaved')).toBeInTheDocument();
-    expect(undo).toBeDisabled();
-    expect(redo).toBeEnabled();
+    expect(undo).toHaveAttribute('aria-disabled', 'true');
+    expect(redo).not.toHaveAttribute('aria-disabled');
     fireEvent.click(redo);
     expect(screen.getByText('1 edit, unsaved')).toBeInTheDocument();
-    expect(redo).toBeDisabled();
+    expect(redo).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps focus on an Undo that ran out, with Redo an arrow key away, in both bars', () => {
+    renderWithIcons(
+      <>
+        <ButtonsAndToggles />
+        <LabChrome />
+      </>,
+    );
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Text style' })).getByRole('button', { name: 'I' }),
+    );
+    for (const name of ['History', 'My Trial']) {
+      const bar = within(screen.getByRole('toolbar', { name }));
+      const undo = bar.getByRole('button', { name: 'Undo' });
+      undo.focus();
+      fireEvent.click(undo);
+      expect(undo).toHaveAttribute('aria-disabled', 'true');
+      expect(undo).toHaveFocus();
+      fireEvent.keyDown(undo, { key: 'ArrowRight' });
+      expect(bar.getByRole('button', { name: 'Redo' })).toHaveFocus();
+    }
   });
 
   it('shows which Button was pressed', () => {
