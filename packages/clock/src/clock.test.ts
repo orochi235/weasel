@@ -834,6 +834,21 @@ describe('restart and the opening rate', () => {
     expect([h.clock.elapsed, h.clock.rate]).toEqual([1000, -1]);
   });
 
+  it.each([
+    ['0', 0, 0],
+    ['partway', 400, 400],
+    ['its end', 'end' as const, 0],
+  ])('plays a run declared backward and opened at %s forward when asked to', (_, start, from) => {
+    const h = started({ duration: 1000, start, rate: -2 });
+    h.restart(1);
+    expect([h.clock.elapsed, h.clock.rate]).toEqual([from, 2]);
+  });
+
+  it('refuses to restart backward a clock that is not seekable', () => {
+    const h = started({ duration: 1000, seekable: false });
+    expect(() => h.restart(-1)).toThrow(RangeError);
+  });
+
   it('still plays a forward run that opens at its end from 0', () => {
     const h = started({ duration: 1000, start: 'end', rate: 1 });
     h.restart();

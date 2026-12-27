@@ -237,6 +237,24 @@ describe('<TrialTransport>', () => {
     await act(async () => {});
   });
 
+  it.for([
+    ['before the transport renders again', (start: () => void) => start()] as const,
+    ['and rendered', (start: () => void) => act(start)] as const,
+  ])(
+    'leaves alone a ramp started just before the replay is due, %s',
+    async ([, started], { mount }) => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      await mount({ duration: 1000 }, { replay: 3000 });
+      act(() => c().seek(1000));
+      act(() => vi.advanceTimersByTime(2999));
+      started(() => c().ramp(-1, 500));
+      vi.advanceTimersByTime(1);
+      expect(c().elapsed).toBe(1000);
+      expect(c().heading?.to).toBe(-1);
+      await act(async () => {});
+    },
+  );
+
   it('keeps replaying after a key that changes nothing', async ({ mount }) => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     await mount({ duration: 1000, speeds: [0.5, 1] }, { replay: 3000, keys: true });

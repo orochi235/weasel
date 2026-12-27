@@ -146,6 +146,30 @@ describe('a trial clock waiting for a stored position', () => {
   });
 });
 
+describe('a snapshot of a trial whose clock waits for a stored position', () => {
+  it('holds that position', async () => {
+    await mount(() => ({ duration: 1000 }));
+    await reopenAt({ elapsed: 2500, rate: 0 });
+    await act(async () => lab?.saveSnapshot(trialId(), 'waiting'));
+    expect(store?.getState().savedSnapshots[0]?.clock).toMatchObject({ elapsed: 2500 });
+    expect(stored()).toMatchObject({ elapsed: 2500 });
+  });
+});
+
+describe('a trial clock that cannot seek, waiting for a stored position', () => {
+  it('keeps the position in its record until its duration grows to it', async () => {
+    await mount((n) => ({ duration: n > 0 ? n * 1000 : 1000, seekable: false }));
+    await reopenAt({ elapsed: 2500, rate: 0 });
+    expect(clockOf().elapsed).toBe(1000);
+    await config(2);
+    expect(clockOf().elapsed).toBe(2000);
+    expect(stored()).toMatchObject({ elapsed: 2500 });
+    await config(3);
+    expect(clockOf().elapsed).toBe(2500);
+    expect(stored()).toMatchObject({ elapsed: 2500, measured: 3000 });
+  });
+});
+
 describe('a trial clock reopened while it waits for a stored position', () => {
   it('waits for the position on the clock that replaces it', async () => {
     await mount((n) => ({
@@ -163,6 +187,26 @@ describe('a trial clock reopened while it waits for a stored position', () => {
   });
 });
 
+describe('a trial clock reopened on another span than it was recorded on', () => {
+  it('opens in the pass and at the time shown in it that the record stood at', async () => {
+    await mount(() => ({ duration: 600, loop: 3 }));
+    await reopenAt({ elapsed: 1500, rate: 0, measured: 1000, pass: 1, shownOrigin: 0 });
+    expect([clockOf().elapsed, clockOf().pass]).toEqual([1100, 1]);
+    expect(stored()).toMatchObject({ elapsed: 1100, measured: 600 });
+  });
+
+  it('goes to the shown time it waits for when it is replaced on a span that reaches it', async () => {
+    await mount((n) =>
+      n > 0 ? { duration: 3000, origin: 1000, step: 50 } : { duration: 1000, step: 100 },
+    );
+    await reopenAt({ elapsed: 2500, rate: 0, measured: 3000, pass: 0, shownOrigin: 0 });
+    expect(clockOf().elapsed).toBe(1000);
+    await config(1);
+    expect(clockOf().elapsed).toBe(1500);
+    expect(stored()).toMatchObject({ elapsed: 1500 });
+  });
+});
+
 describe('a trial clock reopened with a new span', () => {
   it('stays in its pass, as a redeclared span keeps it', async () => {
     await mount((n) => ({
@@ -177,6 +221,20 @@ describe('a trial clock reopened with a new span', () => {
     expect(handle).not.toBe(was);
     expect(clockOf().elapsed).toBe(2500);
     expect(clockOf().pass).toBe(1);
+  });
+
+  it('keeps its elapsed on a clock that cannot seek, as a redeclared span keeps it', async () => {
+    await mount((n) => ({
+      duration: n > 0 ? 2000 : 1000,
+      loop: true,
+      seekable: false,
+      step: n > 0 ? 50 : 100,
+    }));
+    const was = handle;
+    act(() => was?.runTo(1500));
+    await config(1);
+    expect(handle).not.toBe(was);
+    expect([clockOf().elapsed, clockOf().pass]).toEqual([1500, 0]);
   });
 
   it('keeps a loop the transport set when the declaration keeps its own', async () => {
@@ -208,6 +266,18 @@ describe('a paused trial clock reopened from config', () => {
     const hold = transportHoldOf(clockOf());
     act(() => transportControl(clockOf(), hold.get(), hold.set).play());
     expect(clockOf().rate).toBe(-2);
+  });
+});
+
+describe('a trial clock reopened as one that cannot run backward', () => {
+  it('keeps its place and its rate, and drops a ramp to a backward one', async () => {
+    await mount((n) => ({ duration: 600_000, start: 5000, rate: 1, seekable: n === 0 }));
+    act(() => clockOf().ramp(-1, 600_000));
+    await config(1);
+    expect(clockOf().seekable).toBe(false);
+    expect(clockOf().elapsed).toBeGreaterThanOrEqual(5000);
+    expect(clockOf().rate).toBeGreaterThan(0);
+    expect(clockOf().ramping).toBe(false);
   });
 });
 

@@ -237,6 +237,12 @@ describe('resetTrial', () => {
     expect(reset[0]).not.toHaveProperty('undo');
   });
 
+  it('drops where its clock stood, so one not mounted opens afresh', () => {
+    const arr = addTrial([], instruments, 'Counter');
+    head(arr).clock = { elapsed: 500, rate: 0 };
+    expect(resetTrial(arr, head(arr).id, instruments)[0]).not.toHaveProperty('clock');
+  });
+
   it('keeps the marks but not their undo history', () => {
     const arr = addTrial([], instruments, 'Counter');
     head(arr).annotations = { version: 1, scenes: { a: {} }, history: { undoable: [] } };

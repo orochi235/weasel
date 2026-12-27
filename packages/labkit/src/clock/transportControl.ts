@@ -1,4 +1,4 @@
-import { seekInPass, shownInPass } from '@weasel-js/clock';
+import { type ClockHandle, seekInPass, shownInPass } from '@weasel-js/clock';
 import { spanOf, type TrialClock } from './trialClock';
 
 /**
@@ -46,14 +46,14 @@ export function playedOut(clock: TrialClock, backward: boolean): boolean {
 }
 
 /** The control over `clock`, given the speed and direction it last ran at
- *  and where to keep a change to either. `startOver` is the clock handle's `restart`, which a play after its end
- *  calls; without one, such a play seeks to 0. */
+ *  and where to keep a change to either. `startOver` is the clock handle's `restart`, which a forward play after the
+ *  end calls; without one, such a play seeks to 0. */
 export function transportControl(
   clock: TrialClock,
   held: { speed: number; backward: boolean; touched?: boolean },
   hold: (next: { speed: number; backward: boolean }, chosen?: boolean) => void,
   touch: () => void = () => {},
-  startOver?: () => void,
+  startOver?: ClockHandle['restart'],
 ): TransportControl {
   const finite = Number.isFinite(clock.duration) && clock.duration > 0;
   const passStart = finite ? clock.pass * clock.duration : 0;
@@ -70,14 +70,20 @@ export function transportControl(
     kept = next;
     hold(next, chosen);
   };
+  /** The speed and direction the clock is going at: held, or partway along a ramp to another rate, the live one, which
+   *  the hold hears of only as the ramp starts and ends. A ramp to 0 is a pause on its way, and comes back to the hold. */
+  const going = (): { speed: number; backward: boolean } =>
+    clock.rate !== 0 && clock.heading !== null && clock.heading.to !== 0
+      ? { speed: Math.abs(clock.rate), backward: clock.rate < 0 }
+      : kept;
   /** Starts a played-out run over, as a player's play does; a run with nowhere to start from stays where it is. */
   const restart = (): void => {
-    if (!clock.seekable) startOver?.();
+    if (!clock.seekable) startOver?.(1);
     else if (kept.backward) {
       // An endless run starts over from the end of its first pass; one with no length has no end to start from.
       const end = Number.isFinite(spanOf(clock)) ? spanOf(clock) : clock.duration;
       if (Number.isFinite(end)) clock.seek(end, 'end');
-    } else if (startOver) startOver();
+    } else if (startOver) startOver(1);
     else clock.seek(0);
   };
   const control: TransportControl = {
@@ -98,6 +104,7 @@ export function transportControl(
       clock.rate = signed(kept.speed, kept.backward);
     },
     pause() {
+      keep(going());
       clock.rate = 0;
     },
     toggle() {
@@ -107,14 +114,15 @@ export function transportControl(
     setSpeed(speed) {
       if (!(speed > 0) || !Number.isFinite(speed))
         throw new RangeError(`a transport's speed is finite and positive, not ${speed}`);
-      keep({ ...kept, speed }, true);
+      keep({ ...going(), speed }, true);
       if (playingNow()) clock.rate = signed(speed, kept.backward);
     },
     speedStep(direction) {
-      const speeds = clock.speeds;
+      const { speeds } = clock;
+      const { speed } = going();
       return direction > 0
-        ? speeds.find((r) => r > kept.speed)
-        : [...speeds].reverse().find((r) => r < kept.speed);
+        ? speeds.find((r) => r > speed)
+        : [...speeds].reverse().find((r) => r < speed);
     },
     stepSpeed(direction) {
       const next = control.speedStep(direction);
@@ -122,7 +130,7 @@ export function transportControl(
     },
     setBackward(backward) {
       if (!clock.seekable) return;
-      keep({ ...kept, backward });
+      keep({ ...going(), backward });
       if (playingNow()) clock.rate = signed(kept.speed, backward);
     },
     seek(ms) {

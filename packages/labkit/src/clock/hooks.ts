@@ -40,16 +40,17 @@ export function useTrialClockHandle(trialId?: string | null): TrialClockHandle |
   const trial = useContext(TrialClockContext);
   const own = typeof trial === 'symbol' ? null : trial;
   const lab = useLabCommandsOptional();
-  const snapshot = () => (registry ? resolve() : own);
-  useSyncExternalStore(registry?.subscribe ?? NO_SUBSCRIBE, snapshot, snapshot);
+  // The registry answers for a named trial, and outside every trial; anything else is settled here, and hears no trial
+  // come or go.
+  const asked = typeof trialId === 'string' || (trialId === undefined && trial === null);
+  const answers = asked ? registry : null;
   function resolve() {
-    if (trialId === null) return null;
-    if (trialId !== undefined) return registry?.get(trialId) ?? null;
-    if (own) return own;
-    if (typeof trial === 'symbol') return null;
+    if (!asked) return trialId === null ? null : own;
+    if (trialId !== undefined && trialId !== null) return answers?.get(trialId) ?? null;
     const focused = lab?.focusedTrialId;
-    return (focused ? registry?.get(focused) : null) ?? registry?.shared ?? null;
+    return (focused ? answers?.get(focused) : null) ?? answers?.shared ?? null;
   }
+  useSyncExternalStore(answers?.subscribe ?? NO_SUBSCRIBE, resolve, resolve);
   return resolve();
 }
 

@@ -13,7 +13,6 @@ import {
   reorderTrials as reorderTrialsOp,
   swapTrial as swapTrialOp,
 } from '../trial/trialOps';
-import { markTrialReset } from '../trial/trialResets';
 import type { LabCommands } from './LabContext';
 import { snapshotCommands } from './snapshotCommands';
 import type { TrialLayout } from './Workspace';
@@ -97,15 +96,7 @@ export function useStoreCommands(
       },
       focusedTrialId,
       focusTrial: focus,
-      resetTrial: (id) => {
-        const before = store.getState().trials;
-        store.getState().resetTrial(id, instruments);
-        if (store.getState().trials === before) return;
-        markTrialReset(store, id);
-        const handle = clocks.get(id);
-        // The lab's clock is every trial's on it, so resetting one leaves it.
-        if (handle !== clocks.shared) handle?.reset();
-      },
+      resetTrial: (id) => store.getState().resetTrial(id, instruments),
       savedSnapshots,
       ...snapshotCommands(store, clocks),
       deleteSnapshot: (snapshotId) => {

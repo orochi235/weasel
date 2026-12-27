@@ -15,6 +15,7 @@ import {
   passOf,
   phaseAt,
   placeIn,
+  placeKept,
   type Run,
   type SpanOverride,
   setDuration,
@@ -40,16 +41,23 @@ export function clockPosition(
   // Endless is written as JSON keeps it: a duration of null, and a loop of `true`, which makes the same passes.
   const endless = (loop: boolean | number): boolean => passesOf(loop) === Number.POSITIVE_INFINITY;
   const sameLoop = clock.loop === declaredLoop || (endless(clock.loop) && endless(declaredLoop));
+  // A time still owed was not counted in the span the clock waits on, so the record names no pass of it.
+  const place =
+    clock.owed === null
+      ? {
+          elapsed: clock.elapsed,
+          measured: Number.isFinite(clock.duration) ? clock.duration : null,
+          pass: clock.pass,
+          ...(clock.phase === 1 && !clock.ended ? { passEnd: true as const } : {}),
+        }
+      : { elapsed: clock.owed };
   return {
-    elapsed: clock.elapsed,
+    ...place,
     rate: clock.rate,
     ...(clock.duration !== duration ? { duration: Number.isFinite(clock.duration) ? clock.duration : null } : {}),
-    measured: Number.isFinite(clock.duration) ? clock.duration : null,
-    pass: clock.pass,
     shownOrigin: clock.origin,
     ...(clock.origin !== declaredOrigin ? { origin: clock.origin } : {}),
     ...(sameLoop ? {} : { loop: endless(clock.loop) ? true : clock.loop }),
-    ...(clock.phase === 1 && !clock.ended ? { passEnd: true as const } : {}),
     ...(clock.heading ? { ramp: { to: clock.heading.to, left: clock.heading.left } } : {}),
   };
 }
@@ -107,6 +115,9 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
     },
     speeds,
     seekable,
+    get owed() {
+      return run.owed;
+    },
     get ended() {
       return Number.isFinite(run.span) && run.elapsed >= run.span;
     },
@@ -118,6 +129,7 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
       // A rate is a number, not a signed zero: `-0` is written as 0, and a write equal to the rate changes nothing.
       const to = next === 0 ? 0 : next;
       if (to === run.rate && run.t.ramping === null) return;
+      run.owed = null;
       run.rate = to;
       change(run, hub);
       hub.subs.emit();
@@ -131,7 +143,7 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
       const { pass, into } = passOf(run);
       run.loop = next;
       run.span = run.duration * passesOf(run.loop);
-      const to = clamp(run, run.elapsed);
+      const to = placeKept(run);
       run.refit();
       if (!run.seekable) run.elapsed = to;
       else if (Number.isFinite(run.duration)) placeIn(run, pass, into);
@@ -151,6 +163,7 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
         clock.rate = to;
         return;
       }
+      run.owed = null;
       run.t.ramp(to === 0 ? 0 : to, over);
       run.rated = true;
       change(run, hub);
@@ -267,6 +280,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     written: at && at.duration !== undefined ? duration : null,
     wakeFired: false,
     seekable,
+    owed: null,
     t,
     refit() {
       // While the history still reaches inside the new run, a place before it lands on the earliest time kept.
@@ -293,8 +307,10 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   if (!Number.isFinite(openAt))
     throw new RangeError(`a clock opens at a time in its run, not ${at ? at.elapsed : spec.start}`);
   run.elapsed = openAt;
-  run.rate = at ? at.rate : openRate;
-  if (at?.ramp && at.ramp.left > 0) t.ramp(at.ramp.to, at.ramp.left);
+  if (at && !seekable && at.elapsed > run.span && Number.isFinite(at.elapsed)) run.owed = at.elapsed;
+  // Paused while it waits, as a hold pauses a seekable clock.
+  run.rate = run.owed !== null ? 0 : at ? at.rate : openRate;
+  if (run.owed === null && at?.ramp && at.ramp.left > 0) t.ramp(at.ramp.to, at.ramp.left);
 
   const hub: Hub = {
     wakes: createEmitter(),
@@ -306,12 +322,13 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
 
   /** Starts a run over at `at`, the opening rate with it. Where a mix's history no longer reaches `at`, the mix is
    *  made again on a transport of its own, standing at 0 as it first opened. */
-  const startOver = (at: number): void => {
+  const startOver = (at: number, rate = openRate): void => {
     if (mix && at < run.t.horizon) remake();
+    run.owed = null;
     run.elapsed = at;
     // An end on a pass line of a run made endless is that pass's end, not the next one's start.
     run.edge = spec.start === 'end' && at > 0;
-    run.rate = openRate;
+    run.rate = rate;
     change(run, hub);
     hub.subs.emit();
   };
@@ -330,13 +347,15 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
       return step;
     },
     reset: () => startOver(hub.opening()),
-    restart() {
+    restart(direction = openRate < 0 ? -1 : 1) {
+      checkRate(direction, seekable);
       const at = hub.opening();
-      // Where the opening rate has nothing left to play, the run starts over from its other end.
-      if (!seekable) startOver(at);
-      else if (openRate >= 0 && at >= run.span) startOver(0);
-      else if (openRate < 0 && at <= 0 && Number.isFinite(run.span)) startOver(run.span);
-      else startOver(at);
+      const rate = openRate === 0 ? 0 : direction * Math.abs(openRate);
+      // Where that direction has nothing left to play, the run starts over from its other end.
+      if (!seekable) startOver(at, rate);
+      else if (direction > 0 && at >= run.span) startOver(0, rate);
+      else if (direction < 0 && at <= 0 && Number.isFinite(run.span)) startOver(run.span, rate);
+      else startOver(at, rate);
     },
     runTo: (elapsed, { step: every = step ?? Number.NaN, speed = run.speed, line = 'start' } = {}) =>
       runForward(run, hub, clock, elapsed, { step: every, speed, line }),

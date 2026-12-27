@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createClock } from './clock';
+import { clockPosition, createClock } from './clock';
 
 /** A clock that is not seekable, played to `to` ms. */
 function playedTo(to: number) {
@@ -49,5 +49,54 @@ describe('a clock that is not seekable', () => {
     expect([h.clock.pass, h.clock.phase]).toEqual([1, 1]);
     h.declare({ ...spec, duration: 200 });
     expect([h.clock.elapsed, h.clock.pass, h.clock.phase]).toEqual([800, 4, 0]);
+  });
+});
+
+describe('a clock that is not seekable, reopened past its run', () => {
+  const spec = { duration: 1000, seekable: false, step: 100 } as const;
+  const reopened = () => createClock(spec, { elapsed: 2500, rate: 1, ramp: { to: 2, left: 100 } });
+
+  it('stands paused at the end until a longer run reaches the time, and is moved by no span after', () => {
+    const { clock } = reopened();
+    expect([clock.elapsed, clock.rate, clock.ramping, clock.owed]).toEqual([1000, 0, false, 2500]);
+    clock.duration = 2000;
+    expect([clock.elapsed, clock.owed]).toEqual([2000, 2500]);
+    clock.duration = 3000;
+    expect([clock.elapsed, clock.rate, clock.owed]).toEqual([2500, 0, null]);
+    clock.duration = 1500;
+    clock.duration = 3000;
+    expect(clock.elapsed).toBe(1500);
+  });
+
+  it.each<[string, (h: ReturnType<typeof createClock>) => void]>([
+    ['a longer loop', (h) => { h.clock.loop = 3; }],
+    ['a declaration', (h) => h.declare({ ...spec, duration: 4000 })],
+    ['an override', (h) => h.override({ duration: 4000 })],
+  ])('goes there on %s', (_, grow) => {
+    const h = reopened();
+    grow(h);
+    expect([h.clock.elapsed, h.clock.owed]).toEqual([2500, null]);
+  });
+
+  it.each<[string, (h: ReturnType<typeof createClock>) => void]>([
+    ['a rate', (h) => { h.clock.rate = 1; }],
+    ['a ramp', (h) => h.clock.ramp(1, 100)],
+    ['a run to where it stands', (h) => h.runTo(1000)],
+    ['a reset', (h) => h.reset()],
+    ['a restart', (h) => h.restart()],
+  ])('waits no longer after %s, which its subscribers hear', (_, work) => {
+    const h = reopened();
+    const heard: (number | null)[] = [];
+    h.clock.subscribe(() => heard.push(h.clock.owed));
+    work(h);
+    expect(heard).toContain(null);
+    h.clock.duration = 4000;
+    expect(h.clock.elapsed).toBeLessThanOrEqual(1000);
+  });
+
+  it('records the time it waits for', () => {
+    const at = clockPosition(reopened().clock, 1000);
+    expect(at).toEqual({ elapsed: 2500, rate: 0, shownOrigin: 0 });
+    expect(createClock({ ...spec, duration: 3000 }, at).clock.elapsed).toBe(2500);
   });
 });

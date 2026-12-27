@@ -42,6 +42,22 @@ describe('useLabClocks', () => {
     expect(clock.elapsed).toBe(6000);
   });
 
+  it('opens at the shown time its record stood at on another origin, and records that', () => {
+    const records = memoryRecords();
+    const key = valueRecord(null, 'lk-lab-clock');
+    records.values.set(key, {
+      elapsed: 2500,
+      rate: 0,
+      measured: 3000,
+      pass: 0,
+      shownOrigin: 0,
+    });
+    const spec = { duration: 2000, origin: 1000 };
+    const { result } = renderHook(() => useLabClocks(spec, records));
+    expect(result.current.shared?.clock.elapsed).toBe(1500);
+    expect(records.values.get(key)).toMatchObject({ elapsed: 1500, shownOrigin: 1000 });
+  });
+
   it('lets the span move the clock once it has come back to its record', () => {
     const records = memoryRecords();
     records.values.set(valueRecord(null, 'lk-lab-clock'), { elapsed: 3000, rate: 0 });
@@ -71,6 +87,25 @@ describe('useLabClocks', () => {
     expect(records.values.get(key)).toEqual({ elapsed: 3000, rate: 0 });
     act(() => clock.seek(500));
     expect(records.values.get(key)).toMatchObject({ elapsed: 500 });
+  });
+
+  it('keeps its record of a position a clock that cannot seek waits for', () => {
+    const records = memoryRecords();
+    const key = valueRecord(null, 'lk-lab-clock');
+    records.values.set(key, { elapsed: 2500, rate: 0 });
+    const { result } = renderHook(() => useLabClocks({ duration: 1000, seekable: false }, records));
+    const clock = result.current.shared?.clock;
+    if (!clock) throw new Error('the lab made no clock');
+    act(() => {
+      clock.duration = 2000;
+    });
+    expect(clock.elapsed).toBe(2000);
+    expect(records.values.get(key)).toEqual({ elapsed: 2500, rate: 0 });
+    act(() => {
+      clock.duration = 3000;
+    });
+    expect(clock.elapsed).toBe(2500);
+    expect(records.values.get(key)).toMatchObject({ elapsed: 2500, measured: 3000 });
   });
 
   it('opens fresh from a stored position its declaration refuses', () => {
@@ -103,6 +138,38 @@ describe('useLabClocks', () => {
       wrapper: StrictMode,
     });
     expect(mix).toHaveBeenCalledTimes(1);
+  });
+
+  /** A lab clock played for a second and a half from its first notification. */
+  function played(ramp: boolean) {
+    const records = memoryRecords();
+    const { result, unmount } = renderHook(() => useLabClocks({ duration: 10_000 }, records));
+    const clock = result.current.shared?.clock;
+    if (!clock) throw new Error('the lab made no clock');
+    act(() => {
+      clock.rate = 1;
+      const from = performance.now();
+      clock.sync(from);
+      if (ramp) clock.ramp(-1, 3000);
+      clock.sync(from + 1500);
+    });
+    const stored = () => records.values.get(valueRecord(null, 'lk-lab-clock'));
+    return { clock, stored, unmount };
+  }
+
+  it('records where a playing clock stands as the lab unmounts', () => {
+    const { clock, stored, unmount } = played(false);
+    unmount();
+    expect(clock.elapsed).toBe(1500);
+    expect(stored()).toMatchObject({ elapsed: 1500, rate: 1 });
+  });
+
+  it('records a clock whose ramp is passing through 0 as the page goes', () => {
+    const { clock, stored } = played(true);
+    expect([clock.rate, clock.ramping]).toEqual([0, true]);
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    expect(stored()).toMatchObject({ elapsed: clock.elapsed, ramp: { to: -1, left: 1500 } });
+    expect(clock.elapsed).toBeGreaterThan(0);
   });
 
   it('records where a playing clock stands as the page goes', () => {

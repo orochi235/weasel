@@ -3,7 +3,7 @@ import { resetTrial as resetTrialOp } from '../trial/trialOps';
 import { restartingOwnUndo } from './ownUndo';
 import { loadedFrom, snapshotOf } from './snapshots';
 import { staleTrialsOf } from './staleTrials';
-import { announceTrialRestart } from './trialRestarts';
+import { announceTrialRestart, markTrialRestart, type TrialRestartKind } from './trialRestarts';
 import type { InstrumentHooks, LabStoreState, SavedSnapshot } from './types';
 
 /** The store's actions that save a trial, or put one back: to a snapshot, or to what it opened on. */
@@ -28,9 +28,14 @@ export function snapshotActions(
 ): SnapshotActions {
   // `trials`, computed first, is all that can throw: a replacement that fails leaves the trial, its histories and
   // its listeners as they were. The announcement comes after the write, since its listeners read the new state.
-  const restart = (trialId: string, trials: LabStoreState['trials']): void =>
+  const restart = (
+    trialId: string,
+    trials: LabStoreState['trials'],
+    kind: TrialRestartKind,
+  ): void =>
     restartingOwnUndo(api, trialId, () => {
       staleTrialsOf(api).delete(trialId);
+      markTrialRestart(api, trialId, kind, trials);
       set(() => ({ trials }));
       announceTrialRestart(api, trialId);
     });
@@ -63,6 +68,7 @@ export function snapshotActions(
       restart(
         trialId,
         get().trials.map((w) => (w.id === trialId ? loaded : w)),
+        'load',
       );
     },
 
@@ -80,7 +86,7 @@ export function snapshotActions(
 
     resetTrial: (trialId, instruments) => {
       if (!get().trials.some((w) => w.id === trialId)) return;
-      restart(trialId, resetTrialOp(get().trials, trialId, instruments));
+      restart(trialId, resetTrialOp(get().trials, trialId, instruments), 'reset');
     },
   };
 }

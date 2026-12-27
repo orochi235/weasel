@@ -11,7 +11,7 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { ClockFrames, HeldClock } from './HeldClock';
 import { useClockFrame, useTrialClock, useTrialClockHandle } from './hooks';
-import type { TrialClockHandle } from './trialClock';
+import type { ClockCapability, TrialClockHandle } from './trialClock';
 
 /** A blits mix on the clock's own transport, with nothing cued. */
 const emptyMix = (transport: Transport) => mix(kit({}), { transport });
@@ -117,15 +117,15 @@ describe('HeldClock', () => {
     ['a mix', { mix: emptyMix }],
   ])('warns once for a clock with %s, not seekable, held before the time it opens', (_, made) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(
-      <ClockFrames
-        aria-label="Run"
-        spec={{ duration: 1000, seekable: false, step: 50, start: 500, ...made }}
-        every={100}
-      >
+    const spec = { duration: 1000, seekable: false, step: 50, start: 500, ...made };
+    const held = (at: number) => (
+      <HeldClock spec={spec} at={at}>
         <Readout />
-      </ClockFrames>,
+      </HeldClock>
     );
+    const { rerender } = render(held(100));
+    rerender(held(200));
+    expect(screen.getByLabelText('elapsed')).toHaveTextContent('500');
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('opens at 500ms'));
     warn.mockRestore();
@@ -336,6 +336,43 @@ describe('a clock that is not seekable, against a seekable one', () => {
     const { rerender } = render(held(100));
     rerender(held(PASSES.duration));
     expect(phase).toBe(1);
+  });
+});
+
+describe('ClockFrames of a clock that is not seekable', () => {
+  const frames = (spec: ClockCapability, every = 250) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { container } = render(
+      <ClockFrames aria-label="Run" spec={{ seekable: false, ...spec }} every={every}>
+        {(at) => (
+          <>
+            {at}@<Readout />
+          </>
+        )}
+      </ClockFrames>,
+    );
+    const cells = [...container.querySelectorAll('figure')].map((f) => f.textContent);
+    const warned = warn.mock.calls.length;
+    warn.mockRestore();
+    return { cells, warned };
+  };
+
+  it.each<[string, ClockCapability, number[]]>([
+    ['partway', { duration: 1000, start: 600, step: 100 }, [600, 750, 1000]],
+    ['on a frame', { duration: 1000, start: 500, step: 100 }, [500, 750, 1000]],
+    ['at its end', { duration: 1000, start: 'end', step: 100 }, [1000]],
+    ['past its first pass', { duration: 1000, loop: 3, start: 2100, step: 100 }, [2100]],
+  ])('walks from where one that opens %s opens', (_, spec, times) => {
+    const { cells, warned } = frames(spec);
+    expect(cells).toEqual(times.map((t) => `${t}@${t}${t} ms`));
+    expect(warned).toBe(0);
+  });
+
+  it('shows its opening alone, with a warning, for one with no step', () => {
+    expect(frames({ duration: 1000, start: 300 })).toEqual({
+      cells: ['300@300300 ms'],
+      warned: 1,
+    });
   });
 });
 
