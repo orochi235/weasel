@@ -8,12 +8,13 @@ import { SEQUENCE_AFFORDANCE_KIND, placedSequences, type SequenceScratch } from 
 import { commitSequence, type SequenceEdit } from './commit';
 import { sequenceSpecs } from './specs';
 import { sequenceRootOf } from './trait';
+import type { SeqMessage, SequenceData } from './types';
 
 const AT = { x: 40, y: 30 };
 const KEYS = { alt: false, shift: false, meta: false, ctrl: false };
 
-const sceneOf = () => createScene<unknown, 'main', RectPose>({
-  systemLayers: [{ id: 'main' }], initial: sequenceSpecs(data, { id: 'seq', at: AT }) as never, registry: withDiagramRegistry(),
+const sceneOf = (seq: SequenceData = data) => createScene<unknown, 'main', RectPose>({
+  systemLayers: [{ id: 'main' }], initial: sequenceSpecs(seq, { id: 'seq', at: AT }) as never, registry: withDiagramRegistry(),
 });
 
 type Scene = ReturnType<typeof sceneOf>;
@@ -183,5 +184,51 @@ describe('createSequenceDragAction', () => {
     drag(scene, press, { part: 'head', id: 'c' }, (e) => edits.push(e)).to({ x: AT.x, y: press.y });
     expect(edits.map((e) => [e.id, e.label, e.data.participants[0]!.id])).toEqual([['seq', 'Move participant', 'c']]);
     expect(dataOf(scene)).toBe(data);
+  });
+
+  describe('what a row carries', () => {
+    const message = (id: string, from: string, to: string, more: Partial<SeqMessage> = {}): SeqMessage =>
+      ({ kind: 'message', id, from, to, line: 'solid', head: 'arrow', ...more });
+    const carry = (seq: SequenceData, id: string, dy: number) => {
+      const scene = sceneOf(seq);
+      const press = { x: AT.x + 60, y: AT.y + 60 };
+      const { handle, ctxAt } = drag(scene, press, { part: 'step', id });
+      handle.onMove!(ctxAt({ x: press.x, y: press.y + dy }));
+      const pose = (part: string) => scene.get(`seq/${part}` as never)!.pose as RectPose;
+      return { ids: handle.previewIds!()!, was: pose, now: (part: string) => handle.previewPose!(`seq/${part}`) as RectPose | null };
+    };
+    const call = message('m1', 'a', 'b', { activate: 'to' });
+    const reply = message('m2', 'b', 'a', { deactivate: 'from' });
+    const inFragment = (steps: SequenceData['steps']): SequenceData =>
+      ({ ...data, steps: [{ kind: 'fragment', id: 'f1', type: 'loop', sections: [{ steps }] }] });
+
+    it('moves a bar whole with a fragment holding both its ends, flags or marks, nested or not', () => {
+      const marks = inFragment([{ kind: 'activate', participant: 'b' }, message('m1', 'a', 'b'), { kind: 'deactivate', participant: 'b' }]);
+      const nested = inFragment(inFragment([call, reply]).steps.map((s) => ({ ...s, id: 'f2' }) as typeof s));
+      for (const seq of [inFragment([call, reply]), marks, nested]) {
+        const { was, now } = carry(seq, 'f1', 30);
+        expect(now('act:0')).toEqual({ ...was('act:0'), y: was('act:0').y + 30 });
+      }
+    });
+
+    it('moves only the end of a bar the row draws, never past the other', () => {
+      const seq = { ...data, steps: [call, reply] };
+      const top = carry(seq, 'm1', 5);
+      const bar = top.was('act:0');
+      expect(top.now('act:0')).toEqual({ ...bar, y: bar.y + 5, height: bar.height - 5 });
+      expect(carry(seq, 'm1', 500).now('act:0')).toEqual({ ...bar, y: bar.y + bar.height, height: 0 });
+      expect(carry(seq, 'm2', 20).now('act:0')).toEqual({ ...bar, height: bar.height + 20 });
+      expect(carry(seq, 'm2', -500).now('act:0')).toEqual({ ...bar, height: 0 });
+    });
+
+    it('keeps the foot of a bar nothing closes', () => {
+      const { was, now } = carry({ ...data, steps: [call] }, 'm1', 5);
+      expect(now('act:0')).toEqual({ ...was('act:0'), y: was('act:0').y + 5, height: was('act:0').height - 5 });
+    });
+
+    it('leaves a participant and a box that share the row\'s id', () => {
+      const { ids } = carry({ ...data, steps: [message('a', 'a', 'b', { text: 'hi', activate: 'from' })], boxes: [{ id: 'a', label: 'Box', members: ['a'] }] }, 'a', 20);
+      expect([...ids].sort()).toEqual(['seq/act:0', 'seq/msg:a', 'seq/msg:a/text']);
+    });
   });
 });

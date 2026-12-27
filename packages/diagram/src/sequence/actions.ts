@@ -13,10 +13,10 @@ import { SELECT_SEQUENCE_PART_ACTION_ID, selectSequencePartAction } from './sele
 import { SEQUENCE_AFFORDANCE_KIND, SEQUENCE_LAYER_ID, placedSequences, createSequenceLayer, sequenceScratchOf, type PlacedSequence, type SequenceScratch } from './layer';
 import { seqPartId } from './partId';
 import { partNodesOf } from './parts';
-import { sequencePartOf, sequenceRootOf } from './trait';
+import { sequencePartOf, sequenceRootOf, type SeqPartKind, type SeqPartTrait } from './trait';
 import type { DiagramSceneData } from '../dataTypes';
 import { messagePaths } from './specs';
-import type { SequenceData } from './types';
+import type { SeqMarkRef, SequenceData } from './types';
 
 /** The action that drags a sequence part. */
 export const DRAG_SEQUENCE_ACTION_ID = 'diagram.sequence.drag';
@@ -31,9 +31,14 @@ interface Press {
   data: SequenceData;
   /** The press in the root's own frame, read once, so a container scrolled mid-drag leaves it on the part. */
   start: Vec2;
-  /** The ids of the parts the drag carries, and their poses at the press. */
-  carried: ReadonlyMap<string, RectPose>;
+  /** The ids of the parts the drag carries. */
+  carried: ReadonlyMap<string, Carried>;
 }
+
+/** A part a drag carries: its pose at the press, and which of its top and bottom edges move. */
+interface Carried { pose: RectPose; edges: Edges }
+interface Edges { top: boolean; foot: boolean }
+const WHOLE: Edges = { top: true, foot: true };
 
 /** The steps a drag of step `id` moves: it, and for a fragment every step inside it. */
 function stepsMoved(data: SequenceData, id: string): ReadonlySet<string> {
@@ -42,17 +47,36 @@ function stepsMoved(data: SequenceData, id: string): ReadonlySet<string> {
   return new Set([id, ...inner.flatMap((q) => (hasId(q) ? [q.id] : []))]);
 }
 
-/** Whether part `node` of the sequence belongs to what a press on `s` carries; `steps` is what a step press moves. */
-function carries(s: SequenceScratch, part: NonNullable<ReturnType<typeof sequencePartOf>>, steps: ReadonlySet<string>): boolean {
-  if (s.part === 'head') {
-    if (part.target !== undefined) return 'participant' in part.target && part.target.participant === s.id;
-    return part.id === s.id && ['head', 'lifeline', 'destroy', 'activation'].includes(part.part);
+/** The parts drawn for the step their `id` names; every other kind's names a participant or a box. */
+const STEP_PARTS: ReadonlySet<SeqPartKind> = new Set<SeqPartKind>(['message', 'note', 'fragment', 'divider', 'number', 'text']);
+
+/** What moves of `part` with the steps `steps`: an activation bar's ends each with what opened and closed it. */
+function edgesMoved(part: SeqPartTrait, steps: ReadonlySet<string>): Edges {
+  if (part.part === 'activation') {
+    const moves = (ref: SeqMarkRef | undefined) => ref !== undefined
+      && ('message' in ref ? steps.has(ref.message) : ref.place.parent !== null && steps.has(ref.place.parent.fragment));
+    return { top: moves(part.marks?.[0]), foot: moves(part.marks?.[1]) };
   }
+  const { target } = part;
+  const step = target === undefined ? (STEP_PARTS.has(part.part) ? part.id : undefined)
+    : 'step' in target ? target.step
+    : 'fragment' in target ? target.fragment
+    : undefined;
+  const moved = step !== undefined && steps.has(step);
+  return { top: moved, foot: moved };
+}
+
+/** What a press on `s` carries of `part`; `steps` is what a step press moves. */
+function carries(s: SequenceScratch, part: SeqPartTrait, steps: ReadonlySet<string>): Edges | null {
   if (s.part === 'step') {
-    return (part.id !== undefined && steps.has(part.id)) || (part.target !== undefined && (('step' in part.target && steps.has(part.target.step))
-      || ('fragment' in part.target && steps.has(part.target.fragment))));
+    const edges = edgesMoved(part, steps);
+    return edges.top || edges.foot ? edges : null;
   }
-  return s.part === 'end' && part.part === 'message' && part.id === s.id;
+  const whole = s.part === 'end' ? part.part === 'message' && part.id === s.id
+    : s.part !== 'head' ? false
+    : part.target !== undefined ? 'participant' in part.target && part.target.participant === s.id
+    : part.id === s.id && ['head', 'lifeline', 'destroy', 'activation'].includes(part.part);
+  return whole ? WHOLE : null;
 }
 
 function pressOf(scene: AnyScene | undefined, scratch: SequenceScratch, start: Vec2): Press | null {
@@ -60,12 +84,13 @@ function pressOf(scene: AnyScene | undefined, scratch: SequenceScratch, start: V
   const held = node === undefined ? null : sequenceRootOf(node);
   const root = scene === undefined || held === null ? undefined : placedSequences(scene).find((p) => p.id === scratch.root);
   if (scene === undefined || held === null || root === undefined) return null;
-  const carried = new Map<string, RectPose>();
+  const carried = new Map<string, Carried>();
   const steps = scratch.part === 'step' ? stepsMoved(held.sequence, scratch.id) : new Set<string>();
   for (const id of scene.childrenOf(scratch.root as never)) {
     const child = scene.get(id)!;
     const part = sequencePartOf(child);
-    if (part !== null && carries(scratch, part, steps)) carried.set(id, child.pose as RectPose);
+    const edges = part === null ? null : carries(scratch, part, steps);
+    if (edges !== null) carried.set(id, { pose: child.pose as RectPose, edges });
   }
   return { scratch, scene, root, data: held.sequence, start, carried };
 }
@@ -99,16 +124,19 @@ function proposed(p: Press, at: Vec2): { data: SequenceData; label: string } {
   return { data: moveStep(p.data, scratch.id, slot.place), label: 'Move step' };
 }
 
-/** A carried part's pose with the pointer at `at`: along the drag's axis, or for an end, its line stretched to the pointer. */
-function previewOf(p: Press, pose: RectPose, at: Vec2): RectPose {
+/** A carried part's pose with the pointer at `at`: along the drag's axis, by the edges that move. */
+function previewOf(p: Press, { pose, edges }: Carried, at: Vec2): RectPose {
   const local = p.root.toLocal(at);
   const { start } = p;
   if (local === null) return pose;
   const dx = local.x - start.x;
   const dy = local.y - start.y;
   if (p.scratch.part === 'head') return { ...pose, x: pose.x + dx };
-  if (p.scratch.part === 'step') return { ...pose, y: pose.y + dy };
-  return pose;
+  if (p.scratch.part !== 'step') return pose;
+  if (edges.top && edges.foot) return { ...pose, y: pose.y + dy };
+  if (edges.foot) return { ...pose, height: Math.max(0, pose.height + dy) };
+  const y = Math.min(pose.y + dy, pose.y + pose.height);
+  return { ...pose, y, height: pose.y + pose.height - y };
 }
 
 function endPreview(p: Press, at: Vec2): ReadonlyMap<string, { pose: RectPose; data: DiagramSceneData }> {
@@ -127,7 +155,7 @@ function endPreview(p: Press, at: Vec2): ReadonlyMap<string, { pose: RectPose; d
   const next = messagePaths({ ...line, x1, x2, ...(x1 === line.x1 && x2 === line.x2 && loopY !== undefined ? { loopY } : {}) }, lost);
   for (const [index, part] of next.entries()) {
     const id = nodes.get(seqPartId('msg', message.id, part.suffix));
-    const pose = id === undefined ? undefined : p.carried.get(id);
+    const pose = id === undefined ? undefined : p.carried.get(id)?.pose;
     const data = p.scene.get(id as never)?.data as DiagramSceneData | undefined;
     if (id === undefined || pose === undefined || data?.diagram === undefined || !('mark' in data.diagram)) continue;
     const prior = original[index]!.box;
@@ -173,8 +201,8 @@ export function createSequenceDragAction(opts: SequenceEditOptions = {}): Action
           },
           previewIds: () => (open && at !== null && p !== null ? [...p.carried.keys()] : null),
           previewPose: (id) => {
-            const pose = p?.carried.get(id);
-            return open && at !== null && p !== null && pose !== undefined ? endpoints?.get(id)?.pose ?? previewOf(p, pose, at) : null;
+            const part = p?.carried.get(id);
+            return open && at !== null && p !== null && part !== undefined ? endpoints?.get(id)?.pose ?? previewOf(p, part, at) : null;
           },
           previewData: (id) => open ? endpoints?.get(id)?.data : undefined,
           onEnd(end: InvocationCtx, reason: 'commit' | 'cancel'): void {
