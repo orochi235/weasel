@@ -167,3 +167,19 @@ export function dataFork(resources: ReadonlyArray<{ type: string; data: Uint8Arr
   });
   return out;
 }
+
+/** A version 0 `kern` table of one format 0 subtable holding `pairs`. */
+export function kernTable(pairs: readonly [number, number, number][]): Uint8Array {
+  const out = new Uint8Array(4 + 14 + pairs.length * 6);
+  const v = new DataView(out.buffer);
+  v.setUint16(2, 1);
+  v.setUint16(4 + 2, 14 + pairs.length * 6);
+  v.setUint16(4 + 4, 0x0001);
+  v.setUint16(4 + 6, pairs.length);
+  pairs.forEach(([l, r, value], i) => {
+    v.setUint16(18 + i * 6, l);
+    v.setUint16(18 + i * 6 + 2, r);
+    v.setInt16(18 + i * 6 + 4, value);
+  });
+  return out;
+}

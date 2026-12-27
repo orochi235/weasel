@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { interBytes, mutate, mutations, runs, tablesOf, tally, timeoutFor, withTable } from '../pbt.fixture';
+import { kernTable } from './fontFiles.fixture';
 import { createOpenTypeParser } from './opentypeParser';
 
 const RUNS = 150;
@@ -18,22 +19,6 @@ const NO_GPOS = (() => {
   new DataView(bytes).setUint8(12 + i * 16, 0x78);
   return bytes;
 })();
-
-/** A version 0 `kern` table of one format 0 subtable holding `pairs`. */
-function kernTable(pairs: readonly [number, number, number][]): Uint8Array {
-  const out = new Uint8Array(4 + 14 + pairs.length * 6);
-  const v = new DataView(out.buffer);
-  v.setUint16(2, 1);
-  v.setUint16(4 + 2, 14 + pairs.length * 6);
-  v.setUint16(4 + 4, 0x0001);
-  v.setUint16(4 + 6, pairs.length);
-  pairs.forEach(([l, r, value], i) => {
-    v.setUint16(18 + i * 6, l);
-    v.setUint16(18 + i * 6 + 2, r);
-    v.setInt16(18 + i * 6 + 4, value);
-  });
-  return out;
-}
 
 const letter = fc.integer({ min: 0x41, max: 0x7a });
 const pairs = fc.uniqueArray(fc.tuple(letter, letter, fc.integer({ min: -32768, max: 32767 })), {
