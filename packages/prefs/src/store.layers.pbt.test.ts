@@ -137,13 +137,15 @@ interface Step {
 }
 
 /** Checks that what `op` did to `g.n` in the layer at `index` moved no reading from that layer on but those it reaches. */
-function reachesNoOther({ w, before, after, grid, index }: Step, op: Extract<Op, { do: 'set' | 'reset' }>): void {
+function reachesNoOther({ w, before: found, after, grid, index }: Step, op: Extract<Op, { do: 'set' | 'reset' }>): void {
+  // What marks a leaf empty is a value shared by every option, where a record can say it of one.
+  const before = w.clearable && heldBy(w, found[index]!['g.n']) === 'empty' ? found.map((records, i) => (i === index ? { ...records, 'g.n': null } : records)) : found;
   const was = before[index]!['g.n'];
   const held = heldBy(w, was);
   const full = selected(w, before, op.at);
   const named = selectorsOf(w).map(({ by }) => by).filter((by) => op.at?.[by] !== undefined && (by === 'where' || op.at[by] !== 'stray'));
   const isWhole = op.do === 'reset' ? !op.at : isScope(op.value);
-  // A value pins a leaf for every option, and takes the place of what marked it empty.
+  // A value pins a leaf for every option, and takes the place of a mark that it is empty which no one option can hold.
   if (isWhole || readingOf(w, before, full, index).isAuto || held === 'empty') return;
   // With no record left, what lies behind says whether the leaf is auto: a mark there, or the schema.
   if (!Object.hasOwn(after[index]!, 'g.n') && readingOf(w, after, full, index).isAuto) return;

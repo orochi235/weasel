@@ -64,9 +64,14 @@ export interface PrefsStore<S extends PrefGroup> {
    *  each path, layer, and reason. A nearer layer may hide what it writes: `get` reads as before, and where `layer` was
    *  not given it warns once a path.
    *
+   *  Writing one option of a leaf pinned empty leaves every other empty, stored as `null`, where it is clearable and `null`
+   *  is no value of its kind; of any other, the rest read what the schema gives them, or the layers behind. In a store of
+   *  one layer, where a split shares nothing, a write that makes what it shares leaves each option a list proposes a value
+   *  for at what it read until then, as a value of its own.
+   *
    *  In a store of several layers only the option written is stored, on top of what the layer's own record holds: nothing
-   *  of `defaultScope`, of an auto value, or of another layer. So writing one option of a leaf that is auto or pinned empty
-   *  leaves the others to the layers behind. `undefined` pins the leaf empty in that layer, hiding those behind it. For one
+   *  of `defaultScope`, of an auto value, or of another layer. So writing one option of a leaf that is auto leaves the
+   *  others to the layers behind. `undefined` pins the leaf empty in that layer, hiding those behind it. For one
    *  option of a scoped leaf it does where the leaf is clearable, stored as `null`, unless `null` is a value of its kind.
    *  For any other scoped leaf what the option held is dropped, so it reads what lies behind, and a record left holding
    *  nothing goes.
@@ -92,7 +97,8 @@ export interface PrefsStore<S extends PrefGroup> {
    *  leaves out, a value that also stands for options `at` does not name of a selector it does, and one held by the
    *  current option of a selector it does not name. A leaf left as nothing stored would hold it
    *  is stored as nothing, except that one starting auto stays pinned. Stored values for options the schema no longer
-   *  has are kept, unless they are all that is left of an option's own split, which goes so that the option follows.
+   *  has are kept, unless they are all that is left of an option's own split, which goes so that the option follows. The
+   *  other options of a leaf pinned empty, or of a split that shared nothing, are left as `set` leaves them.
    *
    *  In a store of several layers it takes away what one of them holds, the one `set` would write each leaf in, and gives
    *  nothing back: the leaf reads what lies behind. An option's own split, or a record, left holding nothing goes whole.

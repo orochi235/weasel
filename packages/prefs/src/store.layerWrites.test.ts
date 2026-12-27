@@ -52,9 +52,9 @@ describe('what a write stores in one of several layers', () => {
     expect(recordValue(cache.get('n'))).toEqual(where({ ui: 9, core: 6 }, 1));
   });
 
-  it('copies nothing from another layer, an auto value, or an empty mark', () => {
+  it('copies nothing from another layer or an auto value', () => {
     const schema = group({ n: scoped({ clearable: true, auto: { value: where({ core: 7 }, 8) } }) });
-    for (const record of [undefined, autoRecord(0), emptyRecord(0)]) {
+    for (const record of [undefined, autoRecord(0)]) {
       const { store, held } = make(schema, { project: { n: where({ core: 1 }) }, user: { n: record }, shipped: { n: where({ core: 2 }, 3) } });
       store.set('n', 9, at('ui'));
       expect(held().user).toEqual(where({ ui: 9 }));

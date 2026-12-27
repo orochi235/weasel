@@ -248,11 +248,13 @@ export function dropUnlisted(stored: unknown, overridesOf: PrefOverridesLookup |
  * the write goes on into that. Clearing an option with no value of its own
  * (`next` undefined) leaves it reading what is proposed. An option a closed list
  * leaves out is written where it reads: at the nearest ancestor `chainOf` gives
- * it that the list names, else at the shared value.
+ * it that the list names, else at the shared value. Where a scope shares nothing
+ * and the write makes what it shares, an option a list there proposes a value for
+ * keeps `unshared`, what it read until then; or reads its proposal, given none.
  */
 export function writeDeclared(
   stored: unknown, selectors: readonly string[], under: PrefSelection, now: PrefSelection, next: unknown, absent: unknown,
-  overridesOf?: PrefOverridesLookup, held = true, chainOf?: PrefChainOf,
+  overridesOf?: PrefOverridesLookup, held = true, chainOf?: PrefChainOf, unshared: unknown = PREF_NO_MEMBER,
 ): unknown {
   const [by, ...inner] = selectors;
   if (by === undefined) return next;
@@ -260,14 +262,15 @@ export function writeDeclared(
   if (isPrefScope(stored) && stored.$by === by) scope = stored;
   else {
     const shared = isPrefScope(stored) ? prefScopeValue(stored, now, absent, overridesOf, chainOf) : stored;
-    scope = held ? { $by: by, $in: proposedHeld(by, shared, overridesOf), [PREF_ELSE]: shared } : { $by: by, $in: {} };
+    scope = held ? { $by: by, $in: proposedHeld(by, shared, overridesOf), [PREF_ELSE]: shared }
+      : { $by: by, $in: unshared === PREF_NO_MEMBER ? {} : proposedHeld(by, unshared, overridesOf) };
   }
   const option = writtenOption(scope, getOwn(under, by), overridesOf, chainOf);
   if (option === undefined) {
-    return withRest(scope, writeDeclared(scope[PREF_ELSE], inner, under, now, next, absent, overridesOf, hasRest(scope), chainOf));
+    return withRest(scope, writeDeclared(scope[PREF_ELSE], inner, under, now, next, absent, overridesOf, hasRest(scope), chainOf, unshared));
   }
   const own = next === undefined ? getOwn(scope.$in, option) : ownOrProposed(scope, option, overridesOf);
-  const kept = isPrefScope(own) && own.$by === inner[0] ? writeDeclared(own, inner, under, now, next, absent, overridesOf, true, chainOf) : next;
+  const kept = isPrefScope(own) && own.$by === inner[0] ? writeDeclared(own, inner, under, now, next, absent, overridesOf, true, chainOf, unshared) : next;
   return { ...scope, $in: { ...scope.$in, [option]: kept } };
 }
 
@@ -281,7 +284,7 @@ function writtenOption(
 }
 
 /** An own value of `shared` for each option a closed list proposes a value for, which read `shared` before the scope
- *  it stands in for was made, so making it changes none of them. */
+ *  by `by` was made, so making it changes none of them. */
 function proposedHeld(by: string, shared: unknown, overridesOf: PrefOverridesLookup | undefined): Record<string, unknown> {
   const overrides = overridesOf?.(by);
   return overrides === undefined || named(overrides) ? {} : Object.fromEntries(Object.keys(overrides).map((option) => [option, shared]));

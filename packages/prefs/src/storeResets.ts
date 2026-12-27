@@ -62,8 +62,8 @@ type AfterReset = { unset: true } | { unset: false; held: unknown };
 function afterReset(leaf: PrefLeaf, held: unknown, given: unknown, reach: ScopeReach): AfterReset | undefined {
   const next = resetScope(held, given, reach);
   if (next === held) return undefined;
-  // Pinned empty, where any split of it would hold the empty value for each option.
-  const left = held === undefined ? withoutEmpty(next) : next;
+  // Pinned empty, any split of it holds the empty value for each option, which a record keeps as `null` where it can.
+  const left = held !== undefined ? next : canClearOption(leaf) ? mapScopeValues(next, (value) => value ?? null) : withoutEmpty(next);
   const unset = !prefStartsAuto(leaf) && sameScope(left, given, reach.overridesOf);
   return unset ? { unset } : { unset, held: left };
 }
@@ -75,7 +75,11 @@ export function storeResets({ source, cache, current, version, writes }: StoreRe
   /** What a reset at `at` reaches of the leaf at each path; nothing of one that is auto. */
   const reachAt = (now: Snapshot, at: PrefSelection, cascade?: ScopeCascade): ReachOf => {
     const under = resolveSelection(source, now.selectorsHeld, at);
-    return (path) => (now.auto.has(path) ? undefined : scopeReachOf(source, leaves.get(path)!, under, at, cascade));
+    return (path) => {
+      const leaf = leaves.get(path)!;
+      const reach = now.auto.has(path) ? undefined : scopeReachOf(source, leaf, under, at, cascade);
+      return reach && { ...reach, unshared: writes.unsharedOf(leaf) };
+    };
   };
 
   /** What a reset makes of what the leaf at `path` reads as holding, whatever its record holds that no read reaches. */
