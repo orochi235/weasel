@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createArrangeOp } from './arrange';
 import { defaultOpRegistry } from './registry';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { createScene } from 'core/scene/scene';
 import { sceneMutators } from 'core/scene/sceneMutators';
 import { asNodeId } from 'core/scene/types';
@@ -60,7 +61,8 @@ describe('createArrangeOp', () => {
 
   it('puts back what it had placed when a later node refuses its write', () => {
     const scene = createScene<unknown, 'main', number>({
-      systemLayers: [{ id: 'main', name: 'Main', visible: true, locked: false }],
+      composition: IDENTITY_POSE_COMPOSITION,
+      systemLayers: [{ id: 'main' }],
     });
     for (const [id, pose] of [['a', 10], ['b', 20]] as const) scene.add({ id: asNodeId(id), kind: 'mark', layer: 'main', pose, data: null });
     scene.setLocked(asNodeId('b'), true);
