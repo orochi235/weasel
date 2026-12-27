@@ -28,10 +28,12 @@ interface Built {
 export interface InstrumentCache {
   built: ReadonlyMap<string, Built>;
   books: ReadonlyMap<string, AnswerBook>;
+  /** The frame each entry was in, as {@link framesOf} names it. */
+  frames: ReadonlyMap<string, string>;
   list: InstrumentList;
 }
 
-export const EMPTY_CACHE: InstrumentCache = { built: new Map(), books: new Map(), list: [] };
+export const EMPTY_CACHE: InstrumentCache = { built: new Map(), books: new Map(), frames: new Map(), list: [] };
 
 /** What is known of each entry so far, by entry id. */
 export interface EntryStates {
@@ -55,6 +57,22 @@ export interface InstrumentInputs {
 
 /** Whether `entry` renders in the workshop document, its module loaded there, rather than in a frame that reports. */
 export const rendersInDocument = (entry: IndexEntry, inDocument: boolean): boolean => inDocument && entry.isolate === undefined;
+
+/** What tells one frame of an entry from the next: a new frame URL or a reload replaces it. */
+export function framesOf(
+  index: readonly IndexEntry[],
+  { frameUrl, inDocument, generations }: Pick<InstrumentInputs, 'frameUrl' | 'inDocument'> & Pick<EntryStates, 'generations'>,
+): ReadonlyMap<string, string> {
+  return new Map(
+    index
+      .filter((entry) => !rendersInDocument(entry, inDocument))
+      .map((entry) => [entry.id, JSON.stringify([frameUrl, generations.get(entry.id) ?? 0])]),
+  );
+}
+
+/** Whether entry `id` was in a frame `before` and is in that one `now`, so what the frame reported still holds. */
+export const sameFrame = (before: ReadonlyMap<string, string>, now: ReadonlyMap<string, string>, id: string): boolean =>
+  before.has(id) && before.get(id) === now.get(id);
 
 /** `entry`'s instrument as `held` built it if nothing it was built from has changed, otherwise built anew. */
 function buildEntry(entry: IndexEntry, held: Built | undefined, answers: AnswerBook, states: EntryStates, inputs: InstrumentInputs): Built {
@@ -96,7 +114,7 @@ function buildEntry(entry: IndexEntry, held: Built | undefined, answers: AnswerB
 
 /**
  * The cache for `index`, keeping from `previous` each instrument nothing has changed under, each answer book whose
- * frame URL and reload are the same, and the list itself when every instrument in it is the same.
+ * frame is the same, and the list itself when every instrument in it is the same.
  */
 export function buildInstruments(
   previous: InstrumentCache,
@@ -106,17 +124,15 @@ export function buildInstruments(
 ): InstrumentCache {
   const built = new Map<string, Built>();
   const books = new Map<string, AnswerBook>();
+  const frames = framesOf(index, { ...inputs, generations: states.generations });
   const list = index.map((entry) => {
-    // What a frame answered holds only for that frame, as its `ready` does: a new frame URL or a reload starts afresh.
-    const held = previous.built.get(entry.id);
-    const sameFrame =
-      held !== undefined && held.frameUrl === inputs.frameUrl && held.generation === (states.generations.get(entry.id) ?? 0);
-    const answers = (sameFrame ? previous.books.get(entry.id) : undefined) ?? createAnswerBook();
+    // What a frame answered holds only for that frame, as its `ready` does.
+    const answers = (sameFrame(previous.frames, frames, entry.id) ? previous.books.get(entry.id) : undefined) ?? createAnswerBook();
     books.set(entry.id, answers);
-    const kept = buildEntry(entry, held, answers, states, inputs);
+    const kept = buildEntry(entry, previous.built.get(entry.id), answers, states, inputs);
     built.set(entry.id, kept);
     return kept.instrument;
   });
   const unchanged = sameList(list, previous.list);
-  return { built, books, list: unchanged ? previous.list : list };
+  return { built, books, frames, list: unchanged ? previous.list : list };
 }
