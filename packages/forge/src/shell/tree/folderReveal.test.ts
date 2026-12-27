@@ -51,6 +51,22 @@ describe('revealedRowIn', () => {
     }
   });
 
+  it('reveals the row the story sits in though an earlier view has another at the path', () => {
+    const button = [entry('Kit/Button', 'Primary'), { ...entry('Kit/Button', 'Permutations'), tags: ['gallery'] }];
+    const lists = { components: buildTree([button[0]!]), gallery: buildTree([button[1]!]) };
+    const views = ['components', 'gallery'] as const;
+    expect(revealedRowIn('Kit/Button', views, (view) => lists[view], button[1]!.id)?.view).toBe('gallery');
+    expect(revealedRowIn('Kit/Button', views, (view) => lists[view])?.view).toBe('components');
+  });
+
+  it('reveals the component whose index page the crumb is of', () => {
+    const at = (title: string, name: string): IndexEntry => ({ ...entry(title, name), metaId: 'shared' });
+    const nodes = buildTree([at('a/X', 'One'), at('a/X', 'Two'), at('b/X', 'Three'), at('b/X', 'Four')]);
+    const page = nodes.flatMap((node) => (node.kind === 'folder' ? node.children : [])).find((node) => node.kind === 'folder' && node.index);
+    const id = page?.kind === 'folder' ? page.index!.id : '';
+    for (const path of ['a/X', 'b/X']) expect(revealedRowIn(path, ['tree'], () => nodes, id)?.node).toMatchObject({ kind: 'folder', path });
+  });
+
   it('reveals a folder by its folder row', () => {
     const tree = buildTree([entry('ui/Button', 'Primary'), entry('ui/Button', 'Ghost')]);
     const found = revealedRowIn('ui/Button', ['tree'], () => tree);

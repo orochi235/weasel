@@ -9,6 +9,12 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2323 (2026-12-27): forge's sidebar and story captures
+
+- 2026-12-27 (the ruling's direction, scour fix 2323): a breadcrumb's reveal goes to the row its own story sits in,
+  even where that switches the sidebar's view or turns a package back on while the current view has another row at the
+  same path. Staying in the current view was the alternative (`forge.shell.tree~b1` D99, D79, D80).
+
 ## Audit scour fix 2303 (2026-12-27): forge's vite plugin
 
 - 2026-12-27 (the ruling's direction, scour fix 2303): forge's component graph takes the last write to a statically named

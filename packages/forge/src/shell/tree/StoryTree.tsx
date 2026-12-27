@@ -135,13 +135,12 @@ export function StoryTree({ ctx, index }: StoryTreeProps) {
     else if (node?.index) openIndex(node, node.index, mods.shiftKey);
   };
 
-  // A breadcrumb asks for a folder; it is shown the way clicking its row shows it, in the Tree view when the
-  // current one has no such folder.
+  // A breadcrumb asks for a folder; it is shown the way clicking its row shows it.
   const reveal = (path: string, from: string | undefined): void => {
-    // The current view first; a folder only another view holds switches to it.
+    // The row holding the story the crumb is of, in any view, then the current view's; one in another view switches to it.
     const order = [view, ...VIEWS.map((item) => item.value).filter((v) => v !== view && enabled(v))];
-    // A folder whose every story sits in a hidden package turns that package back on, as the text filter is cleared.
-    const shownBy = unhiddenFor(path, index, table, hidden);
+    // A hidden package holding that story, or every story of the folder, turns back on, as the text filter is cleared.
+    const shownBy = unhiddenFor(path, index, table, hidden, from);
     const found = revealedRowIn(path, order, shownBy ? viewNodesFor(index, table, { ...hidden, ...shownBy }) : nodesOf, from);
     if (!found) return;
     if (shownBy) setHidden((prev) => ({ ...prev, ...shownBy }));
