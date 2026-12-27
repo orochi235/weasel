@@ -74,6 +74,28 @@ describe('what a drag carries', () => {
     expect(onMove).not.toHaveBeenCalled();
   });
 
+  it('is drawn only while every row it picked up is in the tree', () => {
+    const { rerender } = setup({ selectionMode: 'multiple', selectedIds: ['a', 'b'] });
+    press('A');
+    move(TOP);
+    expect(item('A')).toHaveAttribute('data-dragging');
+    rerender({ nodes: NODES.filter((n) => n.id !== 'b') });
+    expect(item('A')).not.toHaveAttribute('data-dragging');
+    expect(screen.getAllByText('A')).toHaveLength(1);
+    rerender({});
+    expect(item('A')).toHaveAttribute('data-dragging');
+    release(TOP);
+  });
+
+  it('tells a place outside it has left, though the tree no longer has its `onDragOutside`', () => {
+    const { onDragOutside, rerender } = setup();
+    press('A');
+    move(OFF);
+    rerender({ onDragOutside: undefined });
+    expect(onDragOutside).toHaveBeenLastCalledWith(['a'], null, 'move');
+    release(OFF);
+  });
+
   it('lands nowhere, in the tree or outside it, while a row it carries is gone', () => {
     const { onMove, onDropOutside, rerender } = setup({ selectionMode: 'multiple', selectedIds: ['a', 'b'] });
     for (const y of [TOP, OFF]) {
@@ -85,6 +107,21 @@ describe('what a drag carries', () => {
     }
     expect(onMove).not.toHaveBeenCalled();
     expect(onDropOutside).not.toHaveBeenCalled();
+  });
+});
+
+describe('a row pressed and changed before it drags', () => {
+  it.each([
+    ['removed', NODES.filter((n) => n.id !== 'a')],
+    ['made immovable', changed('a', { immovable: true })],
+  ])('drags none of the selection it was in once %s', (_, nodes) => {
+    const { onMove, rerender } = setup({ selectionMode: 'multiple', selectedIds: ['a', 'b'] });
+    press('A');
+    rerender({ nodes });
+    move(TOP);
+    expect(document.querySelector('[data-dragging], [data-drop]')).toBeNull();
+    release(TOP);
+    expect(onMove).not.toHaveBeenCalled();
   });
 });
 
@@ -162,5 +199,18 @@ describe('a drag held still', () => {
     act(() => { vi.advanceTimersByTime(700); });
     expect(marked()).toEqual([]);
     expect(onExpandedChange).not.toHaveBeenCalled();
+  });
+
+  it('opens a disabled branch it rests on once that branch is enabled', () => {
+    vi.useFakeTimers();
+    const { rerender, onExpandedChange } = setup({ nodes: changed('g', { disabled: true }) });
+    press('C');
+    move(12);
+    act(() => { vi.advanceTimersByTime(700); });
+    expect(onExpandedChange).not.toHaveBeenCalled();
+    rerender({ nodes: NODES });
+    move(13);
+    act(() => { vi.advanceTimersByTime(700); });
+    expect(onExpandedChange).toHaveBeenCalledExactlyOnceWith(new Set(['g']));
   });
 });

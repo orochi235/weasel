@@ -13,6 +13,7 @@ import type { CallbackRoles } from '../Disabled/heldCallbacks';
 import { TreeDragGhost } from './TreeGhost';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
 import s from './Tree.module.css';
+import { drawsNothing } from '../../drawsNothing';
 import { useUntabbedControls } from '../../rowControls';
 import { rowKeyDown, type TreeRowKeysHost } from './treeRowKeys';
 import { TreeRow } from './TreeRow';
@@ -60,10 +61,11 @@ const HELD_PASSES = {
  * starts with what was typed. With `onMove`, Alt+Up/Down move the focused node
  * (or the selection holding it) among its siblings, and Alt+Left/Right outdent
  * it and indent it under the sibling above; each goes through `canDrop`. A
- * focused node beneath a selected one travels with it, as in a drag. Selected
- * nodes under different parents do not move together: only the focused one, or
- * the one holding it, does. Indenting under a closed branch opens it first, and
- * moves nothing where an owner of `expandedIds` leaves it closed.
+ * focused node beneath a selected one travels with it, selected itself or not,
+ * unless the selected one is disabled or immovable. Selected nodes under
+ * different parents do not move together: only the focused one, or the one
+ * holding it, does. Indenting under a closed branch opens it first, and moves
+ * nothing where an owner of `expandedIds` leaves it closed.
  *
  * **Activating** a row — click, Enter, Space — toggles it if it is a branch
  * (unless `pressFolds` is false), selects it under `selectionMode`, and calls `onAction`. Clicking the twisty
@@ -96,7 +98,6 @@ export const Tree = forwardRef(function Tree(
   const { onExpandedChange, onSelectionChange, onAction, onRowKeyDown, onRowContextMenu, onMove: move, onCopy, onLink, onDragOutside, onDropOutside } =
     hold.callbacks(given, HELD_PASSES);
   const { expanded, toggle, expand, foldAll } = useTreeFold(expandedIds, defaultExpandedIds, onExpandedChange, hold.disabled);
-  const rowTip = useRowTip();
   const baseId = useId();
   const grid = useMemo(() => hasControls(nodes), [nodes]);
   const onMove = hold.refuses ? undefined : move;
@@ -105,7 +106,7 @@ export const Tree = forwardRef(function Tree(
   const indexOf = useMemo(() => new Map(visible.map((v, i) => [v.node.id, i])), [visible]);
   const nodeAt = (id: string) => visible[indexOf.get(id) ?? -1]?.node;
   const selection = useTreeSelection({
-    nodes, visible, nodeAt, selectionMode, selectedIds, defaultSelectedIds, onSelectionChange, held: hold.disabled,
+    nodes, visible, selectionMode, selectedIds, defaultSelectedIds, onSelectionChange, held: hold.disabled,
   });
   const { selected, selectable } = selection;
 
@@ -126,7 +127,11 @@ export const Tree = forwardRef(function Tree(
     expand: (id) => { const node = nodeAt(id); if (node) expand(node); },
   });
 
-  const moveKey = useMoveKeys(onMove && { nodes, selected, expanded, expand, canDrop, onMove, focusAfterMove: nav.focusLater });
+  const { rowTip, tip } = useTreeTip((id) => (drag.state.dragging ? undefined : nodeAt(id)?.tooltip), (id) => nav.els.current.get(id));
+
+  const moveKey = useMoveKeys(onMove && {
+    nodes, selected, showsOpen: (id) => indexOf.has(id) && expanded.has(id), expand, canDrop, onMove, focusAfterMove: nav.focusLater,
+  });
 
   if (nodes.length === 0) {
     return <div className={[s.empty, className].filter(Boolean).join(' ')} data-held={hold.held}>{empty ?? '—'}</div>;
@@ -138,8 +143,6 @@ export const Tree = forwardRef(function Tree(
     step: (id, delta, extend) => nav.go(id, (indexOf.get(id) ?? 0) + delta, extend),
     navKey: nav.onKeyDown,
   };
-
-  const tipNode = rowTip.tip && !drag.state.dragging ? nodeAt(rowTip.tip.id) : undefined;
 
   const pointerHost: TreeRowPointerHost = {
     rowTip, rowBox, focused: nav.onFocus, activate, toggle, foldAll: (node) => foldAll(node, nodes), onRowContextMenu,
@@ -194,12 +197,18 @@ export const Tree = forwardRef(function Tree(
         {renderLevel(nodes, 1)}
       </List>))}
       <TreeOverlays
-        tip={tipNode?.tooltip != null ? { el: rowTip.tip!.el, content: tipNode.tooltip } : null}
-        ghost={ghost ? treeEl.current : null} nodes={nodes} drag={drag.state} renderGhost={renderGhost}
+        tip={tip} ghost={ghost ? treeEl.current : null} nodes={nodes} drag={drag.state} renderGhost={renderGhost}
       />
     </>
   );
 });
+
+/** The tooltips of a tree's rows, and the open one as drawn. `tipOf` is what a row's says now, if it has one. */
+function useTreeTip(tipOf: (id: string) => ReactNode, focusEl: (id: string) => HTMLElement | undefined) {
+  const rowTip = useRowTip({ tipped: (id) => !drawsNothing(tipOf(id)), focusEl });
+  const content = rowTip.tip && tipOf(rowTip.tip.id);
+  return { rowTip, tip: rowTip.tip && !drawsNothing(content) ? { el: rowTip.tip.el, content } : null };
+}
 
 /** The element a tree draws its list in, handed to the consumer's `ref` too. */
 function useTreeElement(ref: Ref<HTMLElement>, isEmpty: boolean, grid: boolean) {

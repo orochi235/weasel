@@ -45,6 +45,15 @@ describe('Tree rows with an href', () => {
     expect(item('Intro')).toHaveFocus();
   });
 
+  it.each(['twisty', 'leading'] as const)('leaves a middle click to the browser, except on the mark that folds by %s', (foldBy) => {
+    const onExpandedChange = vi.fn();
+    render(<Tree aria-label="Pages" nodes={NODES} foldBy={foldBy} onExpandedChange={onExpandedChange} />);
+    const middle = (el: Element) => fireEvent(el, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }));
+    expect(middle(screen.getByText('Docs'))).toBe(true);
+    expect(middle(link('Docs').querySelector('[data-tree-twisty]')!)).toBe(false);
+    expect(onExpandedChange).not.toHaveBeenCalled();
+  });
+
   it('activates on a Shift-click too', () => {
     const onAction = vi.fn();
     render(<Tree aria-label="Pages" nodes={NODES} defaultExpandedIds={['docs']} onAction={onAction} />);

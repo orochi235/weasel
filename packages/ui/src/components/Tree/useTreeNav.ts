@@ -48,7 +48,7 @@ export function useTreeNav({
       if (selectable && selectionFollowsFocus && !disabled(id)) select(id, NO_MODS);
     },
     ...(selectionMode === 'multiple' ? {
-      onExtend: (id: string) => { if (!single(id)) select(id, { ...NO_MODS, shiftKey: true }); },
+      onExtend: (id: string) => { if (single(id)) selection.extendPast(id, nav.anchor); else select(id, { ...NO_MODS, shiftKey: true }); },
       onSelectAll: selection.selectAll,
     } : {}),
     onAction: (id, mods) => { const node = nodeAt(id); if (node) activate(node, mods); },

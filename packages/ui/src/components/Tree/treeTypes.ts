@@ -6,7 +6,8 @@ import type { TreeGhost, TreeGhostWhere } from './TreeGhost';
 import type { TreeDropHandle } from './useOutsideDrop';
 import type { TreeDragEffect } from './useTreeDrag';
 
-/** One node. A node with `children` is a branch, even when the array is empty. */
+/** One node. A node with `children` is a branch, even when the array is empty. A `leading`, `trailing`, `controls` or
+ *  `tooltip` that React draws nothing for, as `show && <Badge />` gives while `show` is false, counts as not given. */
 export interface TreeNode {
   /** Unique across the whole tree. */
   id: string;
@@ -24,7 +25,7 @@ export interface TreeNode {
    *  its scope says, any other by refusing its clicks. Read-only reaches kit controls alone: any other that makes a
    *  change reads `useControlAccess` for it. */
   controls?: ReactNode;
-  /** Shown beside the row once the pointer, or keyboard focus, has rested on it. A string is also the row's
+  /** Shown beside the row while the pointer, or keyboard focus, rests on it; Escape closes it. A string is also the row's
    *  accessible description. */
   tooltip?: ReactNode;
   children?: readonly TreeNode[];
@@ -40,7 +41,7 @@ export interface TreeNode {
   selectsAlone?: boolean;
   /** Draws the row as a link to this address, up to its `controls`. A plain or Shift click activates the row as any click does; a
    *  click with Cmd, Ctrl or Alt, and a middle click, are left to the browser, which opens a tab, a window or a
-   *  download. The link stays out of the tab order: the treeitem holds focus. A disabled row, or any row of a
+   *  download. The mark that folds a branch is no part of the link. The link stays out of the tab order: the treeitem holds focus. A disabled row, or any row of a
    *  disabled tree, leads nowhere. */
   href?: string;
   /** The row stands for what is showing now elsewhere — the open page, the running document. Sets
@@ -88,7 +89,7 @@ export interface TreeProps extends HoldProps {
   /** The arrow keys, Home and End select the row they reach, rather than only focusing it: for a tree whose selection
    *  drives something drawn beside it, such as an inspector. Default false. */
   selectionFollowsFocus?: boolean;
-  /** Selected rows, controlled. */
+  /** Selected rows, controlled. Under `'single'`, only the first of them in tree order shows as selected. */
   selectedIds?: Iterable<string>;
   /** Selected rows on first render, when uncontrolled. */
   defaultSelectedIds?: Iterable<string>;
@@ -100,12 +101,14 @@ export interface TreeProps extends HoldProps {
   /** A key pressed on a row itself, ahead of the tree's own keys: `preventDefault()` keeps the tree out. Keys on a
    *  row's controls do not reach it, nor do keys on a disabled row or in a disabled tree. */
   onRowKeyDown?(id: string, e: KeyboardEvent<HTMLElement>): void;
-  /** A right-click on a row. The handler decides whether the browser's menu is blocked. */
+  /** A right-click on a row, or the keyboard's context-menu command on the focused one. The handler decides whether the
+   *  browser's menu is blocked. */
   onRowContextMenu?(id: string, e: MouseEvent<HTMLElement>): void;
 
   /** Drag-to-reorder and keyboard moves. Off unless given. Called with the
    *  dragged ids in tree order and where they land; `Tree` never reorders
-   *  `nodes` itself. A drag let go off the tree's box lands nowhere. */
+   *  `nodes` itself. A drag let go off the tree's box, or where a box the tree scrolls in clips it away,
+   *  lands nowhere. */
   onMove?(ids: string[], target: TreeDropTarget): void;
   /** A drag with Alt held copies: the rows stay put, and this is called with them and where the copies land.
    *  `Tree` makes no copy itself. Without it Alt changes nothing, and the drag moves. Needs `onMove`. */
@@ -117,7 +120,7 @@ export interface TreeProps extends HoldProps {
    *  regardless. Default: allow. */
   canDrop?(ids: readonly string[], target: TreeDropTarget, effect: TreeDragEffect): boolean;
   /**
-   * Asked while a drag begun in this tree is outside it: whether what is under
+   * Asked while a drag begun in this tree is outside what shows of it: whether what is under
    * the client point would take the drop. While it answers true the tree marks
    * nothing, and a release there calls `onDropOutside` and not `onMove`.
    * Called with `null` when the drag comes back inside or ends.

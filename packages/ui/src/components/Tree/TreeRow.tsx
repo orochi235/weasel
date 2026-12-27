@@ -1,4 +1,5 @@
 import type { AriaRole, FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react';
+import { drawsNothing } from '../../drawsNothing';
 import type { DropMark } from '../../dropTarget';
 import type { FocusHoldAttrs } from '../Disabled/controlHold';
 import s from './Tree.module.css';
@@ -49,7 +50,7 @@ export function TreeRow(p: TreeRowProps) {
   const { node, grid } = p;
   const branch = !!node.children;
   const disabled = node.disabled || p.hold['aria-disabled'];
-  const trailingId = node.trailing != null ? `${p.labelId}-t` : undefined;
+  const trailingId = drawsNothing(node.trailing) ? undefined : `${p.labelId}-t`;
   const row = {
     ref: p.rowRef,
     role: (grid ? 'row' : 'treeitem') as AriaRole,
@@ -61,7 +62,7 @@ export function TreeRow(p: TreeRowProps) {
     'aria-disabled': node.disabled || undefined,
     'aria-current': node.current ? ('true' as const) : undefined,
     'aria-labelledby': trailingId ? `${p.labelId} ${trailingId}` : p.labelId,
-    'aria-description': typeof node.tooltip === 'string' ? node.tooltip : undefined,
+    'aria-description': typeof node.tooltip === 'string' && node.tooltip ? node.tooltip : undefined,
     ...p.hold,
     tabIndex: p.tabStop ? 0 : -1,
     onKeyDown: p.onKeyDown,
@@ -81,12 +82,14 @@ export function TreeRow(p: TreeRowProps) {
     onPointerDown: p.onPointerDown,
     onContextMenu: p.onContextMenu,
   };
+  // A menu asked for by keyboard is asked for at the focused element, which in a plain tree is the item around the row.
+  const onItemMenu = p.onContextMenu && ((e: MouseEvent<HTMLElement>) => { if (e.target === e.currentTarget) p.onContextMenu?.(e); });
   const linked = node.href != null;
   const link = { href: disabled ? undefined : node.href, draggable: p.drags ? false : undefined, onPress: p.onPress };
   const Item = grid ? 'div' : 'li';
   return (
     <Item
-      {...(grid ? { role: 'none' } : row)}
+      {...(grid ? { role: 'none' } : { ...row, onContextMenu: onItemMenu })}
       className={[s.item, node.className].filter(Boolean).join(' ')}
       data-tree-id={node.id}
       data-branch={branch ? '' : undefined}

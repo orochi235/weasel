@@ -77,4 +77,84 @@ describe('Tree row tooltips', () => {
     expect(screen.getByRole('treeitem', { name: 'Show grid' })).toHaveAttribute('aria-description', 'Draw the grid.');
     expect(screen.getByRole('treeitem', { name: 'Snap' })).not.toHaveAttribute('aria-description');
   });
+
+  const TWO: readonly TreeNode[] = [
+    { id: 'grid', label: 'Show grid', tooltip: 'Draw the grid.' },
+    { id: 'snap', label: 'Snap', tooltip: 'Snap to the grid.' },
+  ];
+  const tip = () => screen.queryByRole('tooltip')?.textContent ?? null;
+  const item = (name: string) => screen.getByRole('treeitem', { name });
+  /** Keyboard focus: jsdom matches `:focus-visible` on whatever has focus. */
+  const focus = (name: string) => act(() => item(name).focus());
+  const settle = () => act(() => { vi.advanceTimersByTime(10_000); });
+
+  it('keeps the focused row\'s tooltip when the pointer crosses that row', () => {
+    render(<Tree aria-label="Prefs" nodes={TWO} />);
+    focus('Show grid');
+    fireEvent.pointerEnter(row('Show grid'));
+    fireEvent.pointerLeave(row('Show grid'));
+    rest();
+    expect(tip()).toBe('Draw the grid.');
+    fireEvent.pointerEnter(row('Show grid'));
+    fireEvent.pointerLeave(row('Show grid'));
+    expect(tip()).toBe('Draw the grid.');
+    act(() => item('Show grid').blur());
+    expect(tip()).toBeNull();
+  });
+
+  it('shows the tooltip of the row last rested on, and the focused row\'s again once the pointer leaves', () => {
+    render(<Tree aria-label="Prefs" nodes={TWO} />);
+    focus('Show grid');
+    rest();
+    fireEvent.pointerEnter(row('Snap'));
+    expect(tip()).toBe('Snap to the grid.');
+    fireEvent.pointerLeave(row('Snap'));
+    expect(tip()).toBe('Draw the grid.');
+  });
+
+  it('warms no other row once the open tooltip is taken from its row', () => {
+    const { rerender } = render(<Tree aria-label="Prefs" nodes={TWO} />);
+    settle();
+    fireEvent.pointerEnter(row('Show grid'));
+    rest();
+    rerender(<Tree aria-label="Prefs" nodes={[{ id: 'grid', label: 'Show grid' }, TWO[1]!]} />);
+    expect(tip()).toBeNull();
+    settle();
+    fireEvent.pointerEnter(row('Snap'));
+    expect(tip()).toBeNull();
+    rest();
+    expect(tip()).toBe('Snap to the grid.');
+  });
+
+  it('closes on Escape until the next rest, which waits in full', () => {
+    render(<Tree aria-label="Prefs" nodes={TWO} />);
+    focus('Show grid');
+    fireEvent.pointerEnter(row('Show grid'));
+    rest();
+    fireEvent.keyDown(item('Show grid'), { key: 'Escape' });
+    expect(tip()).toBeNull();
+    fireEvent.pointerLeave(row('Show grid'));
+    rest();
+    expect(tip()).toBeNull();
+    fireEvent.pointerEnter(row('Snap'));
+    expect(tip()).toBeNull();
+    rest();
+    expect(tip()).toBe('Snap to the grid.');
+  });
+
+  it('keeps an Escape on the tooltip\'s own row from what is around the tree, and passes on one from elsewhere', () => {
+    const onKeyDown = vi.fn();
+    render(<div onKeyDown={onKeyDown}><Tree aria-label="Prefs" nodes={TWO} /><button type="button">Other</button></div>);
+    focus('Show grid');
+    rest();
+    fireEvent.keyDown(item('Show grid'), { key: 'Escape' });
+    expect(tip()).toBeNull();
+    expect(onKeyDown).not.toHaveBeenCalled();
+    act(() => screen.getByRole('button').focus());
+    fireEvent.pointerEnter(row('Snap'));
+    rest();
+    fireEvent.keyDown(screen.getByRole('button'), { key: 'Escape' });
+    expect(tip()).toBeNull();
+    expect(onKeyDown).toHaveBeenCalledOnce();
+  });
 });

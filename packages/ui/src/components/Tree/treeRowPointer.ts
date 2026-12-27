@@ -1,6 +1,7 @@
 import type { MouseEvent, PointerEvent } from 'react';
 import type { EventModifiers } from '@weasel-js/gestures';
 import { isInControlWithin, pressedElementOf } from '@weasel-js/gestures';
+import { drawsNothing } from '../../drawsNothing';
 import { modsOf } from '../../useReorderDragList';
 import type { TreeNode } from './treeTypes';
 import type { TreeRowProps } from './TreeRow';
@@ -31,20 +32,19 @@ export function bindRowPointer(
   host: TreeRowPointerHost,
 ): Pick<TreeRowProps, 'onFocus' | 'onBlur' | 'onPress' | 'onToggle' | 'onPointerEnter' | 'onPointerLeave' | 'onPointerDown' | 'onContextMenu'> {
   const { rowTip, onRowContextMenu, drag } = host;
-  const tipped = node.tooltip != null;
+  const tipped = !drawsNothing(node.tooltip);
   return {
     onFocus: (e) => {
       if (e.target !== e.currentTarget) return;
       host.focused(node.id);
       // A press focuses the item too, and the pointer's own rest is what opens the tooltip then.
-      if (tipped && e.currentTarget.matches(':focus-visible')) rowTip.rest(node.id, host.rowBox(node.id)!);
+      if (tipped && e.currentTarget.matches(':focus-visible')) rowTip.rest('focus', node.id, host.rowBox(node.id)!);
     },
-    // Only this row's own tip: another row's, opened by the pointer resting on it, stays open.
-    onBlur: (e) => { if (e.target === e.currentTarget) rowTip.clear(node.id); },
+    onBlur: (e) => { if (e.target === e.currentTarget) rowTip.leave('focus', node.id); },
     onPress: (e) => { if (!isInControlWithin(pressedElementOf(e.nativeEvent), e.currentTarget)) host.activate(node, modsOf(e)); },
     onToggle: (all) => { if (all) host.foldAll(node); else host.toggle(node); },
-    onPointerEnter: tipped ? (e) => rowTip.rest(node.id, e.currentTarget) : undefined,
-    onPointerLeave: tipped ? () => rowTip.clear(node.id) : undefined,
+    onPointerEnter: tipped ? (e) => rowTip.rest('hover', node.id, e.currentTarget) : undefined,
+    onPointerLeave: tipped ? () => rowTip.leave('hover', node.id) : undefined,
     onPointerDown: (e) => {
       rowTip.clear();
       drag?.(node.id, e);
