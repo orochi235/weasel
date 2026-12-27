@@ -57,7 +57,7 @@ export type ContainerStencil = PlainContainerStencil | PoolStencil;
 
 export { CONTAINER_STENCILS } from '../stencils/containers';
 
-/** A lane added to a pool, along its stack. */
+/** A lane added to a pool that has some, along its stack. */
 const NEW_LANE_SIZE = 120;
 
 /** A zero-size box — a click rather than a drag — becomes the stencil's own size centered on it. */
@@ -168,10 +168,20 @@ export function canAddLane(scene: AnyScene, poolId: string, index?: number): boo
   return !restackLocked(scene, pool.id, lanes.slice(0, at), lanes.slice(at));
 }
 
+/** The size along its stack that the first lane of `pool` takes: the room past any header there, at least
+ *  {@link MIN_LANE_SIZE}. */
+export function firstLaneSize(pool: { pose: unknown; data: unknown; layout?: unknown }): number {
+  const axis = poolAxisOf(pool);
+  const { width, height } = pool.pose as RectPose;
+  const body = bodyBox({ x: 0, y: 0, width, height }, regionHeaderOf(pool) ?? poolHeader(axis));
+  return Math.max(MIN_LANE_SIZE, axis === 'y' ? body.height : body.width);
+}
+
 /**
  * Add a lane to `poolId` before the lane at `index`, or at the end of the
  * stack when `index` is absent or past the last lane, as one history entry.
- * The pool grows to hold it; one with no lanes keeps its size, the lane filling it. Returns the new lane's id, or null, changing
+ * The pool grows to hold it; one with no lanes keeps its size, the lane filling it, unless it is shorter than the least
+ * a lane can be. Returns the new lane's id, or null, changing
  * nothing, when `poolId` is not a pool, its frame is singular, so no lane could be placed in it, or the add would
  * move or restyle a locked node. Throws a `RangeError` for a negative or fractional `index`.
  */
@@ -188,12 +198,15 @@ export function addLane(scene: AnyScene, poolId: string, index?: number, style?:
   const { box, local: b, inBox } = poolBox(scene, pool);
   const at = index === undefined || index >= lanes.length ? null : inBox(lanes[index]!);
   const boundary = at !== null ? (axis === 'y' ? at.y : at.x) : axis === 'y' ? b.y + b.height : b.x + b.width;
-  // Centered on the boundary it goes in at: the stack orders lanes by where they sit.
-  const start = boundary - NEW_LANE_SIZE / 2;
   const body = bodyBox(b, regionHeaderOf(pool) ?? poolHeader(axis));
+  const first = lanes.length === 0;
+  const size = first ? firstLaneSize(pool) : NEW_LANE_SIZE;
+  // A first lane fills the body; another is centered on the boundary it goes in at, as the stack orders lanes by
+  // where they sit.
+  const start = first ? body[axis] : boundary - size / 2;
   const pose: RectPose = axis === 'y'
-    ? { x: body.x, y: start, width: body.width, height: NEW_LANE_SIZE }
-    : { x: start, y: body.y, width: NEW_LANE_SIZE, height: body.height };
+    ? { x: body.x, y: start, width: body.width, height: size }
+    : { x: start, y: body.y, width: size, height: body.height };
   const id = scene.mintId() as string;
   const specs = localizeInScene(scene, regionSpecs('lane', axis, pose, newLaneTitle(scene, lanes), {
     id, layer: pool.layer, parent: poolId, ...(style ? { style } : {}),

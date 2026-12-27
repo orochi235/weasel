@@ -397,6 +397,20 @@ describe('pools in a scene', () => {
     expect(scene.historyIndex()).toBe(entries + 1);
   });
 
+  it.each([['pool-rows', 80, 80], ['pool-rows', 30, 40], ['pool-columns', 80, 80], ['pool-columns', 30, 40]])(
+    'fill an empty %s %i along its stack with its first lane', (id, along, filled) => {
+      const scene = makeScene();
+      const key = id === 'pool-rows' ? 'height' : 'width';
+      let n = 0;
+      const built = containerBuild({ ...stencil(id) as PoolStencil, lanes: [] }, { x: 10, y: 20, width: 300, height: 300, [key]: along }, {
+        layer: 'main', newId: () => `p${n++}`,
+      });
+      commitOps({ scene } as unknown as ActionDeps, built.ops, 'Insert');
+      const lane = addLane(scene as never, built.id)!;
+      expect(pose(scene, built.id)[key]).toBe(filled);
+      expect(pose(scene, lane)).toMatchObject({ [key]: filled, ...(key === 'height' ? { x: 42, y: 20 } : { x: 10, y: 52 }) });
+    });
+
   it('add a lane where the pool draws, where poses do not compose', () => {
     const scene = makeScene(IDENTITY_POSE_COMPOSITION as never);
     const pool = build(scene, 'pool-rows', { x: 300, y: 500, width: 480, height: 240 });

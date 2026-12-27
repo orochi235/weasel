@@ -32,6 +32,24 @@ describe('laneResizeReports', () => {
   });
 });
 
+describe('adding a first lane through the view', () => {
+  it.each([
+    ['fills a pool given a box', { box: { x: 0, y: 0, width: 500, height: 80 } }, 80],
+    ['takes the default size in a pool given none', {}, 120],
+  ])('%s', (_name, own, size) => {
+    const scene = createScene<DiagramSceneData, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),
+      initial: diagramScene({ nodes: [], edges: [], containers: [{ id: 'p', role: 'pool', lanes: [], ...own }] }, { layout: 'none' }),
+    });
+    const edits: ContainerEdit[] = [];
+    const [regions] = regionEditing(scene as never, () => [], { current: { onEditContainer: (e) => edits.push(e) } });
+    const add = regions!.actions!.find((a) => a.id === 'diagram.addLane')!;
+    const affordance = { kind: 'layer:diagram-lanes', payload: { targetId: 'p', poolId: 'p' } };
+    (add.invoker as { run(deps: object, params: object): void }).run({ scene }, { affordance, world: { x: 0, y: 0 } });
+    expect(edits).toMatchObject([{ kind: 'lanes', pool: 'p', lanes: [{ size }] }]);
+  });
+});
+
 describe('releasing a region through the view', () => {
   const unplaced = (...ids: string[]) => ids.map((id) => ({ id, lines: [id], width: 60, height: 40 }));
   const held: DiagramData = {
