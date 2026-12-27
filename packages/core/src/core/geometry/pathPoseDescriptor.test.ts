@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pathPoseDescriptor } from './pathPoseDescriptor';
-import { boundsOfPath, fitPathToRect, polygonFromPoints, withCorner, worldCoords, type PolygonPath } from '@weasel-js/geom';
+import { boundsOfPath, fitPathToRect, PathBuilder, polygonFromPoints, translatePath, withCorner, worldCoords, type PolygonPath } from '@weasel-js/geom';
 
 describe('pathPoseDescriptor.lerp', () => {
   it('interpolates rect paths linearly', () => {
@@ -94,6 +94,28 @@ describe('pathPoseDescriptor polygon axes', () => {
     const moved = axes.add!(evenOdd, new Array(axes.count).fill(1)) as PolygonPath;
     expect(moved.fillRule).toBe('evenodd');
     expect(Array.from(moved.coords)).toEqual([1, 1, 11, 1, 11, 11, 1, 11]);
+  });
+});
+
+describe('pathPoseDescriptor on a polygon that draws before its first move', () => {
+  const line = new PathBuilder().lineTo(20, 0).build();
+  const moved = translatePath(line, 0, 10) as PolygonPath;
+  const quarter = translatePath(line, 0, 2.5) as PolygonPath;
+
+  it('moves the start with the rest of the path as it interpolates', () => {
+    expect(pathPoseDescriptor.lerp!(line, moved, 0.25)).toEqual(quarter);
+    expect(pathPoseDescriptor.lerp!(line, moved, 0.75)).toEqual(translatePath(line, 0, 7.5));
+    expect(pathPoseDescriptor.lerp!(moved, line, 1)).toEqual(line);
+  });
+
+  it('carries the start through its axes', () => {
+    const axes = pathPoseDescriptor.axes!(line)!;
+    expect(axes.count).toBe(4);
+    expect(axes.from(axes.to(moved))).toEqual(moved);
+    expect(axes.add!(line, [0, 2.5, 0, 2.5])).toEqual(quarter);
+    const out = new Float64Array(axes.count);
+    axes.write!(moved, out, 0);
+    expect(Array.from(out)).toEqual(axes.to(moved));
   });
 });
 

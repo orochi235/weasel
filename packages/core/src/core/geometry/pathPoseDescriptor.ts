@@ -2,6 +2,7 @@ import {
   rectToRect,
   boundsOfPath,
   coordsFrom,
+  drawsBeforeMove,
   lerp,
   originFor,
   ORIGIN_THRESHOLD,
@@ -21,17 +22,42 @@ function samePolygonShape(a: PolygonPath, b: PolygonPath): boolean {
   return true;
 }
 
-/** `base` moved to the interleaved world pairs `world`, measured from its own origin while every pair lies within
+/** Where a polygon that draws before its first `M` starts: its origin, which moves and animates as a point does.
+ *  `null` for one whose every point is in its coords. */
+function implicitStart(p: PolygonPath): { x: number; y: number } | null {
+  return drawsBeforeMove(p.commands) ? p.origin ?? { x: 0, y: 0 } : null;
+}
+
+/** `base` moved to the interleaved world pairs `world`, with its implicit start, if it has one, at `start`. Without one
+ *  it is measured from its own origin while every pair lies within
  *  `ORIGIN_THRESHOLD` of it, else from the origin `originFor` picks for them. */
-function withWorldCoords(base: PolygonPath, world: ArrayLike<number>): PolygonPath {
+function withWorldCoords(base: PolygonPath, world: ArrayLike<number>, start: { x: number; y: number } | null): PolygonPath {
+  const origin = start ? (start.x !== 0 || start.y !== 0 ? start : undefined) : originForCoords(base, world);
+  const { origin: _origin, ...rest } = base;
+  return { ...rest, coords: coordsFrom(origin, world), ...(origin ? { origin } : {}) };
+}
+
+function originForCoords(base: PolygonPath, world: ArrayLike<number>): { x: number; y: number } | undefined {
   const ox = base.origin?.x ?? 0, oy = base.origin?.y ?? 0;
   let fits = true;
   for (let i = 0; i + 1 < world.length && fits; i += 2) {
     fits = Math.abs(world[i]! - ox) < ORIGIN_THRESHOLD && Math.abs(world[i + 1]! - oy) < ORIGIN_THRESHOLD;
   }
-  const origin = fits ? base.origin : originFor(world);
-  const { origin: _origin, ...rest } = base;
-  return origin ? { ...rest, coords: coordsFrom(origin, world), origin } : { ...rest, coords: coordsFrom(undefined, world) };
+  return fits ? base.origin : originFor(world);
+}
+
+/** The numbers a polygon animates by: its world coords, then its implicit start's x and y where it has one. */
+function polygonAxes(p: PolygonPath): ArrayLike<number> {
+  const world = worldCoords(p);
+  const start = implicitStart(p);
+  return start ? Float64Array.of(...world, start.x, start.y) : world;
+}
+
+/** `base` at the numbers {@link polygonAxes} reads. */
+function fromPolygonAxes(base: PolygonPath, a: ArrayLike<number>): PolygonPath {
+  const n = base.coords.length;
+  if (!drawsBeforeMove(base.commands)) return withWorldCoords(base, a, null);
+  return withWorldCoords(base, Array.prototype.slice.call(a, 0, n), { x: a[n]!, y: a[n + 1]! });
 }
 
 /**
@@ -65,17 +91,17 @@ export const pathPoseDescriptor: PoseDescriptor<Path> = {
       };
     }
     if (a.kind === 'polygon' && b.kind === 'polygon' && samePolygonShape(a, b)) {
-      const aw = worldCoords(a), bw = worldCoords(b);
+      const aw = polygonAxes(a), bw = polygonAxes(b);
       const mid = new Float64Array(aw.length);
       for (let i = 0; i < aw.length; i++) mid[i] = lerp(aw[i], bw[i], t);
       // What does not interpolate is the nearer end's, as `lerpCorners` takes a corner's shape.
-      const { corners: _a, ...bare } = withWorldCoords(t < 0.5 ? a : b, mid);
+      const { corners: _a, ...bare } = fromPolygonAxes(t < 0.5 ? a : b, mid);
       const corners = lerpCorners(a, b, t);
       return corners ? { ...bare, corners } : bare;
     }
     throw new Error('pathPoseDescriptor.lerp: incompatible path shapes');
   },
-  // A polygon's axes are its coordinates, so a move needs both ends to have one command stream.
+  // A polygon's axes are its points, so a move needs both ends to have one command stream.
   axes: (like) => {
     if (like.kind === 'rect') {
       return {
@@ -95,22 +121,22 @@ export const pathPoseDescriptor: PoseDescriptor<Path> = {
         },
       };
     }
-    const count = like.coords.length;
+    const count = like.coords.length + (drawsBeforeMove(like.commands) ? 2 : 0);
     // A pose of another shape has no axes here, as a polygon has none in the rect branch.
     const fits = (p: Path): p is PolygonPath => p.kind === 'polygon' && samePolygonShape(p, like);
     return {
       count,
-      to: (p) => (fits(p) ? Array.from(worldCoords(p)) : []),
-      from: (a) => withWorldCoords(like, a as ArrayLike<number>),
+      to: (p) => (fits(p) ? Array.from(polygonAxes(p)) : []),
+      from: (a) => fromPolygonAxes(like, a as ArrayLike<number>),
       add: (p, d) => {
         if (!fits(p)) return p;
-        const moved = Float64Array.from(worldCoords(p));
+        const moved = Float64Array.from(polygonAxes(p));
         for (let i = 0; i < moved.length; i++) moved[i]! += d[i]!;
-        return withWorldCoords(p, moved);
+        return fromPolygonAxes(p, moved);
       },
       write: (p, out, at) => {
         if (!fits(p)) return;
-        const world = worldCoords(p);
+        const world = polygonAxes(p);
         for (let i = 0; i < world.length; i++) out[at + i] = world[i]!;
       },
     };
