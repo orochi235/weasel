@@ -16,6 +16,8 @@ import { LoupeSwitchContext } from '../../trial/loupeSwitch';
 import type { LoupePoint } from '../lens/lensTypes';
 import { LensRegionsContext } from '../regions/lensRegionContext';
 import type { LensSource } from '../sources/lensSource';
+import { hostCornerRadius } from './cornerRadius';
+import type { LensCorner } from './insideLens';
 import { LoupeBubble } from './LoupeBubble';
 import { LoupeGestures } from './LoupeGestures';
 import { showInTopLayer } from './liteSeat';
@@ -24,7 +26,7 @@ import { LabOwnedLiteContext, type ReadThroughLens, useSecondLoupeWarning } from
 import { type LoupeLens, type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
 import { useRoutedRemeasure } from './useHostMoves';
 import { useLensDamage } from './useLensDamage';
-import { clientPointIn, useLitePlacement } from './useLitePlacement';
+import { clientPointIn, type LitePlacement, useLitePlacement } from './useLitePlacement';
 import { useCarriedTheme, useLiteSlot } from './useLiteSlot';
 import { type LoupeState, useLoupe } from './useLoupe';
 
@@ -104,22 +106,39 @@ function useResolvedLite(options: LoupeOptions, onLens: LoupeOptions['onLens']):
   );
 }
 
+/** The color `shows` has at a host point, or, given the lens a pick is made through, what that lens shows there. */
+function useLiteSample(
+  shows: LensSource<unknown> | null,
+  hostRef: RefObject<HTMLElement | null>,
+  lensId: string,
+) {
+  return useCallback(
+    (p: LoupePoint, through?: LoupeLens) => {
+      const at = hostRef.current;
+      const doc = at?.ownerDocument;
+      const lens = through && { lensId, reticle: clientPointIn(at, through.shows), doc };
+      return shows?.sample?.(clientPointIn(at, p), lens, doc) ?? null;
+    },
+    [shows, hostRef, lensId],
+  );
+}
+
 /** Hands the lab whose own loupe this lens is, if it is one, how to read a color through it. */
 function useReadByLab(host: RefObject<HTMLElement | null>, read: LoupeState['read']): void {
-  const lab = useContext(LabOwnedLiteContext);
+  const labRef = useContext(LabOwnedLiteContext);
   useLayoutEffect(() => {
-    if (!lab) return;
+    if (!labRef) return;
     const through: ReadThroughLens = (client, doc = document) => {
       const el = host.current;
       if (el?.ownerDocument !== doc) return null;
       const at = clientToCanvas(el, client.x, client.y);
       return at && read({ x: at[0], y: at[1] });
     };
-    lab.current = through;
+    labRef.current = through;
     return () => {
-      if (lab.current === through) lab.current = null;
+      if (labRef.current === through) labRef.current = null;
     };
-  }, [lab, host, read]);
+  }, [labRef, host, read]);
 }
 
 /**
@@ -153,19 +172,18 @@ export function LiteLoupe({
   const shows = source ?? routed;
 
   const lensId = useId();
-  const sample = useCallback(
-    (p: LoupePoint, through?: LoupeLens) => {
-      const at = hostLatest.current.current;
-      const doc = at?.ownerDocument;
-      const lens = through && { lensId, reticle: clientPointIn(at, through.shows), doc };
-      return shows?.sample?.(clientPointIn(at, p), lens, doc) ?? null;
-    },
-    [shows, hostLatest, lensId],
-  );
+  const sample = useLiteSample(shows, host, lensId);
   const subscribeResample = useMemo(
     () => (shows ? (fn: () => void) => shows.subscribe(fn) : undefined),
     [shows],
   );
+
+  /** The bubble as last drawn, which the pick reads its corners off. */
+  const drawnRef = useRef<{ bubble: HTMLElement; placement: LitePlacement } | null>(null);
+  const cornerRadius = useCallback((corner: LensCorner) => {
+    const at = drawnRef.current;
+    return at && hostCornerRadius(at.bubble, at.placement, corner);
+  }, []);
 
   const loupe = useLoupe({
     options,
@@ -175,6 +193,7 @@ export function LiteLoupe({
     subscribeResample,
     dropping: dropping ?? loupeSwitch?.dropper,
     onPick: onPick ?? loupeSwitch?.pick,
+    cornerRadius,
   });
 
   useReadByLab(host, loupe.read);
@@ -190,6 +209,9 @@ export function LiteLoupe({
     },
     [topLayer],
   );
+  useLayoutEffect(() => {
+    drawnRef.current = slot && placement && { bubble: slot, placement };
+  }, [slot, placement]);
   const reticle = placement?.reticle ?? loupe.lens.shows;
   const dpr = placement?.dpr ?? 1;
   const slotScale = placement?.slotScale ?? UNSCALED;

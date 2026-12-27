@@ -4,6 +4,7 @@ import { canvasToClient, clientToCanvasRect, layoutBoxOf } from '@weasel-js/rout
 import { type RefObject, useEffect, useLayoutEffect, useReducer, useState } from 'react';
 import { labBodyOf } from '../../lab/labBody';
 import type { LoupePoint } from '../lens/lensTypes';
+import { lensMirror } from '../sources/lensAim';
 import { type CarriedTheme, isCarried, liteSeatOf } from './liteSeat';
 import { useHostMoves } from './useHostMoves';
 
@@ -24,6 +25,8 @@ export interface LitePlacement {
   scale: LoupePoint;
   /** Client px per `into`'s px on each axis, negative on one a reflection runs backward. */
   slotScale: LoupePoint;
+  /** The axes on which the host and `into` run opposite ways on the page. */
+  mirrored: { x: boolean; y: boolean };
   dpr: number;
   /** The theme the bubble carries from a themed host it cannot be drawn in, as a canvas. */
   carried: CarriedTheme;
@@ -78,6 +81,7 @@ function placementOf(
       dpr,
       scale: ratioOf(hostScale, box.scale),
       slotScale: { x: box.scale.x, y: box.scale.y },
+      mirrored: lensMirror(hostScale, box.scale),
       carried: NOTHING_CARRIED,
     };
   }
@@ -85,7 +89,8 @@ function placementOf(
   const aim = seat.toLocal(client.x, client.y);
   const scale = ratioOf(hostScale, seat.scale);
   const { host: into, scale: slotScale, topLayer, carried } = seat;
-  return { into, fixed: true, topLayer, aim, reticle, dpr, scale, slotScale, carried };
+  const mirrored = lensMirror(hostScale, slotScale);
+  return { into, fixed: true, topLayer, aim, reticle, dpr, scale, slotScale, mirrored, carried };
 }
 
 /** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state, and again

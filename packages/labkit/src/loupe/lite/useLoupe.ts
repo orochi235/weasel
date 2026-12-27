@@ -16,7 +16,7 @@ import {
   leaveHost,
   stillOver,
 } from './hostLoupe';
-import { squareRadiusOf } from './LoupeBubble';
+import { type CornerRadius, useInLens } from './insideLens';
 import type { LoupeLens, ResolvedLoupe } from './types';
 import { useFollowHost } from './useFollowHost';
 import { useLensReport } from './useLensReport';
@@ -43,6 +43,10 @@ export interface UseLoupeOptions {
   dropping?: boolean;
   /** Called with the color a pick lands on, from the eyedropper or the lens. */
   onPick?: (hex: string) => void;
+  /** The radii the lens as drawn is rounded by at one corner, in host px, which a pick at a square lens's corner goes
+   *  by: whatever draws the lens knows them. `corner` is the way the corner lies from the lens's center, in the host's
+   *  axes. Omitted, or answering null, `--wzl-radius-sm` as the host resolves it. */
+  cornerRadius?: CornerRadius;
 }
 
 /** A loupe as a React view reads it. */
@@ -75,21 +79,6 @@ export interface LoupeState {
 /** Whether the lens is up: the pointer is over the host, and the loupe is on or peeked. */
 function lensShown(over: boolean, enabled: boolean, peeking: boolean): boolean {
   return over && (enabled || peeking);
-}
-
-/** Whether a host point falls inside the lens as drawn: the ellipse a round one is clipped to, or a square one's box
- *  with its corners rounded by `radius`. */
-function insideLens(lens: LoupeLens, p: LoupePoint, radius: number): boolean {
-  const dx = Math.abs(p.x - lens.center.x);
-  const dy = Math.abs(p.y - lens.center.y);
-  const hw = lens.width / 2;
-  const hh = lens.height / 2;
-  if (lens.shape === 'circle') return (dx / hw) ** 2 + (dy / hh) ** 2 <= 1;
-  if (dx > hw || dy > hh) return false;
-  const r = Math.min(radius, hw, hh);
-  const cx = dx - (hw - r);
-  const cy = dy - (hh - r);
-  return cx <= 0 || cy <= 0 || cx * cx + cy * cy <= r * r;
 }
 
 /** The box the lens is drawn in and what it shows: where the host's `place` puts it, asked only while the lens
@@ -161,17 +150,6 @@ function useCurrentColor(
   useEffect(() => {
     model.resample();
   }, [visible, sample, subscribeResample, model]);
-}
-
-/** Whether a host point falls inside the lens as last drawn. Stable. */
-function useInLens(
-  lensRef: { readonly current: LoupeLens },
-  hostRefRef: { readonly current: RefObject<HTMLElement | null> },
-): (p: LoupePoint) => boolean {
-  return useCallback(
-    (p) => insideLens(lensRef.current, p, squareRadiusOf(hostRefRef.current.current)),
-    [lensRef, hostRefRef],
-  );
 }
 
 /** The one pick through the lens, a gesture's or a caller's: `holds` says whether the lens as drawn covers a host point,
@@ -276,6 +254,7 @@ export function useLoupe({
   subscribeResample,
   dropping = false,
   onPick,
+  cornerRadius,
 }: UseLoupeOptions): LoupeState {
   const [, bump] = useReducer((n: number) => n + 1, 0);
 
@@ -343,7 +322,7 @@ export function useLoupe({
 
   const lens = lensOf(options, model, visible);
   const lensRef = useLatest(lens);
-  const inLens = useInLens(lensRef, hostRefRef);
+  const inLens = useInLens(lensRef, hostRefRef, cornerRadius);
 
   useLensReport(options.onLens, visible ? lens : null);
   useCurrentColor(model, visible, { sample, subscribeResample });

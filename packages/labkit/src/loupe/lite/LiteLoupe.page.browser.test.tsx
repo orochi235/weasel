@@ -3,6 +3,7 @@ import '../../styles.less';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { afterEach, expect, test } from 'vitest';
+import type { LensSource } from '../sources/lensSource';
 import { createPixelSource } from '../sources/pixelSource';
 import { LiteLoupe } from './LiteLoupe';
 
@@ -184,4 +185,64 @@ test.each<[string, CSSProperties, CSSProperties, string]>([
   fireEvent.pointerUp(h, at);
   fireEvent.click(h, at);
   await waitFor(() => expect(picks.at(-1)).toBe(right));
+});
+
+test('a pick at a square lens’s corner goes by the corner drawn, its host at twice the scale of the page', async () => {
+  /** Whether each color asked for was asked through the lens. */
+  const asked: boolean[] = [];
+  const source: LensSource<unknown> = {
+    kind: 'live',
+    produces: 'dom',
+    label: () => 'Red',
+    status: () => true,
+    subscribe: () => () => {},
+    attach: () => ({ update() {}, detach() {} }),
+    sample(_, through) {
+      asked.push(through !== undefined);
+      return '#ff0000';
+    },
+  };
+  const { container } = render(
+    <div style={{ transform: 'scale(2)', transformOrigin: '0 0', width: CSS_W, height: CSS_H }}>
+      <LiteLoupe
+        enabled
+        dropping
+        shape="square"
+        source={source}
+        place={() => ({ center: { x: 50, y: 25 }, width: DIAMETER, height: DIAMETER })}
+      >
+        <div style={{ width: CSS_W, height: CSS_H }} />
+      </LiteLoupe>
+    </div>,
+  );
+  await frames(2);
+  move(container, 100, 50);
+  await waitFor(() => expect(lensOf()).not.toBeNull());
+  const lens = lensOf() as HTMLElement;
+  lens.style.borderRadius = '20px';
+  const l = lens.getBoundingClientRect();
+  const inner = { x: l.left + lens.clientLeft, y: l.top + lens.clientTop };
+  const radius = 20 - lens.clientLeft;
+  // Along the corner's diagonal, the drawn edge lies this far in on each axis.
+  const edge = radius * (1 - Math.SQRT1_2);
+  const covered = (d: number): boolean => {
+    lens.inert = false;
+    lens.style.pointerEvents = 'auto';
+    const top = document.elementFromPoint(inner.x + d, inner.y + d);
+    lens.style.pointerEvents = '';
+    lens.inert = true;
+    return !!top && lens.contains(top);
+  };
+  expect(covered(edge + 1)).toBe(true);
+  const through: boolean[] = [];
+  for (const d of [edge - 2, edge + 1]) {
+    const h = host(container);
+    const at = { clientX: inner.x + d, clientY: inner.y + d, button: 0, pointerId: 1 };
+    asked.length = 0;
+    fireEvent.pointerDown(h, { ...at, buttons: 1 });
+    fireEvent.pointerUp(h, at);
+    fireEvent.click(h, at);
+    through.push(asked.some(Boolean));
+  }
+  expect(through).toEqual([false, true]);
 });

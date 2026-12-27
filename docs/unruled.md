@@ -27,6 +27,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   one of the source and the lens's own element is reflected, the source draws mirrored about the lens's middle, and
   `slotScale` carries its sign to say so. Drawing in the source's own orientation, which a pick then read backward, was
   the alternative (`labkit.loupe.lite` D44).
+- 2026-12-27 (the ruling's direction, scour fix 2274): a pick at a square lite lens's corner goes by the corner radius the
+  bubble is drawn with, read off the bubble, an ellipse where the host and the bubble are scaled unevenly. `useLoupe`
+  takes it as `cornerRadius`, and keeps reading the host's `--wzl-radius-sm` only for a caller that gives none. Scaling
+  that token by the host's scale was the alternative (`labkit.loupe.lite` D41).
 
 ## Audit scour fix 2236 (2026-12-27): the HUD's focus and inset shadows
 
