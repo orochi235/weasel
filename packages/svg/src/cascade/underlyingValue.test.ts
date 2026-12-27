@@ -50,6 +50,21 @@ describe('an animation\'s underlying value', () => {
     expect(to('ry', 'rx="6" ry="3"')).toBe(3);
   });
 
+  it('is the plain number the drawing takes a length, a font size, or an opacity as, in CSS and in SMIL', () => {
+    const cases: [prop: string, set: string, end: string, value: number, tag?: string][] = [
+      ['font-size', '1in', '48px', 96, 'text'], ['font-size', '150%', '48px', 24, 'text'], ['font-size', 'large', '48px', 18, 'text'],
+      ['opacity', '150%', '0', 1], ['fill-opacity', '-1', '0', 0], ['stroke-opacity', '7', '0', 1],
+      ['stroke-width', '1in', '4px', 96], ['stroke-dashoffset', '1in', '4px', 96], ['stroke-miterlimit', '8', '4', 8],
+      ['x', '1in', '4px', 96, 'image'], ['x', '1in', '4px', 96, 'text'], ['y', '50%', '4px', 50, 'image'],
+    ];
+    for (const [prop, set, end, value, tag = 'rect'] of cases) {
+      const body = (inner: string) => `<svg width="200" height="100"><${tag} id="r" href="a.png" ${prop}="${set}" width="80" height="40">${inner}</${tag}></svg>`;
+      const label = tag === 'text' ? 'Hi' : '';
+      expect(firstValue(`@keyframes f { to { ${prop}: ${end} } } #r { animation: f 1s linear forwards }`, body(label), `r.${prop}`), `CSS ${tag} ${prop} ${set}`).toBe(value);
+      expect(firstValue('', body(`${label}<animate attributeName="${prop}" to="${end}" dur="1s"/>`), `r.${prop}`), `SMIL ${tag} ${prop} ${set}`).toBe(value);
+    }
+  });
+
   it('is 0 for a radius neither axis gives', () => {
     expect(to('rx', '')).toBe(0);
   });
