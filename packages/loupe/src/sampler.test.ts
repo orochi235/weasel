@@ -62,6 +62,23 @@ describe('createSampler', () => {
   });
 });
 
+describe('a stack edited while a read is pending', () => {
+  it.each(['a list', 'a function'])('finishes the read over the layers it started with (%s)', async (form) => {
+    let answer = (_px: number[]) => {};
+    const top: PixelSource = { pixel: () => new Promise((resolve) => { answer = resolve; }) };
+    const read = async (edit: (stack: PixelSource[]) => void) => {
+      const stack = [solid([0, 0, 255, 255]), top];
+      const got = createSampler(form === 'a list' ? stack : () => stack).sample({ x: 0, y: 0 });
+      edit(stack);
+      answer([255, 0, 0, 128]);
+      return got;
+    };
+    expect(await read((stack) => { stack[0] = solid([0, 255, 0, 255]); })).toBe('#80007f');
+    expect(await read((stack) => { stack.unshift(solid([0, 255, 0, 255])); })).toBe('#80007f');
+    expect(await read((stack) => { stack.length = 0; })).toBe('#80007f');
+  });
+});
+
 describe('a stack covered to within a byte of opaque', () => {
   const white = [255, 255, 255, 255];
   const [reddish, black] = [[12, 0, 0, 244], [0, 0, 0, 244]];

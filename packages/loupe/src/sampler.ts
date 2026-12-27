@@ -93,7 +93,8 @@ export function createSampler(sources: readonly PixelSource[] | (() => readonly 
   const stackOf = typeof sources === 'function' ? sources : () => sources;
 
   const rgba = (p: LoupePoint): MaybePromise<Rgba | null> => {
-    const stack = stackOf();
+    // Copied, since the list can be edited in place while a source is still answering.
+    const stack = [...stackOf()];
     const acc = [0, 0, 0, 0];
     const from = (i: number): MaybePromise<Rgba | null> => {
       for (; i >= 0 && acc[3] < OPAQUE; i--) {
