@@ -1,6 +1,6 @@
 import { clamp as clampTo, normalizeZoom } from '@weasel-js/geom';
 import { type LoupePoint, type LoupeRect, loupeSourcePoint } from './geometry';
-import { createLoupeAim, type LoupeAimMode } from './aim';
+import { createLoupeAim, type LoupeAim, type LoupeAimMode } from './aim';
 
 export type { LoupeAimMode };
 
@@ -187,6 +187,41 @@ function createLoupeLife(surface: LoupeSurface, onFrame: () => void, onDispose?:
   return { ended, dispose };
 }
 
+/** The color under `aim`, and whether the aim is owed a sample: one it could not take yet, or, on a `framed` surface,
+ *  one that waits for the frame showing it. Each member reports a change last of all, since the callback can aim
+ *  again or dispose the model. */
+function createAimColor(
+  surface: LoupeSurface, aim: LoupeAim, framed: boolean, onChange?: (hex: string | null) => void,
+) {
+  let color: string | null = null;
+  let owed = false;
+  const report = (hex: string | null) => {
+    if (hex === color) return;
+    color = hex;
+    onChange?.(hex);
+  };
+  /** Samples the aim, unless nothing can see it or the lens stands over it. */
+  const sample = () => {
+    const at = aim.now();
+    if (blind(surface, at)) return;
+    const hex = sampleNow(surface, at);
+    owed = false;
+    report(hex);
+  };
+  return {
+    get hex() { return color; },
+    report,
+    sample,
+    /** Takes the sample the aim is owed, if the lens now lets it be seen. */
+    settle() { if (owed) sample(); },
+    /** Owes the aim a sample, taken now or on the frame that shows it. */
+    owe() {
+      owed = true;
+      if (!framed) sample();
+    },
+  };
+}
+
 /**
  * Build the loupe's model over a surface. It holds the state a magnifier has —
  * aim, what it follows, factor, mode, color — and none of the drawing.
@@ -199,34 +234,15 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
 
   let factor = clamp(opts.factor ?? 8);
   const aim = createLoupeAim(surface, opts.aimMode ?? 'follow');
-  let color: string | null = null;
-  let aimUnsampled = false;
-
-  /** Samples the aim, which is then owed nothing, unless nothing can see it or the lens stands over it. The callback
-   *  comes last: it can aim again, or dispose the model. */
-  const sampleColor = () => {
-    const at = aim.now();
-    if (blind(surface, at)) return;
-    const hex = sampleNow(surface, at);
-    aimUnsampled = false;
-    if (hex !== color) { color = hex; opts.onColorChange?.(hex); }
-  };
-  /** Takes a sample the aim is owed, if the lens now lets it be seen. */
-  const settle = () => { if (aimUnsampled) sampleColor(); };
-
   const framed = !!surface.subscribeFrame;
-  const life = createLoupeLife(surface, settle, opts.onDispose);
-  /** Owes the aim a sample, taken now or on the frame that shows it. */
-  const oweSample = () => {
-    aimUnsampled = true;
-    if (!framed) sampleColor();
-  };
+  const color = createAimColor(surface, aim, framed, opts.onColorChange);
+  const life = createLoupeLife(surface, color.settle, opts.onDispose);
   // A model made pinned is aimed at its pin from the start, with no aimAt or pinAt to sample it.
-  if (aim.mode === 'pinned' && !life.ended()) oweSample();
+  if (aim.mode === 'pinned' && !life.ended()) color.owe();
 
   /** What the aim reads changed. */
   const aimed = () => {
-    oweSample();
+    color.owe();
     if (!life.ended()) surface.changed();
   };
   /** Whether the model has ended. With no frames to say when the lens shows again, each call that finds it live
@@ -234,7 +250,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
   const ended = (): boolean => {
     if (life.ended()) return true;
     if (framed) return false;
-    settle();
+    color.settle();
     return life.ended();
   };
   const refuses = (p: LoupePoint) => life.ended() || blind(surface, p);
@@ -245,7 +261,7 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
     get factor() { return factor; },
     get aim() { return aim.now(); },
     get pin() { return aim.pinned; },
-    get color() { return color; },
+    get color() { return color.hex; },
 
     setMode(next) {
       if (ended() || next === mode) return;
@@ -302,11 +318,8 @@ export function createLoupeModel(opts: LoupeModelOptions): LoupeModel {
 
     resample() {
       if (ended()) return;
-      if (surface.hidden()) {
-        if (color !== null) { color = null; opts.onColorChange?.(null); }
-        return;
-      }
-      sampleColor();
+      if (surface.hidden()) color.report(null);
+      else color.sample();
     },
 
     dispose: life.dispose,
