@@ -4,7 +4,7 @@
  * reader takes the face's own normalized coordinates, the ones its advances, kerning and metrics use.
  */
 
-import { createReads, readDict, readIndex } from '../cffCheck';
+import { createReads, readDict, readFdSelect, readIndex } from '../cffCheck';
 import { tableOf } from '../sfnt';
 import { type CubicSink, drawCharstring } from './cff2Charstring';
 import { dataRegionScalars } from './itemVariationStore';
@@ -83,17 +83,10 @@ function fontDict(cff: DataView, item: [number, number], reads: ReturnType<typeo
 /** Which Font DICT each glyph uses: FDSelect format 0, 3 or 4, or the first for every glyph without one. */
 function fdSelect(cff: DataView, at: number | undefined, glyphs: number): (gid: number) => number {
   if (at === undefined) return () => 0;
-  const format = cff.getUint8(at);
-  if (format === 0) {
-    if (at + 1 + glyphs > cff.byteLength) throw new Error('the font\'s CFF2 FDSelect runs past the table');
-    return (gid) => cff.getUint8(at + 1 + gid);
-  }
-  if (format !== 3 && format !== 4) throw new Error(`the font's CFF2 FDSelect has format ${format}`);
+  const { format, count, first } = readFdSelect(cff, at, glyphs, 2);
+  if (format === 0) return (gid) => cff.getUint8(first + gid);
   const wide = format === 4;
-  const count = wide ? cff.getUint32(at + 1) : cff.getUint16(at + 1);
-  const first = at + (wide ? 5 : 3);
   const size = wide ? 6 : 3;
-  if (first + count * size + (wide ? 4 : 2) > cff.byteLength) throw new Error('the font\'s CFF2 FDSelect runs past the table');
   const start = (i: number) => (wide ? cff.getUint32(first + i * size) : cff.getUint16(first + i * size));
   const fd = (i: number) => (wide ? cff.getUint16(first + i * size + 4) : cff.getUint8(first + i * size + 2));
   return (gid) => {
