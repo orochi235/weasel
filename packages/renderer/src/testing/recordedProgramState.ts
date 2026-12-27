@@ -43,21 +43,33 @@ function linkInputs(source: string, bound: ReadonlyMap<string, number>): LinkedI
 
 /**
  * Each program's attribute locations: those bound for its next link, and those its last link fixed. A link reads
- * the inputs of the vertex shader attached at the time, from the source it held then; where there is none, or it
- * cannot be read, a name's location is the one bound, or the lowest free one at its first lookup.
+ * the inputs of the vertex shader attached at the time, from the source it last compiled; where there is none, or
+ * it cannot be read, a name's location is the one bound, or the lowest free one at its first lookup.
  */
 export function recordAttributes() {
   const bindings = new Map<unknown, Map<string, number>>();
   const linked = new Map<unknown, LinkedInputs>();
   let vertexShaders = new WeakSet<object>();
   let sources = new WeakMap<object, string>();
+  /** The source each shader held at its last compile, which is what a link uses. */
+  let compiled = new WeakMap<object, string>();
   const attached = new Map<unknown, Set<object>>();
+  /** A program deleted while current: its draws still run, so what its link fixed stays until another is used. */
+  let retired: unknown = null;
+  const drop = (program: unknown) => {
+    bindings.delete(program);
+    linked.delete(program);
+    attached.delete(program);
+  };
   return {
     createShader(shader: object, type: unknown) {
       if (type === VERTEX_SHADER) vertexShaders.add(shader);
     },
     shaderSource(shader: object, source: string) {
       sources.set(shader, source);
+    },
+    compileShader(shader: object) {
+      compiled.set(shader, sources.get(shader) ?? '');
     },
     attach(program: unknown, shader: object) {
       let shaders = attached.get(program);
@@ -73,21 +85,28 @@ export function recordAttributes() {
     link(program: unknown) {
       const bound = new Map(bindings.get(program));
       const vertex = [...attached.get(program) ?? []].find((shader) => vertexShaders.has(shader));
-      const source = vertex && sources.get(vertex);
+      const source = vertex && compiled.get(vertex);
       linked.set(program, (source !== undefined && linkInputs(source, bound)) || { locations: bound, spanned: null });
     },
-    remove(program: unknown) {
-      bindings.delete(program);
-      linked.delete(program);
-      attached.delete(program);
+    /** `program` is deleted while `current` is in use. */
+    remove(program: unknown, current: unknown) {
+      if (program === current) retired = program;
+      else drop(program);
+    },
+    /** `useProgram` replaces the current program. */
+    use() {
+      if (retired !== null) drop(retired);
+      retired = null;
     },
     /** A lost context's programs and shaders are gone, and what was bound, attached or linked with them. */
     lose() {
       bindings.clear();
       linked.clear();
       attached.clear();
+      retired = null;
       vertexShaders = new WeakSet();
       sources = new WeakMap();
+      compiled = new WeakMap();
     },
     /** The locations the last link of `program` gave its inputs, `null` where they are unknown. */
     inputs(program: unknown): ReadonlySet<number> | null {
@@ -109,15 +128,16 @@ export function recordAttributes() {
   };
 }
 
-/** Each program's uniform locations, minted by `mint` at a name's first lookup after a link: linking again
- *  invalidates the earlier ones, as WebGL's does. */
+/** Each program's uniform locations, minted by `mint` at a uniform's first lookup after a link: linking again
+ *  invalidates the earlier ones, as WebGL's does. An array and its element 0 are one uniform. */
 export function recordUniforms(mint: () => number) {
   const locations = new Map<unknown, Map<string, number>>();
   return {
     link(program: unknown) { locations.delete(program); },
     remove(program: unknown) { locations.delete(program); },
     lose() { locations.clear(); },
-    location(program: unknown, name: string) {
+    location(program: unknown, spelled: string) {
+      const name = spelled.replace(/\[0\]$/, '');
       const names = namesOf(locations, program);
       let location = names.get(name);
       if (location === undefined) names.set(name, location = mint());

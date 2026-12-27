@@ -70,8 +70,9 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
 
   /** Each buffer's bytes, for the queue to write. */
   const stores = new WeakMap<GPUBuffer, FakeBufferStore>();
-  const buffer = (desc: GPUBufferDescriptor) => {
-    const record: FakeGpuObject = { label: desc.label ?? 'buffer', desc: recordedDescriptor({ ...desc }), destroyed: false };
+  const buffer = (given: GPUBufferDescriptor) => {
+    const desc = recordedDescriptor(given);
+    const record: FakeGpuObject = { label: desc.label ?? 'buffer', desc: { ...desc }, destroyed: false };
     const store = mappings.open(desc, () => record.destroyed);
     buffers.push(record);
     const made = Object.assign(store.mapping, {
@@ -94,8 +95,9 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     if (refused !== null) raise('validation', { message: `writeBuffer: ${refused}` } as GPUError);
   };
 
-  const texture = (desc: GPUTextureDescriptor) => {
-    const record: FakeGpuObject = { label: desc.label ?? 'texture', desc: recordedDescriptor({ ...desc }), destroyed: false };
+  const texture = (given: GPUTextureDescriptor) => {
+    const desc = recordedDescriptor(given);
+    const record: FakeGpuObject = { label: desc.label ?? 'texture', desc: { ...desc }, destroyed: false };
     textures.push(record);
     const size = desc.size;
     const [width, height = 1, depthOrArrayLayers = 1] = Symbol.iterator in size
