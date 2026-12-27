@@ -12,7 +12,7 @@ import { GLYPH_AREA_FROM, GLYPH_AREA_FULL, GLYPH_AREA_MARGIN } from './textSdf';
 const AREA_TAPS_WGSL = /* wgsl */ `
   let area = smoothstep(${GLYPH_AREA_FROM.toFixed(2)}, ${GLYPH_AREA_FULL.toFixed(2)}, fieldPerPx);
   if (area > 0.0) {
-    let band = 0.5 * aaW;
+    let band = clamp(0.25 * fieldPerPx, 0.0005, 2.0 * threshold);
     let lo = threshold - 0.5 * band;
     var sum = 0.0;
     var at = vec2f(-0.375, -0.125);

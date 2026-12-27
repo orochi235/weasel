@@ -68,7 +68,7 @@ export function glyphNeedsArea(fieldPerUv: readonly [number, number], pxPerUv: G
 const AREA_TAPS_GLSL = /* glsl */ `
   float area = smoothstep(${GLYPH_AREA_FROM.toFixed(2)}, ${GLYPH_AREA_FULL.toFixed(2)}, fieldPerPx);
   if (area > 0.0) {
-    float band = 0.5 * aaW;
+    float band = clamp(0.25 * fieldPerPx, 0.0005, 2.0 * threshold);
     float lo = threshold - 0.5 * band;
     float sum = 0.0;
     vec2 at = vec2(-0.375, -0.125);
@@ -145,7 +145,10 @@ float glyphCoverage(vec4 texel, float mode, float synthBold, vec2 uv, vec2 field
  * either axis, each through a linear ramp a quarter pixel wide: a box filter
  * over the pixel, which keeps a stem's ink to its width wherever it lands. A
  * 2x2 grid would put only two taps along each axis, and a stem narrower than
- * half a pixel snaps between them. The program defines
+ * half a pixel snaps between them. The ramp is capped so that it starts at a
+ * field of 0, or the saturated exterior of a cell would ink faintly; past about
+ * 4 field units a pixel, an em of 1.5 to 2 device pixels, that leaves gaps
+ * between the taps, and a thin stem can fall in one. The program defines
  * `vec4 glyphTap(vec2 uv)` before pasting this in, returning the atlas sample
  * at `uv` with no implicit derivative (`textureLod` at level 0: an atlas has no
  * mipmaps), because it runs inside the branch.
