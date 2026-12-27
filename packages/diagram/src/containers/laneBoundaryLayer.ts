@@ -27,6 +27,7 @@ import {
   type RenderLayer,
   type AnyScene,
 } from '@weasel-js/core';
+import { resizeCursorAlong } from '@weasel-js/editing';
 import { canAddLane, lanesOf, poolAxisOf, restackLocked } from './containerStencils';
 import { diagramContainerOf, titleIdOf } from './trait';
 import { payloadOf } from '../payload';
@@ -194,14 +195,13 @@ export function createLaneAffordance(scene: AnyScene, opts: LaneLayerOptions = {
       const out: AffordanceRegion[] = [];
       const painted = (id: string) => paintsLayer(state, scene.get(id as NodeId)!.layer);
       for (const pool of unlockedPools(scene)) {
-        const cursor = pool.axis === 'y' ? 'row-resize' : 'col-resize';
         for (const [index, lane] of pool.lanes.entries()) {
           if (!painted(lane.id) || !laneResizable(scene, pool, index)) continue;
           out.push({
             id: `${lane.id}:boundary`,
             targetId: null,
             shape: { kind: 'outline', path: boundaryOf(pool.axis, lane.at), hitRadiusPx },
-            cursor,
+            cursor: resizeCursorAlong(stackDirection(pool.axis, lane.at)),
             strength: 'exclusive',
             claimedKinds: ['pointer'],
             bind: () => ({ initialScratch: { targetId: pool.id, poolId: pool.id, laneId: lane.id } satisfies LaneScratch }),

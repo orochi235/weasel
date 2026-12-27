@@ -10,6 +10,7 @@ import { localToWorld, transformOf, type TargetTransform } from '@weasel-js/core
 import type { View } from '@weasel-js/core';
 import { HANDLE_BASE_PX } from '@weasel-js/core';
 import type { CursorSpec } from '@weasel-js/cursor';
+import { resizeCursorAlong } from './resizeCursor';
 
 /** Options for `createCornerResizeAffordance` — the size and appearance of
  *  the resize handles, and whether the edge midpoints get one. */
@@ -122,13 +123,11 @@ export function createCornerResizeAffordance(
   };
 }
 
-/** The resize cursor along the axis a handle drags, as that axis is drawn on
- *  screen: through the target's frame, a turn or a mirror included, and the
- *  view's scale. The glyph is horizontal at angle 0. A corner drags along a
- *  diagonal of its box picked by fixed-corner parity: a matched-axis anchor
- *  (min-min / max-max fixed) drags along local (1, 1), mixed axes along
- *  (1, -1). The keyword is the fallback rather than the answer: CSS has four
- *  of them, so it is the one nearest the drawn axis. */
+/** The resize cursor along the axis a handle drags, as that axis is drawn:
+ *  through the target's frame, a turn or a mirror included. A corner drags
+ *  along a diagonal of its box picked by fixed-corner parity: a matched-axis
+ *  anchor (min-min / max-max fixed) drags along local (1, 1), mixed axes along
+ *  (1, -1). */
 function resizeCursor(c: ResizeHandleAnchor, xf: TargetTransform): (at: unknown, view: View) => CursorSpec {
   const [lx, ly]: [number, number] = c.anchor.y === 'free'
     ? [1, 0]
@@ -136,21 +135,7 @@ function resizeCursor(c: ResizeHandleAnchor, xf: TargetTransform): (at: unknown,
       ? [0, 1]
       : [1, c.anchor.x === c.anchor.y ? 1 : -1];
   const [a, b, cc, d] = xf.toWorld;
-  const wx = a * lx + cc * ly;
-  const wy = b * lx + d * ly;
-  return (_at, view) => {
-    const angle = Math.atan2(wy * view.scale.y, wx * view.scale.x);
-    return { glyph: 'resize', angle, fallback: resizeKeywordAt(angle) };
-  };
-}
-
-/** The CSS resize keywords by eighths of a turn from horizontal, screen y down. */
-const RESIZE_KEYWORDS = ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'] as const;
-
-/** The CSS keyword nearest a drag axis at `angle` on screen, which points both ways. */
-function resizeKeywordAt(angle: number): string {
-  const eighths = Math.round(angle / (Math.PI / 4));
-  return RESIZE_KEYWORDS[((eighths % 4) + 4) % 4]!;
+  return resizeCursorAlong({ x: a * lx + cc * ly, y: b * lx + d * ly });
 }
 
 function pickRenderTarget(state: ChromeState): { id: string; bounds: Bounds } | null {

@@ -109,6 +109,18 @@ describe('lane affordances on a turned pool', () => {
   });
 });
 
+describe('the cursor over a lane boundary', () => {
+  it.each([[0, Math.PI / 2, 'ns-resize'], [Math.PI / 4, 3 * Math.PI / 4, 'nesw-resize'], [Math.PI / 2, Math.PI, 'ew-resize']])(
+    'points along the stack of a pool turned %f', (rotation, angle, fallback) => {
+      const { scene, poolId, first } = pool();
+      scene.setPose(poolId as NodeId, { ...(pose(scene, poolId) as RectPose), rotation });
+      const { cursor } = createLaneAffordance(scene as never).regions({} as never, AT_ONE).find((r) => r.id === `${first}:boundary`)!;
+      const spec = (cursor as (at: Vec2, view: typeof AT_ONE) => { angle: number })({ x: 0, y: 0 }, AT_ONE);
+      expect(spec).toMatchObject({ glyph: 'resize', fallback });
+      expect(spec.angle).toBeCloseTo(angle);
+    });
+});
+
 describe('the lane resize action', () => {
   function resize(h: ReturnType<typeof pool>, to: Vec2, during?: (handle: OngoingHandle) => void) {
     const action = createLaneResizeAction({ scene: h.scene as never });

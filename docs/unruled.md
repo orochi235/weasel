@@ -10983,3 +10983,12 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the fixer's call, scour fix 2296): lane boundaries, the add-lane button, and a region's header hit test
   read poses as drawn, scrolled and mid-gesture, so a boundary follows its own drag. Leaving them at the document's
   poses was the alternative (`diagram.containers~b1`).
+- 2026-12-27 (the ruling's direction, scour fix 2296): a pool with a header on its stack's own axis lays its lanes out
+  past it and counts it in its length, so a saved one is laid out anew on its next edit. Refusing or ignoring such a
+  header was the alternative (`diagram.containers~b2` D31).
+- 2026-12-27 (the ruling's direction, scour fix 2296): a lane boundary shows by its lane's layer alone, and the add-lane
+  button by the pool's. By the fixer's call this covers a layer hidden in the scene as well as one a view leaves out, so
+  a drag on a drawn lane resizes a pool whose own layer is hidden (`diagram.containers~b2` D28).
+- 2026-12-27 (the fixer's call, scour fix 2296): a first lane added to an empty data pool through `onEditContainer` is
+  reported at the size that fills a pool given a box, and at `DEFAULT_LANE_SIZE` in one given none, whose size layout
+  chose (`diagram.containers~b2` D24).
