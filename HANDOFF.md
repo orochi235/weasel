@@ -4,6 +4,28 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Four TODO lanes, and the snippet font (2026-12-26 evening, msb account)
+
+Mike, word for word, 2026-12-26: ~18:15 "see if there are any todos we can do in parallel"; "let's also go through kouhai's list of things this project owes--all of the open ones, not just the 6--and see how many we can close out one way or the other"; "let's launch 3 and 4 as well"; ~19:12 "yeah i like noto extracondensed. at 13 90% is better, above that, 100%"; "pass the baton whenever".
+
+**Lanes: all four are finished and committed on their branches, none merged, no diff reviewed yet.** Each is a branch and worktree of the same name under `.worktrees/`. The reports are `/private/tmp/claude-501/s/211702340578/scratchpad/<lane>.report.md` (the quaternion lane has none; its commit message and changesets say what it did).
+- `lane-quaternion-offsets`: **finished**, `9f6de136cb`, ready for a batch. Rotations hold still when a spring is retargeted, canceled, or let go to coast. The agent reports animator 1430/1430, typecheck, and lint green on the fleet. It filed one P3 (two animations on one rotation, and holds of partial weight).
+- `lane-move-drop`: finished, four entries retired. Its test jobs ran without `CI=1`, so the batch run is the first sound check of sibling packages. A drag over a layout container now runs a layout pass each frame for the containers being left, unmeasured; CLAUDE.md asks for before/after numbers.
+- `lane-pdf-text`: finished, two entries retired. Not run: `packages/diagram-formats/src/pagesPdf.browser.test.ts`, which uses the real hook. Not benchmarked: the per-glyph `inkCells` check in the paint loop.
+- `lane-boolean-scale`: finished, one entry retired, benchmarked and mostly faster. Memory not measured.
+- **Then:** read each diff, merge the four into one `batch/<date>` branch, and run `npm run test:batch` once. None has had `check:unnameable` or a suite. skulkr's own landings use the same merge lock and gate: `node ~/src/skulkr/bin/skulkr.mjs jams` first. Scour fix 2016's second batch run ended red at ~19:00 (11 of 21,428 in the main suite, 1 of 1,910 in browser); it is skulkr's to repair, and nobody here has read its failures.
+- **Next lanes, offered to Mike as the order to work down, not started:** outline faces in iframes (`font`, `text-dom`), the tree layout with two parents (`diagram`), pixel-mode loupe presses (`hud`). `History.batch`, renderer, WGSL, hotkey, and prefs entries were held back because other branches are in those files; check again. This Mac's load average was about 500, so lane briefs keep everything but eslint on named files on the fleet.
+
+**Snippet font (kouhai t-1556), next to build, nothing written yet.** Ruled: Noto Sans Mono ExtraCondensed (`wdth` 62.5), for code snippets and inline code. Inline code (`packages/ui/src/components/Code/Code.module.css`, now a flat 90%) is 90% of the text size at 13px and below, and 100% above.
+- Fonts ship from `packages/theme`: `src/faces.css`, `fonts/`, `NOTICE`, and the `font-mono` token in `themes/weasel.json`, whose default is the system mono stack. Oswald, there already, is the pattern. Generated files under `src/generated` are regenerated, not edited, and `packages/theme/src/prefs/prefs.test.ts` pins the old default.
+- Proposed CSS for the size, not tried: `font-size: clamp(0.9em, 0.9em + (1em - 13px) * 1.4, 1em)`, which gives 100% from 14px. The `xs`, `sm`, and `md` sizes stay as they are.
+- Changing `--wzl-font-mono` reaches everything that reads it (devtools, Foundations, ActionButton, the HUD), and `CodeBlock` with it. Mike chose the font for snippets and inline code, so say in the report where else it shows, or give code its own token.
+- Oswald is set at weight 300 in weasel, and the sheets showed Noto at 400. Mike picked from those, so keep 400.
+- Sheets he picked from: `condensed-mono-sheet.html` and `oswald-inline-sheet.html` in `/private/tmp/claude-501/s/211702340578/scratchpad/`.
+- **Trap:** `transom post` of an HTML page prints a link even when the wall never takes it, because its screenshot times out under load (`~/.local/state/transom/daemon.log`, "no picture"). Post PNGs shot on the fleet, and check the log for the arrival.
+
+**Kouhai, weasel's list:** 16 of the 22 open items were closed. Left: t-1211 (sortable guide tables), t-1218 (API links in the guide), and t-1220 (compact declarations in the API reference), all docs-site work that fits one lane; t-1448 (split `text.layout` into topic folders); t-1514 (prefs layers) and t-1522 (landing rethink), which belong to the sessions "Prefs layers in weasel" and "Skulkr landing flow rethink for weasel".
+
 ## Fifty delves and the svg split are done (2026-12-26, msb account)
 
 Mike, word for word, 2026-12-25 ~18:25: "push, and then let's delve another 50 areas" and "also should we split smil into several areas?"; ~21:25: "yes split svg once the fixes land".
@@ -213,10 +235,10 @@ Mike, word for word, in order:
 **How:** superpowers:subagent-driven-development, one builder at a time, a fresh reviewer after each. The ledger is the state: `.superpowers/sdd/2026-12-24-prefs-lineage/progress.md` in the
 worktree (git-ignored, so never `git clean` there), with `rules.md` beside it, which every agent's brief names first, and a brief and a report per task.
 
-**State, 2026-12-26 evening:** Tasks 1 to 6 are done and reviewed clean: lineage (`9b406ed879..42871466ea`), a store that reads several layers (`..cbc79c4c92`), writes, resets, and locks in one layer
+**State, 2026-12-26 night:** Tasks 1 to 6 are done and reviewed clean: lineage (`9b406ed879..42871466ea`), a store that reads several layers (`..cbc79c4c92`), writes, resets, and locks in one layer
 (`..2031122281`), and opening a store over layers with `store.setLayer` (`..630b092bc2`, four fix rounds). Task 7 (a layer kept in a JSON file, `prefsFile` from `@weasel-js/prefs/node`, and the four
-hand-rolled setups as tests) is built, base `630b092bc2`, head `e9a75ced84`, with no review yet. **Next: its review** by a fresh reviewer, the diff already packaged in the workspace; then a fix round that also carries
-the two fixes the ledger's last `Ruling:` lines ask for; then Task 8 (the form binding), whose brief and `task-8-decisions.md` are written.
+hand-rolled setups as tests) is built (`630b092bc2..e9a75ced84`), reviewed once (3 Important, 9 Minor), and fixed in round 1 (`e9a75ced84..a4477413c0`). **Next: the scoped re-review of that round**, its diff already packaged in the
+workspace, beside a 20,000-run pass of the hand-edit property on the committed tree; then Task 8 (the form binding) and Task 9 (the form), whose briefs and `task-N-decisions.md` are written.
 No agent is running and the tree is clean. Builders and reviewers can't be resumed from another session: give a fresh one the brief, the decisions, the report, and the findings.
 Before each brief, read the ledger for lines marked `CARRY TO TASK N` and copy the ones for that task into it. In `rules.md`, change the scratchpad path and the `Claude-Session` line to your own session's.
 Where the brief is loose, the pattern that worked is a `task-N-decisions.md` beside it, which binds as the brief does.
@@ -237,6 +259,9 @@ Not run yet: any benchmark (Task 10), and no changeset, README, or guide text is
 - **Told to Mike 2026-12-26 evening, not answered:** the store never writes a settings file because a person edited it, so values under an older `$version` are converted in memory until the app next saves; a reset under way when
   `setLayer` replaces its storage finishes in the old storage; a write made by a subscriber hearing a `batch` is now told after the batch in one-layer stores too; `setLayer` may leave the layer `writes` names fixed or
   empty, its writes then refused; an empty settings file counts as one that doesn't parse, so writes wait; a watched file is also read every 2 seconds, since macOS missed 3 of 30 changes on a busy node.
+- **To tell Mike with the stories, not told yet:** in a settings file a mistyped or newer `$version` stops saving only until the file is right again, where other storage stops for good; a command-line tool with a write waiting on
+  a file nobody mends runs until `close()`; a settings file made read-only refuses writes; `check:timers` is red on `main` for `apps/guide-stoat`'s `30-kit` and `31-themes` `Stoat.fixture.tsx`, which isn't this work and will show in a
+  batch's gate.
 - Outside this work, seen failing in a stray run on 2026-12-26 and not looked into: the property tests `kernel3d/src/screen.pbt.test.ts`, `kernel3d/src/deps.pbt.test.ts`, and `diagram/src/layout.pbt.test.ts` (told to Mike).
 - Converting skulkr, kouhai, and transom is a change of its own in each, after a release.
 - kouhai: t-1470 #build-prefs-lineage and t-1514 #build-prefs-layers. Settle both when it lands.
