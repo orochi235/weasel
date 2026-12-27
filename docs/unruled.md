@@ -4736,7 +4736,9 @@ Calls the lanes made without a ruling:
   declared keys, so which binding wins a modified drag does not change.
 - 2026-11-15 (the lane's call): a built `PolygonPath` is never written in place, so its hit-test and length caches stay
   keyed by identity; `PathBuilder`'s doc no longer invites in-place writes.
-- 2026-11-15 (the lane's call): `sequenceSpecs` refuses sequence data whose part ids would collide (`A` beside `A/text`).
+- 2026-12-27 (the ruling's direction, scour fix 2225): `sequenceSpecs` escapes `/` and `%` in a participant's, step's, or
+  box's id when it names the part drawn for it (`msg:m1%2Ftext`), so ids that spell another part's all draw. Refusing
+  such ids, as it did from 2026-11-15, was the alternative (`diagram.sequence.authoring~b1` D26, D37).
 - Ruled 2026-11-15: `Transport` takes `timeReadout` (`'absolute'`, the default, or `'elapsed'`) and `formatTime`.
 - Open: whether an octant-spline badge's end-anchor weights do anything now that its ends are flat, which decides whether
   ui-lab's spline editor keeps a weight control there (`Badge/bases/OctantSpline.tsx`).

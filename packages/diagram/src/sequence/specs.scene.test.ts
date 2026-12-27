@@ -20,9 +20,21 @@ type Painted = { stroke?: { paint: { color: string } }; text?: string };
 describe('sequenceSpecs', () => {
   const specs = sequenceSpecs(data, { id: 'seq', at: { x: 100, y: 50 } });
 
-  it('refuses data two of whose parts would share an id', () => {
-    const clash = { participants: [{ id: 'A' }, { id: 'A/text' }], steps: [{ kind: 'message' as const, id: 'm', from: 'A', to: 'A/text', text: 'hi', line: 'solid' as const, head: 'arrow' as const }] };
-    expect(() => sequenceSpecs(clash, { id: 'seq' })).toThrow('"seq/head:A/text"');
+  it('refuses data two of whose participants share an id', () => {
+    const clash = { participants: [{ id: 'A' }, { id: 'A' }], steps: [] };
+    expect(() => sequenceSpecs(clash, { id: 'seq' })).toThrow('"seq/life:A"');
+  });
+
+  it('draws every part of ids that spell another part\'s, or an escaped one', () => {
+    const message = (id: string) => ({ kind: 'message' as const, id, from: 'A', to: 'A/text', text: 'hi', line: 'solid' as const, head: 'cross' as const });
+    const odd = {
+      participants: [{ id: 'A' }, { id: 'A/text' }, { id: 'A%2Ftext' }],
+      steps: [message('m1'), message('m1/text'), message('m1/cross')],
+    };
+    const ids = sequenceSpecs(odd, { id: 'seq' }).map((s) => s.id as string);
+    expect(ids).toEqual(expect.arrayContaining([
+      'seq/head:A/text', 'seq/head:A%2Ftext', 'seq/head:A%252Ftext', 'seq/msg:m1/text', 'seq/msg:m1%2Ftext/text', 'seq/msg:m1%2Fcross/cross',
+    ]));
   });
 
   it('refuses data two of whose steps share an id, whatever their kinds', () => {

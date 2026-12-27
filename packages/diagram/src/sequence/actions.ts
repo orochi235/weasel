@@ -11,6 +11,7 @@ import { flatSteps } from './columns';
 import { sequenceCommitOf, type SequenceEditOptions } from './commit';
 import { SELECT_SEQUENCE_PART_ACTION_ID, selectSequencePartAction } from './select';
 import { SEQUENCE_AFFORDANCE_KIND, SEQUENCE_LAYER_ID, placedSequences, createSequenceLayer, sequenceScratchOf, type PlacedSequence, type SequenceScratch } from './layer';
+import { seqPartId } from './partId';
 import { partNodesOf } from './parts';
 import { sequencePartOf, sequenceRootOf } from './trait';
 import type { DiagramSceneData } from '../dataTypes';
@@ -125,7 +126,7 @@ function endPreview(p: Press, at: Vec2): ReadonlyMap<string, { pose: RectPose; d
   const original = messagePaths(geometry, lost);
   const next = messagePaths({ ...line, x1, x2, ...(x1 === line.x1 && x2 === line.x2 && loopY !== undefined ? { loopY } : {}) }, lost);
   for (const [index, part] of next.entries()) {
-    const id = nodes.get(`msg:${message.id}${part.suffix}`);
+    const id = nodes.get(seqPartId('msg', message.id, part.suffix));
     const pose = id === undefined ? undefined : p.carried.get(id);
     const data = p.scene.get(id as never)?.data as DiagramSceneData | undefined;
     if (id === undefined || pose === undefined || data?.diagram === undefined || !('mark' in data.diagram)) continue;

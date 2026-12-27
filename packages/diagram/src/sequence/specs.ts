@@ -15,6 +15,7 @@ import { diagramThemeFrom, roleEdgeStyle, roleStyle, themeFont } from '../theme/
 import type { DiagramTheme } from '../theme/types';
 import { sequenceLayout, type SequenceLayout } from './layout';
 import { SEQ } from './metrics';
+import { seqPartId } from './partId';
 import type { SeqPartKind, SeqPartTrait, SequenceGeometry } from './trait';
 import type { SeqMarkRef, SeqStep, SeqTextTarget, SequenceData } from './types';
 import { flatSteps } from './columns';
@@ -99,18 +100,18 @@ function participantSpecs(out: PartSpecs, data: SequenceData, layout: SequenceLa
   for (const l of layout.lifelines) {
     const p = data.participants.find((q) => q.id === l.id)!;
     const style = withColors(roleStyle(theme, p.style), p.colors);
-    out.line(`life:${l.id}`, 'lifeline', l.id, { x: l.x - 1, y: l.y0, width: 2, height: Math.max(l.y1 - l.y0, 0) }, 'M0.5 0V1',
+    out.line(seqPartId('life', l.id), 'lifeline', l.id, { x: l.x - 1, y: l.y0, width: 2, height: Math.max(l.y1 - l.y0, 0) }, 'M0.5 0V1',
       { paint: { color: style.stroke }, width: 1, dash: LIFELINE_DASH });
     if (l.destroyed) {
       const c = SEQ.cross;
-      out.line(`destroy:${l.id}`, 'destroy', l.id, { x: l.x - c / 2, y: l.y1 - c / 2, width: c, height: c }, 'M0 0L1 1M1 0L0 1',
+      out.line(seqPartId('destroy', l.id), 'destroy', l.id, { x: l.x - c / 2, y: l.y1 - c / 2, width: c, height: c }, 'M0 0L1 1M1 0L0 1',
         { paint: { color: style.stroke }, width: 2 });
       if (l.destroyedBy) out.marks(l.destroyedBy.map((place) => ({ place })));
     }
   }
   for (const [i, a] of layout.activations.entries()) {
     const p = data.participants.find((q) => q.id === a.participant)!;
-    out.body(`act:${i}`, 'activation', a.participant, a.box, 'rect', withColors(roleStyle(theme, p.style), p.colors));
+    out.body(seqPartId('act', i), 'activation', a.participant, a.box, 'rect', withColors(roleStyle(theme, p.style), p.colors));
     out.marks(a.closer ? [a.opener, a.closer] : [a.opener]);
   }
 }
@@ -120,8 +121,8 @@ function headSpecs(out: PartSpecs, data: SequenceData, layout: SequenceLayout, t
     const p = data.participants.find((q) => q.id === h.id)!;
     const style = withColors(roleStyle(theme, p.style), p.colors);
     const outline = p.outline ?? 'rect';
-    out.body(`head:${p.id}`, 'head', p.id, h.box, outline, style);
-    out.text(`head:${p.id}/text`, contentBox(outline, h.box), p.label ?? p.id, style.text, { participant: p.id });
+    out.body(seqPartId('head', p.id), 'head', p.id, h.box, outline, style);
+    out.text(seqPartId('head', p.id, '/text'), contentBox(outline, h.box), p.label ?? p.id, style.text, { participant: p.id });
   }
 }
 
@@ -155,14 +156,14 @@ function messageSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: Sequenc
       ...(marker !== null ? { markerEnd: marker } : {}), ...(marker !== null && msg.both ? { markerStart: marker } : {}),
     };
     for (const part of messagePaths(at, msg.head === 'cross')) {
-      out.line(`msg:${s.id}${part.suffix}`, 'message', s.id, part.box, part.path,
+      out.line(seqPartId('msg', s.id, part.suffix), 'message', s.id, part.box, part.path,
         part.suffix === '' ? stroke : { paint: { color: edge.stroke }, width });
     }
-    if (at.text) out.text(`msg:${s.id}/text`, at.text, msg.text ?? '', edge.label ?? edge.stroke, { step: s.id }, {}, msg.from !== msg.to);
+    if (at.text) out.text(seqPartId('msg', s.id, '/text'), at.text, msg.text ?? '', edge.label ?? edge.stroke, { step: s.id }, {}, msg.from !== msg.to);
     if (at.number) {
       const style = roleStyle(theme, SEQUENCE_ROLES.number);
-      out.body(`msg:${s.id}/number`, 'number', s.id, at.number.box, 'ellipse', style);
-      out.text(`msg:${s.id}/number/text`, at.number.box, String(at.number.n), style.text, s.id, { fontSize: Math.max(8, out.font.fontSize - 2) });
+      out.body(seqPartId('msg', s.id, '/number'), 'number', s.id, at.number.box, 'ellipse', style);
+      out.text(seqPartId('msg', s.id, '/number/text'), at.number.box, String(at.number.n), style.text, s.id, { fontSize: Math.max(8, out.font.fontSize - 2) });
     }
   }
 }
@@ -173,8 +174,8 @@ function noteSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: SequenceLa
   for (const s of flatSteps(steps)) {
     const at = s.kind === 'note' ? byId.get(s.id) : undefined;
     if (at === undefined || s.kind !== 'note') continue;
-    out.body(`note:${s.id}`, 'note', s.id, at.box, 'note', style);
-    out.text(`note:${s.id}/text`, contentBox('note', at.box), s.text, style.text, { step: s.id });
+    out.body(seqPartId('note', s.id), 'note', s.id, at.box, 'note', style);
+    out.text(seqPartId('note', s.id, '/text'), contentBox('note', at.box), s.text, style.text, { step: s.id });
   }
 }
 
@@ -193,21 +194,21 @@ function fragmentSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: Sequen
     const style = frameStyle(theme, s.type === 'region' ? {} : { fill: 'transparent' }, s.colors);
     const width = style.strokeWidth ?? 1;
     if (boxesOnly) {
-      out.body(`frag:${s.id}`, 'fragment', s.id, at.box, 'rect', style);
+      out.body(seqPartId('frag', s.id), 'fragment', s.id, at.box, 'rect', style);
       continue;
     }
     at.sections.forEach((sec, k) => {
       if (k > 0) {
-        out.line(`frag:${s.id}/divider:${k}`, 'divider', s.id, { x: at.box.x, y: sec.y, width: at.box.width, height: 0 }, 'M0 0H1',
+        out.line(seqPartId('frag', s.id, `/divider:${k}`), 'divider', s.id, { x: at.box.x, y: sec.y, width: at.box.width, height: 0 }, 'M0 0H1',
           { paint: { color: style.stroke }, width, dash: DASH });
       }
-      if (sec.label) out.text(`frag:${s.id}/label:${k}`, sec.label, s.sections[k]!.label ?? '', style.text, { fragment: s.id, section: k });
+      if (sec.label) out.text(seqPartId('frag', s.id, `/label:${k}`), sec.label, s.sections[k]!.label ?? '', style.text, { fragment: s.id, section: k });
     });
     if (at.tab) {
       const dash = style.dash !== undefined && style.dash.length > 0 ? { dash: style.dash } : {};
-      out.line(`frag:${s.id}/tab`, 'fragment', s.id, at.tab, 'M0 0H1V0.6L0.85 1H0Z', { paint: { color: style.stroke }, width, ...dash },
+      out.line(seqPartId('frag', s.id, '/tab'), 'fragment', s.id, at.tab, 'M0 0H1V0.6L0.85 1H0Z', { paint: { color: style.stroke }, width, ...dash },
         s.colors?.fill ?? theme.container.fill);
-      out.text(`frag:${s.id}/type`, at.tab, s.type, style.text, s.id, { fontWeight: 700 });
+      out.text(seqPartId('frag', s.id, '/type'), at.tab, s.type, style.text, s.id, { fontWeight: 700 });
     }
   }
 }
@@ -216,8 +217,8 @@ function boxSpecs(out: PartSpecs, data: SequenceData, layout: SequenceLayout, th
   for (const b of layout.boxes) {
     const own = data.boxes?.find((q) => q.id === b.id);
     const style = frameStyle(theme, {}, own?.colors);
-    out.body(`box:${b.id}`, 'box', b.id, b.box, 'rect', style);
-    if (b.label) out.text(`box:${b.id}/text`, b.label, own?.label ?? '', style.text, { box: b.id });
+    out.body(seqPartId('box', b.id), 'box', b.id, b.box, 'rect', style);
+    if (b.label) out.text(seqPartId('box', b.id, '/text'), b.label, own?.label ?? '', style.text, { box: b.id });
   }
 }
 
@@ -228,8 +229,8 @@ const geometryOf = (layout: SequenceLayout): SequenceGeometry => ({
   fragments: layout.fragments.map(({ id, box, tab }) => ({ id, grip: tab ?? { ...box, height: Math.min(box.height, SEQ.rowGap) } })),
   boxes: layout.boxes.map(({ id, box, label }) => ({ id, grip: { ...box, height: (label?.height ?? 0) + SEQ.boxPad } })),
   marks: [
-    ...layout.activations.map((a, i) => ({ id: `act:${i}`, grip: a.box })),
-    ...layout.lifelines.flatMap((l) => (l.destroyedBy === undefined ? [] : [{ id: `destroy:${l.id}`, grip: crossGrip(l.x, l.y1) }])),
+    ...layout.activations.map((a, i) => ({ id: seqPartId('act', i), grip: a.box })),
+    ...layout.lifelines.flatMap((l) => (l.destroyedBy === undefined ? [] : [{ id: seqPartId('destroy', l.id), grip: crossGrip(l.x, l.y1) }])),
   ],
 });
 
@@ -245,8 +246,8 @@ const crossGrip = (x: number, y: number): Rect => {
  * notes, and heads drawn over one another in that order, each from the
  * theme's roles, its own colors over them. Throws on a side note naming other
  * than one participant, and when two steps share an id,
- * whatever their kinds (a message and a note both `request`), or two parts
- * would share an id, as a participant `A/text` beside `A` would.
+ * whatever their kinds (a message and a note both `request`), or two
+ * participants or two boxes do.
  */
 export function sequenceSpecs<TLayer extends string = 'main'>(data: SequenceData, opts: SequenceSpecsOptions<TLayer>): DiagramSpec<TLayer>[] {
   const stepIds = new Set<string>();
