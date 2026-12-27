@@ -1,0 +1,327 @@
+{
+ "run": 2138,
+ "areas": [
+  {
+   "area": "diagram.sequence.layout",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cbb81678fafbe2a9f87439c881b4ea2694618347",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rows.ts",
+        "packages/diagram/src/sequence/authorSteps.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rows.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rows.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rows.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rows.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorSteps.ts",
+        "packages/diagram/src/sequence/columns.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorSteps.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/commit.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/commit.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/commit.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/commit.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/layer.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/layer.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/select.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/layer.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/sequence/textEdit.ts",
+        "packages/text-tools/src/editor/useSceneTextEdit.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "- [D19] a skipped message moves a created head to the top (scour): fixed 8e1c830c96",
+       "sha": "8e1c830c96"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] a side note covers its participant's nested bars (scour): fixed e4664c11be",
+       "sha": "e4664c11be"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] nested activations reverse a call's direction (scour): fixed e4664c11be",
+       "sha": "e4664c11be"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] a large number badge overlaps the receiving lifeline (scour): fixed e4664c11be",
+       "sha": "e4664c11be"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] a label crosses an active lifeline (scour): fixed e4664c11be",
+       "sha": "e4664c11be"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] reordering a message cancels a creation (scour): fixed 9f07661317",
+       "sha": "9f07661317"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] reconnecting a message cancels a creation (scour): fixed 9f07661317",
+       "sha": "9f07661317"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] a rebuild unhides hidden parts (scour): fixed 2e4b5943b5",
+       "sha": "2e4b5943b5"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] an edit deletes a node depending on a retained part (scour): fixed 2e4b5943b5. A node depending on an activation bar also follows that bar when an edit renumbers it, even if the node is locked; that was my call, recorded in `docs/unruled.md`.",
+       "sha": "2e4b5943b5"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] a rebuild throws on a locked dependent (scour): fixed 2e4b5943b5",
+       "sha": "2e4b5943b5"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] resizing a rotated sequence moves the note off its preview (scour): fixed 3e9d05db1d",
+       "sha": "3e9d05db1d"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] a view hits sequences on a layer it does not paint (scour): fixed 5dbdb78575",
+       "sha": "5dbdb78575"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] a hidden message can be grabbed and reconnected (scour): fixed 5dbdb78575",
+       "sha": "5dbdb78575"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] a message end covers the whole destruction cross (scour): fixed 022ae2d0b1",
+       "sha": "022ae2d0b1"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] a lower sequence's message end steals presses from the one above (scour): fixed 022ae2d0b1",
+       "sha": "022ae2d0b1"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] redo restores a discarded empty label (scour): fixed f4d65ab087",
+       "sha": "f4d65ab087"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2138-diagram.sequence.layout-b1",
+     "verify": {
+      "ok": true,
+      "files": 46,
+      "testFiles": {
+       "failed": 0,
+       "passed": 854,
+       "total": 854
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.2641542,
+     "minutes": 21.297216666666667
+    },
+    {
+     "n": 2,
+     "on": "98c7d81390c08caac0515201bb50fcc5e4eec999",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/layout.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/layout.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/sequence/authorPlace.ts",
+        "packages/diagram/src/sequence/actions.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/rowMeasure.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] an empty imported box reserves a header that never draws (scour): `fixed 8948c7008c`. Only boxes with at least one participant in the diagram now take header room or get placed, including a box whose members are all unknown ids.",
+       "sha": "8948c7008c"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] nested frames use up the left margin (scour): `fixed f6b8565332`. It is the same rule as the earlier D7 fix, so I replaced that shift instead of adding a case. Everything drawn now stands at least `SEQ.margin` from both side edges, tested over fragments, side notes, boxes, and badges.",
+       "sha": "f6b8565332"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] scrolling an ancestor leaves sequence presses at the unscrolled position (scour): `fixed 7fe724a344`. Presses, drags, and authoring clicks now read the shown pose. The region index also rebuilds when a container scrolls or a move is being previewed. `commit.ts` still stores document poses.",
+       "sha": "7fe724a344"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] default text measurement leaves too little room for full-width labels (scour): `fixed 3499f3abc3`. `estimatedWidth` counts a wide or fullwidth character as one em, using a new `isFullEm` export from `@weasel-js/text/line-break`. It matched Unicode 16's width data on every code point. The call is recorded in `docs/unruled.md`.",
+       "sha": "3499f3abc3"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour2138-diagram.sequence.layout-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 46,
+      "testFiles": {
+       "failed": 0,
+       "passed": 854,
+       "total": 854
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 3.8137354,
+     "minutes": 31.669566666666668
+    }
+   ]
+  }
+ ],
+ "commit": "cbb81678fafbe2a9f87439c881b4ea2694618347",
+ "on": "main",
+ "started": "2026-12-27T08:00:28.245Z"
+}
