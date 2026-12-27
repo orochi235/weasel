@@ -1,7 +1,7 @@
 import { createMemoryAdapter } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { describeSchema } from '../protocol/schema';
 import type { IndexEntry } from '../story/types';
 import { connectFrame, flush, installResizeObserver } from './labHarness';
@@ -346,6 +346,15 @@ describe('Workshop', () => {
     await flush();
     expect(iframe).not.toHaveAttribute('data-pending');
     frame.close();
+  });
+
+  it('imports a story file that always fails once for the story opened, not again as its fault shows', async () => {
+    location.hash = '#/x--a';
+    const importer = vi.fn(() => Promise.reject(new Error('fetch failed')));
+    renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" importers={{ '/x.stories.tsx': importer }} storage={createMemoryAdapter()} />);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('fetch failed'));
+    for (let i = 0; i < 5; i++) await flush();
+    expect(importer).toHaveBeenCalledTimes(1);
   });
 
   it('offers the configured labs in its title menu, marking this one', async () => {

@@ -1,6 +1,6 @@
 import { type Instrument, TrialTransport } from '@weasel-js/labkit';
 import { type ConfigAsker, type ConfigSchema, f } from '@weasel-js/labkit/config';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { FrameSetup } from '../frame/FrameController';
 import type { IndexEntry } from '../story/types';
 import { clockSpecOf } from '../timeline/clockSpec';
@@ -75,7 +75,7 @@ export function documentInstrument(options: DocumentInstrumentOptions): Instrume
 export interface PendingInstrumentOptions {
   entry: IndexEntry;
   globals?: GlobalDeclarations;
-  /** Asked for the entry's module the first time a trial renders it. */
+  /** Asked for the entry's module as each trial's face mounts. */
   load: (entry: IndexEntry) => void;
   /** Why the module could not load, when it could not. */
   fault?: Error;
@@ -93,10 +93,17 @@ function Fault({ phase, message }: { phase: string; message: string }) {
   );
 }
 
-/** The instrument's face while its module loads, and the fault when the load fails. */
+/**
+ * The instrument's face while its module loads, and the fault when the load fails. It asks for the load once as it
+ * mounts, a fault already standing included, since a failed import is made again on the next request; a fault arriving
+ * after that asks for nothing, so an import that always fails is tried once per opening.
+ */
 function StoryLoad({ entry, load, fault }: PendingInstrumentOptions) {
+  const asked = useRef(false);
   useEffect(() => {
-    if (!fault) load(entry);
+    if (asked.current && fault) return;
+    asked.current = true;
+    load(entry);
   }, [entry, load, fault]);
   return (
     <div className="fg-story fg-story--loading" data-fg-layout="fullscreen">
