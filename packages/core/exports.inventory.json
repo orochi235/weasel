@@ -2905,6 +2905,7 @@
     "strokedBounds": "function",
     "subscribeGlyphReady": "function",
     "subscribeImageReady": "function",
+    "subscribeTileReady": "function",
     "subscribeToSources": "function",
     "subtreeIds": "function",
     "swapLocked": "function",
