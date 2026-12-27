@@ -450,6 +450,43 @@ describe('imageCache — vector sources re-raster at their drawn size', () => {
     expect(requests).toHaveLength(2);
   });
 
+  it('brings a first raster past the pixel ceiling down to it, though it fits the texture side', async () => {
+    const requests = manualLoader();
+    const renderer = liveRenderer(8192);
+    await primeNatural(requests, 5000, 5000);
+    getImageBitmap(SVG, { width: 5000, height: 5000 });
+    expect(requests[1]?.size).toEqual({ width: 4096, height: 4096 });
+    requests[1].d.resolve(sized(4096, 4096));
+    await imageLoadsSettled();
+    getImageBitmap(SVG, { width: 5000, height: 5000 });
+    renderer.dispose();
+    expect(requests).toHaveLength(2);
+  });
+
+  it('keeps the size another view needs, up to the new limit, when a renderer that holds less opens', async () => {
+    const requests = manualLoader();
+    const large = liveRenderer();
+    await primeNatural(requests, 4096, 4096);
+    for (const side of [128, 4096]) {
+      getImageBitmap(SVG, { width: side, height: side });
+      requests[requests.length - 1].d.resolve(sized(side, side));
+      await imageLoadsSettled();
+    }
+    const small = liveRenderer(2048);
+    getImageBitmap(SVG, { width: 128, height: 128 });
+    expect(requests[3]?.size).toEqual({ width: 2048, height: 2048 });
+    requests[3].d.resolve(sized(2048, 2048));
+    await imageLoadsSettled();
+    // The large view's capped request still counts as asking for the floor, however long the two go on.
+    for (let frame = 0; frame < 300; frame++) {
+      for (const r of [large, small]) r.beginFrame();
+      getImageBitmap(SVG, { width: 128, height: 128 });
+      getImageBitmap(SVG, { width: 4096, height: 4096 });
+    }
+    for (const r of [large, small]) r.dispose();
+    expect(requests).toHaveLength(4);
+  });
+
   it('asks once for a size the loader answers smaller, and goes on from the size it got', async () => {
     const requests = manualLoader();
     await primeNatural(requests, 100, 50);
