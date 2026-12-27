@@ -9,6 +9,12 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2153 (2026-12-27): Select in a form
+
+- 2026-12-27 (the ruling's direction, scour fix 2153): a `Select` that refuses changes, read-only included, does not
+  block its form's submit, whether it is required and blank, `invalid`, or failing its `validate`. It is still marked
+  required. A read-only field of the browser's own is let through the same way (`ui.components.Select` D43).
+
 ## Audit scour fix 2106 (2026-12-26): the image cache and stroke crossings
 
 - 2026-12-26 (the ruling's direction, scour fix 2106): `adoptBitmapSrc` throws for a `src` that is not a `bitmapSrc`

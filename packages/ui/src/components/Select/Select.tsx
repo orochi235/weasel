@@ -30,6 +30,7 @@ import { Caret } from '../Caret';
 import { FitSizer } from './optionLabels';
 import { CollectionRows } from './collectionRows';
 import { InTrigger, renderOption, SelectSection } from './selectItem';
+import { NativeCheck } from './nativeControl';
 import { useSelectKey } from './selectKey';
 import { useSelectOpen } from './selectOpen';
 
@@ -181,8 +182,6 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
       {...field}
       // A disabled select submits nothing, as a native one does, held for a reason too; read-only still submits.
       name={hold.access.state === 'disabled' ? undefined : rest.name}
-      // React Aria's native select reads a chosen `''` as its own empty placeholder, which `required` refuses.
-      {...(shownKey === '' && !mixed ? { isRequired: false } : {})}
       isOpen={opened.isOpen}
       onOpenChange={opened.onOpenChange}
       selectedKey={mixed ? null : shownKey}
@@ -209,6 +208,7 @@ export function Select<T extends OptionKey = string>(props: SelectProps<T>) {
           {indicator === 'chevron' && <Caret className={s.chevron} />}
         </RACButton>
       </TriggerTooltip>
+      <NativeCheck triggerRef={triggerRef} required={required} behavior={rest.validationBehavior} shut={shut} drawnKey={mixed ? null : shownKey} />
       <FieldFoot description={description} errorMessage={errorMessage} />
       {ready && provide(
         <SelectPopover popup={popup} triggerRef={triggerRef} pressRef={pressRef} options={options}>{children}</SelectPopover>,

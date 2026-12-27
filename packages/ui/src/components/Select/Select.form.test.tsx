@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { Select } from './Select';
+import { Select, SelectItem } from './Select';
 
 afterEach(cleanup);
 
@@ -70,6 +70,53 @@ describe('a required select in a form', () => {
   it('still blocks the form with nothing chosen', () => {
     render(inForm(<Select aria-label="Frequency" name="frequency" required options={FREQUENCY} />));
     expect(document.querySelector('form')!.checkValidity()).toBe(false);
+  });
+
+  const submits = () => document.querySelector('form')!.checkValidity();
+  const isMarkedRequired = () => screen.getByRole('button').closest('[data-required]') !== null;
+
+  it("stays required with the empty string chosen", () => {
+    render(inForm(<Select aria-label="Frequency" name="frequency" required options={FREQUENCY} defaultSelectedKey="" />));
+    expect(isMarkedRequired()).toBe(true);
+  });
+
+  it.each([
+    ['options', (rows: typeof FREQUENCY) => ({ options: rows })],
+    ['children', (rows: typeof FREQUENCY) => ({ children: rows.map((r) => <SelectItem key={r.value} id={r.value}>{r.label}</SelectItem>) })],
+  ])("blocks the form again once the row keyed by the empty string is gone from its %s", (_, from) => {
+    const at = (rows: typeof FREQUENCY) => inForm(<Select aria-label="Frequency" name="frequency" required defaultSelectedKey="" {...from(rows)} />);
+    const { rerender } = render(at(FREQUENCY));
+    expect(submits()).toBe(true);
+    rerender(at(FREQUENCY.slice(1)));
+    expect(submits()).toBe(false);
+    rerender(at(FREQUENCY));
+    expect(submits()).toBe(true);
+  });
+
+  it.each([
+    ['disabled', { disabled: true }],
+    ['disabled for a reason', { disabled: true, disabledReason: 'Locked' }],
+    ['read-only', { readOnly: true }],
+  ])('does not block the form while %s, blank or invalid, and does again after', (_, hold) => {
+    const at = (props: object) => inForm(<Select aria-label="Frequency" name="frequency" required options={FREQUENCY} {...props} />);
+    const { rerender } = render(at(hold));
+    expect(submits()).toBe(true);
+    expect(isMarkedRequired()).toBe(true);
+    rerender(at({ ...hold, invalid: true }));
+    expect(submits()).toBe(true);
+    rerender(at({ invalid: true, defaultSelectedKey: 'daily' }));
+    expect(submits()).toBe(false);
+    rerender(at({}));
+    expect(submits()).toBe(false);
+  });
+
+  it("leaves a blank select of more rows than React Aria's native select takes to the same rules", () => {
+    const many = Array.from({ length: 301 }, (_, i) => ({ value: i === 0 ? '' : `k${i}`, label: `Row ${i}` }));
+    const at = (props: object) => inForm(<Select aria-label="Frequency" name="frequency" required options={many} {...props} />);
+    const { rerender } = render(at({ selectedKey: null }));
+    expect(submits()).toBe(false);
+    rerender(at({ selectedKey: '' }));
+    expect(submits()).toBe(true);
   });
 });
 
