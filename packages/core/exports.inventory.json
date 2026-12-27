@@ -4035,6 +4035,8 @@
     "registerProgram": "function",
     "registerTexture": "function",
     "releaseImageSource": "function",
+    "shadowReaches": "function",
+    "shadowStackCommand": "function",
     "spreadRadius": "function",
     "subscribeGlyphReady": "function",
     "tessellate": "function",
