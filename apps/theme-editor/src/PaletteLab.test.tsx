@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaletteLab } from './PaletteLab';
+import { loadLive } from './presets';
 import { formatShortcut } from '@weasel-js/gestures';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -37,13 +38,14 @@ describe('<PaletteLab> action rail', () => {
     for (const name of ['Undo', 'Redo', 'Reset']) expect(within(rail()).getByRole('button', { name })).toBeTruthy();
   });
 
-  it('takes a fractional count typed as the whole one a reload reads', () => {
+  it('takes a fractional count typed as the whole one a reload reads', async () => {
     const { unmount } = renderWithIcons(<PaletteLab />);
     const colors = () => screen.getByRole('spinbutton', { name: 'Colors' });
     fireEvent.focus(colors());
     fireEvent.change(colors(), { target: { value: '7.5' } });
     fireEvent.blur(colors());
     expect(colors()).toHaveValue('8');
+    await vi.waitFor(() => expect(loadLive()?.c.count).toBe(8));
     unmount();
     renderWithIcons(<PaletteLab />);
     expect(colors()).toHaveValue('8');
