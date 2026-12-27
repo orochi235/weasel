@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LensCapture } from '@weasel-js/labkit/loupe';
-import { type Bitmap, closed, endpoint, hosts, payload, request, revisions, settle, shown, stubBitmaps } from './pixels.fixture';
+import { type Bitmap, closed, endpoint, hosts, payload, request, resizableHost, resizes, revisions, settle, shown, stubBitmaps } from './pixels.fixture';
 import { LENS_REST_MS } from '@weasel-js/labkit/loupe';
 import { TAKE_DEADLINE_MS } from './captureClient';
 import { LOOSE_SHOTS, STORY_CHANGED } from './captureShots';
@@ -155,39 +155,6 @@ describe('createPixelsSource', () => {
     handle.detach();
   });
 
-  /** Records what each `ResizeObserver` watches. `resize` tells those watching `el`. */
-  function resizes() {
-    const observers: { fn: () => void; watched: Set<Element> }[] = [];
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        watched = new Set<Element>();
-        constructor(public fn: () => void) {
-          observers.push(this);
-        }
-        observe(el: Element) {
-          this.watched.add(el);
-        }
-        unobserve(el: Element) {
-          this.watched.delete(el);
-        }
-        disconnect() {}
-      },
-    );
-    const watching = (el: Element) => observers.filter((o) => o.watched.has(el));
-    return { watching, resize: (el: Element) => watching(el).forEach((o) => o.fn()) };
-  }
-
-  /** One trial host whose width the test sets. */
-  function resizableHost(width: number) {
-    const host = document.body.appendChild(document.createElement('div'));
-    host.dataset.fgHost = 'trial-a';
-    const size = { width };
-    Object.defineProperty(host, 'offsetWidth', { configurable: true, get: () => size.width });
-    document.elementsFromPoint = () => [host];
-    return { host, size };
-  }
-
   it('captures again when the host under it is resized, with no window resize to say so', async () => {
     vi.useFakeTimers();
     const { watching, resize } = resizes();
@@ -204,6 +171,34 @@ describe('createPixelsSource', () => {
     await vi.advanceTimersByTimeAsync(LENS_REST_MS);
     expect(posts.map((p) => p.body.box.width)).toEqual([100, 300]);
     handle.detach();
+    expect(watching(host)).toEqual([]);
+  });
+
+  it('tells a reader that captures without attaching when the host is resized, and only when that changes the capture', async () => {
+    const { watching, resize } = resizes();
+    const { host, size } = resizableHost(100);
+    const { fetch, posts } = endpoint();
+    const sized = (hit: TrialHit) => ({ ...payload('s'), box: { width: hit.width, height: 100 } });
+    const source = createPixelsSource({ base: '/', payloadFor: sized, fetch, ...revisions() });
+    const listener = vi.fn();
+    const off = source.subscribe(listener);
+    await settle();
+    listener.mockClear();
+    void source.capture!(request(50));
+    void source.capture!({ ...request(50), conditions: { kind: 'opposite-mode' } });
+    await settle();
+    resize(host);
+    expect(listener).not.toHaveBeenCalled();
+    expect(posts).toHaveLength(1);
+    size.width = 300;
+    resize(host);
+    expect(listener).toHaveBeenCalled();
+    listener.mockClear();
+    resize(host);
+    expect(listener).not.toHaveBeenCalled();
+    off();
+    expect(watching(host)).toEqual([]);
+    void source.capture!(request(50));
     expect(watching(host)).toEqual([]);
   });
 

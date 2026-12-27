@@ -6,7 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { varRefs } from '../../frame/cssVarUse';
 import type { ForgeComparison } from './conditions';
 import { colorAt } from './paintedColor';
+import { endpoint, payload, request, resizableHost, resizes, settle, stubBitmaps } from './pixels.fixture';
+import { createPixelsSource } from './pixelsSource';
 import { ContrastReadout, contrastAt, TokenReadout, UNDETERMINED } from './readouts';
+import type { TrialHit } from './trialAt';
 
 // jsdom has no canvas, so a capture's pixels come from this stand-in for `readBitmap`.
 const pixels = vi.hoisted(() => ({ image: null as ImageData | null }));
@@ -487,6 +490,55 @@ describe('ContrastReadout over Pixels, as the lens changes', () => {
     rerender(readout(sources, 10, [3]));
     await act(async () => vi.advanceTimersByTimeAsync(LENS_REST_MS));
     expect(asked.map((a) => a.dpr)).toEqual([1, 3]);
+  });
+});
+
+describe('ContrastReadout over Pixels, as the host under a still reticle is resized', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['an attached lens', {}, [100, 300]],
+    ['Difference, which attaches none', { compare: { kind: 'opposite-mode' }, view: 'difference' }, [100, 300]],
+  ] as const)('reads the new size’s capture under %s, and captures nothing at an unchanged size', async (_name, settings, widths) => {
+    vi.useFakeTimers();
+    stubBitmaps();
+    const { resize } = resizes();
+    const { host, size } = resizableHost(100);
+    const { fetch, posts } = endpoint();
+    const sized = (hit: TrialHit) => ({ ...payload('s'), box: { width: hit.width, height: 100 } });
+    const source = createPixelsSource({ base: '/', payloadFor: sized, fetch, revision: () => 0, subscribeRevision: () => () => {} });
+    const handle = 'compare' in settings ? null : source.attach(document.createElement('div'), { ...request(10), lensId: 'a' });
+    const answer = async () => {
+      // Twice: at first the source has yet to hear that it can capture.
+      for (let turn = 0; turn < 2; turn += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(LENS_REST_MS);
+          for (const post of posts) post.answer();
+          await settle();
+        });
+      }
+    };
+    const shown = () => document.querySelector('.fg-lens-contrast')?.textContent ?? null;
+    pixels.image = image(200, 200, (x) => (x % 2 ? [255, 255, 255] : [0, 0, 0]));
+    const { unmount } = mount({ source: 'pixels', ...settings }, { pixels: source });
+    await answer();
+    expect(shown()).toMatch(/^21\.00:1/);
+    act(() => resize(host));
+    await answer();
+    expect(posts.map((p) => p.body.box.width)).toEqual([100]);
+
+    size.width = 300;
+    act(() => resize(host));
+    expect(shown()).toBeNull();
+    pixels.image = image(200, 200, (x) => (x % 2 ? [255, 255, 255] : [119, 119, 119]));
+    await answer();
+    expect(posts.map((p) => p.body.box.width)).toEqual(widths);
+    expect(shown()).toMatch(/^4\.48:1/);
+    unmount();
+    handle?.detach();
   });
 });
 
