@@ -35,7 +35,9 @@ Mike, word for word, 2026-12-26: ~18:15 "see if there are any todos we can do in
 
 - **May conflict with this lane:** skulkr's unlanded `scour2151-editing.actions.move.behaviors-b1` edits the same move behaviors.
 
-**Next lanes, offered to Mike as the order to work down, not started:** outline faces in iframes (`font`, `text-dom`), the tree layout with two parents (`diagram`), pixel-mode loupe presses (`hud`). `History.batch`, renderer, WGSL, hotkey, and prefs entries were held back because other branches are in those files; check again. This Mac's load average was about 500, so lane briefs keep everything but eslint on named files on the fleet.
+**Ready for the next batch, not merged (2026-12-27): branch `next-lanes`, tip `debfc515d6`,** in `.worktrees/next-lanes`. It holds outline faces in iframes (`font`, `text-dom`) and the tree layout with two parents (`diagram`), one commit each. Passed on the fleet: both packages' unit and property tests, diagram's layout tests with 5,000 property runs, `text-dom`'s browser tests, and both typechecks. `check:unnameable` was not run; the batch's postbuild covers it.
+
+**Next lane, not started:** pixel-mode loupe presses (`hud`), once skulkr's `scour2128-hud.loupe-b2-v` lands, since it rewrites the same files. `History.batch`, renderer, WGSL, hotkey, and prefs entries were held back because other branches are in those files; check again. This Mac's load average was about 500, so lane briefs keep everything but eslint on named files on the fleet.
 
 - **Trap:** a fleet node's first `tsx` script in a fresh tree fails with `ERR_MODULE_NOT_FOUND` under `/Users/mike/src/weasel/packages/.../dist`, because alpo's config still points at this Mac's checkout until a `CI=1` vitest run rewrites it. Run one small test file first.
 - **Trap:** `index.lock` files in this repository are usually live and gone within seconds; retry. `transom post` takes its flags before the file, and an HTML page may never arrive, so post PNGs and check `~/.local/state/transom/daemon.log`.
