@@ -198,6 +198,18 @@ describe('serialize', () => {
     expect(serialize([[1], [2], 3, 'x'], { values: 3 })).toEqual([[1], { $type: 'cut' }, 3, 'x']);
   });
 
+  it("counts a collection's entries against the values it may write", () => {
+    expect(serialize(new URLSearchParams('a=1&b=2'), { values: 1 })).toEqual({ $class: 'URLSearchParams', entries: { $type: 'cut' } });
+    const map = new Map(Array.from({ length: 100 }, (_, i) => [i, i] as const));
+    // Each reference stands just above the depth limit, where every entry is written as a tag.
+    const refs = Array.from({ length: 50 }, () => [Array.from({ length: 100 }, () => [map])]);
+    const tags = JSON.stringify(serialize([refs])).match(/"\$type"/g)!;
+    expect(tags.length).toBeGreaterThan(5_000);
+    expect(tags.length).toBeLessThan(16_000);
+    const symbols = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [Symbol(i), i]));
+    expect(serialize([symbols, []], { values: 5 })).toMatchObject([{ $symbols: { length: 5 } }, { $type: 'cut' }]);
+  });
+
   it('caps every string an app supplies: descriptions, digits, names and keys', () => {
     const long = 'x'.repeat(50);
     const cut = `${'x'.repeat(20)}…`;

@@ -153,7 +153,7 @@ class Writer {
     if (level >= this.depth) return tagged({ $type: 'depth' });
     const typed = typedArrayOf(obj);
     if (typed) return tagged({ $type: typed.kind, length: typed.length });
-    if (obj instanceof Entries) return this.list(obj, level);
+    if (obj instanceof Entries) return spent ? tagged({ $type: 'cut' }) : this.list(obj, level);
     const ordinary = isOrdinary(obj);
     const time = ordinary ? undefined : timeOf(obj);
     if (time !== undefined) {
@@ -197,8 +197,12 @@ class Writer {
     while (out.length < this.items) {
       const step = iterator.next();
       if (step.done) return out;
-      if (!paired) out.push(this.walk(step.value, level + 1));
-      else if (level + 1 >= this.depth) out.push(tagged({ $type: 'depth' }));
+      if (!paired) {
+        out.push(this.walk(step.value, level + 1));
+        continue;
+      }
+      this.written++;
+      if (level + 1 >= this.depth) out.push(tagged({ $type: 'depth' }));
       else {
         const [key, value] = step.value as [unknown, unknown];
         out.push([this.walk(key, level + 2), this.walk(value, level + 2)]);
