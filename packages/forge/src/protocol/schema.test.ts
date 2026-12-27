@@ -1,6 +1,7 @@
 import { f, resolveAutoConfig, resolveConfigSchema } from '@weasel-js/labkit/config';
 import { createAnswerBook } from '../shell/answers';
-import { pref } from '@weasel-js/prefs-schema';
+import { readyKey } from '../shell/readyKey';
+import { pref, prefLeafAt } from '@weasel-js/prefs-schema';
 import { knobsToParams, paramsToKnobs } from '../route/url';
 import { stableStringify } from './messages';
 import { describe, expect, it, vi } from 'vitest';
@@ -138,6 +139,26 @@ describe('schema descriptions', () => {
       expect(paramsToKnobs(at, params)).toEqual({ slant: 'italic' });
       expect(knobsToParams(at, at.defaults())).toEqual({});
     }
+  });
+
+  it('keeps the schema it is drawn over and the selectors it admits, so what points into either still resolves', () => {
+    const base = (max: number) => pref.section('Base', {
+      theme: pref.enum('Theme', 'light', ['light', 'dark']),
+      grid: pref.section('Grid', { gap: { ...pref.number('Gap', 4, { max }), display: () => 'px' } as never }, { showIf: () => true } as never),
+    });
+    const schemaOver = (max: number) => f
+      .schema({ theme: f.alias('theme'), glow: f.number(1).showIf({ path: 'theme', is: 'dark' }), ink: f.string('black').per('mode') }, { over: base(max) });
+    const schema = schemaOver(8).admits('mode');
+    const description = describeSchema(schema);
+    expect(structuredClone(description)).toEqual(description);
+    const rebuilt = schemaFromDescription(structuredClone(description), noAnswers);
+    const [was, now] = [schema, rebuilt].map((s) => resolveConfigSchema(s, []));
+    expect(now!.group).toEqual(was!.group);
+    expect(prefLeafAt(now!.over!, 'gap')).toMatchObject({ kind: 'number', max: 8 });
+    const key = (s: Parameters<typeof describeSchema>[0]) => readyKey({ type: 'ready', schema: describeSchema(s), layout: 'centered', viewport: null });
+    expect(key(schemaOver(8).admits('mode'))).toBe(key(schema));
+    expect(key(schemaOver(9).admits('mode'))).not.toBe(key(schema));
+    expect(key(schemaOver(8).admits('mode', 'size'))).not.toBe(key(schema));
   });
 
   it('preserves cyclic defaults in nested list items across the port', () => {
