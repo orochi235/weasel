@@ -133,8 +133,9 @@ export interface TextEditOptionsBase {
    * whose own `TextStyle` sets it. A run cannot say "not underlined" or "no
    * script", so that edit is expressed by lowering the node's value and raising
    * it on the runs outside the selection — which needs somewhere to put the new
-   * node style, and `setRuns` for those runs unless the selection covers the
-   * whole text. Without them or `onChange`, such a toggle is declined and
+   * node style, and `setRuns` for those runs unless none of them changes, as
+   * when the whole text is selected and no run in it sets the value itself.
+   * Without them or `onChange`, such a toggle is declined and
    * nothing changes. Bold and italic need no `setStyle` and rewrite no node
    * style, since a run says "regular" or "upright" itself; but like any styling
    * over a range they are saved only through `setRuns` or `onChange`. See
@@ -339,7 +340,7 @@ export interface UseTextEditReturn {
    * Lowering a flag the *node* sets, or taking off a `script` it sets, is
    * neither of those — a run cannot say "not underlined" or "no script" — so it
    * rewrites instead: the node's value is cleared and raised on every run outside
-   * the range. That needs `onChange`, or `setStyle` and, unless the range is the whole text, `setRuns`; without them it
+   * the range. That needs `onChange`, or `setStyle` and, unless no run changes, `setRuns`; without them it
    * is declined. Bold and italic are spared that: a run's own
    * `fontWeight` can say "regular" and its `italic: false` "upright", so each is
    * written over the range.

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pref } from '@weasel-js/prefs';
 import { createMenuHost, type MenuHost } from '@weasel-js/routing';
-import { createPaintedCursorState, type CanvasExtensionApi, type RenderLayer } from '@weasel-js/core';
 import { FIXTURE_FONT, registerFont } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { attachHud } from '../attach';
+import { stubCanvas } from '../canvasApi.fixture';
 import { createHud, type Hud } from '../hud';
 import type { Widget } from '../widget';
 import { attachMenuHost } from './attachMenuHost';
@@ -203,36 +203,9 @@ describe('attachMenuHost', () => {
   });
 });
 
-let layer: RenderLayer<unknown> | undefined;
-
-function makeApi(element: HTMLElement): CanvasExtensionApi {
-  return {
-    element,
-    surface: null,
-    getSurfaceRect: () => ({ x: 0, y: 0, width: 800, height: 600 }),
-    clientToWorld: (x: number, y: number): [number, number] => [x, y],
-    requestRedraw: vi.fn(),
-    subscribeFrame: vi.fn(() => () => {}),
-    subscribeBeforePaint: vi.fn(() => () => {}),
-    subscribeResume: vi.fn(() => () => {}),
-    hitTestExtras: vi.fn(() => null),
-    registerLayer: vi.fn((l: RenderLayer<unknown>) => { layer = l; return () => {}; }),
-    getView: vi.fn(() => ({ x: 0, y: 0, scale: { x: 1, y: 1 } })),
-    setView: vi.fn(),
-    subscribeView: vi.fn(() => () => {}),
-    getPaintedVersion: vi.fn(() => 0),
-    paintedCursor: createPaintedCursorState(),
-    cursorSink: { setBase() {}, setOverride() {} },
-    getDebug: () => null,
-    canvasKey: {},
-    pickAt: async () => 0,
-    readIds: async () => ({ x: 0, y: 0, width: 0, height: 0, data: new Uint32Array(0) }), readIdsSync: () => null, worker: null,
-  };
-}
-
-function pointerdown(el: HTMLElement, x: number, y: number): void {
+function pointerdown(el: HTMLElement, x: number, y: number, button = 0): void {
   const ev = new Event('pointerdown', { bubbles: true }) as PointerEvent;
-  Object.assign(ev, { clientX: x, clientY: y, pointerId: 1, button: 0 });
+  Object.assign(ev, { clientX: x, clientY: y, pointerId: 1, button });
   el.dispatchEvent(ev);
 }
 
@@ -251,7 +224,7 @@ describe('attachMenuHost on an attached hud', () => {
     el.tabIndex = 0;
     document.body.appendChild(el);
     el.focus();
-    unhud = attachHud(makeApi(el), hud, { font: 'sans-serif', theme: resolveTheme(weaselTheme) });
+    unhud = attachHud(stubCanvas(el, 800, 600), hud, { font: 'sans-serif', theme: resolveTheme(weaselTheme) });
     host.open({ menu: 'row', client: { x: 10, y: 10 } });
   });
   afterEach(() => { unhud(); el.remove(); });
@@ -267,6 +240,13 @@ describe('attachMenuHost on an attached hud', () => {
     pointerdown(el, 400, 400);
     expect(host.current()).toBeNull();
     expect(menu()).toBeUndefined();
+  });
+
+  it('a secondary press on the scene closes it, and one on the menu keeps it open', () => {
+    pointerdown(el, 20, 20, 2);
+    expect(host.current()).not.toBeNull();
+    pointerdown(el, 400, 400, 2);
+    expect(host.current()).toBeNull();
   });
 
   it('a press on another focusable widget closes it', () => {
@@ -332,10 +312,11 @@ describe('attachMenuHost with a hud drawing in another font', () => {
     wide.define({ id: 'wide', menu: pref.group('', { a: pref.action('a') }) });
     const el = document.createElement('canvas');
     const own = createHud();
-    const unhud = attachHud(makeApi(el), own, { font: 'Fixture Face', theme: resolveTheme(weaselTheme) });
+    const api = stubCanvas(el, 800, 600);
+    const unhud = attachHud(api, own, { font: 'Fixture Face', theme: resolveTheme(weaselTheme) });
     const off = attachMenuHost(own, wide, { toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }) });
     wide.open({ menu: 'wide', client: { x: 10, y: 10 } });
-    layer!.draw(null, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 800, height: 600, dpr: 1 });
+    api._layer!.draw(null, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 800, height: 600, dpr: 1 });
     const advance = FIXTURE_FONT.chars[0]!.xadvance;
     expect(own.widgets()[0]!.bounds.width)
       .toBe(Math.ceil(20 * advance * m.font.size / FIXTURE_FONT.info.size) + m.padX * 2 + m.iconSize + m.gap * 2 + m.labelPad);

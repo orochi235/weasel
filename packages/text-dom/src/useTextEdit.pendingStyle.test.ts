@@ -150,6 +150,22 @@ describe('useTextEdit — pending style at a collapsed caret', () => {
     act(() => result.current.commitEdit());
     expect(h.runCommits[0].runs).toEqual([{ text: 'ab' }, { text: 'c', fontWeight: 400 }]);
   });
+
+  it.each([400, 700])('keeps the regular weight of the run it is in as bold comes off, in a node at %i', (fontWeight) => {
+    const h = makeRichHarness({ a: { text: 'ab', runs: [{ text: 'ab', fontWeight: 300 }] } }, { fontSize: 16, fontWeight });
+    const { result } = renderHook(() => useTextEdit(h.opts));
+    act(() => result.current.startEdit('a', { caret: 'end' }));
+    act(() => result.current.applyStyleToSelection({ bold: false }));
+    expect(result.current.pendingStyle).toEqual({});
+    act(() => result.current.toggleStyle('bold'));
+    expect(result.current.pendingStyle).toMatchObject({ bold: true });
+    act(() => result.current.toggleStyle('bold'));
+    expect(result.current.pendingStyle).toEqual({});
+    act(() => result.current.applyStyleToSelection({ bold: false, italic: true }));
+    act(() => dispatchBeforeInput(getOverlay(h.container)!, 'c'));
+    act(() => result.current.commitEdit());
+    expect(h.runCommits[0].runs).toEqual([{ text: 'ab', fontWeight: 300 }, { text: 'c', fontWeight: 300, italic: true }]);
+  });
 });
 
 describe('useTextEdit — pending style through an input method', () => {

@@ -1,10 +1,10 @@
 /** What an edit opening sets up besides the overlay itself: the face loads it waits on, the selection it opens
  *  with, and its `::selection` colors. */
 import type { ResolvedTextStyle, StyledRun } from '@weasel-js/text';
-import { hasOwnSmallCaps, resolveRunFace, smallCapsText, transformRunTexts } from '@weasel-js/text';
+import { hasOwnSmallCaps, resolveRunFace, smallCapsText, snapToCodePoints, transformRunTexts } from '@weasel-js/text';
 import { cssFontFamily, cssFontFamilyLoading } from '@weasel-js/font';
 import { parsesAsColor } from '@weasel-js/paint';
-import { charOffsetToDomPosition } from './domRuns';
+import { charOffsetToDomPosition, domToRuns } from './domRuns';
 import { docOf, selectionIn, shadowOf } from './ownDocument';
 import { selectOffsets } from './overlaySelection';
 import type { TextEditSelection } from './textEditTypes';
@@ -57,7 +57,8 @@ function cssFaceLoading(doc: Document, face: ReturnType<typeof resolveRunFace>, 
 }
 
 /** The selection an edit opens with: the whole text, a caret at its end, a
- *  caret `caret` characters in, clamped to the text, or the range given. */
+ *  caret `caret` characters in, clamped to the text and ahead of a surrogate
+ *  pair it falls inside, or the range given. */
 export function openingRange(overlay: HTMLElement, caret: number | 'all' | 'end' | TextEditSelection): Range {
   const range = docOf(overlay).createRange();
   if (caret === 'all') {
@@ -71,7 +72,7 @@ export function openingRange(overlay: HTMLElement, caret: number | 'all' | 'end'
     if (a && b) range.setEnd(b.node, b.offset);
     return range;
   }
-  const at = charOffsetToDomPosition(overlay, caret === 'end' ? Infinity : caret);
+  const at = charOffsetToDomPosition(overlay, caret === 'end' ? Infinity : snapToCodePoints(domToRuns(overlay), caret, caret)[0]);
   if (at) range.setStart(at.node, at.offset);
   range.collapse(true);
   return range;

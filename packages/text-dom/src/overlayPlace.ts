@@ -5,8 +5,7 @@
  */
 import { numericWeight, scriptMetricsFor, verticalAlignOffset, type ResolvedTextStyle } from '@weasel-js/text';
 import type { ScreenLength } from '@weasel-js/paint';
-import { ZOOM_PROPERTY } from './domRuns';
-import { NODE_RISE_PROPERTY, NODE_SIZE_PROPERTY } from './runSizeCss';
+import { NODE_RISE_PROPERTY, NODE_SIZE_PROPERTY, ZOOM_PROPERTY } from './runSizeCss';
 import { baselineDrop } from './overlayBaseline';
 import { fitHangs } from './overlayHang';
 import { overlayAlignEdge } from './overlayDirection';

@@ -1,21 +1,27 @@
 /**
- * A mark's markup walked as the SVG renderer draws it: inherited paint from the root's defaults down through `<g>`
+ * A glyph's markup resolved as the SVG renderer reads it: inherited paint from the root's defaults down through `<g>`
  * and nested `<svg>`, presentation attributes overridden by `style`, transforms and nested viewports accumulated
- * into the mark's frame. It yields the ink each part lays down, clipped, and the resolved tree the outline cut is
- * written from when some part cannot be read.
+ * into the glyph's frame. A mark's cut is worked out from the tree, and hud draws from it.
  */
-import { flatSubpaths, identity, multiply, pathFromD, transformPoint, translate, type Affine, type PolygonPath } from '@weasel-js/geom';
-import { strokeToPath } from '@weasel-js/stroke';
-import { clipRing, type Pt } from './markHull';
+import { identity, multiply, pathFromD, translate, type Affine, type PolygonPath } from '@weasel-js/geom';
 import { declared, type MarkupElement, type MarkupNode } from './markup';
 import {
-  aboutOrigin, dashArray, diagonal, length, opacity, paints, readTransform, stretches, viewBoxMap, type Viewport,
+  aboutOrigin, dashArray, diagonal, length, opacity, paints, readTransform, viewBoxMap, type Viewport,
 } from './markValues';
 
 /** How a part paints once its inherited state is resolved. */
-export interface PartPaint {
+export interface GlyphPaint {
+  /** Whether each puts down any paint: it has a color, shows, and is not fully transparent. */
   fills: boolean;
   strokes: boolean;
+  /** Each color as written, or `currentColor` where that is the color the whole glyph is drawn in. */
+  fill: string;
+  stroke: string;
+  fillOpacity: number;
+  strokeOpacity: number;
+  fillRule: 'nonzero' | 'evenodd';
+  /** Whether `paint-order` puts the stroke under the fill. */
+  strokeFirst: boolean;
   width: number;
   cap: 'butt' | 'round' | 'square';
   join: 'miter' | 'round' | 'bevel';
@@ -24,33 +30,45 @@ export interface PartPaint {
   dashOffset: number;
 }
 
-/** A walked element: a group, a nested viewport, or a part that paints, each with the transform into the frame. */
-export type InkNode =
-  | { kind: 'group'; el: MarkupElement; children: InkChild[] }
-  | {
-    kind: 'viewport'; el: MarkupElement; children: InkChild[];
-    /** The viewport in its parent's units, and the affine taking its content there. */
-    box: { x: number; y: number; w: number; h: number }; content: Affine; clips: boolean;
-    /** Its parent's units into the frame. */
-    ctm: Affine;
+/** What every resolved element has: its markup, its own transform and opacity, and what it holds. */
+export interface GlyphNodeBase {
+  el: MarkupElement;
+  transform: Affine;
+  opacity: number;
+  /** The units it is drawn in, its own transform included, into the frame. */
+  ctm: Affine;
+  children: GlyphChild[];
+}
+
+/** A resolved element: a group, a nested viewport, or a part that paints. Elements that draw nothing are left out. */
+export type GlyphNode =
+  | GlyphNodeBase & { kind: 'group' }
+  | GlyphNodeBase & {
+    kind: 'viewport';
+    /** The viewport in the element's units, and the affine taking its content there. */
+    box: { x: number; y: number; w: number; h: number }; content: Affine;
+    /** Whether content past the box is hidden. */
+    clips: boolean;
   }
-  | { kind: 'part'; el: MarkupElement; children: InkChild[]; paint: PartPaint; ctm: Affine };
+  | GlyphNodeBase & {
+    kind: 'part'; paint: GlyphPaint;
+    /** Its outline; absent for text, `<use>`, or anything else that cannot be read as one. */
+    path?: PolygonPath;
+  };
 
-/** A walked node, or text kept inside a part the walk cannot read. */
-export type InkChild = InkNode | string;
+/** A resolved node, or text kept inside a part that cannot be read. */
+export type GlyphChild = GlyphNode | string;
 
-/** What a walk found: the tree, the ink in the frame, and whether every part of the mark was read. */
-export interface MarkWalk {
-  nodes: InkChild[];
-  ink: Pt[];
-  /** How far inside the ink its points may fall, on the frame: a round end or join is drawn in chords. */
-  shortfall: number;
+/** A resolved glyph: its tree, and whether every part of it was read. */
+export interface GlyphWalk {
+  nodes: GlyphChild[];
   readable: boolean;
 }
 
 const INHERITED = [
   'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap',
   'stroke-linejoin', 'stroke-miterlimit', 'stroke-dasharray', 'stroke-dashoffset', 'visibility',
+  'color', 'paint-order',
 ] as const;
 type State = ReadonlyMap<string, string>;
 
@@ -58,6 +76,7 @@ const INITIAL: State = new Map([
   ['fill', 'black'], ['fill-opacity', '1'], ['fill-rule', 'nonzero'], ['stroke', 'none'], ['stroke-width', '1'],
   ['stroke-opacity', '1'], ['stroke-linecap', 'butt'], ['stroke-linejoin', 'miter'], ['stroke-miterlimit', '4'],
   ['stroke-dasharray', 'none'], ['stroke-dashoffset', '0'], ['visibility', 'visible'],
+  ['color', 'currentColor'], ['paint-order', 'normal'],
 ]);
 
 const CONTAINERS = new Set(['g', 'a']);
@@ -72,24 +91,23 @@ const UNMODELED = ['filter', 'marker', 'marker-start', 'marker-mid', 'marker-end
 
 interface Ctx {
   readable: boolean;
-  ink: Pt[];
-  shortfall: number;
-  /** Flatness, in the frame's units. */
-  tolerance: number;
-  markStroke: number;
+  rootStroke: number;
 }
 
-/** The root's defaults, as `<Icon>`'s `<svg>` and the mark's group set them. */
-function rootState(markStroke: number): State {
-  return new Map([...INITIAL, ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', String(markStroke)],
+/** The root's defaults, as `<Icon>`'s `<svg>` and a mark's group set them. */
+function rootState(rootStroke: number): State {
+  return new Map([...INITIAL, ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', String(rootStroke)],
     ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']]);
 }
+
+const CURRENT = /^currentcolor$/i;
 
 function inherit(parent: State, decl: ReadonlyMap<string, string>): State {
   const out = new Map(parent);
   for (const prop of INHERITED) {
     const v = decl.get(prop);
     if (v === undefined || v === 'inherit' || v === 'unset') continue;
+    if (prop === 'color' && CURRENT.test(v)) continue;
     out.set(prop, v === 'initial' ? INITIAL.get(prop)! : v);
   }
   return out;
@@ -98,17 +116,23 @@ function inherit(parent: State, decl: ReadonlyMap<string, string>): State {
 const pick = <T extends string>(v: string | undefined, allowed: readonly T[], fallback: T): T =>
   (allowed as readonly string[]).includes(v ?? '') ? (v as T) : fallback;
 
-function resolvePaint(state: State, vp: Viewport, ctx: Ctx): PartPaint {
+function resolvePaint(state: State, vp: Viewport, ctx: Ctx): GlyphPaint {
+  const colorOf = (prop: string) => (CURRENT.test(state.get(prop)!) ? state.get('color')! : state.get(prop)!);
+  const [fill, stroke] = [colorOf('fill'), colorOf('stroke')];
+  const [fillOpacity, strokeOpacity] = [opacity(state.get('fill-opacity')), opacity(state.get('stroke-opacity'))];
   const hidden = ['hidden', 'collapse'].includes(state.get('visibility')!);
   const width = length(state.get('stroke-width'), diagonal(vp));
   const dash = dashArray(state.get('stroke-dasharray'), diagonal(vp));
   if (width === undefined || dash === null) ctx.readable = false;
-  const w = width ?? ctx.markStroke;
+  const w = width ?? ctx.rootStroke;
   const join = state.get('stroke-linejoin');
   const limit = Number(state.get('stroke-miterlimit'));
   return {
-    fills: !hidden && paints(state.get('fill')) && opacity(state.get('fill-opacity')) > 0,
-    strokes: !hidden && paints(state.get('stroke')) && opacity(state.get('stroke-opacity')) > 0 && w > 0,
+    fills: !hidden && paints(fill) && fillOpacity > 0,
+    strokes: !hidden && paints(stroke) && strokeOpacity > 0 && w > 0,
+    fill, stroke, fillOpacity, strokeOpacity,
+    fillRule: pick(state.get('fill-rule'), ['nonzero', 'evenodd'], 'nonzero'),
+    strokeFirst: state.get('paint-order')!.split(/\s+/).find((w) => w !== 'markers') === 'stroke',
     width: w,
     cap: pick(state.get('stroke-linecap'), ['butt', 'round', 'square'], 'butt'),
     join: join === 'miter-clip' ? 'miter' : join === 'arcs' ? 'round' : pick(join, ['miter', 'round', 'bevel'], 'miter'),
@@ -180,41 +204,6 @@ function shapeD(name: string, decl: ReadonlyMap<string, string>, vp: Viewport): 
   return bad ? null : d;
 }
 
-/** A flattened path's runs as rings of points: a fill closes every run, and a run of fewer than three encloses nothing. */
-function rings(path: PolygonPath, tolerance: number): number[][] {
-  const { closed, open } = flatSubpaths(path, tolerance);
-  return [...closed, ...open].filter((r) => r.length >= 6).map((r) => [...r]);
-}
-
-/** `strokeToPath` draws a round end or join as chords of this angle whatever the flatness asked for, each falling
- *  inside its arc by `1 - cos(step / 2)` of the radius. */
-const ROUND_CHORD = (10 * Math.PI) / 180;
-
-/** The ink a part lays down, in the frame and clipped, added to `ctx.ink`. */
-function addInk(path: PolygonPath, paint: PartPaint, ctm: Affine, clips: readonly Pt[][], ctx: Ctx): void {
-  const { min, max } = stretches(ctm);
-  if (!(min > 1e-12)) return;
-  const tolerance = ctx.tolerance / max;
-  const local: number[][] = [];
-  if (paint.fills) local.push(...rings(path, tolerance));
-  if (paint.strokes) {
-    const outline = strokeToPath(path, {
-      width: paint.width, cap: paint.cap, join: paint.join, miterLimit: paint.miterLimit,
-      ...(paint.dash ? { dash: paint.dash, dashOffset: paint.dashOffset } : {}),
-    }, { flattenTolerance: tolerance });
-    local.push(...rings(outline, tolerance));
-    if (paint.cap === 'round' || paint.join === 'round') {
-      ctx.shortfall = Math.max(ctx.shortfall, max * (paint.width / 2) * (1 - Math.cos(ROUND_CHORD / 2)));
-    }
-  }
-  for (const ring of local) {
-    let pts: Pt[] = [];
-    for (let i = 0; i + 1 < ring.length; i += 2) pts.push(transformPoint(ctm, ring[i]!, ring[i + 1]!));
-    for (const clip of clips) pts = clipRing(pts, clip);
-    ctx.ink.push(...pts);
-  }
-}
-
 /** A nested `<svg>`'s viewport and content mapping; undefined when it renders nothing. */
 function viewportOf(decl: ReadonlyMap<string, string>, vp: Viewport, ctx: Ctx) {
   const len = (key: string, ref: number, fallback: number) => {
@@ -238,50 +227,50 @@ function viewportOf(decl: ReadonlyMap<string, string>, vp: Viewport, ctx: Ctx) {
 }
 
 function walkNodes(
-  nodes: readonly MarkupNode[], state: State, ctm: Affine, clips: readonly Pt[][], vp: Viewport, ctx: Ctx, inText: boolean,
-): InkChild[] {
-  const out: InkChild[] = [];
+  nodes: readonly MarkupNode[], state: State, ctm: Affine, vp: Viewport, ctx: Ctx, inText: boolean,
+): GlyphChild[] {
+  const out: GlyphChild[] = [];
   for (const node of nodes) {
     if (typeof node === 'string') {
       if (inText) out.push(node);
       continue;
     }
     const decl = declared(node);
-    if (INERT.has(node.name) || decl.get('display') === 'none' || opacity(decl.get('opacity')) === 0) continue;
+    const alpha = opacity(decl.get('opacity'));
+    if (INERT.has(node.name) || decl.get('display') === 'none' || alpha === 0) continue;
     const own = inherit(state, decl);
     const t = aboutOrigin(readTransform(decl.get('transform')), decl.get('transform-origin'));
     if (!t.exact || decl.get('vector-effect') === 'non-scaling-stroke') ctx.readable = false;
     if (UNMODELED.some((p) => decl.has(p) && decl.get(p) !== 'none')) ctx.readable = false;
     const here = multiply(ctm, t.m);
+    const base = { el: node, transform: t.m, opacity: alpha, ctm: here };
     if (CONTAINERS.has(node.name)) {
-      out.push({ kind: 'group', el: node, children: walkNodes(node.children, own, here, clips, vp, ctx, inText) });
+      out.push({ ...base, kind: 'group', children: walkNodes(node.children, own, here, vp, ctx, inText) });
     } else if (node.name === 'svg' && !inText) {
       const v = viewportOf(decl, vp, ctx);
       if (!v) continue;
-      const { x, y, w, h } = v.box;
-      const edge: Pt[] = v.clips ? [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([px, py]) => transformPoint(here, px!, py!)) : [];
-      const children = walkNodes(node.children, own, multiply(here, v.content), v.clips ? [...clips, edge] : clips, v.inner, ctx, false);
-      out.push({ kind: 'viewport', el: node, children, box: v.box, content: v.content, clips: v.clips, ctm: here });
+      const { inner, ...viewport } = v;
+      const children = walkNodes(node.children, own, multiply(here, v.content), inner, ctx, false);
+      out.push({ ...base, ...viewport, kind: 'viewport', children });
     } else if (SHAPES.has(node.name) && !inText) {
       const paint = resolvePaint(own, vp, ctx);
       const d = shapeD(node.name, decl, vp);
+      if (d === undefined) continue;
       if (d === null) ctx.readable = false;
-      else if (d === undefined) continue;
-      else addInk(pathFromD(d), paint, here, clips, ctx);
-      out.push({ kind: 'part', el: node, children: [], paint, ctm: here });
+      out.push({ ...base, kind: 'part', children: [], paint, ...(d === null ? {} : { path: pathFromD(d) }) });
     } else {
-      // Text, `<use>`, an image or anything unknown: ink the walk cannot work out, so the mark is cut by outline.
+      // Text, `<use>`, an image or anything unknown: ink the walk cannot work out, so a mark is cut by outline.
       ctx.readable = false;
-      const children = walkNodes(node.children, own, here, clips, vp, ctx, true);
-      out.push({ kind: 'part', el: node, children, paint: resolvePaint(own, vp, ctx), ctm: here });
+      const children = walkNodes(node.children, own, here, vp, ctx, true);
+      out.push({ ...base, kind: 'part', children, paint: resolvePaint(own, vp, ctx) });
     }
   }
   return out;
 }
 
-/** Walk `body`, drawn on a frame of `frame` units at `markStroke`, flattening curves to within `tolerance`. */
-export function walkMark(body: readonly MarkupNode[], frame: number, markStroke: number, tolerance: number): MarkWalk {
-  const ctx: Ctx = { readable: true, ink: [], shortfall: 0, tolerance, markStroke };
-  const nodes = walkNodes(body, rootState(markStroke), identity(), [], { w: frame, h: frame }, ctx, false);
-  return { nodes, ink: ctx.ink, shortfall: ctx.shortfall, readable: ctx.readable };
+/** Resolve `body`, drawn on a frame of `frame` units and stroked `rootStroke` wide where it does not say. */
+export function walkGlyph(body: readonly MarkupNode[], frame: number, rootStroke: number): GlyphWalk {
+  const ctx: Ctx = { readable: true, rootStroke };
+  const nodes = walkNodes(body, rootState(rootStroke), identity(), { w: frame, h: frame }, ctx, false);
+  return { nodes, readable: ctx.readable };
 }

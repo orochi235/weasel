@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { runsToDom } from './domRuns';
+import { DEFAULT_TEXT_STYLE } from '@weasel-js/text';
+import { domToRuns, runsToDom } from './domRuns';
 import { clipboardRuns, htmlToRuns } from './pasteRuns';
 
 /** The styles Chromium writes onto every element it copies, as it wrote them for a page's `<p>`. */
@@ -58,7 +59,7 @@ describe('htmlToRuns', () => {
     expect(htmlToRuns('a<br>b')).toEqual([{ text: 'a\nb' }]);
     expect(htmlToRuns('<p>a</p><p><br></p><p>b</p>')).toEqual([{ text: 'a\n\nb' }]);
     expect(htmlToRuns('<div>a<br></div><div>b</div>')).toEqual([{ text: 'a\nb' }]);
-    expect(htmlToRuns('<div><div><blockquote>a</blockquote></div></div>b<h2>c</h2>')).toEqual([{ text: 'a\nb\nc' }]);
+    expect(htmlToRuns('<div><div><blockquote>a</blockquote></div></div>b<h2>c</h2>')).toEqual([{ text: 'a\nb' }, { text: '\nc', bold: true }]);
     expect(htmlToRuns('a<br class="Apple-interchange-newline">')).toEqual([{ text: 'a' }]);
     expect(htmlToRuns('<table><tr><td>a </td><td></td></tr><tr><td>c</td></tr></table>')).toEqual([{ text: 'a\nc' }]);
     expect(htmlToRuns('<table><tr>\n  <td>\n    a\n  </td>\n  <td>\n    b\n  </td>\n</tr></table>')).toEqual([{ text: 'a\tb' }]);
@@ -160,6 +161,13 @@ describe('htmlToRuns, an element by its own styles', () => {
     }
   });
 
+  it('reads what the document root sets, which the body inherits', () => {
+    expect(htmlToRuns('<html style="font-style:italic; white-space:pre"><body>a  b</body></html>'))
+      .toEqual([{ text: 'a  b', italic: true }]);
+    expect(htmlToRuns('<html style="visibility:hidden"><body>a<b style="visibility:visible">b</b></body></html>'))
+      .toEqual([{ text: 'b', bold: true }]);
+  });
+
   it('reads tabs as spaces where markup preserves spaces only', () => {
     expect(htmlToRuns('<span style="white-space-collapse: preserve-spaces">a\tb\nc</span>')).toEqual([{ text: 'a b c' }]);
   });
@@ -167,6 +175,19 @@ describe('htmlToRuns, an element by its own styles', () => {
   it('leaves out a line break that is hidden, by its own visibility or its parent\'s', () => {
     expect(htmlToRuns('a<span style="visibility:hidden">x<br></span>b')).toEqual([{ text: 'ab' }]);
     expect(htmlToRuns('a<br style="visibility:hidden">b')).toEqual([{ text: 'ab' }]);
+  });
+
+  it('ends no line for a hidden block or row, while what is visible in one still does', () => {
+    expect(htmlToRuns('a<div style="visibility:hidden">x</div>b')).toEqual([{ text: 'ab' }]);
+    expect(htmlToRuns('a<div style="visibility:hidden">x<p style="visibility:visible">y</p></div>b')).toEqual([{ text: 'a\ny\nb' }]);
+    expect(htmlToRuns('a<div style="visibility:hidden"><p>x</p><i style="display:table-cell">y</i></div>b')).toEqual([{ text: 'ab' }]);
+  });
+
+  it('reads an overlay stand-in by its own visibility', () => {
+    const stand = (visibility: string): string => `<span data-break="2028" style="visibility:${visibility}">\n</span>`;
+    expect(htmlToRuns(`a${stand('hidden')}b`)).toEqual([{ text: 'ab' }]);
+    expect(htmlToRuns(`a<span style="visibility:hidden">x${stand('visible')}</span>b`)).toEqual([{ text: 'a\u2028b' }]);
+    expect(htmlToRuns('a<span data-shows="" style="visibility:hidden"><span>ß</span>SS</span>b')).toEqual([{ text: 'ab' }]);
   });
 
   it('starts lines where an element\'s own display makes it a block, and none where it makes a block inline', () => {
@@ -202,8 +223,66 @@ describe('htmlToRuns, an element by its own styles', () => {
     });
   }
 
+  it('ends a block at any hard break the text ends in, as at a line feed', () => {
+    for (const brk of ['\u2028', '\u2029', '\u000b', '\u0085']) {
+      expect(htmlToRuns(`<pre>a${brk}</pre><p>b</p>`)).toEqual([{ text: `a${brk}b` }]);
+      expect(htmlToRuns(`<p>a ${brk} b</p>`)).toEqual([{ text: `a${brk}b` }]);
+      const el = document.createElement('div');
+      runsToDom([{ text: `a${brk}` }], el);
+      expect(htmlToRuns(`<p>${el.innerHTML}</p><p>b</p>`)).toEqual([{ text: `a${brk}b` }]);
+    }
+  });
+
+  it('reads a CRLF copied from the overlay as one break, wherever it falls', () => {
+    for (const [text, joined] of [['a\r\n', 'a\r\nb'], ['\r\n', '\r\nb'], ['a\r\r\n', 'a\r\r\nb'], ['a\r\n\n', 'a\r\n\nb']]) {
+      const el = document.createElement('div');
+      runsToDom([{ text: text! }], el);
+      expect(htmlToRuns(`<div style="white-space: pre">${el.innerHTML}</div><p>b</p>`)).toEqual([{ text: joined }]);
+    }
+  });
+
+  it('keeps the script a copied run took from its node, which reading the overlay back leaves to the node', () => {
+    const el = document.createElement('div');
+    runsToDom([{ text: 'a' }, { text: 'b', script: 'sub' }], el, { ...DEFAULT_TEXT_STYLE, script: 'super' });
+    expect(htmlToRuns(el.innerHTML)).toEqual([{ text: 'a', script: 'super' }, { text: 'b', script: 'sub' }]);
+    expect(domToRuns(el)).toEqual([{ text: 'a' }, { text: 'b', script: 'sub' }]);
+  });
+
   it('reads an element with a break code that is no hard break as markup', () => {
     expect(htmlToRuns('<span data-break="41">x</span><span data-break="zz">y</span>')).toEqual([{ text: 'xy' }]);
+  });
+});
+
+describe('htmlToRuns, drawings and formulas', () => {
+  const text = (html: string): string => htmlToRuns(html).map((run) => run.text).join('');
+
+  it('reads each text of a drawing on lines of its own, and nothing between its shapes', () => {
+    expect(text('Before <svg><text x="0" y="15">Total</text></svg> after')).toBe('Before\nTotal\nafter');
+    expect(text('<svg> <g> stray <text>a<tspan>b</tspan> <a><textPath>c</textPath></a></text>\n<text>d</text> </g> </svg>'))
+      .toBe('ab c\nd');
+    expect(text('a<svg> <path d="M0 0"/> </svg>b')).toBe('ab');
+    expect(text('<svg><foreignObject><p>a</p><p>b</p></foreignObject></svg>')).toBe('a\nb');
+    expect(text('<svg><text xml:space="preserve">a  b</text></svg>')).toBe('a  b');
+  });
+
+  it('leaves out what a drawing does not draw', () => {
+    for (const tag of ['title', 'desc', 'defs', 'symbol', 'clipPath', 'linearGradient', 'g display="none"', 'g visibility="hidden"', 'g style="display:none"']) {
+      expect(text(`a<svg><${tag}><text>x</text></${tag.split(' ')[0]}></svg>b`), tag).toBe('ab');
+    }
+    expect(text('<svg><g visibility="hidden"><text visibility="visible">x</text></g></svg>')).toBe('x');
+  });
+
+  it('keeps the emphasis a drawing sets by attribute or style, and not the lines of the text around it', () => {
+    expect(htmlToRuns('<svg><text font-weight="bold">a<tspan style="font-style:italic" text-decoration="underline">b</tspan></text></svg>'))
+      .toEqual([{ text: 'a', bold: true }, { text: 'b', bold: true, italic: true, underline: true }]);
+    expect(htmlToRuns('<u>a<svg><text>b</text></svg></u>')).toEqual([{ text: 'a', underline: true }, { text: '\nb' }]);
+  });
+
+  it('reads a formula in its line, without its annotations', () => {
+    expect(text('so <math> <semantics> <mrow> <mi>x</mi> <mo>=</mo> <mn>1</mn> </mrow> <annotation>x=1</annotation></semantics> </math> holds'))
+      .toBe('so x=1 holds');
+    expect(text('a<math display="block"><mi>x</mi></math>b')).toBe('a\nx\nb');
+    expect(text('<math><mi>x</mi><mphantom><mi>y</mi></mphantom></math>')).toBe('x');
   });
 });
 
@@ -239,6 +318,33 @@ describe('htmlToRuns, the box an element gets', () => {
     expect(text(row('<td>a</td>', block('b')))).toBe('a\tb');
     expect(text(row(block('a'), block('b')))).toBe('a\nb');
     expect(text(row('<td>a</td>', block('b'), block('c'), '<td>d</td>'))).toBe('a\tb\nc\td');
+  });
+
+  it('keeps the outer cell\'s tab past a nested table with no text', () => {
+    const empty = '<table><tr><td></td><td></td></tr></table>';
+    expect(text(row('<td>a</td>', `<td>${empty}x</td>`))).toBe('a\tx');
+    expect(text(row('<td>a</td>', `<td>${empty}</td>`, '<td>c</td>'))).toBe('a\t\tc');
+    expect(text(row('<td>a</td>', `<td>b${empty}c</td>`, '<td>d</td>'))).toBe('a\tb\nc\td');
+    expect(text(row('<td>a</td>', '<td><table><tr><td></td><td>b</td></tr></table>c</td>'))).toBe('a\t\tb\nc');
+  });
+
+  it('keeps a blank line before a cell\'s text, and none for a break that ends its cell', () => {
+    expect(text(row('<td>a</td>', '<td><p><br></p><p>b</p></td>'))).toBe('a\t\nb');
+    expect(text(row('<td>a</td>', '<td><br>b</td>'))).toBe('a\t\nb');
+    expect(text(row('<td><p><br></p><p>a</p></td>', '<td>b</td>'))).toBe('\na\tb');
+    expect(text(row('<td>a</td>', '<td><br></td>', '<td>c</td>'))).toBe('a\t\tc');
+    expect(text(row('<td>a</td>', '<td><p><br></p></td>', '<td>c</td>'))).toBe('a\t\tc');
+    expect(text(row('<td><br></td>', '<td>b</td>'))).toBe('\tb');
+    expect(text(row('<td>a<br><br></td>', '<td>b</td>'))).toBe('a\n\tb');
+    expect(text(row('<td><p>a</p><p><br></p></td>', '<td>b</td>'))).toBe('a\n\tb');
+  });
+
+  it('reads a row whose cells hold breaks alone as one blank line', () => {
+    const rows = (...cells: string[]): string => `<table><tr><td>a</td></tr><tr>${cells.join('')}</tr><tr><td>b</td></tr></table>`;
+    expect(text(rows('<td><br></td>'))).toBe('a\n\nb');
+    expect(text(rows('<td><br></td>', '<td><br></td>'))).toBe('a\n\nb');
+    expect(text(rows('<td></td>', '<td></td>'))).toBe('a\nb');
+    expect(text(rows('<td>x<br><br></td>'))).toBe('a\nx\n\nb');
   });
 
   it('reads rows and cells made by display alone, through elements with no box', () => {

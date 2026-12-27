@@ -130,7 +130,7 @@ function respellRuns(runs: readonly StyledRun[], text: string): StyledRun[] {
   if (tail > 0 && isHighSurrogate(old, old.length - tail - 1)) tail--;
   const typed = text.slice(head, text.length - tail);
   const end = old.length - tail;
-  const style = runStyleAt(runs, end > head ? head + 1 : head);
+  const style = runStyleAt(runs, head, end);
   return replaceRunRange(runs, head, end, typed ? [{ ...style, text: typed }] : []);
 }
 

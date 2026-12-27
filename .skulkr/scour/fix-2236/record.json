@@ -1,0 +1,393 @@
+{
+ "run": 2236,
+ "areas": [
+  {
+   "area": "hud.host",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4805b4266364f22ad848676ff4d18b23b21d7e70",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/attach.ts",
+        "packages/font/src/registerFont.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/attach.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/layerDeps.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/domFocus.ts",
+        "packages/core/src/canvas/canvasExtension.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/attach.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/attach.ts",
+        "packages/hud/src/hud.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/domFocus.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/domFocus.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/domFocus.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/hover.ts",
+        "packages/hud/src/attach.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/hover.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/hud.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/hud.ts",
+        "packages/hud/src/domFocus.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/layerDeps.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/boxShadow.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] detached HUDs pile up on the pending default-font promise (scour): fixed b08ad88bd3",
+       "sha": "b08ad88bd3"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] two HUDs on one canvas share a command cache entry (scour): fixed 8380b34031",
+       "sha": "8380b34031"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] a HUD swapped between paints draws the old HUD's commands (scour): fixed 8380b34031",
+       "sha": "8380b34031"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] a hidden HUD layer still takes focus and keys (scour): fixed 6dfb7ad2a9. This adds `isLayerPainted(layer)` to core's canvas handle, which anything implementing `CanvasExtensionApi` itself must now add. My call, in `docs/unruled.md`: a press taken by another layer above the HUD blurs the HUD, as a press on the scene does.",
+       "sha": "6dfb7ad2a9"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] an old detach callback unbinds a newer attachment (scour): fixed dde10e22c6. The same guard stops the old callback dropping the new attachment's loupe record.",
+       "sha": "dde10e22c6"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] a blur listener leaves a widget focused through a detach (scour): fixed 081b1860a0. The blur now happens in `hud.unbind()`, so a HUD bound with `hud.bind` also loses focus with its host (in `docs/unruled.md`).",
+       "sha": "081b1860a0"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] a secondary press moves HUD focus (scour): fixed 06b468bafa",
+       "sha": "06b468bafa"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] Tab restarts from the first widget when the focused one is hidden (scour): fixed eb69c81e45. It also holds after a frame has noticed the hiding, through a new `from` option on `hud.moveFocus` (in `docs/unruled.md`). A widget removed while focused still leaves no place to step from.",
+       "sha": "eb69c81e45"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] a widget focused before attach is not announced until a frame (scour): fixed 8802248399",
+       "sha": "8802248399"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] a hoverleave callback that detaches the HUD recurses (scour): fixed 566d3b983e",
+       "sha": "566d3b983e"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] hovermove reaches a widget the preceding leave disposed (scour): fixed 566d3b983e",
+       "sha": "566d3b983e"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] an overtaken focus change still tells its widget it gained focus (scour): fixed 15a2a34b54. The logic now lives in `focusState.ts` (e7622eeaae).",
+       "sha": "15a2a34b54"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] `focus` and `moveFocus` return a widget already blurred (scour): fixed 15a2a34b54",
+       "sha": "15a2a34b54"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] the host focus ring stays after the widget turns it off (scour): fixed 232ac569a6. A focused widget changing its `shape` broke the same rule and is covered too.",
+       "sha": "232ac569a6"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] a blurred inset shadow with no offset or spread draws nothing (scour): fixed 1a4ebe2bca. The renderer now exports `shadowReaches` and `shadowStackCommand`, which `@weasel-js/core/renderer` exports too.",
+       "sha": "1a4ebe2bca"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour2236-hud.host-b1",
+     "verify": {
+      "ok": true,
+      "files": 74,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4573,
+       "total": 4573
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.6039946,
+     "minutes": 27.74155
+    },
+    {
+     "n": 2,
+     "on": "7fe7432cb6deef9ccbb956b4d6fe174a862ba720",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/glyph.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/glyph.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/glyph.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/glyph.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/glyph.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/glyph.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/hud/src/accessibleMirror.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/accessibleMirror.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/accessibleMirror.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/accessibleMirror.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] SVG skew transforms dropped on HUD glyphs (scour): fixed ca04fa0db3",
+       "sha": "ca04fa0db3"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] a dashed glyph loses its `stroke-dashoffset` (scour): fixed ca04fa0db3",
+       "sha": "ca04fa0db3"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] a nested `<svg>` with visible overflow is clipped (scour): fixed ca04fa0db3",
+       "sha": "ca04fa0db3"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] a nested `<svg>`'s viewBox scaling is lost (scour): fixed ca04fa0db3",
+       "sha": "ca04fa0db3"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] group opacity accumulates where a glyph's strokes overlap (scour): fixed cb524b66f3",
+       "sha": "cb524b66f3"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] translucent ink leaves the subject visible in a mark's gap (scour): fixed 2fb72cf125",
+       "sha": "2fb72cf125"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] a highlight-only render loses the `aria-activedescendant` the host set meanwhile (scour): fixed 2892225831",
+       "sha": "2892225831"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] mirrored list separators have no accessible name (scour): fixed 3bf02b57ae",
+       "sha": "3bf02b57ae"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] detaching leaves a dangling id in a rewritten `aria-owns` (scour): fixed d3985e2328",
+       "sha": "d3985e2328"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] the mirror sits outside a shadow-root canvas's id scope (scour): fixed 51755fa4b7",
+       "sha": "51755fa4b7"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour2236-hud.host-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 74,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4573,
+       "total": 4573
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.9373724,
+     "minutes": 18.457333333333334
+    }
+   ]
+  }
+ ],
+ "commit": "4805b4266364f22ad848676ff4d18b23b21d7e70",
+ "on": "main",
+ "started": "2026-12-27T15:27:28.108Z"
+}

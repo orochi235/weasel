@@ -4,11 +4,8 @@ import { recordHudOn } from './loupe/loupeRoutes';
 import type { CanvasExtensionApi, ClaimableGesture, RenderLayer, LayerHit, View } from '@weasel-js/core';
 import { viewToTransform } from '@weasel-js/core';
 import { worldToScreen } from '@weasel-js/core';
-import {
-  DEFAULT_FONT_FAMILY,
-  registerDefaultFont,
-  type FontAtlasUrls,
-} from './fonts/registerDefaultFont';
+import { DEFAULT_FONT_FAMILY, type FontAtlasUrls } from './fonts/registerDefaultFont';
+import { onDefaultFont } from './fonts/defaultFontWaiters';
 import { claimsOf, cursorOf, type Widget, type HudDrawCtx } from './widget';
 import type { HudHitPayload } from './tool';
 import { resolveTheme, weaselTheme, type ColorSourceContext, type ResolvedTheme } from '@weasel-js/theme';
@@ -89,7 +86,7 @@ function directedStyle(style: ValueStore<HudStyle>, element: Element | null | un
 /**
  * Bind a HUD to a canvas: register its render layer, route pointer input to
  * the widget under the cursor, and register the default font. Returns
- * the detach function.
+ * the detach function, which ends this attachment alone: called again, it does nothing.
  *
  * Throws if the HUD is already attached — a HUD belongs to one canvas at a
  * time — or if its `font` pair differs from the one another HUD registered.
@@ -110,16 +107,14 @@ export function attachStyledHud(
   const detach = bindHud(api, hud, font, style);
   // Recorded so a HUD entry built without this HUD finds its loupes.
   const forget = recordHudOn(api, hud);
-  return () => { forget(); detach(); };
-}
-
-/** Registers the HUD's font, throwing where the family already holds other URLs, and redraws the canvas once it arrives while the HUD is still `attached` there. */
-function loadDefaultFont(api: CanvasExtensionApi, urls: FontAtlasUrls | undefined, attached: () => boolean): void {
-  registerDefaultFont(urls)
-    .then(() => { if (attached()) api.requestRedraw(); })
-    .catch((err) => {
-      console.warn('weasel-hud: failed to register default font', err);
-    });
+  let over = false;
+  return () => {
+    // A second call would tear down whatever the HUD is attached to by then.
+    if (over) return;
+    over = true;
+    forget();
+    detach();
+  };
 }
 
 /** What lies under a point: the topmost widget that takes any gesture there, and for each gesture, the topmost
@@ -159,8 +154,7 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font
   // which lays out as nothing until then. A named family is the host's to have
   // registered, so there is nothing to fetch and nothing to wait for.
   const defaultFont = typeof font === 'string' ? font : DEFAULT_FONT_FAMILY;
-  let attached = true;
-  if (typeof font !== 'string') loadDefaultFont(api, font, () => attached);
+  const unwait = typeof font === 'string' ? () => {} : onDefaultFont(font, () => { api.requestRedraw(); });
 
   const hitAt = (sx: number, sy: number): Widget | null => hitsAt(hud, sx, sy)?.top ?? null;
   const hover = createHover(() => api.requestRedraw(), (w) => onHud(hud, w));
@@ -212,27 +206,27 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font
 
   const detachLayer = api.registerLayer(layer);
   const pressedAt = (cx: number, cy: number) => {
-    const at = clientToHud(api, cx, cy);
-    return (at && hitsAt(hud, ...at)?.claimants.pointer) ?? null;
+    // Through the canvas, as a press is routed: a hidden HUD, or one under another layer that takes the press, gets none.
+    const at = api.clientToWorld(cx, cy);
+    const payload = at && api.hitTestExtras(...at)?.hit.initialScratch as Partial<HudHitPayload> | undefined;
+    return payload?.hud === hud ? payload.claimants?.pointer ?? null : null;
   };
-  const detachFocus = api.element ? wireFocus(api.element, hud, pressedAt) : () => {};
+  const detachFocus = api.element ? wireFocus(api.element, hud, pressedAt, () => api.isLayerPainted(layer)) : () => {};
 
   hud.bind(canvasHost(api));
   const unstyle = style.subscribe(() => { api.requestRedraw(); });
 
   return () => {
-    attached = false;
+    unwait();
     unstyle();
     // Widgets outlive the attachment. Leaving one believing the pointer is
     // still over it strands it painted as hovered, and a re-attach starts
     // with nothing hovered so it never sees the leave.
     hover.clear();
-    // Focus belongs to this canvas's DOM focus: a widget left focused has no keyboard path, and a re-attach would
-    // bring its ring back unasked.
-    hud.focus(null);
+    // Ahead of `detachFocus`, so the mirror, the live region, and a running composition hear the blur it makes.
+    hud.unbind();
     detachFocus();
     detachLayer();
-    hud.unbind();
   };
 }
 

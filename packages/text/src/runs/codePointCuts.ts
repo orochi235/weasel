@@ -24,8 +24,13 @@ export function splitsPairAt(runs: readonly { text: string }[], at: number): boo
   return at > 0 && isHigh(unitAt(runs, at - 1)) && isLow(unitAt(runs, at));
 }
 
-/** `[lo, hi)` widened so neither end falls inside a surrogate pair. */
+/** `[lo, hi)` widened so neither end falls inside a surrogate pair. An empty or inverted range is a caret at `lo`,
+ *  which moves ahead of a pair it splits and stays empty. */
 export function snapToCodePoints(runs: readonly { text: string }[], lo: number, hi: number): [number, number] {
+  if (hi <= lo) {
+    const at = splitsPairAt(runs, lo) ? lo - 1 : lo;
+    return [at, at];
+  }
   return [splitsPairAt(runs, lo) ? lo - 1 : lo, splitsPairAt(runs, hi) ? hi + 1 : hi];
 }
 

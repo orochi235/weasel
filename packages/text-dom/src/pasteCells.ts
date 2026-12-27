@@ -4,7 +4,7 @@
  */
 
 import type { Box } from './pasteElements';
-import type { PasteWriter } from './pasteWriter';
+import type { PasteRow, PasteWriter } from './pasteWriter';
 
 export interface PasteCells {
   /** A child with the box `box` comes next; text has an inline one. */
@@ -16,47 +16,41 @@ export interface PasteCells {
   finish(): void;
 }
 
-/** The cells among the children of an element, `inRow` saying whether it is a table row. */
-export function createPasteCells(out: PasteWriter, inRow: boolean): PasteCells {
-  let count = 0;
+/** The cells among the children of an element, `ownRow` being the row it is where it is a table row, and `visible`
+ *  whether it is drawn, as a row made in it then is. */
+export function createPasteCells(out: PasteWriter, ownRow: PasteRow | undefined, visible: boolean): PasteCells {
   let closeCell: (() => void) | undefined;
   /** Whether the open cell is one made around children that are none. */
   let shared = false;
-  let closeRow: (() => void) | undefined;
-  const openCell = (): void => {
-    // A row's first cell starts its line.
-    if (count > 0) closeCell = out.openCell();
-    count += 1;
-  };
+  let madeRow: PasteRow | undefined;
   const endCell = (): void => {
     closeCell?.();
     closeCell = undefined;
     shared = false;
   };
   const endRow = (): void => {
-    if (!closeRow) return;
-    closeRow();
-    closeRow = undefined;
-    out.boundary();
+    if (!madeRow) return;
+    madeRow.close();
+    madeRow = undefined;
+    if (visible) out.boundary();
   };
   return {
     enter(box) {
       if (box === 'cell') {
         endCell();
-        if (!inRow && !closeRow) {
-          out.boundary();
-          closeRow = out.openRow();
-          count = 0;
+        if (!ownRow && !madeRow) {
+          if (visible) out.boundary();
+          madeRow = out.openRow();
         }
-        openCell();
-      } else if (!inRow) endRow();
+        closeCell = (ownRow ?? madeRow)?.openCell();
+      } else if (!ownRow) endRow();
       else if (!shared) {
-        openCell();
+        closeCell = ownRow.openCell();
         shared = true;
       }
     },
     leave(box) { if (box === 'cell') endCell(); },
-    between: () => (inRow ? !shared : closeRow !== undefined),
+    between: () => (ownRow ? !shared : madeRow !== undefined),
     finish() {
       endCell();
       endRow();

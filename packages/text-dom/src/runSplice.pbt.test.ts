@@ -1,20 +1,27 @@
 /**
- * `replaceRunRange` and `runStyleAt` against a per-code-unit model of styled text, and pasted markup: `htmlToRuns`
+ * `replaceRunRange` and `runStyleAt` against a per-code-unit model of styled text, split surrogate pairs rejoined, and pasted markup: `htmlToRuns`
  * on any markup gives normalized runs holding emphasis alone, and reads the overlay's own markup back as the
  * emphasis each character renders with.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { isBoldWeight, runsToPlainText, type RunStylePatch } from '@weasel-js/text';
+import { isBoldWeight, rejoinSplitPairs, runsToPlainText, type RunStylePatch } from '@weasel-js/text';
 import { runsToDom } from './domRuns';
 import { htmlToRuns } from './pasteRuns';
 import { replaceRunRange, runStyleAt } from './runSplice';
-import { canonical, fromUnits, runs, runsArb, sameStyle, tally, timeoutFor, toUnits, TYPED, type Unit } from './pbt.fixture';
+import { canonical, CHARS, fromUnits, runs, runArb, runsArb, sameStyle, tally, timeoutFor, toUnits, TYPED, type Unit } from './pbt.fixture';
 
 const RUNS = 300;
 
+/** Runs that split a surrogate pair often: its halves come alone, too. */
+const splitRuns = fc.array(runArb([...CHARS, '\ud83d', '\ude00', '\ud83d', '\ude00']), { maxLength: 5 });
+
+/** Whether `at` falls inside a surrogate pair. */
+const midPair = (units: readonly Unit[], at: number): boolean =>
+  /^[\ud800-\udbff][\udc00-\udfff]$/.test((units[at - 1]?.ch ?? '') + (units[at]?.ch ?? ''));
+
 /** Runs and two offsets into their text, in order. */
-const splice = fc.tuple(runsArb(), runsArb(), fc.nat(), fc.nat()).map(([rs, insert, a, b]) => {
+const splice = fc.tuple(splitRuns, splitRuns, fc.nat(), fc.nat()).map(([rs, insert, a, b]) => {
   const n = runsToPlainText(rs).length;
   const [start, end] = [a % (n + 1), b % (n + 1)].sort((x, y) => x - y);
   return { rs, insert, start: start!, end: end! };
@@ -25,14 +32,18 @@ describe('replaceRunRange (property)', () => {
     const t = tally();
     await fc.assert(fc.property(splice, ({ rs, insert, start, end }) => {
       const units = toUnits(rs);
-      const want = [...units.slice(0, start), ...toUnits(insert), ...units.slice(end)];
+      const from = midPair(units, start) ? start - 1 : start;
+      const to = start === end ? from : midPair(units, end) ? end + 1 : end;
+      const want = [...units.slice(0, from), ...toUnits(insert), ...units.slice(to)];
       const got = replaceRunRange(rs, start, end, insert);
-      expect(got).toEqual(fromUnits(want));
+      expect(got).toEqual(fromUnits(toUnits(rejoinSplitPairs(fromUnits(want)))));
+      if (from !== start || to !== end) t.count('snaps');
       if (start < end) t.count('replaces');
       if (start > 0 && end < units.length) t.count('inside');
     }), runs(RUNS));
     t.atLeast('replaces', 50);
     t.atLeast('inside', 50);
+    t.atLeast('snaps', 10);
   }, timeoutFor(RUNS, 5));
 
   it('leaves its inputs as they were', async () => {
@@ -45,17 +56,21 @@ describe('replaceRunRange (property)', () => {
 });
 
 describe('runStyleAt (property)', () => {
-  it('is the style of the character before the offset, or of the first at the start', async () => {
+  it('is the style of the first character of a range, of the one before a caret, or of the first at the start', async () => {
     const t = tally();
-    await fc.assert(fc.property(runsArb(), fc.nat(12), (rs, at) => {
-      const units = toUnits(rs);
+    await fc.assert(fc.property(splitRuns, fc.nat(12), fc.nat(3), (rs, at, length) => {
+      const units = toUnits(rejoinSplitPairs(rs));
+      const caret = midPair(units, at) ? at - 1 : at;
+      const over = length > 0 && caret < units.length;
       const want: RunStylePatch = units.length === 0
         ? canonical(rs[0] ? { ...rs[0], text: undefined } as RunStylePatch : {})
-        : units[Math.max(0, Math.min(at, units.length) - 1)]!.style;
-      expect(sameStyle(runStyleAt(rs, at), want)).toBe(true);
+        : units[over ? caret : Math.max(0, Math.min(caret, units.length) - 1)]!.style;
+      expect(sameStyle(runStyleAt(rs, at, at + length), want)).toBe(true);
       if (units.length > 0 && at > 0 && at < units.length) t.count('inside');
+      if (caret !== at) t.count('snaps');
     }), runs(RUNS));
     t.atLeast('inside', 50);
+    t.atLeast('snaps', 5);
   }, timeoutFor(RUNS, 5));
 });
 

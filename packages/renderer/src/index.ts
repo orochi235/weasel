@@ -118,7 +118,7 @@ export {
 export { paintToLocalUnits, paintToBoundsUnits } from './paintToLocalUnits';
 export { placedPaintThrough } from './placedPaintThrough';
 export { commandFill, commandPaint, commandStroke } from './patterns/commandPaint';
-export { dropShadowCommand, dropShadowLayers, spreadRadius, type DropShadow, type DropShadowLayers } from './dropShadow';
+export { dropShadowCommand, dropShadowLayers, shadowReaches, shadowStackCommand, spreadRadius, type DropShadow, type DropShadowLayers } from './dropShadow';
 export { createTilePattern, type TilePatternOptions } from './patterns';
 export { resolvePaintPattern, resolvePatternSpec, subscribeTileReady } from './patterns/resolveSpec';
 export { laidOutText, type LaidOutText } from './textLayout';

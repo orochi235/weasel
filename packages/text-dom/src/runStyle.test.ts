@@ -35,6 +35,57 @@ describe('styleStateFromElement, through a paste', () => {
       .toEqual([{ text: 'x' }, { text: '2', script: 'super' }]);
     expect(htmlToRuns('x<sup style="vertical-align:baseline">2</sup>')).toEqual([{ text: 'x2' }]);
   });
+
+  const inside = (outer: string, tag: string, css: string): object[] =>
+    htmlToRuns(`<span style="${outer}"><${tag} style="${css}">x</${tag}></span>`);
+
+  it('sets table headers and headings bold, as a browser does', () => {
+    for (const html of ['<table><tr><th>x</th></tr></table>', '<h1>x</h1>', '<h6>x</h6>']) {
+      expect(htmlToRuns(html)).toEqual([{ text: 'x', bold: true }]);
+    }
+  });
+
+  it('sets a bold tag one step bolder than what it is in', () => {
+    expect(inside('font-weight:300', 'strong', '')).toEqual([{ text: 'x' }]);
+    expect(inside('font-weight:200', 'strong', 'font-weight:bolder')).toEqual([{ text: 'x' }]);
+    expect(inside('font-weight:400', 'b', 'font-weight:bolder')).toEqual([{ text: 'x', bold: true }]);
+    expect(inside('font-weight:700', 'b', '')).toEqual([{ text: 'x', bold: true }]);
+  });
+
+  it('resolves a CSS-wide keyword in place of the tag\'s default', () => {
+    const cases: Array<[tag: string, property: string, outer: string, flag: object]> = [
+      ['strong', 'font-weight', 'bold', { bold: true }],
+      ['em', 'font-style', 'italic', { italic: true }],
+      ['u', 'text-decoration-line', 'underline', { underline: true }],
+      ['u', 'text-decoration', 'underline', { underline: true }],
+      ['sup', 'vertical-align', 'super', { script: 'super' }],
+    ];
+    for (const [tag, property, outer, flag] of cases) {
+      for (const keyword of ['initial', 'inherit', 'unset']) {
+        expect(inside('', tag, `${property}:${keyword}`), `${tag} ${property}:${keyword}`).toEqual([{ text: 'x' }]);
+      }
+      expect(inside(`${property}:${outer}`, tag, `${property}:inherit`)).toEqual([{ text: 'x', ...flag }]);
+      expect(inside('', tag, `${property}:revert`)).toEqual([{ text: 'x', ...flag }]);
+    }
+  });
+
+  it('stops an ancestor\'s lines at a box they are not carried into', () => {
+    const inU = (tag: string, css = ''): object[] => htmlToRuns(`<u>A<${tag} style="${css}">B</${tag}>C</u>`);
+    const stopped = [{ text: 'A', underline: true }, { text: 'B' }, { text: 'C', underline: true }];
+    for (const css of ['display:inline-block', 'display:inline-flex', 'float:left', 'position:absolute']) {
+      expect(inU('span', css), css).toEqual(stopped);
+    }
+    expect(inU('button')).toEqual(stopped);
+    for (const css of ['', 'display:inline', 'float:none; position:relative', 'display:inline-block; text-decoration:inherit']) {
+      expect(inU('span', css), css).toEqual([{ text: 'ABC', underline: true }]);
+    }
+  });
+
+  it('takes a tag\'s script off for any other alignment', () => {
+    for (const align of ['0px', '-3px', '50%', 'middle']) {
+      expect(htmlToRuns(`x<sup style="vertical-align:${align}">2</sup>`)).toEqual([{ text: 'x2' }]);
+    }
+  });
 });
 
 describe('styleStateFromElement, through the overlay', () => {

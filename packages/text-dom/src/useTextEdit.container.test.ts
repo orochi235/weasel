@@ -168,6 +168,36 @@ it('leaves editor chrome focused when the text overlay moves', async () => {
   next.remove();
 });
 
+it.each([true, false])('opens in a new container at the caret asked for while it had none, focused before: %s', async (focused) => {
+  const h = makeRichHarness({ a: { text: 'abc', runs: [{ text: 'abc' }] } });
+  const input = document.createElement('input');
+  const next = document.createElement('div');
+  document.body.append(input, next);
+  const { result, rerender } = renderHook(
+    ({ container }: { container: HTMLElement | null }) => useTextEdit({ ...h.opts, container, isEditorChrome: (el) => el === input }),
+    { initialProps: { container: h.container as HTMLElement | null } },
+  );
+  act(() => result.current.startEdit('a', { caret: 1 }));
+  await selectCharsAndSettle(getOverlay(h.container)!, 1, 1);
+  act(() => result.current.applyStyleToSelection({ bold: true }));
+  if (!focused) act(() => input.focus());
+
+  rerender({ container: null });
+  act(() => result.current.startEdit('a', { caret: 'end' }));
+  rerender({ container: next });
+  const overlay = getOverlay(next)!;
+  expect(document.activeElement).toBe(overlay);
+  expect(readSelectionOffsets(overlay)).toEqual({ start: 3, end: 3 });
+  expect(result.current.selection).toEqual({ start: 3, end: 3 });
+  expect(result.current.pendingStyle).toEqual({});
+
+  selectChars(overlay, 0, 2);
+  rerender({ container: h.container });
+  expect(readSelectionOffsets(getOverlay(h.container)!)).toEqual({ start: 0, end: 2 });
+  input.remove();
+  next.remove();
+});
+
 describe('useTextEdit — what an edit publishes while it waits with no container', () => {
   function waiting() {
     const h = makeRichHarness({ a: { text: 'one two', runs: [{ text: 'one two' }] } });

@@ -1,5 +1,5 @@
+import { ZOOM_PROPERTY } from './runSizeCss';
 import { verticalAlignOffset } from '@weasel-js/text';
-import { ZOOM_PROPERTY } from './domRuns';
 import type { TextEditScreenPose } from './textEditTypes';
 
 /**

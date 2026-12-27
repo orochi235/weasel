@@ -3,7 +3,7 @@ import { parseColor } from '@weasel-js/paint';
 import type { DrawCommand } from './DrawCommand';
 import { applyColorMatrix, composeColorMatrix } from './state/colorMatrix';
 import { IDENTITY_COLOR_MATRIX } from './state/GroupState';
-import { dropShadowCommand, dropShadowLayers } from './dropShadow';
+import { dropShadowCommand, dropShadowLayers, shadowReaches } from './dropShadow';
 
 const BOX = { x: 0, y: 0, width: 100, height: 50 };
 
@@ -17,6 +17,13 @@ function coverageOf(alphas: number[], a = 1): number[] {
   }
   return out;
 }
+
+describe('shadowReaches', () => {
+  it('is the spread for a hard edge, and steps evenly across the blur around it, largest first', () => {
+    expect(shadowReaches(4, 0)).toEqual([4]);
+    expect(shadowReaches(4, 6)).toEqual([7, 6, 5, 4, 3, 2, 1]);
+  });
+});
 
 describe('dropShadowLayers', () => {
   it('stacks a blurred shadow to its full color inside, as an unblurred one is', () => {

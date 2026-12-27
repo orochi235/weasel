@@ -1,9 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { pref } from '@weasel-js/prefs';
 import { createMenuHost, type MenuHost } from '@weasel-js/routing';
-import { createPaintedCursorState, type CanvasExtensionApi } from '@weasel-js/core';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { attachHud } from '../attach';
+import { stubCanvas } from '../canvasApi.fixture';
 import { createHud, type Hud } from '../hud';
 import { attachMenuHost } from './attachMenuHost';
 import { measureBy } from './menu.fixture';
@@ -17,20 +17,6 @@ function makeHost(): MenuHost {
   });
   h.define({ id: 'row', menu: pref.group('', { cut: pref.action('cut') }) });
   return h;
-}
-
-function makeApi(element: HTMLElement): CanvasExtensionApi {
-  return {
-    element, surface: null,
-    getSurfaceRect: () => ({ x: 0, y: 0, width: 800, height: 600 }),
-    clientToWorld: (x: number, y: number): [number, number] => [x, y],
-    requestRedraw: vi.fn(), subscribeFrame: vi.fn(() => () => {}), subscribeBeforePaint: vi.fn(() => () => {}),
-    subscribeResume: vi.fn(() => () => {}), hitTestExtras: vi.fn(() => null), registerLayer: vi.fn(() => () => {}),
-    getView: vi.fn(() => ({ x: 0, y: 0, scale: { x: 1, y: 1 } })), setView: vi.fn(), subscribeView: vi.fn(() => () => {}),
-    getPaintedVersion: vi.fn(() => 0), paintedCursor: createPaintedCursorState(),
-    cursorSink: { setBase() {}, setOverride() {} }, getDebug: () => null, canvasKey: {}, pickAt: async () => 0,
-    readIds: async () => ({ x: 0, y: 0, width: 0, height: 0, data: new Uint32Array(0) }), readIdsSync: () => null, worker: null,
-  };
 }
 
 function press(el: Element, x: number, y: number): void {
@@ -52,7 +38,7 @@ function mount(doc: Document): HTMLCanvasElement {
   const el = doc.createElement('canvas');
   el.tabIndex = 0;
   doc.body.appendChild(el);
-  const unhud = attachHud(makeApi(el), hud, { font: 'sans-serif', theme: resolveTheme(weaselTheme) });
+  const unhud = attachHud(stubCanvas(el, 800, 600), hud, { font: 'sans-serif', theme: resolveTheme(weaselTheme) });
   const detach = attachMenuHost(hud, host, { measure: measureBy(() => 40) });
   cleanup.push(() => el.remove(), unhud, detach);
   return el;
