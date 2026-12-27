@@ -1,7 +1,7 @@
 import type { Constraints } from '@weasel-js/theme/engine';
 import { PropertyField, PropertyGroup, PropertyRow, type PropertyNumberFieldProps } from '@weasel-js/ui/components/Properties';
 import type { ReactNode } from 'react';
-import { COUNT_RANGE } from '../presets';
+import { COUNT_RANGE, countOf } from '../presets';
 import { TYPED_DISPLAY } from '../typedDisplay';
 
 export type SetConstraint = <K extends keyof Constraints>(key: K, value: Constraints[K]) => void;
@@ -64,7 +64,7 @@ export function ConstraintsPanel({ c, onSet, onInput, onCancel, fixedCount = fal
   return (
     <>
       <PropertyGroup title="Set">
-        {!fixedCount && slider('count', 'Colors', { min: COUNT_RANGE.min, max: COUNT_RANGE.max, step: 1 })}
+        {!fixedCount && slider('count', 'Colors', { min: COUNT_RANGE.min, max: COUNT_RANGE.max, step: 1, store: countOf })}
         {field(
           'order',
           'Order',

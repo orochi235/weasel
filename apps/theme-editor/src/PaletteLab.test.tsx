@@ -37,6 +37,18 @@ describe('<PaletteLab> action rail', () => {
     for (const name of ['Undo', 'Redo', 'Reset']) expect(within(rail()).getByRole('button', { name })).toBeTruthy();
   });
 
+  it('takes a fractional count typed as the whole one a reload reads', () => {
+    const { unmount } = renderWithIcons(<PaletteLab />);
+    const colors = () => screen.getByRole('spinbutton', { name: 'Colors' });
+    fireEvent.focus(colors());
+    fireEvent.change(colors(), { target: { value: '7.5' } });
+    fireEvent.blur(colors());
+    expect(colors()).toHaveValue('8');
+    unmount();
+    renderWithIcons(<PaletteLab />);
+    expect(colors()).toHaveValue('8');
+  });
+
   it('titles undo and redo with their shortcuts', async () => {
     const user = userEvent.setup();
     renderWithIcons(<PaletteLab />);
