@@ -20,6 +20,29 @@ function mounted(html: string): HTMLElement {
 const textOf = (markup: string) => (parse(markup).querySelector('[data-fg-capture] > :not(style, [data-fg-backdrop])')?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 describe('captureHost with web components', () => {
+  it("runs none of a custom element's code for its copy", () => {
+    const calls: string[] = [];
+    customElements.define(
+      'x-subscribes',
+      class extends HTMLElement {
+        constructor() {
+          super();
+          calls.push('constructed');
+        }
+        connectedCallback() {
+          calls.push('connected');
+        }
+      },
+    );
+    const host = mounted('<x-subscribes>text</x-subscribes>');
+    host.querySelector('x-subscribes')!.attachShadow({ mode: 'open' }).innerHTML = '<x-subscribes></x-subscribes><slot></slot>';
+    const live = calls.splice(0);
+    expect(live.length).toBeGreaterThan(0);
+    const { markup } = captureHost(host);
+    expect(textOf(markup)).toBe('text');
+    expect(calls).toEqual([]);
+  });
+
   it("pictures an open shadow root's content, with each slot showing what is assigned to it", () => {
     const host = mounted('<x-card><b slot="title">Title</b>body <i>text</i><span slot="unused">gone</span></x-card>');
     const card = host.querySelector('x-card')!;

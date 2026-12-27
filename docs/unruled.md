@@ -6787,7 +6787,9 @@ Calls the lanes made without a ruling:
 
 - 2026-12-06 (the fixer's call): a story capture draws a mixed checkbox the story leaves to the platform's look as a
   stand-in, a box in the checkbox's accent color (the platform's accent where it sets none) with a short bar across
-  it, since no markup asks for the platform's own mixed checkbox. The story's own `:indeterminate` rules apply over it.
+  it, since no markup asks for the platform's own mixed checkbox. The story's own `:indeterminate` rules still apply,
+  but for what the stand-in draws: its box and margins, border, padding, and background (2026-12-27, scour fix 2244).
+  A disabled one is gray.
   Leaving it as the plain checked or unchecked box markup would draw was the alternative.
 - 2026-12-06 (the fixer's call): an export of a story's marks whose trial swaps to another story while the capture
   waits for the story to paint fails, `the story changed while its capture waited`, rather than capture the old story
@@ -10815,3 +10817,47 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the fixer's call, scour fix 2216): a value handed to an effect runner as a source while it still holds it
   as an earlier run's output or preview becomes the caller's to free. Closing it with the last run that shows it was
   the alternative (`diagram.effect.runner~b2` D22).
+
+## Audit scour fix 2244 (2026-12-27): forge's shell config and story captures
+
+- 2026-12-27 (the fixer's call, scour fix 2244): `defineShellConfig` throws on a global whose options are all disabled
+  and that does not follow the app. A disabled default beside an enabled option is still accepted, and falls back to
+  the nearest enabled one. Publishing the disabled default to stories was the alternative (`forge.shell.frames~b1` D49).
+- 2026-12-27 (the ruling's direction, scour fix 2244): a story capture paints a video's current frame, or its poster
+  until it first plays or seeks, as a canvas's pixels are, and leaves out the controls the video shows live: a copy
+  with no source draws them disabled, over a black panel that hides the frame (`forge.shell.frames~b1` D41).
+- 2026-12-27 (the ruling's direction, scour fix 2244): a story capture pictures a text field or a textarea scrolled off
+  its start as a stand-in, an `fg-control` element with the control's computed style and attributes, its text moved by
+  the scroll offset. An unscrolled one stays itself. So a story rule that counts sibling `input`s or `textarea`s by
+  type misses the scrolled one, and the stand-in draws no scrollbar. A scrolled password field stays blank, as an
+  unscrolled one is. Showing every control from its first line was the alternative (`forge.shell.frames~b1` D38).
+- 2026-12-27 (the ruling's direction, scour fix 2244): a trial whose story's `initialState` throws holds plain data
+  saying so in place of the story's state, saved and copied with the trial, and the story and a lens's capture are given
+  `null`. The initializer runs again when the trial mounts, when it is reset, and, as in an isolated story's frame, when
+  one of the story's own knobs changes, so it runs twice for a trial that opens on a throw
+  (`forge.shell.frames~b2` D29).
+- 2026-12-27 (the ruling's direction, scour fix 2244): a story capture pictures a scrolled panel's sticky, fixed, and
+  outside-held absolute boxes where the screen shows them. In the picture a stuck box is a relative one, and a fixed or
+  absolute box carried inside a row of the panel is an absolute one of its laid-out size. A sticky `::before` or
+  `::after` moves with the content (`forge.shell.frames~b2` D22, D30, D40, D45).
+- 2026-12-27 (the ruling's direction, scour fix 2244): a story capture paints a modal dialog or an open popover over the
+  story, and a modal's `::backdrop` over the part of the content the host shows, so content scrolled out of the host is
+  left clear. They stack in the order they opened, which the workshop hears for those outside a shadow root; one inside
+  a shadow root is taken as opened before every one heard, unless it is the modal a press reaches. An empty copy stays
+  hidden in the element's own place, for the story's sibling and `:has()` rules. Covering all of the content was the
+  alternative (`forge.shell.frames~b2` D52).
+
+## Audit scour fix 2244 (2026-12-27): an isolated story's frame link
+
+- 2026-12-27 (scour fix 2244): an action that throws in an isolated story leaves the story auditable, since it is still
+  on screen, though the fault shows over it. A render fault fails every audit until new input clears it. Failing audits
+  on both was the alternative (`forge.shell.frames~b3` D32).
+- 2026-12-27 (scour fix 2244): a frame that never says hello drops the action presses held for it, as one that faults on
+  import does. Holding them for the next frame was the alternative (`forge.shell.frames~b3` D33).
+- 2026-12-27 (the ruling's direction, scour fix 2244): forge's frame protocol is version 2: config, state, and globals
+  go to a frame in one `inputs` message, so a frame built against version 1 faults as a mismatch. When a story's state
+  write crosses a newer input, the trial keeps the write and sends it back. A comparison copy's opening state never
+  reaches the trial; every other state write of its story still does (`forge.shell.frames~b3` D44, D27, D55).
+- 2026-12-27 (scour fix 2244): a reload of an isolated story's frame whose hello comes after its `load` shows "The frame
+  left its story" until the reloaded story is ready, and drops the presses held for it: nothing tells it from a page
+  that is no story until it says hello (`forge.shell.frames~b3` D51).

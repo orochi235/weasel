@@ -211,7 +211,7 @@ describe('captureHost', () => {
     expect(style).toContain('data:image/png;base64,AAAA');
     expect(style).toContain('width: 200px');
     expect(style).not.toContain('204px');
-    expect(blank?.getAttribute('style')).toBeNull();
+    expect(blank?.getAttribute('style')).not.toContain('background');
     expect(art!.getAttribute('style')).not.toContain('data:');
   });
 

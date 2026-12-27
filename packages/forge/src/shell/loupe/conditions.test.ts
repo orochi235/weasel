@@ -1,6 +1,6 @@
 import { f } from '@weasel-js/labkit/config';
 import { describe, expect, it } from 'vitest';
-import { FOLLOW_APP, type GlobalDeclarations } from '../globals';
+import { FOLLOW_APP, type GlobalDeclarations, type LabChrome } from '../globals';
 import {
   argsFor,
   describeComparison,
@@ -20,6 +20,7 @@ const MODE = {
     { value: 'dark', label: 'Dark' },
     { value: 'sepia', label: 'Sepia' },
   ],
+  follows: ({ mode }: LabChrome) => mode,
 };
 const DECLARATIONS: GlobalDeclarations = {
   mode: MODE,
@@ -52,6 +53,15 @@ describe('resolveComparison: opposite mode', () => {
   it('resolves App through the lab’s own mode, and an auto lab through the OS', () => {
     expect(resolveComparison(OPPOSITE, { mode: FOLLOW_APP }, ctx({ labMode: 'dark' })).globals.mode).toBe('light');
     expect(resolveComparison(OPPOSITE, { mode: FOLLOW_APP }, ctx({ labMode: 'auto', prefersDark: true })).globals.mode).toBe('light');
+  });
+
+  it("reads App as the mode's declaration follows the lab, and as an option of its own where it follows nothing", () => {
+    const swap: Record<string, string> = { ink: 'paper', app: 'night' };
+    const opposite = (value: string) => swap[value];
+    const inked: GlobalDeclarations = { mode: { ...MODE, opposite, follows: ({ mode }) => (mode === 'dark' ? 'ink' : 'paper') } };
+    expect(resolveComparison(OPPOSITE, { mode: FOLLOW_APP }, ctx({ declarations: inked, labMode: 'dark' })).globals.mode).toBe('paper');
+    const { follows: _, ...own } = MODE;
+    expect(resolveComparison(OPPOSITE, { mode: 'app' }, ctx({ declarations: { mode: { ...own, opposite } } })).globals.mode).toBe('night');
   });
 
   it('keeps showing the opposite after the lab mode changes', () => {

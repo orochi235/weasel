@@ -79,14 +79,8 @@ export function startFrame({ story, channel, container, setup = {} }: StartFrame
       case 'init':
         session.init(msg);
         break;
-      case 'config':
-        session.setConfig(msg.config);
-        break;
-      case 'state':
-        session.setState(msg.state);
-        break;
-      case 'globals':
-        session.setGlobals(msg.globals);
+      case 'inputs':
+        session.update(msg);
         break;
       case 'a11y.run':
         void audit(msg.id);

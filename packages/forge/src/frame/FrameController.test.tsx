@@ -1,5 +1,6 @@
 import { f } from '@weasel-js/labkit/config';
 import { act, fireEvent, screen } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openChannel } from '../protocol/channel';
 import { type CssVarReport, type FromFrame, stableStringify, type ToFrame } from '../protocol/messages';
@@ -130,6 +131,34 @@ describe('startFrame', () => {
     expect(of('setConfig')).toEqual([{ type: 'setConfig', path: 'label', value: 'go:x' }]);
   });
 
+  it('drops an action sent with an init whose render throws, and runs one once the story has rendered', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const [fragile] = loadNativeModule(
+      {
+        default: meta({ title: 'Test/FragileAction' }),
+        FragileAction: story({
+          config: f.schema({ ok: f.boolean(false), go: f.action(({ setConfig }) => setConfig('ok', true)) }),
+          render: ({ config }) => {
+            if (!config.ok) throw new Error('bad config');
+            return <p>fine</p>;
+          },
+        }),
+      },
+      'Test/Auto',
+    );
+    const { shell, of } = start(fragile!);
+    shell.send({ type: 'init', config: { ok: false }, state: null, globals: {} });
+    shell.send({ type: 'action', path: 'go' });
+    await flush();
+    expect(of('fault')).toHaveLength(1);
+    expect(of('setConfig')).toEqual([]);
+    shell.send({ type: 'inputs', config: { ok: true } });
+    shell.send({ type: 'action', path: 'go' });
+    await flush();
+    expect(of('setConfig')).toHaveLength(1);
+    vi.restoreAllMocks();
+  });
+
   it('says it has rendered once, after init commits its first render, and not before', async () => {
     const { shell, of, received } = start(counter);
     await flush();
@@ -139,7 +168,7 @@ describe('startFrame', () => {
     expect(screen.getByTestId('out').textContent).toBe('clicks:0');
     expect(of('rendered')).toEqual([{ type: 'rendered' }]);
     expect(received.findIndex((m) => m.type === 'rendered')).toBeGreaterThan(received.findIndex((m) => m.type === 'ready'));
-    shell.send({ type: 'config', config: { label: 'again', gated: 1 } });
+    shell.send({ type: 'inputs', config: { label: 'again', gated: 1 } });
     await flush();
     expect(of('rendered')).toHaveLength(1);
   });
@@ -170,7 +199,7 @@ describe('startFrame', () => {
     shell.send(init);
     await flush();
     expect(screen.getByTestId('out').textContent).toBe('clicks:0');
-    expect(of('setState')).toEqual([{ type: 'setState', state: { n: 0 } }]);
+    expect(of('setState')).toEqual([{ type: 'setState', state: { n: 0 }, seq: 1, seed: true }]);
   });
 
   it('re-renders on a config message and answers for that config', async () => {
@@ -178,7 +207,7 @@ describe('startFrame', () => {
     shell.send(init);
     await flush();
     const config = { label: 'hello', gated: 1 };
-    shell.send({ type: 'config', config });
+    shell.send({ type: 'inputs', config });
     await flush();
     expect(screen.getByTestId('out').textContent).toBe('hello:0');
     expect(of('answers').at(-1)?.answers.configKey).toBe(stableStringify(config));
@@ -225,7 +254,7 @@ describe('startFrame', () => {
     await flush();
     expect(of('fault')).toEqual([expect.objectContaining({ message: 'not ready' })]);
     expect(of('answers')).toEqual([]);
-    shell.send({ type: 'state', state: { n: 1 } });
+    shell.send({ type: 'inputs', state: { n: 1 } });
     await flush();
     expect(of('answers').at(-1)?.answers.configKey).toBe(stableStringify(init.config));
   });
@@ -234,7 +263,7 @@ describe('startFrame', () => {
     const { shell, of } = start(counter);
     shell.send(init);
     await flush();
-    shell.send({ type: 'config', config: { label: 'off', gated: 1 } });
+    shell.send({ type: 'inputs', config: { label: 'off', gated: 1 } });
     await flush();
     expect(of('answers').at(-1)?.answers.hidden).toContain('gated');
   });
@@ -248,7 +277,7 @@ describe('startFrame', () => {
     });
     expect(screen.getByTestId('out').textContent).toBe('clicks:1');
     await flush();
-    expect(of('setState').at(-1)).toEqual({ type: 'setState', state: { n: 1 } });
+    expect(of('setState').at(-1)).toEqual({ type: 'setState', state: { n: 1 }, seq: 1 });
   });
 
   it('sends setConfig without re-rendering by itself', async () => {
@@ -267,9 +296,48 @@ describe('startFrame', () => {
     const { shell } = start(counter);
     shell.send(init);
     await flush();
-    shell.send({ type: 'state', state: { n: 5 } });
+    shell.send({ type: 'inputs', state: { n: 5 } });
     await flush();
     expect(screen.getByTestId('out').textContent).toBe('clicks:5');
+  });
+
+  it('makes the opening state again when the trial is reset to none', async () => {
+    const { shell, of } = start(counter);
+    shell.send(init);
+    shell.send({ type: 'inputs', state: { n: 5 } });
+    shell.send({ type: 'inputs', state: null });
+    await flush();
+    expect(of('fault')).toEqual([]);
+    expect(screen.getByTestId('out').textContent).toBe('clicks:0');
+    expect(of('setState').at(-1)).toEqual({ type: 'setState', state: { n: 0 }, seq: 3, seed: true });
+  });
+
+  it('renders config and state from one message together, and names that message on a write its effect makes', async () => {
+    const seen: string[] = [];
+    function Probe({ label, n, write }: { label: string; n: number; write: (state: { n: number }) => void }) {
+      seen.push(`${label}:${n}`);
+      useLayoutEffect(() => {
+        if (label === 'restored' && n === 5) write({ n: 6 });
+      }, [label, n, write]);
+      return null;
+    }
+    const [probed] = loadNativeModule(
+      {
+        default: meta({ title: 'Test/Probed' }),
+        Probed: story({
+          config: f.schema({ label: f.string('clicks') }),
+          initialState: () => ({ n: 0 }),
+          render: ({ config, state, setState }) => <Probe label={config.label} n={state.n} write={setState} />,
+        }),
+      },
+      'Test/Auto',
+    );
+    const { shell, of } = start(probed!);
+    shell.send({ type: 'init', config: { label: 'clicks' }, state: null, globals: {} });
+    shell.send({ type: 'inputs', config: { label: 'restored' }, state: { n: 5 } });
+    await flush();
+    expect([...new Set(seen)]).toEqual(['clicks:0', 'restored:5', 'restored:6']);
+    expect(of('setState').at(-1)).toEqual({ type: 'setState', state: { n: 6 }, seq: 2 });
   });
 
   it('applies globals to the document and re-renders on init and on a globals message', async () => {
@@ -289,7 +357,7 @@ describe('startFrame', () => {
       expect.objectContaining({ root: document.documentElement, scope: ':root' }),
     );
     expect(screen.getByTestId('mode').textContent).toBe('light');
-    shell.send({ type: 'globals', globals: { mode: 'dark' } });
+    shell.send({ type: 'inputs', globals: { mode: 'dark' } });
     await flush();
     expect(applyGlobals).toHaveBeenCalledTimes(2);
     expect(applyGlobals).toHaveBeenLastCalledWith(
@@ -313,7 +381,7 @@ describe('startFrame', () => {
     await flush();
     expect(applyGlobals).toHaveBeenLastCalledWith({ mode: 'dark', lang: 'fr' }, expect.anything());
     expect(screen.getByTestId('mode').textContent).toBe('dark');
-    shell.send({ type: 'globals', globals: { mode: 'light' } });
+    shell.send({ type: 'inputs', globals: { mode: 'light' } });
     await flush();
     expect(applyGlobals).toHaveBeenLastCalledWith({ mode: 'dark' }, expect.anything());
   });
@@ -326,8 +394,8 @@ describe('startFrame', () => {
     shell.send({ ...init, globals: { mode: 'bad' } });
     await flush();
     expect(of('fault')).toEqual([expect.objectContaining({ phase: 'render', message: 'no such mode', seq: 1 })]);
-    shell.send({ type: 'globals', globals: { mode: 'dark' } });
-    shell.send({ type: 'globals', globals: { mode: 'bad' } });
+    shell.send({ type: 'inputs', globals: { mode: 'dark' } });
+    shell.send({ type: 'inputs', globals: { mode: 'bad' } });
     await flush();
     expect(of('fault').at(-1)).toEqual(expect.objectContaining({ phase: 'render', message: 'no such mode', seq: 3 }));
     expect(of('fault')[0]?.stack).toContain('no such mode');
@@ -387,7 +455,7 @@ describe('startFrame', () => {
     await flush();
     expect(of('fault')).toEqual([expect.objectContaining({ phase: 'render', message: 'bad config' })]);
     expect(document.querySelector('.fg-frame__fault')?.textContent).toContain('bad config');
-    shell.send({ type: 'config', config: { ok: true } });
+    shell.send({ type: 'inputs', config: { ok: true } });
     await flush();
     expect(screen.getByTestId('fine')).toBeTruthy();
     vi.restoreAllMocks();
@@ -410,8 +478,8 @@ describe('startFrame', () => {
     );
     const { shell, of } = start(picky!);
     shell.send({ type: 'init', config: { v: 'ok' }, state: null, globals: {} });
-    shell.send({ type: 'config', config: { v: 'A' } });
-    shell.send({ type: 'config', config: { v: 'B' } });
+    shell.send({ type: 'inputs', config: { v: 'A' } });
+    shell.send({ type: 'inputs', config: { v: 'B' } });
     await flush();
     expect(of('fault')).toEqual([expect.objectContaining({ phase: 'render', message: 'bad A', seq: 2 })]);
     expect(screen.getByTestId('picky').textContent).toBe('B');

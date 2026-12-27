@@ -2,7 +2,7 @@ import { isPlainObject, stableStringify as coreStableStringify } from '@weasel-j
 import { getOwn, setOwn } from '@weasel-js/registry';
 import type { SchemaDescription } from './schema.ts';
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /** The workshop's toolbar globals as a story reads them, by name. */
 export type StoryGlobals = Readonly<Record<string, unknown>>;
@@ -77,9 +77,9 @@ export type A11yOutcome = { ok: true; report: A11yReport } | { ok: false; messag
 /** A message the workshop sends a story's frame. */
 export type ToFrame =
   | { type: 'init'; config: unknown; state: unknown; globals: StoryGlobals }
-  | { type: 'config'; config: unknown }
-  | { type: 'state'; state: unknown }
-  | { type: 'globals'; globals: StoryGlobals }
+  /** What changed of the inputs `init` sent, in one message so the frame renders them together. A key it lacks is unchanged;
+   *  one holding `undefined` changed to that. */
+  | { type: 'inputs'; config?: unknown; state?: unknown; globals?: StoryGlobals }
   | { type: 'vars.set'; name: string; value: string | null }
   /** Run axe over the story's own subtree. Answered by `a11y` carrying the same `id`. */
   | { type: 'a11y.run'; id: string }
@@ -98,15 +98,18 @@ export type FromFrame =
   | { type: 'rendered' }
   | { type: 'answers'; answers: ConfigAnswers }
   | { type: 'setConfig'; path: string; value: unknown }
-  | { type: 'setState'; state: unknown }
+  /** `seq` is how many `init` and `inputs` messages the frame had received when it wrote `state`; `seed` marks the opening
+   *  state the frame made for a trial that had none. */
+  | { type: 'setState'; state: unknown; seq: number; seed?: true }
   | { type: 'vars'; vars: CssVarReport[] }
   /** Asks the shell to show story `id` in this frame's trial in place of what it shows now. */
   | { type: 'open'; id: string }
   | ({ type: 'a11y'; id: string } & A11yOutcome)
   /** Where the frame document stands, in CSS px: sent once after `ready`, then whenever it scrolls. */
   | { type: 'scroll'; left: number; top: number }
-  /** `seq`, on a render fault only: how many `init`/`config`/`state`/`globals` messages the frame had received. */
-  | { type: 'fault'; phase: FaultPhase; message: string; stack?: string; seq?: number };
+  /** `seq`, on a render fault only: how many `init` and `inputs` messages the frame had received. */
+  /** `action` is the path of the action leaf that threw, on a fault that left the story on screen. */
+  | { type: 'fault'; phase: FaultPhase; message: string; stack?: string; seq?: number; action?: string };
 
 export interface Envelope<M> {
   v: number;

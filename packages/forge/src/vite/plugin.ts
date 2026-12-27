@@ -209,10 +209,13 @@ export function forge(options: ForgeOptions): Plugin[] {
         if (name !== 'deps.js') return getOwn(modules, name)?.();
         return deps.module(resolveImport);
       },
-      hotUpdate({ modules, server }) {
+      hotUpdate({ modules, server, timestamp }) {
         if (this.environment.name !== 'client') return;
         for (const capture of captures) capture.revise();
-        for (const file of storiesReaching(modules, files())) server.ws.send({ type: 'custom', event: 'forge:story', data: { file } });
+        // The update vite sends for this edit carries the same timestamp.
+        for (const file of storiesReaching(modules, files())) {
+          server.ws.send({ type: 'custom', event: 'forge:story', data: { file, revision: timestamp } });
+        }
       },
       configureServer(server) {
         watcher = server.watcher;

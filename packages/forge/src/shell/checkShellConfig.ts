@@ -5,6 +5,7 @@ import { FOLLOW_APP, FOLLOW_LAB, type GlobalDeclarations } from './globals';
 export function checkShellConfig(globals: GlobalDeclarations | undefined, modeGlobal: string | undefined): void {
   const declared = globals ?? {};
   for (const [key, declaration] of Object.entries(declared)) {
+    if (key === '') throw new Error('forge: defineShellConfig global "" has no name; a global\'s key names its pin.');
     if (key.includes('.')) {
       throw new Error(`forge: defineShellConfig global ${JSON.stringify(key)} contains the pin path separator ".".`);
     }
@@ -24,6 +25,9 @@ export function checkShellConfig(globals: GlobalDeclarations | undefined, modeGl
     if (!values.has(declaration.default) && !followsApp) {
       const offered = Array.from(values, (value) => JSON.stringify(value)).join(', ');
       throw new Error(`${at}.default is ${JSON.stringify(declaration.default)}, which none of its options offers (${offered}).`);
+    }
+    if (declaration.follows === undefined && declaration.options.every((option) => option.disabled)) {
+      throw new Error(`${at} disables every option, so the lab has no value to hold. Enable one, or leave the global out.`);
     }
     const { under } = declaration;
     if (under === undefined) continue;

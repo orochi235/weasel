@@ -55,7 +55,7 @@ test('a trial scrolled far out of view drops its frame, and on return reloads it
   first.frame.send(ready);
   await flush();
   first.frame.send({ type: 'setConfig', path: 'label', value: 'renamed' });
-  first.frame.send({ type: 'setState', state: { n: 3 } });
+  first.frame.send({ type: 'setState', state: { n: 3 }, seq: 1 });
   await flush();
   expect(lab!.trials[0]?.state).toEqual({ n: 3 });
 
@@ -70,4 +70,26 @@ test('a trial scrolled far out of view drops its frame, and on return reloads it
   expect(back.received).toEqual([{ type: 'init', config: { label: 'renamed' }, state: { n: 3 }, globals: {} }]);
   first.frame.close();
   back.frame.close();
+});
+
+test('a frame that follows a link out of its story says so', async () => {
+  await page.viewport(1000, 700);
+  const instrument = storyInstrument({ entry, ready, answers: createAnswerBook(), frameUrl: 'about:blank', onReady: () => {} });
+  renderWithIcons(
+    <StoryGlobalsContext.Provider value={{}}>
+      <div style={{ width: 900, height: 600 }}>
+        <Lab instruments={[instrument]} />
+      </div>
+    </StoryGlobalsContext.Provider>,
+  );
+  await expect.poll(() => document.querySelectorAll('iframe.fg-frame-view').length).toBe(1);
+  const iframe = document.querySelector('iframe.fg-frame-view') as HTMLIFrameElement;
+  const { frame } = connectFrame(iframe);
+  frame.send(ready);
+  frame.send({ type: 'rendered' });
+  await flush();
+  expect(document.querySelector('.fg-fault')).toBeNull();
+  iframe.contentWindow!.location.href = 'data:text/html,elsewhere';
+  await expect.poll(() => document.querySelector('.fg-fault')?.textContent).toBe('The frame left its story');
+  frame.close();
 });

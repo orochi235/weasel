@@ -6,6 +6,7 @@ import { describeSchema } from '../protocol/schema';
 import type { IndexEntry } from '../story/types';
 import { createAnswerBook } from './answers';
 import { createFrameActions, type FrameActions } from './frameActions';
+import { HELLO_TIMEOUT_MS } from './framePool';
 import { FrameView } from './FrameView';
 import { connectFrame, flush } from './labHarness';
 import { type FrameReady, readyKey } from './readyKey';
@@ -22,6 +23,7 @@ const ready: FrameReady = {
 const closers: (() => void)[] = [];
 
 afterEach(() => {
+  vi.useRealTimers();
   for (const close of closers.splice(0)) close();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -173,5 +175,92 @@ describe('a story action pressed before its frame can take it', () => {
     expect(types(first.received)).toEqual(['init']);
     expect(types(back.received)).toEqual(['init', 'action']);
     view.unmount();
+  });
+
+  it('is dropped when made on a frame that faulted before its story rendered', async () => {
+    const actions = createFrameActions();
+    const view = render(tree(0, actions));
+    const first = connectFrame(iframeOf(view.container));
+    closers.push(() => first.frame.close());
+    first.frame.send({ type: 'fault', phase: 'import', message: 'no module' });
+    await flush();
+    press(actions);
+    act(() => view.rerender(tree(1, actions)));
+    const second = connectFrame(iframeOf(view.container));
+    closers.push(() => second.frame.close());
+    second.frame.send(ready);
+    await flush();
+    expect(types(second.received)).toEqual(['init']);
+    view.unmount();
+  });
+
+  it('is dropped once its frame has never said hello', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const actions = createFrameActions();
+    const view = render(tree(0, actions));
+    press(actions);
+    act(() => void vi.advanceTimersByTime(HELLO_TIMEOUT_MS));
+    vi.useRealTimers();
+    press(actions);
+    act(() => view.rerender(tree(1, actions)));
+    const { frame, received } = connectFrame(iframeOf(view.container));
+    closers.push(() => frame.close());
+    frame.send(ready);
+    await flush();
+    expect(types(received)).toEqual(['init']);
+    view.unmount();
+  });
+});
+
+describe('a frame whose document changes under its story', () => {
+  // jsdom navigates no frame here, so the test swaps the document the iframe names and fires its load.
+  const navigate = (iframe: HTMLIFrameElement, document: Document | null) =>
+    Object.defineProperty(iframe, 'contentDocument', { value: document, configurable: true });
+  const load = (iframe: HTMLIFrameElement) => act(() => void iframe.dispatchEvent(new Event('load')));
+  const faultOf = (container: HTMLElement) => container.querySelector('.fg-fault__message')?.textContent ?? null;
+
+  async function mountRendered() {
+    const view = render(tree(0));
+    const iframe = iframeOf(view.container);
+    const first = connectFrame(iframe);
+    closers.push(() => first.frame.close(), () => view.unmount());
+    first.frame.send(ready);
+    first.frame.send({ type: 'rendered' });
+    await flush();
+    return { view, iframe };
+  }
+
+  it.each([['a page of this origin', () => document.implementation.createHTMLDocument()], ['one it cannot read', () => null]])(
+    'faults and settles a running audit when it goes to %s',
+    async (_, next) => {
+      const { view, iframe } = await mountRendered();
+      const audit = frames.get('t1').audit!();
+      navigate(iframe, next());
+      load(iframe);
+      await expect(audit).resolves.toEqual({ ok: false, message: 'The frame went away' });
+      expect(faultOf(view.container)).toBe('The frame left its story');
+      expect(frames.get('t1').audit).toBeNull();
+    },
+  );
+
+  it('keeps its link through its own document’s load', async () => {
+    const { view, iframe } = await mountRendered();
+    load(iframe);
+    expect(faultOf(view.container)).toBeNull();
+    expect(frames.get('t1').audit).not.toBeNull();
+  });
+
+  it.each([['before', true], ['after', false]])('takes a reloaded story whose hello comes %s its load', async (_, helloFirst) => {
+    const { view, iframe } = await mountRendered();
+    navigate(iframe, document.implementation.createHTMLDocument());
+    if (!helloFirst) load(iframe);
+    const second = connectFrame(iframe);
+    closers.push(() => second.frame.close());
+    if (helloFirst) load(iframe);
+    if (helloFirst) expect(faultOf(view.container)).toBeNull();
+    second.frame.send(ready);
+    await flush();
+    expect(faultOf(view.container)).toBeNull();
+    expect(second.received.map((m) => m.type)).toEqual(['init']);
   });
 });

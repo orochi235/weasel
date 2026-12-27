@@ -419,6 +419,14 @@ describe('forge vite plugin, served apart from the shared fixture', () => {
     const named = payloads.findIndex((p) => p.type === 'custom' && p.event === 'forge:story');
     expect([...new Set(storyEvents(payloads))]).toEqual([join(dir, 'a.stories.tsx')]);
     expect(named).toBeLessThan(importersUpdate(payloads));
+    // The story names the update that carries it, and the importers fetched at that update name it back.
+    const update = payloads[importersUpdate(payloads)] as HotPayload & { type: 'update' };
+    const revision = update.updates.find((u) => u.acceptedPath.endsWith('importers.js'))!.timestamp;
+    expect(payloads).toContainEqual(expect.objectContaining({ event: 'forge:story', data: { file: join(dir, 'a.stories.tsx'), revision } }));
+    const { port } = http!.address() as AddressInfo;
+    const fetched = await (await fetch(`http://127.0.0.1:${port}${IMPORTERS_URL}?t=${revision}`)).text();
+    expect(fetched).toContain('export const revision');
+    expect(Number(/a\.stories\.tsx\?t=(\d+)/.exec(fetched)?.[1])).toBeGreaterThanOrEqual(revision);
 
     payloads.length = 0;
     await writeUntilPushed(payloads, join(dir, 'a.stories.tsx'), story('ui/A', 'One'));
@@ -522,7 +530,7 @@ describe('forge vite plugin, with a config module per realm', () => {
     const shell = await entry('shell-entry.js');
     const frame = await entry('frame-entry.js');
     expect(shell).toContain('followEdits(import.meta.hot, workshop)');
-    expect(shell).toContain(`import.meta.hot?.accept('virtual:forge/importers.js', (next) => edits.importers(next?.default))`);
+    expect(shell).toContain(`import.meta.hot?.accept('virtual:forge/importers.js', (next) => edits.importers(next?.default, next?.revision))`);
     expect(frame).toContain(`import.meta.hot?.accept('virtual:forge/importers.js', () => {})`);
   });
 

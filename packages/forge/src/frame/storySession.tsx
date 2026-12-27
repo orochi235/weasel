@@ -1,3 +1,4 @@
+import type { ConfigActionContext } from '@weasel-js/labkit/config';
 import { withStoryGlobals } from '../shell/globals';
 import { flushSync } from 'react-dom';
 import type { createKitRoot } from '../kitIcons';
@@ -21,15 +22,41 @@ export interface StorySessionOptions {
   onCommit: () => void;
 }
 
-/** The trial's inputs to one story, each applied and committed synchronously. */
+/** The trial's inputs to one story, each message applied and committed synchronously in one render. */
 export interface StorySession {
   init(msg: Extract<ToFrame, { type: 'init' }>): void;
-  setConfig(config: unknown): void;
-  setState(state: unknown): void;
-  setGlobals(globals: StoryGlobals): void;
-  /** Runs the story's action leaf at `path` against the config the session holds. */
+  update(msg: Extract<ToFrame, { type: 'inputs' }>): void;
+  /** Runs the story's action leaf at `path` against the config the session holds, once an input has rendered the story. */
   runAction(path: string): void;
   dispose(): void;
+}
+
+/** Sends the answers of `story`'s schema: `follow` for a config not answered yet, `answer` for any. */
+function createAnswers(story: LoadedStory, send: StorySessionOptions['send']) {
+  let answeredKey: string | null = null;
+  // The key is marked answered only once the answers exist: a predicate that throws leaves the next input to ask again.
+  const answer = (config: unknown) => {
+    const key = configKey(config);
+    const answers = answerSchema(story.config, config);
+    answeredKey = key;
+    send({ type: 'answers', answers: { configKey: key, ...answers } });
+  };
+  const follow = (config: unknown) => {
+    if (configKey(config) !== answeredKey) answer(config);
+  };
+  return { answer, follow };
+}
+
+/** Runs the action leaf `ctx.path` names, reporting its throw or rejection as a fault that leaves the story showing. */
+function runStoryAction(story: LoadedStory, ctx: ConfigActionContext, send: StorySessionOptions['send']): void {
+  const run = schemaActionAt(story.config, ctx.path);
+  if (!run) return;
+  const report = (error: unknown) => send({ ...fault('render', error), action: ctx.path });
+  try {
+    void Promise.resolve(run(ctx)).catch(report);
+  } catch (error) {
+    report(error);
+  }
 }
 
 /** Holds one story's config, state and globals, and renders it each time the trial changes one. */
@@ -43,18 +70,24 @@ export function createStorySession({
 }: StorySessionOptions): StorySession {
   let receivedInit = false;
   let initialized = false;
+  /** Whether the state the trial last sent was none, as it is until a story first opens and after a reset. */
+  let unseeded = false;
   let cancelAnnounce: (() => void) | undefined;
   let config: unknown;
   let state: unknown = null;
   let globals: StoryGlobals = {};
-  let answeredKey: string | null = null;
   let resetKey = 0;
   let seq = 0;
+  let threw = false;
+  /** Whether some input has committed the story without a throw. */
+  let shown = false;
 
+  const answers = createAnswers(story, send);
   const setConfig = (path: string, value: unknown) => send({ type: 'setConfig', path, value });
   const setState = (next: unknown) => {
     state = typeof next === 'function' ? (next as (prev: unknown) => unknown)(state) : next;
-    send({ type: 'setState', state });
+    unseeded = false;
+    send({ type: 'setState', state, seq });
     render();
   };
 
@@ -67,18 +100,13 @@ export function createStorySession({
         ctx={ctx}
         decorators={decorators}
         resetKey={resetKey}
-        onError={(error) => send(fault('render', error, at))}
+        onError={(error) => {
+          threw = true;
+          send(fault('render', error, at));
+        }}
       />,
     );
-    if (configKey(config) !== answeredKey) answer();
-  };
-
-  // The key is marked answered only once the answers exist: a predicate that throws leaves the next input to ask again.
-  const answer = () => {
-    const key = configKey(config);
-    const answers = answerSchema(story.config, config);
-    answeredKey = key;
-    send({ type: 'answers', answers: { configKey: key, ...answers } });
+    answers.follow(config);
   };
 
   // Input from the trial commits synchronously, so `rendered` and the vars report describe the story it produced. A
@@ -88,34 +116,50 @@ export function createStorySession({
     story.answers?.setGlobals?.(null, globals);
   };
 
-  const initialize = () => {
-    const needsState = state === null && story.initialState !== null;
-    const initialState = needsState ? openingState(story, config) : state;
-    applyStoryGlobals();
-    state = initialState;
+  const take = (msg: Extract<ToFrame, { type: 'init' | 'inputs' }>) => {
+    if (Object.hasOwn(msg, 'config')) config = msg.config;
+    if (Object.hasOwn(msg, 'state')) {
+      state = msg.state;
+      unseeded = state === null;
+    }
+    if (!msg.globals) return;
+    globals = withStoryGlobals(msg.globals, story.globals);
+    if (initialized) applyStoryGlobals();
+  };
+
+  /** Opens the story on what the trial sent, making the opening state of a trial that has none. */
+  const open = () => {
+    const seeds = unseeded && story.initialState !== null;
+    const opening = seeds ? openingState(story, config) : state;
+    if (!initialized) applyStoryGlobals();
     initialized = true;
-    if (needsState) send({ type: 'setState', state });
+    if (!seeds) return;
+    unseeded = false;
+    state = opening;
+    send({ type: 'setState', state, seq, seed: true });
   };
 
   const input = (apply: () => void) => {
     seq += 1;
+    threw = false;
     try {
       apply();
       if (!receivedInit) return;
-      if (!initialized) initialize();
+      open();
       resetKey += 1;
       flushSync(render);
     } catch (error) {
       send(fault('render', error, seq));
       return;
     }
+    if (!threw) shown = true;
     // The shell reveals the frame on `rendered`, so it waits for the fonts: one swapping in later reads as a glide.
     cancelAnnounce ??= afterPaint(document.documentElement, () => send({ type: 'rendered' }));
     onCommit();
   };
 
   const offStale = story.answers?.subscribe(null, () => {
-    if (initialized) answer();
+    if (initialized) answers.answer(config);
   });
 
   return {
@@ -128,35 +172,11 @@ export function createStorySession({
       input(() => {
         receivedInit = true;
         initialized = false;
-        config = msg.config;
-        globals = withStoryGlobals(msg.globals, story.globals);
-        state = msg.state;
-
+        take(msg);
       }),
-    setConfig: (next) =>
-      input(() => {
-        config = next;
-      }),
-    setState: (next) =>
-      input(() => {
-        state = next;
-      }),
-    setGlobals: (next) =>
-      input(() => {
-        globals = withStoryGlobals(next, story.globals);
-        if (initialized) applyStoryGlobals();
-      }),
+    update: (msg) => input(() => take(msg)),
     runAction: (path) => {
-      if (!initialized) return;
-      const run = schemaActionAt(story.config, path);
-      if (!run) return;
-      try {
-        void Promise.resolve(run({ path, config: config as Record<string, unknown>, setConfig })).catch((error: unknown) =>
-          send(fault('render', error)),
-        );
-      } catch (error) {
-        send(fault('render', error));
-      }
+      if (shown) runStoryAction(story, { path, config: config as Record<string, unknown>, setConfig }, send);
     },
   };
 }

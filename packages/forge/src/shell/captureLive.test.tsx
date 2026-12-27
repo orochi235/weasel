@@ -43,19 +43,19 @@ describe('a story capture of live control state', () => {
     expect(picked?.getElementsByTagName('option')).toHaveLength(1);
   });
 
-  it("keeps a checkbox's mixed state, for the story's :indeterminate rules and as the platform draws it", () => {
+  it("marks a mixed checkbox for the story's :indeterminate rules, and leaves how it looks to one the story draws", () => {
     const sheet = document.createElement('style');
     sheet.textContent = 'input:indeterminate { outline: 2px solid red; }';
-    const host = hostOf('<input type="checkbox"><input type="checkbox">');
+    const host = hostOf('<input type="checkbox" style="appearance: none"><input type="checkbox">');
     host.append(sheet);
     host.querySelector('input')!.indeterminate = true;
     const doc = parse(captureHost(host).markup);
     const [mixed, plain] = Array.from(doc.getElementsByTagName('input'));
-    expect(mixed?.getAttribute('data-fg-indeterminate')).toBe('native');
+    expect(mixed?.getAttribute('data-fg-indeterminate')).toBe('');
+    expect(mixed?.getAttribute('style')).toBe('appearance: none');
     expect(plain?.hasAttribute('data-fg-indeterminate')).toBe(false);
     const css = Array.from(doc.getElementsByTagName('style'), (sheet) => sheet.textContent).join('\n');
     expect(css).toContain('input:is(:indeterminate, [data-fg-indeterminate])');
-    expect(css).toContain(":where([data-fg-indeterminate='native'])");
   });
 
   it('embeds each decoded image by its pixels, since an SVG drawn as an image loads no URL', () => {

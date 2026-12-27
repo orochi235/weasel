@@ -2,7 +2,6 @@ import { type Instrument, TrialTransport } from '@weasel-js/labkit';
 import { type ConfigAsker, type ConfigSchema, f } from '@weasel-js/labkit/config';
 import { useEffect } from 'react';
 import type { FrameSetup } from '../frame/FrameController';
-import { openingState } from '../story/openingState';
 import type { IndexEntry } from '../story/types';
 import { clockSpecOf } from '../timeline/clockSpec';
 import '../timeline/transport.css';
@@ -14,6 +13,8 @@ import { CaptureInputs } from './loupe/CaptureInputs';
 import type { StoryHosts } from './storyHosts';
 import { storyMarks } from './storyMarks';
 import { StoryTrial } from './StoryTrial';
+import { storyState } from './openingFault';
+import { openingOrFault } from './useOpeningState';
 
 export type { Loaded };
 
@@ -37,7 +38,7 @@ export function documentInstrument(options: DocumentInstrumentOptions): Instrume
     ...crumbTitle(entry),
     config,
     ...(loaded.kind === 'story' && loaded.story.answers ? { answers: loaded.story.answers } : {}),
-    initialState: (c) => loaded.kind === 'story' ? openingState(loaded.story, storyConfig(c)) : null,
+    initialState: (c) => loaded.kind === 'story' ? openingOrFault(loaded.story, storyConfig(c)) : null,
     render: (ctx) => (
       <>
         {loaded.kind === 'story' ? (
@@ -49,7 +50,7 @@ export function documentInstrument(options: DocumentInstrumentOptions): Instrume
           entry={entry}
           layout={loaded.kind === 'story' ? loaded.story.layout : 'fullscreen'}
           config={ctx.config}
-          state={ctx.state}
+          state={storyState(ctx.state)}
           storyGlobals={loaded.kind === 'story' ? loaded.story.globals : undefined}
           timed={timeline !== null}
         />

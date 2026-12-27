@@ -1,0 +1,98 @@
+import { afterEach, expect, test } from 'vitest';
+import { captureHost } from '@weasel-js/forge/testing/shell';
+import { pictureOf, storyHost } from './capturePicture.fixture';
+
+const added: Element[] = [];
+afterEach(() => {
+  for (const el of added.splice(0)) el.remove();
+});
+
+const ROWS = Array.from({ length: 8 }, (_, i) => `<div data-m="row${i}" style="height:30px">${i}</div>`).join('');
+const scroller = (html: string, style = '') => `<div class="scroller" style="height:100px;overflow:auto;${style}">${html}</div>`;
+
+/** Where each `data-m` box in `root` starts, from `from`'s corner. */
+function places(root: ParentNode, from: Element, zoom = 1): Record<string, string> {
+  const corner = from.getBoundingClientRect();
+  return Object.fromEntries(
+    Array.from(root.querySelectorAll<HTMLElement>('[data-m]'), (el) => {
+      const box = el.getClientRects()[0]!;
+      return [el.dataset.m!, `${Math.round((box.left - corner.left) / zoom)},${Math.round((box.top - corner.top) / zoom)}`];
+    }),
+  );
+}
+
+/** Where the boxes of `host`'s picture are, laid out in this document. */
+function pictured(host: HTMLElement): Record<string, string> {
+  const svg = document.importNode(new DOMParser().parseFromString(captureHost(host).markup, 'image/svg+xml').documentElement, true);
+  svg.setAttribute('style', 'position:absolute;left:0;top:1000px');
+  document.body.append(svg);
+  added.push(svg);
+  return places(svg, svg);
+}
+
+const STICKY = '<div data-m="head" style="position:sticky;top:5px;height:20px"><b data-m="in-head">h</b></div>';
+
+test.each([
+  ['a sticky header', scroller(STICKY + ROWS)],
+  ['a sticky header in a wrapper', scroller(`<div>${STICKY}${ROWS}</div>`)],
+  ['a sticky header a section pushes out', scroller(`<section>${STICKY}<p style="height:40px"></p></section>${ROWS}`)],
+  ['a sticky header made so by an important rule', scroller(`<div>${STICKY.replace('sticky', 'sticky !important')}${ROWS}</div>`)],
+  ['a sticky footer', scroller(`${ROWS}<div data-m="foot" style="position:sticky;bottom:0;height:20px"></div>`)],
+  ["an inner scroller's own sticky header", scroller(`<div style="height:60px;overflow:auto">${STICKY}${ROWS}</div>${ROWS.replaceAll('row', 'outer')}`)],
+  ['a fixed box in a row', scroller(`<div style="border:3px solid"><i data-m="fixed" style="position:fixed;left:40px;top:30px"><b data-m="in-fixed">f</b></i>${ROWS}</div>`)],
+  ['a fixed box a row holds', scroller(`<div style="will-change:transform"><i data-m="fixed" style="position:fixed;top:90px">f</i>${ROWS}</div>`)],
+  ['absolute boxes held outside, one of them turned', scroller(
+    `<i data-m="direct" style="position:absolute;left:40px;top:30px">a</i><div style="margin:4px"><i data-m="deep" style="position:absolute;right:40px;top:50px;width:50%;transform:rotate(20deg)">b</i>${ROWS}</div>`,
+  )],
+  ['an absolute box the scroller holds', scroller(`<div><i data-m="held" style="position:absolute;right:40px;top:130px">a</i>${ROWS}</div>`, 'position:relative')],
+  ['runs of a line', scroller(`<span data-m="run">one</span> two <a data-m="link" style="position:relative;left:5px;top:2px">three</a><b data-m="moved" style="translate:50px">four</b>${ROWS}`)],
+  ['a contents wrapper holding runs, boxes, and a header', scroller(
+    `<div style="display:contents"><span data-m="run">one</span> two <u style="display:contents"><i data-m="deep">three</i></u>${STICKY}${ROWS}</div>`,
+  )],
+] as const)('%s in a scrolled box is pictured where it stands', (_, html) => {
+  const host = storyHost(html);
+  added.push(host);
+  host.querySelector('.scroller')!.scrollTop = 70;
+  const markup = host.outerHTML;
+  expect(pictured(host)).toEqual(places(host, host));
+  expect(host.outerHTML).toBe(markup);
+});
+
+test('a right-to-left box scrolled both ways is pictured where it stands', () => {
+  const host = storyHost(
+    scroller(`<div style="width:900px"><div data-m="corner" style="position:sticky;right:0;top:0;width:50px;height:20px"></div>${ROWS}</div><span data-m="run">one</span>`, 'direction:rtl'),
+  );
+  added.push(host);
+  Object.assign(host.querySelector('.scroller')!, { scrollTop: 70, scrollLeft: -120 });
+  expect(pictured(host)).toEqual(places(host, host));
+});
+
+test('a box scrolled inside another, on a zoomed stage, is pictured where it stands', () => {
+  const stage = document.createElement('div');
+  stage.style.cssText = 'transform:scale(2);transform-origin:0 0';
+  document.body.append(stage);
+  added.push(stage);
+  const host = storyHost(
+    scroller(`<div class="inner" style="height:60px;overflow:auto"><div>${STICKY}<i data-m="fixed" style="position:absolute;left:40px;top:30px">f</i>${ROWS}</div></div>${ROWS.replaceAll('row', 'outer')}`),
+  );
+  stage.append(host);
+  host.querySelector('.scroller')!.scrollTop = 40;
+  host.querySelector('.inner')!.scrollTop = 35;
+  expect(pictured(host)).toEqual(places(host, host, 2));
+});
+
+test('what a scrolled box generates before and after its content moves with it', async () => {
+  const css = '.scroller::before{content:"";display:block;height:80px;background:red}.w{display:contents}.w::after{content:"";display:inline-block;width:20px;height:20px;background:blue}';
+  const html = `<style>${css}</style>${scroller('<div class="w"><p style="margin:0;height:20px;background:lime"></p></div><p style="height:300px"></p>', 'scrollbar-width:none')}`;
+  const light = storyHost(html);
+  const dark = storyHost('<x-scrolled></x-scrolled>');
+  added.push(light, dark);
+  const root = dark.querySelector('x-scrolled')!.attachShadow({ mode: 'open' });
+  root.innerHTML = html;
+  for (const [host, scope] of [[light, light], [dark, root]] as const) {
+    const box = scope.querySelector('.scroller')!;
+    box.scrollTop = 70;
+    const picture = await pictureOf(host);
+    expect([5, 20, 40].map((y) => picture.at(box, 5, y))).toEqual(['255,0,0', '0,255,0', '0,0,255']);
+  }
+});

@@ -12,7 +12,8 @@ import type { IndexEntry } from '../story/types';
 import type { AnswerBook } from './answers';
 import type { FrameActions } from './frameActions';
 import { useCssOverrides } from './cssVars/overrides';
-import { closeLink, type Fault, type Link, useFrameLink } from './frameLink';
+import { closeLink, type Link, useFrameLink } from './frameLink';
+import { type Fault, neverStarted } from './linkStatus';
 import { FramePoolContext, HELLO_TIMEOUT_MS, moveFrame } from './framePool';
 import { GLOBALS_KEY } from './globals';
 import { applyGlobalsTo } from './hostConditions';
@@ -61,6 +62,8 @@ interface FrameMount {
   link: RefObject<Link | null>;
   handedOn: () => boolean;
   setFault: Dispatch<SetStateAction<Fault | null>>;
+  /** Faults the view while it has no link, dropping the presses held for its frame. */
+  fail: (message: string) => void;
   setPending: (pending: boolean) => void;
 }
 
@@ -70,7 +73,7 @@ interface FrameMount {
  * the trial, so a return brings up a new frame and `init` carries them back.
  */
 function mountFrame(m: FrameMount): (() => void) | undefined {
-  const { inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, setFault, setPending } = m;
+  const { inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, setFault, fail, setPending } = m;
   const slot = slotRef.current;
   if (!inView || !slot) return undefined;
   // Already in the slot, loaded and linked, when it came from the view this one replaced.
@@ -86,7 +89,7 @@ function mountFrame(m: FrameMount): (() => void) | undefined {
   // over then is one the frame, which keeps only its first, would still take in place of the right one.
   const unheard = adopted || claimed
     ? undefined
-    : setTimeout(() => setFault({ phase: null, message: `Frame did not start: ${src}` }), HELLO_TIMEOUT_MS);
+    : setTimeout(() => fail(`Frame did not start: ${src}`), HELLO_TIMEOUT_MS);
   const onMessage = (event: MessageEvent) => {
     if (event.source !== frame.contentWindow || event.origin !== location.origin) return;
     if ((event.data as { type?: unknown } | null)?.type !== FRAME_HELLO) return;
@@ -94,6 +97,13 @@ function mountFrame(m: FrameMount): (() => void) | undefined {
     connectRef.current(frame);
   };
   window.addEventListener('message', onMessage);
+  // A new forge document opens its own link with its hello, before this or after; any other leaves nobody on the port.
+  const onLoad = () => {
+    if (!link.current || (frame.contentDocument && frame.contentDocument === link.current.document)) return;
+    closeLink(link);
+    fail('The frame left its story');
+  };
+  frame.addEventListener('load', onLoad);
   if (claimed) {
     moveFrame(slot, claimed);
     connectRef.current(claimed);
@@ -103,6 +113,7 @@ function mountFrame(m: FrameMount): (() => void) | undefined {
   }
   return () => {
     window.removeEventListener('message', onMessage);
+    frame.removeEventListener('load', onLoad);
     clearTimeout(unheard);
     if (handedOn()) return;
     closeLink(link);
@@ -150,6 +161,10 @@ export function FrameView(props: FrameViewProps) {
   const presses = useRef<string[]>([]);
   // ...for this story only: another story's frame has no such action.
   useEffect(() => () => void presses.current.splice(0), [src]);
+  const fail = useCallback((message: string) => {
+    setFault({ phase: null, message });
+    presses.current.splice(0);
+  }, []);
 
   const { connect, adopt, link } = useFrameLink({
     latest: latestRef,
@@ -183,8 +198,8 @@ export function FrameView(props: FrameViewProps) {
   });
 
   useEffect(
-    () => mountFrame({ inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, setFault, setPending }),
-    [inView, src, connectRef, latestRef, handedOn, link, generation, setPending],
+    () => mountFrame({ inView, src, slotRef, iframeRef, latest: latestRef, connect: connectRef, link, handedOn, setFault, fail, setPending }),
+    [inView, src, connectRef, latestRef, handedOn, link, generation, setPending, fail],
   );
 
   useEffect(() => {
@@ -201,7 +216,7 @@ export function FrameView(props: FrameViewProps) {
     [answers, ctx.config, copy, trialId],
   );
 
-  useFrameActions(copy ? undefined : props.actions, trialCtx.setConfig, link, presses);
+  useFrameActions(copy ? undefined : props.actions, trialCtx.setConfig, link, fault, presses);
   useCopyFrame({ copy, setup: props.setup, globals, host: hostRef, frame: iframeRef, pending, link });
 
   return (
@@ -225,22 +240,25 @@ export function FrameView(props: FrameViewProps) {
 
 /**
  * Attaches the story's action buttons to trial `setConfig`: a press goes to the frame once it has its `init`, and is
- * held in `presses` until then.
+ * held in `presses` until then, or dropped where a fault stands in place of a story that never rendered.
  */
 function useFrameActions(
   actions: FrameViewProps['actions'],
   setConfig: FrameViewProps['ctx']['setConfig'],
   link: { readonly current: Link | null },
+  fault: Fault | null,
   presses: { readonly current: string[] },
 ): void {
+  const latestFault = useLatest(fault);
   useEffect(
     () =>
       actions?.attach(setConfig, (path) => {
         const current = link.current;
+        if (current ? neverStarted(current.status) : latestFault.current) return;
         if (current?.sent) current.channel.send({ type: 'action', path });
         else presses.current.push(path);
       }),
-    [actions, setConfig, link, presses],
+    [actions, setConfig, link, latestFault, presses],
   );
 }
 

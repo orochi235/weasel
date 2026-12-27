@@ -4,16 +4,17 @@ import { type RefObject, useCallback, useContext, useEffect, useMemo, useRef, us
 import { StoryRoleContext } from '../csf/argsContext';
 import type { FrameSetup } from '../frame/FrameController';
 import type { StoryGlobals } from '../protocol/messages';
-import { openingState } from '../story/openingState';
 import type { LoadedStory } from '../story/types';
 import { ClockContext } from '../timeline/context';
 import { frameDecorators } from '../frame/frameDecorators';
 import { useTrialGlobals } from './StoryGlobalsContext';
 import { GLOBALS_KEY, storyConfig, writeStoryConfig } from './globals';
 import { LiveCopies, StoryCopy } from './loupe/LiveCopies';
+import { storyState } from './openingFault';
 import { useRouteHold } from './routeSync';
 import { StoryBody } from './StoryBody';
 import { TrialHost } from './TrialHost';
+import { useOpeningState } from './useOpeningState';
 
 /** Props for `StoryTrial`. */
 export interface StoryTrialProps {
@@ -27,7 +28,6 @@ export interface StoryTrialProps {
   onError?: (error: unknown) => void;
 }
 
-
 /** A story rendered in the workshop document, inside a `TrialHost`, from the trial's own config and state. */
 export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: StoryTrialProps) {
   const latestRef = useLatest(ctx);
@@ -36,27 +36,10 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
   const config = storyConfig(ctx.config, heldConfig);
   if (config !== heldConfig) setHeldConfig(config);
 
-  // Seeded from the config committed when it runs, not the first render's: a deep link's knobs may still be on their
+  // Run against the config committed when it runs, not the first render's: a deep link's knobs may still be on their
   // way in, and the trial the route owns waits for them.
-  const [seed] = useState(() => (ctx.state === null && story.initialState ? () => openingState(story, storyConfig(latestRef.current.config)) : null));
-  const [initialization, setInitialization] = useState<
-    { kind: 'pending' } | { kind: 'ready' } | { kind: 'fault'; error: unknown }
-  >({ kind: seed ? 'pending' : 'ready' });
-  const started = useRef(false);
-  const routeHold = useRouteHold(useContext(TrialIdContext));
-  useEffect(() => {
-    if (!seed || started.current || routeHold) return;
-    started.current = true;
-    let result: { kind: 'ready' } | { kind: 'fault'; error: unknown } = { kind: 'ready' };
-    let state: unknown;
-    try {
-      state = seed();
-    } catch (error) {
-      result = { kind: 'fault', error };
-    }
-    if (result.kind === 'ready') latestRef.current.setState(state);
-    setInitialization(result);
-  }, [seed, latestRef, routeHold]);
+  const hold = useRouteHold(useContext(TrialIdContext));
+  const { pending, fault } = useOpeningState({ story, state: ctx.state, config, latest: latestRef, hold });
 
   // Stable, as the frame's were: a story may list them as effect dependencies.
   // The pins belong to the trial; a story cannot see them, so it cannot set them either.
@@ -88,14 +71,14 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
     story,
     config,
     setConfig,
-    state: ctx.state,
+    state: storyState(ctx.state),
     setState,
     decorators,
   };
-  const render = (globals: StoryGlobals) => initialization.kind === 'pending' ? null : (
+  const render = (globals: StoryGlobals) => pending ? null : (
     <StoryRoleContext.Provider value={role}>
       <ClockContext.Provider value={clock}>
-        <StoryBody {...body} onError={reportError} globals={globals} initializationFault={initialization.kind === 'fault' ? initialization : undefined} />
+        <StoryBody {...body} onError={reportError} globals={globals} initializationFault={fault} />
       </ClockContext.Provider>
     </StoryRoleContext.Provider>
   );
@@ -112,7 +95,7 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
       >
         {render}
       </TrialHost>
-      {initialization.kind === 'ready' && <LiveCopies trialId={trialId} layout={story.layout} setup={setup} trialConfig={ctx.config} {...(story.globals ? { storyGlobals: story.globals } : {})}>
+      {!pending && !fault && <LiveCopies trialId={trialId} layout={story.layout} setup={setup} trialConfig={ctx.config} {...(story.globals ? { storyGlobals: story.globals } : {})}>
         {(globals, args) => <StoryCopy body={body} clock={clock} globals={globals} args={args} />}
       </LiveCopies>}
     </>

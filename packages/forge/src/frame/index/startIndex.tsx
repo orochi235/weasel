@@ -61,7 +61,7 @@ export function startIndex(options: StartIndexOptions): () => void {
   const services = startFrameServices(document, send, setup.cssVarsScope);
   let globals: StoryGlobals | null = null;
   let cancelAnnounce: (() => void) | undefined;
-  /** `init`, `config`, `state` and `globals` messages received, as the shell counts them for a fault's `seq`. */
+  /** `init` and `inputs` messages received, as the shell counts them for a fault's `seq`. */
   let seq = 0;
   let revision = 0;
   let failed = false;
@@ -94,13 +94,11 @@ export function startIndex(options: StartIndexOptions): () => void {
     if (services.handle(msg)) return;
     switch (msg.type) {
       case 'init':
-      case 'globals':
-      case 'config':
-      case 'state':
+      case 'inputs':
         seq += 1;
         // A throw faults the frame as a story's input does; otherwise the trial would wait on a frame that never answers.
         try {
-          if (msg.type === 'init' || msg.type === 'globals') globals = msg.globals;
+          globals = msg.globals ?? globals;
           if (!globals) break;
           setup.applyGlobals?.(globals, globalsTarget);
           failed = false;

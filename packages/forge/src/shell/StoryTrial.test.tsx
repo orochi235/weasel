@@ -93,9 +93,11 @@ describe('StoryTrial', () => {
     );
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
-      renderWithIcons(
-        <StoryTrial story={bad!} setup={{}} ctx={{ config: {}, state: null, setConfig: () => {}, setState: () => {} }} onError={onError} />,
-      );
+      function Trial() {
+        const [state, setState] = useState<unknown>(null);
+        return <StoryTrial story={bad!} setup={{}} ctx={{ config: {}, state, setConfig: () => {}, setState }} onError={onError} />;
+      }
+      renderWithIcons(<Trial />);
       expect(screen.getByText(error.message)).toBeInTheDocument();
       expect(onError).toHaveBeenCalledExactlyOnceWith(error);
       expect(render).not.toHaveBeenCalled();
