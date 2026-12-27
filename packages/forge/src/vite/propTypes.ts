@@ -103,7 +103,11 @@ export async function createPropReader(
   };
 
   const sourceOf = (file: string) => {
-    if (configs.refresh()) services.clear();
+    if (configs.refresh()) {
+      // The registry they share outlives them, and holds each one's files until it is disposed.
+      for (const service of services.values()) service.dispose();
+      services.clear();
+    }
     const config = configs.configFor(file);
     const program = serviceFor(config).getProgram();
     const source = program?.getSourceFile(file);
