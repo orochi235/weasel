@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act as settle, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
 import { ActionsProvider } from '@weasel-js/routing/react';
 import type { PrefGroup, PrefLeaf, PrefOrder } from '@weasel-js/prefs';
@@ -70,6 +70,20 @@ describe('Alt+arrow reordering', () => {
     } finally {
       HTMLElement.prototype.scrollIntoView = real;
     }
+  });
+
+  it('names the shortcuts on a control a cell mounts, or renames, without the bar rendering', async () => {
+    let load = (_: string): void => {};
+    function Late() {
+      const [own, setOwn] = useState<string>();
+      load = setOwn;
+      return own === undefined ? <i /> : <button type="button" aria-keyshortcuts={own}>late</button>;
+    }
+    render(host(<Bar onReorder={() => {}}><Late key="late" /><button key="b" type="button">b</button></Bar>));
+    await settle(async () => load('L'));
+    expect(button('late')).toHaveAttribute('aria-keyshortcuts', 'L Alt+ArrowLeft Alt+ArrowRight');
+    await settle(async () => load('M'));
+    expect(button('late')).toHaveAttribute('aria-keyshortcuts', 'M Alt+ArrowLeft Alt+ArrowRight');
   });
 
   it('announces the new position', () => {

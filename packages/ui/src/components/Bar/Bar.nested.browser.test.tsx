@@ -41,26 +41,6 @@ it('draws a bar across inside a bar down by its own orientation, and the parts b
   expect(box('Side', 'back').top).toBeGreaterThan(box('Side', 'front').top);
 });
 
-it("marks a drop by the orientation and direction of the bar the unit is in", () => {
-  draw(
-    <Bar label="Outer" orientation="vertical" rootAttrs={{ dir: 'rtl' }}>
-      <PrefsBar label="Inner" orientation="horizontal" schema={arrange} values={{}} onReorder={() => {}} rootAttrs={{ dir: 'ltr' }} />
-      <PrefsBar label="Side" schema={arrange} values={{}} onReorder={() => {}} />
-    </Bar>,
-  );
-  const shadow = (bar: string, selector: string) => {
-    const el = screen.getByRole('toolbar', { name: bar }).querySelector<HTMLElement>(selector)!;
-    el.setAttribute('data-bar-drop', 'before');
-    return getComputedStyle(el).boxShadow.replace(/^.*\) /, '');
-  };
-  const cell = '[data-bar-item]';
-  const unit = '[data-bar-unit="front"]';
-  expect(shadow('Inner', cell)).toBe('-2px 0px 0px 0px');
-  expect(shadow('Inner', unit)).toBe('-2px 0px 0px 0px');
-  expect(shadow('Side', cell)).toBe('0px -2px 0px 0px');
-  expect(shadow('Side', unit)).toBe('0px -2px 0px 0px');
-});
-
 it('stacks actions opened from an overflow menu, and not those of a bar across in it', async () => {
   draw(
     <div style={{ width: 40 }}>

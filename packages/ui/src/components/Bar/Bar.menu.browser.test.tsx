@@ -1,11 +1,14 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { ActionsProvider, useAction } from '@weasel-js/routing/react';
 import type { Action } from '@weasel-js/routing';
-import { pref } from '@weasel-js/prefs';
+import { pref, type PrefGroup } from '@weasel-js/prefs';
+import { Bar, BarMenu, BarPopover } from '@weasel-js/ui/components/Bar';
 import { PrefsBar } from '@weasel-js/ui/components/PrefsBar';
+import { RunScope } from '@weasel-js/ui/components/Run';
+import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
 afterEach(cleanup);
 
@@ -43,4 +46,42 @@ it('closes on a second press of its button rather than reopening', async () => {
   expect(screen.getByRole('menu')).toBeDefined();
   await userEvent.click(trigger);
   expect(screen.queryByRole('menu')).toBeNull();
+});
+
+it('opens a menu whose button is folded into More over it, taking a press', async () => {
+  const onChange = vi.fn();
+  const view: PrefGroup = { name: 'View', as: 'menu', children: { grid: { kind: 'boolean', name: 'Grid', description: '', default: false } } };
+  renderWithIcons(
+    <div style={{ width: 40 }}>
+      <Bar label="Tools" overflow="menu">
+        <button key="a" type="button" style={{ width: 30 }}>a</button>
+        <BarMenu key="view" label="View" schema={view} values={() => false} onChange={onChange} />
+      </Bar>
+    </div>,
+  );
+  await userEvent.click(await screen.findByRole('button', { name: 'More' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'View' }));
+  await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Grid' }));
+  expect(onChange).toHaveBeenCalledWith('grid', true);
+});
+
+it("opens More on the side its run names, as the bar's own popovers open", async () => {
+  await page.viewport(800, 600);
+  renderWithIcons(
+    <div style={{ height: 90 }}>
+      <RunScope side="right">
+        <Bar label="Tools" orientation="vertical" overflow="menu">
+          <BarPopover key="p" label="P" icon={<i />}>x</BarPopover>
+          <button key="b" type="button" style={{ height: 80 }}>b</button>
+        </Bar>
+      </RunScope>
+    </div>,
+  );
+  for (const name of ['P', 'More']) {
+    const trigger = await screen.findByRole('button', { name });
+    await userEvent.click(trigger);
+    const { left } = (await screen.findByRole('dialog', { name })).getBoundingClientRect();
+    expect(left, name).toBeGreaterThanOrEqual(trigger.getBoundingClientRect().right);
+    await userEvent.keyboard('{Escape}');
+  }
 });

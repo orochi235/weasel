@@ -67,19 +67,53 @@ export function orderedKeysOf(order: PrefOrder | undefined, keysOf: KeysOf | und
   };
 }
 
+/** `listed`, a container's whole list, with the keys in `shown` in the order they are shown, each other key keeping its
+ *  place. */
+export function asShown(listed: readonly string[], shown: readonly string[]): readonly string[] {
+  const held = new Set(listed);
+  const next = shown.filter((key) => held.has(key)).values();
+  const moved = new Set(shown);
+  return listed.map((key) => (moved.has(key) ? (next.next().value ?? key) : key));
+}
+
+/** What {@link orderUnits} orders: a unit by its place, the edge of a run by the container it is `of`, or neither. */
+export interface Orderable {
+  at?: UnitPlace;
+  of?: string;
+}
+
+/** The key `item` goes by among `container`'s: its unit's, or that of the run it edges; null for neither, and for an
+ *  edge of `container` itself. */
+function keyAmong(container: string, { at, of }: Orderable): string | null {
+  if (at !== undefined) return keyIn(container, at.in, at.unit);
+  return of === undefined || of === container ? null : keyIn(container, of, '');
+}
+
+/** `list` cut into one run per neighboring key of `container`'s, what has no key joining the run it lies inside. */
+function runsOf<T extends Orderable>(list: readonly T[], container: string): { key: string | null; items: readonly T[] }[] {
+  const runs: { key: string | null; items: readonly T[] }[] = [];
+  let loose: T[] = [];
+  for (const item of list) {
+    const key = keyAmong(container, item);
+    const last = runs.at(-1);
+    if (key === null) loose.push(item);
+    else {
+      if (last?.key === key) last.items = [...last.items, ...loose, item];
+      else runs.push(...loose.map((one) => ({ key: null, items: [one] })), { key, items: [item] });
+      loose = [];
+    }
+  }
+  return [...runs, ...loose.map((one) => ({ key: null, items: [one] }))];
+}
+
 /**
  * `list` with its units in `order`, each container's among the places its own hold, those of a container inside it
- * moving as one. What has no place, or a key `keysOf` does not list, stays where it is.
+ * moving as one with the dividers around and between them. What has no place, or a key `keysOf` does not list, stays
+ * where it is.
  */
-export function orderUnits<T extends { at?: UnitPlace }>(list: readonly T[], order: PrefOrder | undefined, keysOf: KeysOf, container = ''): readonly T[] {
+export function orderUnits<T extends Orderable>(list: readonly T[], order: PrefOrder | undefined, keysOf: KeysOf, container = ''): readonly T[] {
   if (order === undefined) return list;
-  const runs: { key: string | null; items: readonly T[] }[] = [];
-  for (const item of list) {
-    const key = item.at === undefined ? null : keyIn(container, item.at.in, item.at.unit);
-    const last = runs.at(-1);
-    if (last && key !== null && last.key === key) last.items = [...last.items, item];
-    else runs.push({ key, items: [item] });
-  }
+  const runs = runsOf(list, container);
   for (const run of runs) {
     if (run.key === null || run.items.every((item) => item.at?.in === container)) continue;
     run.items = orderUnits(run.items, order, keysOf, container === '' ? run.key : `${container}.${run.key}`);

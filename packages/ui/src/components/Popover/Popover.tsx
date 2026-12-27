@@ -1,10 +1,12 @@
-import { forwardRef, useCallback, useMemo, useRef } from 'react';
+import { forwardRef, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import { mergeRefs } from 'react-aria';
-import { Popover as RACPopover, type PopoverProps as RACPopoverProps } from 'react-aria-components';
+import { OverlayTriggerStateContext, Popover as RACPopover, type PopoverProps as RACPopoverProps } from 'react-aria-components';
+import { useLatest } from '@weasel-js/react';
 import { targetInBlockUnits } from '../../overlays/blockFrame';
 import { boundaryInFrame, frameBoundary, targetInFrame } from '../../overlays/overlayFrame';
 import { useOverlayTarget, withPortalTarget } from '../../overlays/portalHost';
 import { useOverlayFrame } from '../../overlays/useOverlayFrame';
+import { useInBarLane } from '../Bar/barOnce';
 
 /** Props for {@link Popover}: React Aria's, with `open` for its `isOpen`. */
 export type PopoverProps = Omit<RACPopoverProps, 'isOpen'> & {
@@ -30,8 +32,20 @@ export type PopoverProps = Omit<RACPopoverProps, 'isOpen'> & {
  * caller's, or its absence. React Aria's own fallback to an opening point, used only by its preview trigger, is not
  * kept.
  */
-export const Popover = forwardRef<HTMLElement, PopoverProps>(function Popover(
-  { getTargetRect, boundaryElement, open, ...props },
+export const Popover = forwardRef<HTMLElement, PopoverProps>(function Popover(props, ref) {
+  return <LayeredPopover {...props} ref={ref} />;
+});
+
+/** An element of the opener's that a popover portals into, and the ref that takes it into the popover's container. */
+export interface PopoverLayer {
+  element: HTMLElement;
+  hold: (container: Element | null) => void;
+}
+
+/** A {@link Popover} that portals into `layer`, itself put in the container a `Popover` would portal into while it is
+ *  open. */
+export const LayeredPopover = forwardRef<HTMLElement, PopoverProps & { layer?: PopoverLayer }>(function LayeredPopover(
+  { getTargetRect, boundaryElement, open, layer, ...props },
   ref,
 ) {
   const own = useRef<HTMLElement | null>(null);
@@ -44,13 +58,27 @@ export const Popover = forwardRef<HTMLElement, PopoverProps>(function Popover(
     },
     [getTargetRect, frame],
   );
-  const merged = useMemo(() => mergeRefs<HTMLElement>(own, ref, hold), [ref, hold]);
+  // A bar folding the trigger away keeps it mounted, out of sight, where nothing can be anchored to it.
+  const trigger = useContext(OverlayTriggerStateContext);
+  const folded = useInBarLane();
+  const shut = useLatest(open !== undefined ? props.onOpenChange : trigger?.setOpen);
+  const foldedOpen = folded && (open ?? trigger?.isOpen) === true;
+  useEffect(() => {
+    if (foldedOpen) shut.current?.(false);
+  }, [foldedOpen, shut]);
+  const holdLayer = layer?.hold;
+  const into = frame ?? container;
+  const holdLayered = useCallback((el: HTMLElement | null) => {
+    hold(el);
+    holdLayer?.(el && (into ?? document.body));
+  }, [hold, holdLayer, into]);
+  const merged = useMemo(() => mergeRefs<HTMLElement>(own, ref, holdLayered), [ref, holdLayered]);
   return (
     <>
       {anchor}
       {ready && (
         <RACPopover
-          {...withPortalTarget(props, frame ?? container)}
+          {...withPortalTarget(props, layer?.element ?? into)}
           {...(open !== undefined ? { isOpen: open } : {})}
           ref={merged}
           boundaryElement={frame ? (boundaryElement ? boundaryInFrame(boundaryElement, frame) : frameBoundary(frame)) : boundaryElement}

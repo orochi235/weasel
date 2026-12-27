@@ -1,13 +1,14 @@
 /**
- * Property tests of a bar's reorder helpers: `movedOrder` writes one container's list as a move of one key, and
- * `childKeysAt` finds the group at a path and nothing else, its keys including `Object.prototype`'s names.
+ * Property tests of a bar's reorder helpers: `movedOrder` writes one container's list as a move of one key,
+ * `childKeysAt` finds the group at a path and nothing else, its keys including `Object.prototype`'s names, and
+ * `orderUnits` puts every container's units in order, however deep, each run kept whole between its dividers.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { PrefGroup } from '@weasel-js/prefs';
+import { resolveOrder, type PrefGroup } from '@weasel-js/prefs';
 import { moveItems } from '@weasel-js/ui-input';
 import { key, prefGroup, runs, segment as seg, tally, timeoutFor } from '../../pbt.fixture';
-import { childKeysAt, movedOrder } from './barOrder';
+import { childKeysAt, movedOrder, orderUnits, type Orderable } from './barOrder';
 
 const RUNS = 300;
 
@@ -61,6 +62,51 @@ describe('movedOrder', () => {
     t.atLeast('refused', 30);
     t.atLeast('moved', 30);
   }, timeoutFor(RUNS, 1));
+});
+
+type Entry = Orderable & { name: string };
+
+/** `g`'s line as a schema's bar draws it, a divider on each side of a nested group, each container's keys as `keysAt`
+ *  lists them. */
+function lineOf(g: PrefGroup, keysAt: (path: string, keys: string[]) => readonly string[], at = ''): Entry[] {
+  return keysAt(at, Object.keys(g.children)).flatMap((k): Entry[] => {
+    const child = g.children[k]!;
+    const path = at === '' ? k : `${at}.${k}`;
+    if ('kind' in child) return [{ name: path, at: { in: at, unit: k } }];
+    return [{ name: `${path} before`, of: path }, ...lineOf(child as PrefGroup, keysAt, path), { name: `${path} after`, of: path }];
+  });
+}
+
+describe('orderUnits', () => {
+  it('draws every container’s units in its resolved order, nested runs whole between their dividers', async () => {
+    const t = tally();
+    await fc.assert(fc.property(group, fc.array(fc.nat(99), { minLength: 1, maxLength: 60 }), (g, picks) => {
+      let at = 0;
+      const pick = (): number => picks[at++ % picks.length]!;
+      const order = Object.fromEntries(groupPaths(g).flatMap((path): [string, string[]][] => {
+        const keys = childKeysAt(g, path)!;
+        const ranked = keys.map((k) => ({ k, rank: pick() })).sort((a, b) => a.rank - b.rank).map(({ k }) => k);
+        return pick() < 20 ? [] : [[path, ranked.filter(() => pick() < 80)]];
+      }));
+      const stored = (path: string): string[] | undefined => (Object.hasOwn(order, path) ? order[path] : undefined);
+      const line = lineOf(g, (_, keys) => keys);
+      const wanted = lineOf(g, (path, keys) => resolveOrder(keys, stored(path), 'schema'));
+      const names = (entries: readonly Entry[]) => entries.map((e) => e.name);
+      expect(names(orderUnits(line, order, () => undefined))).toEqual(names(wanted));
+      expect(names(orderUnits(line, order, (path) => {
+        const keys = childKeysAt(g, path);
+        return keys && resolveOrder(keys, stored(path), 'schema');
+      }))).toEqual(names(wanted));
+      if (names(wanted).join() !== names(line).join() && line.some((e) => e.of?.includes('.'))) t.count('nested move');
+    }), runs(RUNS));
+    t.atLeast('nested move', 15);
+  }, timeoutFor(RUNS, 3));
+
+  it('keeps a divider the caller placed by hand where it is, at the top level and inside a run', () => {
+    const unit = (path: string, unit: string): Entry => ({ name: unit, at: { in: path, unit } });
+    const line = [unit('', 'a'), { name: '|' }, unit('g', 'p'), { name: '/' }, unit('g', 'q')];
+    expect(orderUnits(line, { '': ['g', 'a'], g: ['q', 'p'] }, () => undefined).map((e) => e.name).join('')).toBe('q/p|a');
+  });
 });
 
 describe('childKeysAt, shrunk', () => {

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { BarField } from './BarField';
 
@@ -72,6 +73,22 @@ describe('BarField', () => {
     render(<BarField kind="boolean" control="checkbox" name="Guides" value={false} onChange={onChange} />);
     fireEvent.click(screen.getByText('Guides'));
     expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it('steps a clearable flag from not set to on, to off, and back to not set', () => {
+    function Grid() {
+      const [on, setOn] = useState<boolean>();
+      return <BarField kind="boolean" name="Grid" value={on} onChange={setOn} onClear={() => setOn(undefined)} />;
+    }
+    render(<Grid />);
+    const box = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Grid' });
+    const state = () => (box().indeterminate ? 'unset' : box().checked);
+    const seen = [state()];
+    for (let i = 0; i < 3; i++) {
+      fireEvent.click(box());
+      seen.push(state());
+    }
+    expect(seen).toEqual(['unset', true, false, 'unset']);
   });
 
   it("toggles a switch from a click on its words, as a checkbox's words do", () => {

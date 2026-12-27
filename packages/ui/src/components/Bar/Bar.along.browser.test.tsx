@@ -314,3 +314,24 @@ for (const [name, transform, turn, scale] of [
     expect(Math.abs(third() - before + 25), `third ${before} → ${third()}`).toBeLessThanOrEqual(1);
   });
 }
+
+test('a popover opens outward on screen as its host turns, and as laid out where it portals into what turns', async () => {
+  const host = (transform?: string, themed = false) => <div data-testid="turned" {...(themed ? { 'data-wzl-mode': 'dark' } : {})} style={{ transform, margin: 200, width: 240 }}><Lens top={0} schema={FIELDS} /></div>;
+  const placed = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Blur' }));
+    const side = (await screen.findByRole('dialog', { name: 'Blur' })).closest('[data-placement]')!.getAttribute('data-placement');
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
+    return side;
+  };
+  const { rerender, unmount } = renderWithIcons(host());
+  expect(await placed()).toBe('top');
+  rerender(host('rotate(90deg)'));
+  expect(await placed()).toBe('right');
+  // Turned the other way, and over to where the left has room for it.
+  Object.assign(screen.getByTestId('turned').style, { transform: 'rotate(-90deg)', marginLeft: '400px' });
+  expect(await placed()).toBe('left');
+  unmount();
+  renderWithIcons(host('rotate(90deg)', true));
+  expect(await placed()).toBe('top');
+});

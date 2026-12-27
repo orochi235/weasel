@@ -102,6 +102,8 @@ export function MenuPanel(props: {
       role="menu"
       dir={props.dir}
       {...overlayMark}
+      // Opened from inside a React Aria modal, it is neither inert nor outside its focus trap or its press.
+      data-react-aria-top-layer=""
       tabIndex={-1}
       className={s.panel}
       aria-activedescendant={highlight == null ? undefined : `${idBase}-${level}-${highlight}`}

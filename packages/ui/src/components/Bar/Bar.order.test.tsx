@@ -41,6 +41,15 @@ describe('Bar order', () => {
     expect(names().slice(0, 4)).toEqual(['B', 'A', 'Q', 'P']);
   });
 
+  it('moves a section past the units on either side of it in the section holding it', () => {
+    const text: PrefGroup = {
+      name: 'Tools',
+      children: { text: { name: 'Text', as: 'section', children: { size: act('Size'), spacing: { name: 'Spacing', as: 'section', children: { gap: act('Gap') } }, weight: act('Weight') } } },
+    };
+    render(<PrefsBar schema={text} order={{ text: ['spacing', 'size', 'weight'] }} label="Tools" />);
+    expect([...screen.getByRole('toolbar').children].map((el) => el.querySelector('button')?.getAttribute('aria-label') ?? '|')).toEqual(['Gap', '|', 'Size', 'Weight']);
+  });
+
   it('marks each cell with its key and its container when onReorder is given', () => {
     const { container } = render(withActions(<PrefsBar schema={schema} onReorder={() => {}} />));
     const marks = [...container.querySelectorAll('[data-bar-unit]')].map((el) => [el.getAttribute('data-bar-in'), el.getAttribute('data-bar-unit')]);
@@ -114,6 +123,13 @@ describe('a raw Bar given an order', () => {
     expect(names()).toEqual(['c', 'a']);
     fireEvent.keyDown(screen.getByRole('button', { name: 'c' }), { key: 'ArrowRight', altKey: true });
     expect(onReorder).toHaveBeenCalledWith({ '': ['b', 'a', 'c'] });
+  });
+
+  it('starts a first move from its children as drawn, whatever order keysOf lists them in', () => {
+    const onReorder = vi.fn();
+    render(<Bar keysOf={() => ['a', 'hidden', 'b', 'c']} onReorder={onReorder}>{key('c')}{key('b')}{key('a')}</Bar>);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'c' }), { key: 'ArrowRight', altKey: true });
+    expect(onReorder).toHaveBeenCalledWith({ '': ['hidden', 'b', 'c', 'a'] });
   });
 });
 

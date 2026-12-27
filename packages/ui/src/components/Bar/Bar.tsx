@@ -3,8 +3,7 @@ import type { IconSpec } from '@weasel-js/icons';
 import type { PrefBarLead, PrefBarOverflow, PrefOrder } from '@weasel-js/prefs';
 import { BarAlong } from './BarAlong';
 import { dividedItems, lineItems, unitKeysOf } from './barItems';
-import { BarMarkContext, orderedKeysOf, type KeysOf } from './barOrder';
-import { BarOnceScope } from './barOnce';
+import { asShown, BarMarkContext, orderedKeysOf, type KeysOf } from './barOrder';
 import { BarLine } from './BarLine';
 import { FormScope } from '../ActionButton/controlForm';
 import { BarDivider, BarGroup, BarItem, BarReadout, BarSpacer, type BarAttrs } from './barParts';
@@ -110,9 +109,13 @@ export function Bar(own: BarProps) {
   const listed = orderedKeysOf(own.order, own.keysOf);
   const { items: read, repeated } = lineItems(own.children, onReorder !== undefined, own.order, listed);
   // Which units each container holds, and in what order, is answered here once, from every child, folded ones
-  // included: the caller's list where it gives one, else the bar's own units. What a condition hides is no child.
+  // included. A move is made in the caller's list where it gives one, its units in the order shown, else among the bar's
+  // own. What a condition hides is no child.
   const unitsOf = unitKeysOf(read);
-  const keysOf: KeysOf = (container) => listed(container) ?? unitsOf(container);
+  const keysOf: KeysOf = (container) => {
+    const [all, units] = [listed(container), unitsOf(container)];
+    return all && units ? asShown(all, units) : (all ?? units);
+  };
   const props = { ...own, keysOf, unitsOf, onReorder, off: state === 'disabled' || own.off === true };
   const sm = useControlSize(props.size) === 'sm';
   const items = props.divided ? dividedItems(read) : read;
@@ -130,11 +133,9 @@ export function Bar(own: BarProps) {
     ? <BarAlong {...props} items={items} sm={sm} shape={run.shape!} align={run.align ?? 'center'} />
     : <BarLine {...props} items={items} sm={sm} wrap={wrap} overflow={overflow} orientation={props.orientation ?? run.orientation} />;
   return holdScope(own, (
-    <BarOnceScope keys={read.map((item) => item.key)}>
-      <BarMarkContext.Provider value={onReorder !== undefined}>
-        <FormScope form="bar">{withControlSize(own.size, bar)}</FormScope>
-      </BarMarkContext.Provider>
-    </BarOnceScope>
+    <BarMarkContext.Provider value={onReorder !== undefined}>
+      <FormScope form="bar">{withControlSize(own.size, bar)}</FormScope>
+    </BarMarkContext.Provider>
   ));
 }
 

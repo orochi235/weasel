@@ -1,12 +1,12 @@
 import { layoutBoxOf } from '@weasel-js/routing';
 
-/** What a fit scope remembers of its element's room, as the element's inline size. */
+/** What a fit scope remembers of its element's room, as the element's size along the scope's axis. */
 export interface FitRoom {
-  /** The inline size when the last step was taken: growing past it retries the full forms. */
+  /** The size when the last step was taken: growing past it retries the full forms. */
   steppedAt: number | null;
-  /** The inline size once marked spent, the room that marking gave it included. */
+  /** The size once marked spent, the room that marking gave it included. */
   spentAt: number | null;
-  /** Whether `--fit-natural` holds the inline size at the current labels' full forms. */
+  /** Whether `--fit-natural` holds the size at the current labels' full forms. */
   measured: boolean;
 }
 
@@ -14,53 +14,84 @@ const NATURAL = '--fit-natural';
 const ROOM = 'data-fit-room';
 const SPENT = 'data-fit-spent';
 
-function hasVerticalInlineAxis(style: CSSStyleDeclaration): boolean {
-  return /^(vertical|sideways)/.test(style.writingMode);
+/** The axis of an element its room runs along: the one its text runs along, or the one its lines stack along. */
+export type FitAxis = 'inline' | 'block';
+
+/** Whether `axis` of an element styled `style` runs down the page. */
+const runsDown = (style: CSSStyleDeclaration, axis: FitAxis): boolean => /^(vertical|sideways)/.test(style.writingMode) === (axis === 'inline');
+
+/** `el`'s client size along `axis`. */
+export function clientSizeAlong(el: HTMLElement, axis: FitAxis): number {
+  return runsDown(getComputedStyle(el), axis) ? el.clientHeight : el.clientWidth;
 }
 
-export function inlineClientSize(el: HTMLElement): number {
-  return hasVerticalInlineAxis(getComputedStyle(el)) ? el.clientHeight : el.clientWidth;
-}
-
-export function overflowsInline(el: HTMLElement): boolean {
-  return hasVerticalInlineAxis(getComputedStyle(el)) ? el.scrollHeight > el.clientHeight : el.scrollWidth > el.clientWidth;
+/** Whether what `el` holds overflows it along `axis`. */
+export function overflowsAlong(el: HTMLElement, axis: FitAxis): boolean {
+  return runsDown(getComputedStyle(el), axis) ? el.scrollHeight > el.clientHeight : el.scrollWidth > el.clientWidth;
 }
 
 const px = (v: string): number => Number.parseFloat(v) || 0;
 
 /**
- * `el`'s inline size at the content it holds now, in the terms its own `box-sizing` sizes it in, never short of it:
+ * `el`'s size along `axis` at the content it holds now, in the terms its own `box-sizing` sizes it in, never short of it:
  * a floor a fraction of a pixel short lets the full forms widen the box from inside the observer that restored them.
  */
-function naturalInlineSize(el: HTMLElement): number {
+function naturalSize(el: HTMLElement, axis: FitAxis): number {
   const style = getComputedStyle(el);
-  const vertical = hasVerticalInlineAxis(style);
-  const border = vertical
+  const down = runsDown(style, axis);
+  const border = down
     ? px(style.borderTopWidth) + px(style.borderBottomWidth)
     : px(style.borderLeftWidth) + px(style.borderRightWidth);
-  const client = vertical ? el.clientHeight : el.clientWidth;
-  const scroll = vertical ? el.scrollHeight : el.scrollWidth;
+  const client = down ? el.clientHeight : el.clientWidth;
+  const scroll = down ? el.scrollHeight : el.scrollWidth;
   // The scroll size is rounded to a whole pixel; the layout size is exact once nothing overflows.
   // Both in layout px, which an ancestor transform, one flattening the box included, does not change.
-  const outer = scroll > client ? scroll + 1 + border : (vertical ? layoutBoxOf(el).height : layoutBoxOf(el).width);
+  const outer = scroll > client ? scroll + 1 + border : (down ? layoutBoxOf(el).height : layoutBoxOf(el).width);
   if (style.boxSizing === 'border-box') return outer;
-  const padding = vertical
+  const padding = down
     ? px(style.paddingTop) + px(style.paddingBottom)
     : px(style.paddingLeft) + px(style.paddingRight);
   return outer - border - padding;
 }
 
-/** Marks `el` a fit room while it holds labels, and publishes its inline size at the full forms while it shows them. */
-export function prepareRoom(el: HTMLElement, room: FitRoom, depth: number, atFullForms: boolean): void {
+/** Whether `el` lies on a flex line that runs along its `axis`. */
+function onFlexLine(el: HTMLElement, axis: FitAxis): boolean {
+  const style = getComputedStyle(el);
+  const line = el.parentElement && getComputedStyle(el.parentElement);
+  if (!line || !/flex$/.test(line.display) || /^(absolute|fixed)$/.test(style.position)) return false;
+  // A flex row runs along the container's own inline axis, a column across it.
+  return runsDown(line, line.flexDirection.startsWith('column') ? 'block' : 'inline') === runsDown(style, axis);
+}
+
+/** Whether `el` has joined or left a flex line along `axis` since its natural size was measured. */
+export const lineChanged = (el: HTMLElement, room: FitRoom, axis: FitAxis): boolean =>
+  room.measured && onFlexLine(el, axis) !== (el.getAttribute(ROOM) !== '');
+
+/**
+ * How `el` gets its size along `axis`: `'shared'` where a flex line gives it a share of its room by what it holds,
+ * `'grown'` where the line sizes it by its own `flex-basis` or `flex-grow` instead, and `''` anywhere else.
+ */
+function roomKind(el: HTMLElement, axis: FitAxis): 'shared' | 'grown' | '' {
+  if (!onFlexLine(el, axis)) return '';
+  const style = getComputedStyle(el);
+  return px(style.flexGrow) > 0 || style.flexBasis !== 'auto' ? 'grown' : 'shared';
+}
+
+/** Marks `el` a fit room while it holds labels, and publishes its size along `axis` at the full forms, and how it
+ *  gets that size, while it shows them. */
+export function prepareRoom(el: HTMLElement, room: FitRoom, depth: number, atFullForms: boolean, axis: FitAxis = 'inline'): void {
   if (depth < 1) {
     releaseRoom(el, room);
     return;
   }
+  if (room.measured) return;
+  // Measured without the size the last labels left, which a shorter set would otherwise fill out to.
   el.setAttribute(ROOM, '');
-  if (room.measured || !atFullForms) return;
-  // Measured without the floor the last labels left, which a shorter set would otherwise fill out to.
+  if (!atFullForms) return;
   el.style.removeProperty(NATURAL);
-  el.style.setProperty(NATURAL, `${naturalInlineSize(el)}px`);
+  const kind = roomKind(el, axis);
+  el.style.setProperty(NATURAL, `${naturalSize(el, axis)}px`);
+  if (kind) el.setAttribute(ROOM, kind);
   room.measured = true;
 }
 
@@ -88,12 +119,12 @@ export function forgetRoom(el: HTMLElement | null, room: FitRoom): void {
  * mark otherwise stays: taking it off to measure again takes back the room it gave, which the element's resize
  * observer answers by marking it once more, without end.
  */
-export function settleSpent(el: HTMLElement, room: FitRoom, atLastForms: boolean, overflows: (el: HTMLElement) => boolean): void {
-  if (room.spentAt !== null && inlineClientSize(el) > room.spentAt + 0.5) {
+export function settleSpent(el: HTMLElement, room: FitRoom, atLastForms: boolean, overflows: (el: HTMLElement) => boolean, axis: FitAxis = 'inline'): void {
+  if (room.spentAt !== null && clientSizeAlong(el, axis) > room.spentAt + 0.5) {
     room.spentAt = null;
     el.removeAttribute(SPENT);
   }
   if (room.spentAt !== null || !atLastForms || !overflows(el)) return;
   el.setAttribute(SPENT, '');
-  room.spentAt = inlineClientSize(el);
+  room.spentAt = clientSizeAlong(el, axis);
 }

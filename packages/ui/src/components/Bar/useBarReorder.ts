@@ -6,12 +6,14 @@ import { gapByMidpoint, isNoopDrop } from '@weasel-js/ui-input';
 import type { PrefOrder } from '@weasel-js/prefs';
 import { useLatest } from '@weasel-js/react';
 import { maxOf, minOf } from '@weasel-js/geom';
+import type { BarSide } from './barSide';
+import { inlineDirection } from '../../useRovingTabIndex';
 import { BAR_IN, BAR_ROOT, BAR_UNIT, barUnitKey, keyIn, movedOrder } from './barOrder';
 
 /** Set on the elements of the unit a reorder is dragging. */
 export const BAR_DRAGGING = 'data-bar-dragging';
 
-/** Set on the sibling a dragged unit would land beside: `'before'` or `'after'` it along the line. */
+/** Set on the sibling a dragged unit would land beside, to the {@link BarSide} of that sibling's own box it would land on. */
 export const BAR_DROP = 'data-bar-drop';
 
 const UNIT = `[${BAR_UNIT}]`;
@@ -49,6 +51,10 @@ export interface BarReorderArgs {
   /** How far along the line the middle of a unit's element lies, in `measure`'s px, where the bar placed it and so
    *  knows better than its box. Default, and where it answers undefined: `measure` of the box's middle. */
   unitAt?: (unit: HTMLElement) => number | undefined;
+  /** Whether what comes after a unit's element on the line lies to its right in its own box, where the bar placed it and
+   *  so knows better than its container's `direction`. Default, and where it answers undefined: by that direction, or
+   *  below it in a vertical container. */
+  rightward?: (unit: HTMLElement) => boolean | undefined;
   /** Every child key of the container at a path, in its drawn order, hidden and overflowed children included; undefined
    *  for a container it cannot list, whose drawn units are then the whole list. */
   keysOf?: (container: string) => readonly string[] | undefined;
@@ -117,7 +123,7 @@ function unitDrag(root: RefObject<HTMLElement | null>, now: () => BarReorderArgs
         marked = units[from]?.els ?? [];
         for (const mark of marked) mark.setAttribute(BAR_DRAGGING, '');
         dropMark?.removeAttribute(BAR_DROP);
-        dropMark = markDrop(units, from, to);
+        dropMark = markDrop(units, from, to, now().rightward);
       };
       return {
         live: () => now().onReorder !== undefined,
@@ -136,7 +142,8 @@ function unitDrag(root: RefObject<HTMLElement | null>, now: () => BarReorderArgs
           const { order: was = {}, onReorder: done, keysOf: listOf } = now();
           const target = dropTarget(units, from, to);
           if (target === undefined || !done) return;
-          const next = movedInto(was, container, listOf?.(container), units, from, target);
+          const keys = listOf?.(container) ?? units.map((unit) => unit.key);
+          const next = movedInto(was, container, keys, key, { key: target.unit.key, after: target.after });
           if (next !== was) done(next);
         },
       };
@@ -199,22 +206,26 @@ function dropTarget(units: readonly Unit[], from: number, to: number): { unit: U
 }
 
 /** Marks the sibling the unit at `from` lands beside in gap `to`, or none where it lands where it is. */
-function markDrop(units: readonly Unit[], from: number, to: number): HTMLElement | undefined {
+function markDrop(units: readonly Unit[], from: number, to: number, rightward: BarReorderArgs['rightward']): HTMLElement | undefined {
   const target = dropTarget(units, from, to);
   if (target === undefined) return;
   const el = target.after ? target.unit.els.at(-1) : target.unit.els[0];
-  el?.setAttribute(BAR_DROP, target.after ? 'after' : 'before');
+  el?.setAttribute(BAR_DROP, dropSide(el, target.after, rightward));
   return el;
 }
 
-/**
- * `order` with the unit at `from` moved beside `target` in `container`'s list. With `full`, the container's whole
- * list, the move is made in it, so children nothing draws keep their places; else in the drawn `units`.
- */
-export function movedInto(order: PrefOrder, container: string, full: readonly string[] | undefined, units: readonly Unit[], from: number, target: { unit: Unit; after: boolean }): PrefOrder {
-  const keys = full ?? units.map((unit) => unit.key);
-  const moved = units[from]!.key;
-  const at = keys.indexOf(target.unit.key);
-  if (at < 0 || target.unit.key === moved) return order;
+/** The side of `el`'s own box that what lands before or `after` it on the line lands on. */
+function dropSide(el: HTMLElement, after: boolean, rightward: BarReorderArgs['rightward']): BarSide {
+  const container = el.parentElement!;
+  if (container.getAttribute('data-orientation') === 'vertical') return after ? 'bottom' : 'top';
+  const right = rightward?.(el) ?? inlineDirection(container) === 'ltr';
+  return after === right ? 'right' : 'left';
+}
+
+/** `order` with `container`'s list set to `keys`, all of its children, `moved` taken beside `target` in it; `order` itself
+ *  where `keys` lacks either. */
+export function movedInto(order: PrefOrder, container: string, keys: readonly string[], moved: string, target: { key: string; after: boolean }): PrefOrder {
+  const at = keys.indexOf(target.key);
+  if (at < 0 || target.key === moved) return order;
   return movedOrder(order, container, keys, keys.indexOf(moved), at + (target.after ? 1 : 0));
 }

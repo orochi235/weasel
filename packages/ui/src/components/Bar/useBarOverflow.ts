@@ -7,7 +7,7 @@ import { rewatch, type Watch } from '../Along/useItemLengths';
 import { watchStyled } from '../../watchStyled';
 import type { LineItem } from './barItems';
 import { BAR_ITEM, BAR_LANE, BAR_LEAD, BAR_MORE, BAR_SPACER } from './barMarks';
-import { useBarFold, type BarFold, type BarLengths } from './useBarFold';
+import { useBarFold, type BarFold, type BarLengths, type BarMenuState } from './useBarFold';
 
 /** A straight bar's lengths as last measured, along the axis it was measured on. */
 interface Measured extends BarLengths {
@@ -41,11 +41,13 @@ export interface BarOverflowFit extends BarFold {
 export interface BarOverflowOptions {
   /** The bar's element, where the caller holds the ref; else the hook makes its own. */
   bar?: RefObject<HTMLDivElement | null>;
-  /** Folds nothing while true: a fit scope still has shorter forms to step the labels to. */
+  /** Folds nothing more while true: a fit scope still has shorter forms to step the labels to. */
   hold?: boolean;
   /** The step the bar's fit scope is at; 0, the full forms, without one. Each step measures the line again, and the
    *  natural length stays the one at step 0. */
   step?: number;
+  /** Whether the More menu is open, where the caller holds that; else the hook does. */
+  menu?: BarMenuState;
 }
 
 /**
@@ -66,7 +68,8 @@ export function useBarOverflow(on: boolean, items: readonly LineItem[], vertical
   const [last, setLast] = useState<Measured | null>(null);
   // A length measured across the line is no length along it.
   const measured = last?.vertical === vertical ? last : null;
-  const fold = useBarFold(items, on && options.hold !== true, measured ?? NOTHING);
+  const ownMenu = useState(false);
+  const fold = useBarFold(items, { on, step, hold: options.hold, menu: options.menu ?? ownMenu }, measured ?? NOTHING);
   const keys = useLatest(items.map((item) => item.key));
   const drawn = compositeKey([...items, ...fold.line, ...fold.lane].map((item) => item.key));
   // The host may swap its root element (a status bar's footer), which the ref object alone would not tell the effect.
@@ -111,7 +114,7 @@ export function useBarOverflow(on: boolean, items: readonly LineItem[], vertical
   return {
     ...fold,
     bar,
-    natural: fold.settled ? Math.ceil(line + ahead + frame) : undefined,
+    natural: items.every(({ key }) => sizes.has(key)) ? Math.ceil(line + ahead + frame) : undefined,
     least: end === undefined ? undefined : Math.ceil(end + ahead + frame),
     sizes,
   };

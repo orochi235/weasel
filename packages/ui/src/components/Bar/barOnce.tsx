@@ -1,56 +1,18 @@
-import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useLatest } from '@weasel-js/react';
 
-/** The item of a bar a cell draws, as the path of item keys from the outermost bar, and whether it is a measuring copy. */
-interface BarItemPlace {
-  /** Null in a lane outside any item. */
-  path: string | null;
-  lane: boolean;
+/** Whether a bar draws this cell out of sight, to measure it. */
+const LaneContext = createContext(false);
+
+/** Says whether a bar draws `children` in its lane, out of sight to measure, where nothing in them acts on a
+ *  once-on-mount default and nothing they opened stays open. A lane around the bar holds what the bar draws too. */
+export function BarLaneScope({ lane, children }: { lane: boolean; children: ReactNode }) {
+  const outer = useContext(LaneContext);
+  return <LaneContext.Provider value={outer || lane}>{children}</LaneContext.Provider>;
 }
 
-const ItemContext = createContext<BarItemPlace | null>(null);
-
-/** Which once-on-mount defaults of a bar's items have been spent, by item path: kept by the outermost bar. */
-const SpentContext = createContext<Map<string, true> | null>(null);
-
-const SEP = '\u0000';
-
-/** Draws `children` as the item `itemKey` of the bar around them. */
-export function BarItemScope({ itemKey, children }: { itemKey: string; children: ReactNode }) {
-  const outer = useContext(ItemContext);
-  const path = outer?.path == null ? itemKey : `${outer.path}${SEP}${itemKey}`;
-  return <ItemContext.Provider value={{ path, lane: outer?.lane === true }}>{children}</ItemContext.Provider>;
-}
-
-/** Marks what a bar draws out of sight to measure: nothing in it acts on a once-on-mount default. */
-export function BarLaneScope({ children }: { children: ReactNode }) {
-  const outer = useContext(ItemContext);
-  return <ItemContext.Provider value={{ path: outer?.path ?? null, lane: true }}>{children}</ItemContext.Provider>;
-}
-
-/**
- * Holds what a bar's items remember across the remounts the bar causes, as a cell folding into More and back, for the
- * bar whose item keys are `keys`. The outermost bar keeps the record; each bar forgets an item of its own once it
- * leaves.
- */
-export function BarOnceScope({ keys, children }: { keys: readonly string[]; children: ReactNode }) {
-  const outer = useContext(SpentContext);
-  const [own] = useState(() => new Map<string, true>());
-  const spent = outer ?? own;
-  const place = useContext(ItemContext);
-  const prefix = place?.path == null ? '' : `${place.path}${SEP}`;
-  const keysKey = keys.join(SEP);
-  useLayoutEffect(() => {
-    const kept = new Set(keysKey.split(SEP));
-    for (const path of spent.keys()) {
-      if (!path.startsWith(prefix)) continue;
-      const rest = path.slice(prefix.length);
-      const at = rest.indexOf(SEP);
-      if (!kept.has(at < 0 ? rest : rest.slice(0, at))) spent.delete(path);
-    }
-  }, [spent, prefix, keysKey]);
-  return <SpentContext.Provider value={spent}>{children}</SpentContext.Provider>;
-}
+/** Whether a bar has this cell in its lane, out of sight. */
+export const useInBarLane = (): boolean => useContext(LaneContext);
 
 /** A default a component acts on once on mount, as a menu's `defaultOpen`: whether it is still to come, and setting it. */
 export interface BarOnce {
@@ -61,30 +23,22 @@ export interface BarOnce {
 }
 
 /**
- * A once-on-mount default that holds across the remounts a bar causes: `want` on the caller's mount, then pending until
- * spent. A remount of the same item of a bar, as its cell folds into More or comes back, keeps it spent, until the
- * item leaves the bar. In the copy a bar draws out of sight to measure, never pending. Outside a bar, each mount is the
- * caller's.
+ * A once-on-mount default: `want` on the caller's mount, then pending until spent. A bar keeps its cells mounted as
+ * they fold into More and come back, so it stays spent until the item leaves the bar. While the bar has the cell out of
+ * sight to measure, it is never pending and setting it does nothing.
  */
 export function useBarOnce(want: boolean): BarOnce {
-  const place = useContext(ItemContext);
-  const spent = useContext(SpentContext);
-  const key = spent !== null ? (place?.path ?? null) : null;
-  const lane = place?.lane === true;
-  const [state] = useState(() => ({ pending: want && !lane && !(key !== null && spent!.has(key)) }));
-  const latest = useLatest({ key, spent, lane });
-  const [once] = useState((): BarOnce => ({
-    get pending() {
-      return state.pending && !latest.current.lane;
-    },
-    set(pending) {
-      const { key: at, spent: record, lane: copy } = latest.current;
-      if (copy) return;
-      state.pending = pending;
-      if (at === null || record === null) return;
-      if (pending) record.delete(at);
-      else record.set(at, true);
-    },
-  }));
+  const lane = useLatest(useInBarLane());
+  const [once] = useState((): BarOnce => {
+    let pending = want;
+    return {
+      get pending() {
+        return pending && !lane.current;
+      },
+      set(next) {
+        if (!lane.current) pending = next;
+      },
+    };
+  });
   return once;
 }

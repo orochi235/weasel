@@ -110,6 +110,28 @@ describe('a reorder among cells some of which are folded into More', () => {
     expect(onReorder).toHaveBeenLastCalledWith({ '': ['D', 'E', 'C', 'B', 'A'] });
   });
 
+  it.each([['straight', (bar: ReactNode) => bar], ['curved', arc]])('moves the last cell on a %s line past the first one folded, and focus to More', (_, on) => {
+    const onReorder = vi.fn();
+    function Four() {
+      const [order, setOrder] = useState<PrefOrder>();
+      return (
+        <Bar label="Tools" overflow="menu" order={order} onReorder={(next) => { onReorder(next); setOrder(next); }}>
+          {['a', 'b', 'c', 'd'].map((key) => <button key={key} type="button">{key}</button>)}
+        </Bar>
+      );
+    }
+    render(on(<Four />));
+    const shown = screen.getAllByRole('button').map((b) => b.textContent).filter(Boolean);
+    const order = ['a', 'b', 'c', 'd'];
+    const at = shown.length - 1;
+    expect(at).toBeLessThan(3);
+    button(order[at]!).focus();
+    fireEvent.keyDown(button(order[at]!), { key: 'ArrowRight', altKey: true });
+    [order[at], order[at + 1]] = [order[at + 1]!, order[at]!];
+    expect(onReorder).toHaveBeenLastCalledWith({ '': order });
+    expect(button('More')).toHaveFocus();
+  });
+
   it("marks no keyed child its container's keysOf leaves out, which never moves", () => {
     render(
       <Bar label="Tools" onReorder={() => {}} keysOf={() => ['a', 'b']}>

@@ -6,6 +6,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { ActionsProvider } from '@weasel-js/routing/react';
 import type { Action } from '@weasel-js/routing';
 import { arcShape } from '@weasel-js/geom';
+import { accumulatedTransformOf } from '@weasel-js/gestures';
 import type { PrefGroup, PrefLeaf, PrefOrder } from '@weasel-js/prefs';
 import { Along } from '@weasel-js/ui/components/Along';
 import { PrefsBar, type PrefsBarProps } from '@weasel-js/ui/components/PrefsBar';
@@ -133,36 +134,50 @@ test("a straight bar's reorder live region takes the bar as its containing block
   expect(status.offsetParent).toBe(screen.getByRole('toolbar', { name: 'Tools' }));
 });
 
-test('a drop marker on an item turned upright along a curve is drawn on the side the unit lands on', async () => {
-  const shape = arcShape({ center: { x: 120, y: 120 }, radius: 100, start: 300, end: 60 });
-  render(host(<div className={s.box}><Along shape={shape}>{bar()}</Along></div>));
-  const cell = button('B').closest<HTMLElement>('[data-bar-item]')!;
-  cell.setAttribute('data-bar-drop', 'before');
-  cell.style.setProperty('--at-upright', '0deg');
-  expect(getComputedStyle(cell).boxShadow).toMatch(/ -2px 0px 0px/);
-  cell.style.setProperty('--at-upright', '180deg');
-  expect(getComputedStyle(cell).boxShadow).toMatch(/ 2px 0px 0px/);
+/** The way the drop marker is drawn from `el`, on screen: the side its shadow falls on, through what turns `el`. */
+function markerWay(el: Element): Pt {
+  const [x, y] = /(-?\d+)px (-?\d+)px 0px/.exec(getComputedStyle(el).boxShadow)!.slice(1).map(Number) as [number, number];
+  const [a, b, c, d] = accumulatedTransformOf(el);
+  return { x: a * x + c * y, y: b * x + d * y };
+}
+
+/** Holds a drag of `from` just past the middle of `past`, and reads where the marker is drawn: how far it points on
+ *  along the line, from `from` toward `past`. */
+async function markerOnward(from: string, past: string): Promise<number> {
+  const [a, b] = [mid(button(from)), mid(button(past))];
+  await userEvent.keyboard('{ControlOrMeta>}');
+  await commands.pointer([to(a), { down: true }, ...line(a, { x: b.x + (b.x - a.x) * 0.1, y: b.y + (b.y - a.y) * 0.1 }).slice(1).map(to)]);
+  const marked = document.querySelector('[data-bar-drop]');
+  expect(marked?.contains(button(past))).toBe(true);
+  const way = markerWay(marked!);
+  await commands.pointer([{ up: true }]);
+  await userEvent.keyboard('{/ControlOrMeta}');
+  return way.x * Math.sign(Math.round(b.x - a.x)) + way.y * Math.sign(Math.round(b.y - a.y));
+}
+
+const curve = (start: number, end: number, node: ReactNode) => (
+  <div className={s.box}><Along shape={arcShape({ center: { x: 120, y: 120 }, radius: 100, start, end })}>{node}</Along></div>
+);
+const nested = <Bar label="Outer" rootAttrs={{ dir: 'rtl' }}><Along shape={arcShape({ center: { x: 0, y: 0 }, radius: 100, start: 300, end: 60 })}>{bar({ rootAttrs: { dir: 'ltr' } })}</Along></Bar>;
+
+test.each([
+  ['a straight bar', <div key="0" className={s.line}>{bar()}</div>],
+  ['a right-to-left one', <div key="1" dir="rtl" className={s.line}>{bar()}</div>],
+  ['one right to left by a stylesheet alone', <div key="2" className={s.line} style={{ direction: 'rtl' }}>{bar()}</div>],
+  ['a vertical one', bar({ orientation: 'vertical' })],
+  ['the top of a curve', curve(300, 60, bar())],
+  ['the bottom of a curve, read right to left', curve(110, 250, bar())],
+  ['the top of a curve in a right-to-left bar', curve(300, 60, bar({ rootAttrs: { dir: 'rtl' } }))],
+  ['a left-to-right curved bar inside a right-to-left one', <div key="3" style={{ position: 'absolute', left: 200, top: 200 }}>{curve(300, 60, nested)}</div>],
+])('a drop marker on %s is drawn on the side the unit lands on, dragged on or back', async (_, node) => {
+  render(host(node));
+  expect(await markerOnward('A', 'B')).toBeGreaterThan(0);
+  expect(await markerOnward('C', 'B')).toBeGreaterThan(0);
 });
 
-test("a straight bar in a curved bar's item marks a drop by its own line, whichever way the item turned", async () => {
-  const shape = arcShape({ center: { x: 120, y: 120 }, radius: 100, start: 110, end: 250 });
-  render(host(<div className={s.box}><Along shape={shape}><Bar label="Outer"><Bar label="Inner"><button>X</button><button>Y</button></Bar></Bar></Along></div>));
-  const item = screen.getByRole('toolbar', { name: 'Inner' }).closest<HTMLElement>('[data-bar-item]')!;
-  item.style.setProperty('--at-upright', '180deg');
-  const cell = button('Y').closest<HTMLElement>('[data-bar-item]')!;
-  cell.setAttribute('data-bar-drop', 'before');
-  expect(getComputedStyle(cell).boxShadow).toMatch(/ -2px 0px 0px/);
-  cell.setAttribute('data-bar-drop', 'after');
-  expect(getComputedStyle(cell).boxShadow).toMatch(/ 2px 0px 0px/);
-});
-
-test('a drop marker on a curve that reads right to left is drawn on the side the unit lands on', async () => {
-  const shape = arcShape({ center: { x: 120, y: 120 }, radius: 100, start: 110, end: 250 });
-  render(host(<div className={s.box}><Along shape={shape}><PrefsBar schema={ARRANGE} label="Tools" onReorder={() => {}} /></Along></div>));
-  const marked = (el: Element) => { el.setAttribute('data-bar-drop', 'after'); return getComputedStyle(el).boxShadow; };
-  // The run goes on to the left of `a`; inside the run of actions, `back` is to the right of `front`.
+test('a drop marker inside an actions run goes by the way its own buttons run', async () => {
+  // The run of the bar goes on to the left; inside the run of actions, `back` is to the right of `front`.
+  render(host(curve(110, 250, <PrefsBar schema={ARRANGE} label="Tools" onReorder={() => {}} />)));
   expect(mid(button('front')).x).toBeLessThan(mid(button('A')).x);
-  expect(marked(button('A').closest('[data-bar-item]')!)).toMatch(/ -2px 0px 0px/);
-  expect(mid(button('back')).x).toBeGreaterThan(mid(button('front')).x);
-  expect(marked(document.querySelector('[data-bar-unit="front"]')!)).toMatch(/ 2px 0px 0px/);
+  expect(await markerOnward('front', 'back')).toBeGreaterThan(0);
 });
