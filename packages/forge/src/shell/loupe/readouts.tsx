@@ -290,19 +290,15 @@ function useStoryChanges(source: Source | null, reticle: LoupePoint | null, doc:
     const tell = () => changed.emit();
     return { changed, watch: createStoryWatcher(() => schedule(tell)) };
   });
-  const latest = useLatest({ reticle, doc });
-  const point = useCallback(() => {
-    const { reticle: at, doc: within } = latest.current;
-    watch(at ? (trialAt(at, within)?.host ?? null) : null);
-  }, [latest, watch]);
+  const point = useLatest(() => watch(reticle ? (trialAt(reticle, doc)?.host ?? null) : null));
   // After each render, and as the source speaks: another trial can come under a reticle that has not moved.
-  useEffect(point);
+  useEffect(() => point.current());
   useEffect(() => () => watch(null), [watch]);
   return useCallback(
     (fn) => {
       const offs = [
         source?.subscribe(() => {
-          point();
+          point.current();
           fn();
         }),
         changed.subscribe(fn),
