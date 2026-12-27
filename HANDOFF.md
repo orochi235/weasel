@@ -14,7 +14,7 @@ Mike, word for word, 2026-12-26: ~18:15 "see if there are any todos we can do in
   1. Theme editor, four tests: they pin weasel's token count, which the font's two pins take from 199 to 201.
   2. `check:property-awaits`: `offsetRotations.test.ts` never awaited its property. Now awaited. If the property then fails, that is a bug in `lane-quaternion-offsets`, not in the test.
   3. `packages/labkit/src/lab/presentation.browser.test.tsx`, "nothing between a presented trial's content and the page paints a background": **cause not known.** Sent alone to see whether it repeats. The batch's only labkit source change is the code font rule in `theme/base.less`, so check whether it fails on `main` too.
-  4. `packages/font/src/barrel.test.ts`: the PDF lane exports `glyphPathData` from `@weasel-js/font/sfnt` on purpose, and the test's list lacked it. **Not resent: run this file.**
+  4. `packages/font/src/barrel.test.ts`: the PDF lane exports `glyphPathData` from `@weasel-js/font/sfnt` on purpose, and the test's list lacked it. Its rerun's log is `font.log`.
   Once each has passed on its own, rerun `npm run test:batch`.
 
 **`lane-move-drop` is not ready** (own worktree, clean; four TODO entries retired on it). The review `/private/tmp/claude-501/s/613811423926/scratchpad/move-review.md` found ten faults by reading. **Every one now has a failing test, committed as `50fdd45148`; no fix is written yet.** They were run on the fleet and fail for the reasons the review gives. Finding 4 fails only where the container declares its layout; its `dep` case passes already and guards the fix. To see them:
