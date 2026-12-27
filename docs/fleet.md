@@ -134,6 +134,11 @@ cancels and exits 75 (`scripts/vitest-timeout-retries.ts`), the other vitest pro
 rerun on that node, and `test:fleet` prints `fleet-test: the node was too loaded; placing the run again (once)`. onto
 picks the second placement. A second 75 is the run's exit status.
 
+**A test that fails under load goes on record.** `test:fleet` appends each `weasel: load-failure` line to
+`~/.local/state/weasel/load-failures.jsonl` (`$WEASEL_LOAD_RECORD`), with the commit and branch. A test there at three
+commits or more is a repeat offender: `npm run load-failures` lists them, and `npm run load-failures -- --todo
+<checkout>` files each one that checkout's `docs/TODO.md` does not name yet, committing that file alone.
+
 **onto places every part, and picks its tree.** The browser project runs as its own job (suite scope `browser`)
 beside a job running the rest (scope `full-rest` or `branch-rest`), and the postbuild as a third; no part is pinned to a
 node or names a tree (2026-11-20). A job with no `--in` runs in one of onto's pooled trees, `weasel-wt1` to `weasel-wt6`

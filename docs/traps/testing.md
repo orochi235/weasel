@@ -58,7 +58,8 @@ where nothing else failed (ruled 2026-11-07).
 one fail by containment (below). `scripts/vitest-overlap.mjs` reruns each file where a test or a hook timed out,
 with one worker, and takes that verdict where nothing outside those files failed. A rerun that passes prints
 `weasel: load-failure <file> > <test name>` for each test that failed the first time, or
-`weasel: load-failure <file>` where none did, as when a `beforeAll` timed out.
+`weasel: load-failure <file>` where none did, as when a `beforeAll` timed out. `npm run test:fleet` records these lines, and
+`npm run load-failures` lists the tests that keep printing them (`docs/fleet.md`).
 
 **A timed-out test fails the rest of its file at once, and its leftover body stops at its next wait.**
 `scripts/vitest-timeout-contain.setup.ts`, in every project's `setupFiles`, fails each later test in a file where a

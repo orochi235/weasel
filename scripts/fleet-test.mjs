@@ -27,6 +27,8 @@
  * (`scripts/lib/fleet-plan.mjs`).
  *
  * A run that stops as too loaded (`scripts/vitest-timeout-retries.ts`) is placed again, once.
+ *
+ * Each test the run says failed under load and passed alone goes on record (`scripts/lib/load-record.mjs`).
  */
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +40,7 @@ import { armTree, changedFiles, lockScope, runsEverything } from './lib/fleet-tr
 import { failedFileOf, firstFor, recordFailed } from './lib/fleet-first.mjs';
 import { SCOPED, TRIGGERS } from './lib/fleet-triggers.mjs';
 import { cli } from './lib/help.mjs';
+import { appendLoadFailures, loadFailureOf, loadRecordPath, readLoadFailures, repeatOffenders } from './lib/load-record.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -91,6 +94,23 @@ const changesOf = () => {
   return { base, newer, files: diff(base), select, reshaped, locked };
 };
 
+// Every placement's, each test once.
+const loadFailed = new Map();
+
+/** Appends what failed under load to the record. A record that cannot be written leaves the run's status alone. */
+const recordLoadFailures = () => {
+  if (loadFailed.size === 0) return;
+  const path = loadRecordPath();
+  try {
+    const date = new Date().toISOString();
+    appendLoadFailures(path, [...loadFailed].map(([test, file]) => ({ test, file, commit, branch, date })));
+    const repeats = repeatOffenders(readLoadFailures(path)).length;
+    if (repeats > 0) say(`${loadFailed.size} load failure(s) recorded; ${repeats} test(s) now failed under load in three runs or more (npm run load-failures)`);
+  } catch (error) {
+    say(`load failures not recorded in ${path}: ${error.message}`);
+  }
+};
+
 /** Arms the tree, runs the suite, and records what failed and what passed. */
 const runPlanned = async ({ base, newer, files, select, reshaped, locked }, first, plan) => {
   const { tests } = plan;
@@ -108,6 +128,8 @@ const runPlanned = async ({ base, newer, files, select, reshaped, locked }, firs
     plan.collector.heard(line, part);
     const file = failedFileOf(line);
     if (file) failed.push(file);
+    const load = loadFailureOf(line);
+    if (load) loadFailed.set(load.test, load.file);
   };
   const status = await runSuite({ tree, base, scope, ontoArgs, jobs, onLine, say });
   recordFailed(ROOT, branch, status === 0 ? [] : failed);
@@ -133,6 +155,7 @@ try {
     }
   }
 } finally {
+  recordLoadFailures();
   drop();
 }
 process.exit(status);
