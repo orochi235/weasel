@@ -2,18 +2,17 @@
 
 import type { PolygonPath, PathFillRule } from '../path';
 import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
-import { type Contour, evalSeg, signedArea } from './contourSegments';
-import { type Subpath, windingAt } from './contours';
+import { type Contour, signedArea } from './contourSegments';
+import { type Subpath, contourWithin } from './contours';
 import { polygonPathFrom } from '../paths/pathOrigin';
 
 /** Group loops into regions: each positive loop with the holes it immediately contains, on its curves as drawn. */
 export function assembleRegions(outers: Contour[], holes: Contour[]): Contour[][] {
   const regions = outers.map((o) => ({ loops: [o], area: signedArea(o) }));
   for (const h of holes) {
-    const hp = evalSeg(h[0], 0.5);
     let best: (typeof regions)[number] | null = null;
     for (const r of regions) {
-      if (windingAt(hp, [r.loops[0]]) !== 0 && (!best || r.area < best.area)) best = r;
+      if ((!best || r.area < best.area) && contourWithin(h, r.loops[0])) best = r;
     }
     best?.loops.push(h);
   }

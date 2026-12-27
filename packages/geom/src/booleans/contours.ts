@@ -7,9 +7,9 @@ import type { Point } from '../paths/cubicMath';
 import { fillsOpenSubpaths } from '../openFill';
 import { resolveCorners } from '../paths/corners';
 import { originOf, worldCoords } from '../paths/pathOrigin';
-import { type Contour, type Seg, type SegSource, evalSeg, reverseContour, sideCoeffs, signChanges, signedArea } from './contourSegments';
+import { type Contour, type Seg, type SegSource, evalSeg, nearestOnSeg, reverseContour, sideCoeffs, signChanges, signedArea } from './contourSegments';
 import { castHits, fills, outlineSet, standOn } from './outlineCasts';
-import { roundingOf, sweptArea } from './rounding';
+import { COMPUTED, roundingOf, sweptArea } from './rounding';
 
 /** The contours a fill of `path` covers: an open subpath closes implicitly
  *  where a fill closes it, and is left out where one does not. */
@@ -157,6 +157,30 @@ export function windingAt(q: Point, contours: Contour[]): number {
     }
   }
   return w;
+}
+
+/** Whether `p` lies on one of `segs`, to the rounding of its coordinates. */
+export function onOutline(p: Point, segs: readonly Seg[]): boolean {
+  const slack = COMPUTED * Math.max(Math.abs(p.x), Math.abs(p.y));
+  return segs.some((s) => nearestOnSeg(s, p).distance <= slack);
+}
+
+/** Places along a segment to ask which side of another outline it is on: it may touch that one at any of them. */
+const ASKED = [0.5, 0.25, 0.75];
+
+/**
+ * Whether `inner` lies in what `outer` encloses, for contours that do not cross but may touch or share edges. Any
+ * point of `inner` off `outer` answers for all of it. With none the two are one outline: a hole then lies in it, as
+ * one that fills it does, and an outer boundary does not.
+ */
+export function contourWithin(inner: Contour, outer: Contour): boolean {
+  for (const t of ASKED) {
+    for (const s of inner) {
+      const p = evalSeg(s, t);
+      if (!onOutline(p, outer)) return windingAt(p, [outer]) !== 0;
+    }
+  }
+  return signedArea(inner) < 0;
 }
 
 /** The diagonal of the box around every control point of `contours`. */

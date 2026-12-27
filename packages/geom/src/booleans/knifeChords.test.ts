@@ -99,3 +99,33 @@ it('starts a chord where the knife leaves a run shared around a corner', () => {
   const cut = [P(-1, 0), P(10, 0), P(10, 5), P(-1, 5)];
   expect(splitPathByPolyline(square(0, 0, 10, 10).build(), cut)).toHaveLength(2);
 });
+
+describe('a contour that shares an edge with the cut', () => {
+  const big = () => square(0, 0, 100, 100);
+
+  it('keeps the outer boundary out of a loop drawn along part of it', () => {
+    const pieces = splitPathByPolyline(big().build(), [P(25, 0), P(75, 0), P(75, 20), P(25, 20), P(25, 0)])!;
+    expect(pieces).toHaveLength(2);
+    expect(pieces.map((p) => pathContainsPoint(p, 50, 10))).toEqual([false, true]);
+    expect(pieces.map((p) => pathContainsPoint(p, 50, 50))).toEqual([true, false]);
+  });
+
+  it('leaves a hole with an edge on the chord in the piece on its own side', () => {
+    for (const far of [40, 80]) {
+      const shape = big().moveTo(40, 60).lineTo(far === 40 ? 60 : 40, far === 40 ? 60 : far)
+        .lineTo(60, far).lineTo(far === 40 ? 40 : 60, far === 40 ? far : 60).close().build();
+      const pieces = splitPathByPolyline(shape, [P(-10, 60), P(110, 60)])!;
+      expect(pieces).toHaveLength(2);
+      expect(filledBy(pieces, 50, 50)).toBe(far === 40 ? 0 : 1);
+      expect(filledBy(pieces, 50, 70)).toBe(far === 40 ? 1 : 0);
+    }
+  });
+
+  it('takes a hole that shares an edge with a loop into the loop\'s piece', () => {
+    const shape = big().moveTo(40, 40).lineTo(40, 60).lineTo(60, 60).lineTo(60, 40).close().build();
+    const pieces = splitPathByPolyline(shape, [P(40, 40), P(70, 40), P(70, 70), P(40, 70), P(40, 40)])!;
+    expect(pieces).toHaveLength(2);
+    expect(filledBy(pieces, 50, 50)).toBe(0);
+    expect(pieces.map((p) => pathContainsPoint(p, 65, 65))).toEqual([false, true]);
+  });
+});
