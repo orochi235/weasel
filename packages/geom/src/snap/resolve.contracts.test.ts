@@ -70,7 +70,7 @@ describe('the pool, by tier', () => {
 describe('a large pool', () => {
   it('takes more candidates for one probe than a call can take arguments', () => {
     const c = cand(point(1, 0));
-    const live = Array.from({ length: 500_000 }, (_, i) => ({ c, probe: [0, 0], within: c.locus, px: i }));
+    const live = Array.from({ length: 500_000 }, (_, i) => ({ c, probe: [0, 0], own: c.locus, within: c.locus, px: i }));
     expect(pool(live, live.length)).toHaveLength(live.length);
   });
 });
@@ -128,5 +128,19 @@ describe('satisfied', () => {
     expectVecClose(r.delta, [1, 5]);
     expect(r.satisfied).not.toContain(farY);
     expect(r.satisfied).toContain(x);
+  });
+});
+
+describe('the tolerance', () => {
+  it('holds a member to its own locus, not to where the input shifted it', () => {
+    // The point is 0.8 from the line once the ground takes that to z = 0, and 1.13 from the line itself.
+    const near = cand({ at: [0.8, 10, 0], dirs: [] });
+    const line = cand({ at: [0, 0, 0.8], dirs: [[0, 1, 0]] }, { required: true });
+    const r = resolveSnap(problem([near, line], {
+      probes: [{ id: 'o', at: [0, 0, 0], role: 'origin' }], tolerance: 1,
+      input: { at: [0, 0, 0], dirs: [[1, 0, 0], [0, 1, 0]] }, delta0: [0.8, 10, 0],
+    }));
+    expect(r.members).toEqual([line]);
+    expect(r.satisfied).toContain(line);
   });
 });

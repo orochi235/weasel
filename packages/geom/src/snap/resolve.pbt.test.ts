@@ -93,6 +93,7 @@ describe('resolveSnap against every combination', () => {
       expect({ targetCodim: flatDim(prob.input) - flatDim(pinned(targets)), codim: got.codim })
         .toEqual({ targetCodim: want.targetCodim, codim: want.codim });
       expect(px).toBeCloseTo(want.px, 6);
+      expect(got.members.filter((c) => c.reachPx < Infinity && !got.satisfied.includes(c))).toEqual([]);
       if (got.members.some((c) => c.span)) tally.spanned++;
       if (got.codim === 2) tally.pinned++;
     }), RUNS);
