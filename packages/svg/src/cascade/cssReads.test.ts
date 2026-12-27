@@ -126,6 +126,19 @@ describe('shorthands and longhands', () => {
     expect(text('text-decoration-line:underline')).toMatchObject({ underline: true });
   });
 
+  it('reports the look of a decoration line once, wherever it is set, and not one a later shorthand resets', () => {
+    const LOST = [expect.stringMatching(/style, color and thickness are not read/)];
+    const said = (body: string) => read(body).warnings;
+    const styled = (css: string, inner = 'Hi') => `<text y="10" style="${css}">${inner}</text>`;
+    expect(said(styled('text-decoration-style:wavy;text-decoration:underline'))).toEqual([]);
+    expect(said(styled('text-decoration:underline wavy red'))).toEqual(LOST);
+    expect(said('<text y="10" text-decoration="underline wavy">Hi</text>')).toEqual(LOST);
+    expect(said(`<g style="text-decoration:underline wavy">${styled('', 'a<tspan>b</tspan>')}</g>`)).toEqual(LOST);
+    expect(said(`<g style="text-decoration:underline wavy">${styled('text-decoration:overline')}</g>`)).toEqual([]);
+    expect(said(`<g style="text-decoration-style:wavy">${styled('text-decoration:underline')}</g>`)).toEqual([]);
+    expect(said('<g style="text-decoration:underline wavy"><rect width="5" height="5"/></g>')).toEqual([]);
+  });
+
   it('keeps the spaces white-space keeps, and the tab stops tab-size sets', () => {
     expect(only<SvgTextNode>('<text y="9" style="white-space:pre">a  b </text>').text).toBe('a  b ');
     expect(only<SvgTextNode>('<text y="9" xml:space="preserve" style="white-space:normal">a  b </text>').text).toBe('a b');

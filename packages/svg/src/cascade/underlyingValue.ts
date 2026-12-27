@@ -28,6 +28,7 @@ const COLORS = new Set(['fill', 'stroke', 'stop-color', 'flood-color', 'lighting
  */
 export function underlyingValueOf(el: Element, prop: string): string | null {
   if (prop === 'points') return parsePoints(el.getAttribute(prop) ?? '').map(({ x, y }) => `${x},${y}`).join(' ');
+  if (prop === 'text-decoration') return underlyingValueOf(el, 'text-decoration-line');
   const known = getOwn(PROPERTIES, prop);
   const raw = known?.inherits ? inheritedValueOf(el, prop as InheritedPropertyName) : ownValueOf(el, prop, known !== undefined);
   return raw !== null && COLORS.has(prop) ? resolveCurrentColor(raw, styleAt(el)) : raw;

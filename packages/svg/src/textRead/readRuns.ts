@@ -343,7 +343,7 @@ function readTspanRun(
   else if (shift?.baselineShift != null) run.baselineShift = ofRoot(shift.baselineShift);
   // `baseline` or zero replaces a shift an outer tspan set, which `overlay` keeps unless the run sets one.
   else if (shift && shift.script == null) run.baselineShift = 0;
-  const decoration = ownValue(el, 'text-decoration', onWarn);
+  const decoration = ownValue(el, 'text-decoration-line', onWarn);
   if (decoration?.underline) run.underline = true;
   if (decoration?.strikethrough) run.strikethrough = true;
   if (decoration?.overline) run.overline = true;

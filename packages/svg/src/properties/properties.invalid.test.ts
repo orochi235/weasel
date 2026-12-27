@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseSvg } from '../read/parse';
 import { isDeclarationHonored, isDeclarationInvalid, readProperty, READ_PROPERTIES } from './properties';
+import { longhandsOf } from '../cascade/shorthands';
 import type { SvgNode, SvgPathNode } from '../types';
 
 const parse = (body: string) => parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`);
@@ -37,9 +38,10 @@ describe('a dash list with an empty entry', () => {
 
 describe('a text-decoration line CSS rejects', () => {
   it.each(['none underline', 'underline none', 'underline underline', 'none none'])('is invalid as %s', (v) => {
-    expect(isDeclarationInvalid('text-decoration', v)).toBe(true);
-    expect(isDeclarationHonored('text-decoration', v)).toBe(false);
-    expect(readProperty('text-decoration', v)).toBeUndefined();
+    expect(isDeclarationInvalid('text-decoration-line', v)).toBe(true);
+    expect(isDeclarationHonored('text-decoration-line', v)).toBe(false);
+    expect(readProperty('text-decoration-line', v)).toBeUndefined();
+    expect(longhandsOf('text-decoration', v)).toBeNull();
   });
 
   it('lets a lower-ranked line-through stand under none underline', () => {
@@ -50,17 +52,26 @@ describe('a text-decoration line CSS rejects', () => {
   });
 
   it('still takes none beside a color', () => {
-    expect(isDeclarationInvalid('text-decoration', 'none red')).toBe(false);
+    expect(longhandsOf('text-decoration', 'none red')).toContainEqual(['text-decoration-color', 'red']);
   });
 
   it('is invalid with a word that is no line, style, thickness, or color, so a lower-ranked underline stands', () => {
-    expect(isDeclarationInvalid('text-decoration', 'underlin')).toBe(true);
-    expect(isDeclarationInvalid('text-decoration', 'underline wavy dotted')).toBe(true);
-    expect(isDeclarationInvalid('text-decoration', 'underline wavy red 2px')).toBe(false);
+    expect(longhandsOf('text-decoration', 'underlin')).toBeNull();
+    expect(longhandsOf('text-decoration', 'underline wavy dotted')).toBeNull();
+    expect(longhandsOf('text-decoration', 'underline wavy rgb(255, 0, 0) 2px')).toEqual([
+      ['text-decoration-line', 'underline'], ['text-decoration-style', 'wavy'], ['text-decoration-color', 'rgb(255, 0, 0)'], ['text-decoration-thickness', '2px'],
+    ]);
     const { nodes } = parse('<text text-decoration="underline" style="text-decoration: underlin">a</text>');
     const text = leafOf(nodes[0]) as SvgNode & { style?: Record<string, unknown> };
     expect(text.style).toMatchObject({ underline: true });
   });
+
+  it.each(['text-decoration-line: red', 'text-decoration-style: red', 'text-decoration-color: wavy', 'text-decoration-thickness: red'])(
+    'passes over %s, no value of that longhand', (css) => {
+      const { nodes, warnings } = parse(`<text style="text-decoration: underline; ${css}">a</text>`);
+      expect((leafOf(nodes[0]) as SvgNode & { style?: Record<string, unknown> }).style).toMatchObject({ underline: true });
+      expect(warnings).toEqual([expect.stringContaining('is not a valid text-decoration-')]);
+    });
 });
 
 describe('a font-variant shorthand CSS rejects', () => {

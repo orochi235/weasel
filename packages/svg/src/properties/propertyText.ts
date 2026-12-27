@@ -5,7 +5,6 @@ import { getOwn } from '@weasel-js/registry';
 import type { Warn } from './propertyLengths';
 import { dimension } from './propertyLengths';
 import { isLengthUnit } from './lengthUnits';
-import { parsePaintAttr } from './color';
 
 /** `text-transform` keywords the runs model carries. */
 const TEXT_TRANSFORMS: ReadonlySet<string> = new Set(['none', 'uppercase', 'lowercase', 'capitalize']);
@@ -47,54 +46,6 @@ export function numericFontWeight(w: ReturnType<typeof readFontWeight>, parent =
   if (w === 'bold') return 700;
   if (w === 'bolder' || w === 'lighter') return relativeWeight(w, parent);
   return w;
-}
-
-export interface Decoration { underline?: boolean; strikethrough?: boolean; overline?: boolean }
-
-const DECORATION_LINES = new Set(['none', 'underline', 'overline', 'line-through', 'blink']);
-
-/** Whether `v` combines line keywords CSS rejects: `none` beside another, or one twice. */
-export function badDecorationLine(v: string): boolean {
-  const lines = v.toLowerCase().split(/\s+/).filter((t) => DECORATION_LINES.has(t));
-  return new Set(lines).size < lines.length || (lines.length > 1 && lines.includes('none'));
-}
-
-const DECORATION_STYLES = new Set(['solid', 'double', 'dotted', 'dashed', 'wavy']);
-
-/** A `text-decoration-thickness` word: `auto`, `from-font`, or a length or percentage. */
-function isDecorationThickness(t: string): boolean {
-  if (t === 'auto' || t === 'from-font') return true;
-  const d = dimension(t);
-  return d != null && (d.unit === '%' || isLengthUnit(d.unit) || (d.unit === '' && d.n === 0));
-}
-
-/** Whether CSS rejects `v` as a `text-decoration` shorthand: a bad line, a word that is no line, style, thickness, or
- *  color, or two of one kind. A value holding a function is checked for its lines alone, since its words split it. */
-export function badDecoration(v: string): boolean {
-  if (badDecorationLine(v)) return true;
-  if (v.includes('(')) return false;
-  const seen = { style: 0, thickness: 0, color: 0 };
-  for (const t of v.toLowerCase().split(/\s+/)) {
-    if (DECORATION_LINES.has(t)) continue;
-    if (DECORATION_STYLES.has(t)) seen.style++;
-    else if (isDecorationThickness(t)) seen.thickness++;
-    else if (t === 'currentcolor' || parsePaintAttr(t)?.kind === 'solid') seen.color++;
-    else return true;
-  }
-  return seen.style > 1 || seen.thickness > 1 || seen.color > 1;
-}
-
-export function readDecoration(v: string, warn: Warn): Decoration | undefined {
-  if (badDecoration(v)) return undefined;
-  const out: Decoration = {};
-  for (const t of v.toLowerCase().split(/\s+/)) {
-    if (t === 'underline') out.underline = true;
-    else if (t === 'line-through') out.strikethrough = true;
-    else if (t === 'overline') out.overline = true;
-    // CSS lets a renderer decline to blink, so dropping it honors it.
-    else if (t !== 'none' && t !== 'blink') warn(`text-decoration "${v}": "${t}" is not modeled; dropped`);
-  }
-  return out;
 }
 
 /** The `white-space` keywords that stand alone, as the collapse word each means. */

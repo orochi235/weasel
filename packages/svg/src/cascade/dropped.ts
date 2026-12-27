@@ -4,10 +4,12 @@
  */
 import { bagOf, getOwn, vocabulary, type KeyRule, type Vocabulary, type Warnings } from '@weasel-js/registry';
 import { ATTRIBUTES, unset } from './attributes';
-import { declarationsOf, unreadAttributesOf, type StyleContext } from './cascade';
-import { OWN, type ElementKind } from './own';
+import { declarationsOf, setsOwn, unreadAttributesOf, type StyleContext } from './cascade';
+import { DECORATION, OWN, type ElementKind } from './own';
 import { PROPERTIES } from '../properties/properties';
+import { DECORATION_RESETS } from '../properties/textDecoration';
 import { tagOf } from '../read/svgTag';
+import { instanceParentOf } from './useInstances';
 import { UNREAD_INHERITED, type InheritedRule, type LeafKind } from '../properties/unreadProperties';
 
 /** The sentence naming every property no table lists. */
@@ -50,6 +52,19 @@ export function reportDropped(doc: Document, warnings: Warnings): void {
 
 const asWritten = (value: string): string => value;
 
+/** Whether the line text `el` takes from an element around it is given a style, color, or thickness there, which `OWN`
+ *  leaves unsaid of a container, as it may hold no text. */
+function losesHandedDecoration(el: Element): boolean {
+  if (setsOwn(el, 'text-decoration-line')) return false;
+  let from = instanceParentOf(el);
+  while (from && !setsOwn(from, 'text-decoration-line')) from = instanceParentOf(from);
+  const declared = from && declarationsOf(from);
+  return declared !== null && Object.keys(DECORATION_RESETS).some((prop) => {
+    const value = declared.get(prop);
+    return value !== undefined && !unset(value) && !DECORATION.unless(value, (k) => declared.get(k));
+  });
+}
+
 /** Report what `el`, read as `kind`, sets and the parser drops; `style` is the cascade on it, which says what it loses of
  *  what it inherits. Nothing is said of an element in a document {@link reportDropped} was not given. */
 export function noteDropped(el: Element, kind: ElementKind, style?: StyleContext): void {
@@ -61,6 +76,7 @@ export function noteDropped(el: Element, kind: ElementKind, style?: StyleContext
   if (names !== undefined) bagOf(ATTRIBUTES, names.map((n) => [n, el.getAttribute(n) ?? ''] as const), asWritten, warnings, UNKNOWN_ATTRIBUTES);
   const losses = INHERITED_LOSSES[kind];
   if (style === undefined || losses === undefined) return;
+  if ((kind === 'text' || kind === 'tspan') && style['text-decoration-line'] !== undefined && losesHandedDecoration(el)) warnings.add(DECORATION.lost);
   const around: Readonly<Record<string, string | undefined>> = style;
   const fillable = tagOf(el) !== 'line';
   for (const { prop, lost, unless } of losses) {

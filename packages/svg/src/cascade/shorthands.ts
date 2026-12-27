@@ -6,6 +6,7 @@ import { isDeclarationInvalid, PROPERTIES } from '../properties/properties';
 import { closeOf, closerOf, isDelim, tokenAt } from '../stylesheets/cssTokens';
 import { DEFAULT_FONT_SIZE } from '../properties/fontSize';
 import { dimension, isLineHeightInvalid, readFontSize } from '../properties/propertyLengths';
+import { DECORATION_RESETS, decorationLonghands, isDecorationLookInvalid } from '../properties/textDecoration';
 import { isVariantCaps, readFontStyle, readFontWeight } from '../properties/propertyText';
 
 type Longhands = [string, string][];
@@ -80,6 +81,12 @@ function spaceEnd(s: string, at: number): number {
   return t?.kind === 'space' ? t.end : at;
 }
 
+/** The `text-decoration` shorthand: a CSS-wide keyword for each longhand, or what each is given. */
+const decoration = (value: string): Longhands | null => {
+  const word = value.trim();
+  return WIDE.test(word) ? ['text-decoration-line', ...Object.keys(DECORATION_RESETS)].map((prop) => [prop, word]) : decorationLonghands(value);
+};
+
 /** What `all` leaves alone, as CSS does. */
 const NOT_ALL: ReadonlySet<string> = new Set(['direction', 'unicode-bidi']);
 
@@ -97,15 +104,15 @@ export const SHORTHANDS: ReadonlyMap<string, (value: string) => Longhands | null
   ['animation', animationLonghands],
   ['font', fontLonghands],
   ['marker', (value: string): Longhands => [['marker-start', value], ['marker-mid', value], ['marker-end', value]]],
-  // Each is the one part of its shorthand this parser reads, so setting it sets the shorthand.
+  ['text-decoration', decoration],
+  // The one part of its shorthand this parser reads, so setting it sets the shorthand.
   ['font-variant-caps', (value: string): Longhands | null => (WIDE.test(value.trim()) || isVariantCaps(value) ? [['font-variant', value]] : null)],
-  ['text-decoration-line', (value: string): Longhands => [['text-decoration', value]]],
 ]);
 
 /** Whether CSS drops `prop: value` for a longhand. */
 const isLonghandInvalid = (prop: string, value: string): boolean =>
   isDeclarationInvalid(prop, value) || isAnimationLonghandInvalid(prop, value) || isContainerLonghandInvalid(prop, value)
-  || (!WIDE.test(value.trim()) && (isGeometryInvalid(prop, value) || (prop === 'line-height' && isLineHeightInvalid(value.trim()))));
+  || (!WIDE.test(value.trim()) && (isGeometryInvalid(prop, value) || isDecorationLookInvalid(prop, value) || (prop === 'line-height' && isLineHeightInvalid(value.trim()))));
 
 /**
  * The longhands a declaration of `prop: value` sets, each shorthand expanded through the shorthands it names in turn:

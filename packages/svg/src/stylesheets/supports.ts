@@ -10,6 +10,7 @@ import { ConditionSyntaxError, evaluateCondition } from './condition';
 import { isContainerLonghandRead } from './container';
 import { parseDeclaration, splitTopLevel, stripComments } from './cssScan';
 import { CSS_WIDE_KEYWORDS, isDeclarationHonored, READ_PROPERTIES } from '../properties/properties';
+import { DECORATION_RESETS } from '../properties/textDecoration';
 import { longhandsOf } from '../cascade/shorthands';
 
 /** Options for evaluating a `@supports` condition. */
@@ -36,7 +37,9 @@ export function evaluateSupports(condition: string, opts: SupportsOptions = {}):
 }
 
 /** A shorthand's longhand this parser does not read, at the value the shorthand resets it to when left out. */
-const UNREAD_RESETS: ReadonlyMap<string, string> = new Map([['font-stretch', 'normal'], ['line-height', 'normal']]);
+const UNREAD_RESETS: ReadonlyMap<string, string> = new Map([
+  ['font-stretch', 'normal'], ['line-height', 'normal'], ...Object.entries(DECORATION_RESETS),
+]);
 
 /** Whether a longhand `prop` this parser does not read is only reset, to its initial value or by a CSS-wide keyword. */
 function onlyResets(prop: string, value: string): boolean {

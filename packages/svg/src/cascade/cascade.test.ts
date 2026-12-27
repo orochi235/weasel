@@ -71,7 +71,7 @@ describe('deriveStyle', () => {
     const get = els('<svg><g id="g" text-decoration="underline"><text id="t">hi</text></g></svg>');
     const parent = deriveStyle(EMPTY_STYLE, get('g'));
     const style = deriveStyle(parent, get('t'));
-    expect(style['text-decoration']).toBe('underline');
+    expect(style['text-decoration-line']).toBe('underline');
   });
 });
 
