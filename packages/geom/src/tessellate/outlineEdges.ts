@@ -204,7 +204,9 @@ export function weld(edges: Edge[]): void {
 }
 
 /** Cut `e` at `p` when `p` lies within `eps` of its inside, away from its ends
- *  and from any cut already there, answering whether it did. */
+ *  and from any cut already there, answering whether it did. Where one of those
+ *  is as near as `eps`, it stands for the cut, so `p` takes `eps` for its own
+ *  tolerance and the two weld: `p`'s contour alone may reach less far. */
 function cutAt(e: Edge, p: Node, eps: number): boolean {
   const dx = e.to.x - e.from.x, dy = e.to.y - e.from.y;
   const len2 = dx * dx + dy * dy;
@@ -212,7 +214,10 @@ function cutAt(e: Edge, p: Node, eps: number): boolean {
   if (!(s > 0 && s < 1)) return false;
   if (Math.hypot(e.from.x + dx * s - p.x, e.from.y + dy * s - p.y) > eps) return false;
   const at = (q: Node): boolean => Math.hypot(q.x - p.x, q.y - p.y) <= eps;
-  if (at(e.from) || at(e.to) || e.cuts.some((c) => at(c.node))) return false;
+  if (at(e.from) || at(e.to) || e.cuts.some((c) => at(c.node))) {
+    p.eps = Math.max(p.eps, eps);
+    return false;
+  }
   e.cuts.push({ s, node: { x: p.x, y: p.y, ...anchorsAlong(e, s), eps, id: -1 } });
   return true;
 }
