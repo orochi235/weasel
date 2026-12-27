@@ -1,6 +1,6 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { derivableAxisChoices, fullAxisChoice, resolveTheme, type AxisDefs, type AxisChoice, type ThemeDefinition } from '@weasel-js/theme';
-import { axisDependencies, declaredSteps, derive, mergeChain, type Lookup } from '@weasel-js/theme/engine';
+import { axisDependencies, declaredSteps, derive, mergeChain, type Issue, type Lookup } from '@weasel-js/theme/engine';
 import { runtimeTheme } from './model';
 import { stepsWhere } from './ramps';
 
@@ -14,6 +14,8 @@ export interface ScaleColumn {
 export interface ScaleTable {
   readonly steps: readonly string[];
   readonly columns: readonly ScaleColumn[];
+  /** Everything derive reported at the columns' selections, about any entry. */
+  readonly issues: readonly Issue[];
 }
 
 /** The axes along which `entry`'s step list changes: two selections that differ only on that axis give different lists. */
@@ -42,7 +44,7 @@ function shapeAxes(entry: unknown, merged: ThemeDefinition): Set<string> {
 export function scaleTable(def: ThemeDefinition, lookup: Lookup, scale: string): ScaleTable {
   const merged = mergeChain(def, lookup);
   const entry = getOwn(merged.scales ?? {}, scale);
-  if (!entry) return { steps: [], columns: [] };
+  if (!entry) return { steps: [], columns: [], issues: [] };
   const declared = declaredSteps(entry, merged);
   const deps = axisDependencies(def, lookup);
   const varying = shapeAxes(entry, merged);
@@ -52,8 +54,10 @@ export function scaleTable(def: ThemeDefinition, lookup: Lookup, scale: string):
   const declaredIn = new Map<string, number>();
   const replacedIn = new Map<string, number>();
   const count = (counts: Map<string, number>, step: string) => counts.set(step, (counts.get(step) ?? 0) + 1);
+  const issues: Issue[] = [];
   const columns = derivableAxisChoices(axes).map((selection) => {
-    const { tokens, provenance } = derive(def, selection, lookup);
+    const { tokens, provenance, issues: raised } = derive(def, selection, lookup);
+    issues.push(...raised);
     // What the preview applies: a step pinned to `{space-md}` reads as space-md's value here, not the reference.
     const resolved = resolveTheme(theme, selection) as Readonly<Record<string, string>>;
     const values: Record<string, string> = {};
@@ -72,5 +76,5 @@ export function scaleTable(def: ThemeDefinition, lookup: Lookup, scale: string):
   });
   // A step another entry replaced in every column that has it is not the scale's.
   const steps = declared.filter((step) => (replacedIn.get(step) ?? 0) < (declaredIn.get(step) ?? 0));
-  return { steps, columns };
+  return { steps, columns, issues };
 }

@@ -1,8 +1,9 @@
 import './labTestSetup';
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaletteLab } from './PaletteLab';
+import { loadLive } from './presets';
 import { formatShortcut } from '@weasel-js/gestures';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -17,6 +18,8 @@ describe('<PaletteLab> action rail', () => {
   beforeEach(() => {
     const items = new Map<string, string>();
     vi.stubGlobal('localStorage', {
+      get length() { return items.size; },
+      key: (i: number) => [...items.keys()][i] ?? null,
       getItem: (k: string) => items.get(k) ?? null,
       setItem: (k: string, v: string) => void items.set(k, v),
       removeItem: (k: string) => void items.delete(k),
@@ -35,6 +38,19 @@ describe('<PaletteLab> action rail', () => {
     renderWithIcons(<PaletteLab />);
     expect(within(rail()).getAllByRole('button')).toHaveLength(3);
     for (const name of ['Undo', 'Redo', 'Reset']) expect(within(rail()).getByRole('button', { name })).toBeTruthy();
+  });
+
+  it('takes a fractional count typed as the whole one a reload reads', async () => {
+    const { unmount } = renderWithIcons(<PaletteLab />);
+    const colors = () => screen.getByRole('spinbutton', { name: 'Colors' });
+    fireEvent.focus(colors());
+    fireEvent.change(colors(), { target: { value: '7.5' } });
+    fireEvent.blur(colors());
+    expect(colors()).toHaveValue('8');
+    await waitFor(() => expect(loadLive()?.c.count).toBe(8));
+    unmount();
+    renderWithIcons(<PaletteLab />);
+    expect(colors()).toHaveValue('8');
   });
 
   it('titles undo and redo with their shortcuts', async () => {

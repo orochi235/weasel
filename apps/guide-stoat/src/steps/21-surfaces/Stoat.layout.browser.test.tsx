@@ -55,6 +55,13 @@ it.each([1024, 832, 420])('keeps the widest sidebar inside a %ipx frame, and fit
   await expect.poll(onPage).toEqual([true, true]);
 });
 
+it('leaves the canvas its least 160px when the seam is pressed to its end in a frame that caps it', async () => {
+  const { stage, seam, panels } = await inFrame(600);
+  fireEvent.keyDown(seam!, { key: 'End' });
+  await expect.poll(() => panels.clientWidth).toBeGreaterThan(300);
+  expect(stage.getBoundingClientRect().width).toBeGreaterThanOrEqual(160);
+});
+
 it('holds the width it shows to the frame, and leaves the preference as it was', async () => {
   const record = JSON.stringify({ $at: 0, value: 480 });
   localStorage.setItem(WIDTH_RECORD, record);

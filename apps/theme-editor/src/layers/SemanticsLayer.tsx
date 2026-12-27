@@ -6,10 +6,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from '../ThemeEditor.module.css';
 import { draftChain, type DerivedDraft } from '../theme/draft';
 import { issuesAt, ratioText } from '../theme/issues';
-import { clearPinAt, setSemantic } from '../theme/model';
+import { clearPinAt, ruleSummary, setSemantic } from '../theme/model';
 import { ruleSearch, type RuleSearch } from '../theme/ruleSearch';
-import { rampStepsWhere, semanticRows, type SemanticRowView } from '../theme/semantics';
-import { SemanticDrawer } from './SemanticDrawer';
+import { semanticRows, type SemanticRowView } from '../theme/semantics';
+import { SemanticDrawer, type Shelved } from './SemanticDrawer';
 
 export interface SemanticsLayerProps {
   readonly draft: ThemeDefinition;
@@ -33,8 +33,6 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
   const rows = useMemo(() => semanticRows(draft, derived.merged, derived.views), [draft, derived]);
   // The drawer edits the draft itself, which may not derive yet; `derived` can be an older version.
   const chain = useMemo(() => draftChain(draft, lookup, derived), [draft, lookup, derived]);
-  // Each ramp's steps where a rule applies, as the definition declares them.
-  const ramps = useMemo(() => (where: Readonly<Record<string, string>>) => rampStepsWhere(chain, where), [chain]);
   const [selected, setSelected] = useState<string | null>(null);
   // What the open rule can start on and take, found by deriving the draft with each candidate written at the branch
   // being edited, at every selection where it applies; kept per draft, name and branch.
@@ -50,6 +48,8 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
       return held;
     };
   }, [draft, lookup, derived, chain]);
+  // Each rule's shelf, kept by the draft's own rule object: undo and redo put that same object back, and its shelf with it.
+  const [shelves] = useState(() => new WeakMap<object, readonly Shelved[]>());
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.querySelector('[data-highlight]')?.scrollIntoView?.({ block: 'nearest' });
@@ -66,6 +66,7 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
       `revert ${name}`,
     );
   const open = rows.find((r) => r.name === selected);
+  const ownRule = open && getOwn(draft.semantics ?? {}, open.name);
   const allIssues = derived.views.flatMap((v) => v.result.issues);
   const issuesOf = (name: string) => issuesAt(allIssues, 'semantics', name);
 
@@ -116,7 +117,7 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
                     </button>
                   </td>
                   <td>
-                    <code>{r.summary}</code>
+                    <code>{ruleSummary(ruleOf(chain, derived, r.name))}</code>
                   </td>
                   {modes.map((m) => {
                     const cell = r.cells.find((c) => c.mode === m);
@@ -148,12 +149,15 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
           name={open.name}
           rule={ruleOf(chain, derived, open.name)}
           row={open}
+          modes={modes}
           axes={chain.axes ?? {}}
-          ramps={ramps}
-          semantics={rows.map((r) => r.name)}
           search={search(open.name)}
           issues={issuesOf(open.name)}
-          onRule={(rule, key) => onChange(setSemantic(draft, open.name, rule), key)}
+          shelf={(ownRule && shelves.get(ownRule)) ?? []}
+          onRule={(rule, key, shelf) => {
+            shelves.set(rule, shelf);
+            onChange(setSemantic(draft, open.name, rule), key);
+          }}
           onRevert={() => revert(open.name)}
           onClose={() => setSelected(null)}
         />

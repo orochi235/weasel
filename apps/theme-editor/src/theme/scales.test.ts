@@ -11,6 +11,7 @@ describe('scaleTable', () => {
         { label: 'density=comfortable', selection: { density: 'comfortable' }, values: { xs: '4px', sm: '8px', md: '12px' } },
         { label: 'density=compact', selection: { density: 'compact' }, values: { xs: '4px', sm: '7px', md: '10px' } },
       ],
+      issues: [],
     });
   });
 

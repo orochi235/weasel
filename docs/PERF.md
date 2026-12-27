@@ -65,7 +65,9 @@ When work merges, retire its entry here in the same change.
   rule it could start on, and each step a Step field lists, by deriving the draft with that rule written in at every
   selection where the edited rule applies: a flat step rule's open is about 100 derives, 60 of them the ten gray steps at
   six selections. The ramp memo (b24a319d67) brought a derive from 6.9 to 0.52 ms and these from 82–606 ms to 7–57 ms
-  (measured on keiei, `tests/perf/recorded/theme-editor-drawer-2026-12-26/`). The static prediction main used cost
+  (measured on keiei, `tests/perf/recorded/theme-editor-drawer-2026-12-26/`). Since 2026-12-27 the search also judges what
+  the rule's Ramp and From fields offer, which the bench now opens too (not yet measured): a derive per step tried on each
+  other ramp, and for From two derives per selection however many names it lists. The static prediction main used cost
   0.2–0.4 ms and was wrong in the ten ways the fix's defects name, so it is not coming back. What is left is a derive per
   candidate: a candidate changes only one semantic, yet each derive merges the chain and settles every ramp and scale
   again, which a derive that holds those per selection and reruns only the semantics stage would skip (unmeasured: how
