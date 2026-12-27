@@ -3732,6 +3732,7 @@
     "runBehaviorEnd": "function",
     "runBehaviorSettled": "function",
     "runBehaviorStart": "function",
+    "runEvery": "function",
     "runLifecycleParams": "function",
     "samePoseValue": "function",
     "sameValue": "function",
