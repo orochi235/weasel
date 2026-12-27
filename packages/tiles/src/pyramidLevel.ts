@@ -6,7 +6,7 @@ import type { TileScheme, WantedTile } from './scheme';
 
 /** The coarsest level tried: a thin view straddling an edge aligned over many levels keeps its count all
  *  the way down to the level where the edge is no longer aligned, so the search goes this far. */
-const COARSEST = -64;
+export const COARSEST = -64;
 
 /** What `scheme` wants of `view` at `level`, or null where the scheme has no such level (a `RangeError`). */
 export function wantedOrNull<K, V>(scheme: TileScheme<K, V>, view: V, level: number): readonly WantedTile<K>[] | null {

@@ -3,14 +3,15 @@
  * nearest first, with a cap on how many load at once; a load the view no longer wants is aborted;
  * and tiles held past the bound are released, the longest unwanted first.
  */
-import { coarsenUntil, inBakeOrder, shownOrNull, wantedOrNull } from './pyramidLevel';
-import type { TileScheme, WantedTile } from './scheme';
+import { inBakeOrder } from './pyramidLevel';
+import type { TileScheme } from './scheme';
+import { wantedUnderCount } from './streamLevel';
 
 /** How a stream loads and frees a tile's payload. */
 export interface TileStreamOptions<K, V, P> {
   scheme: TileScheme<K, V>;
   /** The level tiles are loaded at, unless a view would want more than `maxHeld` there: then the finest
-   *  coarser level where it wants no more. */
+   *  coarser level where it wants no more, or where none is, the one where it wants the fewest. */
   level: number;
   load(key: K, signal: AbortSignal): Promise<P>;
   /** Free a payload the stream let go of. */
@@ -72,7 +73,8 @@ export class TileStream<K, V, P> {
    */
   update(view: V, ahead?: V): void {
     if (this.disposed) return;
-    const { scheme } = this.opts;
+    const { scheme, level } = this.opts;
+    const cap = this.opts.maxHeld ?? 256;
     const n = ++this.update_;
     const wanted: K[] = [];
     const seen = new Map<string, number>();
@@ -82,11 +84,11 @@ export class TileStream<K, V, P> {
       seen.set(id, wanted.length);
       wanted.push(k);
     };
-    const { onScreen, ring } = inBakeOrder(this.wantedAt(view, true));
+    const { onScreen, ring } = inBakeOrder(wantedUnderCount(scheme, view, level, cap, true));
     for (const k of onScreen) want(k);
     for (const k of ring) want(k);
     // Where a fling lands is wanted for what it shows, not for the ring around it.
-    if (ahead !== undefined) for (const k of inBakeOrder(this.wantedAt(ahead, false)).onScreen) want(k);
+    if (ahead !== undefined) for (const k of inBakeOrder(wantedUnderCount(scheme, ahead, level, cap, false)).onScreen) want(k);
     for (const k of wanted) {
       const h = this.held.get(scheme.idOf(k));
       if (h) h.wantedAt = n;
@@ -115,48 +117,6 @@ export class TileStream<K, V, P> {
     } finally {
       if (!gone()) this.opts.onChange?.();
     }
-  }
-
-  /** What `view` wants at the stream's level, or at the finest coarser one where it wants no more than
-   *  `maxHeld`: zoomed far out, or far from the origin, a fixed level would want more keys than can be
-   *  held, or keys it cannot name. Without `ring`, its ring is left out of what is counted and listed. */
-  private wantedAt(view: V, ring: boolean): readonly WantedTile<K>[] {
-    const { scheme, level } = this.opts;
-    const cap = this.opts.maxHeld ?? 256;
-    const under = (n: number) => n <= cap;
-    const fits = scheme.levelFor(view, undefined);
-    let z = Number.isFinite(fits) ? Math.min(level, fits) : level;
-    // Counting what is on screen first, where the scheme can, keeps a far zoom-out from listing a huge level.
-    if (scheme.shownCount) z = coarsenUntil(z, shownOrNull(scheme, view, z) ?? 0, (l) => shownOrNull(scheme, view, l), under);
-    const z0 = z;
-    // The first level is listed outright, so a scheme that cannot serve it says why.
-    const listAt = (l: number): readonly WantedTile<K>[] | null => {
-      const ws = l === z0 ? scheme.wanted(view, l) : wantedOrNull(scheme, view, l);
-      return ws === null || ring ? ws : ws.filter((w) => !w.ring);
-    };
-    const listed = new Map([[z, listAt(z)!]]);
-    const count = (l: number): number | null => {
-      const ws = listed.get(l) ?? listAt(l);
-      if (ws !== null) listed.set(l, ws);
-      return ws?.length ?? null;
-    };
-    z = coarsenUntil(z, listed.get(z)!.length, count, under);
-    let wanted = listed.get(z)!;
-    // Back toward the stream's level, to the finest that fits. A ring's count can rise and fall between levels, so a
-    // level that does not fit is passed over; what is on screen never falls going finer, since every tile on screen
-    // holds one, so the walk ends once that alone is past the cap, and never lists a level much past it.
-    for (let f = z + 1; f <= level; f++) {
-      const finer = listed.get(f) ?? listAt(f);
-      if (finer === null) break;
-      let shown = 0;
-      for (const w of finer) if (!w.ring) shown++;
-      if (shown > cap) break;
-      if (finer.length <= cap) {
-        z = f;
-        wanted = finer;
-      }
-    }
-    return wanted;
   }
 
   /** Release every tile and abort every load. Once disposed, a further call does nothing. */
