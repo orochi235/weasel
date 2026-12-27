@@ -82,6 +82,12 @@ export function fullRoute(edge: AvoidEdge): Vec2[] {
   })];
 }
 
+/** `edge` holding `route`, or none, as it falls back when no path is found, for null. */
+export function holding(edge: AvoidEdge, route: Vec2[] | null): AvoidEdge {
+  const { route: _r, ...rest } = edge;
+  return route === null ? rest : { ...rest, route };
+}
+
 /** What an update reroutes, most urgent first: connectors attached to a
  *  changed shape or with changed stops, or holding no route but those in
  *  `pathless`, which found none when last routed; then those with one of
