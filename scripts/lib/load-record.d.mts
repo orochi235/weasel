@@ -6,6 +6,14 @@ export interface LoadFailure {
   date: string;
 }
 
+/** Left when a test is filed; its failures count again from here. */
+export interface Filed {
+  filed: string;
+  date: string;
+}
+
+export type LoadRecord = LoadFailure | Filed;
+
 export interface Offender {
   test: string;
   file: string;
@@ -15,8 +23,8 @@ export interface Offender {
 
 export declare function loadRecordPath(env?: { WEASEL_LOAD_RECORD?: string }): string;
 export declare function loadFailureOf(line: string): { test: string; file: string } | undefined;
-export declare function appendLoadFailures(path: string, entries: readonly LoadFailure[]): void;
-export declare function readLoadFailures(path: string): LoadFailure[];
-export declare function repeatOffenders(entries: readonly LoadFailure[], options?: { runs?: number }): Offender[];
+export declare function appendLoadFailures(path: string, entries: readonly LoadRecord[]): void;
+export declare function readLoadFailures(path: string): LoadRecord[];
+export declare function repeatOffenders(entries: readonly LoadRecord[], options?: { runs?: number }): Offender[];
 export declare function todoEntry(offender: Offender): string;
-export declare function fileTodo(checkout: string, offenders: readonly Offender[]): number;
+export declare function fileTodo(checkout: string, offenders: readonly Offender[]): Offender[];

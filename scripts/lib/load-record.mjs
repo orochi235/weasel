@@ -1,7 +1,8 @@
 /**
  * The record of tests that failed under load and passed alone: one JSON line per failure, appended by `fleet-test.mjs`
  * from the run's `weasel: load-failure` lines (`scripts/vitest-overlap.mjs`). A test that did so at enough commits is a
- * repeat offender, which {@link fileTodo} files in a checkout's `docs/TODO.md`.
+ * repeat offender, which {@link fileTodo} files in a checkout's `docs/TODO.md`. Filing one leaves a marker line,
+ * `{ filed, date }`, and its count starts again there, so a retired entry is not filed again from old failures.
  */
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -31,7 +32,7 @@ export const appendLoadFailures = (path, entries) => {
   appendFileSync(path, entries.map((e) => `${JSON.stringify(e)}\n`).join(''));
 };
 
-/** Every entry on record; a line cut short by a killed writer is left out. */
+/** Every line on record, failures and filing markers both, in the order written; a line cut short by a killed writer is left out. */
 export const readLoadFailures = (path) => {
   if (!existsSync(path)) return [];
   return readFileSync(path, 'utf8').split('\n').flatMap((line) => {
@@ -43,10 +44,14 @@ export const readLoadFailures = (path) => {
   });
 };
 
-/** The tests that failed under load at `runs` commits or more. */
+/** The tests that failed under load at `runs` commits or more since last filed. */
 export const repeatOffenders = (entries, { runs = 3 } = {}) => {
   const seen = new Map();
-  for (const { test, file, commit } of entries) {
+  for (const { test, file, commit, filed } of entries) {
+    if (filed !== undefined) {
+      seen.delete(filed);
+      continue;
+    }
     if (!seen.has(test)) seen.set(test, { file, commits: new Set() });
     seen.get(test).commits.add(commit);
   }
@@ -83,7 +88,7 @@ const refuse = (reason, why) => new Error(`weasel: ${reason}: ${why}`);
 
 /**
  * Adds an entry to `checkout`'s TODO for each offender whose test it does not already name, commits that file alone,
- * and returns how many it added. Refuses a TODO with uncommitted changes, which the commit would take with it.
+ * and returns those it added. Refuses a TODO with uncommitted changes, which the commit would take with it.
  */
 export const fileTodo = (checkout, offenders) => {
   const git = (...args) => execFileSync('git', args, { cwd: checkout, encoding: 'utf8' });
@@ -92,7 +97,7 @@ export const fileTodo = (checkout, offenders) => {
   if (git('status', '--porcelain', '--', TODO).trim()) throw refuse('todo-dirty', `${path} has uncommitted changes`);
   const text = readFileSync(path, 'utf8');
   const unfiled = offenders.filter(({ test }) => !text.includes(named(test)));
-  if (unfiled.length === 0) return 0;
+  if (unfiled.length === 0) return unfiled;
   writeFileSync(path, withEntries(text, unfiled.map(todoEntry)));
   try {
     git('commit', '-q', '-m', 'todo: load failures', '--', TODO);
@@ -101,5 +106,5 @@ export const fileTodo = (checkout, offenders) => {
     writeFileSync(path, text);
     throw refuse('todo-commit-failed', String(error.stderr || error.message).trim());
   }
-  return unfiled.length;
+  return unfiled;
 };

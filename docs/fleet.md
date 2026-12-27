@@ -137,7 +137,9 @@ picks the second placement. A second 75 is the run's exit status.
 **A test that fails under load goes on record.** `test:fleet` appends each `weasel: load-failure` line to
 `~/.local/state/weasel/load-failures.jsonl` (`$WEASEL_LOAD_RECORD`), with the commit and branch. A test there at three
 commits or more is a repeat offender: `npm run load-failures` lists them, and `npm run load-failures -- --todo
-<checkout>` files each one that checkout's `docs/TODO.md` does not name yet, committing that file alone.
+<checkout>` files each one that checkout's `docs/TODO.md` does not name yet, committing that file alone. Filing a test
+starts its count again, so an entry retired after a fix is not filed again from old failures. Run by `onto promote`,
+with `ONTO_PROMOTE_LOAD` and `ONTO_PROMOTE_TESTED` set, it first records each of those test paths at that commit.
 
 **onto places every part, and picks its tree.** The browser project runs as its own job (suite scope `browser`)
 beside a job running the rest (scope `full-rest` or `branch-rest`), and the postbuild as a third; no part is pinned to a

@@ -4,10 +4,13 @@
  *
  *   npm run load-failures                        # the repeat offenders on record
  *   npm run load-failures -- --todo <checkout>   # add each to its docs/TODO.md and commit that file
+ *
+ * `onto promote` runs it with ONTO_PROMOTE_LOAD, the test paths its retest found to be load failures (space
+ * separated), and ONTO_PROMOTE_TESTED, the commit it tested; those go on record first.
  */
 import { resolve } from 'node:path';
 import { cli } from './lib/help.mjs';
-import { fileTodo, loadRecordPath, readLoadFailures, repeatOffenders } from './lib/load-record.mjs';
+import { appendLoadFailures, fileTodo, loadRecordPath, readLoadFailures, repeatOffenders } from './lib/load-record.mjs';
 
 const { values } = cli(import.meta.url, {
   summary: 'Lists the tests that failed under load and passed alone in three runs or more.',
@@ -17,13 +20,28 @@ const { values } = cli(import.meta.url, {
   notes: 'The record is $WEASEL_LOAD_RECORD, or ~/.local/state/weasel/load-failures.jsonl.',
 });
 
-const offenders = repeatOffenders(readLoadFailures(loadRecordPath()));
+const record = loadRecordPath();
+const { ONTO_PROMOTE_LOAD = '', ONTO_PROMOTE_TESTED: tested } = process.env;
+const promoted = ONTO_PROMOTE_LOAD.split(/\s+/).filter(Boolean);
+if (promoted.length > 0) {
+  if (!tested) {
+    console.error('weasel: no-tested-commit: ONTO_PROMOTE_LOAD is set and ONTO_PROMOTE_TESTED is not');
+    process.exit(1);
+  }
+  const date = new Date().toISOString();
+  appendLoadFailures(record, promoted.map((path) => ({ test: path, file: path, commit: tested, branch: 'main', date })));
+}
+
+const offenders = repeatOffenders(readLoadFailures(record));
 if (values.todo === undefined) {
   if (offenders.length === 0) console.log('load-failures: no test has failed under load in three runs or more');
   for (const { test, runs, commits } of offenders) console.log(`${runs} runs  ${test}  (${commits.map((c) => c.slice(0, 9)).join(', ')})`);
 } else {
   try {
-    console.log(`load-failures: filed ${fileTodo(resolve(values.todo), offenders)} of ${offenders.length} repeat offender(s)`);
+    const filed = fileTodo(resolve(values.todo), offenders);
+    const date = new Date().toISOString();
+    appendLoadFailures(record, filed.map(({ test }) => ({ filed: test, date })));
+    console.log(`load-failures: filed ${filed.length} of ${offenders.length} repeat offender(s)`);
   } catch (error) {
     console.error(error.message);
     process.exit(1);
