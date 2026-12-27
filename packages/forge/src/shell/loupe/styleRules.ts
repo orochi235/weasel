@@ -1,4 +1,3 @@
-import { compareSpecificity, type Specificity, specificity, splitTopLevel } from '@weasel-js/svg';
 import { cssRulesOf, sheetsOf } from '../../frame/cssVarUse';
 import { nestedSelector } from '../../frame/nestedSelector';
 
@@ -28,7 +27,7 @@ export interface StyleRule {
 }
 
 /** An `@scope` with its selectors made whole. */
-interface Scope {
+export interface Scope {
   readonly start: string | null;
   readonly end: string | null;
   readonly host: Element;
@@ -38,13 +37,6 @@ interface Scope {
 export interface Target {
   readonly selector: string;
   readonly scopes: readonly Scope[];
-}
-
-/** How strongly a rule applies to an element. */
-export interface Match {
-  readonly specificity: Specificity;
-  /** Generations up to the innermost scoping root: `Infinity` outside any `@scope`. */
-  readonly distance: number;
 }
 
 /** Whether a media list, a sheet's own or a rule's, holds where `doc` is shown. An empty or absent one holds. */
@@ -137,55 +129,4 @@ function scopesOf(block: Block | null): Scope[] {
 
 export function targetOf({ selector, within }: StyleRule): Target {
   return { selector: selector === undefined && within ? selectorOf(within) : nest(selector ?? '', within), scopes: scopesOf(within) };
-}
-
-/** Whether `el` matches `selector` with `:scope` standing for `root`. */
-function matchesIn(el: Element, selector: string, root: Element): boolean {
-  try {
-    // `matches` takes the element itself for `:scope`; only a query from the root names the root.
-    if (el === root || !selector.includes(':scope')) return el.matches(selector);
-    return root.contains(el) && Array.from(root.querySelectorAll(selector)).includes(el);
-  } catch {
-    // A pseudo-element, or a selector this engine cannot query, matches no element.
-    return false;
-  }
-}
-
-/** `el` and its ancestors, nearest first, up to `last`. */
-function* ancestry(el: Element, last?: Element): Generator<Element> {
-  for (let at: Element | null = el; at; at = at === last ? null : at.parentElement) yield at;
-}
-
-const isPastLimit = (el: Element, root: Element, end: string | null) =>
-  end !== null && Array.from(ancestry(el, root)).some((at) => matchesIn(at, end, root));
-
-/** The roots the innermost of `scopes` holds `el` from, nearest first, where every scope around it holds `el` too. */
-function* rootsOf(el: Element, scopes: readonly Scope[]): Generator<Element> {
-  const scope = scopes.at(-1);
-  if (!scope) return;
-  const outer = scopes.slice(0, -1);
-  const around = outer.length > 0 ? Array.from(rootsOf(el, outer)) : [el.ownerDocument.documentElement];
-  for (const at of ancestry(el)) {
-    const { start } = scope;
-    const opens = around.some((root) => root.contains(at) && (start === null ? at === scope.host : matchesIn(at, start, root)));
-    if (opens && !isPastLimit(el, at, scope.end)) yield at;
-  }
-}
-
-/** Compares two matches as the cascade does past importance: specificity, then the nearer scoping root. */
-export const compareMatch = (a: Match, b: Match): number =>
-  compareSpecificity(a.specificity, b.specificity) || (a.distance === b.distance ? 0 : b.distance - a.distance);
-
-/** How strongly the strongest branch of `target` that `el` matches applies to it, or null when none does. */
-export function matching(el: Element, { selector, scopes }: Target): Match | null {
-  const scoped = scopes.length > 0;
-  const roots = scoped ? Array.from(rootsOf(el, scopes)) : [el.ownerDocument.documentElement];
-  let best: Match | null = null;
-  for (const one of roots.length > 0 ? splitTopLevel(selector, ',') : []) {
-    const root = roots.find((r) => matchesIn(el, one, r));
-    if (!root) continue;
-    const got = { specificity: specificity(one.trim()), distance: scoped ? Array.from(ancestry(el, root)).length - 1 : Number.POSITIVE_INFINITY };
-    if (best === null || compareMatch(got, best) > 0) best = got;
-  }
-  return best;
 }

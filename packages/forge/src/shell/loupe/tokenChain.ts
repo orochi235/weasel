@@ -2,17 +2,8 @@ import { composedParentOf } from '@weasel-js/gestures';
 import { createPart, getOwn } from '@weasel-js/registry';
 import { varRefs } from '../../frame/cssVarUse';
 import type { ColorAt } from './paintedColor';
-import {
-  compareMatch,
-  type Match,
-  matching,
-  scopeOf,
-  type StyleRule,
-  type StyleScope,
-  styleRulesOf,
-  type Target,
-  targetOf,
-} from './styleRules';
+import { compareMatch, type Match, matching, type Reach, reachesOf } from './styleMatch';
+import { type StyleRule, type StyleScope, styleRulesOf, type Target, targetOf } from './styleRules';
 
 /** One declaration in a chain: what `property` is declared as, by which rule, on which element. */
 export interface ChainLink {
@@ -61,34 +52,54 @@ function createDeclaredIndex(rules: readonly StyleRule[]): (property: string) =>
   };
 }
 
+/** The rules declaring a property in one tree that reaches an element. */
+interface Reaching {
+  readonly reach: Reach;
+  readonly rules: readonly Declared[];
+}
+
+/** The rules declaring `property` in each tree that reaches `el`, outermost tree first. */
+type Declaring = (el: Element, property: string) => readonly Reaching[];
+
+/** A rule's declaration that applies to the element. */
+interface Applied extends Declared {
+  readonly match: Match;
+  /** Its tree's place among those reaching the element, outermost first. */
+  readonly depth: number;
+}
+
+/** Whether `a` beats `b`, which comes no later in its own tree's source order: by importance, then the outer tree, or
+ *  the inner one where both are important, then specificity, then the nearest `@scope` root. */
+function beats(a: Applied, b: Applied): boolean {
+  if (a.important !== b.important) return a.important;
+  if (a.depth !== b.depth) return a.important ? a.depth > b.depth : a.depth < b.depth;
+  return compareMatch(a.match, b.match) >= 0;
+}
+
 /**
- * The declaration of `property` that wins on `el` itself: important above normal, inline style above every rule of
- * the same importance, then the highest specificity, then the nearest `@scope` root, then the last in source order.
- * Layer order is not modeled.
+ * The declaration of `property` that wins on `el` itself, as `beats` ranks them. Inline style belongs to the element's
+ * own tree and is above every rule of it. Layer order is not modeled.
  */
-function winning(el: Element, property: string, rules: readonly Declared[]): ChainLink | null {
-  let best: (Declared & { match: Match }) | null = null;
-  for (const got of rules) {
-    const match = matching(el, got.target);
-    if (!match) continue;
-    const wins =
-      best === null ||
-      (got.important && !best.important) ||
-      (got.important === best.important && compareMatch(match, best.match) >= 0);
-    if (wins) best = { ...got, match };
+function winning(el: Element, property: string, reaching: readonly Reaching[]): ChainLink | null {
+  let best: Applied | null = null;
+  for (const [depth, { reach, rules }] of reaching.entries()) {
+    for (const rule of rules) {
+      const match = matching(el, rule.target, reach);
+      if (!match) continue;
+      const got = { ...rule, match, depth };
+      if (best === null || beats(got, best)) best = got;
+    }
   }
   const inline = (el as Element & { style?: CSSStyleDeclaration }).style;
   const own = inline ? declaredIn(inline, property) : null;
-  if (own && (best === null || own.important || !best.important)) return { property, declared: own.value, selector: INLINE, element: el };
+  const inlineWins = best === null || (own?.important ? !best.important || best.depth === 0 : !best.important);
+  if (own && inlineWins) return { property, declared: own.value, selector: INLINE, element: el };
   return best ? { property, declared: best.value, selector: best.target.selector, element: el } : null;
 }
 
-/** The rules declaring `property` that the tree `el` is in applies to it. */
-type Declaring = (el: Element, property: string) => readonly Declared[];
-
 /**
  * The winning declaration of `property` on `el`, or, for an inherited property, on its nearest ancestor that has one,
- * as it is drawn: out through a slot or a shadow root to its host, each element under its own tree's rules.
+ * as it is drawn: out through a slot or a shadow root to its host.
  */
 function declarationOf(el: Element, property: string, declaring: Declaring): ChainLink | null {
   for (let at: Element | null = el; at; at = INHERITED(property) ? composedParentOf(at) : null) {
@@ -121,25 +132,22 @@ const chains = createPart((_el: Element) => new Map<string, Held>());
 const sameRules = (a: readonly StyleRule[], b: readonly StyleRule[]) =>
   a.length === b.length && a.every((r, i) => r.rule === b[i]?.rule);
 
-/** The trees whose rules a chain from `el` can read: its own, then each one it is drawn in, outward. */
+/** The trees whose rules a chain from `el` can read: each that reaches it or an element it is drawn in, outward. */
 function scopesAlong(el: Element): StyleScope[] {
-  const out: StyleScope[] = [];
-  for (let at: Element | null = el; at; at = composedParentOf(at)) {
-    const scope = scopeOf(at);
-    if (!out.includes(scope)) out.push(scope);
-  }
-  return out;
+  const out = new Set<StyleScope>();
+  for (let at: Element | null = el; at; at = composedParentOf(at)) for (const { tree } of reachesOf(at)) out.add(tree);
+  return [...out];
 }
 
 /**
  * How a color came to be: the declaration that sets its property, then, for each `var()` that names, the winning
  * declaration of that custom property on the element or its nearest ancestor declaring it, until a value names no
- * `var()`. A forge override is a rule like any other. An element in a shadow root is read under its root's own
- * stylesheets, which are all that apply to it, and inherits through its slot or host. User-agent styles are not
- * modeled: where the user agent sets an element's own color, as for a link or a button, an inherited property's chain
- * is that of the nearest ancestor an author rule declares it on, and empty when none does. Reused while the element's
- * computed value, its and its ancestors' attributes, and the rules each tree applies stand as they were; an edit to
- * one rule's declarations in place goes unseen.
+ * `var()`. A forge override is a rule like any other. An element is read under the stylesheets of its own tree, of each
+ * slot it is assigned to, and of the open shadow root it hosts, and inherits through its slot or host. User-agent
+ * styles are not modeled: where the user agent sets an element's own color, as for a link or a button, an inherited
+ * property's chain is that of the nearest ancestor an author rule declares it on, and empty when none does. Reused
+ * while the element's computed value, its and its ancestors' attributes, and the rules each tree applies stand as they
+ * were; an edit to one rule's declarations in place goes unseen.
  */
 export function tokenChain(at: ColorAt): readonly ChainLink[] {
   const key = `${at.value}|${ancestry(at.element)}`;
@@ -155,7 +163,8 @@ export function tokenChain(at: ColorAt): readonly ChainLink[] {
 
 function chainOf(at: ColorAt, byScope: ReadonlyMap<StyleScope, readonly StyleRule[]>): readonly ChainLink[] {
   const indexes = new Map([...byScope].map(([scope, rules]) => [scope, createDeclaredIndex(rules)] as const));
-  const declaring: Declaring = (el, property) => indexes.get(scopeOf(el))?.(property) ?? [];
+  const declaring: Declaring = (el, property) =>
+    reachesOf(el).map((reach) => ({ reach, rules: indexes.get(reach.tree)?.(property) ?? [] }));
   const chain: ChainLink[] = [];
   const seen = new Set<string>();
   const follow = (el: Element, property: string) => {
