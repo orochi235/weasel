@@ -11,9 +11,9 @@
  *
  * Faces expose a BmFont-shaped `font` whose charMap grows as glyphs are
  * requested, so `layoutRuns` consumes them through the same code path as
- * baked atlases. A char's advance is valid immediately (measureText); its
- * atlas rect fills in when the bake lands (width 0 / page -1 until then, so
- * layout advances the pen but emits no quad).
+ * baked atlases. A char's advance and size are valid immediately; its place
+ * in the atlas fills in when the bake lands (page -1 until then, so layout
+ * advances the pen but emits no quad).
  *
  * An emoji is the one glyph kept as the canvas drew it: `requestCluster`
  * rasterizes a whole grapheme cluster in its own colors onto a second set of

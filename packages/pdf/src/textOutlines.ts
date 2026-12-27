@@ -86,8 +86,7 @@ export function outlineCommand(
   const out: PathDrawCommand = { kind: 'path', path: shear ? transformPath(path, shear) : path };
   if (paint !== 'stroke' && fillHasInk(run.fill)) out.fill = run.fill as CommandFill;
   if (strokeHasInk(run.stroke)) {
-    // The renderer strokes a glyph's outline with no heads, so none are drawn on it here either.
-    const { markerStart: _s, markerMid: _m, markerEnd: _e, ...line } = run.stroke as CommandStroke;
+    const line = run.stroke as CommandStroke;
     if (slant && shear) {
       const transform = mat3.multiply(Float64Array.from(state.transform), slant);
       const { stroke, spaces } = resolveStroke(path, line, { ...state, transform });

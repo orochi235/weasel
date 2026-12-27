@@ -72,7 +72,7 @@ function check(faces: Map<number, DynamicFace>, t: ReturnType<typeof tally>): vo
     const [w, h] = sizeOf(g.cp);
     const { char } = g;
     if (w === 0) { expect(char.page).toBe(0); continue; }
-    if (char.page === -1) { expect(char.width).toBe(0); t.count('waiting'); continue; }
+    if (char.page === -1) { expect([char.width, char.height]).toEqual([w, h]); t.count('waiting'); continue; }
     t.count(g.color ? 'baked color' : 'baked');
     expect([char.width, char.height]).toEqual([w, h]);
     expect(char.page).toBeLessThan(MAX_PAGES);

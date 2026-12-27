@@ -10526,3 +10526,27 @@ Calls the lanes made without a ruling:
 - 2026-12-26 (the ruling's direction, scour fix 2054): on a Mac an Option chord typing anything but a Latin letter or
   digit reads as its key's letter or digit, shifted or not, beside the character it typed. Elsewhere a shifted digit-row
   key reads as what it typed alone, a dead key included (`gestures.ui_2` D28, D46).
+
+## Audit scour fix 2104 (2026-12-26): renderer text and caches
+
+- 2026-12-26 (the ruling's direction, scour fix 2104): `textCommandFromRunsInto` builds the new text apart and moves
+  it into the command in one step, so a subscriber drawing the command during a refill sees the whole old text. The
+  command and its `runs` array stay the same objects; the run objects in it alternate between two sets. Marking the
+  refill last while still writing in place was the alternative (`renderer.text` D37).
+- 2026-12-26 (the ruling's direction, scour fix 2104): text in a paint of a registered kind keeps its authored paints
+  and places them again whenever the paint kind registry changes, so a held command follows a kind that lands late, is
+  overridden, or is dropped. They answer to the run list, so a list put in place of the command's own keeps its
+  paints. Asking callers to rebuild was the alternative (`renderer.text` D35, D40).
+- 2026-12-26 (the ruling's direction, scour fix 2104): a text command copies the style it is given, and what it
+  remembers of its runs or pose copies their `{ px }` lengths and stroke dashes. Paints, and the strokes on the runs
+  it draws, are still the caller's objects, since the stroke caches key on them (`renderer.text` D36, D39).
+- 2026-12-26 (the ruling's direction, scour fix 2104): an image element's load counts from the first read made while
+  its `load` event is being dispatched, and each load of a registered element that has been drawn also fires
+  `subscribeImageReady`, so a canvas repaints after it. Registering the count's listener earlier was the alternative
+  (`renderer.text` D34).
+- 2026-12-26 (the ruling's direction, scour fix 2104): text ignores a stroke's markers as it does its trim:
+  `resolveRuns` drops them, `ResolvedRun.stroke` is typed without them, and a stroke with no paint resolves to none.
+  Drawing heads on glyph outlines was the alternative (`renderer.text` D45).
+- 2026-12-26 (the ruling's direction, scour fix 2104): a registered image element with no picture to show draws
+  nothing in a renderer holding no earlier copy, and a shader sampling it reads transparent black; one holding a copy
+  keeps drawing it. A placeholder was the alternative (`renderer.cache` D42).

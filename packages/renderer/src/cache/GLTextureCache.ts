@@ -100,19 +100,26 @@ export class GLTextureCache {
     else this.shown.set(id, pixels);
   }
 
+  /** Whether a registered upload of `source` under `id` leaves a texture to draw: one already made, or one made from
+   *  a source with a picture to show. */
+  holdsOrCanUpload(id: string, source: TexSource): boolean {
+    return this.map.has(id) || hasPicture(source);
+  }
+
   /** `upload` for an id from the texture registry, which a sweep deletes once
    *  the registry drops it. A registered texture is an image, so its texels
-   *  are premultiplied. */
-  uploadRegistered(id: string, source: TexSource, wrap: TextureWrap = 'clamp'): string {
-    if (this.collidesWithPage(id)) return id;
+   *  are premultiplied. Returns whether `id` has a texture to draw. */
+  uploadRegistered(id: string, source: TexSource, wrap: TextureWrap = 'clamp'): boolean {
+    if (this.collidesWithPage(id)) return true;
+    if (!this.holdsOrCanUpload(id, source)) return false;
     if (!this.registered.has(id)) {
       this.registered.add(id);
       // A draw can name an id the registry dropped after this frame's sweep; the next sweep must judge it.
       this.sweptVersion = -1;
     }
-    const uploaded = this.ensure(id, source, wrap, true);
+    this.ensure(id, source, wrap, true);
     this.drew?.(source);
-    return uploaded;
+    return true;
   }
 
   /** What the image element under `id` showed when last uploaded; see `showsOther`. */
@@ -127,8 +134,8 @@ export class GLTextureCache {
   }
 
   private rewrites(id: string, source: TexSource, premultiply: boolean): boolean {
-    // A failed load leaves an image element complete with nothing to show: the last picture stays until one decodes.
-    if (failedImage(source)) return false;
+    // The last picture stays until another decodes.
+    if (!hasPicture(source)) return false;
     if (this.sources.get(id) !== source || this.premultiplied.get(id) !== premultiply) return true;
     return showsOther(source, this.shown.get(id));
   }
@@ -252,13 +259,15 @@ function shownPixels(source: TexSource): string | undefined {
 /** Whether `source` is an image element now showing something other than `shown`, once its load completes: it loads
  *  a new src in place. */
 export function showsOther(source: TexSource, shown: string | undefined): boolean {
-  if (failedImage(source)) return false;
+  if (!hasPicture(source)) return false;
   const pixels = shownPixels(source);
-  return pixels !== undefined && (source as HTMLImageElement).complete && pixels !== shown;
+  return pixels !== undefined && pixels !== shown;
 }
 
-function failedImage(source: TexSource): boolean {
-  return 'naturalWidth' in source && source.complete && source.naturalWidth === 0;
+/** Whether `source` has pixels to upload. An image element has none while it loads, nor once a load failed, which
+ *  leaves it complete with no size; any other source always does. */
+function hasPicture(source: TexSource): boolean {
+  return !('naturalWidth' in source) || (source.complete && source.naturalWidth > 0);
 }
 
 function warnPageCollision(id: string): void {

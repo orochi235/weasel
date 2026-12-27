@@ -35,6 +35,7 @@ vi.mock('../textLayout', () => ({
 }));
 
 const { TextLayers } = await import('./textLayer');
+const { noteTextRefill } = await import('../textBounds');
 
 function countingGpu() {
   const live = new Set<object>();
@@ -194,4 +195,24 @@ describe('a text layer\'s spans', () => {
     expect(glyph[9]).not.toBe(y + 12);
     expect(glyph[9] + glyph[19]).toBeCloseTo(y + 12, 8);
   });
+
+describe('a text layer whose text is refilled in place', () => {
+  it('uploads the new text, and falls back or stops as the new text needs', () => {
+    const layers = new TextLayers(countingGpu().gpu);
+    const texts = [text('a'), text('b')];
+    const layer = () => layers.layerFor({} as DrawContext, texts);
+    const refill = (family: string, decorate: boolean) => {
+      Object.assign(texts[1].runs[0], { fontFamily: family, family, decorate });
+      noteTextRefill(texts[1]);
+    };
+    const first = layer();
+    expect(layer()).toBe(first);
+    refill('c', false);
+    expect(layer().spans[0].atlases.map((a) => a.id)).toEqual(['atlas:a', 'atlas:c']);
+    refill('c', true);
+    expect(layer().fallback).toBe(true);
+    refill('c', false);
+    expect(layer().fallback).toBe(false);
+  });
+});
 });

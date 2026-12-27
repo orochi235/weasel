@@ -13,7 +13,7 @@ import { outlineGeneration } from './cache/outlineGeneration';
 /**
  * How far past a glyph's advance cell its box reaches at least, in ems of its
  * own size: beside it, above its baseline and below it. A floor for a glyph
- * whose ink is not known yet, one still baking or in a face still loading;
+ * whose ink is not known yet, in a face still loading;
  * {@link textBox} reads the rest from what paints.
  */
 export const TEXT_INK_EM = { side: 0.5, above: 1.5, below: 1 } as const;
@@ -139,8 +139,7 @@ function collectTexts(cmds: readonly DrawCommand[], out: TextDrawCommand[]): voi
 
 function layerBoxOf(texts: readonly TextDrawCommand[]): ScreenBox | null {
   const generation = outlineGeneration();
-  let refill = 0;
-  for (const t of texts) refill = Math.max(refill, refilledAt.get(t) ?? 0);
+  const refill = latestTextRefillIn(texts);
   const part = layerBoxPart(texts);
   if (part.generation !== generation || part.refill !== refill) {
     part.box = unionOf(texts, IDENTITY);

@@ -99,7 +99,7 @@ export function drawRetainedGroup(
     if (found.kind === 'kept') {
       pixels = found.pixels;
       // Its images are on screen though only the surface is bound.
-      found.sources.forEach((source) => ctx.imageCache.noteDrawn(source));
+      found.sources.forEach((source, size) => ctx.imageCache.noteDrawn(source, size));
     } else {
       // Inside an effects buffer, what it holds, which may reach past the
       // drawing buffer: a blur there reads what lies just past the edge.

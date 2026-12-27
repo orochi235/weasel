@@ -11,7 +11,7 @@ import { flushBatch } from './flushBatch';
 import { stageImage } from './batch';
 import { openRun, runTakes, slotForAtlas, takeHulls, takeMatrix } from './batchRun';
 import { gradientSpaceInverse } from './gradient';
-import { uploadBitmap, uploadRegistered } from './uploadTexture';
+import { registeredDraws, uploadBitmap, uploadRegistered } from './uploadTexture';
 import { texturedUnder } from './foldColor';
 
 /** A pattern a run can carry: its tile coordinate, in tiles, affine in the
@@ -32,7 +32,7 @@ const NO_FIELD = [0, 0] as const;
 
 /**
  * `fill` as a run's vertices carry it, `null` when its tile has no inverse
- * (it draws nothing, as `bindPattern` does), and `undefined` for a texture the
+ * or its image no picture (it draws nothing, as `bindPattern` does), and `undefined` for a texture the
  * registry does not hold, which `bindPattern` warns about.
  *
  * The pattern program recovers the tile coordinate per fragment from the
@@ -48,6 +48,7 @@ export function patternBatchPaint(
   const inverse = gradientSpaceInverse(ctx, fill.units);
   const tileSpace = inverse && patternTileSpace(inverse, fill.origin ?? { x: 0, y: 0 }, fill.transform);
   if (!tileSpace) return null;
+  if (!entry.weak && !registeredDraws(ctx, fill.texture.id, entry.source)) return null;
   const g = mat3.multiply(tileSpace, ctx.state.transform);
   const [tw, th] = tileExtent(fill, entry);
   noteTileDrawnAt(ctx, fill.texture.id, tileSpace, tw, th);

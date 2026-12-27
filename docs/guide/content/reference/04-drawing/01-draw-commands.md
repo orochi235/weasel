@@ -76,13 +76,14 @@ not be changed once it has been drawn. Hand over a new object instead.
 - **A `retain` group redraws when `children` is a different array**, and composites its kept pixels when it
   is the same one. So `children` must not be mutated once drawn.
 - **A text layer is kept by the identity of `texts`.** Neither the array nor the text commands in it may be
-  mutated once drawn.
+  mutated once drawn, but for a text refilled through `textCommandFromRunsInto`, below.
 - **Helpers return the same object when nothing changed.** `commandFill` and `commandStroke` return their
   input when the paint needed no resolving (the renderer's stroke caches key on the stroke object), and
   `cullDrawCommands` returns its input list, and each untouched group, as they were. Culling copies a group
   whose children it trims and never edits one.
 - **The one exception is deliberate:** `textCommandFromRunsInto` refills an earlier text command in place, for
-  text rewritten every frame. Call `evictRunsForRefill(cmd.runs)` (from `@weasel-js/text`) first.
+  text rewritten every frame. Call `evictRunsForRefill(cmd.runs)` (from `@weasel-js/text`) first. A text layer or
+  a `retain` group holding the command draws its new text on the next frame.
 
 ## Path
 
@@ -219,8 +220,8 @@ drawing each text in turn would, but uploads every glyph once as one instance an
 frame however the transform above it moves. The source recommends it for a few thousand glyphs or more that
 hold still, such as a code view or a log.
 
-- **It is kept by the identity of `texts`** and uploaded again when a glyph it shows becomes available. It is
-  freed at the end of any frame that does not draw it.
+- **It is kept by the identity of `texts`** and uploaded again when a glyph it shows becomes available or
+  `textCommandFromRunsInto` refills one of its texts. It is freed at the end of any frame that does not draw it.
 - **Some text falls back to an ordinary text command, every frame:** one with an underline, strikethrough, or
   overline, a stroke, a fill that is not a solid color, a color glyph, or a glyph large enough on screen to be
   drawn from its outline (the renderer's `textOutlineMinScreenSize`) in a face that has one.

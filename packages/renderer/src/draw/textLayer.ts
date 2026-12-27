@@ -13,6 +13,7 @@ import type { GpuBuffer, GpuDevice, GpuGeometry } from '../gpu/types';
 import { BATCH_TEXTURE_SLOTS, RAMP_SLOT, packSlot } from '../shaders/batchFill';
 import { GLYPH_BOLD_FLAG, GLYPH_INSTANCE_FLOATS, GLYPH_LAYER_LOCATIONS as L } from '../shaders/glyphLayer';
 import { glyphUvAxes, screenUvAxes } from '../glyphCorners';
+import { latestTextRefillIn } from '../textBounds';
 import { laidOutText } from '../textLayout';
 import { deviceScaleOf, type DrawContext } from './drawContext';
 import { drawText, glyphPaintKindOf, OUTLINE_MIN_SCREEN_PX } from './text';
@@ -55,6 +56,8 @@ interface AreaProbe {
 /** A layer as uploaded. */
 interface Layer {
   generation: string;
+  /** The latest in-place refill of its texts. */
+  refill: number;
   /** Some glyph's texture was not ready, so the next frame builds it again. */
   complete: boolean;
   /** Something in it the instances cannot carry: every frame draws it text by text. */
@@ -93,16 +96,16 @@ export class TextLayers {
 
   constructor(private readonly gpu: GpuDevice) {}
 
-  /** `texts` uploaded, built again if a glyph it shows has changed since. */
+  /** `texts` uploaded, built again if a glyph it shows has changed since, or one was refilled in place. */
   layerFor(ctx: DrawContext, texts: readonly TextDrawCommand[]): Layer {
-    const generation = generationNow();
+    const generation = generationNow(), refill = latestTextRefillIn(texts);
     let layer = this.layers.get(texts);
-    if (layer !== undefined && (layer.generation !== generation || !layer.complete)) {
+    if (layer !== undefined && (layer.generation !== generation || layer.refill !== refill || !layer.complete)) {
       this.free(layer);
       layer = undefined;
     }
     if (layer === undefined) {
-      layer = this.build(ctx, texts, generation);
+      layer = this.build(ctx, texts, generation, refill);
       this.layers.set(texts, layer);
       this.bakeBuilt?.add(texts);
     }
@@ -179,9 +182,9 @@ export class TextLayers {
     return layer;
   }
 
-  private build(ctx: DrawContext, texts: readonly TextDrawCommand[], generation: string): Layer {
+  private build(ctx: DrawContext, texts: readonly TextDrawCommand[], generation: string, refill: number): Layer {
     const layer: Layer = {
-      generation, complete: true, fallback: false,
+      generation, refill, complete: true, fallback: false,
       spans: [], probes: [], outlineSize: -Infinity, touched: this.serial,
     };
     const out = new InstanceWriter();

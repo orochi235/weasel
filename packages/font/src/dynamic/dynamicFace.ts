@@ -17,8 +17,9 @@ export interface DynamicFace {
   style: FontStyle;
   /** BmFont-shaped view consumed by layoutRuns; charMap grows lazily. */
   font: BmFont;
-  /** Char record for `cp`, measured on first request (advance always valid
-   *  immediately; atlas rect fills in when the bake lands). */
+  /** Char record for `cp`, measured on first request: its advance, offsets
+   *  and size are valid at once, and its place on an atlas page (`page`, `x`
+   *  and `y`, `page` -1 until then) fills in when the bake lands. */
   requestGlyph(cp: number): BmFontChar;
   /**
    * The color glyph the platform draws for the grapheme cluster `text`,
@@ -73,8 +74,10 @@ export function makeFace(
   };
 
   /** An unbaked record for a glyph the rasterizer placed at `left`, `top`. */
-  const record = (id: number, raster: { left: number; top: number; advance: number }): BmFontChar => ({
-    id, x: 0, y: 0, width: 0, height: 0,
+  const record = (
+    id: number, raster: { width: number; height: number; left: number; top: number; advance: number },
+  ): BmFontChar => ({
+    id, x: 0, y: 0, width: raster.width, height: raster.height,
     xoffset: raster.left,
     yoffset: font.common.base - raster.top,
     xadvance: raster.advance,

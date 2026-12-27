@@ -1,4 +1,5 @@
 import { createPart } from '@weasel-js/registry';
+import { largerOf, UNSIZED, type DrawnSize } from '../cache/GLImageCache';
 import { showsOther } from '../cache/GLTextureCache';
 import type { ImageTexSource } from '../cache/uploadPremultiplied';
 import { closed } from '../draw/closedBitmap';
@@ -7,12 +8,15 @@ const refTo = createPart((source: object) => new WeakRef(source));
 
 /** The image sources a surface was drawn from, held weakly: a runtime bitmap is its maker's to keep alive. */
 export class RetainedSources {
-  private readonly bitmaps = new Set<WeakRef<object>>();
+  /** Each bitmap, by the largest it was drawn. */
+  private readonly bitmaps = new Map<WeakRef<object>, DrawnSize>();
   private readonly registered = new Map<string, { ref: WeakRef<object>; shown: string | undefined }>();
 
-  /** Add a bitmap drawn as itself. */
-  addBitmap(bitmap: ImageBitmap): void {
-    this.bitmaps.add(refTo(bitmap));
+  /** Add a bitmap drawn as itself, at `size`, or at one the draw cannot say. */
+  addBitmap(bitmap: ImageBitmap, size: DrawnSize = UNSIZED): void {
+    const ref = refTo(bitmap);
+    const last = this.bitmaps.get(ref);
+    this.bitmaps.set(ref, last ? largerOf(last, size) : size);
   }
 
   /** Add the source registered under the texture `id`, whose `shown` pixels were uploaded (`GLTextureCache.shownUnder`). */
@@ -23,7 +27,7 @@ export class RetainedSources {
   /** Whether drawing them now would leave other pixels: a bitmap closed or collected draws nothing, and an image
    *  element may have loaded another picture. The texture registry reports a registered source's going. */
   stale(): boolean {
-    for (const ref of this.bitmaps) {
+    for (const ref of this.bitmaps.keys()) {
       const bitmap = ref.deref() as ImageBitmap | undefined;
       if (bitmap === undefined || closed(bitmap)) return true;
     }
@@ -34,13 +38,13 @@ export class RetainedSources {
     return false;
   }
 
-  /** Call `visit` with each source still alive. */
-  forEach(visit: (source: object) => void): void {
-    const visitLive = (ref: WeakRef<object>) => {
+  /** Call `visit` with each source still alive and the largest it was drawn. */
+  forEach(visit: (source: object, size: DrawnSize) => void): void {
+    const visitLive = (ref: WeakRef<object>, size: DrawnSize) => {
       const source = ref.deref();
-      if (source !== undefined) visit(source);
+      if (source !== undefined) visit(source, size);
     };
-    this.bitmaps.forEach(visitLive);
-    for (const { ref } of this.registered.values()) visitLive(ref);
+    for (const [ref, size] of this.bitmaps) visitLive(ref, size);
+    for (const { ref } of this.registered.values()) visitLive(ref, UNSIZED);
   }
 }

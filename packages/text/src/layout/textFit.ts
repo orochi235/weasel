@@ -5,7 +5,7 @@
  * smaller size lays out into.
  */
 import { faceGeneration } from '@weasel-js/font';
-import type { ScreenLength, Stroke } from '@weasel-js/paint';
+import type { ScreenLength } from '@weasel-js/paint';
 import type { ResolvedRun } from '../runs/resolveRuns';
 import type { ResolvedTextStyle } from '../textStyle';
 import { layoutBidi, layoutShaper, type LayoutRunsOptions } from './layoutOpts';
@@ -59,7 +59,7 @@ export function scaledLength(v: ScreenLength, k: number): ScreenLength {
 }
 
 /** `stroke` drawn at `k` times its weight: its width, dash and dash offset. */
-export function scaledStroke<S extends Omit<Stroke, 'trim'>>(stroke: S, k: number): S {
+export function scaledStroke<S extends NonNullable<ResolvedRun['stroke']>>(stroke: S, k: number): S {
   const out: S = { ...stroke, width: scaledLength(stroke.width ?? 1, k) };
   if (stroke.dash) out.dash = stroke.dash.map((d) => d * k);
   if (stroke.dashOffset !== undefined) out.dashOffset = stroke.dashOffset * k;
