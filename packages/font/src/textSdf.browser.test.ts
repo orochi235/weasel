@@ -47,7 +47,7 @@ void main() {
 }`;
 
 beforeAll(() => {
-  gl = new OffscreenCanvas(N, N).getContext('webgl2')!;
+  gl = new OffscreenCanvas(N, N).getContext('webgl2', { stencil: true })!;
   if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float render target');
   program = gl.createProgram()!;
   for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) {
