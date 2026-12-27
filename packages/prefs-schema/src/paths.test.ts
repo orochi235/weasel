@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest';
+import type { Paint } from '@weasel-js/paint';
 import type { PrefAtPath, PrefFieldsOf, PrefGroupAt, PrefGroupPath, PrefPath, PrefValueAt, PrefValueOf, PrefValuesOf } from './index';
 import type { PrefUnion, PrefGroup } from './index';
 import { pref } from './index';
@@ -37,7 +38,7 @@ const _schema = {
       clearable: true,
       options: [{ value: 'a', label: 'A' }],
     },
-    paint: { kind: 'paint', name: 'Paint', description: '', default: '#000' },
+    paint: { kind: 'paint', name: 'Paint', description: '', default: { color: '#000' } },
     box: {
       kind: 'object',
       name: 'Box',
@@ -181,7 +182,7 @@ describe('PrefValueAt', () => {
     expectTypeOf<PrefValueAt<Schema, 'clear'>>().toEqualTypeOf<string | undefined>();
     expectTypeOf<PrefValueOf<{ kind: 'number'; clearable: true; default: undefined }>>().toEqualTypeOf<number | undefined>();
     expectTypeOf<PrefValueOf<ReturnType<typeof pref.number>>>().toEqualTypeOf<number>();
-    expectTypeOf<PrefValueAt<Schema, 'paint'>>().toEqualTypeOf<unknown>();
+    expectTypeOf<PrefValueAt<Schema, 'paint'>>().toEqualTypeOf<Paint | null>();
   });
 });
 

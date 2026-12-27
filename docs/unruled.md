@@ -10653,3 +10653,13 @@ Calls the lanes made without a ruling:
   fullwidth code point (`isFullEm`), and 0.6 em for every other, a halfwidth kana included. A
   sequence and every other diagram text estimate read it, so unmeasured layouts holding such text grow
   (`diagram.sequence.layout~b2` D23).
+## Audit scour fix 2172 (2026-12-27): the quantity and paint pref kinds
+
+- 2026-12-27 (the ruling's direction, scour fix 2172): `prefQuantityWith` given a number or a unit its leaf cannot hold
+  changes nothing: it returns the held value as it reads, or the default, or 0 of the base unit held to the bounds where
+  the default is in a unit the leaf does not have. Throwing, inside a field's change handler, was the alternative
+  (`prefs-schema.kinds~b1` D41, D45).
+- 2026-12-27 (the ruling's direction, scour fix 2172): a paint field over a `paint` pref offers opacity only where the
+  leaf has `alpha: true`, as the color field and the paint menu row do; it used to offer it always. `PaintInput` and
+  `PaintField` used directly take `alpha`, on by default. A gradient's stops keep the opacity each has a slider for.
+  Removing the option from the leaf was the alternative (`prefs-schema.kinds~b1` D36).

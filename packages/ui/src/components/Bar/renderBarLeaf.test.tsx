@@ -30,8 +30,8 @@ function prefCtx(pref: PrefLeaf): LeafContext {
 
 describe('renderBarLeaf', () => {
   it("remounts a paint's field when the selection changes, so its kind memory is not carried to another node", () => {
-    const fill = { kind: 'paint', name: 'Fill', description: '', default: '#000000' } as unknown as PrefLeaf;
-    const field = { kind: 'paint', value: '#000000', onChange: () => {} } as unknown as Parameters<typeof renderBarLeaf>[0]['field'];
+    const fill = { kind: 'paint', name: 'Fill', description: '', default: { color: '#000000' } } as PrefLeaf;
+    const field = { kind: 'paint', value: { color: '#000000' }, onChange: () => {} } as unknown as Parameters<typeof renderBarLeaf>[0]['field'];
     const draw = (selectionKey: string) => <>{renderBarLeaf({ leaf: fill, path: 'p', name: 'Fill', field, selectionKey, row: () => null })}</>;
     const { container, rerender } = render(draw('a'));
     const first = container.firstElementChild;

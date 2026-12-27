@@ -9,7 +9,7 @@ import { SCHEMA, make } from './store.auto.fixture';
 
 describe('a prefs store honors auto', () => {
   it('pins an auto value of no paint as no paint', () => {
-    const schema = { name: 'T', children: { fill: { kind: 'paint', name: 'Fill', description: '', default: '#ff0000', auto: { on: true, value: null } } } } as unknown as PrefGroup;
+    const schema = { name: 'T', children: { fill: { kind: 'paint', name: 'Fill', description: '', default: { color: '#ff0000' }, auto: { on: true, value: null } } } } as unknown as PrefGroup;
     const store = createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.' }));
     store.setAuto('fill' as never, false);
     expect(store.isAuto('fill' as never)).toBe(false);

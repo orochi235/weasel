@@ -1,7 +1,7 @@
 // How the alternatives of a split value fold into one, by kind.
 
 import { mixRgbaWeighted, parseColor, rgbaToHex } from '@weasel-js/paint';
-import { prefQuantityIn, type PrefQuantity, type PrefWeighted, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { prefLeafLacks, prefQuantityIn, type PrefQuantity, type PrefWeighted, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { prefStoredDefault } from '@weasel-js/prefs-schema/internal';
 import { amount, unitOf, type Quantity } from '@weasel-js/quantity';
 import { getOwn, isFiniteNumber } from '@weasel-js/registry';
@@ -47,6 +47,7 @@ const blendColor: PrefBlend = (members, leaf) => {
 const blendQuantity: PrefBlend = (members, leaf) => {
   const quantity = leaf as PrefQuantity;
   const like = heaviest(members, leaf) as Quantity;
+  if (prefLeafLacks(leaf) !== undefined) return like;
   const { base } = quantity.units;
   try {
     const mixed = blendNumber(members.map(({ value, weight }) => ({ value: amount(prefQuantityIn(quantity, value as Quantity, base)), weight })), leaf) as number;

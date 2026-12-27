@@ -97,8 +97,8 @@ also takes `readout`, drawn showing its value but not editable (`PrefValueBase`)
 | `boolean` | `PrefBoolean` | On or off. | `control`: `'checkbox'`, `'switch'`, or `'toggle'`. `encoding`. |
 | `string` | `PrefString` | Free text. | `control`: `'input'` or `'textarea'`. `placeholder`. `maxLength`, counted as an `<input>` counts; a longer stored value reads cut, one shorter where the cut would split a surrogate pair (`prefStringHeld`). |
 | `enum` | `PrefEnum` | One option's `value`. | `options`, `control` (`'select'`, `'radio'`, `'toggle'`, `'menu'`), `encoding`, `clearable`. |
-| `color` | `PrefColor` | `#rrggbb`, or `#rrggbbaa` with `alpha`. | `alpha`, which offers an opacity control. |
-| `paint` | `PrefPaint` | A whole `Paint`: a solid color, a pattern, or a gradient. `null` is no paint. | `alpha`. Edit a paint as a paint, never through `…fill.color`, which reads nothing off a gradient and writes a hybrid. |
+| `color` | `PrefColor` | Any CSS color string the kit parses, kept as written. The control writes `#rrggbb`, or `#rrggbbaa` with `alpha`. | `alpha`, which offers an opacity control. |
+| `paint` | `PrefPaint` | A whole `Paint`: a solid color, a pattern, or a gradient. `null` is no paint. | `alpha`, which offers an opacity control. Edit a paint as a paint, never through `…fill.color`, which reads nothing off a gradient and writes a hybrid. |
 | `quantity` | `PrefQuantity` | A number with its unit, `{ value: 12, unit: 'mm' }`, kept in the unit it was given in. A bare number is in the base unit of `units`. | `units` (a `UnitSystem`), `min` and `max` in its base unit, `step` in the unit shown, `display`, `placeholder`. See [Quantities](#quantities). |
 | `object` | `PrefObject` | One object; every edit commits it whole. | `children`: leaves and sections by keys relative to the object, a dotted key naming a field of a field. `fromScalar` lifts a scalar a consumer may hold into the object form. |
 | `list` | `PrefList` | An array of what `item` holds. | `item`, `minItems` (shorter reads as the default), `maxItems` (longer reads cut), `control`: `'list'` or `'tokens'`, which applies only to plain text entries. |
@@ -224,12 +224,13 @@ leaf or with `unset`, else the default.
 A `number` leaf with a `unit` stores one canonical unit and converts only what it shows. A `quantity` leaf stores the
 unit too, so a margin typed as `1 cm` stays `1 cm`. Its control is a number field with a unit picker beside it, and
 picking another unit keeps the amount and changes the number. A bare number stays bare while it is in the base unit.
-A condition compares a quantity in the base unit, so `1 cm` is above `5 mm`.
+A condition compares a quantity in the base unit, held to the leaf's bounds, so `1 cm` is above `5 mm`.
 
 | Function | What it does |
 |---|---|
 | `prefQuantityShown(leaf, held)` | What a control shows, every number in the unit held: `value`, `unit`, `units`, `min`, `max`, `accepts` (`PrefQuantityShown`). |
-| `prefQuantityWith(leaf, held, value, unit)` | `held` with its number set to `value` in `unit`, within the leaf's bounds. |
+| `prefQuantityWith(leaf, held, value, unit)` | `held` with its number set to `value` in `unit`, within the leaf's bounds. A number or a unit the leaf cannot hold changes nothing. |
+| `prefQuantityHeld(leaf, held)` | What `held` reads as within the bounds: the default where the leaf cannot hold it, and 0 of the base unit where it cannot hold the default. |
 | `prefQuantityIn(leaf, held, unit)` | The same amount, measured in `unit`. |
 
 ## Groups and sections
@@ -310,7 +311,7 @@ Types read from a schema's literal type, so `pref.group`'s `const` children give
 | `PrefFieldsOf<C>` | The fields an object's `children` describe, sections folded in, each optional, dotted keys nested. |
 
 `PrefHeldValueOf` maps a `boolean` or an `enum` with an `encoding` to what its `write` stores; a `number` to
-`number`; `string`, `color`, and `field` to `string`; `quantity` to `Quantity`; `paint` to `unknown`; a kind declared
+`number`; `string`, `color`, and `field` to `string`; `quantity` to `Quantity`; `paint` to `Paint` or `null`; a kind declared
 in `PrefHostKinds` to the type of its interface's `default`; an `enum` to the union of its option
 values; a `list` to an array of its item's value and a `map` to a record of it; a `union` to one variant's fields
 under its tag, where `tag` is a literal (otherwise the type of its default); an `object` to its fields or the scalar

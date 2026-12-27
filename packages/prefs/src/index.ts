@@ -53,6 +53,7 @@ export {
   prefObjectWithField,
   prefOverrideOptions,
   prefOverridesOf,
+  prefQuantityHeld,
   prefQuantityIn,
   prefQuantityShown,
   prefQuantityWith,

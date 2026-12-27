@@ -1,7 +1,7 @@
 import { numericWeight } from '@weasel-js/text';
 import { isPaint, type Paint } from '@weasel-js/paint';
 import { clampToBounds, endlessAllows, withInfinity } from '@weasel-js/quantity';
-import { isBuiltinPref, prefDisplayBounds, prefLeafLacks, prefQuantityIn, prefQuantityShown, prefQuantityWith, prefStringHeld, prefUnitAccepts, resolvePrefUnit, type PrefBoolean, type PrefEnum, type PrefEnumOption, type PrefField, type PrefLeaf, type PrefNumber, type PrefPaint, type PrefQuantity } from '@weasel-js/prefs';
+import { isBuiltinPref, prefDisplayBounds, prefLeafLacks, prefQuantityHeld, prefQuantityIn, prefQuantityShown, prefQuantityWith, prefStringHeld, prefUnitAccepts, resolvePrefUnit, type PrefBoolean, type PrefEnum, type PrefEnumOption, type PrefField, type PrefLeaf, type PrefNumber, type PrefPaint, type PrefQuantity } from '@weasel-js/prefs';
 import { defaultDisplay } from '../Properties/NumberControls';
 import { resolveIcon } from '../Icon/resolveIcon';
 import { RampSwatch } from '../RampSwatch';
@@ -137,8 +137,7 @@ function quantityFieldProps(leaf: PrefQuantity, state: PrefFieldState): Property
   const { value, mixed = false, unset = false, setValue, update } = state;
   const held = mixed || unset ? undefined : value;
   const { units, unit, ...shown } = prefQuantityShown(leaf, held);
-  const inUnit = (from: unknown, next: string) =>
-    prefQuantityIn(leaf, prefQuantityWith(leaf, from, prefQuantityShown(leaf, from).value ?? 0, prefQuantityShown(leaf, from).unit), next);
+  const inUnit = (from: unknown, next: string) => prefQuantityIn(leaf, prefQuantityHeld(leaf, from), next);
   const moved = (from: unknown, delta: number) => {
     const at = prefQuantityShown(leaf, from);
     return at.value === undefined ? from : prefQuantityWith(leaf, from, at.value + delta, at.unit);
@@ -253,6 +252,7 @@ function paintFieldProps(leaf: PrefPaint, state: PrefFieldState): PropertyContro
   return {
     kind: 'paint',
     value: paint as Paint | null | undefined,
+    alpha: leaf.alpha === true,
     mixed,
     unset,
     onChange: setValue,
