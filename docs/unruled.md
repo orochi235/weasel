@@ -10571,3 +10571,8 @@ Calls the lanes made without a ruling:
   units, or in none, as it is, where it mapped a box's fractions or the viewport's pixels as coordinates. Its caller for
   a `'bounds'` mesh gradient in the svg package relabels the paint for the call. Leaving callers to check the units was
   the alternative (`renderer.patterns` D42).
+## Audit scour fix 2116 (2026-12-27): geom's cuts and snaps
+
+- 2026-12-27 (the fixer's call): `snipPathsAtCrossings` cuts two paths that share a stretch at one point, where the first
+  of them in the list leaves it, so both end at the same place. Each path used to be cut where it left the stretch itself,
+  which is the other end for a path drawn the other way (`geom.booleans.crossings` D36).

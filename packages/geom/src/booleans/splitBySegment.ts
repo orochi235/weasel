@@ -10,6 +10,7 @@ import {
 import {
   parseContours, type Subpath, parseSubpaths, contoursIntersect, isRounding, orientBoundaries,
 } from './contours';
+import { chordLinks, type Link } from './chordContacts';
 import { traceLoops, arcBetween } from './cutLoops';
 import { assembleRegions, toPath, writePath } from './cutRegions';
 
@@ -79,12 +80,11 @@ export function splitPathByPolyline(
 
   pts = openClosedCut(pts, boundaries);
   const loops = interiorLoops(pts, boundaries);
-  const pieces = knife(path, pts, opts, pts.length);
-  if (loops.length === 0) return pieces;
-
-  const regions = pieces ? pieces.map((p) => orientBoundaries(parseContours(p), outRule)) : [boundaries];
-  if (!cutOutLoops(regions, loops, frameOf(path))) return pieces;
-  return regions.map((r) => toPath(r, outRule));
+  const frame = frameOf(path);
+  const chorded = knife(boundaries, pts, frame, pts.length);
+  const regions = chorded ?? [boundaries];
+  const looped = loops.length > 0 && cutOutLoops(regions, loops, frame);
+  return chorded || looped ? regions.map((r) => toPath(r, outRule)) : null;
 }
 
 const fillRuleOf = (path: Path): PathFillRule => (path.kind === 'polygon' ? path.fillRule : 'nonzero');
@@ -99,32 +99,27 @@ function resolveBoundaries(path: Path, opts: SplitBySegmentOptions): Contour[] {
   return orientBoundaries(contours, fillRuleOf(path));
 }
 
-function knife(path: Path, cut: Point[], opts: SplitBySegmentOptions, budget: number): Path[] | null {
-  const outRule = fillRuleOf(path);
-  const boundaries = resolveBoundaries(path, opts);
-  if (boundaries.length === 0) return null;
-
+/** The regions the chords of `cut` divide `boundaries` into, each with its fill on every contour's left, or null when
+ *  no chord is cut. `frame` is the point their coordinates are stored from. */
+function knife(boundaries: Contour[], cut: Point[], frame: Point, budget: number): Contour[][] | null {
   const crossings = findCrossings(boundaries, cut);
-  const partner = new Map<Crossing, Crossing>();
-  const chord = new Map<Crossing, Point[]>();
+  const links = new Map<Crossing, Link>();
   const accepted: Point[][] = [];
   let deferred = false;
   for (let k = 0; k + 1 < crossings.length; k++) {
     const c0 = crossings[k], c1 = crossings[k + 1];
     if (!c0.enters || c1.enters || c1.s - c0.s <= 1e-9) continue;
     const run = splitLoops(cutBetween(cut, c0, c1)).spine;
+    // A stretch that comes back out where it went in is all loop, and joins nothing.
+    if (run.length < 2) continue;
     if (accepted.some((other) => polylinesMeet(run, other))) { deferred = true; continue; }
     accepted.push(run);
-    partner.set(c0, c1);
-    partner.set(c1, c0);
-    chord.set(c0, run);
-    chord.set(c1, run.slice().reverse());
+    for (const [from, link] of chordLinks(boundaries, c0, c1, run)) links.set(from, link);
   }
-  if (partner.size === 0) return null;
+  if (links.size === 0) return null;
 
-  const { loops, untouched } = traceLoops(boundaries, partner, chord);
+  const { loops, untouched } = traceLoops(boundaries, links);
 
-  const frame = frameOf(path);
   const islands = untouched.filter((c) => signedArea(c) > 0);
   // A chord from a hole back to a hole traces a hole: the hole it widens.
   const outers = loops.filter((c) => signedArea(c) > 0);
@@ -137,9 +132,8 @@ function knife(path: Path, cut: Point[], opts: SplitBySegmentOptions, budget: nu
     const leftover = [...untouched, ...tracedHoles].filter((c) => !traced.some((r) => r.includes(c)));
     regions.push(leftover);
   }
-  const pieces: Path[] = regions.map((r) => toPath(r, outRule));
-  if (!deferred || budget <= 1) return pieces;
-  return pieces.flatMap((p) => knife(p, cut, opts, budget - 1) ?? [p]);
+  if (!deferred || budget <= 1) return regions;
+  return regions.flatMap((r) => knife(r, cut, frame, budget - 1) ?? [r]);
 }
 
 /**
@@ -159,7 +153,9 @@ function knife(path: Path, cut: Point[], opts: SplitBySegmentOptions, budget: nu
  * Returns `null` when nothing is cut.
  */
 export function snipPathByPolyline(path: Path, cut: readonly Point[]): Path[] | null {
-  return snipSubpaths(parseSubpaths(path, false), cut)?.map(pieceWriter(path)) ?? null;
+  const pts = distinctPoints(cut);
+  if (pts.length < 2) return null;
+  return snipSubpaths(parseSubpaths(path, false), (sub) => cutStations(sub.segs, sub.closed, pts))?.map(pieceWriter(path)) ?? null;
 }
 
 /** Writes subpaths snipped from `path` as a piece filled as it is. */
@@ -172,14 +168,15 @@ export function pieceWriter(path: Path): (subs: Subpath[]) => PolygonPath {
   };
 }
 
-/** `subpaths` snipped by `cut` as {@link snipPathByPolyline} snips a path, a piece as its subpaths. */
-export function snipSubpaths(subpaths: readonly Subpath[], cut: readonly Point[]): Subpath[][] | null {
-  const pts = distinctPoints(cut);
-  if (pts.length < 2) return null;
+/** `subpaths` cut at each one's `stationsOf`, in any order, a piece as its subpaths: each run between two cuts, then
+ *  those with none together. Null when nothing is cut. */
+export function snipSubpaths<S extends Subpath>(
+  subpaths: readonly S[], stationsOf: (sub: S) => readonly Station[],
+): Subpath[][] | null {
   const runs: Contour[] = [];
   const missed: Subpath[] = [];
   for (const sub of subpaths) {
-    const stops = snipStations(sub, pts);
+    const stops = snipStops(sub, stationsOf(sub));
     if (stops.length === 0) { missed.push(sub); continue; }
     const segs = sub.segs;
     if (sub.closed) {
@@ -202,11 +199,11 @@ export function snipSubpaths(subpaths: readonly Subpath[], cut: readonly Point[]
   return pieces;
 }
 
-/** Where the cut splits one subpath, in order along it: a point the cut crosses more than once splits it once. */
-function snipStations(sub: Subpath, cut: Point[]): Station[] {
+/** `stations` in order along `sub`, less any at an open end: one place is one stop however often it is crossed. */
+function snipStops(sub: Subpath, stations: readonly Station[]): Station[] {
   const n = sub.segs.length;
   const eps = 1e-9;
-  const sorted = cutStations(sub.segs, sub.closed, cut)
+  const sorted = stations
     .filter((st) => sub.closed || (st.seg + st.t > eps && st.seg + st.t < n - eps))
     .sort((x, y) => x.seg - y.seg || x.t - y.t);
   const out: Station[] = [];

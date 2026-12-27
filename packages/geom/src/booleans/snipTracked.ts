@@ -6,8 +6,10 @@ import { pointOriginsOf } from '../paths/anchorValues';
 import { keepCornersTracked } from '../paths/cornerRestore';
 import { resolveCornersWithSources } from '../paths/corners';
 import type { Point } from '../paths/cubicMath';
-import type { SegSource } from './contourSegments';
-import { parseSubpaths, type SegSourceReader } from './contours';
+import { cutStations } from './cutCrossings';
+import { distinctPoints } from './cutPolyline';
+import type { SegSource, Station } from './contourSegments';
+import { parseSubpaths, type ParsedSubpath, type SegSourceReader } from './contours';
 import { pieceWriter, snipSubpaths } from './splitBySegment';
 
 /** A piece of a snipped path. */
@@ -18,31 +20,30 @@ export interface SnippedPiece {
   origins: (PointOrigin | null)[];
 }
 
-/** A path part way through its cuts, and what each of its segments is of the path the cuts began on. */
-export interface Snipping { path: Path; sourceOf: SegSourceReader }
+/** A piece as cut, before any corner it carries whole is restored, and what each of its segments is of the path it was
+ *  cut from. */
+interface Cut { path: PolygonPath; sourceOf: SegSourceReader }
 
-/** `path` before any cut. A point a corner's cut draws counts as the corner's anchor. */
-export function beginSnipping(path: Path): Snipping {
+/** `path` cut at each subpath's `stationsOf`, or null where that is nowhere. A point a corner's cut draws counts as the
+ *  corner's anchor. */
+function cutAt(path: Path, stationsOf: (sub: ParsedSubpath) => readonly Station[]): Cut[] | null {
   const from = path.kind === 'polygon' ? resolveCornersWithSources(path).anchorSources : null;
   const source = (k: number) => from?.[k] ?? k;
-  return { path, sourceOf: (a, b) => ({ a: source(a), b: source(b), t0: 0, t1: 1 }) };
-}
-
-/** `at` snipped by `cut`, or null where it cuts nothing. */
-export function snipOnce(at: Snipping, cut: readonly Point[]): Snipping[] | null {
-  const write = pieceWriter(at.path);
-  return snipSubpaths(parseSubpaths(at.path, false, at.sourceOf), cut)?.map((subs) => {
+  const write = pieceWriter(path);
+  return snipSubpaths(parseSubpaths(path, false, (a, b) => ({ a: source(a), b: source(b), t0: 0, t1: 1 })), stationsOf)?.map((subs) => {
     // One entry per anchor written, for the segment that arrives there; none arrives at a move.
     const arriving = subs.flatMap((sub) => [undefined, ...sub.segs.map((seg) => seg.source)]);
     return { path: write(subs), sourceOf: (_from, to) => arriving[to] };
   }) ?? null;
 }
 
-/** `at`, cut from `whole`, as the piece it ends up. */
-export function endSnipping(whole: Path, { path, sourceOf }: Snipping): SnippedPiece {
-  const { path: piece, sources } = keepCornersTracked([whole], path as PolygonPath);
-  const own = anchorOrigins(path as PolygonPath, sourceOf);
-  return { path: piece, origins: pointOriginsOf(whole, piece, sources ? sources.map((k) => own[k] ?? null) : own) };
+/** `whole` cut at each subpath's `stationsOf`, a corner a piece carries whole kept, or null where that is nowhere. */
+export function snipAt(whole: Path, stationsOf: (sub: ParsedSubpath) => readonly Station[]): SnippedPiece[] | null {
+  return cutAt(whole, stationsOf)?.map(({ path, sourceOf }) => {
+    const { path: piece, sources } = keepCornersTracked([whole], path);
+    const own = anchorOrigins(path, sourceOf);
+    return { path: piece, origins: pointOriginsOf(whole, piece, sources ? sources.map((k) => own[k] ?? null) : own) };
+  }) ?? null;
 }
 
 /** Where each anchor of `path` lies: at the start of the segment that leaves it, or the end of the one it ends on. */
@@ -69,9 +70,9 @@ function originAt({ a, b }: SegSource, t: number): PointOrigin | null {
 
 /** `snipPathByPolyline`, each piece with where its points came from. */
 export function snipPathByPolylineTracked(path: Path, cut: readonly Point[]): SnippedPiece[] | null {
+  const pts = distinctPoints(cut);
+  if (pts.length < 2) return null;
   // The untracked form leaves cut corners expanded, so the pieces here do too.
-  return snipOnce(beginSnipping(path), cut)?.map((at) => {
-    const piece = at.path as PolygonPath;
-    return { path: piece, origins: pointOriginsOf(path, piece, anchorOrigins(piece, at.sourceOf)) };
-  }) ?? null;
+  return cutAt(path, (sub) => cutStations(sub.segs, sub.closed, pts))?.map(({ path: piece, sourceOf }) =>
+    ({ path: piece, origins: pointOriginsOf(path, piece, anchorOrigins(piece, sourceOf)) })) ?? null;
 }

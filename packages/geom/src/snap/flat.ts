@@ -38,8 +38,9 @@ export function isFiniteVec(a: Vec): boolean {
 }
 
 /** An orthonormal basis of `span(vecs)`, built by Gram-Schmidt with a second
- *  pass for stability. Non-finite and dependent vectors are dropped. */
-export function orthonormalize(vecs: readonly Vec[], start: readonly Vec[] = []): number[][] {
+ *  pass for stability. Non-finite and dependent vectors are dropped; a caller that
+ *  already knows its vectors are independent passes a `tol` of 0. */
+export function orthonormalize(vecs: readonly Vec[], start: readonly Vec[] = [], tol = RANK_TOL): number[][] {
   const basis: number[][] = start.map((q) => q.slice());
   const out: number[][] = [];
   for (const d of vecs) {
@@ -60,7 +61,7 @@ export function orthonormalize(vecs: readonly Vec[], start: readonly Vec[] = [])
       }
     }
     const n = normv(v);
-    if (n <= RANK_TOL * n0) continue;
+    if (n <= tol * n0) continue;
     for (let i = 0; i < v.length; i++) v[i] /= n;
     basis.push(v);
     out.push(v);
@@ -91,12 +92,15 @@ export function nearestOnFlat(f: Flat, p: Vec): Vec {
   return out;
 }
 
-/**
- * The `x` minimizing `|Σ x_j cols_j − rhs|`, through the normal equations.
- * A column within `RANK_TOL` of the span of the kept ones before it is
- * dropped, the same verdict `orthonormalize` reaches, and its unknown is zero.
- */
-export function solveLeastSquares(given: readonly Vec[], rhs: Vec): number[] {
+/** Normal equations after elimination: `m`'s last column is the right-hand side, and `kept` the columns no kept one
+ *  before them spans to within `RANK_TOL`. */
+interface Eliminated {
+  m: number[][];
+  kept: number[];
+  scales: number[];
+}
+
+function eliminate(given: readonly Vec[], rhs: Vec): Eliminated {
   const k = given.length;
   // A column whose square under- or overflows is solved for in range, as `orthonormalize` takes it.
   const scales = given.map((c) => {
@@ -117,38 +121,65 @@ export function solveLeastSquares(given: readonly Vec[], rhs: Vec): number[] {
     }
     kept.push(col);
   }
-  const x = new Array<number>(k).fill(0);
+  return { m, kept, scales };
+}
+
+/** The combination of the kept columns that makes column `of` of the eliminated equations. */
+function backSolve({ m, kept, scales }: Eliminated, of: number): number[] {
+  const x = new Array<number>(scales.length).fill(0);
   for (let p = kept.length - 1; p >= 0; p--) {
     const col = kept[p];
-    let s = m[col][k];
+    let s = m[col][of];
     for (let q = p + 1; q < kept.length; q++) s -= m[col][kept[q]] * x[kept[q]];
     x[col] = s / m[col][col];
   }
   return x.map((v, j) => v / scales[j]!);
 }
 
-/** The nearest pair of points, one on each flat. Parallel flats have many
- *  such pairs; this returns one of them. */
-export function nearestBetweenFlats(a: Flat, b: Flat): { onA: Vec; onB: Vec } {
+/**
+ * The `x` minimizing `|Σ x_j cols_j − rhs|`, through the normal equations.
+ * A column within `RANK_TOL` of the span of the kept ones before it is
+ * dropped, the same verdict `orthonormalize` reaches, and its unknown is zero.
+ */
+export function solveLeastSquares(given: readonly Vec[], rhs: Vec): number[] {
+  return backSolve(eliminate(given, rhs), given.length);
+}
+
+/** The nearest pair of points, one on each flat, and `a`'s directions that `b` shares: one for each of `b`'s the solve
+ *  finds dependent on the rest. */
+function meeting(a: Flat, b: Flat): { onA: number[]; onB: number[]; shared: () => number[][] } {
   const qa = orthonormalize(a.dirs);
   const qb = orthonormalize(b.dirs);
   const d = b.at.map((v, i) => v - a.at[i]);
-  const x = solveLeastSquares([...qa, ...qb.map((q) => q.map((v) => -v))], d);
+  const cols = [...qa, ...qb.map((q) => q.map((v) => -v))];
+  const solved = eliminate(cols, d);
+  const x = backSolve(solved, cols.length);
   const onA = a.at.slice();
   const onB = b.at.slice();
   qa.forEach((q, j) => { q.forEach((v, i) => { onA[i] += x[j] * v; }); });
   qb.forEach((q, j) => { q.forEach((v, i) => { onB[i] += x[qa.length + j] * v; }); });
+  const shared = () => {
+    const out: number[][] = [];
+    for (let j = qa.length; j < cols.length; j++) {
+      if (solved.kept.includes(j)) continue;
+      const by = backSolve(solved, j);
+      out.push(a.at.map((_, i) => qa.reduce((s, q, n) => s + by[n]! * q[i]!, 0)));
+    }
+    return orthonormalize(out, [], 0);
+  };
+  return { onA, onB, shared };
+}
+
+/** The nearest pair of points, one on each flat. Parallel flats have many
+ *  such pairs; this returns one of them. */
+export function nearestBetweenFlats(a: Flat, b: Flat): { onA: Vec; onB: Vec } {
+  const { onA, onB } = meeting(a, b);
   return { onA, onB };
 }
 
-/** `a ∩ b`, or null when they miss each other by more than `eps`. */
+/** `a ∩ b`, on `a`, or null when they miss each other by more than `eps`. */
 export function intersectFlats(a: Flat, b: Flat, eps = 1e-6): Flat | null {
-  const { onA, onB } = nearestBetweenFlats(a, b);
+  const { onA, onB, shared } = meeting(a, b);
   if (!(Math.hypot(...onA.map((v, i) => v - onB[i])) <= eps) || !isFiniteVec(onA)) return null;
-  const n = a.at.length;
-  const normals = orthonormalize([
-    ...complement(orthonormalize(a.dirs), n),
-    ...complement(orthonormalize(b.dirs), n),
-  ]);
-  return { at: onA, dirs: complement(normals, n) };
+  return { at: onA, dirs: shared() };
 }

@@ -114,7 +114,6 @@ export {
   splitPathByPolyline,
   snipPathByPolyline,
   snipPathsAtCrossings,
-  type SnipAtCrossingsOptions,
   type SplitBySegmentOptions,
 } from '@weasel-js/geom/booleans';
 export {

@@ -1,9 +1,10 @@
 /** Nearest points measured on screen: reach is in pixels, and a view may scale its axes apart or draw them in perspective. */
 
-import { nearestOnFlat, normv, orthonormalize, type Flat, type Vec } from './flat';
+import { isFiniteVec, nearestOnFlat, normv, orthonormalize, type Flat, type Vec } from './flat';
 import { COLLAPSED, nearestInSpanOf, type Pull, type Span } from './boundedSpan';
 import { minNormSolve } from './minNorm';
 import { distance } from '../points';
+import { lerp } from '../scalar';
 
 /** Off-diagonal and unequal terms of `JᵀJ` below this fraction of its scale count as a uniform map. */
 const UNIFORM_TOL = 1e-12;
@@ -17,6 +18,13 @@ const STEP_RANGE = [0.01, 1] as const;
 /** A perspective search has settled once a step moves the probes no further than this, in pixels. */
 const SETTLED_PX = 1e-6;
 const MAX_STEPS = 12;
+/** The furthest a perspective search moves, in world units. Where the nearest place on screen is at the horizon it would
+ *  go on until rounding took it off the flat. */
+const FURTHEST = 1e8;
+/** How many times one linear picture weighs the probes anew, looking for the move that evens out their ratios, and how
+ *  close to the least largest ratio a search stops. */
+const MAX_WEIGHINGS = 40;
+const EVEN_TOL = 1e-4;
 
 /** Nearest points in δ-space, measured by how far they move probes on screen. Points a view draws as one are told
  *  apart by world distance, which also serves where a position on screen is not finite. */
@@ -26,6 +34,10 @@ export interface ScreenMetric {
   /** The same among the moves of `f` in both `within` and the bounded part `span` gives `f`, or null when no such
    *  move comes within `eps` of `within`. */
   nearInSpan(f: Flat, span: Span, within: Flat, from: Vec, probes: readonly Vec[], eps: number): Vec | null;
+  /** From the move `start` in `f`, the one whose largest ratio of a probe's move on screen, from where `from` puts it,
+   *  to its `reachPx` is least, near enough to tell whether one of 1 is there; `probes` past those `reachPx` gives set
+   *  no limit. `start` itself in a view that moves every probe alike. */
+  nearInReach(f: Flat, start: Vec, from: Vec, probes: readonly Vec[], reachPx: readonly number[]): Vec;
 }
 
 type ToScreen = (world: Vec) => Vec;
@@ -47,6 +59,8 @@ export function screenMetric(toScreen: ToScreen, at: Vec): ScreenMetric {
   };
   return {
     near: (f, from, probes) => (f.dirs.length === 0 ? f.at : nearest(from, probes, (pull) => nearestUnder(f, from, pull))!),
+    nearInReach: (f, start, from, probes, reachPx) => (affine || f.dirs.length === 0 ? start
+      : evenly(toScreen, step, start, from, probes, reachPx, (pull) => nearestUnder(f, start, pull))),
     nearInSpan: (f, span, within, from, probes, eps) =>
       nearest(from, probes, (pull) => nearestInSpanOf(f, from, span, { within, pull, eps })),
   };
@@ -74,32 +88,128 @@ function pullOf(parts: readonly (readonly Vec[])[], ref: Vec, rest: Vec): Pull |
   return { cols: cols.map((c) => c.map((v) => v / most)), ref, rest: rest.map((v) => v / most) };
 }
 
+/** A probe's screen position at the move being bettered, less where it should be, and the view's linear part there, both
+ *  over its reach. */
+interface Pulled {
+  off: Vec;
+  part: readonly Vec[];
+}
+
+/** {@link ScreenMetric.nearInReach}. The moves that keep one probe within a distance on screen are a convex set, so the
+ *  largest ratio has one valley: a step toward the least one linear picture gives, cut short until it is lower. */
+function evenly(
+  toScreen: ToScreen, step: number, start: Vec, from: Vec, probes: readonly Vec[], reachPx: readonly number[],
+  solve: (pull: Pull | null) => Vec,
+): Vec {
+  const home = probes.map((q) => toScreen(plus(q, from)));
+  const tried = (at: Vec): Trial => {
+    const drawn = probes.map((q) => toScreen(plus(q, at)));
+    const ratios = drawn.map((d, k) => (k < reachPx.length ? distance(d, home[k]!) / reachPx[k]! : 0 * distance(d, home[k]!)));
+    const gap = distance(at, from) <= FURTHEST ? Math.max(...ratios) : Infinity;
+    return { at, drawn: drawn.flat(), gap: Number.isFinite(gap) ? gap : Infinity };
+  };
+  let now = tried(start);
+  for (let i = 0; i < MAX_STEPS && now.gap < Infinity; i++) {
+    const pulled: Pulled[] = [];
+    for (const [k, r] of reachPx.entries()) {
+      const part = linearPart(toScreen, plus(probes[k]!, now.at), step);
+      if (!part) return now.at;
+      const drawn = toScreen(plus(probes[k]!, now.at));
+      pulled.push({ off: drawn.map((v, j) => (v - home[k]![j]!) / r), part: part.map((c) => c.map((v) => v / r)) });
+    }
+    const to = evenest(pulled, now.at, solve);
+    const next = tried(to);
+    const better = next.gap < now.gap ? next : backedOff(tried, now, to);
+    if (!better) break;
+    const done = better.gap > now.gap * (1 - EVEN_TOL);
+    now = better;
+    if (done) break;
+  }
+  return now.at;
+}
+
+/** The move whose largest ratio is least in one linear picture: least squares again and again, each time with more
+ *  weight on the probes furthest out. The root of the weighted mean square is a floor under the largest anywhere. */
+function evenest(pulled: readonly Pulled[], at: Vec, solve: (pull: Pull | null) => Vec): Vec {
+  let weights = pulled.map(() => 1 / pulled.length);
+  let best = at;
+  let least = Infinity;
+  for (let i = 0; i < MAX_WEIGHINGS; i++) {
+    const roots = weights.map(Math.sqrt);
+    const pull = pullOf(
+      pulled.map(({ part }, k) => part.map((c) => c.map((v) => v * roots[k]!))), at, pulled.flatMap(({ off }, k) => off.map((v) => -v * roots[k]!)),
+    );
+    if (!pull) break;
+    const to = solve(pull);
+    const ratios = pulled.map(({ off, part }) => normv(off.map((v, j) => part.reduce((s, c, n) => s + c[j]! * (to[n]! - at[n]!), v))));
+    const most = Math.max(...ratios);
+    if (most < least) { best = to; least = most; }
+    const floor = Math.sqrt(weights.reduce((s, w, k) => s + w * ratios[k]! ** 2, 0));
+    if (!(least > floor * (1 + EVEN_TOL))) break;
+    const next = weights.map((w, k) => w * ratios[k]!);
+    const total = next.reduce((s, w) => s + w, 0);
+    weights = next.map((w) => w / total);
+  }
+  return best;
+}
+
+/** A move, where it draws the probes, and how far that is from where they should be: infinite off screen. */
+interface Trial {
+  at: Vec;
+  drawn: Vec;
+  gap: number;
+}
+
 /** `solve`'s move for a view with no one linear part: solved with the part where the probes are, then again where that
- *  puts them, until they stay. The nearest move met, if they never do. */
+ *  puts them, until they stay. A step off the screen or to somewhere worse is backed off toward where it was taken from.
+ *  The nearest move met, if they never stay. */
 function settle(toScreen: ToScreen, step: number, from: Vec, probes: readonly Vec[], solve: Solve): Vec | null {
   const plain = solve(null);
   if (!plain) return null;
-  const drawn = (delta: Vec): Vec => probes.flatMap((q) => toScreen(plus(q, delta)));
-  const goal = drawn(from);
-  let best = plain;
-  let bestGap = Infinity;
-  let at = from;
-  let atDrawn = goal;
+  const draw = (delta: Vec): Vec => probes.flatMap((q) => toScreen(plus(q, delta)));
+  const goal = draw(from);
+  if (!isFiniteVec(goal)) return plain;
+  const tried = (at: Vec): Trial => {
+    const drawn = draw(at);
+    const gap = distance(at, from) <= FURTHEST ? distance(drawn, goal) : Infinity;
+    return { at, drawn, gap: Number.isFinite(gap) ? gap : Infinity };
+  };
+  const start = tried(plain);
+  let best = start;
+  // `from` need not be a move `solve` allows, so nothing between it and a trial is an answer, or to be bettered.
+  let now: Trial = { at: from, drawn: goal, gap: Infinity };
+  let allowed = false;
   for (let i = 0; i < MAX_STEPS; i++) {
-    const parts = probes.map((q) => linearPart(toScreen, plus(q, at), step));
-    if (!goal.every(Number.isFinite) || !parts.every((p) => p !== null)) break;
-    const pull = pullOf(parts, at, goal.map((v, k) => v - atDrawn[k]!));
-    const next = pull && solve(pull);
-    if (!next) break;
-    const nextDrawn = drawn(next);
-    const gap = distance(nextDrawn, goal);
-    if (!Number.isFinite(gap)) break;
-    if (distance(nextDrawn, atDrawn) <= SETTLED_PX) return next;
-    if (gap < bestGap) { best = next; bestGap = gap; }
-    at = next;
-    atDrawn = nextDrawn;
+    const parts = probes.map((q) => linearPart(toScreen, plus(q, now.at), step));
+    if (!parts.every((p) => p !== null)) break;
+    const pull = pullOf(parts, now.at, goal.map((v, k) => v - now.drawn[k]!));
+    const move = pull && solve(pull);
+    if (!move) break;
+    const next = tried(move);
+    if (allowed && distance(next.drawn, now.drawn) <= SETTLED_PX) return (next.gap <= best.gap + SETTLED_PX ? next : best).at;
+    if (next.gap < best.gap) {
+      best = now = next;
+      allowed = true;
+    } else if (!allowed && start.gap < Infinity) {
+      now = start;
+      allowed = true;
+    } else {
+      const back = backedOff(tried, now, next.at);
+      if (!back) break;
+      now = allowed ? back : { ...back, gap: Infinity };
+      if (allowed) best = back;
+    }
   }
-  return distance(drawn(plain), goal) < bestGap ? plain : best;
+  return best.at;
+}
+
+/** The first place, halving the way from `to` back to `now`, that is on screen and nearer than `now`; null when none is. */
+function backedOff(tried: (at: Vec) => Trial, now: Trial, to: Vec): Trial | null {
+  for (let part = 0.5; part > 1e-9; part /= 2) {
+    const there = tried(now.at.map((v, i) => lerp(v, to[i]!, part)));
+    if (there.gap < now.gap) return there;
+  }
+  return null;
 }
 
 /** How far `toScreen` moves per world unit along each axis from `at`, by steps of `h`; null when not finite. */

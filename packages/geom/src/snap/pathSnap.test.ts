@@ -83,6 +83,18 @@ describe('findPathSnap', () => {
 });
 
 describe('anchor and center targets', () => {
+  it("keeps a caller's target where it was when the index was made, moved before the first query or after it", () => {
+    for (const queryFirst of [false, true]) {
+      const target = { kind: 'center' as const, x: 10, y: 10, paths: [0] };
+      const index = createPathSnapIndex([], [target]);
+      const at = (x: number, y: number) => findPathSnap(index, { x, y }, { radius: 2 });
+      if (queryFirst) at(10, 10);
+      target.x = 30;
+      expect(at(10, 10)).toMatchObject({ kind: 'center', x: 10, y: 10 });
+      expect(at(30, 10)).toBeNull();
+    }
+  });
+
   it("snaps to a segment's ends and to a caller's center", () => {
     const box = createPathSnapIndex([pathFromD('M0 0 H40 V20 H0 Z')], [{ kind: 'center', x: 20, y: 10, paths: [0] }]);
     expect(findPathSnap(box, { x: 38, y: 2 }, { radius: 4 })).toMatchObject({ kind: 'anchor', x: 40, y: 0 });

@@ -77,3 +77,26 @@ describe('snipPathByPolyline where a curve stands still on the cut', () => {
     expect(snipPathByPolyline(p, [P(0, 0), P(1, 0)])).toHaveLength(2);
   });
 });
+
+describe('snipPathByPolyline where a curve is stationary on the cut', () => {
+  const curve = (y: readonly number[], k: number, dx: number, dy: number) => {
+    const [a, b, c, d] = y.map((v, i) => P(i * k + dx, v * k + dy));
+    return new PathBuilder().moveTo(a!.x, a!.y).curveTo(b!.x, b!.y, c!.x, c!.y, d!.x, d!.y).build();
+  };
+  const places = [[1, 0, 0], [1, 40, -7], [64, 1000, 300], [0.125, 3, 5]] as const;
+
+  it('cuts one that crosses it with no slope and no curvature there', () => {
+    // y = (3t − 1)³
+    for (const [k, dx, dy] of places) {
+      const pieces = snipPathByPolyline(curve([-1, 2, -4, 8], k, dx, dy), [P(0.5 * k + dx, dy), P(1.5 * k + dx, dy)]);
+      expect(pieces).toHaveLength(2);
+    }
+  });
+
+  it('leaves one that only touches it there', () => {
+    // y = (3t − 1)²
+    for (const [k, dx, dy] of places) {
+      expect(snipPathByPolyline(curve([1, -1, 0, 4], k, dx, dy), [P(0.5 * k + dx, dy), P(1.5 * k + dx, dy)])).toBeNull();
+    }
+  });
+});

@@ -386,7 +386,7 @@ the inputs the piece came from.
 | `pathCrop(...paths)`, `pathCropPieces(...paths)` | Each input clipped to the last one, which is the mask and is discarded. |
 | `splitPathBySegment(path, a, b, opts?)`, `splitPathByPolyline(path, cut, opts?)` | The fill cut along a line into closed pieces, or `null` when no chord is cut. |
 | `snipPathByPolyline(path, cut)` | The stroke cut wherever an open polyline crosses it, or `null` when nothing is cut. |
-| `snipPathsAtCrossings(paths, { flattenTolerance = 0.05 })` | Each path's stroke cut where another crosses it: per path, its pieces or `null`. |
+| `snipPathsAtCrossings(paths)` | Each path's stroke cut where another crosses it: per path, its pieces or `null`. |
 | `pathToMultiPolygon(path, opts?)`, `multiPolygonToPath(mp)` | Conversion to and from the clipper's `MultiPolygon`. |
 | `trianglesToPath(vertices, indices)`, `ringsToPath(rings)` | The union of a triangle mesh, or of rings under the nonzero rule, as a path. |
 

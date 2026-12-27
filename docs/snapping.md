@@ -84,6 +84,12 @@ within reach at the combined `δ` — and ranks the combinations by these keys, 
 4. **Order.** Candidates are numbered in source order, then in the order each source yields them,
    and the combination whose lowest numbers come first wins.
 
+The combined `δ` is the least-squares one: of the moves that meet every member, the one that moves
+their probes least on screen, taken together. In perspective, where one move carries probes different distances,
+that can take one past its reach though another move that meets them all would not. Then `δ` is the move whose
+largest ratio of screen move to reach is least, and the combination is out only when that is past a
+reach too (2026-12-27).
+
 A candidate may be `required`: the result must meet one, whatever its reach (Shift's angle steps
 are required). Each probe keeps its 24 nearest in-reach candidates of each tier, and every required one.
 

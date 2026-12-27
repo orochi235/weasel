@@ -1,12 +1,11 @@
 /** The cut polyline itself: where it crosses itself, and the loops it closes inside a path. */
 
 import { polygonRegion, segmentEnters, segmentLeaves, type HitRegion } from '../hitRegion';
-import { polygonContainsPoint } from '../polyline';
 import { nearlyParallel, lerp } from '../scalar';
 import type { Point } from '../paths/cubicMath';
-import { type Contour, evalSeg, nearestOnSeg, reverseContour, sampleContour, signedArea } from './contourSegments';
+import { type Contour, evalSeg, reverseContour, signedArea } from './contourSegments';
 import { type Crossing, findCrossings } from './cutCrossings';
-import { windingAt, isRounding } from './contours';
+import { contourWithin, isRounding, onOutline, windingAt } from './contours';
 
 export function distinctPoints(cut: readonly Point[]): Point[] {
   const out: Point[] = [];
@@ -176,7 +175,7 @@ function loopInside(loop: Point[], boundaries: Contour[]): boolean {
   const edges = boundaries.flat();
   for (let i = 0; i < loop.length; i++) {
     const p = evalSeg([loop[i], loop[(i + 1) % loop.length]], 0.5);
-    if (edges.some((edge) => nearestOnSeg(edge, p).distance === 0)) continue;
+    if (onOutline(p, edges)) continue;
     if (windingAt(p, boundaries) === 0) return false;
     inside = true;
   }
@@ -200,11 +199,7 @@ export function cutOutLoops(regions: Contour[][], loops: Point[][], frame: Point
     const owners = regions.flatMap((r, i) => loopInside(loop, r) ? [i] : []);
     const at = owners.length === 1 ? owners[0] : owners.find((i) => windingAt(probe, regions[i]) !== 0) ?? -1;
     if (at < 0) continue;
-    const samples = sampleContour(ring);
-    const within = (c: Contour): boolean => {
-      const p = evalSeg(c[0], 0.5);
-      return polygonContainsPoint(samples, p.x, p.y);
-    };
+    const within = (c: Contour): boolean => contourWithin(c, ring);
     const region = regions[at];
     regions[at] = [...region.filter((c) => !within(c)), reverseContour(ring)];
     regions.push([ring, ...region.filter(within)]);

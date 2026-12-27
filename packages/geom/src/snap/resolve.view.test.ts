@@ -96,3 +96,42 @@ describe('a bounded face across the plane a 3D gesture moves in', () => {
     expect(resolveSnap(problem3([short], { input: slant })).members).toEqual([]);
   });
 });
+
+describe('a fallback that would carry a target\'s probe behind the camera', () => {
+  it('is left out, and the target met alone', () => {
+    const toScreen = ([x, y, z]: Vec): Vec => (z! > 0 ? [(100 * x!) / z!, (100 * y!) / z!] : [NaN, NaN]);
+    const probes = [{ id: 'a', at: [2, 0, 2], role: 'origin' as const }, { id: 'b', at: [0, 0, 10], role: 'box' as const }];
+    const target = cand({ at: [3, 0, 0], dirs: [[0, 1, 0], [0, 0, 1]] }, { probe: 'a' });
+    const grid = cand({ at: [0, 0, 7], dirs: [[1, 0, 0], [0, 1, 0]] }, { probe: 'b', tier: 'fallback', reachPx: Infinity });
+    const input: Flat = { at: [0, 0, 0], dirs: [[1, 0, 0], [0, 0, 1]] };
+    const r = resolveSnap(problem3([target, grid], { probes, input, toScreen }));
+    expect(r.members).toEqual([target]);
+    expect(r.satisfied).toEqual([target]);
+    expectVecClose(r.delta, [1, 0, 1], 5);
+  });
+});
+
+describe('a guide that runs behind the camera', () => {
+  it('is met at the point of its visible part nearest on screen', () => {
+    // Looking along +y, with nothing drawn nearer than 0.1.
+    const toScreen = ([x, y, z]: Vec): Vec => (y! >= 0.1 ? [(100 * x!) / y!, (100 * z!) / y!] : [NaN, NaN]);
+    const line = cand({ at: [1, -3, -1], dirs: [[-0.5, 1, 0]] }, { reachPx: 179 });
+    const r = resolveSnap(problem3([line], { probes: [{ id: 'o', at: [1, 1, -1], role: 'origin' }], toScreen }));
+    expect(r.members).toEqual([line]);
+    expectVecClose(r.delta, [-4, 4, 0], 4);
+  });
+});
+
+describe('two guides whose nearest shared move takes one probe out of reach', () => {
+  it('are met together where another shared move keeps both in', () => {
+    const toScreen = ([x, y, z]: Vec): Vec => (z! > 0 ? [(100 * x!) / z!, (100 * y!) / z!] : [NaN, NaN]);
+    const probes = [{ id: 'a', at: [0, 0, 1], role: 'box' as const }, { id: 'b', at: [6, 0, 2], role: 'box' as const }];
+    const deep = cand({ at: [0, 0, 2], dirs: [[1, 0, 0], [0, 1, 0]] }, { probe: 'a', reachPx: 65 });
+    const level = cand({ at: [0, 0, 0], dirs: [[1, 0, 0], [0, 0, 1]] }, { probe: 'b', reachPx: 65 });
+    const input: Flat = { at: [0, 0, 0], dirs: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
+    const r = resolveSnap(problem3([deep, level], { probes, input, toScreen }));
+    expect(new Set(r.members)).toEqual(new Set([deep, level]));
+    expect(new Set(r.satisfied)).toEqual(new Set([deep, level]));
+    expectVecClose(r.delta, [1.2, 0, 1], 2);
+  });
+});

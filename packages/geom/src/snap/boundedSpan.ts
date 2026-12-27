@@ -114,12 +114,15 @@ function descend(level: Level, rows: readonly Vec[], u: number[], box: Box): voi
   }
 }
 
-/** A flat's directions at unit length, with its ranges to match. */
-function unitSpan(f: Flat, span: Span | undefined): { dirs: number[][]; size: number[]; box: { lo: number[]; hi: number[] } } {
+/** A flat's directions at unit length, as `given` and as `dirs` held to the span their rank counts, with its ranges
+ *  to match. `given` is null when no direction depends on the others, so that the two are one. */
+function unitSpan(
+  f: Flat, span: Span | undefined,
+): { given: number[][] | null; dirs: number[][]; size: number[]; box: { lo: number[]; hi: number[] } } {
   const basis = orthonormalize(f.dirs);
   const box = { lo: [] as number[], hi: [] as number[] };
   const size: number[] = [];
-  const dirs = f.dirs.map((d, j) => {
+  const given = f.dirs.map((d, j) => {
     const m = isFiniteVec(d) ? maxAbs(d) : 0;
     const even = m > 0 ? d.map((v) => v / m) : d.map(() => 0);
     const n = m > 0 ? normv(even) : 1;
@@ -128,10 +131,11 @@ function unitSpan(f: Flat, span: Span | undefined): { dirs: number[][]; size: nu
     const r = span?.[j];
     box.lo.push(r ? r[0] * s : -Infinity);
     box.hi.push(r ? r[1] * s : Infinity);
-    // Held to the span `basis` found, so a direction it counts as dependent is exactly so.
-    return combine(basis, basis.map((q) => dotv(q, even) / n), d.length);
+    return even.map((v) => v / n);
   });
-  return { dirs, size, box };
+  // Held to the span `basis` found, so a direction it counts as dependent is exactly so.
+  const dirs = given.map((d) => combine(basis, basis.map((q) => dotv(q, d)), d.length));
+  return { given: basis.length < dirs.length ? given : null, dirs, size, box };
 }
 
 /**
@@ -139,38 +143,41 @@ function unitSpan(f: Flat, span: Span | undefined): { dirs: number[][]; size: nu
  * within `eps` of `limits.within`.
  */
 export function nearestInSpanOf(f: Flat, p: Vec, span: Span | undefined, limits: SpanLimits = {}): Vec | null {
-  const { dirs, size, box } = unitSpan(f, span);
-  const u = box.lo.map((lo, j) => Math.min(box.hi[j]!, Math.max(lo, 0)));
+  const { given, dirs, size, box } = unitSpan(f, span);
   const from = (x: Vec) => x.map((v, i) => v - f.at[i]!);
   const levels: Level[] = [];
-  const { within, pull } = limits;
-  if (within) {
-    const normals = complement(orthonormalize(within.dirs), f.at.length);
-    const goal = from(within.at);
-    levels.push({ cols: dirs.map((d) => normals.map((n) => dotv(n, d))), goal: normals.map((n) => dotv(n, goal)) });
-  }
+  const { within, pull, eps = 1e-6 } = limits;
   if (pull) {
     const past = combine(pull.cols, from(pull.ref), pull.rest.length);
     levels.push({ cols: dirs.map((d) => combine(pull.cols, d, pull.rest.length)), goal: pull.rest.map((v, i) => v + past[i]!) });
   }
   levels.push({ cols: dirs, goal: from(p) });
 
-  const kept: number[][] = [];
-  for (const [n, level] of levels.entries()) {
-    descend(level, kept, u, box);
-    if (n === 0 && within) {
-      const miss = combine(level.cols, u, level.goal.length).map((v, i) => v - level.goal[i]!);
-      if (!(normv(miss) <= (limits.eps ?? 1e-6))) return null;
+  const normals = within ? complement(orthonormalize(within.dirs), f.at.length) : [];
+  const goal = within ? normals.map((n) => dotv(n, from(within.at))) : [];
+  /** Where `u` is, from `f.at`, or null when that misses `within`. */
+  const offset = (u: Vec): number[] | null => {
+    const off = combine(f.dirs, u.map((v, j) => {
+      const r = span?.[j];
+      return r && v === box.hi[j] ? r[1] : r && v === box.lo[j] ? r[0] : v / size[j]!;
+    }), f.at.length);
+    return normv(normals.map((n, i) => dotv(n, off) - goal[i]!)) <= eps ? off : null;
+  };
+  const solve = (sides: readonly Vec[]): number[] | null => {
+    const u = box.lo.map((lo, j) => Math.min(box.hi[j]!, Math.max(lo, 0)));
+    const kept: number[][] = [];
+    const all = within ? [{ cols: sides.map((d) => normals.map((n) => dotv(n, d))), goal }, ...levels] : levels;
+    for (const [n, level] of all.entries()) {
+      descend(level, kept, u, box);
+      if (n === 0 && within && !offset(u)) return null;
+      level.goal.forEach((_, i) => { kept.push(level.cols.map((c) => c[i]!)); });
     }
-    level.goal.forEach((_, i) => { kept.push(level.cols.map((c) => c[i]!)); });
-  }
-  const out = f.at.slice();
-  f.dirs.forEach((d, j) => {
-    const r = span?.[j];
-    const c = r && u[j] === box.hi[j] ? r[1] : r && u[j] === box.lo[j] ? r[0] : u[j]! / size[j]!;
-    if (c !== 0) for (let i = 0; i < out.length; i++) out[i] += c * d[i]!;
-  });
-  return out;
+    return offset(u);
+  };
+  // A direction counted as dependent still turns a little off the others, and a long range multiplies that: where it
+  // carries the answer off `within`, solve again with the directions as they are.
+  const off = solve(dirs) ?? (within && given ? solve(given) : null);
+  return off && f.at.map((v, i) => v + off[i]!);
 }
 
 /** The point of `f` nearest `p` whose coordinates along `f.dirs` lie in

@@ -1,7 +1,7 @@
 /** Where a cut crosses the contours of a path. */
 
 import type { Point } from '../paths/cubicMath';
-import { type Contour, type Seg, type Station, bernsteinRoots, evalSeg, sideCoeffs, signChanges, endSide } from './contourSegments';
+import { type Contour, type Seg, type Station, bernsteinRoots, evalSeg, sideCoeffs, signChanges, endSide, zeroSlack } from './contourSegments';
 
 export interface Crossing extends Station {
   contour: number;
@@ -42,7 +42,31 @@ export function findCrossings(boundaries: Contour[], cut: Point[]): Crossing[] {
       out.push({ contour: ci, seg: c.seg, t: c.t, pt: c.pt, s: c.s, enters: c.before > 0 && c.after < 0 });
     }
   });
-  return out.sort((x, y) => x.s - y.s);
+  return alternating(out.sort((x, y) => x.s - y.s));
+}
+
+/** `crossings` with those at one place on the cut, as at the two sides of a slit, put so that each entry is followed by
+ *  an exit. */
+function alternating(crossings: Crossing[]): Crossing[] {
+  const groups: Crossing[][] = [];
+  for (const c of crossings) {
+    const last = groups[groups.length - 1];
+    if (last && c.s - last[0].s <= 1e-9) last.push(c);
+    else groups.push([c]);
+  }
+  const net = (g: Crossing[]) => g.reduce((n, c) => n + (c.enters ? 1 : -1), 0);
+  // One that enters as often as it exits leaves the cut where it was, in or out.
+  let inside = groups.reduce((first, g) => first || net(g), 0) < 0;
+  const out: Crossing[] = [];
+  for (const g of groups) {
+    const byWay = [g.filter((c) => c.enters), g.filter((c) => !c.enters)];
+    for (let i = 0; i < g.length; i++) {
+      const c = byWay[inside ? 1 : 0].shift() ?? byWay[inside ? 0 : 1].shift()!;
+      out.push(c);
+      inside = c.enters;
+    }
+  }
+  return out;
 }
 
 interface JointCandidate extends Station {
@@ -212,18 +236,28 @@ function localSide(
   return { side: incoming.x * outgoing.x + incoming.y * outgoing.y < 0 ? -1 : sOut, shared: null };
 }
 
+/**
+ * The sign of a Bernstein polynomial just beyond its root `t`. The root and the derivatives there are rounded, so none
+ * of them decides by not being exactly zero: the sign is the one the terms together have where the first of them lifts
+ * the value past rounding, going out from `t`.
+ */
 function localSign(coefficients: number[], t: number, dir: 1 | -1): number {
-  // The station lies on the line; the first nonzero derivative decides its side.
+  const slack = zeroSlack(coefficients);
+  const powers: number[] = [];
   let terms = coefficients;
-  let direction = 1;
-  while (terms.length > 1) {
+  let scale = 1;
+  let reach = Infinity;
+  for (let k = 1; k < coefficients.length; k++) {
     terms = terms.slice(1).map((value, i) => value - terms[i]);
-    direction *= dir;
+    scale *= (coefficients.length - k) / k;
     let values = terms;
     while (values.length > 1) values = values.slice(1).map((value, i) => (1 - t) * values[i] + t * value);
-    if (values[0] !== 0) return Math.sign(values[0]) * direction;
+    powers.push(scale * values[0]);
+    if (values[0] !== 0) reach = Math.min(reach, (slack / Math.abs(scale * values[0])) ** (1 / k));
   }
-  return 0;
+  if (reach === Infinity) return 0;
+  const out = 2 * reach * dir;
+  return Math.sign(powers.reduceRight((v, c) => (v + c) * out, 0));
 }
 
 function directionOf(cut: Point[], k: number): Point {

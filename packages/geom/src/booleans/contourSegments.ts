@@ -156,7 +156,7 @@ export function signChanges(f: number[], zeroIsPositive: boolean): SignChange[] 
 }
 
 /** How far from zero rounding can leave the polynomial at one of its roots. */
-const zeroSlack = (f: number[]): number => 4 * Number.EPSILON * Math.max(...f.map(Math.abs));
+export const zeroSlack = (f: number[]): number => 4 * Number.EPSILON * Math.max(...f.map(Math.abs));
 
 /** Roots on [0, 1], including endpoints and stationary roots. */
 export function bernsteinRoots(f: number[]): number[] {
