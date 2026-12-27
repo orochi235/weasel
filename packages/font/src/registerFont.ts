@@ -141,10 +141,13 @@ function loadVariant(
 
   const isCurrent = (): boolean => loads.get(family)?.get(key) === load;
   const done = (err?: unknown): void => {
+    // A superseded fetch's URLs may be the ones its successor holds again (A, then B, then A).
     if (!isCurrent()) return;
     if (err === undefined) {
       resolve();
     } else {
+      // In the same step as the load, so a registration made now joins this load or starts one of its own.
+      releaseFontUrls(family, key, metricsUrl, atlasUrl);
       // A failed replacement leaves the atlas already drawing usable.
       if (!registry.get(family)?.has(key)) {
         failures.set(family, (failures.get(family) ?? new Map<string, unknown>()).set(key, err));
@@ -186,8 +189,6 @@ async function fetchVariant(
       face.bitmap.close();
     }
   } catch (err) {
-    // A superseded fetch's URLs may be the ones its successor holds again (A, then B, then A).
-    if (isCurrent()) releaseFontUrls(family, key, metricsUrl, atlasUrl);
     // Layout held back its no-metrics warning while this was in flight; the
     // relayout the signal after it triggers is where that warning finally gets to fire.
     throw new Error(
