@@ -1,11 +1,11 @@
 # loupe: saturation
 
-Repeated blind reviews of the area `loupe` (11 files, 1275 lines) at the frozen commit
+Repeated blind reviews of the area `loupe` (13 files, 1275 lines) at the frozen commit
 `6be7338b8b`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.66. `skulkr scour report loupe` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+Stopped: D13 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.15. `skulkr ledger report loupe` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | claude |        3 |   1 |        9 |   6 |   1 |       15.6 |    6.6 |    35.8% | $0.87 |    $0.47 |     1.4 |
 |   9 | claude |        1 |   1 |       10 |   7 |   1 |       19.3 |    9.3 |    39.8% | $0.94 |    $0.52 |     1.8 |
 |  10 | claude |        3 |   2 |       12 |   8 |   2 |       26.4 |   14.4 |    37.9% | $0.93 |    $0.51 |     1.7 |
+|  11 | codex  |        1 |   1 |       13 |   9 |   2 |       31.4 |   18.4 |    41.0% | $0.15 |    $0.48 |     0.1 |
+|  12 | codex  |        8 |   7 |       20 |  15 |   3 |       54.4 |   34.4 |    49.9% | $0.30 |    $0.33 |     1.7 |
+|  13 | codex  |       12 |   5 |       25 |  14 |   8 |       36.3 |   11.3 |    31.2% | $0.39 |    $0.28 |     3.0 |
+|  14 | codex  |       12 |   2 |       27 |  13 |   5 |       42.7 |   15.7 |    23.2% | $0.38 |    $0.27 |     2.5 |
+|  15 | codex  |       12 |   1 |       28 |  12 |   5 |       41.4 |   13.4 |    17.4% | $0.36 |    $0.27 |     2.5 |
 
 ## Estimates
 
@@ -33,9 +38,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| claude         | Chao2     |         2 |        3 |        3.3 |    0.3 |    25.0% |       – |
-| all sources    | Chao2     |        10 |       12 |       10.0 |   14.4 |    37.9% |       – |
-| codex × claude | Chapman   |         – |       12 |       17.0 |    5.0 |        – |       1 |
+| codex          | Chao2     |         5 |       16 |       18.1 |    2.1 |     6.5% |       – |
+| all sources    | Chao2     |        15 |       28 |       15.0 |   85.0 |    75.2% |       – |
+| codex × claude | Chapman   |         – |       28 |      113.0 |   85.0 |        – |       1 |
 
 ## Defects
 
@@ -55,3 +60,19 @@ Each source's column counts the occasions that found the defect.
 | D10 | loupe.pick ignores the click's own client point and picks at the last hover position instead                                                                              | packages/loupe/src/actions.ts:173 (createLoupeActions)                 |     9 |     0 |      2 | medium   |
 | D11 | pick(p) maps a point outside the lens through the lens, while sourceAt returns p unchanged there, so the pick reads magnified content instead of what is under the point  | packages/loupe/src/model.ts:271 (createLoupeModel → pick)              |    10 |     0 |      1 | low      |
 | D12 | A model created with aimMode 'pinned' never samples its pin until something else moves the aim                                                                            | packages/loupe/src/model.ts:197 (createLoupeModel)                     |    10 |     0 |      1 | low      |
+| D13 | A clipboard write that rejects, rather than resolving to false, bypasses the refusal callback, leaving no fallback color to copy and an unhandled promise rejection       | packages/loupe/src/actions.ts:121                                      |    11 |     5 |      0 | medium   |
+| D14 | pick samples through the lens at points in the invisible corners of a round lens, instead of what is under the point                                                      | packages/loupe/src/model.ts:281 (createLoupeModel.pick)                |    12 |     1 |      0 | medium   |
+| D15 | Switching the aim mode to Glass does not resample, leaving the readout at the old aim                                                                                     | packages/loupe/src/model.ts:261 (createLoupeModel.setAimMode)          |    12 |     4 |      0 | medium   |
+| D16 | A color callback that moves the aim during settle can cause the next deferred aim sample to be lost                                                                       | packages/loupe/src/model.ts:210 (createLoupeModel settle)              |    12 |     4 |      0 | medium   |
+| D17 | Rounding the composited alpha can make the sampler discard a lower layer that would change the returned color                                                             | packages/loupe/src/sampler.ts:43 (compositeOver, createSampler)        |    12 |     4 |      0 | low      |
+| D18 | A leader can be drawn between a square and a circle that already overlap                                                                                                  | packages/loupe/src/reticle.ts:82 (leaderBetween)                       |    12 |     4 |      0 | low      |
+| D19 | A clean capture can remain unreadable after the original canvas is reset                                                                                                  | packages/loupe/src/canvasSource.ts:216 (createCanvasSource.capture)    |    12 |     4 |      0 | medium   |
+| D20 | The combined pick action reads dropping from the wrong object                                                                                                             | packages/loupe/src/actions.ts:237 (createLoupeActions)                 |    12 |     4 |      0 | medium   |
+| D21 | Reading the color leaves a restored pin's deferred sample pending                                                                                                         | packages/loupe/src/model.ts:239 (createLoupeModel.color)               |    13 |     3 |      0 | medium   |
+| D22 | Reading a model after its surface is gone leaves teardown pending                                                                                                         | packages/loupe/src/model.ts:234 (createLoupeModel getters)             |    13 |     2 |      0 | medium   |
+| D23 | A leave during the loupe's aim callback can be overwritten by the same hover                                                                                              | packages/loupe/src/eyedropper.ts:71 (createEyedropperModel.hover)      |    13 |     3 |      0 | medium   |
+| D24 | A failed first retain can leave a captured frame held with zero readers                                                                                                   | packages/loupe/src/canvasSource.ts:259 (createCanvasSource.retain)     |    13 |     2 |      0 | low      |
+| D25 | The surface type accepts one-way pin transforms that construction rejects                                                                                                 | packages/loupe/src/model.ts:55 (LoupeSurface)                          |    13 |     1 |      0 | low      |
+| D26 | Round outlines that touch between the sampled points are reported as separate                                                                                             | packages/loupe/src/reticle.ts:47 (ellipseReaches)                      |    14 |     2 |      0 | low      |
+| D27 | A pending pin sample can let a pick run after the model is disposed                                                                                                       | packages/loupe/src/model.ts:228 (createLoupeModel)                     |    14 |     1 |      0 | medium   |
+| D28 | An asynchronous read can composite layers that were absent when it started                                                                                                | packages/loupe/src/sampler.ts:103 (createSampler)                      |    15 |     1 |      0 | low      |
