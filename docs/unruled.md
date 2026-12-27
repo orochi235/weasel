@@ -14,6 +14,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-27 (the ruling's direction, scour fix 2323): a breadcrumb's reveal goes to the row its own story sits in,
   even where that switches the sidebar's view or turns a package back on while the current view has another row at the
   same path. Staying in the current view was the alternative (`forge.shell.tree~b1` D99, D79, D80).
+- 2026-12-27 (the ruling's direction, scour fix 2323): opening an index page that several titles share opens each of
+  their folders in the sidebar, as each of their rows is already marked current. Opening only the one clicked was the
+  alternative, and would have needed the title in the URL (`forge.shell.tree~b1` D87, D92, D81).
 
 ## Audit scour fix 2303 (2026-12-27): forge's vite plugin
 

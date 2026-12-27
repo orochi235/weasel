@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import type { TreeNode as StoryNode } from './buildTree';
-import type { StoryFolder } from './treeRows';
+import { foldKeyOf, type StoryFolder } from './treeRows';
 
 /** The path of every folder down to `path`'s, its own last: `a/b` gives `a` and `a/b`. */
 export function folderPathsOf(path: string): string[] {
@@ -61,6 +61,20 @@ export function revealedRowIn<V>(
     }
   }
   return undefined;
+}
+
+/**
+ * The fold keys of the folders in `nodes` open for the story or index page `id`: those it sits in, on every row
+ * showing it, and each component whose index page it is. Undefined when no row shows it.
+ */
+export function foldKeysToward(id: string, nodes: readonly StoryNode[]): ReadonlySet<string> | undefined {
+  const keys = new Set<string>();
+  let shown = false;
+  for (const chain of chainsTo(nodes, (node) => showsStory(node, id))) {
+    shown = true;
+    for (const node of chain) if (node.kind === 'folder') keys.add(foldKeyOf(node));
+  }
+  return shown ? keys : undefined;
 }
 
 /** Asks for a row of a tree by id, scrolled into view once it has rendered, or drops the request. */

@@ -11,7 +11,7 @@ import { useRoute } from '../useRoute';
 import { filterTree, type TreeNode as StoryNode } from './buildTree';
 import { componentNodes, filterComponents, librariesIn } from './buildComponents';
 import { type Libraries, LibrariesContext } from '../../story/library';
-import { folderPathsOf, revealedRowIn, useRowScroll } from './folderReveal';
+import { folderPathsOf, foldKeysToward, revealedRowIn, useRowScroll } from './folderReveal';
 import { openStory } from './openStory';
 import { type SidebarViews, unhiddenFor, useSidebarViews, type View, viewNodesFor, VIEWS } from './sidebarViews';
 import { foldKeyOf, keyOf, LibraryBadge, type StoryFolder, treeRowsFor } from './treeRows';
@@ -22,17 +22,6 @@ export interface StoryTreeProps {
 }
 
 const folderOf = (byId: ReadonlyMap<string, StoryNode>, id: string): StoryFolder => byId.get(id) as StoryFolder;
-
-/** The folders the routed story sits in: their paths, and the library of the story, which a scoped folder must share. */
-interface RouteAncestors {
-  readonly paths: ReadonlySet<string>;
-  readonly library: string | undefined;
-}
-
-/** Whether `folder` is open: as its stored fold says, else when the routed story sits inside it. A folder scoped to
- *  one library holds only that library's stories, so another library's folder at the same path stays as it was. */
-const isOpen = (folder: StoryFolder, folds: Readonly<Record<string, boolean>>, route: RouteAncestors): boolean =>
-  getOwn(folds, foldKeyOf(folder)) ?? (route.paths.has(folder.path) && (folder.scope === undefined || folder.scope === route.library));
 
 interface LibraryFilterProps {
   readonly libraries: readonly string[];
@@ -66,23 +55,30 @@ function shownNodes(view: View, lists: Pick<SidebarViews, 'tree' | 'components' 
   return componentNodes(filterComponents(view === 'gallery' ? lists.galleries : lists.components, query));
 }
 
-/** The story the URL names, its entry in `index` or its index pages, and the folders that entry sits in. */
-function useRouted(index: readonly IndexEntry[], table: Libraries) {
+/** The story the URL names, and its entry in `index` or its index pages. */
+function useRouted(index: readonly IndexEntry[]) {
   const [route] = useRoute();
   const routable = useMemo(() => [...index, ...indexEntries(index)], [index]);
-  const routed = routable.find((entry) => entry.id === route);
-  const routeAncestors = useMemo<RouteAncestors>(
-    () => ({ paths: new Set(routed ? folderPathsOf(routed.title) : []), library: routed ? table.of(routed) : undefined }),
-    [routed, table],
-  );
-  return { route, routed, routeAncestors };
+  return { route, routed: routable.find((entry) => entry.id === route) };
+}
+
+/**
+ * Whether the routed story opens a folder of `shown`: one on the way to a row that shows it, or when none does, one its
+ * title sits in. A folder scoped to one library holds only that library's stories, so it opens for no other's.
+ */
+function routeOpens(routed: IndexEntry | undefined, shown: readonly StoryNode[], table: Libraries): (folder: StoryFolder) => boolean {
+  if (!routed) return () => false;
+  const keys = foldKeysToward(routed.id, shown);
+  if (keys) return (folder) => keys.has(foldKeyOf(folder));
+  const [paths, library] = [new Set(folderPathsOf(routed.title)), table.of(routed)];
+  return (folder) => paths.has(folder.path) && (folder.scope === undefined || folder.scope === library);
 }
 
 /** The indexed stories as a filterable tree; opening one runs it in the focused trial, or with Shift in another. */
 export function StoryTree({ ctx, index }: StoryTreeProps) {
   const headingId = useId();
   const table = useContext(LibrariesContext);
-  const { route, routed, routeAncestors } = useRouted(index, table);
+  const { route, routed } = useRouted(index);
   const [query, setQuery] = useState('');
   const [folds, setFolds] = usePersistedState<Record<string, boolean>>('fg-tree-open', {}, { scope: 'lab' });
   const [chosen, setView] = usePersistedState<View>('fg-tree-view', 'components', { scope: 'lab' });
@@ -98,9 +94,11 @@ export function StoryTree({ ctx, index }: StoryTreeProps) {
   const openIds = useMemo(() => new Set(openKey.split('\n')), [openKey]);
 
   const { nodes, byId, folders: folderIds } = useMemo(() => treeRowsFor(shown, openIds), [shown, openIds]);
+  const opens = useMemo(() => routeOpens(routed, shown, table), [routed, shown, table]);
+  // A stored fold outranks the route.
   const expanded = useMemo(
-    () => new Set(folderIds.filter((id) => filtering || isOpen(folderOf(byId, id), folds, routeAncestors))),
-    [folderIds, byId, filtering, folds, routeAncestors],
+    () => new Set(folderIds.filter((id) => filtering || (getOwn(folds, foldKeyOf(folderOf(byId, id))) ?? opens(folderOf(byId, id))))),
+    [folderIds, byId, filtering, folds, opens],
   );
 
   // A breadcrumb's reveal scrolls its row into view once it renders; the user acting on the tree first drops that.

@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { IndexEntry } from '../../story/types';
 import { librariesFrom } from '../../story/library';
 import { buildComponents, componentNodes } from './buildComponents';
-import { buildTree } from './buildTree';
-import { revealedRowIn, useRowScroll } from './folderReveal';
+import { buildTree, titleFacts } from './buildTree';
+import { foldKeysToward, revealedRowIn, useRowScroll } from './folderReveal';
+import { foldKeyOf } from './treeRows';
 
 const entry = (title: string, name: string): IndexEntry => ({
   id: `${title.toLowerCase().replaceAll('/', '-')}--${name.toLowerCase()}`,
@@ -71,6 +72,36 @@ describe('revealedRowIn', () => {
     const tree = buildTree([entry('ui/Button', 'Primary'), entry('ui/Button', 'Ghost')]);
     const found = revealedRowIn('ui/Button', ['tree'], () => tree);
     expect(found?.node).toMatchObject({ kind: 'folder', path: 'ui/Button' });
+  });
+});
+
+describe('foldKeysToward', () => {
+  const kinds = (story: IndexEntry, ...rest: IndexEntry[]) => [story, { ...story, id: `${story.id}-2`, name: 'Second' }, ...rest];
+
+  it('opens the folder a component is listed in, not one of the package its story file is in', () => {
+    const libraries = librariesFrom([
+      { path: '/packages/ui/', label: 'ui' },
+      { path: '/packages/labkit/', label: 'labkit' },
+    ]);
+    const extra = { ...entry('ui/Bar', 'Extra'), file: '/packages/labkit/extra.stories.tsx' };
+    const nodes = componentNodes(buildComponents([
+      { ...entry('ui/Bar', 'Default'), file: '/packages/ui/Bar.stories.tsx' }, extra,
+      { ...entry('other/Bar', 'Default'), file: '/packages/ui/other.stories.tsx' },
+    ], libraries));
+    const keys = foldKeysToward(extra.id, nodes);
+    const folder = nodes.find((node) => node.kind === 'folder' && node.path === 'ui');
+    expect(folder?.kind === 'folder' && keys?.has(foldKeyOf(folder))).toBe(true);
+  });
+
+  it('opens every component that shares the index page, and what each sits in', () => {
+    const shared = (title: string) => kinds({ ...entry(title, 'One'), metaId: 'shared' });
+    const stories = [...shared('Kit/Button'), ...shared('Other/Buttons')];
+    const page = titleFacts(stories).get('Other/Buttons')!.page.id;
+    expect([...foldKeysToward(page, buildTree(stories))!].sort()).toEqual(['Kit', 'Kit/Button', 'Other', 'Other/Buttons']);
+  });
+
+  it('has nothing to say of a story no row shows', () => {
+    expect(foldKeysToward('gone--default', buildTree([entry('ui/Button', 'Primary')]))).toBeUndefined();
   });
 });
 
