@@ -52,7 +52,10 @@ export function reopenTrialClock(spec: ClockSpec, at: ClockPosition | undefined)
     const placed = positionOn(spec, at);
     return {
       handle: createClock(spec, placed.at),
-      reopenAt: placed.reached ? null : at,
+      // With the origin it is shown at where it names none, which a later declaration may move.
+      reopenAt: placed.reached
+        ? null
+        : { ...at, shownOrigin: at.shownOrigin ?? at.origin ?? spec.origin ?? 0 },
       fresh: false,
       moved: placed.reached && placed.moved,
     };
@@ -67,13 +70,9 @@ export function reopenTrialClock(spec: ClockSpec, at: ClockPosition | undefined)
 }
 
 /** Holds `handle` at `at`, a stored position its span does not reach yet, until the span grows to reach it or the
- *  clock is worked some other way; `ended` hears either. A span that changes after that moves the clock as it would
- *  any other. */
-export function restorePosition(
-  handle: ClockHandle,
-  at: ClockPosition,
-  ended: () => void,
-): PlayheadHold {
+ *  clock is worked some other way, when nothing is pending any longer. A span that changes after that moves the clock as
+ *  it would any other. */
+export function restorePosition(handle: ClockHandle, at: ClockPosition): PlayheadHold {
   // A clock that is not seekable is never held; it keeps the time it was opened at itself.
   const { clock } = handle;
   const hold = clock.seekable
@@ -89,12 +88,9 @@ export function restorePosition(
   if (hold.pending() === null) {
     // The span reached it since the clock opened.
     release();
-    ended();
   } else
     stop = handle.clock.subscribe(() => {
-      if (done || hold.pending() !== null) return;
-      release();
-      ended();
+      if (!done && hold.pending() === null) release();
     });
   return { pending: () => (done ? null : hold.pending()), release };
 }

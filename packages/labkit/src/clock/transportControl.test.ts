@@ -164,6 +164,43 @@ describe('transportControl replaying a mix clock whose history does not reach it
   });
 });
 
+describe('transportControl playing a mix clock backward past what its history keeps', () => {
+  const opened = (spec: { duration: number; loop?: boolean; keep?: number }) =>
+    createTrialClock({
+      ...spec,
+      rate: 1,
+      mix: (transport) =>
+        mix<string, { x: number }>(kit<{ x: number }>({ x: sum() }), { transport }),
+    });
+
+  it.each([
+    ['a finite run', { duration: 10_000, keep: 1000 }, 10_100, 10_000],
+    ['an endless loop several passes on', { duration: 1000, loop: true }, 5500, 1000],
+  ])('starts %s over from its end', (_name, spec, played, end) => {
+    const handle = opened(spec);
+    const { clock } = handle;
+    let t = 0;
+    const run = (until: () => boolean) => {
+      for (let i = 0; i < 2000 && !until(); i++) {
+        t += 10;
+        clock.sync(t);
+      }
+    };
+    run(() => t >= played);
+    clock.rate = -1;
+    run(() => clock.rate === 0);
+    expect(clock.elapsed).toBeGreaterThan(0);
+    expect(playedOut(clock, true)).toBe(true);
+
+    const back = { speed: 2, backward: true };
+    transportControl(clock, back, () => {}, undefined, handle.restart).play();
+    expect([clock.elapsed, clock.phase, clock.rate]).toEqual([end, 1, -2]);
+    expect(handle.mix?.now).toBe(end);
+    run(() => clock.elapsed < end - 50);
+    expect(clock.rate).toBe(-2);
+  });
+});
+
 describe('transportControl in the shorter last pass of a fractional loop', () => {
   it('ends the bar at the end of the run and seeks within it', () => {
     const { clock } = createTrialClock({ duration: 1000, loop: 2.5 });
@@ -261,6 +298,13 @@ describe('transportControl over a clock partway along a ramp', () => {
     expect(clock.rate).toBeCloseTo(reached, 9);
   });
 
+  it('reads the way it goes, and plays on at the rate it had reached', () => {
+    const { clock, press } = ramping(-4);
+    expect(press().backward).toBe(true);
+    press().play();
+    expect(clock.rate).toBeCloseTo(-1.5, 9);
+  });
+
   it('plays on at the speed it had before a ramp to a stop', () => {
     const { clock, press } = ramping(0);
     press().pause();
@@ -287,5 +331,33 @@ describe('transportControl over a clock ramping up from a pause', () => {
     control.toggle();
     expect(clock.rate).toBe(0);
     expect(clock.ramping).toBe(false);
+  });
+
+  /** A clock held forward at 1, on its way backward from rest, before any frame has moved it. */
+  const heading = () => {
+    const { clock } = createTrialClock({ duration: 1000, start: 500 });
+    const hold = transportHoldOf(clock);
+    clock.ramp(-1, 500);
+    return { clock, press: () => transportControl(clock, hold.get(), hold.set, hold.touch) };
+  };
+
+  it.each<[string, (c: TransportControl) => void, number]>([
+    ['a chosen speed', (c) => c.setSpeed(2), -2],
+    ['a stepped speed', (c) => c.stepSpeed(1), -2],
+    ['play', (c) => c.play(), -1],
+    ['a flipped direction', (c) => c.setBackward(!c.backward), 1],
+  ])('goes the way the ramp heads on %s', (_name, act, rate) => {
+    const { clock, press } = heading();
+    act(press());
+    expect(clock.rate).toBe(rate);
+    expect(clock.ramping).toBe(false);
+  });
+
+  it('plays on the way the ramp headed after a pause', () => {
+    const { clock, press } = heading();
+    press().pause();
+    expect(clock.rate).toBe(0);
+    press().play();
+    expect(clock.rate).toBe(-1);
   });
 });

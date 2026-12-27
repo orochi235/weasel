@@ -50,6 +50,22 @@ describe('a clock that is not seekable', () => {
     h.declare({ ...spec, duration: 200 });
     expect([h.clock.elapsed, h.clock.pass, h.clock.phase]).toEqual([800, 4, 0]);
   });
+
+  it.each<[string, (h: ReturnType<typeof createClock>) => void]>([
+    ['a loop written', (h) => { h.clock.loop = 3; }],
+    ['a declaration', (h) => h.declare({ duration: 1000, loop: 3, seekable: false })],
+  ])('stays at the end of its last pass when %s gives it more passes, however it got there', (_, grow) => {
+    for (const arrive of [
+      (h: ReturnType<typeof createClock>) => { h.clock.rate = 1; h.clock.sync(0); h.clock.sync(2500); },
+      (h: ReturnType<typeof createClock>) => h.runTo(2000),
+      (h: ReturnType<typeof createClock>) => h.runTo(2000, { line: 'end' }),
+    ]) {
+      const h = createClock({ duration: 1000, loop: 2, seekable: false, step: 100 });
+      arrive(h);
+      grow(h);
+      expect([h.clock.elapsed, h.clock.pass, h.clock.phase, h.clock.ended]).toEqual([2000, 1, 1, false]);
+    }
+  });
 });
 
 describe('a clock that is not seekable, reopened past its run', () => {
@@ -76,6 +92,15 @@ describe('a clock that is not seekable, reopened past its run', () => {
     const h = reopened();
     grow(h);
     expect([h.clock.elapsed, h.clock.owed]).toEqual([2500, null]);
+  });
+
+  it.each<[string, (h: ReturnType<typeof createClock>) => void]>([
+    ['a loop written', (h) => { h.clock.loop = 4; }],
+    ['a declaration', (h) => h.declare({ ...spec, loop: 4 })],
+  ])('comes to the end of the pass it was recorded at when %s reaches it', (_, grow) => {
+    const h = createClock(spec, { elapsed: 2000, rate: 0, measured: 1000, pass: 1, passEnd: true });
+    grow(h);
+    expect([h.clock.elapsed, h.clock.pass, h.clock.phase]).toEqual([2000, 1, 1]);
   });
 
   it.each<[string, (h: ReturnType<typeof createClock>) => void]>([

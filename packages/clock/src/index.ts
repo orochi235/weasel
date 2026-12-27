@@ -5,6 +5,7 @@
  * @packageDocumentation
  */
 export { clockPosition, createClock, declaredSpeed } from './clock';
+export { historyKept } from './history';
 export {
   type HeldPosition,
   holdAt,

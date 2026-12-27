@@ -1,3 +1,4 @@
+import { kit, mix as makeMix, type Transport } from '@msb235/blits';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { actSettled, renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
@@ -192,6 +193,18 @@ describe('<TrialTransport>', () => {
     expect(c().rate).toBe(-1);
   });
 
+  it('replays a mix run played backward to the end of its history, from its end', async ({
+    mount,
+  }) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const mix = (transport: Transport) => makeMix(kit({}), { transport });
+    await mount({ duration: 10_000, keep: 1000, rate: -1, start: 'end', mix }, { replay: 3000 });
+    act(() => c().seek(0));
+    expect(c().elapsed).toBe(9000);
+    act(() => vi.advanceTimersByTime(3000));
+    expect([c().elapsed, c().rate]).toEqual([10_000, -1]);
+  });
+
   it('replays a finished run that is not seekable from its start', async ({ mount }) => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     await mount({ duration: 1000, seekable: false, rate: 1 }, { replay: 3000 });
@@ -220,6 +233,23 @@ describe('<TrialTransport>', () => {
     act(() => c().seek(1000));
     act(() => vi.advanceTimersByTime(5000));
     expect(c().elapsed).toBe(1000);
+  });
+
+  it('holds a run that finishes again before a render for the whole of its replay', async ({
+    mount,
+  }) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await mount({ duration: 1000 }, { replay: 3000 });
+    act(() => c().seek(1000));
+    act(() => vi.advanceTimersByTime(2500));
+    act(() => {
+      c().seek(400);
+      c().seek(1000);
+    });
+    act(() => vi.advanceTimersByTime(2999));
+    expect([c().elapsed, c().rate]).toEqual([1000, 0]);
+    act(() => vi.advanceTimersByTime(1));
+    expect([c().elapsed, c().rate]).toEqual([0, 1]);
   });
 
   it('replays nothing once the clock is worked by hand before the transport renders again', async ({

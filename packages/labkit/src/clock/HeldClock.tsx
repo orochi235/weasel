@@ -18,6 +18,7 @@ import {
   useState,
 } from 'react';
 import { HeldClockContext, TrialClockContext } from './contexts';
+import { type HeldFrames, heldFrames } from './heldFrames';
 import { type HeldMixRun, heldMixRun } from './heldMix';
 import { runs, runTo } from './runTo';
 import { resumeRateOf } from './transportHold';
@@ -68,7 +69,11 @@ function openPlaced(
     return { ...placed, mix: run.view(placed.clock) };
   }
   const handle = openHeld(spec);
-  if (runs(handle) && !handle.mix && at > handle.clock.elapsed) {
+  // A `start` can open a seekable clock with a mix past what its history reaches back to.
+  const straight = handle.clock.seekable
+    ? !reaches(handle, at)
+    : runs(handle) && !handle.mix && at > handle.clock.elapsed;
+  if (straight) {
     const passEnd = sideOf(handle, at, line) === 'end';
     return openHeld(spec, { elapsed: at, rate: 0, ...(passEnd ? { passEnd } : {}) });
   }
@@ -77,9 +82,9 @@ function openPlaced(
 }
 
 /** Whether `handle`'s clock can be moved to `at` where it stands, rather than opened again: a clock that runs there
- *  goes only forward. */
+ *  goes only forward, and one with a mix back only as far as its history. */
 const reaches = (handle: TrialClockHandle, at: number): boolean =>
-  !runs(handle) || at >= handle.clock.elapsed;
+  handle.clock.seekable || runs(handle) ? Math.max(0, at) >= handle.clock.horizon : true;
 
 /** Whether `at` falls on the end of a pass: held there, a looping clock shows that pass's end, not the next's start.
  *  Settled against the product, as the clock places a pass: `%` can leave a remainder on the line. */
@@ -130,19 +135,22 @@ interface HeldSource {
 
 /** One `<HeldClock>`'s clock across renders: kept while its source stays and it can reach each new `at`. */
 function createHeldKeeper() {
-  let held: { source: HeldSource; handle: TrialClockHandle } | null = null;
+  let held: { source: HeldSource; clock: HeldFrames } | null = null;
   return {
-    /** The handle to hold `at` with, for a render: the kept one where it can reach `at`, left where it stands for
+    /** The clock to hold `at` with, for a render: the kept one where it can reach `at`, left where it stands for
      *  `keep` to move, else one opened and placed there, which nothing listens to yet. */
-    take(source: HeldSource, at: number, line: Line): TrialClockHandle {
-      if (held && held.source === source && reaches(held.handle, at)) return held.handle;
-      return openPlaced(source.spec, source.run, at, line);
+    take(source: HeldSource, at: number, line: Line): HeldFrames {
+      if (held && held.source === source && reaches(held.clock.handle, at)) return held.clock;
+      return heldFrames(openPlaced(source.spec, source.run, at, line));
     },
-    /** Commits `handle` at `at`: moves it there if it is the one kept, and has its next sync report a frame. */
-    keep(source: HeldSource, handle: TrialClockHandle, at: number, line: Line): void {
-      if (held?.handle === handle) place(source.spec, handle, at, line);
-      held = { source, handle };
-      markMoved(handle);
+    /** Commits `clock` at `at`: moves it there if it is the one kept, unheard, and has its next sync report a frame. */
+    keep(source: HeldSource, clock: HeldFrames, at: number, line: Line): void {
+      const kept = held?.clock === clock;
+      clock.unshown(() => {
+        if (kept) place(source.spec, clock.handle, at, line);
+      });
+      held = { source, clock };
+      markMoved(clock.handle);
     },
   };
 }
@@ -177,7 +185,7 @@ function useSource(spec: ClockCapability): HeldSource {
  * `at`: `useTrialClock` and `useClockFrame` there read it in place of the
  * trial's. A new `at` moves the same clock. A clock that is not seekable is run
  * there, `step` ms a frame, from where it stands or, for an earlier `at`, from
- * its start again. It joins no registry, so the lab's transport and a still leave it be.
+ * its start again; `useClockFrame` hears none of those frames, only the held moment, once, whenever it mounts. It joins no registry, so the lab's transport and a still leave it be.
  *
  * Where a clock that is not seekable declares a blits mix, `useTrialMix` inside gives that mix as it stands at the
  * held time, for reading only: `now`, `probe`, `assess`, and `project`. A mix the declaration's own factory keeps
@@ -198,17 +206,17 @@ function HeldAt({ source, at, line, children }: HeldAtProps): ReactElement {
   const [keeper] = useState(createHeldKeeper);
   // A new object for each `at`, though the handle is kept, so each held time syncs once.
   const held = useMemo(
-    () => ({ handle: keeper.take(source, at, line), at, line }),
+    () => ({ clock: keeper.take(source, at, line), at, line }),
     [keeper, source, at, line],
   );
-  const { handle } = held;
+  const { handle } = held.clock;
   // The committed tree listens to a kept clock and a render can be dropped, so it moves only once `at` commits.
   useLayoutEffect(
-    () => keeper.keep(source, held.handle, held.at, held.line),
+    () => keeper.keep(source, held.clock, held.at, held.line),
     [keeper, source, held],
   );
   // Children's effects run first, so their frame listeners hear this one sync.
-  useEffect(() => held.handle.clock.sync(performance.now()), [held]);
+  useEffect(() => held.clock.handle.clock.sync(performance.now()), [held]);
   return (
     <HeldClockContext.Provider value={handle}>
       <TrialClockContext.Provider value={handle}>{children}</TrialClockContext.Provider>
@@ -224,7 +232,7 @@ export function useHeldClock(): TrialClockHandle | null {
 
 /** Props for {@link ClockFrames}: a `Sequence`'s, less the sweep it makes itself, and how far apart its frames are. */
 export type ClockFramesProps = Omit<SequenceProps<number>, 'sweep' | 'across' | 'children'> &
-  Omit<FrameOptions, 'label'> & {
+  Omit<FrameOptions, 'label' | 'from'> & {
     spec: ClockCapability;
     /** What each frame shows; anything in it reading the trial's clock reads the frame's. */
     children: ReactNode | ((elapsed: number) => ReactNode);
@@ -233,13 +241,13 @@ export type ClockFramesProps = Omit<SequenceProps<number>, 'sweep' | 'across' | 
 /** The frames of `spec`'s run a held clock can stand at. A clock that is not seekable stands at none before it opens,
  *  so its frames are its opening and those of the sweep after it; with no `step` to run by, its opening alone. */
 function reachableSweep(spec: ClockCapability, options: FrameOptions): Sweep<number> {
-  const sweep = framesSweep(spec, options);
-  if (spec.seekable !== false) return sweep;
+  if (spec.seekable !== false) return framesSweep(spec, options);
   // Read off a clock, as `start` may be `'end'` or past the run; its mix is not needed for that.
   const { mix: _unplayed, ...bare } = spec;
   const handle = openHeld(bare);
   const opens = handle.clock.elapsed;
   const further = runs(handle);
+  const sweep = framesSweep(spec, { ...options, from: opens });
   return {
     ...sweep,
     at: (u) => (further ? Math.max(opens, sweep.at(u)) : opens),

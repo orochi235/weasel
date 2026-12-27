@@ -25,6 +25,27 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-27 (scour fix 2286): a removal that would leave a kept node under a parent that goes throws and changes
   nothing, so undoing an insert is refused while a node added since sits inside what it inserted. Taking the child too,
   or lifting it to a root, were the alternatives (`core.core.ops_1` D28).
+## Audit scour fix 2295 (2026-12-27): labkit's transports and held clocks
+
+- 2026-12-27 (the ruling's direction, scour fix 2295): a clock that is not seekable and stands at its run's end stays at
+  the end of that pass when its loop grows, as a seekable one does, however it got there. Reading it as the next pass's
+  start was what it did unless `runTo` had asked for the `'end'` (`labkit.clock.transport` D57).
+- 2026-12-27 (the ruling's direction, scour fix 2295): `Clock.horizon` reports the earliest time a clock can go back to.
+  A run played backward to it counts as played out, and starts over from its end, or its first pass's end for an endless
+  loop, with the mix made again where its history does not reach there, through `ClockHandle.restart`'s new `from`.
+  Playing on from the end of the history with a mix made again there was the alternative (`labkit.clock.transport` D54).
+- 2026-12-27 (the ruling's direction, scour fix 2295): a trial's clock replaced by one that differs in `seekable` is
+  placed as a declaration would have moved the clock replaced: one that was not seekable keeps its `elapsed`, one that
+  was keeps its pass and the time in it. Going by the new clock's `seekable` was the alternative
+  (`labkit.clock.transport` D49). One waiting for a stored position goes on waiting only for an `elapsed` past the new
+  run, since that is all a clock that is not seekable can wait for (the fixer's call).
+- 2026-12-27 (the ruling's direction, scour fix 2295): `useClockFrame` inside a `<HeldClock>` hears each held moment
+  once: none of the frames a clock that is not seekable runs through to get there, and the moment it stands at for a
+  listener that mounts later. Hearing every simulated frame, and nothing until the next `at`, was what it did
+  (`labkit.clock.transport` D39, D53).
+- 2026-12-27 (the ruling's direction, scour fix 2295): the run a `<HeldClock>` reads its mix off, where it never ends,
+  keeps the history a clock does by default, or the declared `keep` where longer, and is played again from its start for
+  a time before that. Keeping all of it, so no time costs a second pass, was what it did (`labkit.clock.transport` D42).
 
 ## Audit scour fix 2264 (2026-12-27): quantity's calendars and ranges
 
@@ -10784,6 +10805,10 @@ Calls the lanes made without a ruling:
   the ramp has reached, so Play carries on at that rate. A ramp to 0 counts as a pause on its way, and Play comes back
   to the speed held before it. Coming back to the ramp's target, or to the speed held as it began, was the alternative
   (`labkit.clock.hooks` D50).
+- 2026-12-27 (the ruling's direction, scour fix 2295): a transport over a clock ramping from rest goes the way the ramp
+  heads, at the held speed until a frame gives it one, for every action; and (the fixer's call) Play partway along a
+  ramp carries on at the rate reached, as after a pause, and `TransportControl.backward` reads the way the clock goes.
+  Play going back to the held speed and direction was the alternative (`labkit.clock.transport` D44).
 - 2026-12-27 (the fixer's call): a trial's clock replaced for a config change, whose new run ends before where it stood,
   goes on from the nearest time the run has, as `declare` leaves a clock it keeps. Only a clock already waiting for a
   stored position goes on waiting. Having the replacement pause and wait for a longer run was the alternative

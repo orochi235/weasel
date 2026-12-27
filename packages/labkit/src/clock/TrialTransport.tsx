@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useTrialClock, useTrialClockHandle } from './hooks';
 import { playedOut, transportControl } from './transportControl';
 import { type TransportHold, transportHoldOf } from './transportHold';
-import type { TrialClock } from './trialClock';
+import type { TrialClock, TrialClockHandle } from './trialClock';
 import { useTransportControl } from './useTransportControl';
 import { useTransportKeys } from './useTransportKeys';
 
@@ -32,6 +32,30 @@ function replays(clock: TrialClock, { touched, backward }: TransportHold): boole
   return backward && clock.seekable ? clock.rate <= 0 : clock.rate >= 0;
 }
 
+/** Plays `handle`'s clock again each time it has stood played out for `wait` ms, as the transport's Play would but
+ *  without marking it as worked by hand. The wait follows the clock itself, since one that leaves its end and comes
+ *  back before React renders has finished again. Returns the stop. */
+function replayAfter({ clock, restart }: TrialClockHandle, wait: number): () => void {
+  const hold = transportHoldOf(clock);
+  let cancel: (() => void) | null = null;
+  const check = (): void => {
+    if (!replays(clock, hold.get())) {
+      cancel?.();
+      cancel = null;
+    } else
+      cancel ??= after(wait, () => {
+        if (replays(clock, hold.get()))
+          transportControl(clock, hold.get(), hold.set, () => {}, restart).play();
+      });
+  };
+  const stops = [clock.subscribe(check), hold.subscribe(check)];
+  check();
+  return () => {
+    for (const stop of stops) stop();
+    cancel?.();
+  };
+}
+
 /**
  * weasel-ui's `<Transport>` bound to a trial clock: play and pause, speed and
  * loop, and — where the clock is seekable and has a duration — a scrub bar
@@ -51,18 +75,10 @@ export function TrialTransport({
   const root = useRef<HTMLDivElement | null>(null);
   useTransportKeys(root, control, keys);
 
-  const due = clock !== null && control !== null && replays(clock, control);
   useEffect(() => {
-    if (replay === undefined || !due || !clock) return;
-    // Played as the transport's Play would, without marking the clock as worked by hand.
-    return after(replay, () => {
-      const hold = transportHoldOf(clock);
-      const now = hold.get();
-      // Read again: a change since the effect ran may not have rendered yet.
-      if (!replays(clock, now)) return;
-      transportControl(clock, now, hold.set, () => {}, handle?.restart).play();
-    });
-  }, [replay, due, clock, handle]);
+    if (replay === undefined || !handle) return;
+    return replayAfter(handle, replay);
+  }, [replay, handle]);
 
   if (!clock || !control) return null;
   return (

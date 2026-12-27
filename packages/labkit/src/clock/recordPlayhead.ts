@@ -37,20 +37,32 @@ export function recordPlayhead(
   { reopenAt, unrecorded, write, owns = () => true }: PlayheadRecord,
 ): () => void {
   const { clock } = handle;
-  const restore = reopenAt ? restorePosition(handle, reopenAt, write) : null;
+  // A hold that comes to its position moves the clock from within a notification, and that move notifies as well: the
+  // write it makes there stands for both. Subscribed ahead of the hold, so it hears each of them first.
+  let unwritten = false;
+  const stopHeard = clock.subscribe(() => {
+    unwritten = true;
+  });
+  const restore = reopenAt ? restorePosition(handle, reopenAt) : null;
   if (restore) restores.set(handle, restore);
   const changed = () => {
-    if (restore?.pending() == null) write();
+    if (restore?.pending() != null) return;
+    unwritten = false;
+    write();
   };
   const moving = () => {
     if (clock.rate !== 0 || clock.ramping) changed();
   };
-  if (unrecorded) changed();
+  // The span may have reached a stored position since the clock opened.
+  if (unrecorded || restore) changed();
   // Captured, so it lands ahead of the storage's own flush.
   const stopLeave = onLeave(moving, { capture: true });
-  const stop = clock.subscribe(changed);
+  const stop = clock.subscribe(() => {
+    if (unwritten) changed();
+  });
   return () => {
     stopLeave();
+    stopHeard();
     stop();
     if (owns()) moving();
     if (restore && restores.get(handle) === restore) restores.delete(handle);

@@ -131,6 +131,23 @@ describe('HeldClock', () => {
     warn.mockRestore();
   });
 
+  it.each([
+    ['held late', {}, 9000],
+    ['that starts late', { start: 9000 }, 9500],
+  ])('reaches an `at` before the history of a mix clock %s', (_name, late, from) => {
+    const spec = { duration: 10_000, keep: 1000, mix: emptyMix, ...late };
+    const held = (at: number) => (
+      <HeldClock spec={spec} at={at}>
+        <Readout />
+      </HeldClock>
+    );
+    const { rerender } = render(held(from));
+    for (const at of [0, from, 300]) {
+      rerender(held(at));
+      expect(screen.getByLabelText('elapsed')).toHaveTextContent(new RegExp(`^${at}$`));
+    }
+  });
+
   it('runs a clock that is not seekable there from its start, `step` ms a frame', () => {
     render(
       <HeldClock spec={{ duration: 1000, seekable: false, step: 100 }} at={300}>
@@ -246,6 +263,36 @@ describe('HeldClock moving a clock it keeps', () => {
       </HeldClock>,
     );
     expect(screen.getByLabelText('drawn')).toHaveTextContent('1000');
+  });
+});
+
+describe('HeldClock’s frame listeners', () => {
+  const heard = vi.fn<(elapsed: number) => void>();
+  function Hears() {
+    useClockFrame(heard);
+    return null;
+  }
+  const held = (spec: ClockCapability, at: number, children: ReactElement | null) => (
+    <HeldClock spec={spec} at={at}>
+      {children}
+    </HeldClock>
+  );
+  const times = () => heard.mock.calls.map(([elapsed]) => elapsed);
+
+  it.each<[string, ClockCapability]>([
+    ['seekable', { duration: 1000 }],
+    ['not seekable', { duration: 1000, seekable: false, step: 100 }],
+  ])('hear each held moment once, on a clock that is %s, whenever they mount', (_name, spec) => {
+    heard.mockClear();
+    const { rerender } = render(held(spec, 300, <Hears key="a" />));
+    expect(times()).toEqual([300]);
+    rerender(held(spec, 700, <Hears key="a" />));
+    expect(times()).toEqual([300, 700]);
+    rerender(held(spec, 700, <Hears key="late" />));
+    expect(times()).toEqual([300, 700, 700]);
+    // Mounted in the commit that moves the clock.
+    rerender(held(spec, 900, <Hears key="moved" />));
+    expect(times()).toEqual([300, 700, 700, 900]);
   });
 });
 
@@ -404,11 +451,27 @@ describe('ClockFrames', () => {
     );
   });
 
+  function Phase() {
+    const clock = useTrialClock();
+    return <output aria-label="phase">{clock ? `${clock.pass}:${clock.phase}` : 'none'}</output>;
+  }
+
+  it('shows each pass from its start where the line is no short decimal', () => {
+    render(
+      <ClockFrames aria-label="Spin" spec={{ duration: 0.1, loop: 4 }} every={0.1} passes="all">
+        <Phase />
+      </ClockFrames>,
+    );
+    expect(screen.getAllByLabelText('phase').map((o) => o.textContent)).toEqual([
+      '0:0',
+      '1:0',
+      '2:0',
+      '3:0',
+      '3:1',
+    ]);
+  });
+
   it("shows a frame on a pass's line as the next pass's start", () => {
-    function Phase() {
-      const clock = useTrialClock();
-      return <output aria-label="phase">{clock ? `${clock.pass}:${clock.phase}` : 'none'}</output>;
-    }
     render(
       <ClockFrames aria-label="Spin" spec={{ duration: 1000, loop: 2 }} every={250} passes="all">
         <Phase />

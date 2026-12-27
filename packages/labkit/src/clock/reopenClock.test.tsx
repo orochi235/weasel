@@ -187,6 +187,32 @@ describe('a trial clock reopened while it waits for a stored position', () => {
   });
 });
 
+describe('a trial clock replaced while it waits for a stored position', () => {
+  it('goes by the span the position was recorded on, not one written since', async () => {
+    await mount((n) => ({
+      duration: n > 1 ? 1000 : 500,
+      loop: 2,
+      ...(n > 0 ? { speeds: [1, 2] } : {}),
+    }));
+    await reopenAt({ elapsed: 1750, rate: 0, measured: 1000, pass: 1, shownOrigin: 0 });
+    act(() => {
+      clockOf().duration = 600;
+    });
+    await config(1);
+    expect(clockOf().duration).toBe(600);
+    await config(2);
+    expect(clockOf().elapsed).toBe(1750);
+  });
+
+  it('stays paused where the position held a ramp', async () => {
+    await mount((n) => (n > 0 ? { duration: 1000, step: 50 } : { duration: 500, step: 100 }));
+    await reopenAt({ elapsed: 800, rate: 1, measured: 1000, pass: 0, ramp: { to: 2, left: 500 } });
+    expect(clockOf().elapsed).toBe(500);
+    await config(1);
+    expect([clockOf().elapsed, clockOf().rate, clockOf().ramping]).toEqual([800, 0, false]);
+  });
+});
+
 describe('a trial clock reopened on another span than it was recorded on', () => {
   it('opens in the pass and at the time shown in it that the record stood at', async () => {
     await mount(() => ({ duration: 600, loop: 3 }));
@@ -235,6 +261,22 @@ describe('a trial clock reopened with a new span', () => {
     await config(1);
     expect(handle).not.toBe(was);
     expect([clockOf().elapsed, clockOf().pass]).toEqual([1500, 0]);
+  });
+
+  it.each([
+    ['keeps its elapsed when one that cannot seek is replaced by one that can', false, 1500],
+    ['stays in its pass when one that can seek is replaced by one that cannot', true, 2500],
+  ])('%s', async (_name, seekable, elapsed) => {
+    await mount((n) => ({
+      duration: n > 0 ? 2000 : 1000,
+      loop: 3,
+      seekable: n > 0 ? !seekable : seekable,
+      step: 100,
+    }));
+    act(() => (seekable ? clockOf().seek(1500) : handle?.runTo(1500)));
+    await config(1);
+    expect(clockOf().seekable).toBe(!seekable);
+    expect(clockOf().elapsed).toBe(elapsed);
   });
 
   it('keeps a loop the transport set when the declaration keeps its own', async () => {

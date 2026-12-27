@@ -1,4 +1,5 @@
 import { type ClockHandle, seekInPass, shownInPass } from '@weasel-js/clock';
+import { directionOf } from './transportHold';
 import { spanOf, type TrialClock } from './trialClock';
 
 /**
@@ -11,6 +12,7 @@ export interface TransportControl {
   readonly playing: boolean;
   /** Unsigned, one of the clock's `speeds` or whatever it opened at. */
   readonly speed: number;
+  /** The way the clock goes, or for a paused one the way Play takes it. */
   readonly backward: boolean;
   /** Whether anyone has worked the clock from a transport. */
   readonly touched: boolean;
@@ -39,15 +41,15 @@ export interface TransportControl {
 }
 
 /** Whether `clock` has played out in the direction it plays, so play starts it over: a forward run at its end, a
- *  backward one at its start. */
+ *  backward one at its start, or where its mix's history goes no further back. */
 export function playedOut(clock: TrialClock, backward: boolean): boolean {
-  if (backward && clock.seekable) return clock.elapsed <= 0;
+  if (backward && clock.seekable) return clock.elapsed <= clock.horizon;
   return clock.ended;
 }
 
 /** The control over `clock`, given the speed and direction it last ran at
- *  and where to keep a change to either. `startOver` is the clock handle's `restart`, which a forward play after the
- *  end calls; without one, such a play seeks to 0. */
+ *  and where to keep a change to either. `startOver` is the clock handle's `restart`, which a play after the
+ *  run has played out calls; without one, such a play seeks. */
 export function transportControl(
   clock: TrialClock,
   held: { speed: number; backward: boolean; touched?: boolean },
@@ -71,10 +73,11 @@ export function transportControl(
     hold(next, chosen);
   };
   /** The speed and direction the clock is going at: held, or partway along a ramp to another rate, the live one, which
-   *  the hold hears of only as the ramp starts and ends. A ramp to 0 is a pause on its way, and comes back to the hold. */
+   *  the hold hears of only as the ramp starts and ends. A ramp from rest goes the way it heads, at the held speed
+   *  until it has one of its own. A ramp to 0 is a pause on its way, and comes back to the hold. */
   const going = (): { speed: number; backward: boolean } =>
-    clock.rate !== 0 && clock.heading !== null && clock.heading.to !== 0
-      ? { speed: Math.abs(clock.rate), backward: clock.rate < 0 }
+    clock.heading !== null && clock.heading.to !== 0
+      ? { speed: Math.abs(clock.rate) || kept.speed, backward: directionOf(clock) < 0 }
       : kept;
   /** Starts a played-out run over, as a player's play does; a run with nowhere to start from stays where it is. */
   const restart = (): void => {
@@ -82,14 +85,16 @@ export function transportControl(
     else if (kept.backward) {
       // An endless run starts over from the end of its first pass; one with no length has no end to start from.
       const end = Number.isFinite(spanOf(clock)) ? spanOf(clock) : clock.duration;
-      if (Number.isFinite(end)) clock.seek(end, 'end');
+      if (!Number.isFinite(end)) return;
+      if (startOver) startOver(-1, end);
+      else clock.seek(end, 'end');
     } else if (startOver) startOver(1);
     else clock.seek(0);
   };
   const control: TransportControl = {
     playing: playingNow(),
     speed: held.speed,
-    backward: held.backward,
+    backward: going().backward,
     touched: held.touched ?? false,
     start: clock.origin,
     playhead: shownInPass(clock),
@@ -97,6 +102,7 @@ export function transportControl(
     scrubs,
     touch,
     play() {
+      keep(going());
       if (playedOut(clock, kept.backward)) {
         restart();
         if (playedOut(clock, kept.backward)) return;

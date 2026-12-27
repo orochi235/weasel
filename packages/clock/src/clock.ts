@@ -1,6 +1,5 @@
-import { transport as createTransport, type Transport } from '@msb235/blits';
-import { createHistory } from '@weasel-js/history';
 import { createEmitter } from '@weasel-js/registry';
+import { keepFor, openTransport, seekTransport } from './history';
 import { passesOf, recordedPlace } from './place';
 import {
   applyRun,
@@ -19,10 +18,12 @@ import {
   type Run,
   type SpanOverride,
   setDuration,
+  standAt,
+  standing,
 } from './run';
 import { runForward, syncTo } from './sync';
-import type { Clock, ClockedMix, ClockHandle, ClockPosition, ClockSpec } from './types';
-import { checkDuration, checkLoop, checkOrigin, checkRampTime, checkKeep, checkKeepEvery, checkRate, checkSpeed, speedsOf } from './validate';
+import type { Clock, ClockHandle, ClockPosition, ClockSpec } from './types';
+import { checkDuration, checkLoop, checkOrigin, checkRampTime, checkKeep, checkRate, checkSpeed, speedsOf } from './validate';
 
 export { declaredSpeed } from './run';
 
@@ -66,30 +67,6 @@ export function clockPosition(
 const measuredOf = (at: ClockPosition, duration: number): number =>
   at.measured === undefined ? duration : (at.measured ?? Number.POSITIVE_INFINITY);
 
-/** Seeks the transport to `to`, or as far back as its history reaches. Under history a seek back restores the rate
- *  and ramp it had then, so the clock's are put back. */
-function seekTransport(run: Run, to: number): void {
-  const t = run.t;
-  const at = Math.max(to, t.horizon);
-  if (Object.is(at, t.now)) return;
-  if (at > t.now || t.history === undefined) {
-    t.seek(at);
-    return;
-  }
-  const rate = t.rate;
-  const ramp = t.ramping;
-  t.seek(at);
-  t.ramp(rate, 0);
-  if (ramp) t.ramp(ramp.to, ramp.left);
-}
-
-/** The ms of history a clock with a mix keeps: `keep`, else the run when it ends, else two passes, else a minute. */
-function keepFor(spec: ClockSpec, span: number, duration: number): number {
-  if (spec.keep !== undefined) return spec.keep;
-  if (Number.isFinite(span)) return span;
-  return Number.isFinite(duration) ? 2 * duration : 60_000;
-}
-
 function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly number[]): Clock {
   const clock: Clock = {
     get elapsed() {
@@ -118,6 +95,9 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
     get owed() {
       return run.owed;
     },
+    get horizon() {
+      return seekable ? Math.max(0, run.t.horizon) : run.elapsed;
+    },
     get ended() {
       return Number.isFinite(run.span) && run.elapsed >= run.span;
     },
@@ -141,11 +121,12 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
       checkLoop(next);
       if (next === run.loop) return;
       const { pass, into } = passOf(run);
+      const was = standing(run);
       run.loop = next;
       run.span = run.duration * passesOf(run.loop);
       const to = placeKept(run);
       run.refit();
-      if (!run.seekable) run.elapsed = to;
+      if (!run.seekable) standAt(run, to, was);
       else if (Number.isFinite(run.duration)) placeIn(run, pass, into);
       change(run, hub);
       hub.subs.emit();
@@ -192,31 +173,6 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
     subscribe: hub.subs.subscribe,
   };
   return clock;
-}
-
-/** Whether `mix` moves with `t`, which stands at 0 with history reaching back `keep` ms: a mix on a fresh transport
- *  of its own stands at 0 too, so `t` is moved a step inside what it keeps, read, and put back. A `ClockedMix` need
- *  not be a blits `Mix` itself, only follow one, so its time is what is asked rather than the transport's members. */
-function follows(t: Transport, mix: ClockedMix, keep: number): boolean {
-  t.seek(Math.min(1, keep / 2));
-  const moved = t.now > 0 && Object.is(mix.now, t.now);
-  t.seek(0);
-  return moved && Object.is(mix.now, t.now);
-}
-
-/** The transport `spec`'s clock runs on, standing at 0, and the mix it makes there. */
-function openTransport(spec: ClockSpec, keep: number) {
-  // A transport with no mix seeks and runs back as a clock alone. One with a mix seeks it by restoring, which needs
-  // history with a tape reaching back `keep` ms; `jump` keeps a seek ahead from moving the rate or a ramp.
-  if (spec.keepEvery !== undefined) checkKeepEvery(spec.keepEvery);
-  const every = spec.keepEvery === undefined ? {} : { every: spec.keepEvery };
-  const t = createTransport(spec.mix ? { history: { ms: keep, ...every, tape: createHistory }, seek: 'jump' } : {});
-  const mix = spec.mix?.(t) ?? null;
-  // Nothing seeks to before the first sync: the run's 0 is that sync's time.
-  t.sync(0);
-  t.rebase();
-  if (mix && !follows(t, mix, keep)) throw new Error('ClockSpec.mix makes its mix on the transport it is given');
-  return { t, mix };
 }
 
 /** A clock, opened from its declaration and, for a run reopened, where it
@@ -281,6 +237,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
     wakeFired: false,
     seekable,
     owed: null,
+    owedEnd: null,
     t,
     refit() {
       // While the history still reaches inside the new run, a place before it lands on the earliest time kept.
@@ -307,7 +264,10 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   if (!Number.isFinite(openAt))
     throw new RangeError(`a clock opens at a time in its run, not ${at ? at.elapsed : spec.start}`);
   run.elapsed = openAt;
-  if (at && !seekable && at.elapsed > run.span && Number.isFinite(at.elapsed)) run.owed = at.elapsed;
+  if (at && !seekable && at.elapsed > run.span && Number.isFinite(at.elapsed)) {
+    run.owed = at.elapsed;
+    if (run.edge) run.owedEnd = measuredOf(at, duration);
+  }
   // Paused while it waits, as a hold pauses a seekable clock.
   run.rate = run.owed !== null ? 0 : at ? at.rate : openRate;
   if (run.owed === null && at?.ramp && at.ramp.left > 0) t.ramp(at.ramp.to, at.ramp.left);
@@ -322,12 +282,12 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
 
   /** Starts a run over at `at`, the opening rate with it. Where a mix's history no longer reaches `at`, the mix is
    *  made again on a transport of its own, standing at 0 as it first opened. */
-  const startOver = (at: number, rate = openRate): void => {
+  const startOver = (at: number, rate = openRate, atEnd = spec.start === 'end'): void => {
     if (mix && at < run.t.horizon) remake();
     run.owed = null;
     run.elapsed = at;
     // An end on a pass line of a run made endless is that pass's end, not the next one's start.
-    run.edge = spec.start === 'end' && at > 0;
+    run.edge = atEnd && at > 0;
     run.rate = rate;
     change(run, hub);
     hub.subs.emit();
@@ -347,10 +307,16 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
       return step;
     },
     reset: () => startOver(hub.opening()),
-    restart(direction = openRate < 0 ? -1 : 1) {
+    restart(direction = openRate < 0 ? -1 : 1, from) {
       checkRate(direction, seekable);
-      const at = hub.opening();
       const rate = openRate === 0 ? 0 : direction * Math.abs(openRate);
+      if (from !== undefined) {
+        const to = clamp(run, from);
+        if (!Number.isFinite(to)) throw new RangeError(`a clock restarts from a time in its run, not ${from}`);
+        startOver(to, rate, true);
+        return;
+      }
+      const at = hub.opening();
       // Where that direction has nothing left to play, the run starts over from its other end.
       if (!seekable) startOver(at, rate);
       else if (direction > 0 && at >= run.span) startOver(0, rate);
