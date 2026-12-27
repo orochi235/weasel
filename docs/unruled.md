@@ -10841,3 +10841,17 @@ Calls the lanes made without a ruling:
   place of callers asking at `start + 1` (`text-dom.runs~b2` D39, D57).
 - 2026-12-27 (the fixer's call, scour fix 2250): bold armed at a caret and toggled off again goes back to the weight it
   was armed over, where a selection toggled twice loses that weight (`text-dom.runs~b2` D36).
+
+## Audit scour fix 2268 (2026-12-27): forge story links, callbacks in list args, and story tests
+
+- 2026-12-27 (the ruling's direction, scour fix 2268): a list row in a CSF arg that keeps something in the frame carries
+  a `$unsent` key naming its original, visible in JSON controls and links, and a row without one is new and gets no
+  callback, one from an older link or saved trial included (`forge.csf` D27, D28, D30, D39). By the fixer's call, a row
+  whose original is gone reads as what was sent, or `null` where nothing was, and Get Info prints values without marks.
+- 2026-12-27 (the ruling's direction, scour fix 2268): a story link marks an enum value its options do not list with `~`
+  and JSON, still refuses a bare one, and refuses a list outside its count (`forge` D59, D78). By the fixer's call, a
+  global's pin in a link takes only a listed option.
+- 2026-12-27 (the ruling's direction, scour fix 2268): `runStory` refuses an isolated story, and aborts a play's
+  `abortSignal` when its run ends without waiting for the play (`forge` D66, D84).
+- 2026-12-27 (the fixer's call, scour fix 2268): `f.schema(nodes).defaults()` leaves out a leaf with an `encoding`, as
+  `f.prefs` does. Holding the option its row shows was the alternative (`forge` D79).
