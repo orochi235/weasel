@@ -141,7 +141,7 @@ as a `src` an image node draws with no load. `isBitmapSrc(src)` recognizes one.
   and owns closing it. `releaseImage(name)` frees its textures at once and retires the name, which never loads.
 - **A name carries a token of the realm that minted it.** A render worker drawing a page's bitmap sends the name
   to its loader like any `src`; `adoptBitmapSrc(src, bitmap)` hands the cache a bitmap for a name another realm
-  minted, which the cache then owns and may drop. Adopting a name minted in the same realm throws.
+  minted, which the cache then owns and may drop. Adopting a name minted in the same realm, or any other `src`, throws.
 
 ## Sprites
 

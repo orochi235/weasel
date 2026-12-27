@@ -9,6 +9,12 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2106 (2026-12-26): the image cache and stroke crossings
+
+- 2026-12-26 (the ruling's direction, scour fix 2106): `adoptBitmapSrc` throws for a `src` that is not a `bitmapSrc`
+  name, as it does for a name minted in the same realm. Taking a URL would leave an SVG at the adopted bitmap's size
+  (`renderer.images` D58).
+
 ## Audit scour fix 2033 (2026-12-26): the renderer's test stand-ins and parity harness
 
 - 2026-12-26 (the ruling's direction, scour fix 2033): the GL recorder gives a draw every uploaded float with at least

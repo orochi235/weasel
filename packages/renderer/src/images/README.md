@@ -44,7 +44,7 @@ one's texture without waiting for GC.
 A name carries a token of the realm that minted it, so a page's and a worker's
 never collide. A name minted in another realm — a render worker drawing a
 bitmap its page made — is not held weakly: it goes to the loader like any `src`,
-and `adoptBitmapSrc(src, bitmap)` hands the cache a bitmap for it outright. Either
+and `adoptBitmapSrc(src, bitmap)` hands the cache a bitmap for it outright, and throws for any other `src`. Either
 way the cache owns that copy, drops it to fit the budget, and asks again if it is
 drawn after.
 

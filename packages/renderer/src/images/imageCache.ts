@@ -234,8 +234,10 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
  * dropped to fit the budget like any load, and freed by {@link releaseImage}. The cache owns it
  * from here, so hand over a bitmap nothing else will close. A name another realm minted that
  * the cache does not hold goes to the loader (`setImageLoader`), which can answer the same way.
+ * Throws for a name minted here and for any other kind of `src`, whose loading an adopted bitmap would bypass.
  */
 export function adoptBitmapSrc(src: string, bitmap: ImageBitmap): void {
+  if (!isBitmapSrc(src)) throw new Error(`weasel imageCache: ${src.slice(0, 80)} is not a bitmapSrc name; it loads through the loader`);
   if (mintedHere(src)) throw new Error(`weasel imageCache: ${src} was minted here; there is nothing to adopt`);
   failedImages.delete(src);
   const replaced = cache.get(src);
