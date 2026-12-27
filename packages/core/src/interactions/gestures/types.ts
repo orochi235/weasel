@@ -88,14 +88,17 @@ export type GroupTransform = { kind: 'translate'; dx: number; dy: number };
  * visual snap target.
  */
 export interface BehaviorResult<TPose> {
-  /** Replace the proposed transform. Applied uniformly to every id. */
+  /** Replace the proposed transform. Applied uniformly to every id: one an
+   *  earlier behavior posed moves by as much as this differs from the
+   *  transform it was handed. */
   transform?: GroupTransform;
-  /** Preview poses for individual ids, each in its node's stored frame. For
-   *  a dragged id the pose replaces the group transform this frame: a
-   *  behavior that will commit its nodes where one translation cannot put
-   *  them, such as a slot each — except a descendant a moving frame
-   *  carries, which rides its frame whatever is posed for it. Any other id
-   *  is shown there for this frame only, and committing it is the
+  /** Poses for individual ids, each in its node's stored frame. For a
+   *  dragged id the pose stands in for the group transform: a behavior puts
+   *  its nodes where one translation cannot, such as a slot each. The
+   *  behaviors after it, the preview, and the default commit all read the id
+   *  there, with what follows it moved as far — except a descendant a moving
+   *  frame carries, which rides its frame whatever is posed for it. Any
+   *  other id is shown there for this frame only, and committing it is the
    *  behavior's job; where a layout drop reflows the same id with no reflow
    *  transition, the layout's pose wins. A later behavior's pose for an id
    *  replaces an earlier one's. */
@@ -114,8 +117,8 @@ export interface BehaviorResult<TPose> {
 /** What a move behavior's `onEnd` is told. */
 export interface MoveEnd extends BehaviorEnd {
   /** The action's default translate commit for the dragged roots in `ids`
-   *  and the descendants that follow them, by the drag as the behaviors
-   *  shaped it. For a behavior that claims the commit but places only some of
+   *  and the descendants that follow them, where the drag as the behaviors
+   *  shaped it shows each. For a behavior that claims the commit but places only some of
    *  the nodes: it returns these beside its own ops. An id that is not a
    *  dragged root is ignored. */
   translateOps(ids: Iterable<string>): Op[];
@@ -148,8 +151,8 @@ export interface MovedNode<TPose = unknown> {
 
 /** A behavior on a move — shapes the proposed transform during a drag.
  *  Behaviors receive a `GroupTransform` and return a `BehaviorResult` shaping
- *  it. The `proposed` each `onMove` is handed carries the answers of the
- *  behaviors before it; its context's `current` does not. */
+ *  it. The `proposed` each `onMove` is handed and its context's `current`
+ *  both carry the answers of the behaviors before it. */
 export interface MoveBehavior<TPose> extends ActionBehavior<TPose, GroupTransform, BehaviorResult<TPose>, MoveEnd, GestureContext<TPose>> {
   /** What this behavior does on an Alt-drag clone of the selection, whose
    *  binding the select tool gives the move's behaviors through this. A
@@ -334,8 +337,9 @@ export interface LassoSelectOverlay {
 // ----- clone -----
 
 /** What a `CloneBehavior.onMove` can return: the translation to use for
- *  every copy, and a snap target to announce. */
-export type CloneBehaviorResult<TPose> = Pick<BehaviorResult<TPose>, 'transform' | 'snap'>;
+ *  every copy, a pose for individual ones, and a snap target to announce.
+ *  `poses` is keyed by the original's id, each in that node's stored frame. */
+export type CloneBehaviorResult<TPose> = Pick<BehaviorResult<TPose>, 'transform' | 'poses' | 'snap'>;
 
 /**
  * A behavior on the `clone` action's binding. It is told the originals: the

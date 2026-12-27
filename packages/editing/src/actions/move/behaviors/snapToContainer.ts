@@ -1,4 +1,5 @@
 import { definesFrame } from '@weasel-js/core/engine';
+import { sameValue } from '@weasel-js/core';
 import type { Op } from '@weasel-js/core';
 import type { SnapTarget, BehaviorResult, CloneBehavior, MoveBehavior, MoveEnd, GestureContext } from '@weasel-js/core/engine';
 import { scratchKey, getScratch, setScratch, type ScratchKey } from '@weasel-js/routing';
@@ -11,6 +12,8 @@ interface SnapState<TPose> {
   pendingTarget: SnapTarget<TPose> | null;
   cancelPending: (() => void) | null;
   committedSnap: SnapTarget<TPose> | null;
+  /** What the last frame posed each node with, as stored. */
+  posed: ReadonlyMap<string, TPose>;
 }
 
 type StateKey = ScratchKey<SnapState<unknown>>;
@@ -22,7 +25,7 @@ let built = 0;
 function getState<TPose>(ctx: GestureContext<TPose>, key: StateKey): SnapState<TPose> {
   let s = getScratch(ctx.scratch, key) as SnapState<TPose> | undefined;
   if (!s) {
-    s = { pendingTarget: null, cancelPending: null, committedSnap: null };
+    s = { pendingTarget: null, cancelPending: null, committedSnap: null, posed: new Map() };
     setScratch(ctx.scratch, key, s as SnapState<unknown>);
   }
   return s;
@@ -79,6 +82,15 @@ export function snapToContainer<TPose>(args: {
     }
     return slots;
   };
+  // Where a move's release puts each: its slot, or where the frame shows it once a later behavior moved it off that.
+  const landings = (ctx: GestureContext<TPose>, snap: SnapTarget<TPose>): Map<string, TPose> => {
+    const { posed } = getState<TPose>(ctx, key);
+    return new Map([...slotsFor(ctx, snap)].map(([id, slot]) => {
+      const shown = ctx.current.get(id);
+      const held = shown === undefined || !posed.has(id) || sameValue(shown, posed.get(id));
+      return [id, held ? slot : ctx.frames?.toWorld(id, shown) ?? shown];
+    }));
+  };
   // A slot is a world pose; a preview shows it in the frame the node is stored in now.
   // A move's origin is as stored and a clone's is in world.
   const snapped = (ctx: GestureContext<TPose>, snap: SnapTarget<TPose>, originInWorld: boolean): BehaviorResult<TPose> => {
@@ -91,6 +103,7 @@ export function snapToContainer<TPose>(args: {
       const shown = ctx.frames ? ctx.frames.toLocal(at, slot) : slot;
       if (shown !== null) poses.set(at, shown);
     }
+    getState<TPose>(ctx, key).posed = poses;
     return {
       ...(toSlot ? { transform: { kind: 'translate' as const, ...toSlot } } : {}),
       poses,
@@ -112,6 +125,7 @@ export function snapToContainer<TPose>(args: {
         return snapped(ctx, target, originInWorld);
       }
       s.committedSnap = null;
+      s.posed = new Map();
       left = { snap: null };
     }
 
@@ -147,7 +161,10 @@ export function snapToContainer<TPose>(args: {
     onCancel: cancel,
     onEnd(ctx, end) {
       const snap = released(ctx, key);
-      return snap ? end.copyOps({ parentId: snap.parentId, poses: slotsFor(ctx, snap) }) : undefined;
+      if (!snap) return undefined;
+      // The clone lands each copy where its frame posed it, which a singular frame leaves its slot out of.
+      const { posed } = getState<TPose>(ctx, key);
+      return end.copyOps({ parentId: snap.parentId, poses: new Map([...slotsFor(ctx, snap)].filter(([id]) => !posed.has(id))) });
     },
   };
 
@@ -157,7 +174,7 @@ export function snapToContainer<TPose>(args: {
     onCancel: cancel,
     onEnd(ctx, end) {
       const snap = released(ctx, key);
-      return snap ? plantOps(ctx, end, snap, slotsFor(ctx, snap), moveLabel, reparentLabel) : undefined;
+      return snap ? plantOps(ctx, end, snap, landings(ctx, snap), moveLabel, reparentLabel) : undefined;
     },
   };
 }

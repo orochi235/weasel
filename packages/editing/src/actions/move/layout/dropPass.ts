@@ -1,7 +1,7 @@
 import { asNodeId, type NodeId } from '@weasel-js/core';
 import { composeWorldPose, rebaseLocalPose, sceneViewPoseAdapter, carriedDescendants, sceneCarrySource, poseDescriptorForNode, sceneKeyOf, translatePoseViaDescriptor } from '@weasel-js/core/engine';
 import type { DropTarget, LayoutChild, LayoutContainer, LayoutDrop } from '@weasel-js/core/engine';
-import type { MoveSession } from '../session';
+import type { MoveDelta, MoveSession } from '../session';
 import { rankedContainers, type Candidate } from './container';
 import type { MoveRefusal } from '../refusal';
 import { dropIn, gatherDragged, selectionCenter, type DraggedChild } from './dragged';
@@ -147,7 +147,7 @@ function firstTaker(
 /** One frame's layout result, or null with no layout dep or nothing dragged. */
 export function runDropPass(
   session: MoveSession,
-  delta: { dx: number; dy: number },
+  delta: MoveDelta,
   pointer: { x: number; y: number },
 ): DropPass | null {
   if (!session.layout) return null;

@@ -2,7 +2,7 @@ import type { NodeId } from '@weasel-js/core';
 import { poseDescriptorForNode, toPlane, composeWorldPose, sceneViewPoseAdapter, isPaged, pageIdOf, pageNodeOf, refusalOf, isPageStructure } from '@weasel-js/core/engine';
 import type { LayoutStrategy } from '@weasel-js/core/engine';
 import { planeOf, pasteboardOn } from '@weasel-js/core';
-import type { MoveSession } from '../session';
+import type { MoveDelta, MoveSession } from '../session';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
 import { landingPages, type PageBox } from '../commit/pageRule';
 import { worldBoundsOf, type MoveRefusal } from '../refusal';
@@ -20,7 +20,7 @@ import { clipShows, poseHoldsPoint } from './view';
  *  pass's to move; `reparentOnDrop` decides for those. */
 export function resolveLayoutExits(
   session: MoveSession, dropCenter: { x: number; y: number } | null, ids: Iterable<NodeId>,
-  delta: { dx: number; dy: number },
+  delta: MoveDelta,
 ): Map<NodeId, NodeId | null> | { refused: MoveRefusal } {
   const out = new Map<NodeId, NodeId | null>();
   const layoutDep = session.layout;

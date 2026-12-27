@@ -2,7 +2,7 @@ import type { NodeId, Op } from '@weasel-js/core';
 import { followerMove, followerMoveOps, landedRootOf, rehomedFollowers } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
 import { composesFrames, definesFrame } from '@weasel-js/core/engine';
-import type { MoveSession } from '../session';
+import type { MoveDelta, MoveSession } from '../session';
 import { followingIds, translateOps } from '../translate';
 import { landedPages, type LandingPlan, type RootLanding } from './landingPlan';
 import { createAboveStack, landedCascadeOps, landedLocalPose, landOps } from './reparent';
@@ -48,7 +48,7 @@ function belowRoots(session: MoveSession, roots: ReadonlySet<NodeId>): Map<NodeI
 /** The ops that move follower `id`, under a landing root, into `home` at the world place the drag `delta` carries it
  *  to, with `held`, what it holds, at theirs. `null` when one cannot keep its place. */
 function rehomedOps(
-  session: MoveSession, id: NodeId, home: NodeId, held: readonly NodeId[], delta: { dx: number; dy: number }, toIndex: number | undefined,
+  session: MoveSession, id: NodeId, home: NodeId, held: readonly NodeId[], delta: MoveDelta, toIndex: number | undefined,
 ): Op[] | null {
   const { scene } = session;
   const node = scene.get(id)!;
@@ -80,7 +80,7 @@ function rehomedOps(
 
 /** The ops that put root `id` where `landing` says, at the world place the drag and its shift give, `below` with it. */
 function rootOps(
-  session: MoveSession, id: NodeId, landing: Into, below: readonly NodeId[], delta: { dx: number; dy: number }, toIndex: number | undefined,
+  session: MoveSession, id: NodeId, landing: Into, below: readonly NodeId[], delta: MoveDelta, toIndex: number | undefined,
 ): Op[] | null {
   const node = session.scene.get(id)!;
   const { into, layer = node.layer } = landing;
@@ -100,13 +100,13 @@ function rootOps(
  *  the world place they have and those under a landing root where the drag carries them; each landing root and what is
  *  below it, less those; then the rest translated by the drag. No node is written twice. `null` when one would land in
  *  a singular frame, so the release refuses whole. */
-export function landingPlanOps(session: MoveSession, { landings, released }: LandingPlan, delta: { dx: number; dy: number }): Op[] | null {
+export function landingPlanOps(session: MoveSession, { landings, released }: LandingPlan, delta: MoveDelta): Op[] | null {
   const { scene } = session;
   const place = siblingPlaces(session);
   const ops: Op[] = [];
   const moving = new Map<NodeId, Into>();
   for (const [id, landing] of landings) if (landing.into !== undefined) moving.set(id, landing as Into);
-  const by = ({ shift }: RootLanding) => ({ dx: delta.dx + shift.dx, dy: delta.dy + shift.dy });
+  const by = ({ shift }: RootLanding): MoveDelta => ({ ...delta, dx: delta.dx + shift.dx, dy: delta.dy + shift.dy });
   const landed = landedPages(session, landings);
   const homes = rehomedFollowers(scene, landed);
   // What a rehomed follower holds goes with it.
@@ -138,7 +138,7 @@ export function landingPlanOps(session: MoveSession, { landings, released }: Lan
     ops.push(...placed);
   }
 
-  const translated = (roots: readonly NodeId[], d: { dx: number; dy: number }): Op[] =>
+  const translated = (roots: readonly NodeId[], d: MoveDelta): Op[] =>
     translateOps(session, followingIds(session, roots).filter((id) => !gone.has(id)), d);
   const staying = session.outer.filter((id) => !released.has(id) && !moving.has(id));
   for (const id of staying) {

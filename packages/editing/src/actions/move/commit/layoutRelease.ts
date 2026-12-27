@@ -5,7 +5,7 @@ import type { LayoutChild, LayoutContainer } from '@weasel-js/core/engine';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
 import { groupBySourceContainer } from '../layout/dropPass';
 import { resolveLayoutExits } from '../layout/exits';
-import type { MoveSession } from '../session';
+import type { MoveDelta, MoveSession } from '../session';
 import { planLandings, type RootLanding } from './landingPlan';
 import { landingPlanOps } from './landingPlanOps';
 import { rebaseTransformOp } from './rebase';
@@ -13,12 +13,11 @@ import { containerView, contentBoxOf, draggedInView, opInWorld } from '../layout
 
 function releaseFrom(
   session: MoveSession,
-  delta: { dx: number; dy: number },
+  delta: MoveDelta,
   srcId: string,
   leaving: Set<NodeId>,
   commitAdapter: PoseAdapter<unknown>,
 ): { ops: Op[]; released: NodeId[] } | null {
-  const { dx, dy } = delta;
   const pc = session.pc;
   const released: NodeId[] = [];
   const releasedOps: Op[] = [];
@@ -59,7 +58,7 @@ function releaseFrom(
     const dragged = draggedInView(view, {
       id: id as string,
       originPose: startWorld,
-      pose: draggedWorldPose(session, grabbedPoseAdapter(session, commitAdapter), id, { dx, dy }),
+      pose: draggedWorldPose(session, grabbedPoseAdapter(session, commitAdapter), id, delta),
       sourceContainerId: srcId,
       node: session.scene.get(id),
     });
@@ -83,7 +82,7 @@ function releaseFrom(
 /** Where each root leaving its layout container lands. With the pasteboard off, one landing on a page keeps part of
  *  it on that page, as a page drop does. */
 function exitLandings(
-  session: MoveSession, exits: ReadonlyMap<NodeId, NodeId | null>, delta: { dx: number; dy: number }, adapter: PoseAdapter<unknown>,
+  session: MoveSession, exits: ReadonlyMap<NodeId, NodeId | null>, delta: MoveDelta, adapter: PoseAdapter<unknown>,
 ): Map<NodeId, RootLanding> {
   const { scene } = session;
   const pasteboard = pasteboardOn(scene);
@@ -104,7 +103,7 @@ function exitLandings(
  *  root it would hold, or a node they move would land in a singular frame, so the release refuses whole. */
 export function layoutReleaseOps(
   session: MoveSession,
-  delta: { dx: number; dy: number },
+  delta: MoveDelta,
   dropCenter: { x: number; y: number } | null,
   pointer: { x: number; y: number },
 ): Op[] | null | undefined {

@@ -10,8 +10,8 @@ import type { Action, BindingOptions, InvocationCtx, OngoingHandle } from '@weas
 import type { OperandsDep, CloneEnd } from '@weasel-js/core/engine';
 import type { NodeId, Op } from '@weasel-js/core';
 import { defaultCommitAdapter, operandMethods, translatePoseViaDescriptor, type TranslateLead, SNAP_ROLES } from '@weasel-js/core/engine';
-import { runBehaviorCancel, runBehaviorSettled, copyOps, effectivePose, inPlane, planeOf, selectionLayer, recordTransform, forgetTransform, quantizedPreview } from '@weasel-js/core';
-import { captureClone, landed, landedInPlane, landedWorld, rootOf, type CloneScratch } from './scratch';
+import { runBehaviorCancel, runBehaviorSettled, copyOps, effectivePose, inPlane, planeOf, selectionLayer, recordTransform, forgetTransform, quantizedPreview, sameValue } from '@weasel-js/core';
+import { captureClone, landed, landedInPlane, landedWorld, poseInPlane, rootOf, translationOf, type CloneDelta, type CloneScratch } from './scratch';
 import { startCloneBehaviors, type CloneBehaviors } from './behaviors';
 import { cancelQuietly } from '../../cancelQuietly';
 import { acceptFrame, releaseMoved } from '../endRun';
@@ -33,12 +33,12 @@ interface CopyRepeat {
 
 /** How far a placement moves the copy of `root` from where the drag alone leaves it, in world. */
 function placementShift(
-  scratch: CloneScratch, root: NodeId, placement: Placement, dx: number, dy: number,
+  scratch: CloneScratch, root: NodeId, placement: Placement, delta: CloneDelta,
 ): CopyRepeat {
   const placed = placement.poses.get(root);
   if (placed === undefined) return { dx: 0, dy: 0 };
   const d = scratch.descriptorOf(root);
-  const dragged = landedWorld(scratch, root, dx, dy) ?? translatePoseViaDescriptor(scratch.frame.world(root), dx, dy, d);
+  const dragged = landedWorld(scratch, root, delta) ?? translatePoseViaDescriptor(scratch.frame.world(root), delta.dx, delta.dy, d);
   const to = d.getBounds(placed);
   const from = d.getBounds(dragged);
   return { dx: to.x - from.x, dy: to.y - from.y, lead: { from: dragged, to: placed } };
@@ -50,7 +50,7 @@ function placementShift(
  *  frame or, with no placement, against a lock, so the clone refuses whole. */
 function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?: Placement): Op[] | null {
   if (placement === undefined && copiesLocked(scratch.scene, scratch.ids)) return null;
-  const { dx, dy } = scratch.currentDelta;
+  const delta = scratch.currentDelta;
   const parent = placement?.parentId as NodeId | null | undefined;
   let refused = false;
   const kept = (pose: unknown, fallback: unknown): unknown => {
@@ -60,18 +60,18 @@ function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?
   };
   const poseOf = (id: NodeId, node: { pose: unknown }, isRoot: boolean): unknown => {
     if (placement === undefined) {
-      return scratch.originPoses.has(id) ? kept(landed(scratch, id, dx, dy), node.pose) : node.pose;
+      return scratch.originPoses.has(id) ? kept(landed(scratch, id, delta), node.pose) : node.pose;
     }
     if (isRoot) {
-      const world = placement.poses.get(id) ?? landedWorld(scratch, id, dx, dy) ?? node.pose;
+      const world = placement.poses.get(id) ?? landedWorld(scratch, id, delta) ?? node.pose;
       return kept(scratch.frame.localUnder(parent ?? null, world), node.pose);
     }
     // An envelope's child is stored in the frame the envelope sits in, which is now `parent`'s, and lands
     // where the envelope's placement moves it.
     if (!scratch.originPoses.has(id)) return node.pose;
-    const world = landedWorld(scratch, id, dx, dy);
+    const world = landedWorld(scratch, id, delta);
     if (world === undefined) return node.pose;
-    const shift = placementShift(scratch, rootOf(scratch, id), placement, dx, dy);
+    const shift = placementShift(scratch, rootOf(scratch, id), placement, delta);
     return kept(scratch.frame.localUnder(parent ?? null, translatePoseViaDescriptor(world, shift.dx, shift.dy, scratch.descriptorOf(id), shift.lead)), node.pose);
   };
   const { ops, copies } = copyOps(
@@ -126,21 +126,29 @@ function oneWorldScale(scratch: CloneScratch): boolean {
   return true;
 }
 
-/** How far the copies a `placement` lands sit from their sources, when every root moved alike; else null. */
+/** How far the copies sit from their sources, at `placement` or where the drag left them, when every root moved
+ *  alike; else null. */
 function placedOffset(scratch: CloneScratch, placement: Placement | undefined): CopyRepeat | null {
   if (!oneWorldScale(scratch)) return null;
-  const { dx, dy } = scratch.currentDelta;
+  const delta = scratch.currentDelta;
   const first = scratch.ids.find((id) => scratch.originPoses.has(id));
-  const to = first && (placement?.poses.get(first) ?? landedWorld(scratch, first, dx, dy));
+  const to = first && (placement?.poses.get(first) ?? landedWorld(scratch, first, delta));
   const led = first === undefined || to === undefined ? {} : { lead: { from: scratch.frame.world(first), to } };
-  if (placement === undefined) return { dx, dy, ...led };
   let offset: { dx: number; dy: number } | null = null;
   for (const root of scratch.ids) {
-    const shift = placementShift(scratch, root, placement, dx, dy);
+    const { dx, dy } = translationOf(scratch, root, delta);
+    const shift = placement === undefined ? { dx: 0, dy: 0 } : placementShift(scratch, root, placement, delta);
     if (offset === null) offset = { dx: dx + shift.dx, dy: dy + shift.dy };
     else if (offset.dx !== dx + shift.dx || offset.dy !== dy + shift.dy) return null;
   }
   return offset && { ...offset, ...led };
+}
+
+/** Whether the drag leaves every copy over its source. */
+function overSources(scratch: CloneScratch): boolean {
+  const { currentDelta: delta, originPoses } = scratch;
+  return delta.dx === 0 && delta.dy === 0
+    && [...delta.posed.keys()].every((id) => sameValue(originPoses.get(id), landedInPlane(scratch, id, delta)));
 }
 
 /** Commit the drag: a behavior's ops when one claims it, else the copies,
@@ -150,7 +158,6 @@ function placedOffset(scratch: CloneScratch, placement: Placement | undefined): 
 function commitClone(
   scratch: CloneScratch, behaviors: CloneBehaviors, selection: OperandsDep,
 ): { committed: boolean; repeat: CopyRepeat | null } {
-  const { dx, dy } = scratch.currentDelta;
   // False when a container refused the copies: the scene reverted them.
   const apply = (ops: Op[]): boolean => {
     if (!scratch.applyOps) return scratch.scene.applyBatch(ops, 'Clone', defaultCommitAdapter(scratch.scene, operandMethods(selection)));
@@ -169,7 +176,7 @@ function commitClone(
     return { committed, repeat: committed && made.has(answer) ? placedOffset(scratch, made.get(answer)) : null };
   }
   // A free copy over its source is no copy.
-  if (dx === 0 && dy === 0) return { committed: false, repeat: null };
+  if (overSources(scratch)) return { committed: false, repeat: null };
   const ops = placedCopyOps(scratch, selection);
   const committed = ops !== null && ops.length > 0 && apply(ops);
   return { committed, repeat: committed ? placedOffset(scratch, undefined) : null };
@@ -208,16 +215,16 @@ export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlan
         const scratch = captureClone(ctx, scene, ids, applyOps);
         if (scratch === null) return null;
         const { snap, originPoses } = scratch;
-        const behaviors = startCloneBehaviors(ctx, opts, scene, scratch.ids, originPoses, (id, dx, dy) => landedInPlane(scratch, id, dx, dy));
+        const behaviors = startCloneBehaviors(ctx, opts, scene, scratch.ids, originPoses, (id, delta) => landedInPlane(scratch, id, delta), (id, stored) => poseInPlane(scratch, id, stored));
 
         const show = (moveCtx: InvocationCtx): void => {
           const next = acceptFrame({ delta: scratch.currentDelta, previews: scratch.previews }, { gctx: behaviors.gctx, key: 'current' }, moveCtx, () => {
             const delta = behaviors.shape(moveCtx, snappedDelta(snap, moveCtx));
             const previews = new Map<NodeId, unknown>();
-            if (delta.dx === 0 && delta.dy === 0) return { delta, previews };
+            if (delta.dx === 0 && delta.dy === 0 && delta.posed.size === 0) return { delta, previews };
             // As the scene's quantize rule will store the copy, which shares its source's data.
             for (const id of scratch.originPoses.keys()) {
-              const stored = landed(scratch, id, delta.dx, delta.dy);
+              const stored = landed(scratch, id, delta);
               // A copy in a singular frame has no stored pose, and the commit refuses it.
               if (stored === null || stored === undefined) continue;
               previews.set(id, quantizedPreview(scene, id, stored));

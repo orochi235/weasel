@@ -109,7 +109,7 @@ Each action hands its behaviors a context of its own: what its gesture has, over
 |---|---|---|
 | `draggedIds` | `string[]` | The ids the gesture edits. |
 | `origin` | `Map<string, TPose>` | Each id's pose at the start. A move's is as the node stores it; a clone's and a rotate's are already in world, in the plane the gesture is measured in. |
-| `current` | `Map<string, TPose>` | Each id's pose at the translation or turn this behavior is handed as `proposed`, in the same frame as `origin` ("Move"). |
+| `current` | `Map<string, TPose>` | Each id's pose where the behaviors before this one leave it, in the same frame as `origin` ("Move"). |
 | `frames` | `GestureFrames<TPose>` (optional) | Frame math over the scene: `world`, `toWorld`, `toLocal`, `toLocalUnder`, `planeOf`, `drawnBounds`. Set by move, rotate, and clone. |
 | `offset` | `(from, to) => { dx, dy }` (optional) | The translation carrying one pose's bounds onto another's. Set by move and clone. |
 | `followerOps` | `(landed, label?) => Op[] | null` (optional) | Ops moving the followers whose page changes when each id in `landed` is reparented under its value; `null` when a follower would land in a singular frame, and the behavior then refuses its commit. Set by move. |
@@ -154,8 +154,8 @@ cannot drift apart. A move behavior's `onMove` may return a `BehaviorResult<TPos
 
 | Field | Folded how |
 |---|---|
-| `transform` | Replaces the proposed translation; the next behavior sees it. |
-| `poses` | Preview poses by id, each in its node's stored frame. For a dragged id it replaces the translation this frame, except a descendant a moving frame carries. Any other id is shown there this frame only, and committing it is the behavior's job. A later behavior's pose for an id replaces an earlier one's. |
+| `transform` | Replaces the proposed translation; the next behavior sees it, and an id an earlier one posed moves by the difference. |
+| `poses` | Poses by id, each in its node's stored frame. A dragged id stands there in place of the translation, with what follows it, for the behaviors after, the preview, and the default commit; a descendant a moving frame carries ignores it. Any other id is shown there this frame only, and committing it is the behavior's job. A later behavior's pose for an id replaces an earlier one's. |
 | `opaque` | Ids painted at full opacity rather than as a ghost; added to the others'. |
 | `snap` | Sets `ctx.snap`; `null` withdraws it. |
 | `overlays` | `OngoingOverlay`s painted beside the drag; added to the others'. |
@@ -163,8 +163,8 @@ cannot drift apart. A move behavior's `onMove` may return a `BehaviorResult<TPos
 
 `MoveEnd` adds two fields to `answered`:
 
-- `translateOps(ids)`: the action's default translate commit for the dragged roots in `ids` and the descendants that
-  follow them. A behavior that claims the commit but places only some nodes returns these beside its own ops. An
+- `translateOps(ids)`: the action's default commit for the dragged roots in `ids` and the descendants that
+  follow them, where the drag shows each. A behavior that claims the commit but places only some nodes returns these beside its own ops. An
   id that is not a dragged root is ignored.
 - `pointer`: where the pointer was let go, in world; the last move's without one on the release. `ctx.pointer`
   always holds the last move's.
@@ -174,10 +174,10 @@ behavior without one does not run on a clone.
 
 Rules that bite:
 
-- **`ctx.current` during `onMove`** holds each id at the translation this behavior is handed as `proposed`: the
-  snapped delta as the behaviors before it reshaped it. A pose an earlier behavior previewed for an id through
-  `poses` is not in it. Clone and rotate fill it the same way, by the translation or the turn. During `onEnd` it
-  holds each id at the final, shaped delta.
+- **`ctx.current` during `onMove`** holds each id where the behaviors before this one leave it: at the `proposed`
+  translation, or at the pose one of them gave it through `poses`. Clone and rotate fill it the same way. During
+  `onEnd` it holds each id where the shaped gesture leaves it, which is where the default commit puts it. A behavior
+  that measures the drag (`clampMove`, `snapBackOrDelete`) reads it rather than adding `proposed` to `origin`.
 - **The action appends its own behaviors** after the binding's, in this order: a swap (run when the `swapOnDrop`
   param is `'dwell'`), a layout drop (when the `layout` dep is present), a page drop (in a paged scene), and
   reparent-on-drop. A binding's behavior that answers `onEnd` therefore preempts every drop. None of the four is
@@ -189,7 +189,7 @@ Rules that bite:
 
 `CloneBehavior<TPose>` is told the originals: the selected roots as `draggedIds`, with `origin` and `current`
 holding the world pose of each node a copy is placed from. `CloneBehaviorResult<TPose>` is
-`Pick<BehaviorResult<TPose>, 'transform' | 'snap'>`. `CloneEnd<TPose>` adds `copyOps({ parentId, poses })`: the
+`Pick<BehaviorResult<TPose>, 'transform' | 'poses' | 'snap'>`, its `poses` keyed by the original's id. `CloneEnd<TPose>` adds `copyOps({ parentId, poses })`: the
 ops that make the copies, select them, and put each copied root under `parentId` at its world pose in `poses`, or
 where the drag left it; `null` when a copy would land in a singular frame. A behavior claims the commit with
 these to drop the copies into a container. The clone's commit is labeled `'Clone'` and is never transient.
@@ -246,7 +246,7 @@ behavior's ops included.
 
 | Name | Package | Type | Does |
 |---|---|---|---|
-| `clampMove(opts)` | editing | `MoveBehavior` | Clamps the translation so every dragged node's start box, as drawn and moved, stays inside `bounds`. Applies to preview and commit alike, and to a clone's copies. Put it last. |
+| `clampMove(opts)` | editing | `MoveBehavior` | Clamps the translation so every dragged node's box stays inside `bounds` where the drag shows it, a slot `snapToContainer` gave it included. Applies to preview and commit alike, and to a clone's copies. Put it last. |
 | `snapBackOrDelete(args)` | editing | `MoveBehavior` | A release within `radius` of the start aborts; one outside it aborts too or deletes, per `onFreeRelease`. Defers when `ctx.snap` is set. |
 | `snapToContainer(args)` | editing | `MoveBehavior` | Drops the dragged nodes into a container the pointer rests over for `dwellMs`, each into the slot `findTarget` answers. |
 | `swapOnDrop(options?)` | editing | `MoveBehavior` | Resting one dragged node over a node it may trade places with arms a swap; a release while armed trades them. |

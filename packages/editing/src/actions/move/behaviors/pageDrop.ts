@@ -24,11 +24,11 @@ import { swapArmed } from '../sessionOf';
  */
 export function pageDrop(move: MoveGesture, claimed: () => boolean = () => false): MoveBehavior<unknown> {
   return {
-    onMove(ctx, proposed) {
+    onMove(ctx) {
       // Only a `canDropInto` dep refuses with a reason; without one, the pages wait for the release.
       if (!move.session().mayRefuse || swapArmed(ctx) || claimed()) return undefined;
       const at = { x: ctx.pointer.worldX, y: ctx.pointer.worldY };
-      const plan = planLandings(move.session(), at, { dx: proposed.dx, dy: proposed.dy });
+      const plan = planLandings(move.session(), at, move.proposed());
       return 'refused' in plan ? { overlays: refusalOverlays(plan.refused, at) } : undefined;
     },
     onEnd(_ctx, end) {

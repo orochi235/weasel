@@ -45,7 +45,7 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
       return d?.pass != null || d?.refused !== undefined;
     },
 
-    onMove(ctx, proposed): BehaviorResult<unknown> | void {
+    onMove(ctx): BehaviorResult<unknown> | void {
       drop = null;
       dropTry = move.tries();
       basis = move.frame();
@@ -56,7 +56,7 @@ export function layoutDrop(move: MoveGesture): MoveBehavior<unknown> & {
         return undefined;
       }
       dropAt = { x: ctx.pointer.worldX, y: ctx.pointer.worldY };
-      drop = runDropPass(session, { dx: proposed.dx, dy: proposed.dy }, dropAt);
+      drop = runDropPass(session, move.proposed(), dropAt);
       const opaque = drop?.pass?.reflowIds;
       const overlays = drop?.refused ? refusalOverlays(drop.refused, { x: ctx.pointer.worldX, y: ctx.pointer.worldY }) : undefined;
       if (!reflow) return { poses: drop?.reflow, opaque, overlays };

@@ -1085,12 +1085,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   engageHotkey and keymaps) and relax a held entry's bindings by the modifiers of the holds currently down, the newest
   hold winning a tie. Closes when each of those five cases matches the held tool's plain drag exactly when its
   engaging modifier is down.
-- **(P2) [agent] A move behavior places nodes two ways, the group translation and an explicit per-root poses map, and
-  each reader takes one: the Alt-drag clone preview (startCloneBehaviors.shape) reads only the translation and snap,
-  snapBackOrDelete measures only the translated pose, and clampMove clamps only the translation while the frame lets
-  explicit poses win.** Resolve one shown pose per root from both channels in the move frame and have the clone
-  preview, clamp, snap-back and commit all read it. Closes when a snapped slot past a clamp edge is held inside it, a
-  pinned node inside the snap-back radius is kept, and Alt-dragged clones preview their per-root slots.
 - **(P2) [agent] A drop carries a moved root's descendants through two passes that each assume something false:
   landedCascadeOps (editing move/commit/reparent.ts) converts riders as if they shared the root's source plane and the
   destination layer even when the subtree keeps its layers, and landedDescendantOps (move/landedDescendants.ts)

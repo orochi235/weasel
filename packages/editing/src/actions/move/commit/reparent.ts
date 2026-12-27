@@ -2,7 +2,7 @@ import { carryPose, planeOf } from '@weasel-js/core';
 import { isPageStructure, planeToPlane, rebaseLocalPose, sceneViewPoseAdapter, refusalOf } from '@weasel-js/core/engine';
 import type { Op, NodeId } from '@weasel-js/core';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
-import type { MoveSession } from '../session';
+import type { MoveDelta, MoveSession } from '../session';
 import { translateOps } from '../translate';
 import { worldBoundsOf, type MoveRefusal } from '../refusal';
 import type { AskDrop } from './pageRule';
@@ -93,7 +93,7 @@ export function landedLocalPose(
   id: NodeId,
   newParent: NodeId | null,
   newLayer: string,
-  delta: { dx: number; dy: number },
+  delta: MoveDelta,
 ): object | null {
   const { scene, pc, view } = session;
   const adapter = sceneViewPoseAdapter(scene);
@@ -114,7 +114,7 @@ export function landedCascadeOps(
   session: MoveSession,
   ids: readonly NodeId[],
   newParent: NodeId | null,
-  delta: { dx: number; dy: number },
+  delta: MoveDelta,
   newLayer?: string,
 ): Op[] | null {
   const ops: Op[] = [];

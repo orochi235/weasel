@@ -3,7 +3,7 @@ import { asNodeId, composeWorldPose, rebaseLocalPose, sceneViewPoseAdapter, page
 import type { NodeId, Op } from '@weasel-js/core';
 import { grabbedPoseAdapter } from '../delta';
 import type { LayoutPass } from '../layout/types';
-import type { MoveSession } from '../session';
+import type { MoveDelta, MoveSession } from '../session';
 import { rebaseTransformOp } from './rebase';
 import { opInWorld } from '../layout/view';
 import { landOps } from './reparent';
@@ -14,7 +14,7 @@ import * as coreOps from '@weasel-js/core/ops';
  *  container's `commitDrop` for the whole drop, then the source containers' reflow, then the
  *  followers whose page the reparents change (`followerMoves`). `null` when a
  *  pose would land in a singular frame, so the drop refuses whole. */
-export function layoutDropOps(session: MoveSession, pass: LayoutPass, delta: { dx: number; dy: number }): Op[] | null {
+export function layoutDropOps(session: MoveSession, pass: LayoutPass, delta: MoveDelta): Op[] | null {
   const lp = pass;
   const pc = session.pc;
   const commitAdapter = sceneViewPoseAdapter(session.scene);

@@ -4,12 +4,12 @@ import { commitRunOps, reduceBehaviorEnd } from '@weasel-js/core';
 import { draggedStoredPose } from '../delta';
 import { landedDescendantOps } from '../landedDescendants';
 import { landingDataOps } from './geometryData';
-import type { MoveSession } from '../session';
+import type { MoveDelta, MoveSession } from '../session';
 import { rootTranslateOps, translateOps } from '../translate';
 
 export interface CommitInput {
   session: MoveSession;
-  delta: { dx: number; dy: number };
+  delta: MoveDelta;
   /** Where the pointer was let go, or the last move's point when the end carried none. */
   at: { x: number; y: number };
   /** Called once the behaviors are about to hear `onEnd`. */
@@ -21,14 +21,13 @@ export interface CommitInput {
  *  and the behavior whose answer it is. */
 function endBehaviors(
   session: MoveSession,
-  delta: { dx: number; dy: number },
+  delta: MoveDelta,
   at: { x: number; y: number },
   told: (() => void) | undefined,
 ): { answer: Op[] | null | undefined; by: MoveBehavior<unknown> | undefined } {
-  const { dx, dy } = delta;
   const gctx = session.gestureCtx;
   for (const [id, ori] of session.startPoses) {
-    gctx.current.set(id as string, draggedStoredPose(session, id, ori, dx, dy));
+    gctx.current.set(id as string, draggedStoredPose(session, id, ori, delta));
   }
   told?.();
   let by: MoveBehavior<unknown> | undefined;
@@ -53,7 +52,7 @@ function endBehaviors(
  * and its stored pose for a further world travel. A node a moving frame carries is left out, since
  * its frame's move already takes it.
  */
-function movedNodes(session: MoveSession, delta: { dx: number; dy: number }): Map<string, MovedNode> {
+function movedNodes(session: MoveSession, delta: MoveDelta): Map<string, MovedNode> {
   const selected = new Set<string>(session.ids);
   const parentOf = (id: string): string | null => session.scene.get(id as NodeId)?.parent ?? null;
   const rootOf = (id: string): string => {
@@ -66,7 +65,7 @@ function movedNodes(session: MoveSession, delta: { dx: number; dy: number }): Ma
   for (const id of new Set([...session.ids, ...session.cascadeIds])) {
     const origin = session.startPoses.get(id);
     if (origin === undefined || session.carried.has(id)) continue;
-    const stored = (dx: number, dy: number): unknown => draggedStoredPose(session, id, origin, delta.dx + dx, delta.dy + dy);
+    const stored = (dx: number, dy: number): unknown => draggedStoredPose(session, id, origin, { ...delta, dx: delta.dx + dx, dy: delta.dy + dy });
     moved.set(id, {
       root: rootOf(id),
       origin,
@@ -79,7 +78,7 @@ function movedNodes(session: MoveSession, delta: { dx: number; dy: number }): Ma
 
 /** What a commit did: whether anything reached the document (false when there
  *  was nothing to write, or a container refused what it was sent), and whether
- *  it moved the dragged roots by the drag, so the move repeats as a translate. */
+ *  it moved every dragged root by the drag's translation, so the move repeats as a translate. */
 export interface MoveCommit {
   committed: boolean;
   translated: boolean;
@@ -87,9 +86,8 @@ export interface MoveCommit {
 
 /** Commit the drag. */
 export function commitMove(input: CommitInput): MoveCommit {
-  const { session, at } = input;
-  // Apply the final delta as a single batch → one undo entry.
-  const { dx, dy } = input.delta;
+  const { session, delta, at } = input;
+  // One batch, so one undo entry.
   const commitOps = (ops: Op[]): boolean => {
     const followers = landedDescendantOps(
       {
@@ -106,21 +104,21 @@ export function commitMove(input: CommitInput): MoveCommit {
   };
 
   // Behavior pipeline owns the commit if any behavior returns non-undefined.
-  const { answer, by } = endBehaviors(session, { dx, dy }, at, input.told);
+  const { answer, by } = endBehaviors(session, delta, at, input.told);
   if (answer === null) return { committed: false, translated: false }; // abort (e.g. snap-back)
   if (answer !== undefined) {
     const committed = commitOps(answer);
-    return { committed, translated: committed && by === session.translatingDrop };
+    return { committed, translated: committed && by === session.translatingDrop && delta.posed.size === 0 };
   }
 
   // No-op if no movement (sub-threshold drag or zero delta).
-  if (dx === 0 && dy === 0) return { committed: false, translated: false };
+  if (delta.dx === 0 && delta.dy === 0 && delta.posed.size === 0) return { committed: false, translated: false };
 
   // No behavior claimed it — translate-only commit, emitted as transform ops
   // so it routes through the consumer `applyOps` hook when present. A
   // descendant a moving frame carries is left out; one under an envelope is
   // translated with it.
-  const ops = translateOps(session, [...session.ids, ...session.cascadeIds], { dx, dy });
+  const ops = translateOps(session, [...session.ids, ...session.cascadeIds], delta);
   const committed = ops.length > 0 && commitOps(ops);
-  return { committed, translated: committed };
+  return { committed, translated: committed && delta.posed.size === 0 };
 }
