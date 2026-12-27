@@ -10797,3 +10797,21 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the fixer's call, scour fix 2216): a value handed to an effect runner as a source while it still holds it
   as an earlier run's output or preview becomes the caller's to free. Closing it with the last run that shows it was
   the alternative (`diagram.effect.runner~b2` D22).
+
+## Audit scour fix 2259 (2026-12-27): measurements and their readout
+
+- 2026-12-27 (the ruling's direction, scour fix 2259): the Measure action is disabled, as not applicable rather than
+  locked, while its layer is hidden, missing, or left out by the view drawn in, and a drawing whose layer becomes so
+  mid-drag is discarded on release (`measure~b1` D25, D28, D35).
+- 2026-12-27 (the ruling's direction, scour fix 2259): a measurement drag writes nothing once its measurement is
+  replaced, hidden, locked, or moved off its layer (`measure~b1` D26, D36). From then on it previews nothing either,
+  and a view that stops painting the layer mid-drag ends it the same way, which the ruling did not name.
+- 2026-12-27 (the ruling's direction, scour fix 2259): a drawn measurement's `data` gains `created`, one past the
+  highest on its layer, and with none picked the highest shown is current. One without the number is older than any
+  with it, and render order settles the rest (`measure~b1` D38).
+- 2026-12-27 (the ruling's direction, scour fix 2259): Move by and Rotate by carry a measurement on a parallax layer
+  into the plane of the first node they write, so the selection moves by what the line spans on screen
+  (`measure~b1` D27).
+- 2026-12-27 (the ruling's direction, scour fix 2259): a `MeasureReadout` disables its commands while the actions
+  registry in scope runs actions on another scene. Two canvases on one scene with a `Measurements` each are not told
+  apart, since only the scene is compared (`measure~b1` D39).
