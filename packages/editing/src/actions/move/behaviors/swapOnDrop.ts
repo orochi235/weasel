@@ -171,6 +171,7 @@ export function swapBehavior(options: SwapOnDropOptions, on: (session: MoveSessi
       if (id === null || !session.swaps(id, armed.id)) return undefined;
       return swapOps(session.scene, id, armed.id, {
         poseDescriptor: session.projection,
+        view: session.view as ViewApi | undefined,
         ...(session.geometryProjection ? { geometryProjection: session.geometryProjection } : {}),
       });
     },

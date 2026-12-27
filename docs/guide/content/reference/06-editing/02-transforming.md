@@ -184,8 +184,10 @@ The behaviors decide the commit in order, and the first whose `onEnd` answers ot
 With no answer, the default commit translates every root and uncarried descendant by the final delta, one
 transform op each; a zero delta commits nothing. Whatever commits is followed by:
 
-- **Landed descendants.** A drop that places a root somewhere the delta does not describe (a slot, a page) brings
-  the descendants stored in that root's frame along by the same offset (`landedDescendantOps`).
+- **Riders.** What is under a node the batch writes keeps its place on it as the drag showed it, seen through each
+  node's own layer's plane, in whatever frame and on whatever layer it ends up (`riderOps`). One stored in a frame
+  that moves rides that frame and is written only where that would leave it elsewhere, as when it was caught gliding.
+  When no stored pose would show a rider in place, under a container scaled to nothing, the drop changes nothing.
 - **Geometry data** for every node the batch moves and writes no geometry for. A batch that writes a node's data and
   leaves its geometry as it was keeps that edit, and the geometry follows the pose.
 - **Followers.** A reparent that moves nodes onto another page moves the nodes that follow them
@@ -416,7 +418,7 @@ requires what transform again requires for that kind: `scene`, `operands`, `appl
 ## Read from
 
 `packages/editing/src/actions/move/` (`action.ts`, `index.ts`, `session.ts`, `frame.ts`, `translate.ts`,
-`delta.ts`, `dragSnap.ts`, `refusal.ts`, `selectPressedBody.ts`, `landedDescendants.ts`, `capture.ts`,
+`delta.ts`, `dragSnap.ts`, `refusal.ts`, `selectPressedBody.ts`, `riders.ts`, `capture.ts`,
 `commit/index.ts`, and the doc comments of `behaviors/`, `commit/`, and `layout/`);
 `packages/editing/src/actions/clone/` (`action.ts`, `behaviors.ts`); `packages/editing/src/actions/resize/`
 (`action.ts`, `index.ts`, `session.ts`, `capture.ts`, `frame.ts`, `aspect.ts`, `minimum.ts`, `boxFrame.ts`,

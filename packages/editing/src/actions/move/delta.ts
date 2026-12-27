@@ -1,6 +1,7 @@
 import type { NodeId } from '@weasel-js/core';
-import { leadUnder, translatePoseViaDescriptor, type TranslateLead, planeOf } from '@weasel-js/core';
+import { carryPose, invertPlane, leadUnder, translatePoseViaDescriptor, type TranslateLead, planeOf } from '@weasel-js/core';
 import { definesFrame, toPlane, composeWorldPose, type PoseAdapter } from '@weasel-js/core/engine';
+import { movedAlong, reshapes } from './along';
 import type { MoveDelta, MoveSession } from './session';
 import { snapLanding } from './dragSnap';
 
@@ -115,6 +116,27 @@ export function translationOf(session: MoveSession, id: NodeId, delta: MoveDelta
   return { dx: delta.dx + (to.x - from.x) / k.x, dy: delta.dy + (to.y - from.y) / k.y };
 }
 
+/** Where `delta` stores `id` when it is a member of a node a behavior turned or resized: kept in place on that node.
+ *  Undefined for any other, which `translationOf` moves. */
+export function reshapedStored(session: MoveSession, id: NodeId, start: unknown, delta: MoveDelta): unknown {
+  const holder = posedHolder(session, id, delta);
+  if (holder === null || holder === id || session.carried.has(id)) return undefined;
+  const { pc, view, scene, descriptorOf } = session;
+  const worldOf = (at: NodeId, stored: unknown): unknown => {
+    const f = session.frames.get(at);
+    return f === undefined ? stored : pc.compose(f.frameWorld, stored);
+  };
+  const seen = (at: NodeId, stored: unknown): unknown =>
+    carryPose(descriptorOf(at), worldOf(at, stored), invertPlane(planeOf(view, scene.get(at)!.layer)));
+  const at = session.startPoses.get(holder);
+  const step = { from: seen(holder, at), to: seen(holder, draggedStoredPose(session, holder, at, delta)), d: descriptorOf(holder) };
+  if (!reshapes(step)) return undefined;
+  const d = descriptorOf(id);
+  const world = carryPose(d, movedAlong(pc, step, seen(id, start), d), planeOf(view, scene.get(id)!.layer));
+  const f = session.frames.get(id);
+  return f === undefined ? world : pc.decompose(f.frameWorld, world) ?? start;
+}
+
 /** The pose `id` stores where `delta` takes it from `start`, its stored pose at press: the one a behavior gave it,
  *  else `start` moved with the node a behavior posed that holds it, else by the drag. Unmoved when its frame is
  *  what moves. */
@@ -122,6 +144,8 @@ export function draggedStoredPose(session: MoveSession, id: NodeId, start: unkno
   if (session.carried.has(id)) return start;
   const own = delta.posed.get(id);
   if (own === undefined) {
+    const reshaped = reshapedStored(session, id, start, delta);
+    if (reshaped !== undefined) return reshaped;
     const { dx, dy } = translationOf(session, id, delta);
     return translatedStored(session, id, start, dx, dy);
   }
@@ -130,6 +154,14 @@ export function draggedStoredPose(session: MoveSession, id: NodeId, start: unkno
   const to = localDelta(session, id, delta.dx, delta.dy);
   return from === null || to === null ? own.pose
     : translatePoseViaDescriptor(own.pose, to.dx - from.dx, to.dy - from.dy, session.descriptorOf(id));
+}
+
+/** The stored pose the drag shows `id` at and its commit is to keep: undefined for one the drag does not move, and
+ *  for one that rides a moving frame as the document has it, whatever else is showing it elsewhere. */
+export function shownStored(session: MoveSession, id: NodeId, delta: MoveDelta): unknown {
+  if (session.carried.has(id) && !session.caught.has(id)) return undefined;
+  const start = session.startPoses.get(id);
+  return start === undefined ? undefined : draggedStoredPose(session, id, start, delta);
 }
 
 /** The drag `(dx, dy)`, measured in the edited plane, as the drag of `id` in
@@ -181,6 +213,11 @@ export function draggedWorldPose(
     if (holder === id) return posed;
     const inHolder = pc.decompose(composeWorldPose(adapter, holder as string, pc.compose), start);
     if (inHolder !== null) return pc.compose(posed, inHolder);
+  }
+  const reshaped = reshapedStored(session, id, session.startPoses.get(id), delta);
+  if (reshaped !== undefined) {
+    const frame = session.frames.get(id);
+    return frame === undefined ? reshaped : pc.compose(frame.frameWorld, reshaped);
   }
   const { dx, dy } = translationOf(session, id, delta);
   const own = planeDelta(session, id, dx, dy);

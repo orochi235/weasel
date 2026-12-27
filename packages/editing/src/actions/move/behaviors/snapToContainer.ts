@@ -1,4 +1,3 @@
-import { definesFrame } from '@weasel-js/core/engine';
 import { sameValue } from '@weasel-js/core';
 import type { Op } from '@weasel-js/core';
 import type { SnapTarget, BehaviorResult, CloneBehavior, MoveBehavior, MoveEnd, GestureContext } from '@weasel-js/core/engine';
@@ -218,17 +217,16 @@ function plantOps<TPose>(
     ops.push(coreOps.setPose<TPose>({ id, from: ctx.adapter.getPose(id), to, label: moveLabel }));
     reparent(id);
   }
-  // A node with no slot of its own lands where the preview drew it.
+  // A node with no slot of its own lands where the preview drew it, and what is under it with it.
   const rest = rootsOf(ctx).filter((id) => !slots.has(id));
-  const moved = end.translateOps(rest);
-  ops.push(...moved);
+  ops.push(...end.translateOps(rest.filter((id) => ctx.adapter.getParent(id) === snap.parentId)));
   for (const id of rest) {
-    const was = ctx.adapter.getParent(id);
+    const shown = ctx.current.get(id);
+    if (ctx.adapter.getParent(id) === snap.parentId || shown === undefined) continue;
+    const to = ctx.frames ? ctx.frames.toLocalUnder(snap.parentId, ctx.frames.toWorld(id, shown)) : shown;
+    if (to === null) return null;
+    ops.push(coreOps.setPose<TPose>({ id, from: ctx.adapter.getPose(id), to, label: moveLabel }));
     reparent(id);
-    if (was === snap.parentId) continue;
-    const kept = keptInPlace(ctx, snap.parentId, id, moved, reparentLabel);
-    if (kept === null) return null;
-    ops.push(...kept);
   }
   if (landed.size > 0 && ctx.followerOps) {
     // What each landed node carries moves as it does: onto its slot, or where the drag leaves it.
@@ -245,36 +243,4 @@ function plantOps<TPose>(
     ops.push(...followers);
   }
   return ops;
-}
-
-/**
- * The ops that keep `id`, reparented into `parentId`, where `moved` left it:
- * its pose made local to the new frame, and through an envelope, the poses of
- * what shares its frame. `null` when `parentId`'s frame is singular.
- */
-function keptInPlace<TPose>(
-  ctx: GestureContext<TPose>,
-  parentId: string,
-  id: string,
-  moved: readonly Op[],
-  label: string,
-): Op[] | null {
-  const frames = ctx.frames;
-  if (frames === undefined) return [];
-  const translated = new Map(moved.filter((op) => op.name === 'transform')
-    .map((op) => [(op.args as { id: string }).id, (op.args as { to: TPose }).to]));
-  const ops: Op[] = [];
-  const keep = (at: string): boolean => {
-    const from = translated.get(at) ?? ctx.adapter.getPose(at);
-    const to = frames.toLocalUnder(parentId, frames.toWorld(at, from));
-    if (to === null) return false;
-    ops.push(coreOps.setPose<TPose>({ id: at, from, to, label }));
-    const node = ctx.adapter.getNode(at) as { dependsOn?: unknown; derivePose?: unknown } | undefined;
-    if (node === undefined || definesFrame(node)) return true;
-    for (const child of ctx.adapter.getNodes()) {
-      if ((child as { parent?: string | null }).parent === at && !keep(child.id)) return false;
-    }
-    return true;
-  };
-  return keep(id) ? ops : null;
 }

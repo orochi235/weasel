@@ -1085,14 +1085,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   engageHotkey and keymaps) and relax a held entry's bindings by the modifiers of the holds currently down, the newest
   hold winning a tie. Closes when each of those five cases matches the held tool's plain drag exactly when its
   engaging modifier is down.
-- **(P2) [agent] A drop carries a moved root's descendants through two passes that each assume something false:
-  landedCascadeOps (editing move/commit/reparent.ts) converts riders as if they shared the root's source plane and the
-  destination layer even when the subtree keeps its layers, and landedDescendantOps (move/landedDescendants.ts)
-  applies a stored-frame shift to world poses and drops a rider's own caught glide offset.** Replace both with one
-  rider pass that reads each descendant's shown world pose in its own plane before the drop and writes its stored pose
-  through the destination frame and its resulting layer's plane after. Closes when a same-layer reparent with a
-  higher-layer member, a cross-layer drop of a frame with a child on a third layer, a layout drop into a rotated
-  frame, and a drop of an envelope with a gliding member all land their riders where they were shown.
 - **(P2) [agent] The drop preview simulates the source layout's departure on its own (sourceReflow in editing
   move/layout/dropPass.ts): it keeps only child poses whose bounds or rotation changed, drops the departure's new
   container bounds, and writes sibling poses that the commit's departure pass then carries descendants by zero.** Have
