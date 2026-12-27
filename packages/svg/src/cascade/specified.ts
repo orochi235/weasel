@@ -31,7 +31,7 @@ export function followedValue(el: Element, said: (at: Element) => string | null)
 /** {@link followed} for `el` from `start`, itself or its parent, a font-relative length another element gives computed there. */
 export function specifiedFrom(el: Element, said: (at: Element) => string | null, start = el): Specified {
   const { at, value } = followed(start, said);
-  return { at, value: value === null || at === el ? value : fontRelativeComputed(value, fontSizeOf(styleAt(at))) };
+  return { at, value: value === null || at === el ? value : fontRelativeComputed(value, fontSizeOf(styleAt(at)), 'px') };
 }
 
 /** `el`'s value of the CSS property `prop`, which does not inherit; null where it has the initial one. */

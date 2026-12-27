@@ -24,6 +24,10 @@ describe('CSS animation import', () => {
     expect(moves('f\\61 de', 'animation: fade 1s')).toBe(true);
     expect(moves('"f\\61 de"', 'animation: fade 1s')).toBe(true);
     expect(moves('fade', 'animation: 1s f\\61 de')).toBe(true);
+    expect(moves('"fade\\9 in"', 'animation: "fade\tin" 1s')).toBe(true);
+    expect(moves('"fade\\9 in"', 'animation: 1s "fade\\9 in"')).toBe(true);
+    expect(moves('"fade  in"', 'animation:\t"fade  in"\n1s\t\n linear')).toBe(true);
+    expect(moves('"fade in"', 'animation: "fade  in" 1s')).toBe(false);
     expect(moves('"a, b"', 'animation-name: "a, b"; animation-duration: 1s')).toBe(true);
   });
 
@@ -145,6 +149,13 @@ describe('CSS animation import', () => {
     const { track: t } = track(doc('@keyframes k { from { opacity: 0 } to { opacity: 1 } } #r { animation: k 1s 0.5s 0 both }',
       '<rect id="r" width="10" height="10"/>'), 'r.opacity');
     expect(t?.keys.map((k) => [k.t, k.value])).toEqual([[0, 0], [500, 0]]);
+  });
+
+  it('goes straight to the end for a duration of auto, which a fill holds', () => {
+    const keys = (fill: string) => track(doc(`@keyframes fade { to { opacity: 0 } } #r { animation: fade 2s linear ${fill}; animation-duration: auto }`,
+      '<rect id="r" width="10" height="10"/>'), 'r.opacity').track?.keys;
+    expect(keys('none') ?? []).toEqual([]);
+    expect(keys('forwards')?.at(-1)).toMatchObject({ t: 0, value: 0 });
   });
 
   it('starts a negative delay partway into its pass and loops it from 0', () => {

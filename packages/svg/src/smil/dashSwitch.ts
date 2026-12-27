@@ -1,5 +1,5 @@
 /**
- * The change between two values with nothing between them, a dash pattern and `none` or paths of different commands:
+ * The change between two values with nothing between them, a dash pattern and `none`, a color and another paint, or paths of different commands:
  * each shows until the animation is halfway there, as CSS and SMIL switch values that do not interpolate.
  */
 import { isBlitsEasing, resolveKeyEasing, type ClipKey } from '@weasel-js/animator';
@@ -16,16 +16,17 @@ const JUST_BEFORE = 1e-9;
 /** The least time, in ms, from a key to a turn after it: enough that a day into a clip still tells them apart. */
 export const JUST_AFTER_MS = 1e-6;
 
-const isNone = (v: SmilValue): boolean => Array.isArray(v) && v.length === 0;
+const isEmpty = (v: SmilValue): boolean => Array.isArray(v) && v.length === 0;
 
-/** Of the segments out of each of `values`, a dash animation's as read, those between `none` and a pattern. */
-function dashSwitches(values: readonly SmilValue[]): ReadonlySet<number> {
-  return new Set(values.slice(1).flatMap((v, i) => (isNone(v) !== isNone(values[i]) ? [i] : [])));
+/** Of the segments out of each of `values`, dashes or colors as read, those between a value and the empty list, a dash's
+ *  `none` or a paint that is no color. */
+function emptySwitches(values: readonly SmilValue[]): ReadonlySet<number> {
+  return new Set(values.slice(1).flatMap((v, i) => (isEmpty(v) !== isEmpty(values[i]) ? [i] : [])));
 }
 
 /** Of the segments out of each of `values`, read as `kind`, those with nothing between their two values. */
 export function switchesOf(kind: SmilKind, values: readonly SmilValue[]): ReadonlySet<number> {
-  if (kind === 'dashes') return dashSwitches(values);
+  if (kind === 'dashes' || kind === 'color') return emptySwitches(values);
   if (kind !== 'path') return new Set();
   const parts = values.map((v) => pathPartsOf(v as string));
   return new Set(parts.slice(1).flatMap((p, i) => (sameCommands(parts[i], p) ? [] : [i])));

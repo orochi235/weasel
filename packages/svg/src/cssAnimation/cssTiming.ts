@@ -3,9 +3,11 @@
  * as the longhands it sets, so the cascade orders it against them as CSS does.
  */
 import type { ClipKey } from '@weasel-js/animator';
+import { getOwn } from '@weasel-js/registry';
 import { breakpointsOf } from '../animate/easing';
-import { cssDimension, cssNumber } from '../stylesheets/cssNumber';
-import { nameOf, splitTopLevel } from '../stylesheets/cssScan';
+import { cssCalls } from '../stylesheets/cssCalls';
+import { cssQuantity, cssValueWithin } from '../stylesheets/cssNumeric';
+import { nameOf, splitSpaces, splitTopLevel } from '../stylesheets/cssScan';
 
 type Bezier = [number, number, number, number];
 /** What eases into a key: a bezier or steps, as a clip writes it; undefined is linear. */
@@ -35,16 +37,18 @@ export type CssComposition = 'replace' | 'add' | 'accumulate';
 const NAMED: Readonly<Record<string, Bezier | 'linear'>> = {
   linear: 'linear', ease: [0.25, 0.1, 0.25, 1], 'ease-in': [0.42, 0, 1, 1], 'ease-out': [0, 0, 0.58, 1], 'ease-in-out': [0.42, 0, 0.58, 1],
 };
+const JUMPS: Readonly<Record<string, 'start' | 'end' | 'both' | 'none'>> = {
+  start: 'start', 'jump-start': 'start', end: 'end', 'jump-end': 'end', 'jump-both': 'both', 'jump-none': 'none',
+};
 export const DIRECTIONS = new Set<string>(['normal', 'reverse', 'alternate', 'alternate-reverse']);
 export const FILLS = new Set<string>(['none', 'forwards', 'backwards', 'both']);
 
 export const PLAY_STATES: ReadonlySet<string> = new Set(['running', 'paused']);
 
 /** A CSS `<time>` in ms, or null for none. */
-export function cssTime(raw: string): number | null {
-  const d = cssDimension(raw.trim());
-  return d?.unit === 's' ? d.n * 1000 : d?.unit === 'ms' ? d.n : null;
-}
+export const cssTime = (raw: string): number | null => cssValueWithin(raw.trim(), 'time');
+/** One `animation-duration` in ms, or null for none: `auto` is 0 on the document's timeline, the one the import plays. */
+export const cssDuration = (raw: string): number | null => (raw.trim().toLowerCase() === 'auto' ? 0 : cssValueWithin(raw.trim(), 'time', 0));
 
 /** A CSS `<easing-function>` as a clip key's easing: null where it is none, undefined for linear. */
 export function cssEasing(raw: string): CssEasing | undefined | null {
@@ -55,39 +59,40 @@ export function cssEasing(raw: string): CssEasing | undefined | null {
   }
   if (s === 'step-start') return { steps: 1, jump: 'start' };
   if (s === 'step-end') return { steps: 1, jump: 'end' };
-  const fn = /^([\w-]+)\(([^)]*)\)$/.exec(s);
-  if (!fn) return null;
-  const args = fn[2].split(',').map((a) => a.trim());
-  if (fn[1] === 'cubic-bezier') {
-    const b = args.map((a) => cssNumber(a) ?? NaN);
-    const timed = (x: number): boolean => x >= 0 && x <= 1;
-    return b.length === 4 && b.every(Number.isFinite) && timed(b[0]) && timed(b[2]) ? { bezier: b as Bezier } : null;
+  const [fn, ...more] = cssCalls(s) ?? [];
+  if (!fn || more.length > 0) return null;
+  const { name, args } = fn;
+  if (name === 'cubic-bezier') {
+    const b = args.map((a, i) => (i % 2 === 0 ? cssValueWithin(a, 'number', 0, 1) : cssValueWithin(a, 'number')));
+    return b.length === 4 && b.every((v) => v !== null) ? { bezier: b as Bezier } : null;
   }
-  if (fn[1] === 'steps') {
-    const n = /^\+?\d+$/.test(args[0]) && args.length <= 2 ? Number(args[0]) : NaN;
-    const pos = args[1] ?? 'end';
-    if (!(Number.isInteger(n) && n > 0)) return null;
-    if (pos === 'start' || pos === 'jump-start') return { steps: n, jump: 'start' };
-    if (pos === 'end' || pos === 'jump-end') return { steps: n, jump: 'end' };
-    if (pos === 'jump-both') return { steps: n, jump: 'both' };
-    if (pos === 'jump-none') return n > 1 ? { steps: n, jump: 'none' } : null;
-    return null;
-  }
-  if (fn[1] === 'linear') {
+  if (name === 'steps') return stepsOf(args);
+  if (name === 'linear') {
     const points = args.map(linearPoint);
     return points.length >= 2 && points.every((p) => p !== null) ? { linear: points as LinearPoint[] } : null;
   }
   return null;
 }
 
+/** What `steps()` of `args` jumps by; null where they are not its. */
+function stepsOf([count, at = 'end', ...more]: readonly string[]): CssEasing | null {
+  const jump = getOwn(JUMPS, at);
+  if (!jump || more.length > 0) return null;
+  const least = jump === 'none' ? 2 : 1;
+  const literal = /^\+?\d+$/.test(count) ? Number(count) : null;
+  if (literal !== null) return literal >= least ? { steps: literal, jump } : null;
+  const calculated = count.includes('(') ? cssValueWithin(count, 'number') : null;
+  return calculated === null ? null : { steps: Math.max(least, Math.floor(calculated + 0.5)), jump };
+}
+
 /** One `linear()` stop: an output, then up to two percentages in either order around it. */
 function linearPoint(raw: string): LinearPoint | null {
   let out: number | undefined;
   const at: number[] = [];
-  for (const part of raw.split(/\s+/)) {
-    const d = cssDimension(part);
-    if (d?.unit === '%') at.push(d.n / 100);
-    else if (out === undefined && d?.unit === '') out = d.n;
+  for (const part of splitSpaces(raw)) {
+    const q = cssQuantity(part);
+    if (q?.type === 'percentage') at.push(q.v / 100);
+    else if (out === undefined && q?.type === 'number') out = q.v;
     else return null;
   }
   if (out === undefined || at.length > 2) return null;
@@ -126,7 +131,7 @@ function slotsFor(token: string): Longhand[] {
  *  for that none has taken; null where one is left over, or there is none. */
 function shorthandParts(item: string): Partial<Record<Longhand, string>> | null {
   const out: Partial<Record<Longhand, string>> = {};
-  const tokens = splitTopLevel(item.replace(/[\t\n\r\f]/g, ' '), ' ').filter(Boolean);
+  const tokens = splitSpaces(item);
   for (const token of tokens) {
     const slot = slotsFor(token).find((l) => out[l] === undefined);
     if (!slot) return null;
@@ -148,18 +153,25 @@ export function animationLonghands(value: string): [string, string][] | null {
   return LONGHANDS.map((l) => [`animation-${l}`, items.map((i) => i[l] ?? INITIAL[l]).join(', ')]);
 }
 
-export const COMPOSITIONS: ReadonlySet<string> = new Set(['replace', 'add', 'accumulate']);
+const COMPOSITIONS: ReadonlySet<string> = new Set(['replace', 'add', 'accumulate'] satisfies CssComposition[]);
+
+/** One `animation-composition`, or null for none. */
+export function readComposition(raw: string): CssComposition | null {
+  const word = raw.trim().toLowerCase();
+  return COMPOSITIONS.has(word) ? word as CssComposition : null;
+}
+
 /** How each longhand reads one item of its list; null where the item is not one. */
 const READERS: Readonly<Record<string, (raw: string) => unknown>> = {
   'animation-name': animationName,
-  'animation-duration': nonNegativeTime,
+  'animation-duration': cssDuration,
   'animation-timing-function': cssEasing,
   'animation-delay': cssTime,
   'animation-iteration-count': iterationCount,
   'animation-direction': (v) => (DIRECTIONS.has(v.toLowerCase()) ? v : null),
   'animation-fill-mode': (v) => (FILLS.has(v.toLowerCase()) ? v : null),
   'animation-play-state': (v) => (PLAY_STATES.has(v.toLowerCase()) ? v : null),
-  'animation-composition': (v) => (COMPOSITIONS.has(v.toLowerCase()) ? v : null),
+  'animation-composition': readComposition,
 };
 
 /** Every longhand of an animation, `animation-composition` among them, which the shorthand leaves alone. */
@@ -184,15 +196,9 @@ export function longhandOf(declared: string | null, i: number): string | undefin
   return list.length === 0 ? undefined : list[i % list.length];
 }
 
-export function nonNegativeTime(raw: string): number | null {
-  const t = cssTime(raw);
-  return t !== null && t >= 0 ? t : null;
-}
-
 export function iterationCount(raw: string): number | null {
   if (raw.toLowerCase() === 'infinite') return Infinity;
-  const n = cssNumber(raw);
-  return n !== null && n >= 0 ? n : null;
+  return cssValueWithin(raw, 'number', 0);
 }
 
 export const NAMED_EASE: CssEasing = { bezier: [0.25, 0.1, 0.25, 1] };

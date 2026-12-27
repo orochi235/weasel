@@ -311,6 +311,14 @@ describe('evaluateMediaQuery: calculated values', () => {
     expect(at('(width: clamp(100px, 900px, 10in / 1.2))')).toBe(true);
     expect(at('(width < calc(1px * infinity))')).toBe(true);
   });
+  it('calculates by every math function CSS has', () => {
+    const px = (value: string) => at(`(width: ${value})`);
+    for (const value of [
+      'round(790px, 100px)', 'round(up, 701px, 100px)', 'round(down, 899px, 100px)', 'round(to-zero, 899px, 100px)', 'calc(800px + mod(18px, 9px))', 'calc(801px + rem(-7px, 2px))',
+      'abs(-800px)', 'hypot(480px, 640px)', 'clamp(none, 800px, none)', 'calc(800px * sin(90deg))', 'calc(-800px * cos(pi))', 'calc(800px * tan(atan2(1px, 1px)))',
+      'calc(800px * sin(asin(1)))', 'calc(100px * pow(2, 3))', 'calc(80px * sqrt(100))', 'calc(800px * log(8, 8))', 'calc(800px * exp(0))', 'calc(-800px * sign(-3px))', 'calc(1px * (1600px / 2px))',
+    ]) expect([value, px(value)]).toEqual([value, true]);
+  });
   it('calculates a ratio, a resolution, and an integer', () => {
     expect(at('(aspect-ratio: calc(1 + 1))')).toBe(true);
     expect(at('(aspect-ratio: calc(8 / 2) / max(1, 2))')).toBe(true);
@@ -321,7 +329,7 @@ describe('evaluateMediaQuery: calculated values', () => {
   it('is unknown for a calculation CSS rejects, even under not', () => {
     for (const value of [
       '1px + 1', '0 + 1px', '0', '1px * 1px', '1px / 1px', '1px + 1dppx', '1px +1px', '1px+ 1px', '1px/**/+ 1px', '1px, 2px', '', '1px + ', '(1px', '1px 2px',
-      'sin(1) * 1px', '1foo',
+      'spin(1) * 1px', 'sin(1px) * 1px', 'pow(2) * 1px', 'round(up) * 1px', '1foo',
     ]) {
       expect([value, at(`(min-width: calc(${value}))`), at(`not (min-width: calc(${value}))`)]).toEqual([value, false, false]);
     }

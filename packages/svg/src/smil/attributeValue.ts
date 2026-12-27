@@ -1,7 +1,7 @@
 /** How an animation reads a value of one attribute of its target. */
 import { getOwn } from '@weasel-js/registry';
 import { EMPTY_STYLE, resolveCurrentColor } from '../cascade/cascade';
-import { fontSizeOf } from '../properties/fontSize';
+import { computedFontSize, DEFAULT_FONT_SIZE, fontSizeOf } from '../properties/fontSize';
 import { lengthAxisOf } from '../read/lowerLeaf';
 import { resolveLength } from '../properties/lengths';
 import { readStrokeWidth, worldLength } from '../properties/propertyLengths';
@@ -12,21 +12,35 @@ import { instanceParentOf } from '../cascade/useInstances';
 
 const quiet = (): void => {};
 
-/** The stroke properties whose values are lengths, each read as the static stroke reader reads it at a font size. */
-const STROKE_LENGTHS: Readonly<Record<string, (raw: string, fontSize: number) => SmilValue | null>> = {
-  'stroke-width': (raw, fontSize) => readStrokeWidth(raw.trim(), quiet, 'stroke-width', fontSize) ?? null,
+/** The stroke properties whose values are lengths, each read as the static stroke reader reads it at a font size, but for a
+ *  width that is a `change` added to one, which may be negative. */
+const STROKE_LENGTHS: Readonly<Record<string, (raw: string, fontSize: number, change: boolean) => SmilValue | null>> = {
+  'stroke-width': (raw, fontSize, change) => (change ? worldLength : readStrokeWidth)(raw.trim(), quiet, 'stroke-width', fontSize) ?? null,
   'stroke-dashoffset': (raw, fontSize) => worldLength(raw.trim(), quiet, 'stroke-dashoffset', fontSize) ?? null,
   'stroke-dasharray': dashesValue,
 };
 
+/** The reader of a `font-size` on `target`, a relative one taken against its parent's size, as the static reader takes it.
+ *  A negative size is none, but one that is a `change` added to a size may be. */
+function fontSizeReader(target: Element, change: boolean): (raw: string) => number | null {
+  const parent = instanceParentOf(target);
+  const parentSize = parent ? fontSizeOf(styleAt(parent)) : DEFAULT_FONT_SIZE;
+  return (raw) => {
+    const size = computedFontSize(raw, parentSize);
+    return size === undefined || !Number.isFinite(size) || (size < 0 && !change) ? null : size;
+  };
+}
+
 /** The reader of `attribute`'s values on `target`: a shape's length as its shape reads it, a percentage of the
- *  viewport or an em included, a stroke length as the stroke reader reads it at the target's font size, `currentColor`
+ *  viewport or an em included, a stroke length as the stroke reader reads it at the target's font size, a font size as
+ *  {@link fontSizeReader} does, `change` where the values add onto another, `currentColor`
  *  as the color it computes to there, and anything else as {@link smilValue} reads its kind. */
-export function attributeReader(target: Element, attribute: string): (raw: string) => SmilValue | null {
+export function attributeReader(target: Element, attribute: string, change = false): (raw: string) => SmilValue | null {
+  if (attribute === 'font-size') return fontSizeReader(target, change);
   const stroke = getOwn(STROKE_LENGTHS, attribute);
   if (stroke) {
     const fontSize = fontSizeOf(styleAt(target));
-    return (raw) => stroke(raw, fontSize);
+    return (raw) => stroke(raw, fontSize, change);
   }
   const axis = lengthAxisOf(tagOf(target), attribute);
   if (!axis) {

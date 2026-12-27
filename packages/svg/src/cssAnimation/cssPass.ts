@@ -6,8 +6,9 @@
 import { resolveKeyEasing, type ClipKey } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
 import { keysWithin } from '../animate/cutKeys';
-import { expandedOf, stepsOf, stepValue } from '../animate/easing';
+import { breakpointsOf, expandedOf, stepsOf, stepValue } from '../animate/easing';
 import { JUST_AFTER_MS, turnedOver } from '../smil/dashSwitch';
+import { INTERPOLATIONS } from '../smil/interpolations';
 import type { SmilValue } from '../smil/smilValues';
 import type { Blend, Stop } from './cssKeys';
 import { reversedEasing, type CssAnimation, type CssEasing } from './cssTiming';
@@ -17,9 +18,10 @@ const STEP: ClipKey['easing'] = { steps: 1 };
 /** `u` of the way from `a` to `b`; null where nothing is between them. */
 export function blended(a: ClipKey['value'], b: ClipKey['value'], u: number, by: Blend): ClipKey['value'] | null {
   if (!by.lerps) return null;
+  if (by.interpolate) return INTERPOLATIONS[by.interpolate](a as SmilValue, b as SmilValue, u);
   if (typeof a === 'number' && typeof b === 'number') return lerp(a, b, u);
   if (Array.isArray(a) && Array.isArray(b)) return a.map((x, i) => lerp(x as number, b[i] as number, u));
-  return by.interpolate?.(a as string, b as string, u) ?? null;
+  return null;
 }
 
 /** The keys after one stop up to the next. `starts` is the last of them at the stop's own time, where the easing jumps
@@ -61,7 +63,7 @@ function segmentOf(from: ClipKey, to: ClipKey, switches: Stop['switches'], by: B
   return eased(from, to, by);
 }
 
-/** A forward pass's keys. `edges` are those beside a stop's own value at its time, and `stepped` those of them a step's
+/** A forward pass's keys. `edges` are those beside a stop's own value at its time, or before another at one time, and `stepped` those of them a step's
  *  jump at its start puts there. */
 interface Forward { keys: ClipKey[]; edges: Set<ClipKey>; stepped: Set<ClipKey> }
 
@@ -73,6 +75,7 @@ function forwardKeys(values: SmilValue[], stops: Stop[], a: CssAnimation, by: Bl
     const into = own === null ? a.easing : own;
     const { keys, starts, ends } = segmentOf(at(i - 1), { ...at(i), ...(into ? { easing: into } : {}) }, switches, by);
     for (const edge of [starts, ends]) if (edge) out.edges.add(edge);
+    keys.forEach((k, n) => { if (keys[n + 1]?.t === k.t) out.edges.add(k); });
     if (starts && stepsOf(into)) out.stepped.add(starts);
     // Only steps hold a keyframe's own value before the animation starts; any other easing is read there too.
     if (i === 1 && starts && !stepsOf(into)) out.keys.pop();
@@ -82,9 +85,12 @@ function forwardKeys(values: SmilValue[], stops: Stop[], a: CssAnimation, by: Bl
   return out;
 }
 
-/** Whether a backward segment eased by `easing` has a jump to put off: one within it, or one at its start where the run
- *  is cut short, which may split the segment there. */
+/** Whether a backward segment eased by `easing` has a jump to put off: one within it, a `linear()`'s among them, or a
+ *  step's at its start where the run is cut short, which may split the segment there. */
 function jumpsLate(easing: ClipKey['easing'], isCut: boolean): boolean {
+  if (typeof easing === 'object' && 'linear' in easing && easing.linear !== undefined) {
+    return breakpointsOf(easing.linear).some((p, i, all) => p.t > 0 && p.t < 1 && all[i + 1]?.t === p.t);
+  }
   const steps = stepsOf(easing);
   return steps !== null && (steps.steps > 1 || (isCut && steps.jump !== undefined && steps.jump !== 'end'));
 }

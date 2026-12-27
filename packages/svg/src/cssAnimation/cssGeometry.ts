@@ -2,16 +2,16 @@
 import { getOwn } from '@weasel-js/registry';
 import { declaredOf } from '../cascade/cascade';
 import { specifiedFrom } from '../cascade/specified';
+import { instanceParentOf } from '../cascade/useInstances';
 import { aboutOrigin } from './cssTransformTrack';
 import { pathDataOfCss } from './cssPathValue';
-import { lengthReaderOf, transformOriginOf } from './cssTransformBox';
-import { attributeTransformList, transformListOf, type TransformBox, type TransformFn } from './cssTransformList';
+import { lengthReaderOf, transformOriginOf, turnsAboutZero } from './cssTransformBox';
+import { attributeTransformList, matrixOfList, transformListOf, type TransformBox, type TransformFn } from './cssTransformList';
 import { CSS_GEOMETRY } from '../properties/geometryProperties';
 import { CSS_WIDE_KEYWORDS } from '../properties/properties';
 import { isTransformSmilAlone } from '../smil/smilShapes';
 import { tagOf } from '../read/svgTag';
-import { parseTransform } from '../geometry/transform';
-import { isOutermostSvg } from '../properties/lengths';
+import { multiply, parseTransform } from '../geometry/transform';
 import { IDENTITY_MATRIX, type Matrix } from '../types';
 
 /** Whether `name` is geometry `el` takes from CSS. */
@@ -60,9 +60,7 @@ export const givenListOf = (el: Element, given: GivenTransform, box: TransformBo
  */
 export function transformOf(el: Element, onWarn?: (m: string) => void): Matrix {
   const attribute = el.getAttribute('transform');
-  // The outermost `<svg>` turns about its center where nothing says otherwise, its attribute too.
-  const plain = attribute === null || (declaredOf(el, 'transform-origin') === null && !isOutermostSvg(el));
-  if (isTransformSmilAlone(el) || (declaredOf(el, 'transform') === null && plain)) return parseTransform(attribute, onWarn);
+  if (isTransformSmilAlone(el) || (declaredOf(el, 'transform') === null && (attribute === null || turnsAboutZero(el)))) return parseTransform(attribute, onWarn);
   const given = givenTransform(el);
   if (given === null) return IDENTITY_MATRIX;
   const { origin, box, error } = transformOriginOf(el);
@@ -73,4 +71,22 @@ export function transformOf(el: Element, onWarn?: (m: string) => void): Matrix {
     return IDENTITY_MATRIX;
   }
   return fns.length === 0 ? IDENTITY_MATRIX : aboutOrigin(fns, origin);
+}
+
+/** What percentages of a move come to where only its turns and scales are asked. */
+const NO_BOX: TransformBox = { width: 0, height: 0 };
+
+/** The turns, scales, and skews of `el`'s own transform, without where it turns, which would take measuring its box. */
+function linearOf(el: Element): Matrix {
+  const given = isTransformSmilAlone(el) ? { raw: el.getAttribute('transform') ?? '', attribute: true } : givenTransform(el);
+  if (given === null) return IDENTITY_MATRIX;
+  const [a, b, c, d] = given.attribute ? parseTransform(given.raw) : matrixOfList(cssTransformOf(el, given.raw, NO_BOX) ?? []);
+  return [a, b, c, d, 0, 0];
+}
+
+/** The turns, scales, and skews from `el`'s own user space to the outermost `<svg>`'s, a `<use>` drawing it gone through. */
+export function linearToRoot(el: Element): Matrix {
+  let m: Matrix = IDENTITY_MATRIX;
+  for (let at: Element | null = el; at; at = instanceParentOf(at)) m = multiply(linearOf(at), m);
+  return m;
 }
