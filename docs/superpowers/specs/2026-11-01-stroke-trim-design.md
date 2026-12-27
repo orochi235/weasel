@@ -144,7 +144,11 @@ every reader cuts its own flattening at those; a dash phase stays in the reader'
   (2026-11-07). An untrimmed stroke too large to batch draws the same ribbon through a window
   covering it whole, so a tween ending at the full stroke looks as the untrimmed stroke does
   (2026-11-07). Still built by the tessellator, the mesh keyed on the trim: a stroke the batch takes, which is
-  small and joins the run it sits in, and one whose heads are built in another space than its ribbon.
+  small and joins the run it sits in, and one whose heads are built in another space than its ribbon. What was drawn
+  before a stroke picks between the two only where both paint the same pixels (2026-12-26): one that runs over itself
+  in a paint that would show it is clipped, marked, and covered whatever its size; one with vertex colors is
+  tessellated wherever some run could take it. A tessellated ribbon that covers ground twice in such a paint is marked
+  and covered too (`drawRibbonOnce`), and an aligned one drawn through the stencil flips the fill's bit as it paints.
 - **Export**: SVG (`svg/src/stroke/trimmedStroke.ts`) and PDF (`pdf/src/strokeOps.ts`) bake the trim through
   stroke's `trimmedPath`: they write the visible span's geometry, curves split rather than flattened, so markers land at the window's ends and dashes
   still work. The `pathLength` + `stroke-dasharray` trick is rejected because it leaves markers at

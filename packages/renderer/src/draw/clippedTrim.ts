@@ -8,25 +8,31 @@
  * The ribbon keeps each segment's whole quad at a turn, and its cut ends are
  * drawn over it as geometry (`clipWindow`), so in places it covers ground
  * twice. An opaque solid stroke cannot show that and draws straight. Any
- * other — translucent, vertex-colored, or in a paint but a solid — marks what
+ * other (`overlapShows`: translucent, vertex-colored, or in a paint but a solid) marks what
  * it covers in the stencil and then paints there once: its untrimmed ribbon,
  * or with vertex colors, which differ by segment, the clipped one again;
  * where a turn's quads overlap, the earlier segment paints, so vertex colors
  * there are that segment's rather than split at the bisector. A stroke built
- * in a stretched view's metric is clipped in that metric's measure. A stroke
- * the batch takes, which is small and joins the run it sits in, is built by
- * the tessellator instead, trimmed or not, as is one whose heads are built in
- * a space its ribbon is not.
+ * in a stretched view's metric is clipped in that metric's measure.
+ *
+ * The tessellator builds a stroke instead, trimmed or not, where the batch
+ * takes it, being small enough for the run it sits in, and where its heads are
+ * built in a space its ribbon is not. Which of the two draws may turn on what
+ * was drawn before only where both paint the same pixels: so a stroke whose
+ * overlap would show, and that runs over itself, is clipped whatever its size,
+ * and one with vertex colors, which the two split differently at a turn, is
+ * tessellated wherever some run could take it.
  */
 import type { Mesh } from '@weasel-js/geom/tessellate';
-import { parseColor, type CommandPaint } from '@weasel-js/paint';
+import { isSolidPaint, parseColor, type CommandPaint } from '@weasel-js/paint';
 import { clipWindow, type ClipRibbon, type ClipWindow, type StrokeSpaces } from '@weasel-js/stroke';
 import type { GLMeshHandle } from '../cache/GLMeshCache';
-import { strokeClipRibbon } from '../cache/strokeMeshCache';
+import { strokeClipRibbon, strokeMesh } from '../cache/strokeMeshCache';
 import type { ShaderProgram } from '../shaders/ShaderProgram';
 import type { StrokedPathCommand } from '../strokeLengths';
-import { canBatchMesh } from './batch';
+import { canBatchMesh, fitsARun } from './batch';
 import { flushForOwnDraw } from './clip';
+import { coversTwice } from './coversTwice';
 import { deviceScaleOf, type DrawContext } from './drawContext';
 import { drawTriangles, type DrawOptions } from './drawTriangles';
 import { flattenToleranceOf } from './mesh';
@@ -54,12 +60,12 @@ export function drawClippedTrim(
 
   const ribbon = strokeClipRibbon(cmd.path, stroke, flattenToleranceOf(ctx), spaces);
   if (ribbon.mesh.indices.length === 0) return true;
-  if (canBatchMesh(ctx, ribbon.mesh)) return false;
+  if (fitsARun(ribbon.mesh) && tessellates(ctx, cmd, spaces, ribbon.mesh)) return false;
   const window = clipWindow(ribbon, cmd.path, stroke.trim, trimSeam(ctx.state.transform, metric !== undefined, deviceScaleOf(ctx)));
   if (window === null) return true;
 
   flushForOwnDraw(ctx);
-  const colors = stroke.vertexColors && stroke.vertexColors.length > 0 ? stroke.vertexColors : undefined;
+  const colors = colorsOf(stroke);
   const prog = variants.trimmedRibbon(colors !== undefined);
   const location = prog.attribute('a_trim');
   if (location === undefined) return true;
@@ -69,7 +75,7 @@ export function drawClippedTrim(
     atMeshOrigin(ctx, ribbon.mesh.origin, () => markAndCoverColored(ctx, prog, handle, window, paint, colors));
     return true;
   }
-  if ((paint.kind === undefined || paint.kind === 'solid') && opaque(ctx, paint)) {
+  if (!overlapShows(ctx, stroke) && isSolidPaint(paint)) {
     atMeshOrigin(ctx, ribbon.mesh.origin, () => {
       setProjAndModel(ctx, prog);
       setSolidPaintUniforms(ctx, prog, paint.color, paint.opacity);
@@ -81,6 +87,15 @@ export function drawClippedTrim(
   }
   atMeshOrigin(ctx, ribbon.mesh.origin, () => markAndCover(ctx, prog, ribbon, handle, window, paint));
   return true;
+}
+
+/** Whether the tessellator builds `cmd`'s stroke, whose clipped `ribbon` some run could take. The untrimmed ribbon
+ *  answers for every trim of it, so a trim that animates asks once. */
+function tessellates(ctx: DrawContext, cmd: StrokedPathCommand, spaces: StrokeSpaces, ribbon: Mesh): boolean {
+  const { path, stroke } = cmd;
+  if (overlapShows(ctx, stroke)
+    && coversTwice(strokeMesh(path, { ...stroke, trim: undefined }, flattenToleranceOf(ctx), spaces))) return false;
+  return colorsOf(stroke) !== undefined || canBatchMesh(ctx, ribbon);
 }
 
 /** Draw what `window` shows of the ribbon, each range clipped to its own lengths. */
@@ -165,12 +180,18 @@ function markAndCoverColored(
 /** The ribbon's mesh as an object of its own, uploaded without the trim's attribute. */
 const coverMesh = createPart((ribbon: ClipRibbon): Mesh => ({ ...ribbon.mesh }));
 
-/** Whether `paint` reaches the target with alpha 1 under the group drawing now. */
-function opaque(ctx: DrawContext, paint: { color: string; opacity?: number }): boolean {
-  if (parseColor(paint.color)[3] * (paint.opacity ?? 1) < 1 || ctx.state.alpha < 1) return false;
+const colorsOf = ({ vertexColors }: { vertexColors?: number[] }): number[] | undefined =>
+  (vertexColors && vertexColors.length > 0 ? vertexColors : undefined);
+
+/** Whether ground a stroke's ribbon covers twice could look other than ground it covers once: in any paint but a
+ *  solid that reaches the target with alpha 1 under the group drawing now. */
+export function overlapShows(ctx: DrawContext, stroke: { paint: CommandPaint; vertexColors?: number[] }): boolean {
+  const { paint } = stroke;
+  if (colorsOf(stroke) || !isSolidPaint(paint)) return true;
+  if (parseColor(paint.color)[3] * (paint.opacity ?? 1) < 1 || ctx.state.alpha < 1) return true;
   // Row-major 4x5: the alpha row must pass alpha through untouched.
   const m = ctx.state.colorMatrix;
-  return m[15] === 0 && m[16] === 0 && m[17] === 0 && m[18] === 1 && m[19] === 0;
+  return !(m[15] === 0 && m[16] === 0 && m[17] === 0 && m[18] === 1 && m[19] === 0);
 }
 
 /** The length along the stroke's ribbon that covers a device pixel whichever way it runs, `device` being the device

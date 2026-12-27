@@ -21,6 +21,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 2106): the image cache remembers 256 failed loads as a target, not a
   limit: one read within a live renderer's last two frames is kept, so a scene of more broken images than that does not
   reload them. With no renderer live, one read since the last failure is kept (`renderer.images` D56).
+- 2026-12-26 (the ruling's direction, scour fix 2106): a path's stroke paints each pixel once, however it runs over
+  itself. One that is see-through, vertex-colored, or in a gradient or pattern, and whose ribbon covers some ground
+  twice, is marked in the stencil and painted there, whatever its size and whatever was drawn before it, so it leaves
+  the batch. Blending twice at a crossing was the alternative, which is what a small stroke did only after another
+  draw. Where vertex colors cross, the earlier part of the stroke shows, in small strokes as in large ones
+  (`renderer.draw.batching` D7).
 
 ## Audit scour fix 2033 (2026-12-26): the renderer's test stand-ins and parity harness
 
