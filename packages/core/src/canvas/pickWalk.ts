@@ -163,7 +163,7 @@ export interface PickQuery<TPose> {
    * A point query asks point-in-clip and ignores the node. An area query has
    * to ask about the node as well: the clip and the area can overlap where
    * the node is not, and the node and the clip can overlap where the area is
-   * not, and only the two terms together reject both.
+   * not, and only the two terms together reject both. `inherited` is as `hits` takes it.
    */
   clipAdmits(
     clip: Path,
@@ -171,6 +171,7 @@ export interface PickQuery<TPose> {
     pose: TPose,
     derived?: Path | null,
     shapes?: NodeShapes,
+    inherited?: InheritedPaint,
   ): boolean;
   /** The same question asked in a parallax plane's world: the region carried
    *  through `map`, and any screen-pixel slop re-derived at the plane's scale.

@@ -13,6 +13,7 @@ import { PATH_M, PATH_L, PATH_C, PATH_Z, type Path, type PolygonPath } from '@we
 import { pathIntersect } from '@weasel-js/geom/booleans';
 import { hitTestRect, hitTestLassoPolygon } from './hitTestArea';
 import { registerNodeShape } from 'canvas/NodeShape';
+import { pathFromParts } from 'core/scene/derivedParts';
 import { nodeOutline } from 'domains/paths/strokeOutline';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { createScene } from 'core/scene/scene';
@@ -593,6 +594,71 @@ describe('a polygon-tagged pose is read as its painter draws it', () => {
     expect(hitTestLassoPolygon(scene, around(50), 'centers')).toEqual(['n']);
     expect(hitTestLassoPolygon(scene, around(80), 'centers', undefined, shifted)).toEqual(['n']);
     expect(hitTestLassoPolygon(scene, around(50), 'centers')).toEqual(['n']);
+  });
+});
+
+describe('intersect takes a node by the stroke it paints', () => {
+  const solid = (color: string) => ({ paint: { kind: 'solid', color } });
+  const wide = { ...solid('#000000'), width: 20 };
+  const box = { x: 0, y: 0, width: 100, height: 100 };
+  const sceneOf = (node: object, ...more: object[]) => createScene<unknown, string, unknown>({ composition: IDENTITY_POSE_COMPOSITION,
+    systemLayers: [{ id: 'default' }],
+    initial: [...more, { id: 'n' as NodeId, kind: 'mark' as const, layer: 'default', ...node }] as never,
+  });
+  const at = (x: number, y = 40, width = 2) => ({ x, y, width, height: 20 });
+  const lasso = (x: number) => [{ x, y: 40 }, { x: x + 2, y: 40 }, { x, y: 60 }];
+
+  it('on either side of the outline, filled or hollow', () => {
+    const hollow = sceneOf({ pose: box, data: { shape: 'rect', fill: null, stroke: wide } });
+    const filled = sceneOf({ pose: box, data: { shape: 'rect', fill: solid('#ff0000'), stroke: wide } });
+    for (const scene of [hollow, filled]) {
+      expect(hitTestRect(scene, at(92))).toEqual(['n']);
+      expect(hitTestRect(scene, at(105))).toEqual(['n']);
+      expect(hitTestRect(scene, at(112))).toEqual([]);
+      expect(hitTestLassoPolygon(scene, lasso(105), 'intersect')).toEqual(['n']);
+      expect(hitTestLassoPolygon(scene, lasso(105), 'enclosed')).toEqual([]);
+      expect(hitTestLassoPolygon(scene, lasso(105), 'centers')).toEqual([]);
+    }
+    expect(hitTestRect(hollow, at(80))).toEqual([]);
+    const outer = sceneOf({ pose: box, data: { shape: 'rect', fill: null, stroke: { ...wide, align: 'outer' } } });
+    expect(hitTestRect(outer, at(92))).toEqual([]);
+    expect(hitTestRect(outer, at(115))).toEqual(['n']);
+  });
+
+  it('sizes a stroke in screen pixels at the view\'s scale', () => {
+    const scene = sceneOf({ pose: box, data: { shape: 'rect', fill: null, stroke: { ...wide, width: { px: 20 } } } });
+    const seen = (x: number, scale: number) => hitTestRect(scene, at(x), undefined, undefined, { scale });
+    expect(seen(105, 1)).toEqual(['n']);
+    expect(seen(105, 4)).toEqual([]);
+    expect(seen(101, 4)).toEqual(['n']);
+    expect(seen(115, 0.5)).toEqual(['n']);
+  });
+
+  it('stretches with the pose that draws it', () => {
+    // Drawn over x from -50 to 150, its side strokes 40 wide.
+    const scene = sceneOf({ pose: { ...box, transform: [2, 0, 0, 1] }, data: { shape: 'rect', fill: null, stroke: wide } });
+    expect(hitTestRect(scene, at(165))).toEqual(['n']);
+    expect(hitTestRect(scene, at(172))).toEqual([]);
+    expect(hitTestRect(scene, { x: 40, y: 105, width: 2, height: 2 })).toEqual(['n']);
+    expect(hitTestRect(scene, { x: 40, y: 112, width: 2, height: 2 })).toEqual([]);
+  });
+
+  it('only where a clip leaves it showing', () => {
+    const data = { shape: 'rect', fill: null, stroke: 'inherit' };
+    const clipped = (width: number) => sceneOf({ pose: box, data, parent: 'g' },
+      { id: 'g', kind: 'group', layer: 'default', pose: box, data: { stroke: wide }, clipFromPose: () => ({ kind: 'rect', x: 0, y: 0, width, height: 100 }) });
+    expect(hitTestRect(clipped(100), at(105))).toEqual([]);
+    expect(hitTestRect(clipped(110), at(105))).toEqual(['n']);
+  });
+
+  it('of each part of a derived path, in that part\'s own stroke', () => {
+    const dep = { id: 'dep', kind: 'mark', layer: 'default', pose: { x: 900, y: 0, width: 1, height: 1 }, data: {} };
+    const line = (x: number): Path => ({ kind: 'polygon', commands: Uint8Array.of(PATH_M, PATH_L), coords: Float32Array.of(x, 0, x, 100), fillRule: 'nonzero' });
+    const derivePath = () => pathFromParts([{ path: line(0), fill: null, stroke: wide }, { path: line(50), fill: null, stroke: { ...wide, width: 2 } }]);
+    const scene = sceneOf({ pose: { x: 0, y: 0, width: 0, height: 0 }, data: {}, dependsOn: ['dep'], derivePath }, dep);
+    expect(hitTestRect(scene, at(5))).toEqual(['n']);
+    expect(hitTestRect(scene, at(-8))).toEqual(['n']);
+    expect(hitTestRect(scene, at(55))).toEqual([]);
   });
 });
 

@@ -14,6 +14,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-27 (the ruling's direction, scour fix 2286): a Path pose that draws before its first `M` animates its implicit
   start as a point: `pathPoseDescriptor.axes` answers two more numbers for it, last, and `lerp` interpolates it.
   Inserting an `M` was the alternative, and would add an anchor and shift corner indexes (`core.core.geometry` D13).
+- 2026-12-27 (the ruling's direction, scour fix 2286): a marquee, or a lasso in `'intersect'` mode, takes a node whose
+  painted stroke it touches, as a click on that stroke does; `'enclosed'` still reads the outline and `'centers'` the box.
+  Reading the outline alone in every mode was the alternative (`core.core.geometry` D19).
 
 ## Audit scour fix 2264 (2026-12-27): quantity's calendars and ranges
 

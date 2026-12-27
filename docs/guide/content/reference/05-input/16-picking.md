@@ -285,14 +285,16 @@ The marquee (`areaSelectAction`, the drag on empty canvas under the select tool)
 
 | `LassoHitMode` | A node is taken when |
 |---|---|
-| `'intersect'` | Its outline meets the region anywhere, its interior included unless its ink is unfilled. |
+| `'intersect'` | Its outline, or the stroke painted along it, meets the region anywhere, its interior included unless its ink is unfilled. |
 | `'enclosed'` | Its whole outline lies inside the region, with the edge a fill closes an open subpath with, unless unfilled. |
 | `'centers'` | The center of its box lies inside the region. |
 
-- **The box only rejects.** A node whose box misses the region's box is never taken, and one without finite
+- **The box only rejects.** A node whose box, grown by its stroke's reach under `'intersect'`, misses the region's box is never taken, and one without finite
   bounds never is. A box swallowed whole by a marquee is taken without reading its outline. Otherwise the outline
   decides: the painter's silhouette, else a derived path, else the pose rect through its frame.
-- **An unfilled outline is a line.** With `filled` false, `'intersect'` asks only whether the region crosses the
+- **The stroke counts under `'intersect'` alone.** A region wholly inside a wide stroke takes the node, as a click there
+  does; `'enclosed'` reads the outline and `'centers'` the box, whatever the stroke's width.
+- **An unfilled outline is a line.** With `filled` false, `'intersect'` asks only whether the region meets the
   stroke, and a polygon's open subpaths enclose nothing.
 - **Clips and planes.** The walk is the point walk's, with `intersectClips` set and groups excluded, but for one
   drawn as a single box, which is taken as one item (see [below](#level-of-detail-and-picking)); the region

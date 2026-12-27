@@ -4,16 +4,18 @@
  * The per-node decision is `regionTakes` (`core/geometry/regionHit`). This
  * module supplies the scene walk and the node's drawn outline: the painter's
  * world-frame silhouette (`findShapeSilhouette`), or with no painter the pose:
- * a polygon itself, or its rect, rotated if the pose is.
+ * a polygon itself, or its rect, rotated if the pose is. An `'intersect'`
+ * region also takes a node by the stroke painted along that outline.
  */
 import type { Scene, NodeId } from 'core/scene/types';
-import { transformPoint, boundsOfPaths, meanScale, pathIntersectsRect, type Affine, type Path, type Rect } from '@weasel-js/geom';
+import { transformPoint, boundsOfPaths, growRect, meanScale, pathIntersectsRect, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import type { LassoHitMode } from 'core/adapters/types';
 import {
   framedBounds,
   poseDescriptorForNode,
   type PoseDescriptor,
 } from 'core/geometry/poseDescriptor';
+import type { InheritedPaint } from 'core/scene/inheritedPaint';
 import { AUTO_POSE_DESCRIPTOR, isPolygonPathPose } from 'core/geometry/autoPoseDescriptor';
 import {
   pickWalk,
@@ -25,7 +27,7 @@ import {
 import { rectToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 
 import type { PickingView } from 'interactions/actions/depSchema';
-import { findShapeInk, findShapeSilhouette, findShapeOverflow, type NodeShapes } from 'canvas/NodeShape';
+import { findShapeInk, findShapeSilhouette, findShapeOverflow, inkReachInWorld, shapeStrokeRegions, type NodeInk, type NodeShapes } from 'canvas/NodeShape';
 import { unionBounds } from 'core/geometry/unionBounds';
 import { gateSnapshot } from '../sceneLayerPaint';
 import {
@@ -36,6 +38,7 @@ import {
   regionOf,
   regionTakes,
   regionTakesByBounds,
+  regionMeets,
   type SelectRegion,
 } from 'core/geometry/regionHit';
 
@@ -148,22 +151,28 @@ export function regionPickQuery(
   descriptor: PoseDescriptor<unknown>,
   query: RegionQueryOptions,
 ): PickQuery<unknown> {
+  const { scale } = query;
+  const sized = scale === undefined ? {} : { scale };
   // Null for a node that draws nothing, which has no box to test: `boundsOfPath` would put one at the origin.
   const extentOf = (node: PickCandidate<unknown>, pose: unknown, derived: Path | null | undefined, shapes: NodeShapes | undefined, includeOverflow: boolean) => {
     const g = poseDescriptorForNode(descriptor, node);
     const box = derived ? boundsOfPaths([derived]) : regionBoundsOf(node, pose, g);
     const overflow = includeOverflow
-      ? findShapeOverflow(node as never, pose, { derivedPath: derived, shapes, ...(query.scale !== undefined ? { scale: query.scale } : {}) })
+      ? findShapeOverflow(node as never, pose, { derivedPath: derived, shapes, ...sized })
       : null;
     return overflow ? (box === null ? overflow : unionBounds([box, overflow])!) : box;
   };
+  const inkOf = (node: PickCandidate<unknown>, pose: unknown, derived: Path | null | undefined, inherited: InheritedPaint | undefined, shapes: NodeShapes | undefined): NodeInk | null =>
+    findShapeInk(node as never, pose, { inherited, shapes, derivedPath: derived, ...sized });
   return {
     includeGroups: query.includeGroups === true,
     intersectClips: true,
-    broad: { box: r.bounds, pxPerWorld: query.scale ?? 1 },
-    ...(query.scale !== undefined ? { scale: query.scale } : {}),
-    clipAdmits: (clip, node, pose, derived, shapes) => {
-      const meet = overlapOf(extentOf(node, pose, derived, shapes, true), r.bounds);
+    broad: { box: r.bounds, pxPerWorld: scale ?? 1 },
+    ...sized,
+    clipAdmits: (clip, node, pose, derived, shapes, inherited) => {
+      const extent = extentOf(node, pose, derived, shapes, true);
+      const ink = mode === 'intersect' && extent !== null && node.kind !== 'group' ? inkOf(node, pose, derived, inherited, shapes) : null;
+      const meet = overlapOf(ink && extent ? growRect(extent, inkReachInWorld(ink, pose, scale)) : extent, r.bounds);
       return meet !== null && pathIntersectsRect(clip, meet);
     },
     hits: (node, pose, derived, inherited, shapes) => {
@@ -171,17 +180,27 @@ export function regionPickQuery(
       const b = extentOf(node, pose, derived, shapes, mode !== 'centers');
       if (b === null) return false;
       const decided = regionTakesByBounds(r, mode, b);
-      if (decided !== undefined) return decided;
-      let ink: boolean | undefined;
-      const filled = (): boolean => ink ??= findShapeInk(node as never, pose, { inherited, shapes, derivedPath: derived })?.filled !== false;
-      return regionTakes(r, mode, b, () =>
-        asInked(filled, findShapeSilhouette(node as never, pose, { derivedPath: derived, shapes, ...(query.scale !== undefined ? { scale: query.scale } : {}) }) ?? derived
+      let held: NodeInk | null | undefined;
+      const ink = (): NodeInk | null => (held === undefined ? held = inkOf(node, pose, derived, inherited, shapes) : held);
+      const filled = (): boolean => ink()?.filled !== false;
+      const byOutline = decided ?? regionTakes(r, mode, b, () =>
+        asInked(filled, findShapeSilhouette(node as never, pose, { derivedPath: derived, shapes, ...sized }) ?? derived
           ?? poseOutline(isPolygonPathPose(pose) ? pose : framedBounds(pose, g), b)), filled);
+      if (byOutline || mode !== 'intersect') return byOutline;
+      // Past the outline, or inside a hollow one, the stroke painted along it can still meet the region.
+      const inked = ink();
+      if (inked === null || regionTakesByBounds(r, mode, growRect(b, inkReachInWorld(inked, pose, scale))) === false) return false;
+      return shapeStrokeRegions(node as never, pose, inked, { derivedPath: derived, inherited, shapes, ...sized })
+        .some((band) => regionMeets(r, band));
     },
     inPlane: (m) => regionPickQuery(regionInPlane(r, m), mode, descriptor,
-      query.scale === undefined ? query : { ...query, scale: query.scale / meanScale(m.scale) }),
+      scale === undefined ? query : { ...query, scale: scale / meanScale(m.scale) }),
     // A copy is tested by every walk, so the query carried into one asks no index.
-    inCopy: (m) => ({ ...regionPickQuery(regionInCopy(r, m), mode, descriptor, query), broad: undefined }),
+    // `m` takes world into the copy's source, so a source unit is drawn 1 / m's scale as large.
+    inCopy: (m) => ({
+      ...regionPickQuery(regionInCopy(r, m), mode, descriptor, { ...query, scale: (scale ?? 1) / Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) }),
+      broad: undefined,
+    }),
   };
 }
 

@@ -9,7 +9,7 @@ import { derivesPath } from './memo';
 import type { InheritedPaint } from 'core/scene/inheritedPaint';
 import { strokedPathBounds } from './strokedBounds';
 import {
-  dashedInkCovers, dashedRegion, dashScaleOf, inkCovers, sameDashScale, trimmedOutline,
+  dashedInkCovers, dashedRegion, dashScaleOf, headRegions, inkCovers, sameDashScale, trimmedOutline,
   type DashScale, type PickReach, type TrimmedOutline,
 } from './pickOutline';
 import { inkReach, inkStroke, pathCommand, withAnimatedStrokeTrim, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
@@ -39,10 +39,10 @@ function framedPart(path: Path, pose: unknown, frame: Affine): FramedPart {
   return made;
 }
 
-/** A dashed part's painted region, and the frame, stroke and view scale it was built under. */
+/** A part's stroke as the region it paints, and the frame, stroke and view scale it was built under. */
 interface DashedPart { frame: Affine | null; stroke: Stroke; scale: DashScale; region: Path }
 
-// Building a dashed region walks every dash, and a hover picks once per pointer move, so the last one built is kept
+// Building a region walks every dash, and a hover picks once per pointer move, so the last one built is kept
 // per part path, keyed like FRAMED on the frame's values.
 const DASHED = new WeakMap<Path, DashedPart>();
 
@@ -202,5 +202,17 @@ export function partsCover(
       }
     }
     return inkCovers(world, ink, trimmed, x, y, opts);
+  });
+}
+
+/** The world regions the strokes of a derived path in `parts` paint, each part's in its own stroke. */
+export function partsStrokeRegions(
+  node: { data?: unknown }, parts: readonly DerivedPart[], pose: unknown, scale: number | undefined, inherited: InheritedPaint | undefined,
+): Path[] {
+  const frame = poseFrameOf(pose);
+  return parts.flatMap((part) => {
+    const { stroke } = resolvePartPaint(part, node.data as PaintData | null, inherited);
+    if (stroke === null) return [];
+    return stroke.paint == null ? headRegions(part.path, pose, stroke, scale) : [dashedPartRegion(part.path, pose, frame, stroke, scale)];
   });
 }

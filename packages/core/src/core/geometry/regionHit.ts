@@ -136,6 +136,9 @@ export function regionTakesByBounds(region: SelectRegion, mode: LassoHitMode, b:
   return undefined;
 }
 
+/** Whether `region` meets the closed shape `path` fills. */
+export const regionMeets = (region: SelectRegion, path: Path): boolean => polygonIntersectsPath(region.verts, path);
+
 /**
  * Whether `region` takes a node under `mode`, given its bounds `b`
  * from {@link regionBoundsOf}, and its drawn outline on demand.
