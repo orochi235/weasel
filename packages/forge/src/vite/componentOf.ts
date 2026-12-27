@@ -106,23 +106,40 @@ function assigned(tsm: typeof ts, checker: ts.TypeChecker, source: ts.SourceFile
     if (kind) extra.set(callee.local, kind);
   }
   const { bindings, wrappers } = scan(program, extra);
-  const node = uncast(prop(objectOf(defaultExportOf(program, bindings), bindings, wrappers), 'component', bindings, wrappers));
-  if (!node || dottedName(node) === undefined || node.start == null || node.end == null) return undefined;
-  const at = nodeAt(tsm, source, node.start, node.end);
-  const symbol = !at
-    ? undefined
-    : tsm.isShorthandPropertyAssignment(at.parent) && at.parent.name === at
-      ? checker.getShorthandAssignmentValueSymbol(at.parent)
-      : checker.getSymbolAtLocation(tsm.isPropertyAccessExpression(at) ? at.name : at);
+  const node = prop(objectOf(defaultExportOf(program, bindings), bindings, wrappers), 'component', bindings, wrappers);
+  const name = uncast(node);
+  if (!node || !name || dottedName(name) === undefined || node.start == null || node.end == null) return undefined;
+  const at = expressionAt(tsm, source, node.start, node.end);
+  const symbol = at && symbolNamed(tsm, checker, at);
   return symbol && resolved(tsm, checker, symbol);
 }
 
-/** The identifier or member access spanning exactly `start` to `end` in `source`. */
-function nodeAt(tsm: typeof ts, source: ts.SourceFile, start: number, end: number): ts.Node | undefined {
-  let found: ts.Node | undefined;
+/** The symbol `expr` names, through parentheses, casts, and type arguments: an identifier, `a.b`, or `a['b']`. */
+function symbolNamed(tsm: typeof ts, checker: ts.TypeChecker, expr: ts.Expression): ts.Symbol | undefined {
+  let at = expr;
+  while (
+    tsm.isParenthesizedExpression(at) || tsm.isAsExpression(at) || tsm.isSatisfiesExpression(at) || tsm.isNonNullExpression(at) ||
+    tsm.isTypeAssertionExpression(at) || tsm.isExpressionWithTypeArguments(at)
+  ) {
+    at = at.expression;
+  }
+  if (tsm.isIdentifier(at)) {
+    return tsm.isShorthandPropertyAssignment(at.parent) && at.parent.name === at
+      ? checker.getShorthandAssignmentValueSymbol(at.parent)
+      : checker.getSymbolAtLocation(at);
+  }
+  if (tsm.isPropertyAccessExpression(at)) return checker.getSymbolAtLocation(at.name);
+  return tsm.isElementAccessExpression(at) && tsm.isStringLiteralLike(at.argumentExpression)
+    ? checker.getPropertyOfType(checker.getTypeAtLocation(at.expression), at.argumentExpression.text)
+    : undefined;
+}
+
+/** The outermost expression spanning exactly `start` to `end` in `source`. */
+function expressionAt(tsm: typeof ts, source: ts.SourceFile, start: number, end: number): ts.Expression | undefined {
+  let found: ts.Expression | undefined;
   const visit = (node: ts.Node): void => {
     if (found || node.pos > start || node.end < end) return;
-    if (node.end === end && node.getStart(source) === start && (tsm.isIdentifier(node) || tsm.isPropertyAccessExpression(node))) found = node;
+    if (node.end === end && node.getStart(source) === start && tsm.isExpression(node)) found = node;
     else tsm.forEachChild(node, visit);
   };
   visit(source);
@@ -173,16 +190,17 @@ function calleeKind(
   return undefined;
 }
 
-/** The symbol a `const x = y` names as `y`, through casts, as the story index's tracer follows it; else undefined. */
+/** The symbol a `const x = y` names as `y`, or a `const { y: x } = ns` takes off `ns`; else undefined. */
 function constAliasOf(tsm: typeof ts, checker: ts.TypeChecker, symbol: ts.Symbol): ts.Symbol | undefined {
   const declaration = symbol.valueDeclaration;
-  if (!declaration || !tsm.isVariableDeclaration(declaration) || !declaration.initializer) return undefined;
-  if (!(tsm.getCombinedNodeFlags(declaration) & tsm.NodeFlags.Const)) return undefined;
-  let init: ts.Expression = declaration.initializer;
-  while (tsm.isParenthesizedExpression(init) || tsm.isAsExpression(init) || tsm.isSatisfiesExpression(init) || tsm.isNonNullExpression(init) || tsm.isTypeAssertionExpression(init)) {
-    init = init.expression;
-  }
-  return tsm.isIdentifier(init) ? checker.getSymbolAtLocation(init) : undefined;
+  if (!declaration || !(tsm.getCombinedNodeFlags(declaration) & tsm.NodeFlags.Const)) return undefined;
+  if (tsm.isVariableDeclaration(declaration)) return declaration.initializer && symbolNamed(tsm, checker, declaration.initializer);
+  if (!tsm.isBindingElement(declaration) || declaration.initializer || declaration.dotDotDotToken) return undefined;
+  const from = declaration.parent.parent;
+  const key = declaration.propertyName ?? declaration.name;
+  return tsm.isVariableDeclaration(from) && from.initializer && (tsm.isIdentifier(key) || tsm.isStringLiteral(key))
+    ? checker.getPropertyOfType(checker.getTypeAtLocation(from.initializer), key.text)
+    : undefined;
 }
 
 /** The identifier an import in `source` binds `name` to. */

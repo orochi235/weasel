@@ -37,6 +37,12 @@ export const Resized = (_props: { kind: 'c' } | { kind: 'b'; size: string } | { 
     'sized.stories.ts': `import { Sized } from './Sized';\nexport default { component: Sized };\n`,
     'resized.stories.ts': `import { Resized } from './Sized';\nexport default { component: Resized };\n`,
     'types.ts': `export type ComponentType = (props: never) => null;\n`,
+    'widgets.ts': `export { Button } from './Button';\n`,
+    'element.stories.ts': `import * as Parts from './widgets';\nexport default { title: 'ui/Overview', component: Parts['Button'] };\n`,
+    'template.stories.ts': `import * as Parts from './widgets';\nexport default { title: 'ui/Overview', component: (Parts[\`Button\`]) as never };\n`,
+    'memberAlias.stories.ts': `import * as Parts from './widgets';\nconst Demo = Parts.Button;\nexport default { title: 'Controls/Button', component: Demo };\n`,
+    'elementAlias.stories.ts': `import * as Parts from './widgets';\nconst Demo = Parts['Button'];\nexport default { title: 'Controls/Button', component: Demo };\n`,
+    'pickedAlias.stories.ts': `import * as Parts from './widgets';\nconst { Button: Demo } = Parts;\nexport default { title: 'Controls/Button', component: Demo };\n`,
   };
   const stories = Object.keys(files).filter((name) => name.endsWith('.stories.ts'));
   const api = (name: string, fallback?: string): ReadApi | null => reader.api(at(`${name}.stories.ts`), fallback);
@@ -59,6 +65,13 @@ export const Resized = (_props: { kind: 'c' } | { kind: 'b'; size: string } | { 
     expect(api('alias', 'Overview')?.component?.name).toBe('Button');
     expect(api('aliasCast', 'Overview')?.component?.name).toBe('Button');
     expect(api('localAlias', 'Overview')?.component?.name).toBe('Button');
+  });
+
+  it('reads a component taken off a namespace import by a string key, or through a local const', () => {
+    for (const name of ['element', 'template', 'memberAlias', 'elementAlias', 'pickedAlias']) {
+      expect(api(name, 'Button')?.component?.name, name).toBe('Button');
+      expect(names(api(name, 'Button')), name).toEqual(['label', 'tone']);
+    }
   });
 
   it("reads a meta's component written through a cast", () => {
