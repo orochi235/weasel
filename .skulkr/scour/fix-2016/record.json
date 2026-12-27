@@ -1,0 +1,341 @@
+{
+ "run": 2016,
+ "areas": [
+  {
+   "area": "renderer.testing_2",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "299de7b19dfd3d7c54d3f0a4591775602c6ad288",
+     "defects": [
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedProgramState.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/glRecorder.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedProgramState.ts",
+        "packages/renderer/src/testing/glRecorder.ts",
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/glRecorder.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts",
+        "packages/renderer/src/testing/pendingUploads.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts",
+        "packages/renderer/src/testing/drawnRanges.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedVertices.ts",
+        "packages/renderer/src/testing/drawnRanges.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedArg.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] one stride was reported for a buffer read by vertex and by instance (scour): fixed db21e4b4ce",
+       "sha": "db21e4b4ce"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] an input the shader never reads counted as a program input (scour): fixed c260817082",
+       "sha": "c260817082"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] a relink read source text that was never compiled (scour): fixed ad0a4f936b",
+       "sha": "ad0a4f936b"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] deleting the current program dropped its input mask (scour): fixed cbe7297486. A deleted program now also answers no lookup and can't be used again, as in WebGL.",
+       "sha": "cbe7297486"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] `u_weights` and `u_weights[0]` got two uniform locations (scour): fixed 409452369c",
+       "sha": "409452369c"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] a null element-buffer upload threw (scour): fixed 3cf313f325",
+       "sha": "3cf313f325"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] an upload with no buffer bound was reported (scour): fixed 3cf313f325. A write past the end of its buffer, which WebGL also refuses, is no longer an upload. One case in `vertexUploads.test.ts` relied on such a write, so I changed it to write in range.",
+       "sha": "3cf313f325"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] vertex data uploaded before the first ARRAY_BUFFER bind disappeared (scour): fixed 3cf313f325",
+       "sha": "3cf313f325"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] indices copied from a staging buffer were unknown (scour): fixed 3cf313f325",
+       "sha": "3cf313f325"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] index uploads through copy targets were lost before the first element bind (scour): fixed 3cf313f325",
+       "sha": "3cf313f325"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] a zero-byte copy discarded known indices (scour): fixed 3cf313f325",
+       "sha": "3cf313f325"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] a draw through a buffer copy lost the original upload (scour): fixed 3cf313f325",
+       "sha": "3cf313f325"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] rewriting indices after an unknown copy never restored tracking (scour): fixed 3cf313f325",
+       "sha": "3cf313f325"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] a sparse indexed draw consumed uploads its indices skip (scour): fixed 0c588c5466",
+       "sha": "0c588c5466"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] a draw consumed uploads written only to vertex padding (scour): fixed 0c588c5466",
+       "sha": "0c588c5466"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] class-backed WebGPU dictionaries stayed live in a recorded descriptor (scour): fixed bfd8a7d0ad. `recordedDescriptor`'s type now admits only the buffer, texture, view, render pass, and canvas configuration descriptors, so its table of handle members is complete. There is no changeset, because `fakeGpuDevice` is not published.",
+       "sha": "bfd8a7d0ad"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2016-renderer.testing_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 7542,
+       "total": 7542
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.5034056000000002,
+     "minutes": 19.196166666666667
+    },
+    {
+     "n": 2,
+     "on": "5360663512c5dbd64711ba379ba3d90b5325a488",
+     "defects": [
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/vertexInputs.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/vertexInputs.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimCutBands.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "- [D79] Zero-work draw calls counted as evidence the trim shader drew (scour): fixed 3274fa5ed3. The recorder's `DRAW_COUNTS` table now answers this for both the recorder and the comparison. The draw wrapper moved out of `paint` into `testing/watchDraws.ts`.",
+       "sha": "3274fa5ed3"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "- [D80] The even-odd stencil comparison can pass without either fill using the stencil (scour): fixed d8c34c5a33. Each stencil user states how many fills it draws through parity: two for the even-odd user, none for the rest. Both frames are checked for every trim. A throwaway test counted 0 parity draws for a plain even-odd path and 1 for a `stencilledEvenOdd` one, so plain fills would fail the check.",
+       "sha": "d8c34c5a33"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "- [D71] Parenthesized layout expressions erase the recorder's shader input map (scour): fixed d8f071b75b, with a changeset.",
+       "sha": "d8f071b75b"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "- [D73] GLSL ES 1.00 vertex attributes vanish from the linked input map (scour): fixed 338f8b7d85, with a changeset.",
+       "sha": "338f8b7d85"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "- [D84] Curved cut bands excuse pixels where a dashed stroke has no cap (scour): fixed c4fecce77f. It reads the ribbon's own `pieces`, through `measure` and the insets.",
+       "sha": "c4fecce77f"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour2016-renderer.testing_2-b2",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 7542,
+       "total": 7542
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.6619359999999996,
+     "minutes": 25.84525
+    }
+   ]
+  }
+ ],
+ "commit": "299de7b19dfd3d7c54d3f0a4591775602c6ad288",
+ "on": "main",
+ "started": "2026-12-26T17:27:50.145Z"
+}
