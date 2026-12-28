@@ -49,13 +49,15 @@ function existingGroup(ctrl: SymmetryController): NodeId | null {
 export function useSymmetrySession(
   scene: SymmetryController['scene'], spec: Pick<SymmetrySpec, 'kind' | 'angle'>, page: SymmetrySessionPage,
 ): SymmetrySession {
-  const [held, setHeld] = useState<NodeId | null>(null);
+  const [session, setSession] = useState<{ scene: typeof scene; id: NodeId } | null>(null);
+  const held = session?.scene === scene ? session.id : null;
+  if (session !== null && session.scene !== scene) setSession(null);
   const controller = useMemo(() => createSymmetry(scene), [scene]);
 
   useLayoutEffect(() => {
     if (held === null) return undefined;
     return scene.subscribe(() => {
-      if (controller.read(held) === null) setHeld(null);
+      if (controller.read(held) === null) setSession(null);
     });
   }, [scene, controller, held]);
 
@@ -67,13 +69,13 @@ export function useSymmetrySession(
 
   const toggle = () => {
     if (held !== null) {
-      setHeld(null);
+      setSession(null);
       return;
     }
     const center = { x: (page.x ?? 0) + page.width / 2, y: (page.y ?? 0) + page.height / 2 };
     const parent = page.id === undefined ? null : pageNodeOf(scene, page.id);
-    setHeld(existingGroup(controller) ?? controller.create({ center, symmetry: spec, parent }));
+    setSession({ scene, id: existingGroup(controller) ?? controller.create({ center, symmetry: spec, parent }) });
   };
-  const hold = (id: NodeId | null) => setHeld(id !== null && controller.read(id) !== null ? id : null);
+  const hold = (id: NodeId | null) => setSession(id !== null && controller.read(id) !== null ? { scene, id } : null);
   return { controller, held, toggle, hold };
 }
