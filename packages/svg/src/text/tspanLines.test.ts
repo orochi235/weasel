@@ -202,6 +202,13 @@ describe('a tspan placed by the text\'s x list', () => {
   });
 });
 
+describe('a first tspan with an x and a y of its own', () => {
+  it('places the text at both', () => {
+    expect(text('<text font-size="10"><tspan x="10" y="20">A</tspan><tspan x="10" y="40">B</tspan></text>').node)
+      .toMatchObject({ text: 'A\nB', x: 10, y: 10 });
+  });
+});
+
 describe('uneven pitches over several lines each', () => {
   it('weigh each step by the lines it covers, keeping the span from first to last baseline', () => {
     const { node } = text('<text font-size="10" xml:space="preserve"><tspan x="0" y="0">A</tspan>'

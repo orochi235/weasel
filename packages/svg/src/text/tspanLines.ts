@@ -194,6 +194,7 @@ export class LineTracker {
     const fits = !(stated > MAX_STATED_LINES);
     if (!fits) this.onWarn(`<tspan ${LINES_ATTR}="${tspan.getAttribute(LINES_ATTR)}"> states more than ${MAX_STATED_LINES} lines; read as one`);
     const lines = Number.isInteger(stated) && stated >= 0 && fits ? stated : 1;
+    if (!afterText && !statesLines(tspan)) return 0;
     if (afterText && lines > 0) this.sample(moved ? this.at - from : 0, lines, glyphs);
     return lines;
   }
