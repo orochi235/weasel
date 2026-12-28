@@ -1,6 +1,7 @@
+import { prefNumberDisplay } from '@weasel-js/prefs-kernel/internal';
 import type { MenuEntry } from '@weasel-js/menu';
 import {
-  prefDisplayBounds, prefBoundedNumber, prefQuantityHeld, prefQuantityIn, prefQuantityShown, prefQuantityWith, prefStringHeld, prefUnitAccepts, resolvePrefUnit,
+  prefBoundedNumber, prefQuantityHeld, prefQuantityIn, prefQuantityShown, prefQuantityWith, prefStringHeld, prefUnitAccepts, resolvePrefUnit,
   type PrefBoolean, type PrefColor, type PrefEnum, type PrefNumber, type PrefQuantity, type PrefString,
 } from '@weasel-js/prefs-schema';
 import { endlessAllows, unitSymbol } from '@weasel-js/quantity';
@@ -69,7 +70,7 @@ export function numberRows(src: RowAccess, given: PrefNumber, key: string, path:
   const leaf = prefBoundedNumber(given, values);
   const unit = leaf.unit && resolvePrefUnit(leaf.unit);
   const stored = values(path);
-  const { min, max, step, endless } = prefDisplayBounds(leaf);
+  const { bounds: { min, max, step, endless }, toDisplay, fromDisplay } = prefNumberDisplay(leaf, unit);
   const disabled = off || leaf.readout === true;
   const display = leaf.display ?? unit?.display;
   return [{
@@ -77,7 +78,7 @@ export function numberRows(src: RowAccess, given: PrefNumber, key: string, path:
     ...(leaf.icon ? { icon: leaf.icon } : {}),
     ...(disabled ? { disabled } : {}),
     value: typeof stored === 'number' && (Number.isFinite(stored) || endlessAllows(leaf.endless, stored))
-      ? (unit ? unit.toDisplay(stored) : stored)
+      ? toDisplay(stored)
       : undefined,
     ...(min === undefined ? {} : { min }),
     ...(max === undefined ? {} : { max }),
@@ -88,7 +89,7 @@ export function numberRows(src: RowAccess, given: PrefNumber, key: string, path:
     ...(leaf.infinity === undefined ? {} : { infinity: leaf.infinity }),
     ...(unit ? { accepts: prefUnitAccepts(unit) } : {}),
     ...(leaf.clearable && !leaf.readout ? { clear: () => onChange(path, undefined) } : {}),
-    set: leaf.readout ? noop : (shown) => onChange(path, unit ? unit.fromDisplay(shown) : shown),
+    set: leaf.readout ? noop : (shown) => onChange(path, fromDisplay(shown)),
   }];
 }
 

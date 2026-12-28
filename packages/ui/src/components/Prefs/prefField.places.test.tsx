@@ -64,3 +64,20 @@ describe('a typed number leaf with a word for infinity', () => {
     expect(field({ ...plain, infinity: 'none' } as PrefNumber, 0.5).input).toHaveValue('0.5');
   });
 });
+
+it.each([
+  [{ toDisplay: (v: number) => 1 / v, fromDisplay: (v: number) => 1 / v }, 'max', -Infinity],
+  [{ toDisplay: Math.atan, fromDisplay: Math.tan }, 'max', Infinity],
+  [{ scale: -2 }, 'both', -Infinity],
+] as const)('round-trips a number field’s infinity stop (%j)', (unit, endless, shown) => {
+  const setValue = vi.fn();
+  const props = prefFieldProps(length({ unit, endless, min: 2, max: 10 }), { value: Infinity, setValue }, 'form');
+  if (props?.kind !== 'number') throw new Error('expected a number field');
+  expect(props.value).toBe(shown);
+  props.onChange?.(shown);
+  expect(setValue).toHaveBeenLastCalledWith(Infinity);
+  if (endless === 'both') {
+    props.onChange?.(-shown);
+    expect(setValue).toHaveBeenLastCalledWith(-Infinity);
+  }
+});
