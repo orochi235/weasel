@@ -16,7 +16,7 @@ import { StoryGlobalsContext } from './StoryGlobalsContext';
 import { createTrialFrames, type TrialFrames, TrialFramesContext } from './trialFrames';
 
 const persisted = vi.hoisted(() => ({ value: {} as Record<string, string> }));
-vi.mock('./cssVars/overrides', () => ({ useCssOverrides: () => [persisted.value] }));
+vi.mock('./cssVars/useCssOverrides', () => ({ useCssOverrides: () => persisted.value }));
 
 const entry: IndexEntry = { id: 'test-live--live', title: 'Test/Live', name: 'Live', exportName: 'Live', file: '/x.stories.tsx' };
 const other: IndexEntry = { ...entry, id: 'test-live--other', name: 'Other', exportName: 'Other' };

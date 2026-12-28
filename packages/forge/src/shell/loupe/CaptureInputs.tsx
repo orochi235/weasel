@@ -2,7 +2,7 @@ import { TrialIdContext, useTrialClockHandle } from '@weasel-js/labkit';
 import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { StoryGlobals, StoryLayout } from '../../protocol/messages';
 import { shownTime } from '../../timeline/shown';
-import { useCssOverrides } from '../cssVars/overrides';
+import { useCssOverrides } from '../cssVars/useCssOverrides';
 import { createCaptureTrials, type LoupeCapture, LoupeCaptureContext, LoupeTrialsContext, type Revision, type TrialInputs } from './captureContext';
 import { createLiveLenses, LiveLensesContext } from './liveLenses';
 
@@ -26,7 +26,7 @@ export interface CaptureInputsProps {
 export function CaptureInputs({ entry, layout, config, state, storyGlobals, timed = false }: CaptureInputsProps) {
   const trials = useContext(LoupeTrialsContext);
   const trialId = useContext(TrialIdContext);
-  const [overrides] = useCssOverrides();
+  const overrides = useCssOverrides();
   const withdraw = useRef<(() => void) | null>(null);
   const handle = useTrialClockHandle();
   const clock = timed ? (handle?.clock ?? null) : null;

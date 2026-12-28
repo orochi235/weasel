@@ -123,8 +123,7 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
     [tab, tokens, overrides, edited, theme],
   );
 
-  const state = useMemo(() => ({ overrides, scales: edited }), [overrides, edited]);
-  const { save, ...saveRow } = useThemeSave({ theme, themeApi, state, history, trialId });
+  const { save, ...saveRow } = useThemeSave({ theme, themeApi, history, trialId });
   const onCollapsedChange = useCallback(
     (category: TokenCategory, collapsed: boolean) => setFolds((prev) => ({ ...prev, [category]: collapsed })),
     [setFolds],

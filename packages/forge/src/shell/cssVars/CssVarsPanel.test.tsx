@@ -278,6 +278,22 @@ describe('CssVarsPanel', () => {
     expect((setsOf(received) as VarsSet[]).at(-1)).toMatchObject({ name: '--wzl-space-8', value: expect.stringMatching(/px$/) });
   });
 
+  it('offers a save for a drag only once it is released', async () => {
+    location.hash = '#/x--a';
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    const { received } = await openTrial('A');
+    const slider = row(vars(), 'space').getByRole('slider', { name: '--wzl-space-8' });
+    slider.parentElement!.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 24);
+    fireEvent.pointerDown(slider, { clientX: 500, clientY: 12, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 300, clientY: 12, pointerId: 1 });
+    await flush();
+    expect(setsOf(received).length).toBeGreaterThan(0);
+    expect(vars().queryByRole('button', { name: 'Save to theme' })).toBeNull();
+    fireEvent.pointerUp(document, { clientX: 300, clientY: 12, pointerId: 1 });
+    await flush();
+    expect(vars().getByRole('button', { name: 'Save to theme' })).toBeEnabled();
+  });
+
   it('files the theme’s tokens into collapsible sections, with the gray ramp as one row of swatches', async () => {
     location.hash = '#/x--a';
     renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);

@@ -11,7 +11,7 @@ import type { StoryGlobals } from '../protocol/messages';
 import type { IndexEntry } from '../story/types';
 import type { AnswerBook } from './answers';
 import type { FrameActions } from './frameActions';
-import { useCssOverrides } from './cssVars/overrides';
+import { useCssOverrides } from './cssVars/useCssOverrides';
 import { closeLink, type Link, useFrameLink } from './frameLink';
 import { type Fault, neverStarted } from './linkStatus';
 import { FramePoolContext, HELLO_TIMEOUT_MS, moveFrame } from './framePool';
@@ -136,7 +136,7 @@ export function FrameView(props: FrameViewProps) {
   );
   const trialId = useContext(TrialIdContext);
   const frames = useContext(TrialFramesContext);
-  const [overrides] = useCssOverrides();
+  const overrides = useCssOverrides();
   const pool = useContext(FramePoolContext);
   const lab = useLabContext();
   const src = `${frameUrl}#${entry.id}`;

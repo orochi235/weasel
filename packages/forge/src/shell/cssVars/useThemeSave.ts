@@ -7,7 +7,8 @@ import { applyScaleEdits, type ScaleEditResult } from './saveScales';
 import { applyTokenEdits, unpinTokens } from './saveTokens';
 import { editedScales, type UnsavedScale } from './themeScales';
 import { chainOf, isKnown, noteGenerated, noteWritten, type ShownTheme, TOKEN_PREFIX, type ThemeChain, type TrialTheme } from './trialTheme';
-import type { VarsHistory, VarsState } from './varsHistory';
+import type { VarsHistory } from './varsHistory';
+import type { VarsState } from './varsState';
 import { dropSave, isCurrent, type Notice, reportSave, saveRecordOf, startSave, subscribeSaveRecords, trialSaveKey } from './saveRecords';
 
 
@@ -39,8 +40,7 @@ export interface ThemeSaveOptions {
   readonly theme: TrialTheme;
   /** Where a save goes. Defaults to the dev server's theme store. */
   readonly themeApi: ThemeApi | undefined;
-  /** The trial's edits as last rendered. A save writes them as `history` holds them committed. */
-  readonly state: VarsState;
+  /** The trial's edits, saved and offered to save as committed, without a drag under way. */
   readonly history: VarsHistory;
   /** The trial the edits are of, whose last save's outcome is kept with it. Null for a panel outside any trial. */
   readonly trialId?: string | null;
@@ -197,15 +197,15 @@ async function writeEdits(api: ThemeApi, { name, chain: shown, selection }: Tria
  * the definition writes its value out or pinned over what it derives. An edit {@link editsIn} leaves out stays the
  * trial's own, as every edit does under a theme with no definition file, and `leftOut` says why.
  */
-export function useThemeSave({ theme, themeApi, state, history, trialId = null }: ThemeSaveOptions): ThemeSave {
-  const sorted = useMemo(() => editsIn(state, theme), [state, theme]);
+export function useThemeSave({ theme, themeApi, history, trialId = null }: ThemeSaveOptions): ThemeSave {
+  const committed = history.committed();
+  const sorted = useMemo(() => editsIn(committed, theme), [committed, theme]);
   const own = useId();
   const key = trialId === null ? `panel:${own}` : trialSaveKey(trialId);
   const read = useCallback(() => saveRecordOf(key), [key]);
   const record = useSyncExternalStore(subscribeSaveRecords, read, read);
   // A panel outside any trial keeps its record only while it is mounted.
   useEffect(() => (trialId === null ? () => dropSave(key) : undefined), [trialId, key]);
-  const committed = history.committed();
   const current = record !== undefined && !record.saving && isCurrent(record, theme.name, committed);
   const stale = record !== undefined && !record.saving && !current;
   useEffect(() => {

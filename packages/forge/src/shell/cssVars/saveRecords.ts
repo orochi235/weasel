@@ -1,5 +1,5 @@
 import { createEmitter, deepEqual } from '@weasel-js/registry';
-import type { VarsState } from './varsHistory';
+import type { VarsState } from './varsState';
 
 export type Notice = { readonly outcome: 'saved' | 'error'; readonly text: string };
 

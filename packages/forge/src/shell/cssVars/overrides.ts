@@ -1,10 +1,7 @@
-import { usePersistedState } from '@weasel-js/labkit';
 import { getOwn } from '@weasel-js/registry';
 import { isSafeOverride } from '../../frame/safeOverride';
 
 export type CssOverrides = Readonly<Record<string, string>>;
-
-const NONE: CssOverrides = {};
 
 /**
  * Whether an override holds no value: its field was emptied, and shows `unset` until it is typed into or reset. The
@@ -26,8 +23,3 @@ export function overrideValue(overrides: CssOverrides, name: string): string | u
 
 /** The trial's record of its overrides. Closing the trial deletes it; dropping every override leaves it empty. */
 export const OVERRIDES_VALUE = 'fg-css-overrides';
-
-/** The CSS variable overrides of the trial this is rendered inside, persisted with it. */
-export function useCssOverrides() {
-  return usePersistedState<CssOverrides>(OVERRIDES_VALUE, NONE, { scope: 'trial' });
-}

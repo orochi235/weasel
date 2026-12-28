@@ -7,7 +7,8 @@ import { forgetSaves } from './saveRecords';
 import { chainOf, DEFAULT_THEME, forgetWritten, type ShownTheme, useTrialTheme } from './trialTheme';
 import { scaleValuesFor } from './themeScales';
 import { editsIn, useThemeSave } from './useThemeSave';
-import type { VarsHistory, VarsState } from './varsHistory';
+import type { VarsHistory } from './varsHistory';
+import type { VarsState } from './varsState';
 
 const weasel = THEME_SOURCES.weasel as ThemeDefinition;
 const saved = (more: Partial<Extract<PutResult, { status: 'saved' }>> = {}): PutResult => ({
@@ -43,7 +44,6 @@ function store(answer: () => PutResult) {
 function fakeHistory(overrides: CssOverrides): VarsHistory & { settle: ReturnType<typeof vi.fn<VarsHistory['settle']>> } {
   let now: VarsState = { overrides, scales: {} };
   return {
-    current: () => now,
     committed: () => now,
     commit: vi.fn(),
     preview: vi.fn(),
@@ -58,7 +58,7 @@ function fakeHistory(overrides: CssOverrides): VarsHistory & { settle: ReturnTyp
 }
 
 function mount(api: ThemeApi, overrides: CssOverrides, history = fakeHistory(overrides), theme = DEFAULT_THEME) {
-  const { result } = renderHook(() => useThemeSave({ theme: useTrialTheme(theme, {}), themeApi: api, state: { overrides, scales: {} }, history }));
+  const { result } = renderHook(() => useThemeSave({ theme: useTrialTheme(theme, {}), themeApi: api, history }));
   const save = () => act(() => result.current.save());
   return { result, history, save };
 }
@@ -104,7 +104,7 @@ describe('useThemeSave', () => {
     const overrides = { '--wzl-surface': '#111111' };
     const history = fakeHistory(overrides);
     const { result } = renderHook(() =>
-      useThemeSave({ theme: useTrialTheme('win', {}, listing), themeApi: listing, state: { overrides, scales: {} }, history }),
+      useThemeSave({ theme: useTrialTheme('win', {}, listing), themeApi: listing, history }),
     );
     expect(result.current.unsavable).toBe(true);
     await act(async () => {});
@@ -253,7 +253,6 @@ describe('a save notice', () => {
   function movable(overrides: CssOverrides) {
     const history = fakeHistory(overrides);
     let now: VarsState = { overrides, scales: {} };
-    history.current = () => now;
     history.committed = () => now;
     history.settle.mockImplementation((_before, clean) => {
       now = clean(now);
@@ -264,7 +263,7 @@ describe('a save notice', () => {
   function mountMovable(api: ThemeApi, overrides: CssOverrides) {
     const { history, move } = movable(overrides);
     const hook = renderHook(({ theme }: { theme: string }) =>
-      useThemeSave({ theme: useTrialTheme(theme, {}), themeApi: api, state: history.committed(), history, trialId: 'n1' }),
+      useThemeSave({ theme: useTrialTheme(theme, {}), themeApi: api, history, trialId: 'n1' }),
       { initialProps: { theme: DEFAULT_THEME } },
     );
     return { ...hook, move, save: () => act(() => hook.result.current.save()) };
