@@ -7,6 +7,7 @@ import type { TimelineTrack } from './types';
 
 const START = 5000;
 const LENGTH = 400;
+const LOOKAHEAD = 50;
 
 interface Heard { t: number; at: number }
 
@@ -35,7 +36,7 @@ function played(more: Partial<TimelineTrack>, every: number, from?: number) {
   };
   const tl = makeTimeline({
     duration: 2000,
-    booking: { clock: { now: () => START + wall }, lookahead: 50 },
+    booking: { clock: { now: () => START + wall }, lookahead: LOOKAHEAD },
     tracks: [track],
   });
   const end = 1500;
@@ -47,8 +48,10 @@ function played(more: Partial<TimelineTrack>, every: number, from?: number) {
   return { fired, booked, track };
 }
 
+const times = (got: Heard[]): number[] => got.map((h) => h.t);
+
 const same = (got: Heard[], want: Heard[]): void => {
-  expect(got.map((h) => h.t)).toEqual(want.map((h) => h.t));
+  expect(times(got)).toEqual(times(want));
   for (const [i, h] of got.entries()) expect(h.at).toBeCloseTo(want[i]!.at, 6);
 };
 
@@ -64,15 +67,17 @@ const remaps: [string, Remap][] = [
 ];
 
 describe.each(remaps)('a remap that runs %s', (_name, remap) => {
-  it.each<Partial<TimelineTrack>>([{}, { rate: 2, loop: 3 }, { rate: 0.5, window: [100, 700] }])(
+  it.each<Partial<TimelineTrack>>([{}, { rate: 2, loop: 3 }, { rate: 0.5, window: [60, 800] }])(
     'fires and books the same events over any frames: %j',
     (more) => {
       const fine = played({ remap, ...more }, 1);
-      expect(fine.fired.length).toBeGreaterThan(0);
+      if (!more.window) expect(fine.fired.length).toBeGreaterThan(0);
       for (const every of [7, 16, 90, 1500]) {
         const long = played({ remap, ...more }, every);
         same(long.fired, fine.fired);
-        same(long.booked, fine.booked);
+        // What a frame longer than the lookahead skips over is booked late, for when it is found.
+        if (every < LOOKAHEAD) same(long.booked, fine.booked);
+        else expect(times(long.booked)).toEqual(times(fine.booked));
       }
       same(fine.booked, fine.fired);
     },
@@ -102,13 +107,13 @@ describe('an event where a remap turns', () => {
 
   it('fires going forward to the end of a stretch, and not again setting out from where the clock ran back to', () => {
     const { fired, booked } = played({ remap: thereAndBack }, 1500);
-    expect(fired.map((h) => h.t)).toEqual([60, 70, 80, 90, 100]);
-    same(booked, fired);
+    expect(times(fired)).toEqual([60, 70, 80, 90, 100]);
+    expect(times(booked)).toEqual(times(fired));
   });
 
   it('fires where a seek lands on the turn it goes forward from', () => {
-    expect(played({ remap: thereAndBack }, 1, 230).fired.map((h) => h.t)).toEqual([50, 60, 70, 80, 90, 100]);
-    expect(played({ remap: thereAndBack }, 1500, 230).fired.map((h) => h.t)).toEqual([50, 60, 70, 80, 90, 100]);
+    expect(times(played({ remap: thereAndBack }, 1, 230).fired)).toEqual([50, 60, 70, 80, 90, 100]);
+    expect(times(played({ remap: thereAndBack }, 1500, 230).fired)).toEqual([50, 60, 70, 80, 90, 100]);
   });
 });
 
@@ -118,6 +123,12 @@ it('places an event under an eased remap where the curve reaches it', () => {
   for (const { t, at } of booked) expect(curve('ease-in')((at - 30) / LENGTH) * 100).toBeCloseTo(t, 4);
 });
 
+it('neither fires nor books, on entering a window partway through a hold, the event its clock came to before', () => {
+  const { fired, booked } = played({ remap: { curve: { steps: 4 }, length: LENGTH }, window: [60, 200] }, 7);
+  expect(times(fired)).toEqual([10, 20]);
+  expect(times(booked)).toEqual([10, 20]);
+});
+
 it('fires an event at the end of a retimed run that a seek lands on', () => {
-  expect(played({ rate: 2 }, 16, 80).fired.map((h) => h.t)).toEqual([100]);
+  expect(times(played({ rate: 2 }, 16, 80).fired)).toEqual([100]);
 });

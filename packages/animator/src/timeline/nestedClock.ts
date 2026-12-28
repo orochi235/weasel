@@ -125,6 +125,9 @@ export interface ForwardRun {
   parentAt(t: number): number;
 }
 
+/** Times on a pass nearer than this are one, since a curve is placed by halving. */
+const SAME_MS = 1e-6;
+
 /**
  * The runs over `stretches` of a pass `pass` ms long that crossing it from `lo` to `hi` makes, `opens` where the
  * crossing takes in what is at `lo`. A run that sets out from where the clock ran back to does not take in its start,
@@ -140,8 +143,9 @@ function crossStretches(
     const start = Math.max(lo, a);
     const end = Math.min(hi, b);
     if (end < start) continue;
-    const opened = opens && start === lo;
     const jumps = a === b;
+    // Set down partway through a hold, it stands on an event its clock came to before.
+    const opened = opens && start === lo && !jumps && start - s.placeOf(s.sourceIn(start)) < SAME_MS;
     // Met at one time alone, it counts as a jump ahead on the way, or as where the crossing stands with the clock going
     // forward from there or at the pass's end.
     if (start === end && !(jumps ? a > lo : lo === hi && opened && (lo < b || b === pass))) continue;
