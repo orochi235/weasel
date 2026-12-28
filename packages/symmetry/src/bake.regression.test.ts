@@ -31,3 +31,11 @@ it.each([1, 2])('keeps scroll through %i derived envelopes', (depth) => {
   expect(shown(mark).y).toBe(before.y);
   expect(shown(copy.id)).toMatchObject({ x: -30, y: before.y });
 });
+
+it('copies across equivalent parallax settings', () => {
+  const { scene, group, bake } = setup(1);
+  scene.add({ kind: 'mark', layer: 'near', parent: group, pose: box(20), data: {} });
+  const result = bake();
+  expect(result.skipped).toEqual([]);
+  expect(scene.childrenOf(result.group)).toHaveLength(2);
+});

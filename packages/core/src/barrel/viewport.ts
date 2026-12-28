@@ -10,7 +10,7 @@ export { VERSION } from '../version';
 // ─── Features: multi-viewport composition ───────────────────────────────────
 export * from '../domains/viewports';
 export {
-  deriveParallaxView, planeMap, toPlane, fromPlane, rectToPlane, rectFromPlane, planeToPlane, planeMatrix,
+  deriveParallaxView, planeKey, planeMap, toPlane, fromPlane, rectToPlane, rectFromPlane, planeToPlane, planeMatrix,
 } from '../core/viewport/parallax';
 export type { ParallaxOptions, ScalarOrXY, PlaneMap } from '../core/viewport/parallax';
 export * from '../domains/poseRun';

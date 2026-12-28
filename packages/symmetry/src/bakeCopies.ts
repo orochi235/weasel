@@ -1,7 +1,6 @@
-import { deepEqual } from '@weasel-js/registry';
 import type { Affine, Point } from '@weasel-js/geom';
 import {
-  definesFrame, statedFields, worldPoseOf, type ClipFromPoseFn, type NodeClip, type NodeId, type Scene, type SceneNode,
+  definesFrame, planeKey, statedFields, worldPoseOf, type ClipFromPoseFn, type NodeClip, type NodeId, type Scene, type SceneNode,
 } from '@weasel-js/core';
 import { carryPose, isBox, type BoxPose } from './carry';
 import { localPoseUnder } from './frames';
@@ -26,7 +25,7 @@ export interface CopyRun {
 function samePlane(scene: AnyScene, a: string, b: string): boolean {
   if (a === b) return true;
   const plane = (l: string) => scene.layers.find((r) => r.id === l)?.parallax;
-  return deepEqual(plane(a), plane(b));
+  return planeKey(plane(a)) === planeKey(plane(b));
 }
 
 /** `pose` moved back by `shift`: from where it shows to where it is stored. */
