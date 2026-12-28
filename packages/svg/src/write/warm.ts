@@ -21,23 +21,25 @@ import { renderedFace, requestedFaces } from '../text/textModes';
  * baseline wherever no layout does, unless it is a generic family such as `sans-serif`. Given the `textLayout` the export will run, every face
  * a text node is set in, which that layout measures with; so too under a
  * `text` mode other than `'live'`, which outlines or embeds those faces, and
- * for a node that shrinks to fit, which is measured to find its size.
+ * for a node that shrinks to fit, which is measured to find its size. The default viewBox also measures visible text.
  */
-export function svgNeeds(nodes: readonly SvgNode[], opts: Pick<SerializeOptions, 'textLayout' | 'text'> = {}): RenderNeeds {
+export function svgNeeds(nodes: readonly SvgNode[], opts: Pick<SerializeOptions, 'textLayout' | 'text' | 'viewBox'> = {}): RenderNeeds {
   const registry = new PaintServerRegistry();
   registerPaintServers(strokesAsWritten(nodes), registry);
   const fonts = new Map<string, FontRequest>();
   const kinds = new Set(registry.paintKinds());
   const addHeads = (stroke: Heads | null | undefined) => markerPaintKinds(stroke).forEach((kind) => kinds.add(kind));
   const add = (face: Required<FontRequest>) => fonts.set(`${face.family}|${face.weight}|${face.style}`, face);
-  const walk = (list: readonly SvgNode[]) => {
+  const walk = (list: readonly SvgNode[], visible = true) => {
     for (const n of list) {
+      const shown = visible && !n.hidden;
       if (n.kind !== 'image') addHeads(n.stroke);
-      if (n.kind === 'group') walk(n.children);
+      if (n.kind === 'group') walk(n.children, shown);
       else if (n.kind === 'text') {
         const base = baseFaceOf(n);
         if (!isGenericFamily(base.family)) add(base);
         if (opts.textLayout || readsOutlines(opts) || n.fit === 'shrink') requestedFaces(n, true).forEach(add);
+        else if (!opts.viewBox && shown) requestedFaces(n, true).filter((face) => !isGenericFamily(face.family)).forEach(add);
         for (const run of n.runs ?? []) {
           addHeads(run.stroke);
           const face = scriptSizeFace(run, n.style);
@@ -90,7 +92,7 @@ function textNodes(nodes: readonly SvgNode[], out: SvgTextNode[] = []): SvgTextN
  * load, rather than rejecting.
  */
 export function warmSvg(
-  nodes: readonly SvgNode[], opts: Pick<SerializeOptions, 'textLayout' | 'text'> = {}, report?: RenderDiagnosticSink,
+  nodes: readonly SvgNode[], opts: Pick<SerializeOptions, 'textLayout' | 'text' | 'viewBox'> = {}, report?: RenderDiagnosticSink,
 ): Promise<void> {
   const needs = svgNeeds(nodes, opts);
   const kinds = needs.paintKinds.filter(isPaintKindKnown);

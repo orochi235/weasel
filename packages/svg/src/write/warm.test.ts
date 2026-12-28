@@ -70,10 +70,17 @@ describe('svgNeeds', () => {
         { text: 'n', script: 'sub', baselineShift: -0.3, fontFamily: 'metric', bold: true },
       ]),
     ];
-    const fonts = svgNeeds(nodes).fonts;
+    const fonts = svgNeeds(nodes, { viewBox: RECT }).fonts;
     expect(fonts).toContainEqual({ family: 'metric', weight: 700, style: 'normal' });
     expect(fonts.map((f) => f.family)).not.toContain('plain');
     expect(fonts.map((f) => f.family)).not.toContain('keyword');
+  });
+
+  it('lists ordinary run faces measured for the default viewBox', () => {
+    const visible = text([{ text: 'hello', fontFamily: 'svg-bounds-face' }]);
+    const hidden = text([{ text: 'hello', fontFamily: 'svg-hidden-face' }]);
+    const nodes: SvgNode[] = [visible, { kind: 'group', hidden: true, children: [hidden] }];
+    expect(svgNeeds(nodes).fonts.map((face) => face.family)).toEqual(['svg-bounds-face']);
   });
 
   it('lists a live text\'s own face, whose metrics place its first baseline', () => {
