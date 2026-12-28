@@ -64,8 +64,8 @@ export function useSymmetrySession(
   useLayoutEffect(() => {
     const id = held !== null && controller.read(held) !== null ? held : null;
     controller.setActive(id);
-    if (id !== null && !sameSpec(controller.read(id)!.spec, spec)) controller.update(id, { spec });
-  }, [controller, held, spec]);
+    if (id !== null && !scene.isLocked(id) && !sameSpec(controller.read(id)!.spec, spec)) controller.update(id, { spec });
+  }, [scene, controller, held, spec]);
 
   const toggle = () => {
     if (held !== null) {
