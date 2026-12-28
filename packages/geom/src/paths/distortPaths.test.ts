@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PolygonPath } from '../path';
-import { pathToAnchors } from './anchors';
+import { anchorsToPath, pathToAnchors } from './anchors';
 import { boundsOfPath } from './bounds';
 import { linePath, polygonFromPoints, rectPath } from './builder';
 import { puckerBloatPath } from './puckerBloatPath';
@@ -49,6 +49,18 @@ describe('roughenPath spacing', () => {
 });
 
 describe('zigzagPath', () => {
+  it('samples a closed contour equally with its closing marker spelled or implicit', () => {
+    const implicit = pathFromD('M0 0 L20 0 L20 20 C8 20 0 12 0 0 Z');
+    const spelled = anchorsToPath([[
+      { x: 0, y: 0 },
+      { x: 20, y: 0 },
+      { x: 20, y: 20, outHandle: { x: 8, y: 20 } },
+      { x: 0, y: 0, inHandle: { x: 0, y: 12 } },
+    ]], [true]);
+    const options = { size: 2, ridges: 1 };
+    expect(points(zigzagPath(spelled, options))).toEqual(points(zigzagPath(implicit, options)));
+  });
+
   it('pushes the points alternately to either side of the outline', () => {
     const out = points(zigzagPath(square(), { size: 5, ridges: 1 }));
     // The top edge runs left to right, so its normal points down.
