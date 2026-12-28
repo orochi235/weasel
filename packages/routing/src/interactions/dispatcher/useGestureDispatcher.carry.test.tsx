@@ -18,10 +18,11 @@ import type { DispatcherChannels, UseGestureDispatcherOptions } from './gestureD
 import { startCarry } from '../carry';
 import { useGestureDispatcher } from './useGestureDispatcher';
 
-function Probe({ actions, channels, classifyTarget, views }: {
+function Probe({ actions, channels, classifyTarget, views, project }: {
   actions: Action[];
   channels?: DispatcherChannels;
   views?: UseGestureDispatcherOptions['views'];
+  project?: UseGestureDispatcherOptions['clientToWorld'];
   classifyTarget?: (w: { x: number; y: number }) => BodyClassification;
 }) {
   const registry = useActionsRegistry();
@@ -31,7 +32,7 @@ function Probe({ actions, channels, classifyTarget, views }: {
     canvasRef,
     actions: registry!,
     entriesById: new Map(),
-    clientToWorld: (x, y) => ({ x: x - 100, y: y - 100 }),
+    clientToWorld: project ?? ((x, y) => ({ x: x - 100, y: y - 100 })),
     channels,
     classifyTarget,
     ...(views ? { views } : {}),
@@ -101,6 +102,21 @@ describe('useGestureDispatcher — carry channel', () => {
       world: maps ? { x: 30, y: 160 } : { x: 50, y: 60 }, mods: { shift: true },
     });
     expect(handled.mock.calls.some(([event]) => event.kind === 'carry' && event.stage === 'drop')).toBe(maps);
+  });
+
+  it('uses the exit modifier and last mapped point when a carry leaves at an unmappable point', () => {
+    const onEnd = vi.fn();
+    const action: Action = {
+      id: 'place', label: 'Place', defaultBinding: { kind: 'carry' },
+      invoker: { timing: 'ongoing', start: () => ({ onEnd }) },
+    };
+    render(<Harness><Probe actions={[action]} project={(x, y) => x >= 100 ? { x, y } : null} /></Harness>);
+    carryFrom(source());
+    move('pointermove', 150, 160);
+    move('pointermove', 20, 20, true);
+    expect(onEnd).toHaveBeenCalledWith(expect.objectContaining({
+      world: { x: 150, y: 160 }, modifiers: expect.objectContaining({ shift: true }),
+    }), 'cancel');
   });
 
   it('a release over the canvas fires its carry binding at the world point', () => {

@@ -37,7 +37,6 @@ function lifecycleOf(raw: Journal): Lifecycle {
  *  re-enter scene mutation methods the way the facade's do. */
 function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Journal {
   const { replay, notify } = env;
-  const journalChanged = createEmitter();
   /** Whether edits go here now, and so the entry of an open `batch` does. */
   const isTarget = (): boolean => env.activeJournal() === wrapped;
   const wrapped: Journal = {
@@ -78,7 +77,6 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
     beginJournal(opts) {
       env.refuseInBatch('journal.beginJournal');
       const begun = open.driving(() => open.wrap(raw.beginJournal(opts), wrapped));
-      journalChanged.emit();
       open.changed();
       notify();
       return begun;
@@ -86,11 +84,9 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
     resumeJournal(journal) {
       env.refuseInBatch('journal.resumeJournal');
       open.driving(() => raw.resumeJournal(engineJournal(journal)));
-      journalChanged.emit();
       open.changed();
       notify();
     },
-    observeJournal: journalChanged.subscribe,
     getVersion: () => raw.getVersion(),
     subscribe: (listener) => env.deliver(listener, (heard) => raw.subscribe(heard)),
     commit(label) {
@@ -99,18 +95,21 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
       env.refuseInBatch('journal.commit');
       open.driving(() => raw.commit(label));
       open.close(wrapped);
+      open.changed();
       notify();
     },
     cancel() {
       env.refuseInBatch('journal.cancel');
       open.driving(() => replay(() => raw.cancel()));
       open.close(wrapped);
+      open.changed();
       notify();
     },
     // Opening, suspending and resuming move what the scene's `canUndo` answers from, so each notifies.
     suspend() {
       env.refuseInBatch('journal.suspend');
       open.driving(() => raw.suspend());
+      open.changed();
       notify();
     },
     isActive: () => raw.isActive(),
