@@ -155,6 +155,11 @@ const config = {
       repair: {
         command: `WEASEL_RELATED_AS_SOURCE=1 ${VITEST} related --run --maxWorkers=4 ${['!gate', ...BROWSER_PROJECTS.map((p) => `!${p}`)].map((p) => `--project='${p}'`).join(' ')} {files}; s=$?; case " {files} " in *" scripts/ci-checks.gate.ts "*) ${CHECKS} \${VERIFY_TESTS:+-t "$VERIFY_TESTS"} || s=1 ;; esac; exit $s`,
       },
+      // A conflict repair's resolution: the tests reached from what it changed and the conflicting paths, and the
+      // typecheck, which catches two sides that merge as text and not as types. The landing's gate runs the rest.
+      conflict: {
+        command: `WEASEL_RELATED_AS_SOURCE=1 ${VITEST} related --run --maxWorkers=4 ${['!gate', ...BROWSER_PROJECTS.map((p) => `!${p}`)].map((p) => `--project='${p}'`).join(' ')} {files}; s=$?; ${CHECKS} -t 'npm run typecheck$' || s=1; exit $s`,
+      },
       // Whether a failing test file fails without the fixer's commits too: that file alone, not the checks and the
       // build after the tests (a 36-check gate and a build to ask about one test file, 2026-12-19). The gate's file
       // still runs its checks where it is the one failing.
