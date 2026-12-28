@@ -16,7 +16,8 @@ with automatic landings. The gap was skulkr reading the failures of a run weasel
 **The question put to Mike, not answered yet:** go ahead with steps 1, 2, and 4 below, and stop before 3? He has NOT approved step 3, which lets
 `onto promote` add reverts to `main` by itself; don't take his question for a yes. The design and plans are named in skulkr's `docs/HANDOFF.md`, "Landing rethink".
 
-1. Every node's onto up to date: an older queue host ignores `--min-free`. Their versions have not been read.
+1. Every node's onto up to date: an older queue host ignores `--min-free`. Read 2026-12-28 14:30: all five agents are on build `1226.1355`, and
+   teitou's `onto queue -h` has no `--min-free`; this machine's binary is `a35d6f6`, which has it. `onto push --all` updates them; its dry run is clean.
 2. weasel's `.onto/promote` (with `no-verdict: 70`), `stable` at the last commit a full run passed (`8d4a3fc70b`, batch 42's), and one watched
    `onto promote ~/src/weasel`. A manual run can revert on `main` too, so begin with `--dry`, and ask before the first real one.
 3. `onto promote --enable ~/src/weasel`. Weigh onto's `docs/TODO.md` entry on reverting an innocent commit first.
@@ -37,21 +38,18 @@ The branches and worktrees deleted on 2026-12-28 are listed with their commits i
 
 **Set `CI=1` on any vitest or typecheck job sent by hand.** msb-uai and teitou otherwise read their own weasel checkout (`docs/fleet.md`).
 
-## GitHub CI is red on Linux: three causes fixed, five left (2026-12-27 evening, msb account)
+## GitHub CI is red on Linux: three causes fixed, 9 tests left (2026-12-27 evening, msb account)
 
 Mike, word for word, ~18:05: "look into the CI failures". **The number to move:** failing tests in `test:browser` and Visual
-Regression on a push to `main`; read it with `gh run list -R orochi235/weasel --branch main`. At `ae1260297d` it is 12
-browser tests in 8 files, and 1 visual spec in both visual jobs. The first 10 browser tests failed alike in three runs, so
-they are not flakes. The closing condition is the P2 "GitHub CI's `test:browser` step" entry in `docs/TODO.md`.
+Regression on a push to `main`; read it with `gh run list -R orochi235/weasel --branch main`. At `ae1260297d` it was 12
+browser tests in 8 files, and 1 visual spec in both visual jobs. In run 52335051315 (2026-12-28 11:17) it is 9 tests in 5 files, and Visual
+Regression passes. The closing condition is the P2 "GitHub CI's `test:browser` step" entry in `docs/TODO.md`.
 
-**Branch `ci-linux` is on `main` and pushed.** Visual Regression passed on it (run 52239754332, 2026-12-28); the CI run, 52239754444, was still going when
-this was written, so read it for `test:browser`. Its commits:
+**Branch `ci-linux` is on `main` and pushed**, and its three causes no longer fail there. Its commits:
 - `vertex-color-animation` visual spec: it clicked "pause cycle", which `b6e765491f` renamed "stop cycle". Passed on teitou.
 - `FrontPage.browser.test.tsx` loads the site's fonts; without Inter the runner drew it in DejaVu Sans. Passed on a Mac, not yet seen on Linux.
 - `useRunText` (the tip) cut a narrow last letter after a wide one: "Under" drew as "Unde", and "Wi" at 40 px as "…" on a Mac
-  too. The new test in `runText.styles.browser.test.tsx` fails on the old code. **The committed formula has not been run:** an
-  earlier one failed only on `Wi`, and this one fits the letter widths measured in Chrome. Its fleet job writes
-  `~/.local/state/weasel-ci-linux/runtext.log`; look for three `RESULT …=0` lines (browser, jsdom, types), and rerun the job if they are missing.
+  too. The new test in `runText.styles.browser.test.tsx` fails on the old code. The committed formula passed on the fleet and on CI.
 
 **Left, and what is known of each. None has a tested fix; all need Linux:**
 - `packages/ui/src/components/Slider/paintGradientCurve.browser.test.tsx` (4 tests): at a corner, a translucent band is laid
@@ -64,7 +62,7 @@ this was written, so read it for `test:browser`. Its commits:
   a ResizeObserver loop. Neither loads the bundled fonts. KeyBank's loop on 2026-12-24 also needed DejaVu Sans and was a product
   bug, so find the loop before loading fonts to quiet it. PaletteLab's page goes from 591 to 563 px tall as it loops.
 - `packages/forge/src/shell/captureShadow.browser.test.ts`: a copied button is 1/64 px narrower than the live one.
-- `packages/forge/src/shell/captureReplaced.browser.test.ts`: a paused video is white after a seek to 0.5 s. Cause unknown.
+- `packages/forge/src/shell/captureReplaced.browser.test.ts` passed in run 52335051315; it had drawn a paused video white after a seek.
   Both forge tests came in with scour 2244 on 2026-12-27.
 
 **An `onto do` log goes outside the tree:** one written inside it changes during the upload, and the node refuses it with a hash mismatch.
@@ -77,7 +75,6 @@ studio, or let GitHub CI run it.
 
 ## Left from hand batch 38 (landed 2026-12-26 night, msb account)
 
-- **Owed: kouhai t-1560, written but not yet tested.** skulkr branch `conflict-narrow-verify` (worktree `~/src/skulkr/.worktrees/conflict-narrow-verify`, uncommitted): a conflict repair's job no longer runs the verify; its resolution is checked by `checks.verify.conflict.command` (else `repair.command`) over the files the repair's commits change plus the conflicting paths, then the GUI part only where the probe lists a browser test those reach (`conflict.mjs`, `repair.mjs` `scope.extra`, `verify.mjs` `conflictCommand`, `briefs/conflict.md`, docs/rounds.md "Batching", a new test in `src/conflict.test.ts`). Left: run `src/conflict.test.ts` and `src/repair.test.ts` on the fleet (a local run was cut off by a 120 s timeout under load), commit, then add `conflict: { command }` to weasel's `.skulkr/config.mjs` (`repair.command` plus `${CHECKS} -t 'npm run typecheck$'`). The "Rethink skulkr landing" session owns landing changes: tell it before merging.
 - **Keyboard (Mike, ~22:20: "something running headless chrome just fucked my keyboard"):** no session launched a local browser that evening. The headless Chrome on CDP 9222 is the launchd service `tech.michaelbaker.shared-chrome` (KeepAlive; it respawned at 22:22:34). Stopping it is `launchctl bootout gui/501/tech.michaelbaker.shared-chrome`, his call. Two Chrome for Testing orphans from 2026-12-22 21:03 (likely skulkr session dae5dd63's Playwright MCP) are gone.
 - **Traps found tonight:** onto starves big top-priority batch jobs behind small verifies (the skulkr landing rethink's plan 2 adds a free-cores minimum); keiei's refusal of weasel had gone missing and was set again (`onto set keiei --refuse repo:orochi235/weasel`); a transient `.git/index.lock` in the main checkout fails skulkr landings and holds the triage drain until deleted (check `lsof .git/index.lock` first).
 
