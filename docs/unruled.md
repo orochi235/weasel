@@ -11505,3 +11505,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   compensate for the row at the previous width. Wrapping moves the workspace as it does when the width
   changes alone. Compensating for the whole strip height would hold the content still through the wrap too
   (scour fix 2405, editor.hooks~b2 D28).
+
+## Preference schema audit (2026-12-28)
+
+- 2026-12-28 (the fixer’s call): Labels, separators, aliases, actions, and action groups own no stored value. Their declarations reject
+  auto and scope options and `absentIsDefault`. Accepting those options and ignoring them was the alternative.

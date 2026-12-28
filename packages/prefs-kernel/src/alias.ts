@@ -1,5 +1,5 @@
 import { prefLeafLacks } from './lacks';
-import type { PrefBase, PrefLeaf } from './schema';
+import type { PrefLeaf, PrefValuelessBase } from './schema';
 
 /**
  * A second place for another leaf: its row draws that leaf's control and
@@ -9,7 +9,7 @@ import type { PrefBase, PrefLeaf } from './schema';
  *
  * `name` and `description` left empty are the target's.
  */
-export interface PrefAlias extends PrefBase<'alias', undefined> {
+export interface PrefAlias extends PrefValuelessBase<'alias'> {
   /** The leaf shown here, by the full path its value is read and written at (`'view.grid'`). */
   of: string;
 }

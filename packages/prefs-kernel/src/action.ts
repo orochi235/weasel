@@ -1,5 +1,5 @@
 import type { PrefCondition } from './condition';
-import type { PrefBase } from './schema';
+import type { PrefValuelessBase } from './schema';
 
 /** What a {@link PrefAction}'s `run` is told: where it sits, and the surface's values, which every surface drawing
  *  one holds. */
@@ -16,7 +16,7 @@ export interface PrefActionContext {
 export type PrefActionControl = 'button' | 'icon';
 
 /** What every {@link PrefAction} carries, whichever of the two it fires. */
-export interface PrefActionBase extends PrefBase<'action', undefined> {
+export interface PrefActionBase extends PrefValuelessBase<'action'> {
   /** The button's text. Default: the leaf's `name`, and where that is empty, the registered action's label. */
   label?: string;
   /** `button` reads its label; `icon` is the icon alone, with the label in
@@ -67,7 +67,7 @@ export type PrefAction = PrefActionBase & (
  * registered later appears without the schema changing. Holds no value, as
  * an `action` holds none.
  */
-export interface PrefActions extends PrefBase<'actions', undefined> {
+export interface PrefActions extends PrefValuelessBase<'actions'> {
   /** The registry action group whose actions are drawn. */
   group: string;
   /** Action keys in the order to draw them; one not named goes at the end. */

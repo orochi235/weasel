@@ -143,6 +143,7 @@ export {
   type PrefCoreLeaf,
   type PrefAuto,
   type PrefBase,
+  type PrefValuelessBase,
   type PrefValueBase,
   type PrefBoolean,
   type PrefBooleanControl,
