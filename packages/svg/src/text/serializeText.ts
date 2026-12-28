@@ -139,11 +139,7 @@ export function textXml(
   if (frame) attrs.push(frame);
 
   const pieces = node.runs && node.runs.length > 0
-<<<<<<< HEAD
-    ? node.runs.map((r) => ({ text: r.text, attrs: runAttrs(r, style, node.fill?.paint?.opacity, strokes, strokedAbove, registry, warn, families).concat(r.stroke === undefined ? pin : []) }))
-=======
-    ? node.runs.map((r) => ({ text: r.text, attrs: runAttrs(r, node, strokes, registry, warn, families).concat(r.stroke === undefined ? pin : []) }))
->>>>>>> scour2337-svg.export-b3-v
+    ? node.runs.map((r) => ({ text: r.text, attrs: runAttrs(r, node, strokes, strokedAbove, registry, warn, families).concat(r.stroke === undefined ? pin : []) }))
     : [{ text: node.text, attrs: null, tspan: pin }];
   const body = layout
     ? laidLinesXml(pieces, layout, { anchor, rtl: direction === 'rtl' })
@@ -184,7 +180,7 @@ function runAttrs(
   if (run.fontVariantCaps) attrs.push(`font-variant="${run.fontVariantCaps}"`);
   if (run.fontFamily) attrs.push(`font-family="${escapeAttr(families.get(run.fontFamily) ?? run.fontFamily)}"`);
   // An empty one clears the node's, and says nothing where the node states none.
-  if (run.lang || (run.lang === '' && style?.lang)) attrs.push(`xml:lang="${escapeAttr(run.lang)}"`);
+  if (run.lang || (run.lang === '' && node.style?.lang)) attrs.push(`xml:lang="${escapeAttr(run.lang)}"`);
   // A percentage `font-size` is relative to the parent's, which is what
   // `fontScale` means; an absolute `fontSize` wins over it.
   //

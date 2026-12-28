@@ -6,12 +6,8 @@ import type { Matrix } from '../types';
 import { trimNumber } from '../geometry/transform';
 import { deepEqual, escapeAttr } from '@weasel-js/registry';
 import { opaqueHexOfBytes, tryParseColor } from '@weasel-js/paint';
-<<<<<<< HEAD
 import { gradientXml, heldXml, usesRampAttrs } from './gradients';
-=======
-import { gradientXml, usesRampAttrs } from './gradients';
 import { exportedHref } from './bitmapHref';
->>>>>>> scour2337-svg.export-b3-v
 import { patternXml } from '../references/patterns';
 import { drawsPerStroke, markerDefOf, markerDefXml, markerPathAttrs, shortHash, unfadedMarkerOf, type MarkerDef } from '../references/markerDefs';
 

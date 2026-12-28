@@ -2,7 +2,7 @@
 import type { Paint } from '@weasel-js/core';
 import { documentPaintThrough } from '../geometry/paintThroughMatrix';
 import { mapTextPaints } from '../geometry/textPaints';
-import { gradientsHeld, heldMapOf, type GradientTable } from '../paint/readGradients';
+import { gradientAt, gradientsHeld, type GradientTable } from '../paint/readGradients';
 import type { Matrix, SvgTextNode } from '../types';
 
 type Units = { units?: string };
@@ -18,8 +18,7 @@ class HeldTextTable extends Map<string, Paint> {
   constructor(private readonly table: GradientTable) { super(); }
 
   override get(id: string): Paint | undefined {
-    const paint = this.table.get(id);
-    const map = paint && heldMapOf(this.table, id);
+    const { paint, held: map } = gradientAt(this.table, id) ?? {};
     if (!paint || !map) return paint;
     this.held ??= map;
     return this.held.every((v, i) => v === map[i]) ? withUnits(paint, undefined) : documentPaintThrough(paint, map);

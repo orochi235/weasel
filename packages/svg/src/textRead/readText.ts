@@ -16,11 +16,8 @@ import { readFirstLength } from '../properties/lengths';
 import { DEFAULT_FONT_SIZE, fontSizeOf } from '../properties/fontSize';
 import { ALIGN_ATTR, DEFAULT_LINE_HEIGHT, DIRECTION_ATTR, LINE_HEIGHT_ATTR, LineTracker, writtenByWeasel } from '../text/tspanLines';
 import { LAID_ATTR } from '../text/laidLines';
-<<<<<<< HEAD
 import { breaksIn, splitAtBreaks } from '../text/hardBreaks';
-=======
 import { heldTextTable } from './heldTextPaints';
->>>>>>> scour2337-svg.export-b3-v
 import { readRuns } from './readRuns';
 import { inheritedLang } from './textLang';
 import { shiftInEms } from '../properties/properties';
