@@ -59,9 +59,8 @@ export function modeShortcutSpec(shortcut: string): KeySpec {
  * key comes first (Enter finishing a slice, Escape dropping a measurement) and
  * the mode key fires once it declines. Gated on their modes, they outrank an
  * ungated ambient binding (Escape clearing the selection) while their rule
- * holds. They yield while a gesture is in flight, so Escape mid-drag still
- * cancels the drag first. Keys
- * typed into an editable element never reach them. A mode's `exit` and
+ * holds. They run between gestures, so Escape mid-drag cancels the drag first. Keys typed into an editable element
+ * never reach them. A mode's `exit` and
  * `cancel`, pressed while a tool other than its `defaultTool` is active,
  * return to that tool instead (`returnToModeDefault`), so the next press leaves.
  */
