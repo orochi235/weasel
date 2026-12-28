@@ -7,7 +7,7 @@ import { getOwn, isPlainObject } from '@weasel-js/registry';
 import type { Action, ActionVariant } from './action';
 import type { ActionItem } from './actionItems';
 import { actionBindings } from './binding';
-import { resolveParams, type BindingOptions } from './bindingOpts';
+import { resolveParams, sameParams, type BindingOptions } from './bindingOpts';
 import { invokedParams } from './tuning';
 
 /** One keyboard shortcut, flattened for display: the chip a menu row draws (`ShortcutInput` in
@@ -172,6 +172,6 @@ export function paramsMatch(bound: unknown, wanted: Readonly<Record<string, unkn
   if (typeof bound !== 'object' || bound === null) return false;
   return Object.entries(wanted).every(([k, v]) => {
     const has = getOwn(bound as Record<string, unknown>, k);
-    return isPlainObject(v) && has !== v ? paramsMatch(has, v) : has === v;
+    return isPlainObject(v) && has !== v ? paramsMatch(has, v) : sameParams(has, v);
   });
 }

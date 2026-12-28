@@ -217,3 +217,11 @@ it('distinguishes physical numpad keys while merging logical aliases across bind
     { spec: { kind: 'key', key: 'Enter' } },
   ]).map((s) => s.key)).toEqual(['Space', 'F13', 'Numpad Enter', 'Enter']);
 });
+
+it('finds the shortcut for a variant with independently allocated array params', () => {
+  const action = {
+    ...base,
+    defaultBinding: [{ spec: { kind: 'key', key: 'e' }, opts: { params: { formats: ['pdf', 'svg'] } } }],
+  } as Action;
+  expect(actionShortcuts(action, { formats: ['pdf', 'svg'] }).map((s) => s.key)).toEqual(['e']);
+});
