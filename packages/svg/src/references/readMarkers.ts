@@ -188,6 +188,8 @@ function drawnMarkerFrom(
   // A zero-sized viewport draws nothing.
   if (width === 0 || height === 0) return null;
   const vb = parseViewBoxAttr(el.getAttribute('viewBox'));
+  // Nor does a view box with no area.
+  if (vb && (vb.width === 0 || vb.height === 0)) return null;
   const { sx, sy, viewport } = fitMarker(el, width, height, vb);
 
   // With no viewBox the marker's viewport is its own coordinate system, so the keywords resolve against it.

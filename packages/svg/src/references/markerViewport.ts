@@ -19,9 +19,9 @@ export interface MarkerFit {
 const ALIGNED = { Min: 0, Mid: 0.5, Max: 1 } as const;
 type Align = keyof typeof ALIGNED;
 
-/** `el`'s content fitted from its view box `vb` to a viewport `width` by `height`, by its `preserveAspectRatio`. */
+/** `el`'s content fitted from its view box `vb`, which has an area, to a viewport `width` by `height`, by its `preserveAspectRatio`. */
 export function fitMarker(el: Element, width: number, height: number, vb: Rect | undefined): MarkerFit {
-  if (!vb || !(vb.width > 0 && vb.height > 0)) return { sx: 1, sy: 1, viewport: { x: 0, y: 0, width, height } };
+  if (!vb) return { sx: 1, sy: 1, viewport: { x: 0, y: 0, width, height } };
   const par = el.getAttribute('preserveAspectRatio')?.trim() ?? '';
   let sx = width / vb.width;
   let sy = height / vb.height;

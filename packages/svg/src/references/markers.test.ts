@@ -364,6 +364,14 @@ describe('a marker\'s viewport', () => {
     expect(boxOf(markers![0])).toEqual(box);
   });
 
+  it('draws nothing through a view box with no area', () => {
+    for (const viewBox of ['0 0 0 10', '0 0 10 0']) {
+      const { nodes, markers } = read('<rect width="2" height="2"/>', `viewBox="${viewBox}"`);
+      expect(markers).toBeUndefined();
+      expect((nodes[0] as SvgPathNode).stroke).not.toHaveProperty('markerEnd');
+    }
+  });
+
   it('is measured from the reference point, turned with a start marker', () => {
     const { markers } = parseSvg(lineWith('marker-start="url(#m)"', `<marker id="m" refX="1" refY="1" orient="auto">${LONG}</marker>`));
     expect(boxOf(markers![0])).toEqual([-2, -1, 3, 2]);
