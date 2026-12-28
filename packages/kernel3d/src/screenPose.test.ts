@@ -11,6 +11,16 @@ import type { Viewport3d } from './project';
 const screenOf = (vp: Viewport3d, box: Aabb): ScreenRect => projectAabbToScreen(box, viewProjectionOf(vp), rectOf(vp))!;
 
 describe('draggedOnLevel', () => {
+  it('casts from the visible level section of an off-center box', () => {
+    const vp = { camera: createCamera({ distance: 0.75, near: 1, far: 10 }), width: 800, height: 600 };
+    const up = { x: 0, y: 1, z: 0 };
+    const pose = pose3(up);
+    const box = { min: { x: -0.5, y: -1, z: -0.5 }, max: { x: 0.5, y: 1, z: 0.5 } };
+    const moved = draggedOnLevel(vp, box, pose, { x: 40, y: 0 }, up, 'y');
+    expect(moved.position.x).toBeGreaterThan(0);
+    expect(moved.position.y).toBe(1);
+  });
+
   it('keeps the height along a tilted up, moving the whole way across its level plane', () => {
     const up: Vec3 = normalize({ x: 0, y: 1, z: 1 });
     const vp: Viewport3d = { camera: createCamera({ distance: 12, pitch: 0.5, yaw: 0.3 }), width: 800, height: 600, up };
