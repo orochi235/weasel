@@ -85,66 +85,81 @@ function planCopies(scene: AnyScene, ids: readonly NodeId[], run: CopyRun): Copy
   return ids.flatMap((id) => plan(id, false));
 }
 
-interface Placement {
-  plan: CopyPlan;
-  id: NodeId;
-  parent: NodeId;
-}
-
 interface Target {
   id: NodeId;
   parent: NodeId;
   world: unknown;
 }
 
-function allocateCopies(scene: AnyScene, plans: readonly CopyPlan[], parent: NodeId): Placement[] {
-  return plans.flatMap((plan) => {
-    const id = scene.mintId();
-    return [{ plan, id, parent }, ...allocateCopies(scene, plan.children, id)];
-  });
+function copySources(plans: readonly CopyPlan[], copied = new Set<NodeId>()): Set<NodeId> {
+  for (const plan of plans) {
+    if (!plan.proxy) copied.add(plan.node.id);
+    copySources(plan.children, copied);
+  }
+  return copied;
 }
 
-/** Copy each reproducible node under `parent`, preserving the hierarchy through structural proxies. */
-export function copyAll(scene: AnyScene, ids: readonly NodeId[], parent: NodeId, run: CopyRun): void {
-  const placements = allocateCopies(scene, planCopies(scene, ids, run), parent);
-  const copyOf = new Map(placements.filter(({ plan }) => !plan.proxy).map(({ plan, id }) => [plan.node.id, id]));
-  const copied = new Set(copyOf.keys());
+function prepareCopies(scene: AnyScene, plans: readonly CopyPlan[], run: CopyRun) {
+  const copied = copySources(plans);
   const adapter = sceneViewPoseAdapter(scene);
-  const specs = placements.map(({ plan, id, parent }) => {
+  function prepare(plan: CopyPlan): PreparedCopy {
     const { node, proxy } = plan;
     const source = proxy ? node : standaloneCopyNode(scene, node, copied);
     const world = source !== node && source.data !== node.data ? composeWorldPose({
       ...adapter,
       getPose: (key) => key === node.id ? source.pose : adapter.getPose(key),
     }, node.id, scene.composition.compose) : plan.world;
-    const dependsOn = Array.isArray(source.dependsOn)
-      ? source.dependsOn.map((dep: NodeId) => copyOf.get(dep) ?? dep)
-      : source.dependsOn;
     const clip = !proxy && node.clipFromPose ? carriedClip(node, plan.world, run.m, run.shift, source === node) : null;
     return {
-      proxy, world, clip,
-      spec: {
-        ...copySpec(source, proxy), id, parent, layer: source.layer,
-        ...(!proxy && dependsOn !== undefined ? { dependsOn } : {}),
-        ...(clip?.clipFromPose ? { clipFromPose: clip.clipFromPose } : {}),
-      },
+      source, proxy,
+      world: isBox(world) ? unshown(carryPose(world, run.m), run.shift) : undefined,
+      clip,
+      children: plan.children.map(prepare),
     };
-  });
-  const targets: Target[] = [];
-  const clipParents = new Map<NodeId, NodeId>();
-  for (const { spec, proxy, world, clip } of specs) {
-    const parent = clipParents.get(spec.parent) ?? spec.parent;
-    const layer = proxy ? scene.get(parent)!.layer : spec.layer;
-    scene.add({ ...spec, parent, layer });
-    targets.push({ id: spec.id, parent, world: isBox(world) ? unshown(carryPose(world, run.m), run.shift) : undefined });
-    if (clip !== null && clip.clipFromPose === undefined) {
-      const wrapper = scene.add({ ...clip, parent: spec.id });
-      targets.push({ id: wrapper, parent: spec.id, world: clip.pose });
-      clipParents.set(spec.id, wrapper);
-    }
   }
+  return plans.map(prepare);
+}
+
+interface PreparedCopy {
+  source: SourceNode;
+  proxy: boolean;
+  world: unknown;
+  clip: ReturnType<typeof carriedClip>;
+  children: PreparedCopy[];
+}
+
+/** Copy each reproducible node under `parent`, preserving the hierarchy through structural proxies. */
+export function copyAll(scene: AnyScene, ids: readonly NodeId[], parent: NodeId, run: CopyRun): void {
+  const prepared = prepareCopies(scene, planCopies(scene, ids, run), run);
+  const targets: Target[] = [];
+  const copyOf = new Map<NodeId, NodeId>();
+  const relink = new Map<NodeId, readonly NodeId[]>();
+  const relock: NodeId[] = [];
+  function insert(copy: PreparedCopy, parent: NodeId): void {
+    const { source, proxy, world, clip, children } = copy;
+    const id = scene.add({
+      ...copySpec(source, proxy), parent,
+      layer: proxy ? scene.get(parent)!.layer : source.layer,
+      ...(!proxy && source.dependsOn === 'children' ? { dependsOn: 'children' } : {}),
+      ...(clip?.clipFromPose ? { clipFromPose: clip.clipFromPose } : {}),
+    });
+    targets.push({ id, parent, world });
+    if (!proxy) {
+      copyOf.set(source.id, id);
+      if (Array.isArray(source.dependsOn)) relink.set(id, source.dependsOn);
+    }
+    if (source.locked === true) relock.push(id);
+    let home = id;
+    if (children.length > 0 && clip !== null && clip.clipFromPose === undefined) {
+      home = scene.add({ ...clip, parent: id });
+      targets.push({ id: home, parent: id, world: clip.pose });
+    }
+    for (const child of children) insert(child, home);
+  }
+  for (const copy of prepared) insert(copy, parent);
+  for (const [id, deps] of relink) scene.setDependsOn(id, deps.map((dep) => copyOf.get(dep) ?? dep));
   placeCopies(scene, targets);
-  for (const { plan, id } of placements) if (plan.node.locked === true) scene.setLocked(id, true);
+  for (const id of relock) scene.setLocked(id, true);
 }
 
 function copySpec(node: SourceNode, proxy: boolean) {
