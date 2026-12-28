@@ -4,27 +4,30 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Hand batch 39 is on `main`, and the fix drain is still paused (2026-12-27 night, msb account), start here
+## The landing queue is empty, and the fix drain is still paused (2026-12-28, msb account), start here
 
-Mike, word for word, ~22:20: "let's stop all the landings and just do it manually again"; before it, "tidy and resume". The queue was merged by
-hand and its full batch run passed at `12416848e1`. The seven fix runs (2128, 2272, 2323, 2337, 2356, 2358, and 2364) are recorded. Not pushed: that
-needs Mike's word.
+Mike, word for word, 2026-12-28: "take your suggestions. manually merge everything in the landing queue"; before it, "let's stop all the landings
+and just do it manually again". Hand batches 39 and 40 are on `main`; 40's full batch run passed at `85a08b529b`. Not pushed: that needs Mike's word.
 
-**Next, in order:**
+**Waiting on Mike:**
 
-1. The tidy. Mike was shown the list of branches and worktrees to delete; delete only what he names, with `-d`.
-2. `skulkr fix resume` only when he says so. icons-plugin_1 (run 2365, branch `scour2365-icons-plugin_1-b1`) is held alive after its first batch.
-   Resuming brings the automatic landings back.
+1. Whether to push `main`.
+2. Whether to `skulkr fix resume`, which brings the automatic landings back. Run 2365 (icons-plugin_1) is held alive with its first batch already on
+   `main` through batch 40; resuming runs its second batch on top and records the run. **Don't run `skulkr fix record` before that:** it would mark
+   2365 landed whole. Keep its branch `scour2365-icons-plugin_1-b1` and its worktree until the run ends.
+3. Whether to delete `scour2018-group-b1` and `scour2219-labkit.loupe.lite-b1`. Neither needs landing: every defect they fixed is closed by runs on
+   `main` (2106 and 2052 for 2018, 2274 for 2219), checked defect by defect against the ledger.
+4. Whether to land `landing-harness`. skulkr's `docs/HANDOFF.md` calls it ready; it conflicts only in `docs/traps/testing.md`. Its worktree and the
+   `pass-on.md` in it are gone.
 
-**Calls made in the merges:**
+The branches and worktrees deleted on 2026-12-28 are listed with their commits in `~/.local/state/weasel-hand39/deleted-refs-2026-12-28.txt`.
+`prefs-lineage` is still being built; `docs/HANDOFF.md` holds the only note of how it merges over `reset-at-default`: keep it.
+
+**Calls made in batch 39's merges:**
 
 - `main` and svg.references had each fixed two drawings under one marker key. `main`'s rule stands: the second drawing's reference takes the key it is
   listed under (`key-hash`). The branch's test in `markerSerialize.test.ts` was changed to say so.
 - The smoke consumers install in a temp folder of their own (`465393a16a`): under the bundle tree they could load packages they never declared.
-
-**Not in it:** 2219 (labkit.loupe.lite), since a later run put the same fixes on `main`; 2018, dropped from batch 38 and not looked at again;
-`landing-harness`, which skulkr's `docs/HANDOFF.md` calls ready to land (its worktree, and the `pass-on.md` in it, are gone); and `prefs-lineage`,
-still being built. `docs/HANDOFF.md` holds the only note of how `prefs-lineage` merges over `reset-at-default`: keep it.
 
 **Set `CI=1` on any vitest or typecheck job sent by hand.** msb-uai and teitou otherwise read their own weasel checkout (`docs/fleet.md`).
 
@@ -35,7 +38,7 @@ Regression on a push to `main`; read it with `gh run list -R orochi235/weasel --
 browser tests in 8 files, and 1 visual spec in both visual jobs. The first 10 browser tests failed alike in three runs, so
 they are not flakes. The closing condition is the P2 "GitHub CI's `test:browser` step" entry in `docs/TODO.md`.
 
-**Branch `ci-linux` is on `main` with hand batch 39, unpushed, so GitHub CI has not run it.** Its commits:
+**Branch `ci-linux` is on `main`, unpushed, so GitHub CI has not run it.** Its commits:
 - `vertex-color-animation` visual spec: it clicked "pause cycle", which `b6e765491f` renamed "stop cycle". Passed on teitou.
 - `FrontPage.browser.test.tsx` loads the site's fonts; without Inter the runner drew it in DejaVu Sans. Passed on a Mac, not yet seen on Linux.
 - `useRunText` (the tip) cut a narrow last letter after a wide one: "Under" drew as "Unde", and "Wi" at 40 px as "…" on a Mac
@@ -63,7 +66,7 @@ they are not flakes. The closing condition is the P2 "GitHub CI's `test:browser`
 `mcr.microsoft.com/playwright:v1.65.1-noble` image with a `weasel-linux` volume at `/work`, the repository at `/src`, and the
 scripts and `fonts.conf` at the root. That image and volume are on this Mac, whose load average was over 300, so it was not
 run here. Studio has Docker Desktop installed with its daemon off; teitou has none. **Waiting on Mike:** start Docker on
-studio, or push `ci-linux` to GitHub and let CI run it.
+studio, or push `main` and let GitHub CI run it.
 
 ## Left from hand batch 38 (landed 2026-12-26 night, msb account)
 
@@ -89,9 +92,7 @@ Mike, word for word, 2026-12-26: ~18:15 "see if there are any todos we can do in
   - **Left, and argued rather than removed:** a move that changes slot takes 1.04 to 1.9 times as long (2 ms more on 53 at 11,000 nodes a side, under 1.3 ms at 100 children), since it lays the departure out for the new slot. One over empty canvas takes up to 1.7 times (4 ms more on 12 at 11,000 nodes). An envelope a behavior turns takes 1.2 to 1.5 times as long, up to 2 at release for 10 members (0.06 ms more), since its members now turn with it. Other releases are within 1.2 times.
 - **`editing` and `guides` tests run under the `weasel-ui` vitest project,** not `core`: a `--project=core` run skips them and passes.
 
-**Ready for the next batch, not merged (2026-12-27): branch `next-lanes`, tip `debfc515d6`,** in `.worktrees/next-lanes`. It holds outline faces in iframes (`font`, `text-dom`) and the tree layout with two parents (`diagram`), one commit each. Passed on the fleet: both packages' unit and property tests, diagram's layout tests with 5,000 property runs, `text-dom`'s browser tests, and both typechecks. `check:unnameable` was not run; the batch's postbuild covers it.
-
-**Next lane, not started:** pixel-mode loupe presses (`hud`), once skulkr's `scour2128-hud.loupe-b2-v` lands, since it rewrites the same files. `History.batch`, renderer, WGSL, hotkey, and prefs entries were held back because other branches are in those files; check again. This Mac's load average was about 500, so lane briefs keep everything but eslint on named files on the fleet.
+**Next lane, not started:** pixel-mode loupe presses (`hud`). Run 2128, which rewrote the same files, is on `main`. `History.batch`, renderer, WGSL, hotkey, and prefs entries were held back because other branches are in those files; check again. This Mac's load average was about 500, so lane briefs keep everything but eslint on named files on the fleet.
 
 - **Trap:** a fleet node's first `tsx` script in a fresh tree fails with `ERR_MODULE_NOT_FOUND` under `/Users/mike/src/weasel/packages/.../dist`, because alpo's config still points at this Mac's checkout until a `CI=1` vitest run rewrites it. Run one small test file first.
 - **Trap:** `index.lock` files in this repository are usually live and gone within seconds; retry. `transom post` takes its flags before the file, and an HTML page may never arrive, so post PNGs and check `~/.local/state/transom/daemon.log`.
