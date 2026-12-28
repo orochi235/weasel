@@ -33,8 +33,6 @@ export interface ActionSettings {
   params?(path: string, value: unknown): Record<string, unknown> | null;
 }
 
-const EMPTY: ActionSettingsState = { values: {} };
-
 /** `action`'s settings as they stand under `deps`, or `null` for an action
  *  with no settings. A `read` that throws shows nothing rather than breaking
  *  the surface, with a dev warning once per action. */
@@ -45,7 +43,7 @@ export function readActionSettings(action: Action, deps: ActionDeps | undefined)
     return settings.read(deps ?? {});
   } catch (e) {
     warnThrew('settings', action, e, 'no values');
-    return EMPTY;
+    return { values: {} };
   }
 }
 
