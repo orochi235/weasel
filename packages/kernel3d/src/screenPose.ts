@@ -203,7 +203,7 @@ function poseDrawing(
 
 /** How far in front of the near plane the nearest corner of `box` is, in clip units; negative behind it. */
 function nearestDepth({ min, max }: Aabb, m: Mat4): number {
-  const side = (k: 'x' | 'y' | 'z', n: number) => Math.min(n * min[k], n * max[k]);
+  const side = (k: 'x' | 'y' | 'z', n: number) => n === 0 ? 0 : n * (n > 0 ? min[k] : max[k]);
   return side('x', m[2]! + m[3]!) + side('y', m[6]! + m[7]!) + side('z', m[10]! + m[11]!) + m[14]! + m[15]!;
 }
 

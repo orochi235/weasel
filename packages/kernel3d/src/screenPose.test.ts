@@ -138,4 +138,17 @@ describe('remapping perspective bounds', () => {
     const got = screenOf(vp, aabbOfPose(remappedPose(vp, aabbOfPose, cube, src, dst)));
     expect(size(got)).toBeCloseTo(size(dst), 3);
   });
+
+  it.each([false, true])('moves an unbounded box by the requested screen distance (both ends: %s)', (both) => {
+    const vp = viewport(4);
+    const boxOf = ({ position: p }: Pose3): Aabb => ({
+      min: { x: both ? -Infinity : p.x, y: p.y - 0.25, z: p.z - 0.5 },
+      max: { x: Infinity, y: p.y + 0.25, z: p.z + 0.5 },
+    });
+    const src = screenOf(vp, boxOf(cube));
+    const dst = both ? { ...src, y: src.y + 40 } : { ...src, x: src.x + 40 };
+    const got = center(screenOf(vp, boxOf(remappedPose(vp, boxOf, cube, src, dst))));
+    expect(got.x).toBeCloseTo(center(dst).x, 3);
+    expect(got.y).toBeCloseTo(center(dst).y, 3);
+  });
 });
