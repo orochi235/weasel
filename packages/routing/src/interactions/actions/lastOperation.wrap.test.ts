@@ -32,10 +32,15 @@ describe('LastOperationKeeper.wrap', () => {
       id: 'edit', label: 'Edit', params: pref.group('Edit', { n: pref.number('N', 1) }),
       invoker: { timing: 'immediate', run: () => { history.applyOps([noop], 'Edit'); } },
     };
-    const wrapped = keeper.wrap(action, hostFor(() => {}, history)).invoker as ImmediateInvoker;
+    const host = hostFor(() => {}, history);
+    const rerun = host.rerun;
+    host.rerun = (id, params) => params.n !== 4 && rerun(id, params);
+    const wrapped = keeper.wrap(action, host).invoker as ImmediateInvoker;
     wrapped.run({});
     expect(keeper.adjust({ n: 2 })).toBe(true);
     expect(keeper.adjust({ n: 3 })).toBe(true);
+    expect(keeper.adjust({ n: 4 })).toBe(false);
+    expect(history.entries().undo).toHaveLength(1);
     history.undo();
     expect(history.branches().some(({ id }) => id === alternate)).toBe(true);
   });

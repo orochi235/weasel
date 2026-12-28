@@ -169,9 +169,10 @@ export class LastOperationKeeper implements LastOperationStore {
     this.busy = true;
     let clean = true;
     let ran = true;
-    const releaseBranches = held.entry !== null && stack === held.history ? held.history.deferBranchLimit?.() : undefined;
+    let releaseBranches: (() => void) | undefined;
     try {
       const undid = held.entry !== null;
+      if (undid && stack === held.history) releaseBranches = held.history.deferBranchLimit?.();
       const back = held.restore ? held.takeSelection() : null;
       if (undid) stack.undo();
       held.restore?.();

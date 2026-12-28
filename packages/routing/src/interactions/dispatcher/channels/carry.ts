@@ -67,9 +67,9 @@ export function carryInput(core: DispatchCore): () => void {
         }
         const ev = event(stage);
         if (ev && stage === 'move') pinned.set(pointerId, { route: core.saveRoute(), last: ev });
-        if (!ev && ending) core.restoreRoute(pin.route);
-        else if (!ev) return 'unhandled';
-        return core.dispatch(ev ?? fallback());
+        if (ev) return core.dispatch(ev);
+        if (!ending || !core.restoreRoute(pin.route)) return 'unhandled';
+        return core.dispatch(fallback());
       } finally {
         core.setRoutedView(routedNow);
       }

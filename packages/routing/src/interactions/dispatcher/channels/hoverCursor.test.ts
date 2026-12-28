@@ -10,12 +10,13 @@ function setup() {
   let routed = 'A';
   let showHandle = true;
   let onDispatch: (() => void) | undefined;
+  const setLive = vi.fn();
   const sent: { view: string; event: InputEvent }[] = [];
   const dispatcher = { inFlight: () => new Map(), inFlightCursor: () => null, resolveOnly: () => null };
   const core = {
     canvas,
     dispatcherNow: () => dispatcher,
-    ctxNow: () => ({ actions: { list: () => [] }, entriesById: new Map(), hotkeyStack: [] }),
+    ctxNow: () => ({ actions: { list: () => [] }, entriesById: new Map(), hotkeyStack: [], trace: { recording: () => true, setLive } }),
     target: () => ({
       affordanceAt: () => showHandle ? { kind: 'handle:min-min', cursor: 'copy' } : null,
     }),
@@ -38,7 +39,7 @@ function setup() {
     return e;
   };
   return {
-    canvas, input, sent, pointer,
+    canvas, input, sent, pointer, setLive,
     begin: () => { held++; },
     end: () => { held--; },
     hideHandle: () => { showHandle = false; },
@@ -49,12 +50,14 @@ function setup() {
 }
 
 describe('hoverCursorInput', () => {
-  it('withdraws the cursor at an unmappable point', () => {
-    const { canvas, input, pointer } = setup();
+  it('withdraws the cursor and prediction at an unmappable point', () => {
+    const { canvas, input, pointer, setLive } = setup();
     input.moved(pointer('pointermove', 10));
     expect(canvas.style.cursor).toBe('copy');
+    expect(setLive).toHaveBeenLastCalledWith(expect.any(Function));
     input.moved(pointer('pointermove', 90));
     expect(canvas.style.cursor).toBe('');
+    expect(setLive).toHaveBeenLastCalledWith(null);
   });
 
   it('samples cursor affordances after a handled hover changes them', () => {
