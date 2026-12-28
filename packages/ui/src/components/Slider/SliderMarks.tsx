@@ -79,7 +79,7 @@ export function SliderStopLabels({ labeled, selected, valueToFraction, geometry,
     labels.forEach((el, i) => el.toggleAttribute('data-crowded', crowded[i]));
     // A crowded label is only hidden, so it still measures and can return when the track widens; it reserves nothing.
     const tallest = maxOf(labels.filter((_, i) => !crowded[i]), (el) => el.offsetHeight);
-    latestReserve.current(tallest > 0 ? tallest : null);
+    latestReserve.current(tallest > 0 || hasLayout(el) ? tallest : null);
   };
   useLayoutEffect(measure);
   // The track's width moves every label without resizing one, and on a curve so do its metrics, which the probe resizes with.

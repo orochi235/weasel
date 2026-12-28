@@ -48,6 +48,7 @@ function rootVarsOf({ trackHeight, thumbSize }: Pick<SliderProps, 'trackHeight' 
   if (trackHeight !== undefined) vars['--_rp-track-height'] = length(trackHeight);
   if (thumbSize !== undefined) vars['--_rp-thumb-size'] = length(thumbSize);
   if (stopLabelsH !== null) vars['--rp-stop-labels-h'] = `${stopLabelsH}px`;
+  if (stopLabelsH === 0) vars['--_rp-stop-gap'] = '0px';
   return Object.keys(vars).length > 0 ? (vars as CSSProperties) : undefined;
 }
 

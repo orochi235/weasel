@@ -7,6 +7,7 @@
   /* Set below for the slider they measure; cleared here, or one nested in a region would inherit them. */
   --rp-thumb-hang: initial;
   --rp-stop-labels-h: initial;
+  --_rp-stop-gap: initial;
   /* The `trackHeight` and `thumbSize` props, written inline, which win over this. Read ahead of the inheriting
    * `--rp-track-height` and `--rp-thumb-size`, so a caller's class still reaches a slider given neither prop, and a
    * slider nested in another takes no prop of the outer one's. */
@@ -292,14 +293,14 @@
  * height (the tallest label's, measured, `--rp-stop-labels-h`) and anything
  * after it — the below-thumb readouts — clears them. */
 .withStopLabels > .row {
-  --_rp-below: calc(var(--rp-thumb-hang, 0px) + var(--wzl-space-xs) + var(--rp-stop-labels-h, var(--wzl-font-size-xs) * var(--wzl-leading-tight)));
+  --_rp-below: calc(var(--rp-thumb-hang, 0px) + var(--_rp-stop-gap, var(--wzl-space-xs)) + var(--rp-stop-labels-h, var(--wzl-font-size-xs) * var(--wzl-leading-tight)));
 }
 
 .stopLabels {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% + var(--rp-thumb-hang, 0px) + var(--wzl-space-xs));
+  top: calc(100% + var(--rp-thumb-hang, 0px) + var(--_rp-stop-gap, var(--wzl-space-xs)));
   height: var(--rp-stop-labels-h, calc(var(--wzl-font-size-xs) * var(--wzl-leading-tight)));
   pointer-events: none;
 }
