@@ -1,0 +1,302 @@
+{
+ "run": 2347,
+ "areas": [
+  {
+   "area": "svg.paint",
+   "ledgerCommit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "aa4f4264949326d0ab9a828c2cb0b351fea4db39",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paint/gradientStops.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paint/gradients.ts",
+        "packages/paint/src/ramp.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paint/gradients.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paint/gradientStops.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paint/gradientStops.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paint/gradients.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/paint/readGradients.ts",
+        "packages/paint-kinds/src/meshKind.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paint/readGradients.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paint/readGradients.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paint/readGradients.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paint/readPaint.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paint/readGradients.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/draftLeaf.ts",
+        "packages/svg/src/binder/smilFades.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/svg/src/paint/groupPaint.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/text/serializeText.ts",
+        "packages/svg/src/write/serialize.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/references/readMarkers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] a native SVG ramp darkens a transparent fade on export (scour): fixed 1e810ae8ae",
+       "sha": "1e810ae8ae"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] SVG gradients change color when their stops have different opacities (scour): fixed 1e810ae8ae",
+       "sha": "1e810ae8ae"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] zero-length kit linear gradients change from the first stop to the last on export (scour): fixed 89cb87037e",
+       "sha": "89cb87037e"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] invalid suffixes on gradient offsets are read as valid numbers (scour): fixed 6a252efa4e",
+       "sha": "6a252efa4e"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] clipping a perceptual ramp changes the visible blend in a plain span (scour): fixed d2e9a25766",
+       "sha": "d2e9a25766"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] an out-of-range stop makes export throw on a CSS variable color elsewhere in the ramp (scour): fixed d2e9a25766",
+       "sha": "d2e9a25766"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] held gradients bypass the registered SVG writer (scour): fixed f7b072ed6d",
+       "sha": "f7b072ed6d"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] a template's private interpolation overrides a derived gradient's explicit SVG interpolation (scour): fixed b12752f13a",
+       "sha": "b12752f13a"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] an unrecognized private blend value suppresses a supported SVG blend (scour): fixed b12752f13a",
+       "sha": "b12752f13a"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] a held gradient loses its template's `gradientTransform` (scour): fixed 7feb788118",
+       "sha": "7feb788118"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] a gradient can acquire another definition's held transform (scour): fixed 7feb788118",
+       "sha": "7feb788118"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] a radial gradient with a negative radius remains a drawable paint (scour): fixed 82007965cf",
+       "sha": "82007965cf"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] whole-element opacity leaves registered markers' own paints visible (scour): fixed ef3209beed",
+       "sha": "ef3209beed"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] a mirrored child can lose its mirrored bounds gradient (scour): fixed 4d7bfd836a",
+       "sha": "4d7bfd836a"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] an opaque text run can inherit its group's translucent fill (scour): fixed 7c85f3a488",
+       "sha": "7c85f3a488"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] stroke-dependent marker variants collapse to one drawing on import (scour): fixed 10852c0d06",
+       "sha": "10852c0d06"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour2347-svg.paint-b1",
+     "verify": {
+      "ok": true,
+      "files": 65,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6005,
+       "total": 6005
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 5.8718222,
+     "minutes": 38.41765
+    },
+    {
+     "n": 2,
+     "on": "b35ff7da8049907d5fb9b5002dfe74706298ee0a",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/paint/paintServers.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/properties/color.ts",
+        "packages/svg/src/properties/propertyPaint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] a marker drawn with a different fill rule per stroke shared one def (scour): fixed f13f071030",
+       "sha": "f13f071030"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] a paint reference into another file dropped its fallback color and painted black (scour): fixed 9511f045a7. Any `url()` outside the document now paints its fallback, or `none` without one, and warns. I made the call that it warns even when the fallback is taken; it is recorded in `docs/unruled.md`.",
+       "sha": "9511f045a7"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour2347-svg.paint-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 65,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6005,
+       "total": 6005
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.8531081999999999,
+     "minutes": 38.3705
+    }
+   ]
+  }
+ ],
+ "commit": "aa4f4264949326d0ab9a828c2cb0b351fea4db39",
+ "on": "main",
+ "started": "2026-12-27T23:32:06.590Z"
+}
