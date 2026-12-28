@@ -57,11 +57,14 @@ export interface ActionMembersOf<Id extends string, P = ActionParamsOf<Id>> exte
   params?: PrefGroup | ((params: Readonly<Partial<P>>) => PrefGroup | null);
 }
 
-type SchemaParams<Id extends string, P, Known extends KnownActionId = Extract<Id, KnownActionId>> =
-  [Known] extends [never] ? unknown :
-  [P] extends [ActionParamsOf<Known>] ? [ActionParamsOf<Known>] extends [P] ? unknown : SchemaMismatch : SchemaMismatch;
-
-type SchemaMismatch = { readonly 'explicit params must match the ActionParamSchema entry': never };
+/**
+ * The arguments {@link defineAction} takes after its action when its params are stated as `P`: none when `P` is the
+ * `ActionParamSchema` entry for `Id`, or when no entry names `Id`, and otherwise one no caller can pass.
+ */
+export type StatedParamsMatch<Id extends string, P, Known extends KnownActionId = Extract<Id, KnownActionId>> =
+  [Known] extends [never] ? [] :
+  [P, ActionParamsOf<Known>] extends [ActionParamsOf<Known>, P] ? [] :
+  [statedParamsMustMatchTheActionParamSchemaEntry: never];
 
 /**
  * `action` as an {@link Action}, its members typed by the params `ActionParamSchema` gives its id:
@@ -83,8 +86,9 @@ type SchemaMismatch = { readonly 'explicit params must match the ActionParamSche
 export function defineAction<const Id extends string>(
   action: ActionOf<Id>,
 ): Action & { id: NoInfer<Id> };
-export function defineAction<const Id extends string, P>(
-  action: ActionOf<Id, NoInfer<P>> & SchemaParams<NoInfer<Id>, NoInfer<P>>,
+export function defineAction<const Id extends string, P = ActionParamsOf<Id>>(
+  action: ActionOf<Id, NoInfer<P>>,
+  ...match: StatedParamsMatch<NoInfer<Id>, NoInfer<P>>
 ): Action & { id: NoInfer<Id> };
 export function defineAction(action: unknown): Action {
   // Each member reads a narrower record than `Action`'s, which only the schema entry for `id` vouches for. The
