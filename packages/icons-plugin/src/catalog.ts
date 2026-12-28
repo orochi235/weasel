@@ -1,7 +1,7 @@
 import type { IconGlyph, IconTable } from '@weasel-js/icons';
 // Relative, and so bundled in: vite and tsup configs load this from source, before any dist exists.
 import { splitIconRef } from '../../icons/src/names.ts';
-import { dirname, isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute } from 'node:path';
 import { declaredTables, packageDirFinder, readTables, tableBeside, tableFileBeside, type TableFile, type Unreadable } from './tables.ts';
 import { USED, admits, subset, type VariantFilter } from './virtual.ts';
 
@@ -21,6 +21,14 @@ const sameGlyph = (a: IconGlyph, b: IconGlyph) =>
 export function fail(ctx: object, message: string): never {
   if ('error' in ctx && typeof ctx.error === 'function') ctx.error(message);
   throw new Error(message);
+}
+
+/** Hears each path a build's tables come from or could. */
+export interface TableWatch {
+  /** A file, with the package or directory it is waited for in while it is missing. */
+  file(path: string, within: string): void;
+  /** A directory a table can appear anywhere inside. */
+  dir(path: string): void;
 }
 
 /** The tables a build reads: those beside its icons.gen modules, and those its packages declare. */
@@ -119,11 +127,10 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
       for (const id of uses.keys()) if (!live.has(id)) uses.delete(id);
     },
     /**
-     * Read every table afresh from the recorded uses, and fail on a ref no table holds. `watch` hears first, so that
-     * a failed build is watched too, each file the tables come from or could, with the package or directory a missing one
-     * is waited for in.
+     * Read every table afresh from the recorded uses, and fail on a ref no table holds. `watch` hears first, so that a
+     * failed build is watched too.
      */
-    settle(ctx: object, watch: (file: string, pkg?: string) => void = () => {}): void {
+    settle(ctx: object, watch: TableWatch = { file: () => {}, dir: () => {} }): void {
       layers.clear();
       tables.clear();
       refs.clear();
@@ -133,12 +140,11 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
       const pkgs = new Set(all.flatMap((u) => (isAbsolute(u.file) ? packageDir(u.file) ?? [] : [])));
       const gens = new Set(all.flatMap((u) => u.gens));
       // With its package, or its own directory outside one, so a table not generated yet is waited for by a directory.
-      for (const g of gens) watch(tableFileBeside(g), packageDir(g) ?? dirname(g));
+      for (const g of gens) watch.file(tableFileBeside(g), packageDir(g) ?? dirname(g));
       for (const p of pkgs) {
-        watch(join(p, 'package.json'));
-        const { built, files } = declaredTables(p);
-        if (built) watch(built, p);
-        for (const f of files) watch(f);
+        const { files, dirs } = declaredTables(p).watch;
+        for (const f of files) watch.file(f, p);
+        for (const d of dirs) watch.dir(d);
       }
       // Of two declared copies alike, the one beside the later module id is taken in later, and wins.
       const { source, declared } = tablesFrom(gens, pkgs);

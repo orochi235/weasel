@@ -135,10 +135,15 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
         // A watch build reruns when a table changes, though no module in its graph did.
         if (!app) return;
         try {
-          catalog.settle(this, (file, pkg) => {
-            this.addWatchFile(file);
-            const dir = pkg && outputs.dirFor(file, pkg);
-            if (dir) this.addWatchFile(dir);
+          catalog.settle(this, {
+            file: (file, within) => {
+              this.addWatchFile(file);
+              const dir = outputs.dirFor(file, within);
+              if (dir) this.addWatchFile(dir);
+            },
+            dir: (dir) => {
+              if (outputs.quiet(dir)) this.addWatchFile(dir);
+            },
           });
         } catch (error) {
           throw watchedError(this, error);
