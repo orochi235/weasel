@@ -48,6 +48,17 @@ describe('a stroked path under a skew keeps it as its frame', () => {
     expect(parseSvg(xml).nodes[0]).toEqual(parseSvg(SKEWED_SVG).nodes[0]);
   });
 
+  it('reads back as the one path where its stroke is written as an outline beside it', () => {
+    const [node] = parseSvg(SKEWED_SVG).nodes as SvgPathNode[];
+    const closed = { ...node!, path: transformPath(pathFromD('M0 0L60 0L60 25Z'), SKEW), stroke: { ...node!.stroke!, align: 'inner' as const } };
+    const xml = serializeSvg([closed]);
+    expect(xml).toContain('role="stroke-outline"');
+    const { nodes } = parseSvg(xml);
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0]).toMatchObject({ kind: 'path', frame: SKEW, stroke: { align: 'inner', width: closed.stroke.width } });
+    expect(box((nodes[0] as SvgPathNode).path)).toEqual(box(closed.path));
+  });
+
   it('drafts the parsed path with its stroke drawn in the frame, as SVG draws it', () => {
     const leaf = markOf(parseSvg(SKEWED_SVG).nodes);
     const data = leaf.data as { path: Path; stroke: Stroke };

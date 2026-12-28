@@ -5,6 +5,7 @@
  * it, and the group is written as the element's own `transform` where the path is one element.
  */
 import { withDecoration, writesSiblings } from '../write/decorateXml';
+import { strokeGroupXml } from '../stroke/strokeOutlineSvg';
 import { framedContentOf } from './framedPath';
 import { formatMatrix } from './transform';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '../types';
@@ -34,11 +35,13 @@ export function withFramesWrapped(nodes: readonly SvgNode[]): SvgNode[] {
 const FIRST = /^<[\w:]+(?:"[^"]*"|[^">])*>/;
 
 /** `body`, a framed path's elements, under `group`'s frame: on the element itself where it is one with no
- *  transform of its own, else in a `<g>` carrying it. */
+ *  transform of its own; on a stroke group, which reads back as the one path, where elements after the path draw its
+ *  stroke; else in a `<g>` carrying it. */
 export function frameGroupXml(group: FrameGroup, body: string): string {
   const m = formatMatrix(group.transform);
   if (!m) return body;
+  if (writesSiblings(body)) return withDecoration(strokeGroupXml(null, body), { transform: m }, undefined);
   const first = FIRST.exec(body)?.[0];
-  if (first && !/\stransform="/.test(first) && !writesSiblings(body)) return withDecoration(body, { transform: m }, undefined);
+  if (first && !/\stransform="/.test(first)) return withDecoration(body, { transform: m }, undefined);
   return `<g transform="${m}">${body}</g>`;
 }

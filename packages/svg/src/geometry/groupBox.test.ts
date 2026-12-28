@@ -49,6 +49,14 @@ describe('a group that paints its box', () => {
     expect(kid).toMatchObject({ kind: 'mark', parentId: group!.id });
   });
 
+  it('reads back as one group where its pose skews it and its border runs inside', () => {
+    const pose = { ...BOX, transform: [2, 0, 0.5, 1] as [number, number, number, number] };
+    const { svg, drafts } = throughFile({ pose, data: { background: BG, border: { ...BORDER, align: 'inner' } } });
+    expect(svg).toContain('role="stroke-outline"');
+    expect(drafts.map((d) => d.kind)).toEqual(['group', 'mark']);
+    expect(drafts[0]!.data).toMatchObject({ background: { paint: { color: '#fbf7ee' } }, border: { width: 2, align: 'inner' } });
+  });
+
   it('keeps its clip on its content, so the clip does not cut its border', () => {
     const [g] = svgNodesFromKit(treeOf({ clip: 'outline', data: { background: BG, border: BORDER } })) as SvgGroupNode[];
     expect(g!.clip).toBeUndefined();
