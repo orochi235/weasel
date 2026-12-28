@@ -9,9 +9,10 @@ import { describe, expect, it } from 'vitest';
 import { tablesOf, withTable } from '../pbt.fixture';
 import { createOpenTypeParser, openTypeModuleOf } from './opentypeParser';
 import type { OutlineFace } from './OutlineFace';
-import { postScriptNameOf } from './sfnt';
+import { postScriptNameOf, tableOf } from './sfnt';
 import { longMetrics } from './variation/advances';
 import { openInstance } from './variation/fontInstance';
+import { staticFont } from './variation/staticFont';
 
 const fixture = (name: string): ArrayBuffer => {
   const buf = readFileSync(resolve(import.meta.dirname, '__fixtures__', name));
@@ -329,4 +330,37 @@ describe('the stored default instance\'s required substitutions', () => {
     const face = await createOpenTypeParser()(fixture('variable.ttf'));
     expect(face.glyphD(code('.'))).not.toBe(face.glyphD(code('\u00b4')));
   });
+});
+
+it('settles shared variable color paints when exporting an instance', () => {
+  const color = new Uint8Array(98);
+  const v = new DataView(color.buffer);
+  v.setUint16(0, 1);
+  v.setUint32(14, 34);
+  v.setUint32(30, 60);
+  v.setUint32(34, 2);
+  v.setUint16(38, 2);
+  v.setUint32(40, 16);
+  v.setUint16(44, 3);
+  v.setUint32(46, 16);
+  v.setUint8(50, 3);
+  v.setInt16(53, 8192);
+  v.setUint16(60, 1);
+  v.setUint32(62, 12);
+  v.setUint16(66, 1);
+  v.setUint32(68, 28);
+  v.setUint16(72, 2);
+  v.setUint16(74, 1);
+  v.setInt16(78, 16384);
+  v.setInt16(80, 16384);
+  v.setUint16(88, 1);
+  v.setUint16(90, 1);
+  v.setUint16(92, 1);
+  v.setInt16(96, 500);
+  const variable = withTable(fixture('variable.ttf'), 'COLR', color);
+  const instance = openInstance(variable, { wght: 900, wdth: 100 }, 'WeaselFixture-Black');
+  const colr = tableOf(staticFont(variable, instance), 'COLR')!;
+  expect(colr.getUint32(30)).toBe(0);
+  expect(colr.getUint8(50)).toBe(2);
+  expect(colr.getInt16(53)).toBe(8692);
 });

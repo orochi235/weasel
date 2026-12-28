@@ -11474,3 +11474,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-28 (the ruling's direction, scour fix 2408): scaled TrueType composite offsets use the magnitudes of the
   matrix rows, as FreeType does. The full matrix transforms the component's points (font.outline.sfnt~b2 D45).
+- 2026-12-28 (the ruling's direction, scour fix 2408): static TrueType exports settle COLR paints and clip boxes at
+  the selected instance. If variable COLR data cannot be settled, the export uses the glyph outlines
+  (font.outline.sfnt~b2 D22).

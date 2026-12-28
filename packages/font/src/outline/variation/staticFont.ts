@@ -11,6 +11,7 @@ import type { FontInstance } from './fontInstance';
 import { type Bounds, type Glyph, writeGlyph } from './glyf';
 import { glyfInstance } from './glyfInstance';
 import { boundsOf, outlineOf } from './glyphOutline';
+import { settleColor } from './staticColor';
 import { settleGdef, settleGpos } from './staticLayout';
 import { cvarDeltas } from './tupleVariations';
 
@@ -96,6 +97,12 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
   }
   const gdef = tables.get('GDEF');
   if (gdef) settleGdef(gdef, instance.valueDelta);
+  const colr = tables.get('COLR');
+  if (colr) {
+    const settled = settleColor(colr, instance.normalized);
+    if (settled) tables.set('COLR', settled);
+    else tables.delete('COLR');
+  }
   const name = tables.get('name');
   if (name) tables.set('name', renamed(name, instance.postScriptName));
   return writeSfnt(tables);
