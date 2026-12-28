@@ -16,10 +16,13 @@ type SeatLeaf = SvgPathNode & { [SEAT_FRAME]?: Matrix };
 /** The parent transform needed to seat screen-sized heads. */
 export const seatFrameOf = (node: SeatLeaf): Matrix => node[SEAT_FRAME] ?? IDENTITY_MATRIX;
 
+export const inSeatFrame = (node: SvgPathNode, parent: Matrix): SeatLeaf =>
+  typeof node.stroke?.width === 'object' ? { ...node, [SEAT_FRAME]: parent } : node;
+
 export function withSeatFrames(nodes: readonly SvgNode[], parent: Matrix): SvgNode[] {
   return nodes.map((n) => n.kind === 'group'
     ? { ...n, children: withSeatFrames(n.children, n.transform ? multiply(parent, n.transform) : parent) }
-    : n.kind === 'path' && typeof n.stroke?.width === 'object' ? { ...n, [SEAT_FRAME]: parent } : n);
+    : n.kind === 'path' ? inSeatFrame(n, parent) : n);
 }
 
 /** The linear map from the path as written to root user space. */

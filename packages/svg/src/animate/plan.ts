@@ -4,14 +4,15 @@
  * caller's decoration.
  */
 import type { Clip, ClipKey, ClipSampledTrack, ClipTrack } from '@weasel-js/animator';
-import { pathFromD } from '@weasel-js/geom';
+import { multiply, pathFromD } from '@weasel-js/geom';
 import { serializeSvg } from '../write/serialize';
 import type { SerializeOptions } from '../write/serializeOptions';
 import { smilKind, STACKS } from '../smil/smilValues';
 import { framedContentOf } from '../geometry/framedPath';
+import { inSeatFrame } from '../stroke/seatCut';
 import { trimCuts, withTrimsDrawn } from '../stroke/trimmedStroke';
 import { withTextMode } from '../text/textModes';
-import type { SvgNode, SvgPathNode, SvgStroke } from '../types';
+import { IDENTITY_MATRIX, type SvgNode, type SvgPathNode, type SvgStroke } from '../types';
 import { transformSplit } from '../binder/transformTarget';
 import { keysWithin } from './cutKeys';
 import { fineText, numText, stepsPastBudget, stepsPastBudgetWarning } from './easing';
@@ -265,10 +266,10 @@ function withPathsEdited(nodes: readonly SvgNode[], ids: ReadonlySet<string>, ed
 }
 
 /** The path nodes under `nodes`, by id. */
-export function pathsIn(nodes: readonly SvgNode[], out = new Map<string, SvgPathNode>()): Map<string, SvgPathNode> {
+export function pathsIn(nodes: readonly SvgNode[], out = new Map<string, SvgPathNode>(), parent = IDENTITY_MATRIX): Map<string, SvgPathNode> {
   for (const n of nodes) {
-    if (n.kind === 'group') pathsIn(n.children, out);
-    else if (n.kind === 'path' && n.id !== undefined) out.set(n.id, n);
+    if (n.kind === 'group') pathsIn(n.children, out, n.transform ? multiply(parent, n.transform) : parent);
+    else if (n.kind === 'path' && n.id !== undefined) out.set(n.id, inSeatFrame(n, parent));
   }
   return out;
 }

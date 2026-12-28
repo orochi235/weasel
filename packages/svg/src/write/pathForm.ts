@@ -40,7 +40,7 @@ export const drawsStrokeApart = (node: SeatedPathNode): boolean => drawsOutline(
  */
 export type PathForm = 'path' | 'stroke-group' | 'parts' | 'nothing';
 
-export function pathFormOf(node: SvgPathNode, parent?: Matrix): PathForm {
+export function pathFormOf(node: SvgPathNode, parent = seatFrameOf(node)): PathForm {
   let [n] = strokesAsWritten([node], undefined, parent);
   if (n && isFrameGroup(n)) [n] = n.children;
   if (!n) return 'nothing';
