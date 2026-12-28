@@ -58,6 +58,18 @@ describe.each([
     expect(lines()).toEqual(['keyHeld Space ran tool.hand: handled']);
   });
 
+  it('names the physical key only where it differs from the key', () => {
+    const { push, lines } = logOver();
+    const press = (key: string, code: string) =>
+      push({ input: { ...RECORD.input, key, code }, matched: [CANDIDATE], fired: 'x' });
+    press('Delete', 'Delete');
+    press(' ', 'Space');
+    press('å', 'BracketRight');
+    expect(lines()).toEqual([
+      'key å (BracketRight) ran x: handled', 'key Space ran x: handled', 'key Delete ran x: handled',
+    ]);
+  });
+
   it('can be reached from the keyboard, to scroll it', () => {
     const { log } = logOver();
     expect(log.tabIndex).toBe(0);
