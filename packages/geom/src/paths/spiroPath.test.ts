@@ -72,8 +72,9 @@ describe('spiroToPath tolerance', () => {
   it('splits a segment past 16 cubics when a tight tolerance needs it', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
-      // 16 pieces stray about 4e-7 of the length here; 1e-8 needs about 40.
-      expect(cubicsOf(spiroToPath([bent], { tolerance: 1e-8 }).path)).toBeGreaterThan(2 * 16);
+      // This tolerance needs more than 16 pieces and is reachable in float32.
+
+      expect(cubicsOf(spiroToPath([bent], { tolerance: 2e-7 }).path)).toBeGreaterThan(2 * 16);
       expect(warn).not.toHaveBeenCalled();
     } finally {
       warn.mockRestore();
@@ -187,4 +188,18 @@ it('reads closed Spiro points after a resize collapses the closing edge', () => 
   const resized = fitPathToRect(path, { kind: 'rect', x: 0, y: 0, width: 100, height: 0 }) as typeof path;
   expect(spiroContoursOf(resized, points.map(({ kind }) => kind), at)?.[0].points).toHaveLength(3);
   expect(resized.commands).toEqual(path.commands);
+});
+
+it('splits a semicircle whose worst cubic error lies between the old probes', () => {
+  const contour = { points: pts('smooth', [1, 0], [-1, 0]), closed: true };
+  const { path } = spiroToPath([contour], { tolerance: 0.0043827 });
+  expect(Array.from(path.commands).filter((cmd) => cmd === PATH_C)).toHaveLength(4);
+});
+
+it('rebases a short distant Spiro to preserve its endpoints within tolerance', () => {
+  const points = pts('smooth', [10000.0002, 0], [10000.1002, 0]);
+  const { path, at } = spiroToPath([{ points, closed: false }]);
+  const back = spiroContoursOf(path, ['smooth', 'smooth'], at)!;
+  expect(path.origin).toBeDefined();
+  expect(back[0].points.map(({ x }, i) => Math.abs(x - points[i].x)).every((error) => error < 1e-5)).toBe(true);
 });
