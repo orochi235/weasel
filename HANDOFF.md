@@ -24,7 +24,7 @@ runs not on `main`: `git branch --no-merged main | grep -c scour`, read again af
 
 **Next, in order:**
 
-1. The batch run is out at `98966fee4c`: `hand39-batch.log` ends `=== batch39 at 98966fee4c exited 0` when green. It is a full run, and
+1. The second batch run is out at `12416848e1`: `hand39-batch.log` ends `=== batch39 at 12416848e1 exited 0` when green. The first (`hand39-batch1.log`) failed only `test:smoke:consumer`, which stopped the suite partway with no test failed: the consumers sat under a tree whose `node_modules` had `earcut` (fixed, 465393a16a, and that step passes alone). `booking-fraction` joined after it. It is a full run, and
    `batch39.sh` starts it again. Rerun each failure on its own before another.
 2. It should also cover what the lanes never ran: the `node-headless` and `prefs-kernel-app` consumers, the bundle smoke script, and
    `check:unnameable`. Check that the postbuild's log names them.
