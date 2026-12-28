@@ -124,7 +124,7 @@ function ownOrProposed(scope: PrefScope, option: string, overridesOf: PrefOverri
  * with its share: the product of the weights on the way down to it, scaled so
  * the heaviest weighs 1, carried as logs where the product overflows, so finite
  * weights stay finite however deep they multiply. An option the scope holds nothing for reads as `absent`, and a
- * selector `weights` leaves out reads the shared value, or nothing where there
+ * selector `weights` leaves out reads the shared value, or `absent` where there
  * is none. Members come in the order `optionsOf` lists each selector's options
  * where it gives them, else the order `weights` lists them.
  */
@@ -148,8 +148,10 @@ export function weighScope(
     const given = getOwn(weights, value.$by);
     if (given === undefined) {
       if (hasRest(value)) walk(value[PREF_ELSE], product, log);
+      else push(absent, product, log);
       return;
     }
+    const before = values.length;
     for (const option of inOrder(Object.keys(given), optionsOf?.(value.$by))) {
       const share = getOwn(given, option)!;
       if (!(share > 0)) continue;
@@ -157,6 +159,7 @@ export function weighScope(
       if (member === PREF_NO_MEMBER) push(absent, product * share, log + Math.log(share));
       else walk(member, product * share, log + Math.log(share));
     }
+    if (values.length === before) push(absent, product, log);
   };
   walk(stored, 1, 0);
   const weightAt = scaled(products, logs);

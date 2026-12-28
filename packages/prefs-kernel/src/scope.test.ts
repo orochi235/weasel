@@ -39,6 +39,14 @@ describe('weighScope', () => {
     ]);
   });
 
+  it.each([{}, { [DENSITY]: { compact: 0 } }])('keeps the fallback weight in an unresolved branch', (inner) => {
+    const weights = { ...inner, [MODE]: { dark: 1, light: 1 } };
+    expect(weighScope(byMode(byDensity(4, 8), 30), weights, 10)).toEqual([
+      { value: 10, weight: 1 },
+      { value: 30, weight: 1 },
+    ]);
+  });
+
   it('is the value itself, at full weight, where nothing is split', () => {
     expect(weighScope(4, {}, 0)).toEqual([{ value: 4, weight: 1 }]);
   });
@@ -86,7 +94,7 @@ describe('weighScope', () => {
   });
 
   it('has no members where the selector has no weight', () => {
-    expect(weighScope(byMode(4, 8), {}, 0)).toEqual([]);
+    expect(weighScope(byMode(4, 8), {}, 0)).toEqual([{ value: 0, weight: 1 }]);
   });
 });
 
