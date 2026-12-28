@@ -326,3 +326,12 @@ describe('writeStoryConfig', () => {
     expect(writes).toEqual([['', { label: 'new' }]]);
   });
 });
+
+it('settles dependent global choices through every offered level', () => {
+  const options = Array.from({ length: 9 }, (_, index) => ({ value: String(index), label: String(index) }));
+  const level = { label: 'Level', default: '0', options };
+  expect(labGlobals({
+    first: { ...level, shows: (value, globals) => value === String(Math.min(Number(globals.second) + 1, 8)) },
+    second: { ...level, shows: (value, globals) => value === globals.first },
+  }, {})).toEqual({ first: '8', second: '8' });
+});

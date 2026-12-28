@@ -115,7 +115,7 @@ export function labGlobals(declarations: GlobalDeclarations, stored: unknown, ch
     }),
   );
   const values: Record<string, unknown> = { ...offered };
-  // Each pass settles from the offered values, which brings a stored choice back once it shows again; the cap ends a
+  // Each pass settles from the offered values, which brings a stored choice back once it shows again; a repeated state ends a
   // cycle of `shows` that never settles.
   const pass = (from: (key: string) => unknown): boolean => {
     let moved = false;
@@ -129,11 +129,17 @@ export function labGlobals(declarations: GlobalDeclarations, stored: unknown, ch
     }
     return moved;
   };
-  let settled = false;
-  for (let n = 0; n <= entries.length && !settled; n++) settled = !pass((key) => getOwn(offered, key));
-  // A cycle: go on from the values held now, moving one only while it is itself hidden or disabled at the rest, so the
-  // result is one the toolbar and menu offer wherever this finds one.
-  for (let n = 0; n <= entries.length && !settled; n++) settled = !pass((key) => getOwn(values, key));
+  const settle = (from: (key: string) => unknown): boolean => {
+    const seen = new Set<string>();
+    while (true) {
+      const state = JSON.stringify(entries.map(([key]) => getOwn(values, key)));
+      if (seen.has(state)) return false;
+      seen.add(state);
+      if (!pass(from)) return true;
+    }
+  };
+  // On a cycle, continue from the held values, moving only options that are hidden or disabled.
+  if (!settle((key) => getOwn(offered, key))) settle((key) => getOwn(values, key));
   return values;
 }
 
