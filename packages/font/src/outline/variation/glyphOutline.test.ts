@@ -35,7 +35,7 @@ describe('glyphPathData', () => {
     { matrix: [0, 16384, -16384, 0], x: 100, y: 50 },
     { matrix: [-16384, 0, 0, 16384], x: 100, y: 50 },
     { matrix: [8192, 0, 0, 24576], x: 50, y: 75 },
-    { matrix: [12288, 0, 16384, 16384], x: 125, y: 50 },
+    { matrix: [12288, 0, -16384, 16384], x: 125, y: 50 },
   ])('scales the offset by the axis magnitudes of $matrix', ({ matrix, x, y }) => {
     const instructions = new Uint8Array();
     const part: Glyph = {
