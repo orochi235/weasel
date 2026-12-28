@@ -329,6 +329,13 @@ describe('a marker\'s viewport', () => {
     expect(warnings).toEqual([]);
   });
 
+  it.each(['stroke="#000" stroke-opacity="0"', 'stroke="transparent"', 'stroke="#0000"'])('cuts a part whose outline shows nothing as a filled one: %s', (stroke) => {
+    const { markers, warnings } = read(LONG.replace('/>', ` ${stroke}/>`));
+    expect(boxOf(markers![0])).toEqual([0, 0, 3, 2]);
+    expect(markers![0].outline).toBeFalsy();
+    expect(warnings).toEqual([]);
+  });
+
   it('keeps a hole in a part it cuts', () => {
     const { markers } = read('<path fill-rule="evenodd" d="M0 0H8V3H0Z M1 1V2H2V1Z"/>');
     const path = markers![0].path({ size: 1, stroke: { paint: { color: '#000' } } });

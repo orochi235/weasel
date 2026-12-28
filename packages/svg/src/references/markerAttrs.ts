@@ -45,7 +45,7 @@ export function markerOrient(raw: string | null): { orient: 'auto' | number; rev
 }
 
 /** A marker part's `fill` or `stroke` as the entry's paint, at `alpha`, the opacity of the part and the groups
- *  around it. A context paint is the line's: drawn at no alpha it is `none`, at a partial one the line's paint whole. */
+ *  around it: `none` where that comes to no alpha. A context paint is the line's, drawn whole at a partial alpha. */
 export function markerPaint(
   style: StyleContext,
   attr: 'fill' | 'stroke',
@@ -63,7 +63,9 @@ export function markerPaint(
   }
   const paint = readPaint(style, attr, gradients, onWarn);
   if (paint.kind === 'none') return 'none';
+  const own = paint.kind === 'gradient' ? paint.paint.opacity : paint.opacity;
+  if ((own ?? 1) * alpha <= 0) return 'none';
   if (paint.kind === 'gradient') return fadeFill(paint.paint, alpha);
-  if (paint.opacity == null && alpha === 1) return solid(paint.color);
-  return { ...solid(paint.color), opacity: (paint.opacity ?? 1) * alpha };
+  if (own == null && alpha === 1) return solid(paint.color);
+  return { ...solid(paint.color), opacity: (own ?? 1) * alpha };
 }
