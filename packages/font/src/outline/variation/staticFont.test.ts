@@ -36,3 +36,19 @@ it('excludes contourless glyphs from bounds and bearing extrema while retaining 
   }
   expect(readGlyphs(cut)!.read(1)).toMatchObject({ kind: 'simple', instructions: bytes(0x22) });
 });
+
+it('settles MVAR gasp thresholds within the range count and preserves the sentinel', () => {
+  const records = ['gsp0', 'gsp1', 'gsp2'].flatMap((tag) => [
+    ...Array.from(tag, (c) => c.charCodeAt(0)), ...u16(0), ...u16(0),
+  ]);
+  const mvar = bytes(
+    ...u16(1), ...u16(0), ...u16(0), ...u16(8), ...u16(3), ...u16(36), ...records,
+    ...u16(1), ...u32(12), ...u16(1), ...u32(16),
+    ...u16(0), ...u16(1),
+    ...u16(1), ...u16(1), ...u16(1), ...u16(0), ...u16(4),
+  );
+  const sfnt = sourceFont([['MVAR', mvar], ['gasp', words(1, 2, 12, 1, 0xffff, 3, 18, 0)]]);
+  const cut = staticFont(sfnt, openInstance(sfnt, {}, 'Test'));
+  const gasp = tableOf(cut, 'gasp')!;
+  expect([4, 8, 12].map((at) => gasp.getUint16(at))).toEqual([16, 0xffff, 18]);
+});

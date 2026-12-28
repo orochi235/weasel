@@ -166,7 +166,8 @@ function setFields(tables: Tables, { metrics, coordinates }: FontInstance): void
     const data = tables.get(table);
     if (!data || at + 2 > data.byteLength) continue;
     const v = viewOf(data);
-    if (table === 'OS/2' && (at === 74 || at === 76)) {
+    if (table === 'gasp' && ((at - 4) / 4 >= v.getUint16(2) || v.getUint16(at) === 0xffff)) continue;
+    if (table === 'gasp' || table === 'OS/2' && (at === 74 || at === 76)) {
       v.setUint16(at, Math.max(0, Math.min(65535, v.getUint16(at) + delta)));
     } else addTo(v, at, delta);
   }
