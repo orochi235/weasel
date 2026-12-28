@@ -116,7 +116,7 @@ describe('bakeSymmetry, on a clipped group', () => {
     const emptyCase = clipped({ clipFromPose: () => empty });
     const emptyGroup = bakeSymmetry(emptyCase.scene as never, emptyCase.group)!.group;
     const emptyCopy = emptyCase.scene.get(emptyCase.scene.childrenOf(emptyGroup)[1]!)!;
-    expect(ownClipOf(emptyCopy, emptyCopy.pose)).toMatchObject({ kind: 'polygon', commands: [] });
+    expect(ownClipOf(emptyCopy, emptyCopy.pose)).toMatchObject({ kind: 'polygon', commands: new Uint8Array() });
 
     const noClip = clipped({ clip: 'outline', clipFromPose: () => null });
     const plain = bakeSymmetry(noClip.scene as never, noClip.group)!.group;
