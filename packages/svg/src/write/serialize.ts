@@ -25,14 +25,14 @@ import { registerPaintServers } from './registerPaintServers';
 import { fitSvgBounds } from './serializeBounds';
 import { pathBounds } from '../geometry/pathBounds';
 import { paintAttrs, strokeAttrsFor, strokePaintAsFillAttrs, type Warn } from './strokeAttrs';
-import { drawsMidApart, drawsOutline, drawsStrokeApart, pathDrawn, strokesAsWritten } from './pathForm';
+import { drawsMidApart, drawsOutline, drawsStrokeApart, hasZeroWidth, pathDrawn, strokesAsWritten } from './pathForm';
 import { frameGroupXml, isFrameGroup, type FramedLeaf } from '../geometry/framedWrite';
 import { alignedPathCopyXml, drawsAlignedCopy } from '../stroke/alignedPathStroke';
 import { withoutInherited } from '../stroke/resolvedDashes';
 import { writesOutlines } from '../stroke/outlinedStroke';
 import type { SeatedPathNode } from '../stroke/seatedHeads';
 import {
-  strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, privateMidMarker, strokeMarksXml,
+  strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, privateMarkerAttrs, privateMidMarker, strokeMarksXml,
 } from '../stroke/strokeOutlineSvg';
 import { textXml } from '../text/serializeText';
 import { fontFacesXml, withTextMode } from '../text/textModes';
@@ -186,7 +186,7 @@ function hiddenXml(xml: string): string {
  *  without its end markers would pick up what it left out. */
 function leafInherits(node: SvgPathNode | SvgTextNode, drawn: SvgPathNode | SvgGroupNode | null): SvgInherits | undefined {
   const redrawn = node.kind === 'path'
-    ? (drawn?.kind === 'path' && (drawsStrokeApart(drawn) || drawn.stroke !== node.stroke))
+    ? (drawn?.kind === 'path' && (drawsStrokeApart(drawn) || hasZeroWidth(drawn) || drawn.stroke !== node.stroke))
     : hasAlignedTextStroke(node);
   // A drawn path that restates a paint inherits it no longer (`pathAsSvgDraws`).
   const inherits = drawn?.kind === 'path' ? drawn.inherits : node.inherits;
@@ -318,7 +318,9 @@ function pathXml(
     // An outline is exact on either side of the edge, so SVG's
     // missing alignment loses nothing.
     const strokeAttrs = strokeAttrsFor(node.stroke, registry, outlined ? () => {} : warn, node.seat);
-    const written = outlined ? outlinedStrokeAttrs(node.stroke, strokeAttrs) : midApart ? privateMidMarker(strokeAttrs) : strokeAttrs;
+    const written = outlined ? outlinedStrokeAttrs(node.stroke, strokeAttrs)
+      : hasZeroWidth(node) ? privateMarkerAttrs(strokeAttrs)
+      : midApart ? privateMidMarker(strokeAttrs) : strokeAttrs;
     for (const a of written) attrs.push(a);
   } else {
     attrs.push('stroke="none"');

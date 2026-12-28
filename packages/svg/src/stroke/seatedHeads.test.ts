@@ -238,6 +238,7 @@ it('keeps shaft opacity when a rounded path has no usable mid marker', () => {
 });
 
 it('suppresses sized native markers on a zero-width stroke', () => {
-  const svg = serializeSvg([arc({ paint: INK, width: 0, markerEnd: { key: 'dot', size: 12 } })]);
+  const svg = serializeSvg([arc({ paint: INK, width: 0, markerEnd: { key: 'sized', size: 12, drawing: { d: 'M0 0L-2 1L-2 -1Z', fill: { color: '#000' } } } })]);
   expect(attr(elements(svg)[0], 'marker-end')).toBeUndefined();
+  expect((parseSvg(svg).nodes[0] as SvgPathNode).stroke?.markerEnd).toMatchObject({ key: 'sized', size: 12 });
 });
