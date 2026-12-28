@@ -4,6 +4,7 @@ import {
   EDGE_DERIVE_PATH, FLOWCHART_STENCILS, FLOWCHART_TYPE, MIND_MAP_STENCILS, MIND_MAP_TYPE, ORG_CHART_TYPE, ORG_STENCILS,
   diagramTypeOf, sceneParticipants, setDiagramType, stencilInsertOps, type ContainerStencil, type DiagramStencil, type DiagramType,
 } from '@weasel-js/diagram';
+import { addDocumentScene, documentSpecs } from '@weasel-js/diagram-formats';
 import { autoLayoutAction } from './autoLayout';
 import { CHART_LAYERS, CHART_REGISTRY, type ChartData, type ChartLayer, type ChartPose, type ChartScene } from './chartDocument';
 
@@ -101,6 +102,32 @@ describe('autoLayoutAction', () => {
     expect(scene.historyIndex()).toBe(depth + 1);
     scene.undo();
     expect(ids.map((id) => scene.get(id as never)!.pose)).toEqual(before);
+  });
+
+  it('lays out an org chart page in a flowchart and preserves routes on the flowchart page', () => {
+    const { scene, participants } = joined();
+    addDocumentScene(scene, documentSpecs({
+      pages: [
+        {
+          kind: 'graph', id: 'flow', width: 800, height: 600,
+          data: {
+            nodes: [{ id: 'a', at: { x: 100, y: 100 } }, { id: 'b', at: { x: 350, y: 100 } }],
+            edges: [{ id: 'ab', from: 'a', to: 'b', waypoints: [{ x: 250, y: 150 }] }],
+          },
+        },
+        {
+          kind: 'graph', id: 'org', type: ORG_CHART_TYPE.id, width: 800, height: 600,
+          data: {
+            nodes: [{ id: 'boss', at: { x: 100, y: 100 } }, { id: 'report', at: { x: 350, y: 100 } }],
+            edges: [{ from: 'boss', to: 'report' }],
+          },
+        },
+      ],
+    }, { layer: 'shapes' }));
+    const flow = scene.get('ab' as never);
+    layOut(scene, FLOWCHART_TYPE, participants);
+    expect(scene.get('report' as never)!.pose.y).toBeGreaterThan(scene.get('boss' as never)!.pose.y);
+    expect(scene.get('ab' as never)).toBe(flow);
   });
 
   it('is off with nothing to lay out: an empty chart, one laid out already, and a type with no layout', () => {
