@@ -1,6 +1,7 @@
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { enumerateAxisChoices, isByAxis, pick, type AxisChoice, type Varying } from '../model/axes.ts';
 import { refTarget } from '../model/dtcg/resolve.ts';
+import { seedReference } from './seedReference.ts';
 import type { PinValue, SemanticRule, ThemeDefinition } from '../model/definition.ts';
 import { foldChain, stepKey, type Lookup } from './merge.ts';
 import { pinAt } from './pinValues.ts';
@@ -22,7 +23,6 @@ interface Node {
   readonly edges: Set<string>;
 }
 
-const SEED_REF = /^\{seeds\.([\w-]+)\}$/;
 /** The head of a `var(--wzl-name …)` reference, any fallback after it left in place. */
 export const VAR_REF = /(?<![\w-])var\(\s*--wzl-([\w-]+)/gi;
 
@@ -39,8 +39,8 @@ const node = (): Node => ({ axes: new Set(), seeds: new Set(), edges: new Set() 
 function scan(v: unknown, into: Node, entry = true): void {
   if (typeof v === 'string') {
     const s = v.trim();
-    const seed = SEED_REF.exec(s);
-    if (seed) into.seeds.add(seed[1]);
+    const seed = seedReference(s);
+    if (seed !== undefined) into.seeds.add(seed);
     else {
       const ref = refTarget(s);
       if (ref !== null) into.edges.add(ref);

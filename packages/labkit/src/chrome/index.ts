@@ -1,5 +1,5 @@
 export { builtinContributions, TRANSIENT_BUILTINS } from './builtins';
-export type { LabRegionProps } from './LabChrome';
+export type { LabRegionProps, LabSectionRegion } from './LabChrome';
 export {
   contributionsIn,
   LabAsideRegion,
@@ -9,6 +9,7 @@ export {
   labContributions,
   toolContributions,
   useLabChromeContext,
+  useSetLabSectionCollapsed,
 } from './LabChrome';
 export type {
   LabChromeContext,

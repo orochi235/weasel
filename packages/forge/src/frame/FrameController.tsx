@@ -21,8 +21,8 @@ export interface FrameSetup {
    *  does to `target.root` itself is undone through `target.onDispose`. */
   applyGlobals?: (globals: StoryGlobals, target: GlobalsTarget) => void;
   /**
-   * The elements a CSS variable override is declared on; `:root` by default. An override has to be declared on
-   * whichever element declares the token itself — a theme wrapper, say — or that element's own value wins.
+   * The elements a CSS variable override is declared on. Defaults to `:root`, represented by the story host
+   * in the workshop document. Match the element that declares the token itself to override its value.
    */
   cssVarsScope?: string;
   /** Project-wide CSF parameters, Storybook's preview `parameters`: under each meta's and story's. */

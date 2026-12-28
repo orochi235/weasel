@@ -17,19 +17,18 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from '../../icons.gen';
-import { type Dispatch, type SetStateAction, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { type Dispatch, type SetStateAction, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { getOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
 import { GLOBALS_KEY } from '../globals';
 import { LoupeTrialsContext } from '../loupe/captureContext';
 import { TrialThemeContext, useTrialGlobals } from '../StoryGlobalsContext';
 import { useTrialFrame, varsReported } from '../trialFrames';
-import { overrideValue } from './overrides';
+import { isUnset, overrideValue } from './overrides';
 import { type ShowToken, useRevealToken } from './reveal';
 import { SectionJump } from './SectionJump';
 import { scalesFor } from './themeScales';
 import { DEFAULT_THEME, TOKEN_PREFIX, useTrialTheme } from './trialTheme';
-import { keepSavesOf } from './saveRecords';
 import { type ThemeSave, useThemeSave } from './useThemeSave';
 import { useListedTokens } from './useListedTokens';
 import { useStoryTokens } from './useStoryTokens';
@@ -111,7 +110,7 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
     () =>
       tokens.map((token) => {
         const override = getOwn(overrides, token.name);
-        return override === undefined ? token : { ...token, value: override, overridden: true };
+        return override === undefined ? token : { ...token, value: isUnset(override) ? '' : override, overridden: true };
       }),
     [tokens, overrides],
   );
@@ -270,8 +269,6 @@ function FocusedCssVars() {
   const declared = useDeclaredGlobals(record?.id ?? null);
   const globals = useTrialGlobals((record?.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY], declared);
   const themeOf = useContext(TrialThemeContext);
-  // A trial's last save outcome is kept with it, until it closes.
-  useEffect(() => keepSavesOf(new Set(trials.map((trial) => trial.id))), [trials]);
   if (!record) return null;
   const instrument = instruments.find((i) => i.name === record.instrumentName);
   return (

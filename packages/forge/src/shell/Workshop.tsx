@@ -16,6 +16,7 @@ import type { ComponentGraph, IndexEntry } from '../story/types';
 import { DependenciesContext } from './dependencies';
 import { missingInstrument } from './documentInstrument';
 import { A11Y_SECTION } from './a11y/A11yPanel';
+import { createCssVarsState, CssVarsStateContext } from './cssVars/cssVarsState';
 import { CssVarsChrome } from './cssVars/cssVarsChrome';
 import { KeysChrome } from './keys/keysChrome';
 import { infoItem } from './info/infoItem';
@@ -133,6 +134,20 @@ function NoStories({ stories }: { stories: readonly string[] }) {
   );
 }
 
+/** Supplies an instrument for routes that name a missing story. */
+function useRoutedInstruments(
+  entries: readonly IndexEntry[],
+  instruments: ReturnType<typeof useStoryRegistry>['instruments'],
+  declarations: GlobalDeclarations,
+) {
+  const [route] = useRoute();
+  const missing = route !== null && !entries.some((entry) => entry.id === route) ? route : null;
+  return useMemo(
+    () => missing === null ? instruments : [...instruments, missingInstrument(missing, declarations)],
+    [instruments, missing, declarations],
+  );
+}
+
 /** The workshop page: a labkit `Lab` with a story tree, where each story or index page opens as a trial. */
 export function Workshop(props: WorkshopProps) {
   const { index, frameUrl, importers, setup, changes, config, stories = [], storageKey, storage, dependencies } = props;
@@ -140,6 +155,7 @@ export function Workshop(props: WorkshopProps) {
   const title = config?.title ?? DEFAULT_TITLE;
   useDocumentTitle(title);
   useEffect(() => trackTopLayer(window), []);
+  const [cssVars] = useState(createCssVarsState);
   const [frames] = useState(createTrialFrames);
   const [routeSync] = useState(createRouteSync);
   const [hosts] = useState(createStoryHosts);
@@ -157,13 +173,7 @@ export function Workshop(props: WorkshopProps) {
     ...(importers ? { importers } : {}),
     ...(setup ? { setup } : {}),
   });
-  // A route no story has gets an instrument of its own, so the trial it would open in says the story is missing.
-  const [route] = useRoute();
-  const missing = route !== null && !entries.some((entry) => entry.id === route) ? route : null;
-  const instruments = useMemo(
-    () => (missing === null ? registry.instruments : [...registry.instruments, missingInstrument(missing, declarations)]),
-    [registry.instruments, missing, declarations],
-  );
+  const instruments = useRoutedInstruments(entries, registry.instruments, declarations);
   const reload = registry.reload;
   useEffect(() => changes?.subscribe(reload), [changes, reload]);
   const [labValues, setLabValues] = useState<StoryGlobals>(() =>
@@ -201,6 +211,7 @@ export function Workshop(props: WorkshopProps) {
   const first = index[0];
   if (!first) return <NoStories stories={stories} />;
   return (
+    <CssVarsStateContext.Provider value={cssVars}>
     <LibrariesContext.Provider value={libraries}>
     <StoryGlobalsContext.Provider value={labValues}>
     <GlobalDeclarationsContext.Provider value={declarations}>
@@ -252,5 +263,6 @@ export function Workshop(props: WorkshopProps) {
     </GlobalDeclarationsContext.Provider>
     </StoryGlobalsContext.Provider>
     </LibrariesContext.Provider>
+    </CssVarsStateContext.Provider>
   );
 }

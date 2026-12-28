@@ -62,10 +62,9 @@ export function useHostConditions(
   useLayoutEffect(() => {
     if (!target) return;
     applied.current = {};
-    overridesRef.current = createOverrides(
-      target.ownerDocument,
-      isolate ? (cssVarsScope ?? scope) : cssVarsScope ? `${scope}, ${scope} :is(${cssVarsScope})` : scope,
-    );
+    const selector = !cssVarsScope ? scope : isolate ? cssVarsScope
+      : `${scope}:is(${cssVarsScope}), :root:is(${cssVarsScope}) ${scope}, ${scope} :is(${cssVarsScope})`;
+    overridesRef.current = createOverrides(target.ownerDocument, selector);
     return () => {
       overridesRef.current?.dispose();
       overridesRef.current = null;

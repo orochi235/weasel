@@ -1,6 +1,6 @@
 import { type Action, actionShortcuts, useActionsRegistry } from '@weasel-js/core';
 import { setOwn } from '@weasel-js/registry';
-import { useContext, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
 import { useStore } from 'zustand/react';
 import { useLabContext } from '../lab/LabContext';
 import { LabStoreContext } from '../state/context';
@@ -126,21 +126,35 @@ export function useBoundShortcuts(header: LabContribution[]): LabContribution[] 
   return useMemo(() => withBoundShortcuts(header, actions), [header, actions]);
 }
 
-function LabSections({ contributions, region }: LabRegionProps & { region: 'sidebar' | 'aside' }) {
-  const lab = useLabChromeContext();
+/** A lab region laid out as foldable sections. */
+export type LabSectionRegion = 'sidebar' | 'aside';
+
+function useLabSectionFolds(region: LabSectionRegion) {
   const [collapsedSections, setFolds] = usePersistedState<Record<string, boolean>>(
     `lk-lab-${region}-folds`,
     {},
     { scope: 'lab' },
   );
+  const setSectionCollapsed = useCallback(
+    (key: string, collapsed: boolean) => setFolds((folds) => withOwn(folds, key, collapsed)),
+    [setFolds],
+  );
+  return { collapsedSections, setSectionCollapsed };
+}
+
+/** Sets the persisted fold of a section by its contribution ID in the current lab. */
+export function useSetLabSectionCollapsed(
+  region: LabSectionRegion,
+): (key: string, collapsed: boolean) => void {
+  return useLabSectionFolds(region).setSectionCollapsed;
+}
+
+function LabSections({ contributions, region }: LabRegionProps & { region: LabSectionRegion }) {
+  const lab = useLabChromeContext();
+  const { collapsedSections, setSectionCollapsed } = useLabSectionFolds(region);
   const ctx = useMemo(
-    () => ({
-      ...lab,
-      collapsedSections,
-      setSectionCollapsed: (key: string, collapsed: boolean) =>
-        setFolds((f) => withOwn(f, key, collapsed)),
-    }),
-    [lab, collapsedSections, setFolds],
+    () => ({ ...lab, collapsedSections, setSectionCollapsed }),
+    [lab, collapsedSections, setSectionCollapsed],
   );
   const [heights, setHeights] = usePersistedState<Record<string, number>>(
     `lk-lab-${region}-heights`,

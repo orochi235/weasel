@@ -1,4 +1,4 @@
-import { createMemoryAdapter } from '@weasel-js/labkit';
+import { createMemoryAdapter, useLabContext, type LabContextValue } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
@@ -8,7 +8,9 @@ import { describeSchema } from '../../protocol/schema';
 import type { IndexEntry } from '../../story/types';
 import { connectFrame, flush, installResizeObserver } from '../labHarness';
 import { Workshop } from '../Workshop';
-import { revealVar, subscribeReveal } from './reveal';
+import { useContext, useLayoutEffect } from 'react';
+import { createCssVarsState, CssVarsStateContext } from './cssVarsState';
+import { trialSaveKey } from './saveRecords';
 
 installResizeObserver();
 
@@ -19,10 +21,32 @@ afterEach(() => {
   history.replaceState(null, '', '/');
 });
 
+function mountWorkshop() {
+  let state!: ReturnType<typeof createCssVarsState>;
+  let lab!: LabContextValue;
+  function Probe() {
+    const vars = useContext(CssVarsStateContext);
+    const context = useLabContext();
+    useLayoutEffect(() => {
+      state = vars!;
+      lab = context;
+    }, [vars, context]);
+    return null;
+  }
+  const view = renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()}
+    config={{ labChrome: [{ id: 'test-probe', region: 'overlay', render: () => <Probe /> }] }} />);
+  return { ...view, state: () => state, lab: () => lab };
+}
+
+let cssVars: ReturnType<typeof createCssVarsState>;
+const revealVar = (name: string) => cssVars.reveal(name);
+const subscribeReveal = (fn: (name: string) => void) => cssVars.subscribeReveal(({ name }) => fn(name));
+
 async function openTrial() {
   location.hash = '#/x--a';
-  renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+  const workshop = mountWorkshop();
   await waitFor(() => expect(screen.getByRole('region', { name: 'Trial X > A' })).toBeInTheDocument());
+  cssVars = workshop.state();
   const iframe = screen.getByRole('region', { name: 'Trial X > A' }).querySelector('iframe.fg-frame-view');
   const link = connectFrame(iframe as HTMLIFrameElement);
   link.frame.send(ready);
@@ -58,13 +82,28 @@ describe('revealVar', () => {
     expect(vars().getByLabelText('Filter')).toHaveValue('');
   });
 
-  it('hands a reveal no panel has marked to a later subscriber, and no longer once one has', async () => {
-    revealVar('--wzl-held');
-    const early = vi.fn();
-    subscribeReveal(early)();
-    expect(early).toHaveBeenCalledWith('--wzl-held');
-
+  it('unfolds the outer CSS Vars section and lets it be folded again', async () => {
     await openTrial();
+    fireEvent.click(screen.getByRole('button', { name: 'CSS Vars panel' }));
+    const fold = await screen.findByRole('button', { name: 'CSS Vars' });
+    fireEvent.click(fold);
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    act(() => revealVar('--wzl-motion-fast'));
+    await waitFor(() => expect(vars().getByRole('group', { name: '--wzl-motion-fast' })).toHaveAttribute('data-revealed'));
+    expect(fold).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(fold);
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('hands a reveal no panel has marked to a later subscriber, and no longer once one has', async () => {
+    await openTrial();
+    const state = createCssVarsState();
+    state.focus('test');
+    state.reveal('--wzl-held');
+    const early = vi.fn();
+    state.subscribeReveal(early)();
+    expect(early).toHaveBeenCalledWith({ name: '--wzl-held', trialId: 'test' });
+
     act(() => revealVar('--wzl-motion-fast'));
     await waitFor(() => expect(vars().getByRole('group', { name: '--wzl-motion-fast' })).toHaveAttribute('data-revealed'));
     const late = vi.fn();
@@ -152,4 +191,33 @@ describe('revealVar', () => {
     expect(list.scrollTop).toBe(70);
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
+});
+
+it('keeps reveals and saves local to the workshop and drops them when the trial leaves', async () => {
+  const first = mountWorkshop();
+  const second = mountWorkshop();
+  await waitFor(() => {
+    expect(first.lab().focusedTrialId).not.toBeNull();
+    expect(second.lab().focusedTrialId).not.toBeNull();
+  });
+  const current = first.lab().focusedTrialId!;
+  const key = trialSaveKey(current);
+  const attempt = { theme: 'weasel', selection: {}, committed: { overrides: {}, scales: {} } };
+  first.state().saves.start(key, attempt);
+  await act(async () => second.state().reveal('--another-workshop'));
+  expect(first.state().pending()).toBeNull();
+  expect(first.state().saves.read(key)?.saving).toBe(true);
+  expect(within(first.container).queryByRole('region', { name: 'CSS Vars' })).toBeNull();
+
+  await act(async () => first.state().reveal('--waiting-for-frame'));
+  expect(first.state().pending()?.trialId).toBe(current);
+  await act(async () => { first.lab().addTrial(a.id); });
+  expect(first.lab().focusedTrialId).not.toBe(current);
+  expect(first.state().pending()).toBeNull();
+
+  fireEvent.click(within(first.container).getByRole('button', { name: 'CSS Vars panel' }));
+  await waitFor(() => expect(within(first.container).queryByRole('region', { name: 'CSS Vars' })).toBeNull());
+  await act(async () => first.lab().closeTrial(current));
+  first.state().saves.report(key, { outcome: 'saved', text: 'late' }, attempt);
+  expect(first.state().saves.read(key)).toBeUndefined();
 });

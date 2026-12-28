@@ -23,50 +23,50 @@ export interface SaveRecord {
   readonly about: SaveAttempt;
 }
 
-const records = new Map<string, SaveRecord>();
-const changed = createEmitter();
-
-export const subscribeSaveRecords = changed.subscribe;
-
-export const saveRecordOf = (key: string): SaveRecord | undefined => records.get(key);
-
-/** Starts a save for `key`, which a closed trial's later answer finds gone. */
-export function startSave(key: string, about: SaveAttempt): void {
-  records.set(key, { saving: true, notice: null, about });
-  changed.emit();
-}
-
-/** Reports a save of `key`, unless its trial closed since it started. `about` is what the notice stands for. */
-export function reportSave(key: string, notice: Notice, about: SaveAttempt): void {
-  if (!records.has(key)) return;
-  records.set(key, { saving: false, notice, about });
-  changed.emit();
+export function createSaveRecords() {
+  const records = new Map<string, SaveRecord>();
+  const changed = createEmitter();
+  const shown = new Map<string, readonly { readonly theme: TrialTheme }[]>();
+  return {
+    subscribe: changed.subscribe,
+    read: (key: string) => records.get(key),
+    start(key: string, about: SaveAttempt) {
+      records.set(key, { saving: true, notice: null, about });
+      changed.emit();
+    },
+    report(key: string, notice: Notice, about: SaveAttempt) {
+      if (!records.has(key)) return;
+      records.set(key, { saving: false, notice, about });
+      changed.emit();
+    },
+    drop(key: string) {
+      if (records.delete(key)) changed.emit();
+    },
+    keepTrials(open: ReadonlySet<string>) {
+      let dropped = false;
+      for (const key of records.keys()) {
+        if (key.startsWith(TRIAL) && !open.has(key.slice(TRIAL.length))) dropped = records.delete(key) || dropped;
+      }
+      if (dropped) changed.emit();
+    },
+    shownTheme: (key: string) => shown.get(key)?.at(-1)?.theme,
+    noteTheme(key: string, theme: TrialTheme) {
+      const noted = { theme };
+      shown.set(key, [...(shown.get(key) ?? []), noted]);
+      return () => {
+        const rest = (shown.get(key) ?? []).filter((other) => other !== noted);
+        if (rest.length > 0) shown.set(key, rest);
+        else shown.delete(key);
+      };
+    },
+  };
 }
 
 /** Whether `shown` is the theme, at the axis values, `about` was attempted from. */
 export const isSameTheme = (about: SaveAttempt, shown: Pick<TrialTheme, 'name' | 'selection'>): boolean =>
   about.theme === shown.name && deepEqual(about.selection, shown.selection);
 
-/** Drops the record of `key`. */
-export function dropSave(key: string): void {
-  if (records.delete(key)) changed.emit();
-}
-
-/** Drops the records of trials not in `open`, as closing a trial does. */
-export function keepSavesOf(open: ReadonlySet<string>): void {
-  let dropped = false;
-  for (const key of records.keys()) {
-    if (key.startsWith(TRIAL) && !open.has(key.slice(TRIAL.length))) dropped = records.delete(key) || dropped;
-  }
-  if (dropped) changed.emit();
-}
-
 const TRIAL = 'trial:';
 
 /** The key a trial's record is kept under; a panel outside any trial keys its own. */
 export const trialSaveKey = (trialId: string): string => `${TRIAL}${trialId}`;
-
-/** Forgets every record, as reloading the page does. */
-export function forgetSaves(): void {
-  records.clear();
-}
