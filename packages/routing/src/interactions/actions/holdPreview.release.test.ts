@@ -194,3 +194,41 @@ it('checks the same tuned point that the release runs with', () => {
   expect(gatePoint).toEqual({ x: point, y: 0 });
   expect(run.mock.calls[0]?.[1]).toEqual({ world: gatePoint });
 });
+
+it.each(['required dep', 'rule context'] as const)('contains a throwing %s during registry admission', (source) => {
+  const error = new Error('editor unavailable');
+  const report = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const run = vi.fn();
+  const preview = vi.fn();
+  const r = rig(immediate(run, { requires: [extra], preview }));
+  r.deps.register(source === 'required dep' ? extra : 'ruleCtx', () => { throw error; });
+  try {
+    expect(r.registry.trigger('a')).toBe(false);
+    r.registry.preview('a')();
+    expect(r.registry.begin(holdPreviewId('a'))).toBeNull();
+    expect(run).not.toHaveBeenCalled();
+    expect(preview).not.toHaveBeenCalled();
+    expect(report.mock.calls.map(([, thrown]) => thrown)).toEqual([error, error, error]);
+  } finally {
+    report.mockRestore();
+  }
+});
+
+it('tries the next binding after a required dep throws', () => {
+  const error = new Error('editor unavailable');
+  const report = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const run = vi.fn();
+  const fallback = vi.fn();
+  const defaultBinding = { kind: 'key', key: 'k' } as const;
+  const r = rig(immediate(run, { requires: [extra], defaultBinding }));
+  r.deps.register(extra, () => { throw error; });
+  r.registry.register(immediate(fallback, { id: 'fallback', defaultBinding }));
+  try {
+    r.key();
+    expect(run).not.toHaveBeenCalled();
+    expect(fallback).toHaveBeenCalledOnce();
+    expect(report).toHaveBeenCalledWith(expect.stringContaining('"a"'), error);
+  } finally {
+    report.mockRestore();
+  }
+});

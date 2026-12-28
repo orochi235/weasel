@@ -91,7 +91,7 @@ function startHold(action: Action, from: HeldIn | undefined, ctx: InvocationCtx,
       return undefined;
     });
   const preview = (live: Action | undefined) =>
-    (live?.preview && withRun(live, (deps, params) => showPreview(live, () => deps, params, () => true))) ?? (() => {});
+    (live?.preview && withRun(live, (deps, params) => showPreview(live, () => deps, params))) ?? (() => {});
   let hide = preview(action);
   const current = () => from ? from.resolve() : action;
   return {
