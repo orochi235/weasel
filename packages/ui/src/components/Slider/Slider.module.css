@@ -311,23 +311,12 @@
   /* One line until it is as wide as the track, then wrapped. `max-content`, or a label near the right end would
    * wrap at the room left beside it. */
   width: max-content;
-  max-width: calc(100% + 2 * var(--rp-thumb-inset));
+  max-width: calc(100% + 2 * (var(--rp-thumb-inset) + var(--rp-track-border)));
   white-space: normal;
   overflow-wrap: break-word;
   font-size: var(--wzl-font-size-xs);
   line-height: var(--wzl-leading-tight);
   color: var(--wzl-fg-subtle);
-}
-
-/* An end label centers on its stop like the rest, but stops at the track's edge,
- * so a wide one can't spill past the control and misalign whatever sits beside it.
- * The rail is inset from that edge by `--rp-thumb-inset`. */
-.stopLabel[data-edge="left"] {
-  transform: translateX(max(-50%, -1 * var(--rp-thumb-inset)));
-}
-
-.stopLabel[data-edge="right"] {
-  transform: translateX(min(-50%, var(--rp-thumb-inset) - 100%));
 }
 
 .stopLabel[data-crowded] {
