@@ -62,12 +62,11 @@ function writeWord(p: Patch, at: number, value: number): void {
 const clamp16 = (n: number): number => Math.max(-32768, Math.min(32767, n));
 
 /** The whole-unit delta of the VariationIndex table `offset` names from `parent`; `null` for a hinting Device table, a
- *  null offset, or one out of range. */
+ *  null offset. */
 function deltaAt({ v, deltaOf }: Patch, parent: number, offset: number): number | null {
   if (offset === 0) return null;
-  return inRange(() => (v.getUint16(parent + offset + 4) === VARIATION_INDEX
-    ? Math.round(deltaOf(v.getUint16(parent + offset), v.getUint16(parent + offset + 2)))
-    : null));
+  const at = parent + offset;
+  return v.getUint16(at + 4) === VARIATION_INDEX ? Math.round(deltaOf(v.getUint16(at), v.getUint16(at + 2))) : null;
 }
 
 /** Adds to the 16-bit value at `valueAt` the delta the device offset at `deviceAt` names, and clears that offset. */
