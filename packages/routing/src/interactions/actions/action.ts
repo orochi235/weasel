@@ -151,8 +151,8 @@ export interface ActionDispatch extends BindingSource {
    * Optional predicate saying whether the action can run right now. Return
    * `true` when it can, or an `ActionDisabledReason` or a sentence of display
    * text when it cannot. The
-   * command palette greys out a disabled row, skips it in keyboard nav,
-   * ignores clicks, and shows the reason next to the label. The dispatcher
+   * command palette grays out a disabled row and shows its reason. Keyboard
+   * navigation can highlight the row, but activation does nothing. The dispatcher
    * skips a disabled action too, on a key as on a pointer, and falls through
    * to the next binding that matches. `ActionsRegistry.trigger` asks too, at
    * the `world` point its params carry (see `at` below), and with no point
