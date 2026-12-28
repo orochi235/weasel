@@ -7,6 +7,7 @@
   /* Set below for the slider they measure; cleared here, or one nested in a region would inherit them. */
   --rp-thumb-hang: initial;
   --rp-stop-labels-h: initial;
+  --_rp-stop-gap: initial;
   /* The `trackHeight` and `thumbSize` props, written inline, which win over this. Read ahead of the inheriting
    * `--rp-track-height` and `--rp-thumb-size`, so a caller's class still reaches a slider given neither prop, and a
    * slider nested in another takes no prop of the outer one's. */
@@ -52,6 +53,7 @@
   composes: trackSlop from './sliderSlop.module.css';
   position: relative;
   flex: 1;
+  box-sizing: content-box;
   /* The narrowest a track gets beside its readout, capped at the slider's own width; both its border included. */
   min-width: calc(min(100%, var(--wzl-prop-track-min, 64px)) - 2 * var(--rp-track-border));
   height: var(--_rp-track-height, var(--rp-track-height, 24px));
@@ -195,17 +197,21 @@
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   position: absolute;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% + 2 * (var(--rp-thumb-inset) + var(--rp-track-border)));
+  min-width: min-content;
   font-weight: var(--wzl-font-weight-medium);
   font-size: var(--wzl-font-size-xs);
   line-height: var(--wzl-leading-tight);
   color: var(--wzl-fg-muted);
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .readoutInline {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   display: inline-block;
-  /* Wider than the slider, it breaks between its values' boxes, and only there. */
+  max-width: 100%;
   white-space: normal;
   font-weight: var(--wzl-font-weight-medium);
   font-size: var(--wzl-font-size-sm);
@@ -223,8 +229,20 @@
 
 /* A value and the separator after it. A box, which a resize observer measures as a plain inline span is not. */
 .readoutItem {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+.readoutItem[data-empty] {
+  position: absolute;
+  width: max-content;
+  max-width: none;
+}
+
+.readoutItem > [data-readout-value] {
   display: inline-block;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* Its spaces kept, though they open and close a box. */
@@ -277,14 +295,14 @@
  * height (the tallest label's, measured, `--rp-stop-labels-h`) and anything
  * after it — the below-thumb readouts — clears them. */
 .withStopLabels > .row {
-  --_rp-below: calc(var(--rp-thumb-hang, 0px) + var(--wzl-space-xs) + var(--rp-stop-labels-h, var(--wzl-font-size-xs) * var(--wzl-leading-tight)));
+  --_rp-below: calc(var(--rp-thumb-hang, 0px) + var(--_rp-stop-gap, var(--wzl-space-xs)) + var(--rp-stop-labels-h, var(--wzl-font-size-xs) * var(--wzl-leading-tight)));
 }
 
 .stopLabels {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% + var(--rp-thumb-hang, 0px) + var(--wzl-space-xs));
+  top: calc(100% + var(--rp-thumb-hang, 0px) + var(--_rp-stop-gap, var(--wzl-space-xs)));
   height: var(--rp-stop-labels-h, calc(var(--wzl-font-size-xs) * var(--wzl-leading-tight)));
   pointer-events: none;
 }
@@ -296,23 +314,12 @@
   /* One line until it is as wide as the track, then wrapped. `max-content`, or a label near the right end would
    * wrap at the room left beside it. */
   width: max-content;
-  max-width: calc(100% + 2 * var(--rp-thumb-inset));
+  max-width: calc(100% + 2 * (var(--rp-thumb-inset) + var(--rp-track-border)));
   white-space: normal;
   overflow-wrap: break-word;
   font-size: var(--wzl-font-size-xs);
   line-height: var(--wzl-leading-tight);
   color: var(--wzl-fg-subtle);
-}
-
-/* An end label centers on its stop like the rest, but stops at the track's edge,
- * so a wide one can't spill past the control and misalign whatever sits beside it.
- * The rail is inset from that edge by `--rp-thumb-inset`. */
-.stopLabel[data-edge="left"] {
-  transform: translateX(max(-50%, -1 * var(--rp-thumb-inset)));
-}
-
-.stopLabel[data-edge="right"] {
-  transform: translateX(min(-50%, var(--rp-thumb-inset) - 100%));
 }
 
 .stopLabel[data-crowded] {

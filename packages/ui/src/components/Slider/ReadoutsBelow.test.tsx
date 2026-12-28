@@ -38,7 +38,18 @@ it('restacks the frame after a readout alone changes size, as a font load or a c
 });
 
 it('takes no room when every readout is empty', () => {
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.dataset.readout ? 0 : 200; });
+  vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body);
   const { container } = render(<ReadoutsBelow readouts={[{ key: 'a', fraction: 0.4, content: null }]} place={(f) => ({ left: `${f * 100}px` })} />);
   expect((container.firstElementChild as HTMLElement).dataset.empty).toBe('');
+});
+
+it('reserves only the tallest readout in each row', () => {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.dataset.readout ? 40 : 100; });
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) { return Number(this.textContent); });
+  const { container } = render(
+    <ReadoutsBelow readouts={[12, 12, 60].map((height, i) => ({ key: String(i), fraction: 0.5, content: height }))} place={() => ({ left: '50px' })} />,
+  );
+  const items = [...container.querySelectorAll<HTMLElement>('[data-readout]')];
+  expect(items.map((el) => el.style.top)).toEqual(['0px', '12px', '24px']);
+  expect(items[0]!.parentElement!.style.height).toBe('84px');
 });

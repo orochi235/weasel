@@ -11400,3 +11400,12 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   while it tries to start. When it declines, the key half follows the keymap's unbound-input rule, including
   the normal reach of Ctrl and Cmd chords, bare modifiers, and Tab. The alternative was spending the key half
   as soon as the held binding passed its gate (routing.interactions.dispatcher.matching~b1 D84).
+
+## Audit scour fix 2399 (2026-12-28): straight slider track sizing
+
+- 2026-12-28 (the ruling's direction): A straight track sizes its content box from its configured height.
+  Its two borders count toward the 64px default minimum track width, regardless of the host's box-sizing reset
+  (ui.components.Slider.readouts D67).
+- 2026-12-28 (the ruling's direction): A readout value may wrap within itself if it is wider than the slider.
+  Unbreakable content stays over as much of the track as possible. This revises the earlier rule against
+  breaking inside an inline value (ui.components.Slider.readouts D74 and D75).

@@ -211,3 +211,39 @@ test('a hidden stop label reserves no room below the track, and reserves its own
   expect(labels()[1]!.offsetHeight).toBeGreaterThan(labels()[0]!.offsetHeight * 2);
   expect(reserved()).toBeCloseTo(labels()[1]!.offsetHeight, 1);
 });
+
+test.each(['ltr', 'rtl'])('wide labels stay inside the track near both ends in %s', (dir) => {
+  for (const value of [0, 0.05, 0.95, 1]) {
+    const { container, unmount } = render(
+      <div dir={dir} style={{ width: 200 }}>
+        <Slider min={0} max={1} thumbs={[{ value: 0.5 }]} stopLabels="ends"
+          stops={[{ value, label: <span style={{ display: 'inline-block', width: 100 }}>Wide label</span> }]}
+          onInput={() => {}} />
+      </div>,
+    );
+    const track = container.querySelector('[data-slider-track]')!.getBoundingClientRect();
+    const label = container.querySelector('[data-slider-stop-label]')!.getBoundingClientRect();
+    expect(label.left).toBeGreaterThanOrEqual(track.left - 0.5);
+    expect(label.right).toBeLessThanOrEqual(track.right + 0.5);
+    unmount();
+  }
+});
+
+test('empty stop labels give back their space until they draw again', () => {
+  const ui = (label: string | null | undefined) => (
+    <Slider min={0} max={1} thumbs={[{ value: 0.5 }]} stops={[{ value: 0, label }]}
+      readoutPlacement="below-thumb" onInput={() => {}} />
+  );
+  const { container, rerender } = render(ui(undefined));
+  const gap = () =>
+    container.querySelector('[data-readout="below"]')!.getBoundingClientRect().top -
+    container.querySelector('[data-slider-track]')!.getBoundingClientRect().bottom;
+  const unlabeled = gap();
+  rerender(ui('Minimum'));
+  const labeled = gap();
+  expect(labeled).toBeGreaterThan(unlabeled);
+  rerender(ui(null));
+  expect(gap()).toBeCloseTo(unlabeled, 1);
+  rerender(ui('Minimum'));
+  expect(gap()).toBeCloseTo(labeled, 1);
+});

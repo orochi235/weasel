@@ -1,7 +1,9 @@
 .lens {
   position: relative;
   width: 240px;
-  height: 240px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  box-sizing: border-box;
   border: 1px solid var(--wzl-border-strong);
   border-radius: 50%;
 }
