@@ -7,7 +7,7 @@ import { styleAt } from '../cascade/styleAt';
 import { underlyingValueOf } from '../cascade/underlyingValue';
 import { enterUse, isUseCycle, leaveUse } from '../cascade/useInstances';
 import { coreStroke, isNonScalingStroke, readStroke } from '../paint/readPaint';
-import { readLength } from '../properties/lengths';
+import { hasEmptyViewport, isOutermostSvg, readLength } from '../properties/lengths';
 import { isPassedOver, undisplayed } from '../read/hiddenElement';
 import { lowerLeaf, SUPPORTED_LEAF_TAGS } from '../read/lowerLeaf';
 import { nested } from '../read/nestingLimit';
@@ -93,11 +93,16 @@ function measureUse(el: Element, m: Affine, by: Measure, at: Shared): void {
   enterUse(el, target);
   try {
     if (tagOf(target) !== 'symbol') measureChild(target, m, by, at);
-    else if (conditionsHold(target) && !undisplayed(target)) measureChildren(target.children, multiply(m, ownTransform(target, at)), by, at);
+    else if (conditionsHold(target) && !undisplayed(target)) measureSymbol(target, multiply(m, ownTransform(target, at)), by, at);
   } finally {
     leaveUse();
     at.copy = around;
   }
+}
+
+/** Adds what `symbol`, being drawn, holds, through `m`, the space its transform draws it in. */
+function measureSymbol(symbol: Element, m: Affine, by: Measure, at: Shared): void {
+  if (!hasEmptyViewport(symbol)) measureChildren(symbol.children, multiply(m, contentOffset(symbol, undefined, quiet)), by, at);
 }
 
 /** Adds `el`, drawn in the space `m` maps from, through its own transform. */
@@ -127,6 +132,7 @@ function measure(el: Element, m: Affine, by: Measure, at: Shared): void {
     if (width >= 0 && height >= 0) by.paths.push(transformPath(rectPath(side('x', 'x'), side('y', 'y'), width, height), m));
   } else if (tag === 'text') by.text ||= shownText(el).trim() !== '';
   else if (tag === 'use') nested(undefined, () => measureUse(el, multiply(m, contentOffset(el, undefined, quiet)), by, at));
+  else if (tag === 'svg' && !isOutermostSvg(el) && hasEmptyViewport(el)) return;
   else if (CONTAINERS.has(tag)) nested(undefined, () => measureChildren(drawnChildren(el, quiet), multiply(m, contentOffset(el, undefined, quiet)), by, at));
 }
 
@@ -143,7 +149,7 @@ export function userBoxOf(el: Element, stroke: boolean): Rect | null {
   shared = at;
   try {
     // A symbol draws nothing where it stands, only what a `<use>` names, whose transform is what asks for its box.
-    if (tagOf(el) === 'symbol') measureChildren(el.children, IDENTITY, by, at);
+    if (tagOf(el) === 'symbol') measureSymbol(el, IDENTITY, by, at);
     else measure(el, IDENTITY, by, at);
     (stroke ? at.copy.strokes : at.copy.fills).set(el, by);
   } finally {

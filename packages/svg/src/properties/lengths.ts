@@ -35,7 +35,7 @@ export function viewportOf(el: Element): Viewport | undefined {
 }
 
 /** The viewport `start` establishes, or the nearest one around it. */
-function viewportFrom(start: Element | null): Viewport | undefined {
+export function viewportFrom(start: Element | null): Viewport | undefined {
   for (let e = start; e; e = instanceParentOf(e)) {
     const tag = tagOf(e);
     if (tag !== 'svg' && tag !== 'symbol' && tag !== 'marker') continue;
@@ -134,6 +134,14 @@ function viewportSide(el: Element, name: 'width' | 'height', around: () => Viewp
   if (m?.[2] !== '%') return resolveLength(raw, owner, name, name === 'width' ? 'x' : 'y', NaN, () => {});
   const outer = around();
   return outer ? (Number(m[1]) / 100) * outer[name] : NaN;
+}
+
+/** Whether `el`, a nested `<svg>` or a `<symbol>`, establishes a viewport or a view box with no area, through which SVG draws nothing. */
+export function hasEmptyViewport(el: Element): boolean {
+  const box = parseViewBoxAttr(el.getAttribute('viewBox'));
+  if (box && (box.width === 0 || box.height === 0)) return true;
+  const around = (): Viewport | undefined => viewportOf(el);
+  return viewportSide(el, 'width', around) === 0 || viewportSide(el, 'height', around) === 0;
 }
 
 /** Where a viewport's side is given: a `<use>` drawing it sizes it over its own `width` and `height`. */

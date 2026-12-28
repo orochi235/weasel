@@ -12,8 +12,8 @@ import { appendAll, Warnings, xmlParseError } from '@weasel-js/registry';
 import { IDENTITY_MATRIX, type Matrix, type ParseOptions, type ParseResult, type SvgNode } from '../types';
 import { multiply } from '../geometry/transform';
 import { transformOf } from '../cssAnimation/cssGeometry';
-import { contentOffset } from '../references/contentOffset';
-import { collectGradients, gradientsWithin, type GradientTable } from '../paint/readGradients';
+import { enterViewport } from '../references/viewport';
+import { collectGradients, type GradientTable } from '../paint/readGradients';
 import { collectPatterns } from '../references/patterns';
 import { bindStylesheets, deriveStyle, EMPTY_STYLE, type StyleContext } from '../cascade/cascade';
 import { noteDropped, reportDropped } from '../cascade/dropped';
@@ -214,7 +214,7 @@ function parseElement(
   }
   if (tag === 'use') {
     const at = { from, gradients, clips, keepHidden };
-    const drawn = nested(onWarn, () => parseUse(el, ctm, style, at, (t, m, s, f) => readChild(t, m, s, f, gradients, clips, onWarn, uriToPrefix, keepHidden), onWarn));
+    const drawn = nested(onWarn, () => parseUse(el, ctm, style, at, (t, m, s, f, paints) => readChild(t, m, s, f, paints, clips, onWarn, uriToPrefix, keepHidden), onWarn));
     if (!drawn) return null;
     noteDropped(el, 'use');
     const opacity = ownOf(el, 'use', 'opacity');
@@ -228,14 +228,15 @@ function parseElement(
     // Nested <svg> — a transparent group that establishes a viewport at
     // (x, y). Inheritance flows through it, and its own edges clip nothing.
     const childStyle = deriveStyle(style, el);
-    const offset = contentOffset(el, childStyle, onWarn);
+    const viewport = enterViewport(el, childStyle, gradients, onWarn);
+    if (!viewport) return null;
+    const { offset, paints } = viewport;
     if (el.hasAttribute('viewBox')) {
       onWarn('nested <svg> viewBox is not modeled; its children are not rescaled');
     }
     noteDropped(el, 'svg', childStyle);
     const transform = transformOf(el, onWarn);
     const own = multiply(ctm, transform);
-    const paints = gradientsWithin(gradients, el);
     const inner = contentPaintFrom(el, from, childStyle, multiply(transform, offset), gradients, paints);
     const children = parseChildren(el.children, multiply(own, offset), childStyle, inner, paints, clips, onWarn, uriToPrefix, keepHidden);
     const opacity = ownOf(el, 'svg', 'opacity');

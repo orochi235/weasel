@@ -9,7 +9,7 @@ import { tryParseColor, type GradStop, type Paint } from '@weasel-js/core';
 import { isColorSpace, type ColorSpace } from '@weasel-js/paint';
 import { createPart } from '@weasel-js/registry';
 import { isValidPatch, type MeshPatch } from '@weasel-js/renderer/mesh';
-import { resolveLengthIn, type LengthAxis } from '../properties/lengths';
+import { resolveLengthIn, viewportFrom, type LengthAxis } from '../properties/lengths';
 import { collectElementsByTag, type ElementTable } from '../references/elements';
 import { inheritedAttr, inheritedStops, inheritedValue } from './gradientChain';
 import { IGNORED_TAGS, SUPPORTED_LEAF_TAGS } from '../read/lowerLeaf';
@@ -72,8 +72,10 @@ export const heldMapOf = (table: GradientTable, id: string): Matrix | undefined 
 /** Whether `el` is a gradient this package wrote held in the document's space under its element's frame. */
 const isHeld = (el: Element): boolean => weaselAttr(el, HELD_ATTR) === 'true';
 
-/** For each table, the table each viewport sees, read once per viewport. */
-const withinOf = createPart((table: GradientTable) => createPart((viewport: Element): GradientTable => {
+/** For each table, the table content in a viewport of each size sees. By size, since each `<use>` may size one element anew. */
+const withinOf = createPart((_table: GradientTable) => new Map<string, GradientTable>());
+
+function readWithin(table: GradientTable, viewport: Element): GradientTable {
   const out: GradientTable = new Map(table);
   for (const [id, held] of heldMapsOf(table)) heldMapsOf(out).set(id, held);
   // A viewport nested in this one reads the gradients again in turn.
@@ -85,7 +87,7 @@ const withinOf = createPart((table: GradientTable) => createPart((viewport: Elem
     else out.delete(id);
   }
   return out;
-}));
+}
 
 /** Read every gradient definition in the document, keyed by element id: a `userSpaceOnUse` percentage taken of the
  *  root's viewport, where content outside any nested viewport uses it. */
@@ -115,7 +117,14 @@ export function collectGradients(svg: Element, onWarn?: (m: string) => void): Gr
 /** `table` as content inside the viewport `viewport` establishes sees it: each `userSpaceOnUse` paint server's
  *  percentages taken of that viewport, as SVG resolves them in the user space of the element they paint. */
 export function gradientsWithin(table: GradientTable, viewport: Element): GradientTable {
-  return viewportReadersOf(table).size === 0 ? table : withinOf(table)(viewport);
+  if (viewportReadersOf(table).size === 0) return table;
+  const size = viewportFrom(viewport);
+  const key = `${size?.width} ${size?.height}`;
+  const known = withinOf(table).get(key);
+  if (known) return known;
+  const within = readWithin(table, viewport);
+  withinOf(table).set(key, within);
+  return within;
 }
 
 /** A `<defs>` child something reads: a paint server, marker, clip, style, or what a `<use>` draws. */

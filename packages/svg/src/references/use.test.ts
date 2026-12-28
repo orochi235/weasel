@@ -191,6 +191,32 @@ describe('<use>', () => {
     expect((out.nodes[0] as SvgPathNode).path).toMatchObject(box);
   });
 
+  it("places a <symbol>'s content at its own x and y, inside its transform, and clips it there", () => {
+    const out = parse('<clipPath id="c"><rect width="4" height="4"/></clipPath>'
+      + '<symbol id="s" x="12" y="8" transform="scale(2)" clip-path="url(#c)"><rect width="10" height="10"/></symbol><use href="#s" x="20"/>');
+    expect(out.nodes).toMatchObject([{
+      kind: 'group', clip: { x: 44, y: 16, width: 8, height: 8 }, children: [{ path: { x: 44, y: 16, width: 20, height: 20 } }],
+    }]);
+  });
+
+  it("reads a gradient's percentages in the viewport each <use> sizes", () => {
+    const rect = '<rect width="100%" height="9" fill="url(#g)"/>';
+    const out = parse('<linearGradient id="g" gradientUnits="userSpaceOnUse" x2="100%"><stop stop-color="red"/><stop offset="1"/></linearGradient>'
+      + `<symbol id="s">${rect}</symbol><defs><svg id="v">${rect}</svg></defs>`
+      + ['s', 'v'].map((id) => `<use href="#${id}" width="50"/><use href="#${id}" width="80"/>`).join(''));
+    expect(out.nodes.map((n) => (n as SvgPathNode).fill)).toMatchObject([50, 80, 50, 80].map((x) => ({ paint: { to: { x } } })));
+  });
+
+  it.each([
+    ['a <use> sizes to nothing', '<symbol id="s"><rect width="9" height="9"/></symbol><use href="#s" width="0" height="20"/>', 0],
+    ['a <symbol> sizes to nothing', '<symbol id="s" height="0"><rect width="9" height="9"/></symbol><use href="#s"/>', 0],
+    ['a <symbol> sizes to nothing and its <use> does not', '<symbol id="s" width="0"><rect width="9" height="9"/></symbol><use href="#s" width="5"/>', 1],
+    ['a nested <svg> sizes to nothing', '<svg width="0" height="9"><rect width="9" height="9"/></svg>', 0],
+    ['a view box gives no area', '<symbol id="s" viewBox="0 0 0 9"><rect width="9" height="9"/></symbol><use href="#s"/>', 0],
+  ])('draws nothing in a viewport %s', (_what, body, drawn) => {
+    expect(parse(body).nodes).toHaveLength(drawn);
+  });
+
   /** `<defs>` of `target`, whose undrawn part is a tenth of the budget, then twenty references to it and one to a rect. */
   const heavy = (target: (inert: string) => string): string => `<defs>${target('<rect/>'.repeat(USE_ELEMENT_BUDGET / 10))}<rect id="seen" width="1" height="1"/></defs>`
     + `${'<use href="#t"/>'.repeat(20)}<use href="#seen"/>`;
