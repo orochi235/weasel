@@ -10,7 +10,7 @@
  * rather than reading the drag as a move on the node's level.
  */
 
-import { SNAP_ROLES, type OperandsDep, type SnapDep, type SnapSession } from '@weasel-js/core/engine';
+import { moveSources, SNAP_ROLES, type OperandsDep, type SnapDep, type SnapSession } from '@weasel-js/core/engine';
 import {
   roleMods, type Action, type AffordanceHit, type Contribution, type InvocationCtx, type NodeId, type OngoingHandle,
 } from '@weasel-js/routing';
@@ -107,18 +107,22 @@ export function createAxisMove<TData, TLayer extends string>(
         if (!axis || inner?.timing !== 'ongoing') return {};
         const snap = alongAxis(AXIS_DIRECTIONS[axis], viewId, ctx.deps.snap, unsourced);
         const { operands: host } = ctx.deps;
+        const layout = ctx.deps.layout && {
+          getLayout: () => null,
+          get reflow() { return ctx.deps.layout?.reflow ?? null; },
+        };
         const operands: OperandsDep = {
           get: () => opts.selection.get(),
           set: (ids) => host?.set(ids),
         };
-        return inner.start({ ...ctx, deps: { ...ctx.deps, snap, operands } }, binding);
+        return inner.start({ ...ctx, deps: { ...ctx.deps, snap, operands, ...(layout ? { layout } : {}) } }, binding);
       },
     },
     enabled: () => true,
   };
 
   const handlesIn = (viewport: Parameters<typeof axisHandles>[2]) =>
-    axisHandles(world, opts.selection.get(), viewport, handleOpts);
+    axisHandles(world, moveSources(world.scene, opts.selection.get()), viewport, handleOpts);
   /** The handle under `point` as a claim on the press. */
   const claimAt = (point: { x: number; y: number }) => {
     const hit = axisHandleAt(handlesIn(viewportOf(world, opts.viewId)), point, opts.hitPx);

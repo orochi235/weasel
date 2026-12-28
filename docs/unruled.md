@@ -1792,8 +1792,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-23 (the fixer's call, scour fix 1143): a 3D snap lets go of a target that would carry its probe past the
   camera's far plane, where nothing is drawn. A required target still holds, whatever the camera clips.
 - 2026-11-11 (my call, kernel3d second property pass): `orbitBy`, `dollyBy`, `panBy`, and `dollyToward` return the
-  camera as it was for an input that is `NaN` or would carry its target, angles, or distance past the double range.
-  An infinite or zero dolly factor still reaches the distance limits, as before.
+  camera as it was when the requested target, angles, or clamped distance is indeterminate or nonfinite.
+  A dolly clamps its multiplied distance first, so zero, infinity, and products that overflow can reach a distance limit.
 - 2026-11-27 (my call, canvas scour fix 12): a tool whose static cursor spec `resolveCursor` rejects is logged once,
   as a `cursor()` that throws is, and shows no cursor of its own; the canvas renders on rather than throwing.
 - 2026-11-29 (my call, scour fix 47): `heldKeySpec` (and so `buildToolOffhandBindings`) throws on a key list mixing
@@ -11441,3 +11441,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling’s direction): A held operation ends when a journal opens over its stack, even if the journal is later canceled.
   The optional `observeJournal` subscription reports journal changes separately from stack changes
   (routing.interactions.actions.invoke D58).
+## Audit scour fix 2403 (2026-12-28): 3D snaps and camera
+
+- 2026-12-28 (the ruling's direction): a drag on a 3D aim in another kernel3d view grabs its far rectangle and pans on the level plane through the grab. The ground remains the reference for 2D aims.
+- 2026-12-28 (the ruling's direction): axis handles surround the writable move sources of a derived selection. The
+  snap session measures the drag at the same sources' depth.
+- 2026-12-28 (the ruling's direction): an axis handle commits a translation along its axis. Layout drop and release
+  strategies do not take that drag, and the host's reflow transition still settles any caught glides.

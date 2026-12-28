@@ -22,7 +22,7 @@ import { draggedOnLevel, poseFromBounds, remappedPose } from './screenPose';
 import { createSession3d } from './snap/session3d';
 import { landing3dOf, shiftedBy } from './snap/landing';
 
-import { lodStateOf, measuredBoxAt, viewportOf, type Node3d, type World3d } from './world';
+import { dragBoxAt, lodStateOf, measuredBoxAt, viewportOf, type Node3d, type World3d } from './world';
 
 export type { Viewport3d, ViewportSource } from './project';
 export type { NodeBounds, Node3d, Scene3d, World3d } from './world';
@@ -249,10 +249,10 @@ type WorldBox = (pose: Pose3) => Aabb;
  *  Every node's specialization shares both. */
 function descriptorsOver<TData, TLayer extends string>(
   world: World3d<TData, TLayer>, current: () => Viewport3d, castable: () => Viewport3d | null,
-): (worldBox: WorldBox) => Descriptor3d<TData, TLayer> {
+): (worldBox: WorldBox, dragBox?: WorldBox) => Descriptor3d<TData, TLayer> {
   const specialized = new WeakMap<object, Descriptor3d<TData, TLayer>>();
 
-  function build(worldBox: WorldBox): Descriptor3d<TData, TLayer> {
+  function build(worldBox: WorldBox, dragBox: WorldBox = worldBox): Descriptor3d<TData, TLayer> {
     const boundsIn = (vp: Viewport3d, pose: Pose3) =>
       projectAabbToScreen(worldBox(pose), viewProjectionOf(vp), rectOf(vp));
 
@@ -263,14 +263,14 @@ function descriptorsOver<TData, TLayer extends string>(
           // The pose arriving here is often an in-flight override rather than
           // `node.pose`, so the consumer is asked about that pose on this node
           // rather than about the node as committed.
-          d = build((pose) => measuredBoxAt(world, node, pose));
+          d = build((pose) => measuredBoxAt(world, node, pose), (pose) => dragBoxAt(world, node, pose));
           specialized.set(node, d);
         }
         return d;
       },
 
       forGesture() {
-        return descriptorsOver(world, current, createGestureViewport(current))(worldBox);
+        return descriptorsOver(world, current, createGestureViewport(current))(worldBox, dragBox);
       },
 
       getBounds(pose) {
@@ -300,7 +300,7 @@ function descriptorsOver<TData, TLayer extends string>(
         const vp = castable();
         // Read per call, as the camera reads it: a host may turn the world's up between gestures.
         const up = unitUpFor(world.up);
-        return vp ? draggedOnLevel(vp, worldBox(pose), pose, { x: dx, y: dy }, up, groundAxes(up).up) : pose;
+        return vp ? draggedOnLevel(vp, dragBox(pose), pose, { x: dx, y: dy }, up, groundAxes(up).up) : pose;
       },
 
       supportsRotation() {

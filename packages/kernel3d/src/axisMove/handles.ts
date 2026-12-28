@@ -126,8 +126,14 @@ const SAME_PX = 1e-6;
 /** Whether `h`'s head or shaft is painted at `point`. */
 function paintedAt(h: AxisHandle, point: Point): boolean {
   const [tip, b1, b2] = h.head;
-  return polygonContainsPoint([tip.x, tip.y, b1.x, b1.y, b2.x, b2.y], point.x, point.y)
-    || pointSegmentDistance(point.x, point.y, h.from.x, h.from.y, tip.x, tip.y) <= SHAFT_PX / 2;
+  if (polygonContainsPoint([tip.x, tip.y, b1.x, b1.y, b2.x, b2.y], point.x, point.y)) return true;
+  const dx = tip.x - h.from.x;
+  const dy = tip.y - h.from.y;
+  const x = point.x - h.from.x;
+  const y = point.y - h.from.y;
+  const length = Math.hypot(dx, dy);
+  const along = x * dx + y * dy;
+  return length > 0 && along >= 0 && along <= length * length && Math.abs(x * dy - y * dx) <= length * SHAFT_PX / 2;
 }
 
 /** How far `point` is from `h`'s shaft or the outline of its head. */

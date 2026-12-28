@@ -5,17 +5,15 @@
  */
 
 import {
-  add, dot, intersectRayPlane, len, pointOnRay, quatIdentity, scale as scaleBy, sub,
+  add, dot, len, quatIdentity, scale as scaleBy, sub,
   type Aabb, type Mat4, type Vec3,
 } from '@weasel-js/geom/3d';
 import { cameraBasis } from './camera';
-import type { Axis } from './ground';
 import { aabbOfPose, type Pose3 } from './pose3';
 import { projectAabbToScreen, type ScreenRect } from './screen';
-import { castOntoPlane, projectPoint, rayAt, rectOf, viewProjectionOf, type Viewport3d } from './project';
+import { castOntoPlane, rectOf, viewProjectionOf, type Viewport3d } from './project';
 import { rootNear } from './rootNear';
-import { lerp, type Point } from '@weasel-js/geom';
-import type { Flat } from '@weasel-js/geom/nd';
+import { clamp, type Point } from '@weasel-js/geom';
 
 /**
  * The plane through `p` that faces the camera.
@@ -39,125 +37,7 @@ function onPlane(
   return castOntoPlane(vp, point, plane.normal, plane.offset);
 }
 
-/** `pose` moved by `delta`, which lies in its level plane. Where `up` is `upAxis` itself, that axis is
- *  kept exactly rather than through the rounding in `delta`; a tilted `up` has no one axis to keep. */
-function movedOnLevel(pose: Pose3, delta: Vec3, up: Vec3, upAxis: Axis): Pose3 {
-  const moved = add(pose.position, delta);
-  const onAxis = (['x', 'y', 'z'] as const).every((a) => a === upAxis || up[a] === 0);
-  return { ...pose, position: onAxis ? { ...moved, [upAxis]: pose.position[upAxis] } : moved };
-}
-
-/** How many halvings find where a drag leaves what the camera draws of its level plane: under a millionth of it. */
-const REACH_STEPS = 24;
-
-/** Where the ray through `point` meets `plane` no further along than `reach` (1 is the far plane), or `null`. */
-function castWithin(
-  vp: Viewport3d, plane: { normal: Vec3; offset: number }, point: { x: number; y: number }, reach: number,
-): { at: Vec3; t: number } | null {
-  const ray = rayAt(vp, point);
-  const t = ray && intersectRayPlane(ray, plane.normal, plane.offset);
-  return ray && t !== null && t <= reach ? { at: pointOnRay(ray, t), t } : null;
-}
-
-/** A drag across a level plane, in world. */
-export interface LevelDrag {
-  from: Vec3;
-  /** Where the pointer casts, or the last place it did within {@link reach}. */
-  to: Vec3;
-  /** How far along a ray the drag may land: 1 is the far plane, and more where it began past that. */
-  reach: number;
-}
-
-/**
- * The screen point a drag across the level plane through `position` is cast from: where the middle of `box`, the
- * node's world box, draws once moved along `up` onto that plane, so the drag is measured at the node's own depth.
- * Where that does not cast, as for a box with no middle, it is where `position` draws, and failing that the middle of
- * the box on screen. `null` when none casts or the camera draws none of the box. A snap session measures its moves
- * from here too.
- */
-export function levelAnchor(vp: Viewport3d, box: Aabb, position: Vec3, up: Vec3): Point | null {
-  const screen = projectAabbToScreen(box, viewProjectionOf(vp), rectOf(vp));
-  if (!screen) return null;
-  const offset = dot(up, position);
-  const casts = (at: Point | null) => (at && castOntoPlane(vp, at, up, offset) ? at : null);
-  const center = scaleBy(add(box.min, box.max), 0.5);
-  const level = sub(center, scaleBy(up, dot(up, center) - offset));
-  return casts(projectPoint(level, vp)) ?? casts(projectPoint(position, vp))
-    ?? casts({ x: screen.x + screen.width / 2, y: screen.y + screen.height / 2 });
-}
-
-/**
- * The drag of `d` on screen from the screen point `from`, across the plane at `height` along `up`. Dragged past where
- * the camera draws that plane, toward or over its horizon, it stops at the last place the camera draws, rather than
- * flying off or going back to where it started. `null` when `from` does not cast onto the plane.
- */
-export function dragOnLevel(vp: Viewport3d, from: Point, d: Point, up: Vec3, height: number): LevelDrag | null {
-  const level = { normal: up, offset: height };
-  const before = castWithin(vp, level, from, Infinity);
-  if (!before) return null;
-  // A node already past the far plane may move as far as it is.
-  const reach = Math.max(1, before.t);
-  const at = (s: number) => castWithin(vp, level, { x: from.x + d.x * s, y: from.y + d.y * s }, reach);
-  let after = at(1);
-  if (!after) {
-    let [lo, hi] = [0, 1];
-    for (let i = 0; i < REACH_STEPS; i++) {
-      const mid = (lo + hi) / 2;
-      if (at(mid)) lo = mid;
-      else hi = mid;
-    }
-    after = (lo > 0 ? at(lo) : null) ?? before;
-  }
-  return { from: before.at, to: after.at, reach };
-}
-
-type Reached = Pick<LevelDrag, 'from' | 'reach'>;
-
-/** Depths along the camera's `forward`: where `drag` began, what `delta` adds, and the most the drag's reach allows. */
-function depthsOf(vp: Viewport3d, drag: Reached, delta: Vec3) {
-  const { near, far } = vp.camera;
-  const { eye, forward } = cameraBasis(vp.camera, vp.up);
-  return {
-    forward, start: dot(sub(drag.from, eye), forward), gain: dot(delta, forward), limit: lerp(near, far, drag.reach),
-  };
-}
-
-/** Whether `delta` from the point a {@link LevelDrag} began at ends within the drag's reach. */
-export function inReach(vp: Viewport3d, drag: Reached, delta: Vec3): boolean {
-  const { start, gain, limit } = depthsOf(vp, drag, delta);
-  return !(start + gain > limit * (1 + 1e-9));
-}
-
-/** A line keeping its depth to within this, per unit along it, never comes back within reach. */
-const LEVEL_DEPTH = 1e-9;
-
-/**
- * `delta`, a point of the gesture's `input`, itself when it is {@link inReach}, and otherwise the point of `input`
- * where the reach ends: back toward where the drag began, or along a line that does not pass through there. A line
- * past the reach at one depth throughout has no such point, and keeps `delta`.
- */
-export function heldInReach(vp: Viewport3d, drag: Reached, delta: Vec3, input: Flat): Vec3 {
-  if (inReach(vp, drag, delta)) return delta;
-  const { forward, start, gain, limit } = depthsOf(vp, drag, delta);
-  const [dir, second] = input.dirs;
-  if (!dir || second || input.at.every((c) => c === 0)) {
-    return scaleBy(delta, Math.min(1, Math.max(0, (limit - start) / gain)));
-  }
-  const line = { x: dir[0]!, y: dir[1]!, z: dir[2]! };
-  const rate = dot(line, forward);
-  return Math.abs(rate) <= LEVEL_DEPTH ? delta : add(delta, scaleBy(line, (limit - start - gain) / rate));
-}
-
-/** `pose` dragged `d` on screen from its {@link levelAnchor}, `box` being its world box, across the plane through it
- *  normal to `up`, as far as {@link dragOnLevel} goes. */
-export function draggedOnLevel(
-  vp: Viewport3d, box: Aabb, pose: Pose3,
-  d: { x: number; y: number }, up: Vec3, upAxis: Axis,
-): Pose3 {
-  const from = levelAnchor(vp, box, pose.position, up);
-  const drag = from && dragOnLevel(vp, from, d, up, dot(up, pose.position));
-  return drag ? movedOnLevel(pose, sub(drag.to, drag.from), up, upAxis) : pose;
-}
+export { dragOnLevel, draggedOnLevel, heldInReach, inReach, levelAnchor, type LevelDrag } from './levelDrag';
 
 /** A pose moved across the view plane and resized to be tried against a screen rectangle: `across` and `down` in
  *  world units from where it stood, `sizes` as natural logs of factors on what the caller resizes. */
@@ -176,13 +56,14 @@ const SHRINKS = 8;
  */
 function poseDrawing(
   vp: Viewport3d, worldBox: (pose: Pose3) => Aabb, poseAt: PoseAt, start: { across: number; down: number; sizes: number },
-  want: Point, miss: (drawn: ScreenRect) => readonly number[],
+  want: Point, miss: (drawn: ScreenRect) => readonly number[], alreadyClipped = false,
 ): Pose3 | null {
   const viewProjection = viewProjectionOf(vp);
   const pane = rectOf(vp);
   const drawn = (x: readonly number[]): readonly number[] | null => {
     const box = worldBox(poseAt(x[0]! * unit, x[1]! * unit, x.slice(2)));
-    const rect = nearestDepth(box, viewProjection) >= 0 ? projectAabbToScreen(box, viewProjection, pane) : null;
+    const rect = alreadyClipped || nearestDepth(box, viewProjection) >= 0
+      ? projectAabbToScreen(box, viewProjection, pane) : null;
     return rect && [rect.x + rect.width / 2 - want.x, rect.y + rect.height / 2 - want.y, ...miss(rect)];
   };
   // About one px at the start's depth, so a step of any unknown reads alike.
@@ -202,7 +83,7 @@ function poseDrawing(
 
 /** How far in front of the near plane the nearest corner of `box` is, in clip units; negative behind it. */
 function nearestDepth({ min, max }: Aabb, m: Mat4): number {
-  const side = (k: 'x' | 'y' | 'z', n: number) => Math.min(n * min[k], n * max[k]);
+  const side = (k: 'x' | 'y' | 'z', n: number) => n === 0 ? 0 : n * (n > 0 ? min[k] : max[k]);
   return side('x', m[2]! + m[3]!) + side('y', m[6]! + m[7]!) + side('z', m[10]! + m[11]!) + m[14]! + m[15]!;
 }
 
@@ -225,7 +106,8 @@ export function remappedPose(
 ): Pose3 {
   if (dst.x === src.x && dst.y === src.y && dst.width === src.width && dst.height === src.height) return pose;
   const world = worldBox(pose);
-  const box = projectAabbToScreen(world, viewProjectionOf(vp), rectOf(vp));
+  const projection = viewProjectionOf(vp);
+  const box = projectAabbToScreen(world, projection, rectOf(vp));
   if (!box) return pose;
   const kx = src.width === 0 ? 1 : dst.width / src.width;
   const ky = src.height === 0 ? 1 : dst.height / src.height;
@@ -237,25 +119,29 @@ export function remappedPose(
 
   const mid = scaleBy(add(world.min, world.max), 0.5);
   const center = Number.isFinite(mid.x + mid.y + mid.z) ? mid : pose.position;
-  const plane = viewPlaneAt(vp, center);
-  const before = onPlane(vp, plane, from);
-  const after = onPlane(vp, plane, to);
-  if (!before || !after) return pose;
+  const alreadyClipped = nearestDepth(world, projection) < 0;
+  const { eye, forward, right, up } = cameraBasis(vp.camera, vp.up);
+  const { near, far, fov } = vp.camera;
+  const depth = clamp(dot(forward, sub(center, eye)), near, far);
+  const unitsPerPixel = 2 * depth * Math.tan(fov / 2) / vp.height;
 
-  const k = src.width === dst.width && src.height === dst.height ? 1 : uniformFactor(src, kx, ky);
-  // Scaling about the position carries the center's offset from it by k; take the excess back off.
-  const moved = sub(sub(after, before), scaleBy(sub(center, pose.position), k - 1));
-  const { right, up } = cameraBasis(vp.camera, vp.up);
-  const start = { across: dot(moved, right), down: -dot(moved, up) };
+  const onlyMoves = src.width === dst.width && src.height === dst.height;
+  const k = onlyMoves ? 1 : uniformFactor(src, kx, ky);
+  // Scaling about the position also scales its offset to the box center.
+  const centerShift = scaleBy(sub(center, pose.position), k - 1);
+  const start = {
+    across: (to.x - from.x) * unitsPerPixel - dot(centerShift, right),
+    down: (to.y - from.y) * unitsPerPixel + dot(centerShift, up),
+  };
   const poseAt: PoseAt = (across, down, [size]) => ({
     ...pose,
     position: add(pose.position, sub(scaleBy(right, across), scaleBy(up, down))),
-    scale: k === 1 ? pose.scale : scaleBy(pose.scale, size === undefined ? k : k * Math.exp(size)),
+    scale: onlyMoves || (k === 1 && size === undefined) ? pose.scale : scaleBy(pose.scale, size === undefined ? k : k * Math.exp(size)),
   });
   const sizeOf = sideRead(src, box);
-  const solved = k === 1 || k === 0 || !sizeOf
-    ? poseDrawing(vp, worldBox, poseAt, { ...start, sizes: 0 }, to, () => [])
-    : poseDrawing(vp, worldBox, poseAt, { ...start, sizes: 1 }, to, (drawn) => [sizeOf(drawn) - k * sizeOf(box)]);
+  const solved = onlyMoves || k === 0 || !sizeOf
+    ? poseDrawing(vp, worldBox, poseAt, { ...start, sizes: 0 }, to, () => [], alreadyClipped)
+    : poseDrawing(vp, worldBox, poseAt, { ...start, sizes: 1 }, to, (drawn) => [sizeOf(drawn) - k * sizeOf(box)], alreadyClipped);
   return solved ?? poseAt(start.across, start.down, []);
 }
 
@@ -371,17 +257,34 @@ export function poseFromBounds(vp: Viewport3d, bounds: ScreenRect, template: Pos
 
   const [c0, c1, c2, c3] = corners as [Vec3, Vec3, Vec3, Vec3];
   const middle = scaleBy(add(add(c0, c1), add(c2, c3)), 0.25);
-  const flat = extentsCovering(len(sub(c1, c0)), len(sub(c2, c0)), basis);
+  const width = len(sub(c1, c0));
+  const height = len(sub(c2, c0));
+  const flat = extentsCovering(width, height, basis);
   const [p, q, d] = axesFor(basis);
   // An extent of nothing stays so: only the others have a size to find.
   const sized = [p, q].filter((a) => flat[a] > 0);
-  const poseAt: PoseAt = (across, down, sizes) => {
-    const scale = { ...flat };
-    sized.forEach((a, i) => { scale[a] *= Math.exp(sizes[i] ?? 0); });
-    if (sizes.length > 0) scale[d] = Math.sqrt(scale[p] * scale[q]);
-    return { position: add(middle, sub(scaleBy(basis.right, across), scaleBy(basis.up, down))), rotation: quatIdentity(), scale };
+  const fit = (seed: Vec3, sized: WorldAxis[]) => {
+    const poseAt: PoseAt = (across, down, sizes) => {
+      const scale = { ...seed };
+      sized.forEach((a, i) => { scale[a] *= Math.exp(sizes[i] ?? 0); });
+      if (sizes.length > 0) scale[d] = Math.sqrt(scale[p] * scale[q]);
+      return { position: add(middle, sub(scaleBy(basis.right, across), scaleBy(basis.up, down))), rotation: quatIdentity(), scale };
+    };
+    const want = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+    const solved = poseDrawing(vp, aabbOfPose, poseAt, { across: 0, down: 0, sizes: sized.length }, want,
+      (drawn) => [drawn.width - bounds.width, drawn.height - bounds.height]);
+    return { solved, fallback: () => poseAt(0, 0, []) };
   };
-  const want = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
-  return poseDrawing(vp, aabbOfPose, poseAt, { across: 0, down: 0, sizes: sized.length }, want,
-    (drawn) => [drawn.width - bounds.width, drawn.height - bounds.height]) ?? poseAt(0, 0, []);
+  if ((width === 0) !== (height === 0)) {
+    const direction = width > 0 ? basis.right : basis.up;
+    for (const a of [p, q]) {
+      const extent = (width || height) / Math.abs(direction[a]);
+      if (!Number.isFinite(extent)) continue;
+      const seed = { x: 0, y: 0, z: 0, [a]: extent };
+      const { solved } = fit(seed, [a]);
+      if (solved) return solved;
+    }
+  }
+  const { solved, fallback } = fit(flat, sized);
+  return solved ?? fallback();
 }

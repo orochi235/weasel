@@ -1,15 +1,14 @@
 /**
  * A 3D view's aim drawn into a 2D one: its footprint on the ground is a convex outline wound one way with no point
  * twice, every corner on the ground inside what the camera sees and every point of the ground the pane shows inside
- * it; a pan carried through the aim and back leaves the camera where it was, and on its own pane shows at a move's start
- * what its end showed.
+ * it; a pan carried through the aim and back leaves the camera where it was, and a pan in a fixed 3D overview carries the grabbed point with the pointer.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { aimSpace2d, type AimPoint } from '@weasel-js/core';
-import { dot, normalize, sub } from '@weasel-js/geom/3d';
+import { add, dot, lerpPoint, normalize, sub } from '@weasel-js/geom/3d';
 import { aimOf3d, aimSpace3d, type Aim3d } from './aim';
-import { cameraEye } from './camera';
+import { cameraEye, createCamera, MAX_PITCH } from './camera';
 import { groundHit } from './ground';
 import { maxDiff3, paneAt, paneFractions, runs, tally, timeoutFor, viewport } from './pbt.fixture';
 import { projectPoint, type Viewport3d } from './project';
@@ -88,28 +87,25 @@ describe('aimOf3d drawn into 2D, property', () => {
       }), runs(RUNS));
   }, T);
 
-  it('pans its camera by a move on its own pane so the ground at the move\'s start is what its end showed', async () => {
-    const seen = tally();
-    await fc.assert(fc.property(downView, paneFractions(), paneFractions(), (vp, a, b) => {
-      const space = aimSpace3d(vp, 'v');
-      const from = { x: a.fx * vp.width, y: a.fy * vp.height };
-      const to = { x: b.fx * vp.width, y: b.fy * vp.height };
-      const ends = space.unproject(to);
-      const moved = aimOf3d(vp, 'v').pannedIn(space, from, to) as Aim3d | null;
-      if (!space.unproject(from) || !ends) {
-        expect(moved).toBeNull();
-        return;
-      }
-      seen.count('panned');
-      const now = aimSpace3d(moved!.viewport, 'v').unproject(from);
-      expect(now).not.toBeNull();
-      // A grazing ray's hit moves by its rounding times how far out it lands over how high the eye stands.
-      const eye = cameraEye(vp.camera);
-      const out = Math.hypot(ends.x - eye.x, ends.y - eye.z) + Math.hypot(now!.x - eye.x, now!.y - eye.z);
-      const tol = 1e-12 * (1 + out + Math.abs(ends.x) + Math.abs(ends.y)) * (1 + out / Math.max(Math.abs(eye.y), 1e-9));
-      expect(Math.abs(now!.x - ends.x)).toBeLessThanOrEqual(tol);
-      expect(Math.abs(now!.y - ends.y)).toBeLessThanOrEqual(tol);
+  it('carries a grabbed point of the far rectangle under the pointer in a fixed 3D overview', async () => {
+    await fc.assert(fc.property(viewport, paneFractions(), paneFractions(), (vp, grabbed, shift) => {
+      const source = { ...vp, camera: createCamera({
+        distance: vp.camera.distance, pitch: MAX_PITCH, yaw: vp.camera.yaw, far: vp.camera.distance * 2,
+      }) };
+      const overview = { ...vp, camera: createCamera({ distance: source.camera.distance * 4, pitch: MAX_PITCH }) };
+      const space = aimSpace3d(overview, 'overview');
+      const aim = aimOf3d(source, 'source');
+      const [a, b, c, d] = aim.extent.far;
+      const point = lerpPoint(lerpPoint(a, b, grabbed.fx), lerpPoint(d, c, grabbed.fx), grabbed.fy);
+      const projected = projectPoint(point, overview)!;
+      const from = { x: projected.x - (overview.originX ?? 0), y: projected.y - (overview.originY ?? 0) };
+      const to = { x: from.x + (shift.fx - 0.5) * 20, y: from.y + (shift.fy - 0.5) * 20 };
+      const moved = aim.pannedIn(space, from, to) as Aim3d;
+      const delta = sub(moved.viewport.camera.target, source.camera.target);
+      expect(delta.y).toBeCloseTo(0, 9);
+      const got = projectPoint(add(point, delta), overview)!;
+      expect(got.x - (overview.originX ?? 0)).toBeCloseTo(to.x, 6);
+      expect(got.y - (overview.originY ?? 0)).toBeCloseTo(to.y, 6);
     }), runs(RUNS));
-    seen.atLeast('panned', 100);
   }, T);
 });

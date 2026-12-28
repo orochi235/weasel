@@ -245,3 +245,11 @@ describe('cameraFrame', () => {
     expect(viewProjectionOf(pane)).toEqual(cameraViewProjection(cam, pane.width / pane.height));
   });
 });
+
+it('takes an infinite or zero dolly to its distance limit', () => {
+  const camera = createCamera({});
+  for (const [factor, distance] of [[Infinity, 500], [0, 0.5]] as const) {
+    expect(dollyBy(camera, factor).distance).toBe(distance);
+    expect(dollyToward(camera, factor, { x: 450, y: 350 }, RECT).distance).toBe(distance);
+  }
+});

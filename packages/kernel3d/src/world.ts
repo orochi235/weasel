@@ -1,10 +1,10 @@
 /** The 3D world every dep is built from: core's scene with a `Pose3`, the
  *  viewport it is seen through, and how wide each node is. */
 
-import { nodeAsShown, type Scene, type SceneNode } from '@weasel-js/core/engine';
+import { nodeAsShown, shownLookup, type Scene, type SceneNode } from '@weasel-js/core/engine';
 import { DRAWS_SELF, DRAWS_STAND_IN, drawnParts, nodeGates, partsAtRung, worldPoses, type LodState, type PoseReading } from '@weasel-js/core';
 import { type NodeId } from '@weasel-js/routing';
-import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
+import { add, sub, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
 import { aabbOfPose, type Pose3 } from './pose3';
 import type { Viewport3d, ViewportSource } from './project';
 
@@ -97,7 +97,7 @@ export function boxAt<TData, TLayer extends string>(
   return node.kind === 'group' ? null : aabbOfPose(pose);
 }
 
-/** The box `node` is measured by at `pose`, and a gesture casts it from: its
+/** The box `node` is measured by at `pose`: its
  *  own, or for a node that occupies nothing, its origin. */
 export function measuredBoxAt<TData, TLayer extends string>(
   world: World3d<TData, TLayer>,
@@ -123,8 +123,12 @@ export function worldBoxes<TData, TLayer extends string>(
 export function drawsItself<TData, TLayer extends string>(
   scene: Scene3d<TData, TLayer>,
 ): (node: Node3d<TData, TLayer>) => boolean {
-  const gates = nodeGates(scene);
-  return (node) => (gates.parts(node) & DRAWS_SELF) !== 0;
+  const shown = shownLookup(scene);
+  const gates = nodeGates({ layers: scene.layers, ...shown });
+  return (node) => {
+    const current = shown.get(node.id);
+    return current !== undefined && (gates.parts(current) & DRAWS_SELF) !== 0;
+  };
 }
 
 /** `ids` and everything under them. */
@@ -156,4 +160,52 @@ export function boxIndexable({ min, max }: Aabb): boolean {
 /** A box with no extent at `p`. */
 export function pointBox(p: Vec3): Aabb {
   return { min: p, max: p };
+}
+
+/** The shown boxes of roots and their descendants that draw themselves. */
+export function drawnSubtreeBoxes<TData, TLayer extends string>(
+  world: World3d<TData, TLayer>, ids: Iterable<string>, poseOf = worldPoses(world.scene, 'shown'),
+): Aabb[] {
+  const draws = drawsItself(world.scene);
+  const shown = shownLookup(world.scene);
+  const boxes: Aabb[] = [];
+  for (const id of withDescendants(world.scene, ids)) {
+    const node = shown.get(id as NodeId);
+    const box = node && draws(node) ? boxAt(world, node, poseOf(node.id)) : null;
+    if (box) boxes.push(box);
+  }
+  return boxes;
+}
+
+/** What a level translation casts from at `pose`: the node's box, its drawn descendants, or its origin. */
+export function dragBoxAt<TData, TLayer extends string>(
+  world: World3d<TData, TLayer>, node: Node3d<TData, TLayer>, pose: Pose3, shownPoses?: (id: NodeId) => Pose3,
+): Aabb {
+  const own = boxAt(world, node, pose);
+  if (own) return own;
+  const poseOf = shownPoses ?? worldPoses(world.scene, 'shown');
+  const shown = poseOf(node.id);
+  const boxes = drawnSubtreeBoxes(world, node.children ?? [], poseOf);
+  const box = finiteUnion(boxes, shown.position);
+  const shift = sub(pose.position, shown.position);
+  return { min: add(box.min, shift), max: add(box.max, shift) };
+}
+/** The union of `boxes`, finite whatever is unbounded among them: each axis is decided by the boxes bounded along it,
+ *  with none by the finite ends there are, and with none of those by `at`. */
+export function finiteUnion(boxes: readonly Aabb[], at: Vec3): Aabb {
+  const min = { ...at };
+  const max = { ...at };
+  for (const axis of ['x', 'y', 'z'] as const) {
+    const bounded = boxes.filter((b) => Number.isFinite(b.min[axis]) && Number.isFinite(b.max[axis]));
+    const lows = bounded.length > 0 ? bounded.map((b) => b.min[axis]) : finiteEnds(boxes, axis);
+    if (lows.length === 0) continue;
+    const highs = bounded.length > 0 ? bounded.map((b) => b.max[axis]) : lows;
+    min[axis] = lows.reduce((m, v) => Math.min(m, v));
+    max[axis] = highs.reduce((m, v) => Math.max(m, v));
+  }
+  return { min, max };
+}
+
+function finiteEnds(boxes: readonly Aabb[], axis: 'x' | 'y' | 'z'): number[] {
+  return boxes.flatMap((b) => [b.min[axis], b.max[axis]]).filter(Number.isFinite);
 }

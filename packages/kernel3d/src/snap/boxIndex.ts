@@ -32,17 +32,10 @@ function nodesOf<TData, TLayer extends string>(world: World3d<TData, TLayer>): r
   return world.scene.renderOrderNodes() as readonly Node3d<TData, TLayer>[];
 }
 
-/** Each node's world box, `null` for one that occupies nothing or does not draw itself. */
-function boxesOf<TData, TLayer extends string>(world: World3d<TData, TLayer>): (node: Node3d<TData, TLayer>) => Aabb | null {
-  const draws = drawsItself(world.scene);
-  const boxOf = worldBoxes(world, 'document');
-  return (node) => (draws(node) ? boxOf(node) : null);
-}
-
 function build<TData, TLayer extends string>(world: World3d<TData, TLayer>): Built {
   builds++;
   const nodes = nodesOf(world);
-  const boxes = nodes.map(boxesOf(world));
+  const boxes = nodes.map(worldBoxes(world, 'document'));
   const entries: [number, number[]][] = [];
   const always: number[] = [];
   boxes.forEach((box, i) => {
@@ -105,13 +98,14 @@ export function snapBoxes<TData, TLayer extends string>(
   near: readonly BoxN[],
 ): Aabb[] {
   const excluded = excludedOf(world, exclude);
+  const draws = drawsItself(world.scene);
   const testable = near.every((b) => Array.prototype.every.call(b, (v: number) => !Number.isNaN(v)));
   const index = testable ? current(world) : null;
   if (index === null) {
-    const boxOf = boxesOf(world);
+    const boxOf = worldBoxes(world, 'document');
     const out: Aabb[] = [];
     for (const node of nodesOf(world)) {
-      const box = excluded.has(node.id) ? null : boxOf(node);
+      const box = !excluded.has(node.id) && draws(node) ? boxOf(node) : null;
       if (box && (!testable || !boxIndexable(box) || near.some((q) => meets(box, q)))) out.push(box);
     }
     return out;
@@ -120,7 +114,8 @@ export function snapBoxes<TData, TLayer extends string>(
   for (const box of near) index.tree.queryBox(box, (i) => { found.add(i); });
   const out: Aabb[] = [];
   for (const i of [...found].sort((a, b) => a - b)) {
-    if (!excluded.has(index.ids[i]!)) out.push(index.boxes[i]!);
+    const node = world.scene.get(index.ids[i]!);
+    if (node && !excluded.has(node.id) && draws(node)) out.push(index.boxes[i]!);
   }
   return out;
 }

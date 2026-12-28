@@ -718,3 +718,48 @@ describe('createSnap3dDep: a 3D insert', () => {
     expect(told).toEqual(['g']);
   });
 });
+
+it.each([9.5, -15])('drags a nested group with its origin at z = %s from its visible child', (z) => {
+  const vp = viewport(createCamera({ distance: 10, near: 1, far: 20, target: { x: 0, y: 2, z: 0 } }));
+  const parent = 'parent' as NodeId;
+  const nested = 'nested' as NodeId;
+  const pose = pose3({ x: 0, y: 0, z });
+  const scene = createScene<object, 'solids', Pose3>({
+    composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'solids' }],
+    initial: [
+      { id: parent, kind: 'group', layer: 'solids', pose, data: {} },
+      { id: nested, parent, kind: 'group', layer: 'solids', pose, data: {} },
+      { parent: nested, kind: 'mark', layer: 'solids', pose: pose3({ x: 0, y: 0, z: 0 }), data: {} },
+    ],
+  });
+  const world: W = { scene, viewport: () => vp };
+  const press = projectPoint({ x: 0, y: 0, z: 0 }, vp)!;
+  const pointer = projectPoint({ x: 1, y: 0, z: 0 }, vp)!;
+  const node = scene.get(parent)!;
+  const descriptor = createPoseDescriptor(world).forNode!(node);
+  expect(descriptor.translate!(pose, pointer.x - press.x, 0).position.x).toBeCloseTo(1, 8);
+  const out = createSnap3dDep(world, { sources: [] }).begin({ gesture: 'move', ids: [parent], press }).at(pointer, FREE);
+  expect(landing3dOf(out.landing)?.to).toEqual({ x: expect.closeTo(1, 8), y: 0, z });
+});
+
+it('starts a snap move at the visible level section of an off-center box', () => {
+  const vp = viewport(createCamera({ distance: 0.75, near: 1, far: 10 }));
+  const { world, ids } = worldOf([pose3({ x: 0, y: 1, z: 0 })], vp);
+  world.bounds = () => ({ min: { x: -0.5, y: -1, z: -0.5 }, max: { x: 0.5, y: 1, z: 0.5 } });
+  const press = { x: 400, y: 100 };
+  const out = createSnap3dDep(world).begin({ gesture: 'move', ids, press }).at({ ...press, x: 440 }, FREE);
+  expect(landing3dOf(out.landing)?.to.x).toBeGreaterThan(0);
+});
+
+it('keeps an axis-held drag on its axis as it reaches the near plane', () => {
+  const vp = viewport(createCamera({ distance: 5, pitch: 0.4, yaw: Math.PI / 4, near: 1, far: 20 }));
+  const { world, ids } = worldOf([pose3({ x: 0, y: 0, z: 0 })], vp);
+  const move = moveOf(world, ids[0]!);
+  const pointer = move.pointerFor({ x: -2.5, y: 0, z: 8 });
+  const out = createSnap3dDep(world).begin({ gesture: 'move', ids, press: move.press, constrain: 'axis' })
+    .at(pointer, { suspend: false, constrain: true });
+  const landing = landing3dOf(out.landing)!;
+  expect(landing.to.x).toBe(0);
+  const { eye, forward } = cameraBasis(vp.camera);
+  expect(dot(sub(landing.to, eye), forward)).toBeCloseTo(1, 6);
+});
