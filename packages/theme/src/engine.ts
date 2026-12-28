@@ -1,6 +1,6 @@
 export * from './engine/color/oklch.ts';
 export * from './engine/color/generate.ts';
-export { axisDependencies, type AxisDependency } from './engine/deps.ts';
+export { axisDependencies, readsToken, type AxisDependency } from './engine/deps.ts';
 export { bake, bakeChain, type BakedTheme } from './engine/bake.ts';
 export { derive } from './engine/derive.ts';
 export { finalSolidHex } from './engine/semantics.ts';

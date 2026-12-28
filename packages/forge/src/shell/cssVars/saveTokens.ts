@@ -1,11 +1,10 @@
 import { isPlainObject } from '@weasel-js/core';
 import { type AxisDefs, isByAxis, type AxisChoice, type ThemeDefinition, TOKEN_MANIFEST, tokenValueFromText } from '@weasel-js/theme';
-import { axisDependencies } from '@weasel-js/theme/engine';
+import { axisDependencies, readsToken } from '@weasel-js/theme/engine';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { EditError, type Holder, ownAt, type ScaleEditResult, type Slot } from './saveScales';
 import { TOKEN_PREFIX } from './trialTheme';
 
-const REFERENCE = /\{[^}]+\}/;
 /** The layers a token's value can be written out in, in the order the definition resolves a name. */
 const LAYERS = ['pins', 'semantics', 'components'] as const;
 
@@ -13,8 +12,7 @@ const LAYERS = ['pins', 'semantics', 'components'] as const;
 function derived(entry: unknown): boolean {
   const value = isPlainObject(entry) ? entry.value : entry;
   if (isPlainObject(entry) && (value === undefined || entry.alpha !== undefined)) return true;
-  if (typeof value === 'string') return REFERENCE.test(value);
-  if (Array.isArray(value)) return value.some((item) => typeof item === 'string' && REFERENCE.test(item));
+  if (typeof value === 'string' || Array.isArray(value)) return readsToken(value);
   return typeof value !== 'number';
 }
 

@@ -62,6 +62,13 @@ function scan(v: unknown, into: Node, entry = true): void {
   }
 }
 
+/** Whether `value`, a string or a list, reads a token or a seed: a `{token}` alias, or `var(--wzl-token)` anywhere in it. */
+export function readsToken(value: unknown): boolean {
+  const found = node();
+  scan(value, found);
+  return found.edges.size > 0 || found.seeds.size > 0;
+}
+
 /** The axes that decide which steps a ramp entry declares: `by`s wrapping the entry, and anything in its `steps`. */
 function scanSteps(entry: unknown, into: Node): void {
   if (isByAxis(entry)) {
