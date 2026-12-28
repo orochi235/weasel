@@ -363,3 +363,16 @@ it('discovers package-root icons alongside src and leaves excluded nested packag
   expect.soft(reachableTables(app).tables.map(({ table }) => table.owner)).toEqual(['current']);
   expect(reachableTables(root).tables.map(({ table }) => table.owner)).toEqual(['current']);
 });
+
+it('reads a source table beside a generator symlink', () => {
+  const root = temp();
+  const pkg = join(root, 'pkg');
+  mkdirSync(pkg);
+  writeFileSync(join(root, 'shared.ts'), '');
+  writeFileSync(join(pkg, 'icons.table.json'), '{}');
+  symlinkSync(join(root, 'missing.ts'), join(pkg, 'icons.gen.js'));
+  symlinkSync(root, join(pkg, 'icons.gen.jsx'));
+  expect(sourceTableFilesUnder(pkg)).toEqual([]);
+  symlinkSync(join(root, 'shared.ts'), join(pkg, 'icons.gen.ts'));
+  expect(sourceTableFilesUnder(pkg)).toEqual([join(pkg, 'icons.table.json')]);
+});

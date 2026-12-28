@@ -1,4 +1,4 @@
-import { existsSync, globSync, lstatSync, readdirSync, readFileSync, realpathSync, type Dirent } from 'node:fs';
+import { existsSync, globSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync, type Dirent } from 'node:fs';
 import { basename, dirname, join, parse, resolve, sep } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 import { parse as parseYaml } from 'yaml';
@@ -124,7 +124,10 @@ export function sourceTableFilesUnder(dir: string, unreadable?: Unreadable): str
   const out: string[] = [];
   const walk = (d: string) => {
     const entries = listing(d, unreadable);
-    if (entries.some((e) => e.isFile() && isGenFileName(e.name)) && existsSync(join(d, 'icons.table.json'))) out.push(join(d, 'icons.table.json'));
+    const hasGenerator = entries.some((e) =>
+      isGenFileName(e.name) && (e.isFile() || (e.isSymbolicLink() && probePath(join(d, e.name), statSync, unreadable)?.isFile())),
+    );
+    if (hasGenerator && existsSync(join(d, 'icons.table.json'))) out.push(join(d, 'icons.table.json'));
     for (const e of entries) {
       const path = join(d, e.name);
       if (e.isDirectory() && !SKIP.has(e.name) && !e.name.startsWith('.') && path !== OWN_FIXTURES && !roots(join(path, 'package.json'), unreadable)) {
