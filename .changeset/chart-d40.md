@@ -1,5 +1,5 @@
 ---
-"@weasel-js/core": patch
+"@weasel-js/core": minor
 ---
 
 The zoom field respects the scale reached by Fit page, even below 10%.

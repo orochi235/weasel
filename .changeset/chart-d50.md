@@ -1,5 +1,5 @@
 ---
-"@weasel-js/diagram": patch
+"@weasel-js/diagram": minor
 ---
 
 Holding the suspend-snapping shortcut on release places a carried stencil without snapping.
