@@ -1,7 +1,7 @@
 /** A paint placed in the document's space stays where the canvas samples it, under every transform an export writes. */
 import { describe, expect, it } from 'vitest';
 import { addOnPages, createPageRun, createScene, poseFrameOf, rectPath, type AddNodeSpec, type DerivePathFn, type NodeShapeEntry, type Paint, type RectPose } from '@weasel-js/core';
-import { mat3, multiply } from '@weasel-js/geom';
+import { invert, mat3, multiply } from '@weasel-js/geom';
 import { solidFill } from '@weasel-js/paint';
 import { svgLeafFromKit, svgNodesFromKit, type SvgKitTree, type SvgKitTreeNode } from './fromKit';
 import { regionSvgNodes } from './regionSvgNodes';
@@ -25,23 +25,31 @@ const drawn = (nodes: readonly SvgNode[], above: Matrix = [1, 0, 0, 1, 0, 0]): {
   return [{ leaf: n, at: own ? multiply(above, own) as Matrix : above }];
 });
 
-/** Where the document shows `leaf`'s gradient: its three defining points, through its held map and `at`. */
+type Gradient = Extract<Paint, { kind: 'linear-gradient' | 'radial-gradient' }>;
+/** How far along its stops `p` is at a point: along its axis, or out from its center. */
+function along(p: Gradient, x: number, y: number): number {
+  if (p.kind === 'radial-gradient') return Math.hypot(x - p.center.x, y - p.center.y) / p.radius;
+  const [dx, dy] = [p.to.x - p.from.x, p.to.y - p.from.y];
+  return ((x - p.from.x) * dx + (y - p.from.y) * dy) / (dx * dx + dy * dy);
+}
+
+/** Points of the document no line holds, enough to tell one gradient from another however each is stated: a circle's
+ *  radius may point anywhere, and a skewed axis is stated square to its color lines. */
+const PROBES = [[0, 0], [100, 0], [0, 100], [40, 30], [65, 30], [40, 55], [90, 80]] as const;
+
+/** How far along its stops the document shows `leaf`'s gradient at each probe, through its held map and `at`. */
 function shown({ leaf, at }: { leaf: Leaf; at: Matrix }): number[] {
   const fill = leaf.fill as { paint: Paint; held?: Matrix };
   const held = leaf.kind === 'text' ? leaf.held : fill.held;
-  const whole = held ? multiply(at, held) as Matrix : at;
-  const p = fill.paint;
-  const points = p.kind === 'linear-gradient' ? [p.from, p.to]
-    : p.kind === 'radial-gradient' ? [p.center, { x: p.center.x + p.radius, y: p.center.y }, { x: p.center.x, y: p.center.y + p.radius }] : [];
-  return points.flatMap(({ x, y }) => { const q = applyMatrix(whole, x, y); return [q.x, q.y]; });
+  const back = invert(held ? multiply(at, held) as Matrix : at)! as Matrix;
+  return PROBES.map(([x, y]) => { const q = applyMatrix(back, x, y); return along(fill.paint as Gradient, q.x, q.y); });
 }
-const expectStill = (nodes: readonly SvgNode[], points: number[], count: number): void => {
+const expectStill = (nodes: readonly SvgNode[], paint: Paint, count: number): void => {
   const leaves = drawn(nodes).filter(({ leaf }) => (leaf.fill as { kind?: string; paint?: Paint } | undefined)?.paint?.kind?.endsWith('gradient'));
   expect(leaves).toHaveLength(count);
-  for (const l of leaves) shown(l).forEach((v, i) => expect(v).toBeCloseTo(points[i]!, 4));
+  const points = PROBES.map(([x, y]) => along(paint as Gradient, x, y));
+  for (const l of leaves) shown(l).forEach((v, i) => expect(v).toBeCloseTo(points[i]!, 6));
 };
-const LINEAR_AT = [0, 0, 100, 0];
-const RADIAL_AT = [40, 30, 65, 30, 40, 55];
 
 const treeOf = (nodes: Record<string, SvgKitTreeNode>): SvgKitTree => ({
   roots: Object.keys(nodes).filter((k) => !nodes[k]!.parent), get: (id) => nodes[id],
@@ -64,9 +72,9 @@ function sceneOf(...specs: Spec[]) {
 }
 
 describe('a paint in the document’s space', () => {
-  it.each([['linear', LINEAR, LINEAR_AT], ['radial', RADIAL, RADIAL_AT]] as const)('stays put in a copy, moved or stretched: %s', (_n, paint, at) => {
+  it.each([['linear', LINEAR], ['radial', RADIAL]] as const)('stays put in a copy, moved or stretched: %s', (_n, paint) => {
     const tree = treeOf({ g: copying([1, 0, 0, 1, 200, 0], [2, 0, 0.5, 1, 0, 80]), a: child(paint, 'g'), t: child(paint, 'g', { data: { text: 'Hi', fill: { paint } } }) });
-    expectStill(svgNodesFromKit(tree), [...at], 6);
+    expectStill(svgNodesFromKit(tree), paint, 6);
   });
 
   it('stays put in a copy of a copy, on a turned mark as on a plain one', () => {
@@ -74,14 +82,14 @@ describe('a paint in the document’s space', () => {
       g: copying([0, 1, -1, 0, 200, 0]), h: { ...copying([1, 0, 0, 3, 0, 50]), parent: 'g' },
       a: child(RADIAL, 'h'), t: child(RADIAL, 'h', { pose: { ...BOX, rotation: 0.4 }, data: { text: 'Hi', fill: { paint: RADIAL } } }),
     });
-    expectStill(svgNodesFromKit(tree), RADIAL_AT, 8);
+    expectStill(svgNodesFromKit(tree), RADIAL, 8);
   });
 
   it('keeps a radial one a circle on text its pose stretches or skews, on a run as on the text', () => {
     for (const transform of [[2, 0, 0, 1], [1, 0.5, 0, 1]] as const) {
       const pose = { ...BOX, rotation: 0.3, transform };
       const node = svgLeafFromKit({ text: 'Hi', runs: [{ text: 'H', fill: { paint: RADIAL } }, { text: 'i' }], fill: { paint: RADIAL } }, pose)! as SvgTextNode;
-      expectStill([node], RADIAL_AT, 1);
+      expectStill([node], RADIAL, 1);
       expect(node.runs![0]!.fill!.paint).toEqual(RADIAL);
       expect(serializeSvg([node]).match(/<radialGradient[^>]*gradientTransform=/g)).toHaveLength(1);
     }
@@ -89,7 +97,7 @@ describe('a paint in the document’s space', () => {
 
   it('stays put on a derived mark its pose turns', () => {
     const scene = sceneOf(spec('src'), spec('c', { pose: { ...BOX, rotation: Math.PI / 2 }, dependsOn: ['src' as never], derivePath: square, data: { fill: { paint: LINEAR } } }));
-    expectStill(regionSvgNodes(scene, ALL), LINEAR_AT, 1);
+    expectStill(regionSvgNodes(scene, ALL), LINEAR, 1);
   });
 
   it('stays put in what a painter draws, under its pose and a group of its own', () => {
@@ -98,7 +106,7 @@ describe('a paint in the document’s space', () => {
       paint: (_n, p) => [{ kind: 'group', transform: mat3.fromAffine([2, 0, 0, 1, 5, 6]), children: [{ kind: 'path', path: rectPath(p.x, p.y, 10, 10), fill: { paint: RADIAL as never } }] }],
     };
     const scene = sceneOf(spec('m', { pose: { ...BOX, rotation: 0.5 } }));
-    expectStill(regionSvgNodes(scene, ALL, { painters: [painter] }), RADIAL_AT, 1);
+    expectStill(regionSvgNodes(scene, ALL, { painters: [painter] }), RADIAL, 1);
   });
 
   it('reopens on a stretched text as the gradient it was, beside one placed in its box', async () => {
