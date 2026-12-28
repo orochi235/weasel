@@ -1,4 +1,5 @@
 import { isElement, pressedElementOf } from '@weasel-js/gestures';
+import { createPart } from '@weasel-js/registry';
 import { canHitTest, deepElementAt } from '../elementAt';
 import { releasedFromCapture } from '../pointerSession';
 import { hitOver } from './dispatchCore';
@@ -15,13 +16,14 @@ export function pointerHit(event: PointerEvent): Element | null {
   const target = pressedElementOf(event);
   if (!isElement(target)) return null;
   if (!retargetedPointer(event) || !canHitTest(target.ownerDocument)) return target;
-  if (!physicalHits.has(event)) {
-    physicalHits.set(event, deepElementAt(target.ownerDocument, event.clientX, event.clientY));
-  }
-  return physicalHits.get(event) ?? null;
+  return physicalHitOf(event);
 }
 
-const physicalHits = new WeakMap<PointerEvent, Element | null>();
+/** Hit-tested once per event, so every reader of one event agrees on what it was over. */
+const physicalHitOf = createPart((event: PointerEvent): Element | null => {
+  const target = pressedElementOf(event);
+  return isElement(target) ? deepElementAt(target.ownerDocument, event.clientX, event.clientY) : null;
+});
 
 export function retargetedPointer(event: PointerEvent): boolean {
   const target = pressedElementOf(event);
