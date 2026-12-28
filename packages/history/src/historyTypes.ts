@@ -280,6 +280,8 @@ export interface History {
   /** The journal open on this history now, which applies and undoes in its place, or null: the innermost
    *  one when a journal is open inside another. Optional, so a history that never journals need not answer. */
   activeJournal?(): Journal | null;
+  /** Listen for a change to the journal directly open on this history. Returns an unsubscribe. */
+  observeJournal?(listener: () => void): () => void;
 }
 
 /** Read/write access to whatever holds the caller's selection. The engine

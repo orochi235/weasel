@@ -164,6 +164,7 @@ drag read what the panel set.
 | `dismiss()`, the panel's close button | Every operation. |
 | `adjust` finds the history moved on, or the rerun cannot run or leaves more than one entry | Every operation. |
 | The active tool changes (the dispatcher ends the outgoing tool's gestures and calls the keeper's `toolLeft`) | One a gesture made. One a command or a control made stays. |
+| A journal opens over the operation’s history or journal | The operation in the covered stack. |
 | The actions scope it ran in unmounts | One that ran in that scope. |
 
 ## Scopes

@@ -11382,3 +11382,6 @@ Calls the lanes made without a ruling:
 - A last-operation replacement settles the kept-branch limit after retiring the replaced entry on success.
   The optional `History.deferBranchLimit` release settles the limit on failure too, and eviction still
   reports through `onEvict` (routing.interactions.actions.invoke D52).
+- A held operation ends when a journal opens over its stack, even if the journal is later canceled.
+  The optional `observeJournal` subscription reports journal changes separately from stack changes
+  (routing.interactions.actions.invoke D58).

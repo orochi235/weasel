@@ -238,6 +238,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     seal: () => { engine.seal(); journals.target()?.seal(); },
     nextEntryId: () => engine.nextEntryId(),
     beginJournal: journals.begin,
+    observeJournal: journals.observeJournal,
     beginSession() {
       refuseInBatch('history.beginSession');
       if (env.activeJournal()) throw new Error('beginSession: a journal is open — commit, cancel, or suspend it first');

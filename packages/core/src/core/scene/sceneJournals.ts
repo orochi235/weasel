@@ -6,6 +6,7 @@
 import {
   _journalUnclosedInternal, _ownJournalInternal as engineJournal, _standingForInternal, type BeginJournalOptions, type Journal,
 } from '@weasel-js/history';
+import { createEmitter } from '@weasel-js/registry';
 import type { SceneHistoryEnv } from './historyFacade';
 
 /** Note that `handle` stands in for `journal`, a scene's over the engine's own or an editing session's over its
@@ -19,6 +20,7 @@ interface OpenJournals {
   /** Track `raw` as opened inside `parent`, the wrapper it was opened from. */
   wrap(raw: Journal, parent?: Journal): Journal;
   close(wrapped: Journal): void;
+  changed(): void;
   /** Run `fn`, a step of the scene's own that moves a journal's lifecycle and notifies once itself: the watchers
    *  stay quiet while it runs. */
   driving<T>(fn: () => T): T;
@@ -35,6 +37,7 @@ function lifecycleOf(raw: Journal): Lifecycle {
  *  re-enter scene mutation methods the way the facade's do. */
 function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Journal {
   const { replay, notify } = env;
+  const journalChanged = createEmitter();
   /** Whether edits go here now, and so the entry of an open `batch` does. */
   const isTarget = (): boolean => env.activeJournal() === wrapped;
   const wrapped: Journal = {
@@ -75,14 +78,19 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
     beginJournal(opts) {
       env.refuseInBatch('journal.beginJournal');
       const begun = open.driving(() => open.wrap(raw.beginJournal(opts), wrapped));
+      journalChanged.emit();
+      open.changed();
       notify();
       return begun;
     },
     resumeJournal(journal) {
       env.refuseInBatch('journal.resumeJournal');
       open.driving(() => raw.resumeJournal(engineJournal(journal)));
+      journalChanged.emit();
+      open.changed();
       notify();
     },
+    observeJournal: journalChanged.subscribe,
     getVersion: () => raw.getVersion(),
     subscribe: (listener) => env.deliver(listener, (heard) => raw.subscribe(heard)),
     commit(label) {
@@ -115,6 +123,7 @@ export interface SceneJournals {
    *  edit session started during a mode's lands in the mode's as one entry. */
   begin(opts: BeginJournalOptions): Journal;
   resume(journal: Journal): void;
+  observeJournal(listener: () => void): () => void;
   /** The innermost active journal opened here, or null. */
   innermost(): Journal | null;
   /** Every journal opened here not yet closed, suspended ones included, outermost first. */
@@ -131,6 +140,7 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
   /** Every journal tracked and not yet closed, outermost first: those opened here, by their wrappers, and those the
    *  active-journal accessor answered, adopted as they are. */
   const opened: Journal[] = [];
+  const journalChanged = createEmitter();
   /** The accessor's journals among `opened`, which edits reach through the accessor and not ahead of it. */
   const adopted = new WeakSet<Journal>();
   const parents = new WeakMap<Journal, Journal>();
@@ -152,7 +162,10 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
       if (now === was) return;
       was = now;
       if (now === 'closed') open.close(tracked);
-      if (driving === 0) env.notify();
+      if (driving === 0) {
+        journalChanged.emit();
+        env.notify();
+      }
     }));
   }
 
@@ -168,6 +181,7 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
   }
 
   const open: OpenJournals = {
+    changed: journalChanged.emit,
     wrap(raw, parent) {
       const wrapped = standingFor(wrapJournal(raw, env, open), raw);
       if (parent) parents.set(wrapped, parent);
@@ -194,11 +208,13 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
     },
   };
   return {
+    observeJournal: journalChanged.subscribe,
     begin(opts) {
       env.refuseInBatch('history.beginJournal');
       adopt();
       const parent = env.activeJournal();
       const begun = open.driving(() => open.wrap(parent ? engineJournal(parent).beginJournal(opts) : env.engine.beginJournal(opts), parent ?? undefined));
+      journalChanged.emit();
       env.notify();
       return begun;
     },
@@ -211,6 +227,7 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
         if (parent) engineJournal(parent).resumeJournal(raw);
         else env.engine.resumeJournal(raw);
       });
+      journalChanged.emit();
       env.notify();
     },
     innermost() {

@@ -214,6 +214,8 @@ export interface Journal {
    *  history: its commit lands here as one entry, and its cancel leaves this
    *  journal as it was. */
   beginJournal(opts: BeginJournalOptions): Journal;
+  /** Listen for a change to the journal directly open inside this one. Returns an unsubscribe. */
+  observeJournal?(listener: () => void): () => void;
   /** Resume a journal opened inside this one and suspended, as `History.resumeJournal` does on a history. Throws
    *  when this journal is not active. */
   resumeJournal(journal: Journal): void;
@@ -260,6 +262,13 @@ export function createJournalInternal(
   const selection = inherited.selection;
   let version = 0;
   const changed = createEmitter();
+  const journalChanged = createEmitter();
+  let changingChild = false;
+  inner.observeJournal?.(() => { if (!changingChild) journalChanged.emit(); });
+  const changeChild = <T>(run: () => T): T => {
+    changingChild = true;
+    try { return run(); } finally { changingChild = false; }
+  };
   function bump(): void {
     version++;
     changed.emit();
@@ -291,15 +300,18 @@ export function createJournalInternal(
     ...entryMethods(inner, requireActive, requireOpen),
     beginJournal(nested: BeginJournalOptions): Journal {
       requireActive();
-      const child = inner.beginJournal(nested);
+      const child = changeChild(() => inner.beginJournal(nested));
       ENCLOSING.set(child, journal);
       children.add(child);
+      journalChanged.emit();
       return child;
     },
     resumeJournal(child: Journal): void {
       requireActive();
-      inner.resumeJournal(child);
+      changeChild(() => inner.resumeJournal(child));
+      journalChanged.emit();
     },
+    observeJournal: journalChanged.subscribe,
     getVersion: () => version,
     subscribe: changed.subscribe,
     commit(label: string = opts.label): void {
