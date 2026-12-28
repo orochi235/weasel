@@ -45,31 +45,57 @@ function scopedCall(node: Node | null | undefined, aliases: ReadonlySet<string>)
   return /^scopedIcon[\w$]*$/.test(name) || (unwrapped(call.callee as Node).type === 'Identifier' && aliases.has(name)) ? call : undefined;
 }
 
-/** The namespace the `scopedIcon` call behind the exported `icon` names, or the first call to name one when none is. */
+function moduleBindings(program: Program) {
+  const initializers = new Map<string, Node>();
+  let exportedIcon: string | undefined;
+  for (const statement of program.body) {
+    const named = statement.type === 'ExportNamedDeclaration' && statement.exportKind !== 'type' ? statement : undefined;
+    for (const specifier of named?.specifiers ?? []) {
+      if (specifier.exportKind !== 'type' && nameOf(specifier.exported) === 'icon') {
+        exportedIcon = named?.source ? '' : nameOf(specifier.local);
+      }
+    }
+    const declaration = named ? named.declaration : statement;
+    if (declaration?.type !== 'VariableDeclaration') continue;
+    for (const { id, init } of declaration.declarations) {
+      if (id.type !== 'Identifier') continue;
+      if (named && id.name === 'icon') exportedIcon = id.name;
+      if (init) initializers.set(id.name, init as unknown as Node);
+    }
+  }
+  return { initializers, exportedIcon };
+}
+
+function isExports(node: Node): boolean {
+  const object = unwrapped(node);
+  if (object.type === 'Identifier') return object.name === 'exports';
+  if (object.type !== 'MemberExpression' || calledName(object) !== 'exports') return false;
+  const base = unwrapped(object.object as Node);
+  return base.type === 'Identifier' && base.name === 'module';
+}
+
+/** The namespace the exported `icon` binds, or the first call to name one when the binding is indirect. */
 function calledNamespace({ program }: ParseResult): string | undefined {
   const aliases = scopedAliases(program);
-  const exported = new Set<string>();
-  for (const node of program.body) {
-    if (node.type !== 'ExportNamedDeclaration' || node.source) continue;
-    for (const e of node.specifiers) if (nameOf(e.exported) === 'icon') exported.add(nameOf(e.local) ?? '');
-  }
-  if (exported.size === 0) exported.add('icon');
-  const calls: Node[] = [];
-  let bound: Node | undefined;
+  const { initializers, exportedIcon } = moduleBindings(program);
+  let commonJS: Node | undefined;
+  let fallback: string | undefined;
   walk(program, {
     CallExpression(node) {
+      if (fallback !== undefined) return;
       const call = scopedCall(node as unknown as Node, aliases);
-      if (call) calls.push(call);
-    },
-    VariableDeclarator(node) {
-      if (node.id.type === 'Identifier' && exported.has(node.id.name)) bound ??= scopedCall(node.init as unknown as Node | null, aliases);
+      if (call) fallback = literalArg(call.arguments as Node[]);
     },
     AssignmentExpression(node) {
-      if (node.left.type === 'MemberExpression' && calledName(node.left as unknown as Node) === 'icon') bound ??= scopedCall(node.right as unknown as Node, aliases);
+      if (exportedIcon !== undefined || node.operator !== '=' || node.left.type !== 'MemberExpression') return;
+      if (calledName(node.left as unknown as Node) === 'icon' && isExports(node.left.object as unknown as Node)) {
+        commonJS ??= scopedCall(node.right as unknown as Node, aliases);
+      }
     },
   });
-  if (bound) return literalArg(bound.arguments as Node[]);
-  return calls.map((c) => literalArg(c.arguments as Node[])).find((ns) => ns !== undefined);
+  const local = scopedCall(initializers.get(exportedIcon ?? 'icon'), aliases);
+  const bound = commonJS ?? local;
+  return bound ? literalArg(bound.arguments as Node[]) : fallback;
 }
 
 /** Each generated module's namespace as last parsed, with the source it was parsed from. */
