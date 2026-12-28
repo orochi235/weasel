@@ -195,9 +195,14 @@ const OVERFLOW: Readonly<Record<string, 'visible' | 'hidden'>> = {
   visible: 'visible', auto: 'visible', hidden: 'hidden', clip: 'hidden', scroll: 'hidden',
 };
 
-/** `overflow`, for one axis or each, as SVG reads it: `auto` shows what runs past the edges, and `scroll` hides it. */
-export function readOverflow(v: string): 'visible' | 'hidden' | undefined {
-  const axes = v.toLowerCase().split(/\s+/).map((word) => getOwn(OVERFLOW, word));
-  if (axes.length > 2 || axes.includes(undefined)) return undefined;
-  return axes.includes('hidden') ? 'hidden' : 'visible';
+/** What each axis of a box does with what runs past its edges. */
+export interface AxisOverflow { readonly x: 'visible' | 'hidden'; readonly y: 'visible' | 'hidden' }
+
+/** `overflow`, for both axes or `x` then `y`, as SVG reads it: `auto` shows what runs past the edges, and `scroll` hides it. */
+export function readOverflow(v: string): AxisOverflow | undefined {
+  const words = v.toLowerCase().split(/\s+/);
+  if (words.length > 2) return undefined;
+  const x = getOwn(OVERFLOW, words[0]);
+  const y = getOwn(OVERFLOW, words[words.length - 1]);
+  return x && y && { x, y };
 }

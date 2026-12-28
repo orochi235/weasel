@@ -23,7 +23,7 @@ const opaqueColor = (color: string): boolean => (tryParseColor(color)?.[3] ?? 0)
 
 /** Whether `paint` shows what lies under it anywhere: an opacity or a color alpha below 1, or a pattern,
  *  whose tiles may leave gaps. */
-function paintSeeThrough(paint: Paint): boolean {
+export function paintSeeThrough(paint: Paint): boolean {
   if ((paint.opacity ?? 1) < 1) return true;
   if (isGradientPaint(paint)) return paint.stops.some((s) => !opaqueColor(s.color));
   return (paint.kind ?? 'solid') !== 'solid' || !opaqueColor((paint as { color: string }).color);

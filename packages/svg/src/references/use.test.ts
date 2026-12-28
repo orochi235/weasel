@@ -191,6 +191,32 @@ describe('<use>', () => {
     expect((out.nodes[0] as SvgPathNode).path).toMatchObject(box);
   });
 
+  it("places a <symbol>'s content at its own x and y, inside its transform, and clips it there", () => {
+    const out = parse('<clipPath id="c"><rect width="4" height="4"/></clipPath>'
+      + '<symbol id="s" x="12" y="8" transform="scale(2)" clip-path="url(#c)"><rect width="10" height="10"/></symbol><use href="#s" x="20"/>');
+    expect(out.nodes).toMatchObject([{
+      kind: 'group', clip: { x: 44, y: 16, width: 8, height: 8 }, children: [{ path: { x: 44, y: 16, width: 20, height: 20 } }],
+    }]);
+  });
+
+  it("reads a gradient's percentages in the viewport each <use> sizes", () => {
+    const rect = '<rect width="100%" height="9" fill="url(#g)"/>';
+    const out = parse('<linearGradient id="g" gradientUnits="userSpaceOnUse" x2="100%"><stop stop-color="red"/><stop offset="1"/></linearGradient>'
+      + `<symbol id="s">${rect}</symbol><defs><svg id="v">${rect}</svg></defs>`
+      + ['s', 'v'].map((id) => `<use href="#${id}" width="50"/><use href="#${id}" width="80"/>`).join(''));
+    expect(out.nodes.map((n) => (n as SvgPathNode).fill)).toMatchObject([50, 80, 50, 80].map((x) => ({ paint: { to: { x } } })));
+  });
+
+  it.each([
+    ['a <use> sizes to nothing', '<symbol id="s"><rect width="9" height="9"/></symbol><use href="#s" width="0" height="20"/>', 0],
+    ['a <symbol> sizes to nothing', '<symbol id="s" height="0"><rect width="9" height="9"/></symbol><use href="#s"/>', 0],
+    ['a <symbol> sizes to nothing and its <use> does not', '<symbol id="s" width="0"><rect width="9" height="9"/></symbol><use href="#s" width="5"/>', 1],
+    ['a nested <svg> sizes to nothing', '<svg width="0" height="9"><rect width="9" height="9"/></svg>', 0],
+    ['a view box gives no area', '<symbol id="s" viewBox="0 0 0 9"><rect width="9" height="9"/></symbol><use href="#s"/>', 0],
+  ])('draws nothing in a viewport %s', (_what, body, drawn) => {
+    expect(parse(body).nodes).toHaveLength(drawn);
+  });
+
   /** `<defs>` of `target`, whose undrawn part is a tenth of the budget, then twenty references to it and one to a rect. */
   const heavy = (target: (inert: string) => string): string => `<defs>${target('<rect/>'.repeat(USE_ELEMENT_BUDGET / 10))}<rect id="seen" width="1" height="1"/></defs>`
     + `${'<use href="#t"/>'.repeat(20)}<use href="#seen"/>`;
@@ -230,16 +256,30 @@ describe('<use>', () => {
     expect(out.nodes[0]).toMatchObject({ text: 'a  b', style: { lang: 'sr' } });
   });
 
-  it('refuses every reference after the budget runs out without counting what its target holds', () => {
-    const count = vi.spyOn(Element.prototype, 'getElementsByTagName');
+  /** How often parsing `body` lists the children or the descendants of the element of each id. */
+  const listings = (body: string): { out: ReturnType<typeof parse>; of: (id: string) => number } => {
+    const spies = [vi.spyOn(Element.prototype, 'getElementsByTagName'), vi.spyOn(Element.prototype, 'children', 'get')];
     try {
-      const big = `<g id="big">${'<rect/>'.repeat(USE_ELEMENT_BUDGET)}</g>`;
-      const out = parse(`<defs>${big}</defs><use href="#big"/><use href="#big"/><use href="#big"/>`);
-      expect(out.nodes).toEqual([]);
-      expect(count.mock.contexts.filter((el) => (el as Element).id === 'big')).toHaveLength(1);
+      const out = parse(body);
+      const ids = spies.flatMap((spy) => spy.mock.contexts.map((el) => (el as Element).id));
+      return { out, of: (id) => ids.filter((i) => i === id).length };
     } finally {
-      count.mockRestore();
+      for (const spy of spies) spy.mockRestore();
     }
+  };
+
+  it('counts what a reference draws without listing what it leaves out', () => {
+    const { out, of } = listings('<defs id="unused"><rect/></defs><defs><g id="t"><defs id="library"><rect/></defs><rect width="1" height="1"/></g></defs>'
+      + '<use href="#t"/>'.repeat(5));
+    expect(out.nodes).toHaveLength(5);
+    expect(of('library')).toBe(of('unused'));
+  });
+
+  it('refuses every reference after the budget runs out without counting what its target holds', () => {
+    const { out, of } = listings(`<defs><g id="big">${'<rect/>'.repeat(USE_ELEMENT_BUDGET)}</g><g id="after"><rect/></g><g id="once"><rect/></g></defs>`
+      + `<use href="#big"/><use href="#once"/>${'<use href="#after"/>'.repeat(3)}`);
+    expect(out.nodes).toEqual([]);
+    expect(of('after')).toBe(of('once'));
     // Parsing a budget's worth of elements takes about 2 s alone, past the default under a loaded node.
   }, 20_000);
 });

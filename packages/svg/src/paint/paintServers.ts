@@ -1,6 +1,6 @@
 import { fillsOpenSubpaths, pathToD, splitByClosure } from '@weasel-js/geom';
 import { getPaintKind, nativeSvgKind } from '@weasel-js/paint-kinds';
-import { getMarker, isPatternPaint, markerKeyOf, markerOf } from '@weasel-js/core';
+import { getMarker, isPatternPaint, isSolidPaint, markerKeyOf, markerOf } from '@weasel-js/core';
 import type { MarkerEntry, Paint, MarkerRef, Path, Stroke } from '@weasel-js/core';
 import type { Matrix } from '../types';
 import { trimNumber } from '../geometry/transform';
@@ -9,7 +9,7 @@ import { opaqueHexOfBytes, tryParseColor } from '@weasel-js/paint';
 import { gradientXml, heldXml, usesRampAttrs } from './gradients';
 import { exportedHref } from './bitmapHref';
 import { patternXml } from '../references/patterns';
-import { drawsPerStroke, markerDefOf, markerDefXml, markerPathAttrs, shortHash, unfadedMarkerOf, type MarkerDef } from '../references/markerDefs';
+import { headShapes, markerDefOf, markerDefXml, markerDrawingKey, shortHash, unfadedMarkerOf, type HeadShape, type MarkerDef } from '../references/markerDefs';
 
 function hasNativeSvgForm(paint: Paint): boolean {
   return nativeSvgKind(paint.kind ?? 'solid');
@@ -31,7 +31,7 @@ export class PaintServerRegistry {
   // Each marker reference's def id, by its natural id and what it draws: other than the natural id where a node
   // holds that, or another drawing took it first.
   private markerRenames = new Map<string, string>();
-  // What each marker def draws, as its path's attributes, or '' for one that draws alike for every stroke.
+  // What each marker def draws, by its `markerDrawingKey`.
   private markerDrawings = new Map<string, string>();
 
   /**
@@ -54,7 +54,7 @@ export class PaintServerRegistry {
 
   // Marker defs referenced by any stroke, by `<defs>` id in first-use order;
   // `markerDefOf` says what each id is.
-  private markers = new Map<string, MarkerDef>();
+  private markers = new Map<string, { def: MarkerDef; shapes: readonly HeadShape[] }>();
   // What each marker key written so far draws, and the reference's drawing where it carried one.
   private markerKeys = new Map<string, { entry: MarkerEntry; drawing: unknown }>();
   // Whether an element was written with a `wzl:` attribute of its own.
@@ -126,8 +126,7 @@ export class PaintServerRegistry {
     const { id: natural, def: plain } = markerDefOf(ref, entry, seated, this.markerKey(ref, unfadedMarkerOf(ref) ?? entry));
     const def = stroke ? { ...plain, stroke } : plain;
     // A marker drawn from its stroke may draw differently for two strokes: each drawing is a def of its own.
-    const { d, rule } = drawsPerStroke(entry) ? markerPathAttrs(def) : { d: '', rule: '' };
-    const drawing = `${d}${rule}`;
+    const drawing = markerDrawingKey(def);
     const name = `${natural}\n${drawing}`;
     const known = this.markerRenames.get(name);
     if (known !== undefined) return known;
@@ -142,11 +141,21 @@ export class PaintServerRegistry {
       id = this.mintId(`${natural}--`);
     }
     if (!this.markers.has(id)) {
-      this.markers.set(id, def);
+      this.markers.set(id, { def, shapes: this.registeredShapes(def) });
       this.markerDrawings.set(id, drawing);
     }
     this.markerRenames.set(name, id);
     return id;
+  }
+
+  /** `def`'s elements, each paint server among their paints registered: a def is written before the markers' are. */
+  private registeredShapes(def: MarkerDef): HeadShape[] {
+    if (def.entry.toSvg) return [];
+    const shapes = headShapes(def);
+    for (const { fill, outline } of shapes) {
+      for (const paint of [fill, outline]) if (typeof paint === 'object' && !isSolidPaint(paint)) this.register(paint);
+    }
+    return shapes;
   }
 
   /** The key `ref`'s def is written under: its own, or one telling it apart from a different marker the
@@ -216,8 +225,10 @@ export class PaintServerRegistry {
     for (const paint of this.order) {
       parts.push(paintServerXml(this.byPaint.get(paint)!, paint, onWarn, this.heldOf.get(paint)));
     }
-    for (const [id, def] of this.markers) {
-      parts.push(def.entry.toSvg ? ownMarkerXml(id, def, def.entry.toSvg(id, def.entry), onWarn) : markerDefXml(id, def, onWarn));
+    for (const [id, { def, shapes }] of this.markers) {
+      parts.push(def.entry.toSvg
+        ? ownMarkerXml(id, def, def.entry.toSvg(id, def.entry), onWarn)
+        : markerDefXml(id, def, shapes, (paint) => this.ref(paint)));
     }
     for (const path of this.clips) {
       const silhouette = path.kind === 'polygon' && !fillsOpenSubpaths(path) ? splitByClosure(path).closed : path;

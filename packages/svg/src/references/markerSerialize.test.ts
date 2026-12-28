@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { getMarker, pathFromD, registerMarker, type MarkerRef } from '@weasel-js/core';
+import { getMarker, pathFromD, registerMarker, transformPath, type MarkerDrawing, type MarkerEntry, type MarkerRef, type Paint, type PolygonPath } from '@weasel-js/core';
 import { serializeSvg } from '../write/serialize';
+import { svgNeeds } from '../write/warm';
 import { parseSvg } from '../read/parse';
-import type { SvgNode } from '../types';
+import type { SvgNode, SvgPathNode } from '../types';
 
 const line = (extra: Record<string, unknown> = {}): SvgNode[] => [{
   kind: 'path' as const,
@@ -258,6 +259,23 @@ describe('a marker whose drawing reads its stroke', () => {
     expect(heads.map((head) => head.drawing!.fillRule)).toEqual(['evenodd', undefined]);
   });
 
+  it('reopens with each stroke\'s own drawing where nothing is registered under the key', () => {
+    const unregister = registerMarker({
+      id: 'app--head', reads: ['cap'], path: ({ size, stroke }) => pathFromD(`M0 0L${(stroke.cap === 'round' ? -3 : -1) * size} 0`),
+    });
+    let svg: string;
+    try {
+      svg = serializeSvg(twoLines({ markerEnd: 'app--head', cap: 'round' }, { markerEnd: 'app--head', cap: 'butt' }));
+    } finally {
+      unregister();
+    }
+    const { nodes, markers } = parseSvg(svg);
+    expect(nodes.map((n) => (n as SvgPathNode).stroke?.markerEnd)).toMatchObject([
+      { key: 'app--head', drawing: { d: 'M0 0L-3 0' } }, { key: expect.stringMatching(/^app--head-./), drawing: { d: 'M0 0L-1 0' } },
+    ]);
+    expect(markers!.map((m) => m.id)).toEqual(['app--head', expect.stringMatching(/^app--head-./)]);
+  });
+
   it('keeps one def where the entry says it reads no stroke field', () => {
     const unregister = registerMarker({ id: 'app-plain', reads: [], path: ({ size }) => pathFromD(`M0 0L${-2 * size} 0`) });
     try {
@@ -289,5 +307,80 @@ describe('a registered marker that draws a path per stroke cap, through a file',
     expect(back.markers?.map((m) => m.id)).toEqual([round!.key, butt!.key]);
     const drawn = (list: MarkerRef[]) => list.map((ref) => (ref as Exclude<MarkerRef, string>).drawing);
     expect(drawn(refs(parseSvg(serializeSvg(back.nodes)).nodes))).toEqual(drawn([round!, butt!, again!]));
+  });
+});
+
+describe('a marker that leaves its open contours unfilled', () => {
+  const RED = { kind: 'solid' as const, color: '#ff0000' };
+  const shapesOf = (d: string, extra: Partial<MarkerEntry> = {}): string[] => {
+    const path = { ...(pathFromD(d) as PolygonPath), openFill: 'none' as const };
+    const unregister = registerMarker({ id: 'app-open', reads: [], path: ({ size }) => transformPath(path, [size, 0, 0, size, 0, 0]), fill: RED, outline: { width: 1, paint: { kind: 'solid', color: '#000000' } }, ...extra });
+    try {
+      return /<marker id="app-open"[^>]*>(.*?)<\/marker>/.exec(serializeSvg(line({ markerEnd: 'app-open' })))![1].match(/<path [^>]*>/g)!;
+    } finally {
+      unregister();
+    }
+  };
+
+  it('writes an open V as its outline alone', () => {
+    expect(shapesOf('M-4 -2L0 0L-4 2')).toEqual([expect.stringMatching(/fill="none".*stroke="#000000"/)]);
+  });
+
+  it('fills the closed contours and outlines all of them', () => {
+    const [closed, open, ...rest] = shapesOf('M-4 -2L0 0L-4 2ZM-6 -2L-6 2');
+    expect(rest).toEqual([]);
+    expect(closed).toMatch(/d="M-4 -2L0 0L-4 2Z" fill="#ff0000" stroke="#000000"/);
+    expect(open).toMatch(/d="M-6 -2L-6 2" fill="none" stroke="#000000"/);
+  });
+
+  it('writes a see-through outline once, over the fill', () => {
+    const [fill, ring] = shapesOf('M-4 -2L0 0L-4 2ZM-6 -2L-6 2', { outline: { width: 1, paint: { kind: 'solid', color: '#000000', opacity: 0.5 } } });
+    expect(fill).toMatch(/d="M-4 -2L0 0L-4 2Z" fill="#ff0000"\/>/);
+    expect(ring).toMatch(/d="M-4 -2L0 0L-4 2ZM-6 -2L-6 2" fill="none" stroke="#000000" stroke-opacity="0.5"/);
+  });
+});
+
+describe('a marker painted with a gradient of its own', () => {
+  const STOPS = [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }];
+  const BOUNDS = { kind: 'linear-gradient' as const, units: 'bounds' as const, from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops: STOPS };
+  const WORLD = { ...BOUNDS, units: 'world' as const, from: { x: -8, y: 0 }, to: { x: 0, y: 0 } };
+  const D = 'M0 0L-4 2L-4 -2Z';
+  const endOf = (svg: string) => (parseSvg(svg).nodes[0] as SvgPathNode).stroke!.markerEnd as { size?: number; drawing: MarkerDrawing };
+
+  it.each([
+    ['a fill', { fill: BOUNDS }, undefined], ['an outline', { fill: 'none' as const, outline: { width: 1, paint: BOUNDS } }, undefined],
+    ['a fill in coordinates', { fill: WORLD }, undefined], ['a fill in coordinates, sized', { fill: WORLD }, 3],
+  ])('comes back as it went out: %s', (_, paints, size) => {
+    const warnings: string[] = [];
+    const drawing: MarkerDrawing = { d: D, ...paints };
+    const svg = serializeSvg(line({ markerEnd: { key: 'app-ramp', drawing, ...(size ? { size } : {}) } }), { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toEqual([]);
+    expect(svg).not.toContain('context-stroke');
+    const back = endOf(svg);
+    expect(back.size).toBe(size);
+    expect(back.drawing).toMatchObject(paints);
+  });
+
+  it('writes a gradient in coordinates at the size the head is drawn, a def per stroke width', () => {
+    const markerEnd = { key: 'app-ramp', drawing: { d: D, fill: WORLD } };
+    const svg = serializeSvg([...line({ markerEnd }), ...line({ markerEnd, width: 4 })]);
+    // One unit is the line's width, so 8 long is 4 units at a width of 2, and 2 at 4.
+    expect([...svg.matchAll(/<linearGradient [^>]*x1="([^"]+)"/g)].map((m) => m[1])).toEqual(['-4', '-2']);
+    expect(svg.match(/<marker /g)).toHaveLength(2);
+  });
+
+  it('is read in the marker\'s units and turned with a start head', () => {
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><defs>'
+      + '<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="10" y2="0"><stop offset="0" stop-color="#f00"/><stop offset="1" stop-color="#00f"/></linearGradient>'
+      + '<marker id="m" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="url(#g)"/></marker>'
+      + '</defs><path d="M0 0H50" stroke="#000" stroke-width="2" marker-start="url(#m)" marker-end="url(#m)"/></svg>');
+    const { markerStart, markerEnd } = (nodes[0] as SvgPathNode).stroke as unknown as Record<string, { drawing: MarkerDrawing }>;
+    expect(markerEnd!.drawing.fill).toMatchObject({ units: 'world', from: { x: -10, y: -5 }, to: { x: 0, y: -5 } });
+    expect(markerStart!.drawing.fill).toMatchObject({ units: 'world', from: { x: 10, y: 5 }, to: { x: 0, y: 5 } });
+  });
+
+  it('names the kinds its paints need loaded', () => {
+    const paint = { kind: 'app-lazy' } as unknown as Paint;
+    expect(svgNeeds(line({ markerEnd: { key: 'app-ramp', drawing: { d: D, fill: paint } } })).paintKinds).toContain('app-lazy');
   });
 });

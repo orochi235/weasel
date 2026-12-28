@@ -11237,3 +11237,18 @@ Calls the lanes made without a ruling:
   container alone, at the container's place in the order (`svg.export~b1` D31).
 - 2026-12-27 (the fixer's call, scour fix 2337): a mark that draws nothing but holds children has its id, name, and lock
   written on the group of its children, as a boolean group with an empty result does (`svg.export~b1` D53).
+## Audit scour fix 2356 (2026-12-27): what an SVG refers to
+
+- 2026-12-27 (the ruling's direction, scour fix 2356): `parseSvg` reads a `userSpaceOnUse` marker as a sized reference,
+  so its entry in `ParseResult.markers` is in the marker's user units and needs a `size` to draw as the document did. By
+  the renderer's rule for every head, one on a line of zero width still draws nothing (`svg.references~b2` D65).
+- 2026-12-27 (the fixer's call, scour fix 2356): a marker at a fixed angle that names a registered key, in a document
+  weasel wrote and something else then turned, keeps the registry's angle. Reading it as a drawing of its own, cut loose
+  from the registry, was the alternative (`svg.references~b2` D57).
+- 2026-12-27 (the ruling's direction, scour fix 2356): `parseSvg` takes a pattern's picture to fill its tile only at the
+  pattern's own `x` and `y`, so an image pattern `serializeSvg` wrote earlier at an origin is dropped with a warning.
+  Reading those files as before was the alternative (`svg.references~b1` D55).
+- 2026-12-27 (the ruling's direction, scour fix 2356): `ParseResult.markers` lists the first drawing of an unregistered
+  marker's key under the key, and each further one under the key and a hash of what it draws (`svg.references~b1` D49).
+- 2026-12-27 (the fixer's call, scour fix 2356): a nested `<svg>`, a `<symbol>`, or a `<marker>` whose `viewBox` has no
+  area draws nothing, though an import does not otherwise scale by the first two's `viewBox` (`svg.references~b1` D48, D68).

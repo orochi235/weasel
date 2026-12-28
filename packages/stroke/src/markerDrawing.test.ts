@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { MarkerDrawing, Stroke } from '@weasel-js/paint';
-import { boundsOfPath, pathFromD, type PolygonPath } from '@weasel-js/geom';
+import { boundsOfPath, defaultOpenFill, fillsOpenSubpaths, pathFromD, setDefaultOpenFill, type PolygonPath } from '@weasel-js/geom';
 import { alignedRibbonStroke } from './alignedRibbonStroke';
 import { markerHeads } from './markerHeads';
 import { markerReach } from './markerReach';
@@ -53,6 +53,17 @@ describe('a marker its reference carries', () => {
     expect(markerOf({ ...half, opacity: 1 })).toBe(markerOf({ key: 'tip', drawing }));
     expect(markerOf({ key: 'arrow', opacity: 0.5 })).toBe(getMarker('arrow'));
     expect(alignedRibbonStroke({ ...stroke, markerEnd: half }).markerEnd).toEqual({ ...half, size: 3 });
+  });
+
+  it('fills an open subpath as SVG does, whatever the default open fill is', () => {
+    const before = defaultOpenFill();
+    setDefaultOpenFill('none');
+    try {
+      const path = markerFromDrawing('open', { d: 'M0 0L4 2L0 4' }).path({ size: 1, stroke }) as PolygonPath;
+      expect(fillsOpenSubpaths(path)).toBe(true);
+    } finally {
+      setDefaultOpenFill(before);
+    }
   });
 
   it('fills by its own rule', () => {

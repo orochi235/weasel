@@ -112,7 +112,7 @@ function drawnEntry(id: MarkerKey, { d, fillRule = 'nonzero', fill, outline, ins
       const { commands, coords } = (unit ??= readUnit());
       const scaled = new Float32Array(coords.length);
       for (let i = 0; i < coords.length; i++) scaled[i] = coords[i] * size;
-      return { kind: 'polygon', commands, coords: scaled, fillRule };
+      return { kind: 'polygon', commands, coords: scaled, fillRule, openFill: 'close' };
     },
     ...(fill !== undefined ? { fill } : {}),
     ...(outline !== undefined ? { outline } : {}),

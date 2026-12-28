@@ -242,9 +242,12 @@ The cost is that other renderers draw the line under a hollow head.
 | Reference | Def id | What the def carries |
 |---|---|---|
 | `'arrow'` | `arrow` | `markerUnits="strokeWidth"` |
-| `{ key: 'arrow', size: 3 }` | `arrow-s3` | `markerUnits="userSpaceOnUse"`, `wzl:key="arrow"`, `wzl:size="3"` |
-| `{ key: 'arrow', size: { px: 6 } }` | `arrow-s6px` | the same, drawn at 6 user units, `wzl:size="6px"` |
+| `{ key: 'arrow', size: 3 }` | `arrow--s3` | `markerUnits="userSpaceOnUse"`, `wzl:key="arrow"`, `wzl:size="3"` |
+| `{ key: 'arrow', size: { px: 6 } }` | `arrow--s6px` | the same, drawn at 6 user units, `wzl:size="6px"` |
 | `{ key: 'app-pin', opacity: 0.5 }` | `app-pin--o0.5` | its own paints at half opacity, `wzl:key="app-pin"`, `wzl:opacity="0.5"` |
+
+A head with an inset whose line could not be cut back for it, and one at a mid vertex,
+is written with `--tip` after that ID: `arrow--tip`, `arrow--s3--tip`.
 
 Any entry with a nonzero inset adds `wzl:inset` in marker units, and the root
 declares the `wzl` namespace whenever one of these attributes appears. `orient`
@@ -262,10 +265,13 @@ unsized built-in needs no def. A def with `wzl:key` and `wzl:size` reads back
 as that sized reference, and one with `wzl:opacity` as a faded one, carrying the def's geometry if nothing is registered
 under the key. Any other `<marker>` is read into the stroke's reference as its
 `drawing`, keyed by its id plus a hash of what it draws, so it lasts as long
-as the stroke does and registers nothing. `ParseResult.markers` lists an entry
-for each, for registering to use on other strokes. It is minted per reference rather than per
-def, because a `userSpaceOnUse` size and an `orient="auto"` start both depend on
-the referencing stroke. `wzl:inset` restores the inset; without it the inset is
+as the stroke does and registers nothing. A `userSpaceOnUse` one is a sized
+reference, which keeps its size whatever the line's width. `ParseResult.markers` lists an entry
+for each, for registering to use on other strokes, where a `userSpaceOnUse`
+one needs the reference's `size` to draw as the document did; where two defs of one
+`wzl:key` draw differently, the second is listed under the key with a hash of
+what it draws. It is minted per reference rather than per
+def, because an `orient="auto"` start depends on the reference. `wzl:inset` restores the inset; without it the inset is
 0. A reference to a marker neither registered nor defined warns and is dropped.
 
 ## Stylesheets

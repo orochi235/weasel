@@ -8,6 +8,7 @@ import { IDENTITY_MATRIX, type Matrix, type SvgPaint, type SvgStroke } from '../
 import { isIdentity } from './transform';
 import { scaleStroke } from './metricScale';
 import { carryUserScale } from './userScale';
+import { headsThrough } from '../references/markerThrough';
 
 export { isNonUniform, uniformScaleOf };
 
@@ -160,17 +161,19 @@ export function heldStrokeIn(stroke: SvgStroke, framed: boolean): SvgStroke {
 }
 
 /** `stroke` through `m`: its lengths at `m`'s uniform scale, or at `scale` where the caller knows it more exactly
- *  (the inverse of one it was carried through), and its paint, nib and per-vertex widths through `m`. */
+ *  (the inverse of one it was carried through), and its paint, nib, per-vertex widths,
+ *  and the heads that carry a drawing through `m`. */
 export function strokeThroughMatrix(
   stroke: SvgStroke, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf, scale = uniformScaleOf(m),
 ): SvgStroke {
   const scaled = scaleStroke(stroke, scale);
-  return carryUserScale(scaled, {
+  return carryUserScale(stroke, {
     ...scaled,
+    ...headsThrough(scaled, m),
     paint: paintThroughMatrix(stroke.paint, m, onWarn, box, scale),
     ...(scaled.nib ? { nib: nibThroughMatrix(scaled.nib, m) } : {}),
     ...(scaled.vertexWidths && m[0] * m[3] - m[1] * m[2] < 0 ? { vertexWidths: scaled.vertexWidths.map(mirroredWidth) } : {}),
-  });
+  }, scale, m);
 }
 
 /** A vertex width under a mirror, which carries each edge to the path's other side. */

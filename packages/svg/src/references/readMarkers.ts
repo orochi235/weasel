@@ -1,18 +1,18 @@
 /** Ingesting `<marker>` defs the kit has no entry for. */
 
 import {
-  type PolygonPath,
   getMarker,
   resolveMarkerSize,
   type MarkerDrawing,
   type MarkerEntry,
   type MarkerRef,
 } from '@weasel-js/core';
-import { asPolygonPath, boundsOfPath, joinPaths, pathToD, transformPath, worldCoords } from '@weasel-js/geom';
+import { asPolygonPath, boundsOfPath, joinPaths, pathFromD, pathToD, transformPath, worldCoords } from '@weasel-js/geom';
 import { markerFromDrawing } from '@weasel-js/stroke';
 import { deepEqual } from '@weasel-js/registry';
 import { atFragment } from './fragment';
-import type { Matrix, SvgNode, ScreenLength } from '../types';
+import type { Matrix, SvgNode, SvgStroke, ScreenLength } from '../types';
+import { withoutInherited } from '../stroke/resolvedDashes';
 import { multiply } from '../geometry/transform';
 import { transformOf } from '../cssAnimation/cssGeometry';
 import { noteDropped } from '../cascade/dropped';
@@ -24,12 +24,14 @@ import { deriveStyle, styleValue, type StyleContext } from '../cascade/cascade';
 import { markerSide } from '../properties/lengths';
 import { readRatio } from '../properties/propertyLengths';
 import { markerOrient, markerPaint, markerRef } from './markerAttrs';
-import { clipsOverflow, fitMarker, partOutline, partsWithin, type MarkerPart } from './markerViewport';
-import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf } from '../read/lowerLeaf';
+import { clippedAxes, fitMarker, partOutline, partsWithin, type MarkerPart } from './markerViewport';
+import { paintOfPart } from './markerPaints';
+import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf, writtenBoxOf } from '../read/lowerLeaf';
 import { parseViewBoxAttr } from '../read/viewBox';
 import { shortHash } from './markerDefs';
 import { isHiddenElement, isPassedOver } from '../read/hiddenElement';
-import { userScaleOf } from '../geometry/userScale';
+import { userLinearOf, userScaleOf } from '../geometry/userScale';
+import { drawingThrough, headTurn, type HeadTurn } from './markerThrough';
 import { tagOf } from '../read/svgTag';
 import { collectElementsByTag } from './elements';
 
@@ -37,11 +39,17 @@ import { collectElementsByTag } from './elements';
 interface DrawnMarker {
   key: string;
   drawing: MarkerDrawing;
-  /** Of what it draws, its coordinates rounded. */
+  /** What tells its drawing from another marker's. */
   hash: string;
 }
 
 type MarkerRole = 'start' | 'mid' | 'end';
+
+/** How a stroke uses a marker: where, how long one marker unit is drawn, how many user units a
+ *  `userSpaceOnUse` marker's own content gives that unit, and what the transforms baked into the stroke do to it. */
+interface MarkerUse { role: MarkerRole; unit: number; userUnits: number; turn: HeadTurn | null }
+
+const inUserSpace = (el: Element): boolean => el.getAttribute('markerUnits') === 'userSpaceOnUse';
 const MARKER_TAGS: ReadonlySet<string> = new Set(['marker']);
 
 const MARKER_FIELDS = [
@@ -53,13 +61,14 @@ const MARKER_FIELDS = [
 /**
  * Resolve every marker reference the tree holds that no registered entry
  * answers to, by reading the document's own `<marker>` into the reference as
- * its `drawing`, and answer an entry for each. One the document does not
- * define, or defines with nothing drawable, warns and is dropped.
+ * its `drawing`, and answer an entry for each, a further drawing of one key
+ * under the key and a hash. One the document does not define, or defines with
+ * nothing drawable, warns and is dropped.
  *
- * A drawing is minted per reference rather than per `<marker>`, because two
- * things SVG decides at the use site are fixed in the kit's entry: a
- * `userSpaceOnUse` marker's size relative to the stroke referencing it, and
- * an `orient="auto"` marker at a start, which the kit always reverses.
+ * A `userSpaceOnUse` marker is read as a sized reference, one user unit to a
+ * marker unit. A drawing is minted per reference rather than per `<marker>`,
+ * because the kit always reverses a start, where SVG leaves an `orient="auto"`
+ * marker as it is, and places a paint in coordinates by the size drawn.
  */
 export function ingestMarkers(
   root: Element,
@@ -69,31 +78,30 @@ export function ingestMarkers(
 ): MarkerEntry[] {
   const defs = collectElementsByTag(root, MARKER_TAGS);
   const minted = new Map<string, DrawnMarker | null>();
-  const listed = new Set<DrawnMarker>();
+  const byDrawing = new Map<string, DrawnMarker>();
+  const names = new Set<string>();
+  /** What `el` draws for a reference, under `key` or one of its own, and a further drawing of one key under the key and a
+   *  hash; a key's drawings the same but for rounding are one. */
+  const mint = (el: Element, id: string, use: MarkerUse, key?: string): DrawnMarker | null => {
+    const cacheKey = JSON.stringify([id, use]);
+    const known = minted.get(cacheKey);
+    if (known !== undefined) return known;
+    const own = drawnMarkerFrom(el, id, use, gradients, onWarn);
+    const drawn = own && named(own, key ?? own.key);
+    minted.set(cacheKey, drawn);
+    return drawn;
+  };
+  const named = (own: DrawnMarker, key: string): DrawnMarker => {
+    const at = JSON.stringify([key, own.hash]);
+    const known = byDrawing.get(at);
+    if (known) return known;
+    const drawn = { ...own, key: names.has(key) ? `${key}-${own.hash}` : key };
+    names.add(drawn.key);
+    byDrawing.set(at, drawn);
+    return drawn;
+  };
   // A document this package wrote names a kit marker by its key; any other document's def of that id is its own.
   const ours = declaresWeaselNamespace(root.ownerDocument?.documentElement ?? root);
-
-  /** What the def `el` draws for one reference, read once for all that come out alike. */
-  const mint = (el: Element, id: string, role: MarkerRole, w: number, s: number): DrawnMarker | null => {
-    const at = `${id}\u0000${role}\u0000${w}\u0000${s}`;
-    if (!minted.has(at)) minted.set(at, drawnMarkerFrom(el, id, role, w, gradients, onWarn, s));
-    return minted.get(at)!;
-  };
-
-  // Each drawing that defs written for one kit key hold: a marker drawn from its stroke has a def per drawing.
-  const byKey = new Map<string, DrawnMarker[]>();
-  /** `drawn` named by the kit key its def was written for, or by one of its own where that names another drawing. */
-  const own = (key: string, drawn: DrawnMarker | null): DrawnMarker | null => {
-    if (!drawn) return null;
-    const held = byKey.get(key) ?? [];
-    byKey.set(key, held);
-    const same = held.find((one) => one.hash === drawn.hash);
-    if (same) return same;
-    const named = { ...drawn, key: held.length === 0 ? key : `${key}-${drawn.hash}` };
-    held.push(named);
-    listed.add(named);
-    return named;
-  };
 
   const resolve = (
     stroke: { markerStart?: unknown; markerMid?: unknown; markerEnd?: unknown },
@@ -117,43 +125,57 @@ export function ingestMarkers(
         continue;
       }
       const keyed = keyedMarkerRef(el);
+      const turn = headTurn(markerOrient(el.getAttribute('orient')).orient, userLinearOf(stroke));
       if (keyed) {
         const ref = keyedRefTo(keyed, () => {
           // An unregistered key comes along as the def's geometry in marker
           // units: a sized def is drawn in user space at one unit per resolved size.
           const unit = keyed.size === undefined ? w : resolveMarkerSize({ key: keyed.key, size: keyed.size }, 1);
-          return own(keyed.key, mint(el, id, role, unit, 1));
+          return mint(el, id, { role, unit, userUnits: unit, turn }, keyed.key);
         }, s);
         if (ref) stroke[field] = ref;
         else delete stroke[field];
         continue;
       }
-      const drawn = mint(el, id, role, w, s);
-      if (drawn) {
-        listed.add(drawn);
-        stroke[field] = { key: drawn.key, drawing: drawn.drawing } satisfies MarkerRef;
-      } else delete stroke[field];
+      const size = inUserSpace(el) ? s : undefined;
+      const drawn = mint(el, id, { role, unit: size ?? w, userUnits: 1, turn });
+      if (drawn) stroke[field] = { key: drawn.key, ...(size !== undefined ? { size } : {}), drawing: drawn.drawing } satisfies MarkerRef;
+      else delete stroke[field];
     }
   };
 
-  const visit = (n: SvgNode): void => {
-    if (n.kind === 'group') {
-      if (n.stroke) resolve(n.stroke, n.stroke.width);
-      n.children.forEach(visit);
+  const visit = (n: SvgNode, around?: Heads): void => {
+    if (n.kind === 'image') return;
+    if (n.stroke) resolve(n.stroke, n.stroke.width);
+    if (n.inherits?.stroke && around && n.stroke && !sameHeads(n.stroke, around)) {
+      const inherits = withoutInherited(n.inherits, 'stroke');
+      if (inherits) n.inherits = inherits;
+      else delete n.inherits;
     }
-    else if (n.kind === 'path' && n.stroke) resolve(n.stroke, n.stroke.width);
+    if (n.kind === 'group') n.children.forEach((child) => visit(child, n.stroke ?? around));
     else if (n.kind === 'text') {
-      if (n.stroke) resolve(n.stroke, n.stroke.width);
       for (const run of n.runs ?? []) {
         if (run.stroke) resolve(run.stroke, run.stroke.width ?? n.stroke?.width);
       }
     }
   };
-  nodes.forEach(visit);
+  nodes.forEach((n) => visit(n));
 
   const out = new Map<string, MarkerEntry>();
-  for (const drawn of listed) out.set(drawn.key, markerFromDrawing(drawn.key, drawn.drawing));
+  for (const drawn of byDrawing.values()) out.set(drawn.key, markerFromDrawing(drawn.key, drawn.drawing));
   return [...out.values()];
+}
+
+type Heads = Pick<SvgStroke, 'markerStart' | 'markerMid' | 'markerEnd'>;
+
+/** Whether two strokes draw the same heads, at the size each stroke's own scale gives them: a transform of its own can
+ *  turn a leaf's head from its group's. */
+function sameHeads(a: Heads, b: Heads): boolean {
+  return MARKER_FIELDS.every(([field]) => {
+    const [x, y] = [a[field], b[field]];
+    if (typeof x !== 'object' || typeof y !== 'object') return x === y;
+    return x.key === y.key && x.drawing === y.drawing;
+  });
 }
 
 /** The reference `keyed` stands for: to the marker registered under its key, or carrying the one `drawn` reads, `null` where that
@@ -197,8 +219,7 @@ function markerInsetAttr(el: Element): number {
 }
 
 /**
- * One `<marker>` as a drawing, and the key naming it, for a reference in `role` from a stroke
- * `strokeWidth` wide.
+ * One `<marker>` as a drawing, and the key naming it, for one `use` of it.
  *
  * The content is mapped into marker units — the viewBox scaled onto
  * `markerWidth` × `markerHeight` under `preserveAspectRatio`, with
@@ -214,26 +235,22 @@ function markerInsetAttr(el: Element): number {
 function drawnMarkerFrom(
   el: Element,
   id: string,
-  role: MarkerRole,
-  strokeWidth: number,
+  { role, unit, userUnits, turn: bakedTurn }: MarkerUse,
   gradients: GradientTable,
   onWarn: (m: string) => void,
-  userScale = 1,
 ): DrawnMarker | null {
   const width = markerSide(el, 'markerWidth');
   const height = markerSide(el, 'markerHeight');
   // A zero-sized viewport draws nothing.
   if (width === 0 || height === 0) return null;
   const vb = parseViewBoxAttr(el.getAttribute('viewBox'));
+  // Nor does a view box with no area.
+  if (vb && (vb.width === 0 || vb.height === 0)) return null;
   const { sx, sy, viewport } = fitMarker(el, width, height, vb);
 
   // With no viewBox the marker's viewport is its own coordinate system, so the keywords resolve against it.
   const givenY = markerRef(el, 'refY', vb?.y ?? 0, vb?.height ?? height);
-  // Marker units are stroke widths already, unless the marker is sized in
-  // user space; then this reference's width converts it, its user unit `userScale` long.
-  const k = el.getAttribute('markerUnits') === 'userSpaceOnUse' && strokeWidth > 0
-    ? userScale / strokeWidth
-    : 1;
+  const k = inUserSpace(el) && userUnits > 0 ? 1 / userUnits : 1;
   // A seated def's reference point sits on the head's back, `inset` behind the tip the kit anchors at, along the
   // marker's +x; one written before 2026-12-25 for a fixed-angle head put it along the shaft instead.
   const seatedBy = weaselAttr(el, 'seated') === 'true' ? markerInsetAttr(el) / (sx * k) : 0;
@@ -258,7 +275,7 @@ function drawnMarkerFrom(
       if (tag === 'g') collect(child, cm, cs, ca);
       else if (SUPPORTED_LEAF_TAGS.has(tag)) {
         const path = lowerLeaf(child, tag, cm, onWarn);
-        if (path) drawn.push({ path: asPolygonPath(path), style: cs, m: cm, alpha: ca });
+        if (path) drawn.push({ path: asPolygonPath(path), style: cs, m: cm, alpha: ca, box: () => writtenBoxOf(child, tag) });
       } else if (!IGNORED_TAGS.has(tag)) {
         onWarn(`<marker id="${id}"> child <${child.tagName}> is not supported; skipped`);
       }
@@ -272,43 +289,43 @@ function drawnMarkerFrom(
     onWarn(`<marker id="${id}"> draws nothing this kit can read; dropped`);
     return null;
   }
-  const parts = clipsOverflow(el)
-    ? partsWithin(drawn, boundsOfPath(transformPath({ kind: 'rect', ...viewport }, base)), gradients,
+  const clips = clippedAxes(el);
+  const parts = clips.x || clips.y
+    ? partsWithin(drawn, boundsOfPath(transformPath({ kind: 'rect', ...viewport }, base)), clips, gradients,
       () => onWarn(`<marker id="${id}"> clips an outlined shape to its viewport, which is not modeled; the shape is drawn whole`))
     : drawn;
   if (parts.length === 0) return null;
 
   const { style: first, alpha } = parts[0];
-  const fill = markerPaint(first, 'fill', gradients, onWarn, alpha);
-  const outline = partOutline(parts[0], gradients, onWarn);
+  // An outline's cut path is not kept, so a part `drawn` holds is one the viewport left whole.
+  const place = { ...parts[0], whole: parts.length === 1 && drawn.includes(parts[0]), unit: unit > 0 ? unit : 1 };
+  const fill = paintOfPart(markerPaint(first, 'fill', gradients, onWarn, alpha), place, onWarn);
+  const ring = partOutline(parts[0], gradients, onWarn);
+  const outline = ring && { ...ring, paint: paintOfPart(ring.paint, place, onWarn) };
   if (parts.some((p) => !deepEqual(p.style, first) || p.alpha !== alpha)) {
     onWarn(`<marker id="${id}"> paints its parts differently; all take the first part's paint`);
   }
 
-  const joined: PolygonPath = joinPaths(parts.map((p) => p.path));
-  const commands = joined.commands;
-  const coords = worldCoords(joined);
+  const joined = joinPaths(parts.map((p) => p.path));
   const fillRule = styleValue(first, 'fill-rule') ?? parts[0].path.fillRule ?? 'nonzero';
-
   const inset = markerInsetAttr(el);
+  return keyedByDrawing(id, drawingThrough({
+    d: pathToD(joined),
+    ...(fillRule !== 'nonzero' ? { fillRule } : {}),
+    fill,
+    ...(outline ? { outline } : {}),
+    orient,
+    ...(inset !== 0 ? { inset } : {}),
+  }, bakedTurn, place.unit));
+}
+
+/** `drawing` under the key `id` and a hash of what it draws. */
+function keyedByDrawing(id: string, drawing: MarkerDrawing): DrawnMarker {
+  const { d, fillRule = 'nonzero', fill, outline = false, orient, inset } = drawing;
+  const path = pathFromD(d);
   const round = (v: number): number => Math.round(v * 1e4) / 1e4 + 0;
   const hash = shortHash(JSON.stringify([
-    Array.from(commands), Array.from(coords, round), fillRule, fill, outline,
-    typeof orient === 'number' ? round(orient) : orient,
-    ...(inset !== 0 ? [round(inset)] : []),
-  ]));
-  const key = id.endsWith(`-${hash}`) ? id : `${id}-${hash}`;
-
-  return {
-    key,
-    hash,
-    drawing: {
-      d: pathToD(joined),
-      ...(fillRule !== 'nonzero' ? { fillRule } : {}),
-      fill,
-      ...(outline ? { outline } : {}),
-      orient,
-      ...(inset !== 0 ? { inset } : {}),
-    },
-  };
+    Array.from(path.commands), Array.from(worldCoords(path)), fillRule, fill, outline, orient, ...(inset ? [inset] : []),
+  ], (_, v: unknown) => (typeof v === 'number' ? round(v) : v)));
+  return { key: id.endsWith(`-${hash}`) ? id : `${id}-${hash}`, hash, drawing };
 }

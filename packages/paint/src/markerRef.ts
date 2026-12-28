@@ -42,7 +42,8 @@ export type MarkerPaint = Paint | 'line' | 'none';
  * origin. Replace one rather than writing into it: what it draws is read once.
  */
 export interface MarkerDrawing {
-  /** The geometry, as SVG path data. */
+  /** The geometry, as SVG path data, and filled as SVG fills it: an open subpath is closed for the fill,
+   *  whatever the kit's default open fill is. */
   d: string;
   /** Default `'nonzero'`. */
   fillRule?: 'nonzero' | 'evenodd';

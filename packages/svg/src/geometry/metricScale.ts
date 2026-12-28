@@ -6,9 +6,9 @@
  *
  * A `{ px }` length is pinned to the screen and never scaled.
  */
-import type { MarkerRef, PathEffect, ScreenLength, Stroke } from '@weasel-js/core';
+import type { MarkerDrawing, MarkerPaint, MarkerRef, PathEffect, ScreenLength, Stroke } from '@weasel-js/core';
 import type { StyledRun, TextStyle } from '@weasel-js/text';
-import { scaledDash, scaleVertexWidth, type VertexWidth } from '@weasel-js/core';
+import { placedPaintThrough, scaledDash, scaleVertexWidth, type VertexWidth } from '@weasel-js/core';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { resolveTextStyle } from '@weasel-js/text';
 import { carryUserScale } from './userScale';
@@ -40,12 +40,29 @@ function scaledTrim(trim: NonNullable<Stroke['trim']>, scale: number): NonNullab
   };
 }
 
-/** The heads whose size is a world length, scaled; an unsized head follows the width by itself. */
+/** `drawing` with its own gradients and patterns, which a head's size leaves in place, scaled with the head. */
+function scaledDrawing(drawing: MarkerDrawing, scale: number): MarkerDrawing {
+  const through = (paint: MarkerPaint | undefined): MarkerPaint | undefined =>
+    (typeof paint === 'object' ? placedPaintThrough(paint, [scale, 0, 0, scale, 0, 0], { scale }) : paint);
+  const fill = through(drawing.fill);
+  const ring = through(drawing.outline?.paint);
+  if (fill === drawing.fill && ring === drawing.outline?.paint) return drawing;
+  return { ...drawing, ...(fill ? { fill } : {}), ...(ring ? { outline: { ...drawing.outline!, paint: ring } } : {}) };
+}
+
+/** The heads that scale with the stroke: one sized by a world length, and the paint a head's drawing carries. An
+ *  unsized head's own size follows the width by itself. */
 function scaledHeads(stroke: StrokeMetrics, scale: number): Pick<StrokeMetrics, 'markerStart' | 'markerMid' | 'markerEnd'> {
   const out: Pick<StrokeMetrics, 'markerStart' | 'markerMid' | 'markerEnd'> = {};
   for (const role of ['markerStart', 'markerMid', 'markerEnd'] as const) {
     const ref = stroke[role];
-    if (typeof ref === 'object' && typeof ref.size === 'number') out[role] = { ...ref, size: ref.size * scale };
+    if (typeof ref !== 'object' || typeof (ref.size ?? stroke.width) === 'object') continue;
+    const { size, drawing } = ref;
+    out[role] = {
+      ...ref,
+      ...(typeof size === 'number' ? { size: size * scale } : {}),
+      ...(drawing ? { drawing: scaledDrawing(drawing, scale) } : {}),
+    };
   }
   return out;
 }

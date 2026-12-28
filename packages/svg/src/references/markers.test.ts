@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { parseSvg } from '../read/parse';
 import type { SvgGroupNode, SvgPathNode, SvgTextNode } from '../types';
 import { serializeSvg } from '../write/serialize';
-import { boundsOfPath, markerKeyOf, pathFromD, type MarkerEntry, type MarkerRef, type PolygonPath } from '@weasel-js/core';
+import { boundsOfPath, markerKeyOf, pathFromD, type MarkerEntry, type MarkerRef, type PolygonPath, type Stroke } from '@weasel-js/core';
+import { markerHeads } from '@weasel-js/stroke';
 import { pathContainsPoint } from '@weasel-js/geom';
 
 const wrap = (body: string) =>
@@ -162,11 +163,27 @@ describe('ingesting a marker the kit has no key for', () => {
     expect(none.markers![0].orient).toBe(0);
   });
 
-  it('reads userSpaceOnUse geometry in the referencing stroke\'s widths', () => {
+  it('reads a userSpaceOnUse marker as a sized reference, in its own user units', () => {
     const def = '<marker id="u" overflow="visible" markerUnits="userSpaceOnUse" refX="4" refY="2">'
       + '<path d="M0 0 L4 2 L0 4 Z"/></marker>';
-    const { markers } = parseSvg(lineWith('marker-end="url(#u)"', def, 2));
-    expect(coordsOf(markers![0])).toEqual([-2, -1, 0, 0, -2, 1]);
+    const { nodes, markers } = parseSvg(lineWith('marker-end="url(#u)"', def, 2));
+    expect(coordsOf(markers![0])).toEqual([-4, -2, 0, 0, -4, 2]);
+    expect((nodes[0] as SvgPathNode).stroke!.markerEnd).toMatchObject({ size: 1 });
+  });
+
+  it.each(['stroke-width="2"', 'stroke-width="0"', 'stroke-width="2" vector-effect="non-scaling-stroke"'])('keeps a userSpaceOnUse head its size whatever the line, and reopens it the same: %s', (line) => {
+    const def = '<marker id="u" overflow="visible" markerUnits="userSpaceOnUse" refX="4" refY="2">'
+      + '<path d="M0 0 L4 2 L0 4 Z" fill="#f00" stroke="#000" stroke-width="0.5"/></marker>';
+    const { nodes } = parseSvg(wrap(`<defs>${def}</defs><path d="M0 0H50" stroke="#000" ${line} marker-end="url(#u)"/>`));
+    const node = nodes[0] as SvgPathNode;
+    const lengthAt = (n: SvgPathNode, width: number): number => {
+      const [head] = markerHeads(n.path, { ...(n.stroke as unknown as Stroke), width }, width, undefined);
+      return boundsOfPath(head!.path).width;
+    };
+    expect([lengthAt(node, 2), lengthAt(node, 7)]).toEqual([4, 4]);
+    const again = parseSvg(serializeSvg([{ ...node, stroke: { ...node.stroke!, width: 7 } }]));
+    expect(again.warnings).toEqual([]);
+    expect((again.nodes[0] as SvgPathNode).stroke!.markerEnd).toEqual(node.stroke!.markerEnd);
   });
 
   it('scales userSpaceOnUse geometry with a transform over the stroke, as a browser draws it', () => {
@@ -180,8 +197,9 @@ describe('ingesting a marker the kit has no key for', () => {
     while (leaf.kind === 'group') leaf = leaf.children[0];
     const width = (leaf as SvgPathNode).stroke!.width as number;
     expect(width).toBe(4);
-    // A head 4 user units long, under scale(2), is 8 long on the page: two of these widths.
-    expect(coordsOf(markers![0], width)).toEqual([-8, -4, 0, 0, -8, 4]);
+    // A head 4 user units long, under scale(2), is 8 long on the page.
+    expect(coordsOf(markers![0])).toEqual([-4, -2, 0, 0, -4, 2]);
+    expect((leaf as SvgPathNode).stroke!.markerEnd).toMatchObject({ size: 2 });
   });
 
   it('reads an outline, and context-stroke as the line\'s own paint', () => {
@@ -329,6 +347,13 @@ describe('a marker\'s viewport', () => {
     expect(warnings).toEqual([]);
   });
 
+  it.each(['stroke="#000" stroke-opacity="0"', 'stroke="transparent"', 'stroke="#0000"'])('cuts a part whose outline shows nothing as a filled one: %s', (stroke) => {
+    const { markers, warnings } = read(LONG.replace('/>', ` ${stroke}/>`));
+    expect(boxOf(markers![0])).toEqual([0, 0, 3, 2]);
+    expect(markers![0].outline).toBeFalsy();
+    expect(warnings).toEqual([]);
+  });
+
   it('keeps a hole in a part it cuts', () => {
     const { markers } = read('<path fill-rule="evenodd" d="M0 0H8V3H0Z M1 1V2H2V1Z"/>');
     const path = markers![0].path({ size: 1, stroke: { paint: { color: '#000' } } });
@@ -345,6 +370,13 @@ describe('a marker\'s viewport', () => {
   });
 
   it.each([
+    ['clip visible', [0, -1, 3, 9]], ['hidden visible', [0, -1, 3, 9]], ['visible hidden', [-1, 0, 9, 3]], ['scroll auto', [0, -1, 3, 9]],
+    ['none', [0, 0, 3, 3]],
+  ])('cuts along the axes overflow clips: %s', (overflow, box) => {
+    expect(boxOf(read('<path d="M-1 -1H8V8H-1Z"/>', `markerWidth="3" markerHeight="3" overflow="${overflow}"`).markers![0])).toEqual(box);
+  });
+
+  it.each([
     // A 20 by 10 viewport over a 10 by 10 view box shows 10 units more of the content's x.
     ['the default, in the middle', '', [-5, 0, 20, 10]],
     ['xMin', 'preserveAspectRatio="xMinYMid meet"', [0, 0, 20, 10]],
@@ -355,6 +387,14 @@ describe('a marker\'s viewport', () => {
   ])('lies over its view box as preserveAspectRatio aligns it: %s', (_, par, box) => {
     const { markers } = read('<rect x="-50" y="-50" width="100" height="100" fill="#000"/>', `viewBox="0 0 10 10" markerWidth="20" markerHeight="10" ${par}`);
     expect(boxOf(markers![0])).toEqual(box);
+  });
+
+  it('draws nothing through a view box with no area', () => {
+    for (const viewBox of ['0 0 0 10', '0 0 10 0']) {
+      const { nodes, markers } = read('<rect width="2" height="2"/>', `viewBox="${viewBox}"`);
+      expect(markers).toBeUndefined();
+      expect((nodes[0] as SvgPathNode).stroke).not.toHaveProperty('markerEnd');
+    }
   });
 
   it('is measured from the reference point, turned with a start marker', () => {
