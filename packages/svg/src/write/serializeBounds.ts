@@ -3,7 +3,8 @@ import { pathAsSvgDraws } from '../stroke/openSubpathFill';
 import { drawsAlignedCopy } from '../stroke/alignedPathStroke';
 import { drawsOutline } from './pathForm';
 import { pathBounds } from '../geometry/pathBounds';
-import { alignedRibbonStroke } from '@weasel-js/stroke';
+import { alignedRibbonStroke, headParts, headRing, markerHeads, paintedMarkerParts, strokeToPath, withoutHeadsApart } from '@weasel-js/stroke';
+import { midsNeedOwnPath, midSitesPath } from '../stroke/midMarks';
 import { isNonUniform, uniformScaleOf } from '../geometry/paintThroughMatrix';
 import { kitStroke } from '../stroke/strokeOutlineSvg';
 import { framedContentOf } from '../geometry/framedPath';
@@ -63,7 +64,39 @@ function leafBox(n: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, layoutOf?:
   if (n.stroke && typeof n.stroke.width !== 'number' && (!drawsOutline(n) || drawsAlignedCopy(n.stroke))) {
     return nonScalingBox(n.path, filled, n.stroke, local);
   }
-  return mapped(inked(b, filled, n.stroke && strokeBox(n.path, kitStroke(n.stroke), b)), local);
+  const stroke = n.stroke && kitStroke(n.stroke);
+  if (axisAligned(local)) return mapped(inked(b, filled, stroke && strokeBox(n.path, stroke, b)), local);
+  const geometry = pathBounds(transformPath(n.path, local, { expandCorners: true }));
+  const ink = stroke && boundsOfRegions(strokeRegions(n.path, stroke, local));
+  return inked(geometry, filled, ink);
+}
+
+function axisAligned([a, b, c, d]: Matrix): boolean {
+  return (b === 0 && c === 0) || (a === 0 && d === 0);
+}
+
+function strokeRegions(path: Path, stroke: Stroke, local: Matrix): Path[] {
+  const regions: Path[] = [];
+  const shell = strokeToPath(path, withoutHeadsApart(stroke));
+  if (shell.commands.length > 0) regions.push(transformPath(shell, local));
+  for (const part of headParts(path, stroke)) {
+    if (part.paint === 'line') {
+      regions.push(transformPath(part.path, local));
+    } else {
+      const shape = part.ring === undefined ? part.path : headRing(part.path, part.ring);
+      regions.push(transformPath(shape, multiply(local, part.map), { expandCorners: true }));
+    }
+  }
+  return regions;
+}
+
+function boundsOfRegions(paths: readonly Path[]): Box | null {
+  let box: Box | null = null;
+  for (const path of paths) {
+    const b = pathBounds(path);
+    box = box ? union(box, b) : b;
+  }
+  return box;
 }
 
 const HEADS = ['markerStart', 'markerMid', 'markerEnd'] as const;
@@ -85,9 +118,26 @@ function nonScalingBox(path: Path, filled: boolean, stroke: SvgStroke, local: Ma
     scaled[role] = { ...ref, size: size * scale };
     heads[role] = { ...ref, size };
   }
-  const moved = transformPath(path, local);
+  const separateMid = isNonUniform(local) && midsNeedOwnPath(path, stroke);
+  const mid = scaled.markerMid;
+  if (separateMid) delete scaled.markerMid;
+  const moved = transformPath(path, local, { expandCorners: true });
   const b = pathBounds(moved);
-  const box = inked(b, filled, strokeBox(moved, scaled, b));
+  let ink = strokeBox(moved, scaled, b);
+  if (separateMid && mid !== undefined) {
+    const sites = midSitesPath(path, stroke);
+    if (sites) {
+      const carrier = transformPath(sites, local);
+      for (const { entry, path: head, size } of markerHeads(carrier, { ...scaled, markerStart: undefined, markerEnd: undefined, markerMid: mid }, width)) {
+        const paints = paintedMarkerParts(entry, kit);
+        const pad = paints.outline && entry.outline ? entry.outline.width * size / 2 : 0;
+        if (!paints.fill && !paints.outline) continue;
+        const headBox = grown(pathBounds(head), pad);
+        ink = ink ? union(ink, headBox) : headBox;
+      }
+    }
+  }
+  const box = inked(b, filled, ink);
   // No one size holds a head a stretch bends, so its box is taken before `local` and mapped.
   const bent = isNonUniform(local) ? boxOf(strokedBounds(path, heads, 1)) : null;
   return bent ? union(box, mapped(bent, local)) : box;

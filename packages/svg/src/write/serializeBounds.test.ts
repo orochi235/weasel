@@ -204,3 +204,10 @@ it('frames the closed fill without the unused open subpath', () => {
     .moveTo(100, 100).lineTo(120, 100).build();
   expect(serializeSvg([{ kind: 'path', path, fill: INK }])).toContain('viewBox="0 0 10 10"');
 });
+
+it('frames a rotated circle by its drawn geometry', () => {
+  const path = { kind: 'ellipse', x: 0, y: 0, width: 100, height: 100 } as const;
+  const bounds = svgBoundsOf([{ kind: 'path', path, fill: INK, rotation: Math.PI / 4 }]);
+  expect(bounds.width).toBeCloseTo(100);
+  expect(bounds.height).toBeCloseTo(100);
+});
