@@ -99,10 +99,13 @@ interface Segment {
   to: number;
 }
 
-/** Whether `s` is a curve with every point in one place: at the end of a closed contour, the straight closing edge
- *  `anchorsToPath` writes out to keep a last anchor that sits on the first apart from it. */
-function isPointCurve({ cmd, args, fromX, fromY }: Segment): boolean {
-  return cmd !== PATH_L && args.every((v, i) => v === (i % 2 === 0 ? fromX : fromY));
+function isPointSegment({ args, fromX, fromY }: Segment): boolean {
+  return args.every((v, i) => v === (i % 2 === 0 ? fromX : fromY));
+}
+
+function leadingPointSegments(segs: readonly Segment[]): number {
+  const firstDrawn = segs.findIndex((s) => !isPointSegment(s));
+  return Math.max(0, firstDrawn);
 }
 
 /**
@@ -125,7 +128,8 @@ export function reversePath(path: PolygonPath): PolygonPath {
   const flush = (closed: boolean) => {
     if (!started) return;
     let last = segs[segs.length - 1];
-    const written = closed && segs.length > 1 && last.fromX === sx && last.fromY === sy && isPointCurve(last);
+    const written = closed && segs.length > 1 && last.cmd !== PATH_L
+      && last.fromX === sx && last.fromY === sy && isPointSegment(last);
     if (written) {
       segs.pop();
       last = segs[segs.length - 1];
@@ -137,25 +141,31 @@ export function reversePath(path: PolygonPath): PolygonPath {
     const implicit = closed && (ex !== sx || ey !== sy);
     // Whether the last anchor sits on the first without being it, as after a closing line.
     const separate = closed && !implicit && last !== undefined && (written || last.cmd === PATH_L);
-    if (closed) {
-      cmds.push(PATH_M); out.push(sx, sy); sources.push(start);
-      if (implicit) { cmds.push(PATH_L); out.push(ex, ey); sources.push(lastAnchor); }
-    } else {
-      cmds.push(PATH_M); out.push(ex, ey); sources.push(lastAnchor);
-    }
-    const end = closed && !separate && segs[0]?.cmd === PATH_L ? 1 : 0;
-    for (let i = segs.length - 1; i >= end; i--) {
-      const s = segs[i];
+    // Cross repeated starting anchors before reversing so their edges stay drawn at the seam.
+    const prefix = closed ? leadingPointSegments(segs) : 0;
+    const emit = (s: Segment, source: number) => {
       cmds.push(s.cmd);
       if (s.cmd === PATH_C) out.push(s.args[2], s.args[3], s.args[0], s.args[1]);
       else if (s.cmd === PATH_Q) out.push(s.args[0], s.args[1]);
       out.push(s.fromX, s.fromY);
-      // The separate last anchor ends the reversed contour too, and keeps its own spec.
-      sources.push(i === 0 && separate ? lastAnchor : s.from);
+      sources.push(source);
+    };
+    if (closed) {
+      cmds.push(PATH_M); out.push(sx, sy); sources.push(prefix > 0 ? segs[prefix - 1].to : start);
+      for (let i = prefix - 1; i >= 0; i--) emit(segs[i], segs[i].from);
+      if (implicit) { cmds.push(PATH_L); out.push(ex, ey); sources.push(lastAnchor); }
+    } else {
+      cmds.push(PATH_M); out.push(ex, ey); sources.push(lastAnchor);
+    }
+    const foldLine = closed && !separate && segs[prefix]?.cmd === PATH_L;
+    const end = prefix + Number(foldLine);
+    for (let i = segs.length - 1; i >= end; i--) {
+      const s = segs[i];
+      emit(s, i === end && separate ? lastAnchor : s.from);
     }
     const final = segs[end];
     // A curve ending on the start folds into it, unless the straight close is written out after it.
-    if ((separate || end === 1) && final && final.cmd !== PATH_L && final.fromX === sx && final.fromY === sy) {
+    if (separate && final && final.cmd !== PATH_L && final.fromX === sx && final.fromY === sy) {
       cmds.push(PATH_C); out.push(sx, sy, sx, sy, sx, sy); sources.push(-1);
     }
     if (closed) cmds.push(PATH_Z);
