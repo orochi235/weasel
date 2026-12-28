@@ -4,21 +4,21 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## The landing queue is empty, and the fix drain is still paused (2026-12-28, msb account), start here
+## The fix drain is running again, and three calls wait on Mike (2026-12-28, msb account), start here
 
 Mike, word for word, 2026-12-28: "take your suggestions. manually merge everything in the landing queue"; before it, "let's stop all the landings
 and just do it manually again". Hand batches 39 and 40 are on `main`; 40's full batch run passed at `85a08b529b`. Another session pushed `main` through batch 39 (`cf86e37d47`) at 01:29; batch 40 is not pushed.
 Hand batch 41 (`todo-knockoff`, six TODO entries) is on `main` too, and not pushed; its gate and full batch run passed at `6536dc733e`.
 
+The fix drain resumed at 10:14 on 2026-12-28, on Mike's yes, and automatic landings came back with it. Run 2365 (icons-plugin_1), held since 22:27 the
+night before, went on to its second batch; keep `scour2365-icons-plugin_1-b1` and its worktree until that run ends.
+
 **Waiting on Mike:**
 
 1. Whether to push the rest of `main` (`git log --oneline origin/main..main`).
-2. Whether to `skulkr fix resume`, which brings the automatic landings back. Run 2365 (icons-plugin_1) is held alive with its first batch already on
-   `main` through batch 40; resuming runs its second batch on top and records the run. **Don't run `skulkr fix record` before that:** it would mark
-   2365 landed whole. Keep its branch `scour2365-icons-plugin_1-b1` and its worktree until the run ends.
-3. Whether to delete `scour2018-group-b1` and `scour2219-labkit.loupe.lite-b1`. Neither needs landing: every defect they fixed is closed by runs on
+2. Whether to delete `scour2018-group-b1` and `scour2219-labkit.loupe.lite-b1`. Neither needs landing: every defect they fixed is closed by runs on
    `main` (2106 and 2052 for 2018, 2274 for 2219), checked defect by defect against the ledger.
-4. Whether to land `landing-harness`. skulkr's `docs/HANDOFF.md` calls it ready; it conflicts only in `docs/traps/testing.md`. Its worktree and the
+3. Whether to land `landing-harness`. skulkr's `docs/HANDOFF.md` calls it ready; it conflicts only in `docs/traps/testing.md`. Its worktree and the
    `pass-on.md` in it are gone.
 
 The branches and worktrees deleted on 2026-12-28 are listed with their commits in `~/.local/state/weasel-hand39/deleted-refs-2026-12-28.txt`.
