@@ -1,6 +1,7 @@
 import { cssFontFamily, isCanvasFont } from '@weasel-js/font';
 import { fontString, numericWeight, smallCapsScaleFor, type ResolvedTextStyle } from '@weasel-js/text';
 import { SMALL_CAPS_SCALE_PROPERTY, solidColor } from './domRuns';
+import { docOf } from './ownDocument';
 import { applyOverlayDirection } from './overlayDirection';
 
 /** Dress the edit overlay in the node's resolved style, so it looks like the
@@ -19,7 +20,7 @@ export function applyOverlayStyle(el: HTMLDivElement, style: ResolvedTextStyle):
   el.style.color = solidColor(style.fill?.paint) ?? '#000';
   el.style.caretColor = style.caretColor;
   // The canvas's face, not the browser's reading of the family name.
-  const fontFamily = cssFontFamily(style.fontFamily, numericWeight(style.fontWeight), style.fontStyle);
+  const fontFamily = cssFontFamily(style.fontFamily, numericWeight(style.fontWeight), style.fontStyle, docOf(el));
   el.style.font = fontString({ ...style, fontFamily });
   // Linux Chromium otherwise rounds every advance to a whole pixel at DPR 1, while
   // the canvas lays out a face's own fractional ones: 'Small Caps' at 24px ran 3px

@@ -375,7 +375,7 @@ pinned node, else onto the graph's current low corner. A node with a `margin` is
 | Layout (`LAYOUTS`) | What it does |
 |---|---|
 | `layered` | Ranks along `direction`: cycles turned around, ranks by network simplex, a placeholder per crossed rank, ranks ordered, nodes aligned. Its plan routes long edges through the placeholders and names compass ports facing the next and last rank (`layeredRoutes`). Clusters keep a column through every rank. |
-| `tree` | Depth along the rank axis, each parent centered over its children's block, subtrees packed as solid rectangles (never under a neighbor's overhang). Any graph lays out as a forest (`forestOf`). |
+| `tree` | Depth along the rank axis, each parent centered over its children's block, subtrees packed as solid rectangles (never under a neighbor's overhang). Any graph lays out as a forest (`forestOf`), a node with two parents going to the one a depth-first walk in graph order reaches first. |
 | `force` | Relaxation seeded from where nodes stand, no randomness, O(n²). **Not idempotent**: pins and `tolerance` keep a second pass from scrambling. `ForceOptions`: `iterations` (300), `linkDistance` (160), `linkStrength` (0.35), `charge` (−3000), `gravity` (0.02), `padding` (24), `clusterStrength` (0.2). `force3` relaxes solids in depth too. |
 | `chain` | One run on a line, everything else hung beside the chain node it is fewest edges from; its plan gives each hung edge a track. |
 | `radial` | A mind map: the first root in the middle, branches dealt to the lighter side, each side a horizontal tree. |

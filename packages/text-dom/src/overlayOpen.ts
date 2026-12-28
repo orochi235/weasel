@@ -38,7 +38,7 @@ export function holdForFaces(
   });
   const pending = [...faces.values()]
     .map(({ face: f, samples }) =>
-      cssFontFamilyLoading(f.fontFamily, f.fontWeight, f.fontStyle) ?? cssFaceLoading(doc, f, samples.join('')))
+      cssFontFamilyLoading(f.fontFamily, f.fontWeight, f.fontStyle, doc) ?? cssFaceLoading(doc, f, samples.join('')))
     .filter((p) => p !== null);
   return pending.length === 0 ? null : Promise.all(pending);
 }
@@ -47,7 +47,7 @@ export function holdForFaces(
 function cssFaceLoading(doc: Document, face: ReturnType<typeof resolveRunFace>, sample: string): Promise<unknown> | null {
   const fonts = doc.fonts as FontFaceSet | undefined;
   if (!fonts) return null;
-  const font = `${face.fontStyle} ${face.fontWeight} 16px ${cssFontFamily(face.fontFamily, face.fontWeight, face.fontStyle)}`;
+  const font = `${face.fontStyle} ${face.fontWeight} 16px ${cssFontFamily(face.fontFamily, face.fontWeight, face.fontStyle, doc)}`;
   try {
     if (fonts.check(font, sample)) return null;
     return fonts.load(font, sample);

@@ -291,10 +291,11 @@ file at first use, picks the member of a collection or the named instance of a v
 gives DOM text `local(<PostScript name>)`. A face of another width (Condensed, Expanded) is skipped, and where
 several land on one slot the one with the fewest words besides weight and slant wins.
 
-**DOM text in the canvas's face.** `cssFontFamily(family, weight = 400, style = 'normal')` is the CSS
+**DOM text in the canvas's face.** `cssFontFamily(family, weight = 400, style = 'normal', doc = document)` is the CSS
 `font-family` value that sets DOM text in the face the canvas draws: the name itself for a canvas family, and
 otherwise a private face built from the registered font file, with the name as fallback. An atlas with no file
-registered gets the name and a warning. `cssFontFamilyLoading` is the load still in flight, or `null`. Both are
+registered gets the name and a warning. The private face goes into `doc`'s font set, so text in an iframe names the
+iframe's document. `cssFontFamilyLoading` is the load still in flight, or `null`. Both are
 for [§7.5](05-editing-text-in-the-dom.md).
 
 | CSS helper | Answers |

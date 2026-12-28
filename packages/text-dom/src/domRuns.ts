@@ -168,14 +168,15 @@ export function writeRuns(
  * `FACE_ATTR` tells `domToRuns`.
  */
 function writeFace(span: HTMLElement, run: StyledRun, face: ReturnType<typeof resolveRunFace>, base: OverlayRunBase): void {
+  const doc = docOf(span);
   if (run.fontFamily != null) {
-    span.style.fontFamily = cssFontFamily(run.fontFamily, face.fontWeight, face.fontStyle);
+    span.style.fontFamily = cssFontFamily(run.fontFamily, face.fontWeight, face.fontStyle, doc);
     span.setAttribute('data-font-family', run.fontFamily);
     return;
   }
-  const css = cssFontFamily(face.fontFamily, face.fontWeight, face.fontStyle);
+  const css = cssFontFamily(face.fontFamily, face.fontWeight, face.fontStyle, doc);
   const node = resolveRunFace({ text: '' }, base);
-  if (css === cssFontFamily(node.fontFamily, node.fontWeight, node.fontStyle)) return;
+  if (css === cssFontFamily(node.fontFamily, node.fontWeight, node.fontStyle, doc)) return;
   span.style.fontFamily = css;
   span.setAttribute(FACE_ATTR, '');
 }

@@ -12,7 +12,7 @@
  */
 
 import type { FontStyle } from './fontStyle';
-import { cssFamilyName, cssString } from './cssFamily';
+import { cssFamilyName, cssString, cssUnescape } from './cssFamily';
 import { resolveFontVariant } from './resolveFontVariant';
 import { outlineCssSource, outlineStatus, type OutlineFaceInfo } from './outline/outlineRegistry';
 import { onOutlineBytes, onOutlineRemoved } from './outline/outlineDom';
@@ -29,12 +29,50 @@ interface Loaded {
 /** Private CSS family per registered outline variant, keyed `family|weight|style`: each holds that one face, so
  *  CSS has only the variant the canvas resolved to match. */
 const names = new Map<string, string>();
-/** Faces added to `document.fonts`, keyed `family|weight|style`. */
-const faces = new Map<string, Loaded>();
+/** Faces added to each document's font set, keyed `family|weight|style`. A document matches only the faces in its own
+ *  set, so text in an iframe needs its own. */
+const facesOf = new WeakMap<Document, Map<string, Loaded>>();
+/** The documents `facesOf` has faces for, held weakly so an iframe's goes with its frame. */
+const documents = new Set<WeakRef<Document>>();
 const warned = new Set<string>();
 
-function domFonts(): boolean {
-  return typeof FontFace !== 'undefined' && typeof document !== 'undefined' && !!document.fonts;
+const ownDocument = (): Document | undefined => (typeof document === 'undefined' ? undefined : document);
+
+/** The `FontFace` to build `doc`'s faces with, its own window's, or `undefined` where it can hold none. */
+function faceClassFor(doc: Document | undefined): typeof FontFace | undefined {
+  if (!doc?.fonts) return undefined;
+  if (doc !== ownDocument()) return doc.defaultView?.FontFace;
+  return typeof FontFace === 'undefined' ? undefined : FontFace;
+}
+
+function facesIn(doc: Document): Map<string, Loaded> {
+  let faces = facesOf.get(doc);
+  if (!faces) {
+    faces = new Map();
+    facesOf.set(doc, faces);
+    documents.add(new WeakRef(doc));
+  }
+  return faces;
+}
+
+/** Every document still alive that DOM text was asked for in. */
+function liveDocuments(): Document[] {
+  const live: Document[] = [];
+  for (const ref of documents) {
+    const doc = ref.deref();
+    if (doc) live.push(doc);
+    else documents.delete(ref);
+  }
+  return live;
+}
+
+/** `src` with each `url()` made absolute against the script's document, which is where the canvas reads it from: a
+ *  face built in an iframe would resolve it against the iframe's own address. */
+function absoluteSrc(src: string): string {
+  return src.replace(/url\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|((?:[^"'()\\\s]|\\.)*))\s*\)/gi, (whole, dq, sq, bare) => {
+    const url = cssUnescape(dq ?? sq ?? bare);
+    return URL.canParse(url, document.baseURI) ? `url(${cssString(new URL(url, document.baseURI).href)})` : whole;
+  });
 }
 
 const variantId = (family: string, weight: number, style: FontStyle): string => `${family}|${weight}|${style}`;
@@ -51,29 +89,34 @@ function nameFor(key: string): string {
 // Bytes already in hand make the DOM face too, so an edit opening later finds
 // it loaded instead of starting the load itself.
 onOutlineBytes((registration, bytes) => {
-  if (!domFonts()) return;
   const { family, weight, style } = registration;
-  ensureFace(family, weight, style, bytes);
+  const own = ownDocument();
+  for (const doc of new Set(own ? [own, ...liveDocuments()] : [])) ensureFace(doc, family, weight, style, bytes);
 });
 
-// A registration removed, replaced, or failed takes its face out of `document.fonts` at once, so the browser stops
+// A registration removed, replaced, or failed takes its face out of every document at once, so the browser stops
 // matching it whether or not anyone asks for the family again.
 onOutlineRemoved((registration) => {
   const { family, weight, style } = registration;
   const key = variantId(family, weight, style);
-  const loaded = faces.get(key);
-  if (loaded?.from !== registration) return;
-  if (loaded.face && domFonts()) document.fonts.delete(loaded.face);
-  faces.delete(key);
+  for (const doc of liveDocuments()) {
+    const faces = facesIn(doc);
+    const loaded = faces.get(key);
+    if (loaded?.from !== registration) continue;
+    if (loaded.face) doc.fonts?.delete(loaded.face);
+    faces.delete(key);
+  }
 });
 
 /**
- * What DOM text in `family` at this variant is set in, read from the variant the canvas resolved it to: the private
+ * What `doc`'s text in `family` at this variant is set in, read from the variant the canvas resolved it to: the private
  * face of exactly that variant's outline registration when it has one, and the resolved family's own name (then
  * `family`'s, where the canvas substituted another) as the fallback.
  */
-function domFamily(family: string, weight: number, style: FontStyle): { css: string; key: string | null } {
-  if (!domFonts()) return { css: cssFamilyName(family), key: null };
+function domFamily(
+  family: string, weight: number, style: FontStyle, doc: Document | undefined,
+): { css: string; key: string | null } {
+  if (!doc || !faceClassFor(doc)) return { css: cssFamilyName(family), key: null };
   const { source, resolved, entry } = resolveFontVariant(family, weight, style);
   const target = resolved.family;
   const fallback = target === family ? cssFamilyName(family) : `${cssFamilyName(target)}, ${cssFamilyName(family)}`;
@@ -91,7 +134,7 @@ function domFamily(family: string, weight: number, style: FontStyle): { css: str
     return { css: fallback, key: null };
   }
   const key = variantId(target, resolved.weight, resolved.style);
-  ensureFace(target, resolved.weight, resolved.style);
+  ensureFace(doc, target, resolved.weight, resolved.style);
   return { css: `${cssString(nameFor(key))}, ${fallback}`, key };
 }
 
@@ -108,17 +151,23 @@ function domFamily(family: string, weight: number, style: FontStyle): { css: str
  * - Where the canvas substitutes another family (the `'substitute'` policy),
  *   the face and the fallback are the substitute's, followed by `family`.
  *
+ * The private face is added to `doc`, the script's own document by default: a
+ * document draws only the faces in its own font set, so text in a same-origin
+ * iframe needs the iframe's document here.
+ *
  * Starts loading the face on first call and never waits for it; ask
- * {@link cssFontFamilyLoading} for that. Outside a browser, `family` comes
- * back as the name itself.
+ * {@link cssFontFamilyLoading} for that. Outside a browser, or in a document
+ * no window shows, `family` comes back as the name itself.
  */
-export function cssFontFamily(family: string, weight = 400, style: FontStyle = 'normal'): string {
-  return domFamily(family, weight, style).css;
+export function cssFontFamily(
+  family: string, weight = 400, style: FontStyle = 'normal', doc: Document | undefined = ownDocument(),
+): string {
+  return domFamily(family, weight, style, doc).css;
 }
 
 /**
  * The load still in flight for the face {@link cssFontFamily} names for
- * `family` at this variant, or `null` when there is nothing to wait for: it
+ * `family` at this variant in `doc`, or `null` when there is nothing to wait for: it
  * has loaded or failed, or the DOM uses a family name as it stands. Starts the
  * load like `cssFontFamily` does, and never rejects.
  *
@@ -126,21 +175,24 @@ export function cssFontFamily(family: string, weight = 400, style: FontStyle = '
  * on in the same task instead of a microtask later.
  */
 export function cssFontFamilyLoading(
-  family: string, weight = 400, style: FontStyle = 'normal',
+  family: string, weight = 400, style: FontStyle = 'normal', doc: Document | undefined = ownDocument(),
 ): Promise<void> | null {
-  const { key } = domFamily(family, weight, style);
-  const loaded = key === null ? undefined : faces.get(key);
+  const { key } = domFamily(family, weight, style, doc);
+  const loaded = key === null || !doc ? undefined : facesIn(doc).get(key);
   return loaded && !loaded.settled ? loaded.done : null;
 }
 
-function ensureFace(family: string, weight: number, style: FontStyle, bytes?: ArrayBuffer): void {
+function ensureFace(doc: Document, family: string, weight: number, style: FontStyle, bytes?: ArrayBuffer): void {
+  const Face = faceClassFor(doc);
+  if (!Face) return;
+  const faces = facesIn(doc);
   const key = variantId(family, weight, style);
   const name = nameFor(key);
   const css = outlineCssSource(family, weight, style);
   if (!css) return;
   const have = faces.get(key);
   if (have?.from === css.registration) return;
-  if (have?.face) document.fonts.delete(have.face);
+  if (have?.face) doc.fonts.delete(have.face);
 
   let settle!: () => void;
   const entry: Loaded = {
@@ -157,7 +209,7 @@ function ensureFace(family: string, weight: number, style: FontStyle, bytes?: Ar
   const add = (face: FontFace) => {
     if (faces.get(key) !== entry) return finish();
     entry.face = face;
-    document.fonts.add(face);
+    doc.fonts.add(face);
     face.load().then(finish, () => {
       finish();
       // The fallback in the stack keeps the text visible; say why it differs.
@@ -165,19 +217,21 @@ function ensureFace(family: string, weight: number, style: FontStyle, bytes?: Ar
         'the text edit overlay falls back to the browser\'s own face.');
     });
   };
-  if ('src' in css) add(new FontFace(name, css.src, descriptors));
+  const from = (src: string) => (doc === ownDocument() ? src : absoluteSrc(src));
+  if ('src' in css) add(new Face(name, from(css.src), descriptors));
   // Bytes in hand spare the browser fetching the same URL a second time.
-  else if (bytes !== undefined) add(new FontFace(name, bytes, descriptors));
-  else if ('url' in css) add(new FontFace(name, css.url, descriptors));
-  else css.bytes().then((buf) => add(new FontFace(name, buf, descriptors)), finish);
+  else if (bytes !== undefined) add(new Face(name, bytes, descriptors));
+  else if ('url' in css) add(new Face(name, from(css.url), descriptors));
+  else css.bytes().then((buf) => add(new Face(name, buf, descriptors)), finish);
 }
 
 /** @internal Test seam — module state. */
 export function _resetDomFacesForTests(): void {
-  if (typeof document !== 'undefined' && document.fonts) {
-    for (const { face } of faces.values()) if (face) document.fonts.delete(face);
+  for (const doc of liveDocuments()) {
+    for (const { face } of facesIn(doc).values()) if (face) doc.fonts?.delete(face);
+    facesOf.delete(doc);
   }
+  documents.clear();
   names.clear();
-  faces.clear();
   warned.clear();
 }
