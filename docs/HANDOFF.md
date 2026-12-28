@@ -24,7 +24,7 @@ svg.cssAnimation D53 in `docs/TODO.md`. Only the first three needed blits, and M
 | D9, composite pause and rate | `.worktrees/animator-five` | done, entry retired on the branch; animator's suite and typecheck green; ready for the batch |
 | Reset button hidden at its default (P1.5) | `.worktrees/reset-at-default` | done, entry retired on the branch; ready for the batch, with the notes below |
 | Five geom entries (length table, `ringsOf`, `meshLocator`, pin warp, earcut) | `.worktrees/geom-warp-lane` | done, all five entries retired on the branch; ready for the batch, with the notes below |
-| D53, keyed clip weight | `.worktrees/animator-five` | designed below, not started |
+| D53, keyed clip weight | `.worktrees/animator-five` | written, entry retired on the branch; see "D53: what was built" for what was run |
 | D42, D45, D51 | nowhere yet | need the blits link to write, and a blits release to merge |
 | `next-lanes` | `.worktrees/next-lanes` | finished earlier, retires two entries, waits for the next batch |
 
@@ -51,7 +51,7 @@ svg.cssAnimation D53 in `docs/TODO.md`. Only the first three needed blits, and M
   round-49 line in `docs/unruled.md` says so.
 
 The brief, to reuse for new lanes, is
-`~/.claude-msb/handoff/weasel-lane-brief.md`.
+`~/.claude-msb/handoff/weasel-lane-brief.md`. `onto do` refuses a launch with no `--task <name>`.
 
 D9 was not benchmarked, and its new tests were not run against the old code.
 
@@ -82,19 +82,26 @@ devDependency, so the ranges rise with the release.
   `'frames'`. `packages/labkit/src/clock/heldMix.ts` replays a run with its subjects followed for the same reason, so
   see whether that machinery can go.
 
-## D53: the design
+## D53: what was built
 
-- `SampledTrack.weight` takes a third form, a list of `Keyframe<number>`, and `ClipSampledTrack.weight` a list of
-  `ClipKey`. `clip.ts` (`bindWeight`, `sampledToClip`) and `clipShape.ts` (`sampled`) read and check it.
-- `trackHolds.ts` samples it at the track's own `t` where it places the value, keeps it on the `Held` row, and hands the
-  hold a `weight` that reads that row. A move touches the hold, so `fixed` can stay true; check that against
-  `engine/holds.ts` first.
-- With `composite: 'replace'`, a weight eased from 0 to 1 over a constant value is a CSS keyframe list with no 0%, and 1
-  to 0 one with no 100%. Not yet checked: whether a weight past 1, from an overshooting easing, survives the fold
-  (`share` in `engine/holdFold.ts`), and what a value that cannot blend by number should do.
-- Then use it in svg's CSS import and for SMIL to-animations. The files in `packages/svg/src/animate` (`css.ts`,
-  `smil.ts`, `plan.ts`) are the writers, which must now write or refuse a keyed weight too; find the importers first.
-  skulkr fix runs were in `packages/svg`, so check `~/src/skulkr/bin/skulkr.mjs fix ls` before editing there.
+`SampledTrack.weight` and `ClipSampledTrack.weight` take keyframes (`timeline/trackHolds.ts`, `clip.ts`, `clipShape.ts`).
+svg lays an animation out twice, once for its values and once for its weights, and pairs the two (`smil/weighed.ts`);
+`cssAnimation/cssMix.ts` decides where a CSS animation may take up what is beneath it.
+
+Decided on the way, and for the report:
+
+- **A weight is held to 0..1**, by weasel's fold and by blits' `layered`, so an easing that overshoots stops at either end.
+  The import warns of it. Following it exactly needs a blits change (a `replace` member that extrapolates), not made.
+- What blends: numbers, pairs, lists, dash patterns, colors of one alpha, and transforms whose layers are all the same list
+  of functions with no matrix. Anything else keeps the element's static value and now warns, where CSS said nothing before.
+- SMIL's to-animations use it except on a path, a dash pattern, or an `<animateMotion>`.
+- The CSS, SMIL, and Lottie writers skip a track whose weight is keyed, with a warning. The CSS and SMIL ones also now warn
+  of any other weight, which they wrote whole in silence.
+- `ClipSampledTrack.weight` gaining a list is a wider type a reader has to handle; its changeset is `minor` and says so.
+
+Run on the fleet, before the last commit (which only narrows a type in `cssMix.ts`): every animator, svg, and lottie test,
+and the CSS and SMIL imports against Chromium, all green. The typecheck of that last commit is the job
+`weasel-keyed-weight-types2`; its log is `~/.claude-msb/jobs/eab58cc1/tmp/animator-five-types2.log`. No benchmark was run.
 
 ## After that
 
