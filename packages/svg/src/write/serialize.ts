@@ -212,7 +212,7 @@ function hiddenXml(xml: string): string {
  *  without its end markers would pick up what it left out. */
 function leafInherits(node: SvgPathNode | SvgTextNode, drawn: SvgPathNode | SvgGroupNode | null): SvgInherits | undefined {
   const redrawn = node.kind === 'path'
-    ? drawsOutline(node) || (drawn?.kind === 'path' && drawn.stroke !== node.stroke)
+    ? (drawn?.kind === 'path' && (drawsStrokeApart(drawn) || drawn.stroke !== node.stroke))
     : hasAlignedTextStroke(node);
   // A drawn path that restates a paint inherits it no longer (`pathAsSvgDraws`).
   const inherits = drawn?.kind === 'path' ? drawn.inherits : node.inherits;
