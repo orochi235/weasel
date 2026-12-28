@@ -133,3 +133,30 @@ test('a slider narrower than the track minimum gives the track all of it and the
   expect(rect(track).width).toBeCloseTo(rect(row).width, 0);
   expect(rect(line).top).toBeGreaterThanOrEqual(rect(track).bottom);
 });
+
+test('block values keep their separator', async () => {
+  const { line } = await inline([25, 75], (t) => <span style={{ display: 'block' }}>{t.value}%</span>);
+  expect(line.querySelector('[data-readout-sep]')!.hasAttribute('data-hidden')).toBe(false);
+  expect(line.hasAttribute('data-empty')).toBe(false);
+});
+
+test('line breaks in an empty value take no space beside a number', async () => {
+  const single = await inline([25], (t) => t.value);
+  const pair = await inline([25, 75], (t, i) => i === 0 ? t.value : <><br /><br /></>);
+  expect(rect(pair.line).height).toBeCloseTo(rect(single.line).height, 1);
+});
+
+test('an empty inline readout takes no room when its panel is revealed', async () => {
+  const { container } = render(
+    <div style={{ display: 'none', width: 300 }}>
+      <Slider min={0} max={100} thumbs={[{ value: 50 }]} renderReadout={() => null} readoutPlacement="inline-after" onInput={() => {}} />
+    </div>,
+  );
+  await frame();
+  (container.firstElementChild as HTMLElement).style.display = '';
+  await frame();
+  await frame();
+  const { line, track, row } = parts(container);
+  expect(line.hasAttribute('data-empty')).toBe(true);
+  expect(rect(track).width).toBeCloseTo(rect(row).width, 1);
+});

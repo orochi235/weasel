@@ -14,6 +14,7 @@ function markShown(line: HTMLElement): void {
     return !laidOut || (value !== null && isShown(value));
   });
   items.forEach((item, i) => {
+    item.toggleAttribute('data-empty', !shown[i]);
     item.querySelector(':scope > [data-readout-sep]')?.toggleAttribute('data-hidden', !(shown[i] && shown.slice(i + 1).includes(true)));
   });
   line.toggleAttribute('data-empty', !shown.includes(true));
@@ -30,7 +31,7 @@ export function ReadoutsInline({ readouts }: { readouts: readonly Readout[] }): 
   useLayoutEffect(mark);
   // A value can fill or empty without a render: a custom readout's own state. Each sits in a box that resizes with it.
   // Marked a frame later: a separator shown or hidden resizes the box it sits in.
-  useResizeWatchLater(() => itemsIn(ref.current), mark);
+  useResizeWatchLater(() => [ref.current?.parentElement ?? null, ...itemsIn(ref.current)], mark);
   return (
     <span ref={ref} data-readout="inline" className={s.readoutInline}>
       {readouts.map((r, i) => (

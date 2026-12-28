@@ -227,6 +227,14 @@
   white-space: nowrap;
 }
 
+.readoutItem[data-empty] {
+  position: absolute;
+}
+
+.readoutItem > [data-readout-value] {
+  display: inline-block;
+}
+
 /* Its spaces kept, though they open and close a box. */
 .readoutSep {
   white-space: pre;
