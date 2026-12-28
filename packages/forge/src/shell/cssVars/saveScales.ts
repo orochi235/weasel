@@ -1,6 +1,6 @@
 import type { TokenScaleRule } from '@weasel-js/labkit';
 import { isByAxis, type AxisDefs, type AxisChoice, type ThemeDefinition } from '@weasel-js/theme';
-import { type Lookup, mergeChain, scale as generateScale, stepsAt } from '@weasel-js/theme/engine';
+import { type Lookup, mergeChain, scale as generateScale, seedReference, stepsAt } from '@weasel-js/theme/engine';
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
 
@@ -23,7 +23,6 @@ export interface Slot {
   readonly where: string;
 }
 
-const SEED_REF = /^\{seeds\.([^}]+)\}$/;
 const RULE_KEYS = { factors: 'factors', ratio: 'ratio', step: 'step' } as const;
 
 /**
@@ -68,9 +67,8 @@ function requireSlot(root: ThemeDefinition, holder: Holder, key: string | number
   const value = ownAt(h, k);
   if (typeof value === 'number') return slot;
   if (typeof value === 'string') {
-    const ref = SEED_REF.exec(value);
-    if (!ref) throw new EditError(`${w} is "${value}", which is not a number or a seed`);
-    const name = ref[1]!;
+    const name = seedReference(value);
+    if (name === undefined) throw new EditError(`${w} is "${value}", which is not a number or a seed`);
     const seeds = root.seeds as Holder | undefined;
     if (!seeds || !Object.hasOwn(seeds, name)) throw new EditError(`${w} names the seed "${name}", which this theme inherits rather than defines`);
     return requireSlot(root, seeds, name, `seeds.${name}`, selection, depth + 1);
@@ -82,7 +80,7 @@ function requireSlot(root: ThemeDefinition, holder: Holder, key: string | number
 function branchingAxis(root: ThemeDefinition, holder: Holder, key: string | number, depth = 0): string | undefined {
   const value = ownAt(holder, key);
   if (isByAxis(value)) return value.by;
-  const seed = typeof value === 'string' ? SEED_REF.exec(value)?.[1] : undefined;
+  const seed = seedReference(value);
   return seed === undefined || depth > 16 ? undefined : branchingAxis(root, (root.seeds ?? {}) as Holder, seed, depth + 1);
 }
 
@@ -98,7 +96,7 @@ function pathAxes(root: ThemeDefinition, holder: Holder, key: string | number, s
     if (at === undefined || at === 'by' || !Object.hasOwn(value, at)) return into;
     value = (value as unknown as Holder)[at];
   }
-  const seed = typeof value === 'string' ? SEED_REF.exec(value)?.[1] : undefined;
+  const seed = seedReference(value);
   return seed === undefined || depth > 16 ? into : pathAxes(root, (root.seeds ?? {}) as Holder, seed, selection, into, depth + 1);
 }
 
@@ -147,7 +145,17 @@ function unbranched(
 /** How many times `scale` names each seed. */
 function seedRefs(scale: Holder): Map<string, number> {
   const refs = new Map<string, number>();
-  for (const [, name] of JSON.stringify(scale).matchAll(/\{seeds\.([^}]+)\}/g)) refs.set(name!, (refs.get(name!) ?? 0) + 1);
+  const count = (value: unknown): void => {
+    const name = seedReference(value);
+    if (name !== undefined) refs.set(name, (refs.get(name) ?? 0) + 1);
+    else if (Array.isArray(value)) value.forEach(count);
+    else if (value !== null && typeof value === 'object') {
+      for (const [key, child] of Object.entries(value)) {
+        if (key !== 'description' && key !== 'describe' && key !== 'by') count(child);
+      }
+    }
+  };
+  count(scale);
   return refs;
 }
 
@@ -159,7 +167,7 @@ function readsShared(root: ThemeDefinition, holder: Holder, key: string | number
     if (at === undefined || at === 'by' || !Object.hasOwn(value, at)) return false;
     value = (value as unknown as Holder)[at];
   }
-  const seed = typeof value === 'string' ? SEED_REF.exec(value)?.[1] : undefined;
+  const seed = seedReference(value);
   if (seed === undefined || depth > 16) return false;
   return (refs.get(seed) ?? 0) > 1 || readsShared(root, (root.seeds ?? {}) as Holder, seed, selection, refs, depth + 1);
 }

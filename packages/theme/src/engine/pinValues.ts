@@ -1,3 +1,4 @@
+import { seedReference } from './seedReference.ts';
 import { hasOwnKey, isPlainObject } from '@weasel-js/registry';
 import { pick, type Varying } from '../model/axes.ts';
 import type { PinObject, PinValue } from '../model/definition.ts';
@@ -6,18 +7,16 @@ import type { SettleContext } from './entries.ts';
 import { UNTYPED } from './references.ts';
 import { pinProblem } from './ruleShape.ts';
 
-const SEED_REF = /^\{seeds\.([\w-]+)\}$/;
 
 const isPinObject = (v: PinValue): v is PinObject =>
   isPlainObject(v) && 'value' in v;
 
-const seedName = (x: unknown) => (typeof x === 'string' ? SEED_REF.exec(x.trim())?.[1] : undefined);
 
 /** `obj` with a `{seeds.name}` value, or list item, replaced by the seed; undefined when a seed has no value here. Reports an undeclared seed when given a path. */
 function seeded(obj: PinObject, ctx: SettleContext, path?: string): PinObject | undefined {
   let ok = true;
   const resolve = (x: unknown, at?: string): unknown => {
-    const name = seedName(x);
+    const name = seedReference(x);
     if (name === undefined) return x;
     if (hasOwnKey(ctx.seeds, name)) return ctx.seeds[name];
     if (at !== undefined && !ctx.declaredSeeds.has(name)) ctx.issues.push({ kind: 'invalid', path: at, message: `unknown seed "${name}"` });

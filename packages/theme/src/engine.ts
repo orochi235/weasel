@@ -20,3 +20,5 @@ export { emitThemes, type ThemesInput } from './engine/emit/themes.ts';
 export { alwaysDeclaredSteps, declaredSteps, stepsAt, type StepScope } from './engine/steps.ts';
 export { generateTokens, type GeneratedTokens } from './engine/emit/tokens.ts';
 export { httpThemeApi, isStorableThemeName, serializeDefinition, type IssueReport, type PutResult, type StoredTheme, type ThemeApi } from './model/store.ts';
+
+export { seedReference } from './engine/seedReference.ts';

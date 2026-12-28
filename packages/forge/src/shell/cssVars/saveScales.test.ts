@@ -183,3 +183,16 @@ describe('applyScaleEdits', () => {
     expect(applyScaleEdits(branched, { a: step }, { mode: 'constructor' })).toEqual({ ok: false, message: expect.stringContaining('differs by mode') });
   });
 });
+
+it('reads padded scale seed references, including references shared by multiple parameters', () => {
+  const definition: ThemeDefinition = {
+    name: 'padded',
+    seeds: { size: 4, factor: 2 },
+    scales: {
+      space: { steps: ['space-1', 'space-2'], base: ' {seeds.size} ', factors: [' {seeds.factor} ', ' {seeds.factor} '] },
+    },
+  };
+  const next = saved(applyScaleEdits(definition, { space: { base: 5, rule: { kind: 'factors', factors: [2, 3] } } }, {}));
+  expect(next.seeds).toEqual({ size: 5, factor: 2 });
+  expect(next.scales?.space?.factors).toEqual([2, 3]);
+});
