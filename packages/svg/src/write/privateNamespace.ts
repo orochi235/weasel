@@ -1,16 +1,17 @@
 import { getOwn } from '@weasel-js/registry';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from '../read/svgTag';
-import type { NamespaceMeta, NamespacedElement, NamespacedRef, SvgNode } from '../types';
+import type { NamespaceMeta, NamespacedElement, NamespacedRef, SvgNode, SvgTextNode } from '../types';
 import type { SerializeOptions } from './serializeOptions';
 
 export function reservePrivateNamespace(
   nodes: SvgNode[], opts: SerializeOptions,
 ): { nodes: SvgNode[]; opts: SerializeOptions } {
   const namespaces = opts.namespaces;
-  const uri = namespaces && getOwn(namespaces, WEASEL_NS_PREFIX);
+  if (!namespaces) return { nodes, opts };
+  const uri = getOwn(namespaces, WEASEL_NS_PREFIX);
   if (uri === undefined || uri === WEASEL_NS) return { nodes, opts };
   let index = 1;
-  while (getOwn(namespaces!, WEASEL_NS_PREFIX + index) !== undefined) index++;
+  while (getOwn(namespaces, WEASEL_NS_PREFIX + index) !== undefined) index++;
   const alias = WEASEL_NS_PREFIX + index;
   const prefix = (key: string): string => key === WEASEL_NS_PREFIX ? alias : key;
   const qualified = (key: string): string => key.startsWith(WEASEL_NS_PREFIX + ':')
@@ -27,15 +28,19 @@ export function reservePrivateNamespace(
     ...(bucket.elements && { elements: rekey(bucket.elements, (key) => key, (list) => list.map(element)) }),
     ...(bucket.content && { content: bucket.content.map(ref) }),
   }));
+  const originals = new WeakMap<SvgTextNode, SvgTextNode>();
   const node = (given: SvgNode): SvgNode => {
     const mapped = given.meta ? { ...given, meta: meta(given.meta) } : given;
+    if (mapped.kind === 'text' && given.kind === 'text' && mapped !== given) originals.set(mapped, given);
     return mapped.kind === 'group' ? { ...mapped, children: mapped.children.map(node) } : mapped;
   };
+  const { textLayout } = opts;
   return {
     nodes: nodes.map(node),
     opts: {
       ...opts,
-      namespaces: rekey(namespaces!, prefix, (value) => value),
+      ...(textLayout && { textLayout: (text: SvgTextNode) => textLayout(originals.get(text) ?? text) }),
+      namespaces: rekey(namespaces, prefix, (value) => value),
       ...(opts.documentMeta && { documentMeta: meta(opts.documentMeta) }),
     },
   };

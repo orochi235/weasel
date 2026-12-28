@@ -26,9 +26,9 @@ export interface SerializeOptions {
   /**
    * The root `viewBox`. Default: a tight bounding box around the nodes, which leaves out whatever
    * `decorate` adds or moves; a caller whose decoration moves artwork passes one that holds it. The
-   * animated writers' default also holds what their clip moves.
+   * animated writers' default also holds what their clip moves. The default frame accounts for
+   * screen-sized ink at the requested output width and height.
    */
-  /** The default frame accounts for screen-sized ink at the requested output width and height. */
   viewBox?: Rect;
   /**
    * Called for what the document cannot carry the way weasel draws it: a

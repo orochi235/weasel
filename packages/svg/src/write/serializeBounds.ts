@@ -12,7 +12,8 @@ import { framedContentOf } from '../geometry/framedPath';
 import { type Matrix, type SvgNode, type SvgPathNode, type SvgStroke, IDENTITY_MATRIX } from '../types';
 import { grown, textInkBox, type Box, type TextLayoutOf } from '../text/textBounds';
 import { multiply } from '../geometry/transform';
-import { pathIntersect, rectPath, transformPath, type Rect } from '@weasel-js/geom';
+import { rectPath, transformPath, type Rect } from '@weasel-js/geom';
+import { pathIntersect } from '@weasel-js/geom/booleans';
 
 /**
  * Tight bounding box around everything the tree draws, in the root's
@@ -77,14 +78,14 @@ export function fitSvgBounds(
 
 /** The root-space box of what leaf `n` draws under `ctm`. */
 function leafBox(n: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, layoutOf: TextLayoutOf | undefined, pxPerUnit: number): Box {
-  const ink = n.kind === 'text' ? textInkBox(n, layoutOf) : null;
+  const textInk = n.kind === 'text' ? textInkBox(n, layoutOf) : null;
   const b = n.kind === 'path' ? pathBounds(n.path)
-    : ink ? ink.box
+    : textInk ? textInk.box
     : { minX: n.x, minY: n.y, maxX: n.x + n.width, maxY: n.y + n.height };
   const frame = n.kind === 'path' ? null : poseFrameOf(n);
   const local = frame ? multiply(ctm, frame)
     : n.rotation ? rotateAboutCenter(ctm, b, n.rotation) : ctm;
-  if (n.kind !== 'path') return grown(mapped(b, local), (ink?.pxReach ?? 0) / pxPerUnit);
+  if (n.kind !== 'path') return grown(mapped(b, local), (textInk?.pxReach ?? 0) / pxPerUnit);
   const filled = n.fill.kind !== 'none';
   if (n.stroke && screenStroke(n)) {
     return nonScalingBox(n.path, filled, n.stroke, local, pxPerUnit);
