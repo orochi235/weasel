@@ -2,6 +2,8 @@
 import type { Seg } from '../booleans/contourSegments';
 import { sharedStretch } from '../booleans/curveOverlap';
 import { boxPairs } from './boxPairs';
+import type { Point } from './cubicMath';
+import { straightRun, type StraightRun } from './straightCubic';
 import type { CubicSegment } from './cubicContours';
 
 type Pt = [number, number];
@@ -19,23 +21,29 @@ export interface Cut {
  * two given segments share a stretch with a curve among them, a pair whose
  * crossings along it are no crossings at all.
  */
-export function overlapCuts(segs: readonly CubicSegment[], cuts: Cut[][], snap: number): (a: number, b: number) => boolean {
-  straightOverlapCuts(segs, cuts, snap);
-  return curvedOverlapCuts(segs, cuts, snap);
+export function overlapCuts(
+  segs: readonly CubicSegment[], cuts: Cut[][], snap: number, frame?: Point,
+): (a: number, b: number) => boolean {
+  const runs = segs.map((s) => straightRun(s, frame));
+  const shared = straightOverlapCuts(runs, cuts, snap);
+  const curves = curvedOverlapCuts(segs, runs, cuts, snap);
+  return (a, b) => shared.has(pairKey(a, b, segs.length)) || curves(a, b);
 }
 
+const pairKey = (a: number, b: number, n: number) => Math.min(a, b) * n + Math.max(a, b);
+
 /** Where a curve runs along another segment: each is cut at the ends of the stretch they share. */
-function curvedOverlapCuts(segs: readonly CubicSegment[], cuts: Cut[][], snap: number): (a: number, b: number) => boolean {
+function curvedOverlapCuts(segs: readonly CubicSegment[], runs: readonly (StraightRun | null)[], cuts: Cut[][], snap: number): (a: number, b: number) => boolean {
   const shared = new Set<number>();
   const n = segs.length;
-  if (segs.every((s) => s.line)) return () => false;
+  if (runs.every(Boolean)) return () => false;
   const boxes = segs.map(({ c, line }) => {
     const xs = line ? [c[0], c[6]] : [c[0], c[2], c[4], c[6]], ys = line ? [c[1], c[7]] : [c[1], c[3], c[5], c[7]];
     return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as const;
   });
   for (const [i, j] of boxPairs(boxes, snap)) {
     const a = segs[i]!, b = segs[j]!;
-    if (a.line && b.line) continue;
+    if (runs[i] && runs[j]) continue;
     const stretch = sharedStretch(asSeg(a), asSeg(b), { x: snap, y: snap });
     if (!stretch) continue;
     for (const end of stretch) {
@@ -43,9 +51,9 @@ function curvedOverlapCuts(segs: readonly CubicSegment[], cuts: Cut[][], snap: n
       cuts[i]!.push({ t: end.ta, p });
       cuts[j]!.push({ t: end.tb, p });
     }
-    shared.add(Math.min(i, j) * n + Math.max(i, j));
+    shared.add(pairKey(i, j, n));
   }
-  return (a, b) => shared.has(Math.min(a, b) * n + Math.max(a, b));
+  return (a, b) => shared.has(pairKey(a, b, n));
 }
 
 /** `seg`'s controls as the points of a segment of its own degree: a line's two ends, a curve's four controls. */
@@ -54,48 +62,44 @@ export function asSeg({ c, line }: CubicSegment): Seg {
     : [{ x: c[0], y: c[1] }, { x: c[2], y: c[3] }, { x: c[4], y: c[5] }, { x: c[6], y: c[7] }];
 }
 
-function straightOverlapCuts(segs: readonly CubicSegment[], cuts: Cut[][], snap: number): void {
-  const straight = segs.flatMap((s, i) => (s.line ? [i] : []));
-  // A pair `endsAlong` cuts comes within `snap`: the longer edge's line holds both, and each overlaps the other along it.
-  const boxes = straight.map((i) => {
-    const c = segs[i]!.c;
-    return [Math.min(c[0], c[6]), Math.min(c[1], c[7]), Math.max(c[0], c[6]), Math.max(c[1], c[7])] as const;
-  });
-  for (const [p, q] of boxPairs(boxes, snap)) {
-    const i = straight[p]!,
-      j = straight[q]!;
-    const a = segs[i]!,
-      b = segs[j]!;
-    // Measured against the longer edge both ways: a short edge's line, run out over a long one, strays by its tilt.
-    const ref = length2(a) >= length2(b) ? a : b;
-    const onA = endsAlong(a, b, ref, snap);
-    if (!onA) continue;
-    const onB = endsAlong(b, a, ref, snap);
-    if (!onB) continue;
-    cuts[i]!.push(...onA);
-    cuts[j]!.push(...onB);
+function straightOverlapCuts(runs: readonly (StraightRun | null)[], cuts: Cut[][], snap: number): Set<number> {
+  const straight = runs.flatMap((run, i) => run ? [{ run, i }] : []);
+  const boxes = straight.map(({ run: { a, b } }) =>
+    [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])] as const);
+  const shared = new Set<number>();
+  for (const { run, i } of straight) {
+    if (run.stops.length <= 2) continue;
+    cuts[i].push(...run.stops);
+    for (const { p } of run.stops) cuts[i].push(...cutsAt(run, p));
   }
+  for (const [p, q] of boxPairs(boxes, snap)) {
+    const { i, run: a } = straight[p], { i: j, run: b } = straight[q];
+    if (!overlap(a, b, snap)) continue;
+    for (const point of [b.a, b.b, ...b.stops.map(({ p }) => p)]) cuts[i].push(...cutsAt(a, point));
+    for (const point of [a.a, a.b, ...a.stops.map(({ p }) => p)]) cuts[j].push(...cutsAt(b, point));
+    shared.add(pairKey(i, j, runs.length));
+  }
+  return shared;
 }
 
-const length2 = (s: CubicSegment): number => (s.c[6] - s.c[0]) ** 2 + (s.c[7] - s.c[1]) ** 2;
+const length = ({ a, b }: StraightRun) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
-/** Where `b`'s ends fall inside straight edge `a`, when both lie on `ref`'s line within `snap` and overlap by more. */
-function endsAlong(a: CubicSegment, b: CubicSegment, ref: CubicSegment, snap: number): Cut[] | null {
-  const [rx, ry] = [ref.c[0], ref.c[1]];
-  const rdx = ref.c[6] - rx,
-    rdy = ref.c[7] - ry;
-  const rlen = Math.hypot(rdx, rdy);
-  const [ax, ay] = [a.c[0], a.c[1]];
-  const dx = a.c[6] - ax,
-    dy = a.c[7] - ay;
-  const len2 = dx * dx + dy * dy;
-  if (len2 === 0 || rlen === 0) return null;
-  const ends: Pt[] = [[b.c[0], b.c[1]], [b.c[6], b.c[7]]];
-  const t: number[] = [];
-  for (const [x, y] of [...ends, [a.c[0], a.c[1]], [a.c[6], a.c[7]]] as Pt[]) {
-    if (Math.abs((x - rx) * rdy - (y - ry) * rdx) / rlen > snap) return null;
-  }
-  for (const [x, y] of ends) t.push(((x - ax) * dx + (y - ay) * dy) / len2);
-  if ((Math.min(1, Math.max(t[0]!, t[1]!)) - Math.max(0, Math.min(t[0]!, t[1]!))) * Math.sqrt(len2) <= snap) return null;
-  return ends.map((p, k) => ({ t: t[k]!, p }));
+function fraction({ a, b }: StraightRun, [x, y]: Pt): number {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  return ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy);
+}
+
+function cutsAt(run: StraightRun, p: Pt): Cut[] {
+  const f = fraction(run, p);
+  return f >= 0 && f <= 1 ? run.at(f).map((t) => ({ t, p })) : [];
+}
+
+function overlap(a: StraightRun, b: StraightRun, snap: number): boolean {
+  const la = length(a), lb = length(b);
+  if (la === 0 || lb === 0) return false;
+  const [ref, other, len] = la >= lb ? [a, b, la] as const : [b, a, lb] as const;
+  const [x, y] = ref.a, dx = ref.b[0] - x, dy = ref.b[1] - y;
+  if ([other.a, other.b].some(([px, py]) => Math.abs((px - x) * dy - (py - y) * dx) > snap * len)) return false;
+  const first = fraction(ref, other.a), last = fraction(ref, other.b);
+  return (Math.min(1, Math.max(first, last)) - Math.max(0, Math.min(first, last))) * len > snap;
 }

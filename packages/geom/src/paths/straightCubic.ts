@@ -2,6 +2,7 @@
  *  chord, or turn back along the way. */
 import { cubicAxisExtremaTs, cubicEvalAt } from '../curve';
 import { clamp01, lerp } from '../scalar';
+import type { Point } from './cubicMath';
 import type { CubicSegment } from './cubicContours';
 
 type Pt = [number, number];
@@ -12,19 +13,21 @@ type C = CubicSegment['c'];
 export interface StraightRun {
   a: Pt;
   b: Pt;
+  stops: readonly { t: number; p: Pt }[];
   at(fraction: number): number[];
 }
 
 /** The run `seg` draws, or null when its controls stray from one line by more than their coordinates' rounding. */
-export function straightRun(seg: CubicSegment): StraightRun | null {
+export function straightRun(seg: CubicSegment, frame?: Point): StraightRun | null {
   const c = seg.c;
-  if (seg.line) return { a: [c[0], c[1]], b: [c[6], c[7]], at: (fraction) => [fraction] };
+  if (seg.line) return { a: [c[0], c[1]], b: [c[6], c[7]], stops: [], at: (fraction) => [fraction] };
   let axis: Pt = [0, 0], length = 0;
   for (const k of [6, 4, 2]) {
     const x = c[k] - c[0], y = c[k + 1] - c[1], l = Math.hypot(x, y);
     if (l > length) { axis = [x / l, y / l]; length = l; }
   }
-  const tolerance = 4 * Number.EPSILON * Math.max(...c.map(Math.abs));
+  const tolerance = 4 * Number.EPSILON * Math.max(...c.map(Math.abs))
+    + (frame ? 2 ** -23 * Math.max(...c.map((v, i) => Math.abs(v - (i % 2 ? frame.y : frame.x)))) : 0);
   const off = (k: number) => Math.abs((c[k] - c[0]) * axis[1] - (c[k + 1] - c[1]) * axis[0]);
   if (length === 0 || off(2) > tolerance || off(4) > tolerance || off(6) > tolerance) return null;
 
@@ -37,6 +40,7 @@ export function straightRun(seg: CubicSegment): StraightRun | null {
   return {
     a: pointAt(ts[low]),
     b: pointAt(ts[high]),
+    stops: ts.map((t) => ({ t, p: pointAt(t) })),
     at: (fraction) => {
       const v = fraction === 1 ? vs[high] : lerp(vs[low], vs[high], fraction);
       const out: number[] = [];

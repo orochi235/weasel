@@ -3,6 +3,7 @@ import { cubicAxisExtremaTs, cubicEvalAt, splitCubicAt } from '../curve';
 import { clamp01, lerp } from '../scalar';
 import { boxPairs } from './boxPairs';
 import type { CubicSegment } from './cubicContours';
+import type { Point } from './cubicMath';
 import { crossingNear, type Meeting } from './cubicMeeting';
 import { lineCurveCrossings, straightRun } from './straightCubic';
 
@@ -56,10 +57,10 @@ const pieceOf = (c: C, t0: number, t1: number): Piece => ({ c, t0, t1, box: boxO
  * left out.
  */
 export function crossingsAmong(
-  segs: readonly CubicSegment[], skip?: (a: number, b: number) => boolean,
+  segs: readonly CubicSegment[], skip?: (a: number, b: number) => boolean, frame?: Point,
 ): CubicCrossing[] {
   const whole = segs.map((s) => pieceOf(s.c, 0, 1));
-  const runs = segs.map(straightRun);
+  const runs = segs.map((s) => straightRun(s, frame));
   const boxes = whole.map((p) => p.box);
   const out: CubicCrossing[] = [];
   const pairs = boxPairs(boxes);

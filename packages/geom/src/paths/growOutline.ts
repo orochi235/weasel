@@ -7,6 +7,8 @@ import { lineSegment, pathToCubicContours, type CubicSegment } from './cubicCont
 import { splitAtTurns } from './growOffset';
 import { mergeRegion } from './mergeRegion';
 import { overlapCuts, type Cut } from './straightOverlaps';
+import { frameOf } from '../booleans/rounding';
+import type { Point } from './cubicMath';
 import { closedSignedArea } from './winding';
 
 type Seg = CubicSegment;
@@ -27,7 +29,7 @@ export interface OutlineContour {
 export function outlineOf(path: Path, tol: number): { contours: OutlineContour[]; sigma: 1 | -1 } {
   const snap = tol * 1e-3;
   const drawn = closedContours(path);
-  const sided = runTogether(drawn, snap) ? null : withSides(drawn);
+  const sided = runTogether(drawn, snap, frameOf(path)) ? null : withSides(drawn);
   if (sided?.every(({ side }, i) => side !== null || drawn.length === 1 || contourBordersNoFill(drawn, i))) {
     return { contours: sided.filter(({ segs, side }) => side !== null || drawn.length === 1 || isThin(segs, snap)), sigma: windingSign(path) };
   }
@@ -64,11 +66,11 @@ function degenerate(s: Seg): boolean {
 }
 
 /** Whether two of `contours`' segments cross or run along each other. */
-function runTogether(contours: readonly Seg[][], snap: number): boolean {
+function runTogether(contours: readonly Seg[][], snap: number, frame: Point): boolean {
   const segs = contours.flat();
-  if (crossingsAmong(segs).length > 0) return true;
+  if (crossingsAmong(segs, undefined, frame).length > 0) return true;
   const cuts: Cut[][] = segs.map(() => []);
-  overlapCuts(segs, cuts, snap);
+  overlapCuts(segs, cuts, snap, frame);
   return cuts.some((on) => on.length > 0) || curvesCoincide(segs, snap);
 }
 

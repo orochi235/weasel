@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { cubicEvalAt } from '../curve';
 import { crossingsAmong } from './crossingsAmong';
 import { lineSegment, type CubicSegment } from './cubicContours';
+import { pathToCubicContours } from './cubicContours';
+import { overlapCuts, type Cut } from './straightOverlaps';
+import { pathFromD } from './pathFromD';
+import { straightRun } from './straightCubic';
+
 
 /** The parabola `y = f(x)` from `x0` to `x1`, `x` linear in t, as the cubic its quadratic elevates to. */
 function parabola(x0: number, x1: number, f: (x: number) => number, df: (x: number) => number): CubicSegment {
@@ -150,4 +155,26 @@ it('classifies rounded line–cubic crossings and tangencies in either direction
       }
     }
   }
+});
+
+it('recognizes straight decimal controls within their storage frame', () => {
+  const path = pathFromD('M0 0 C0.1 0.3 0.2 0.6 1 3');
+  const segment = pathToCubicContours(path)[0].segs[0];
+  expect(straightRun(segment, { x: 0, y: 0 })).not.toBeNull();
+  const translated: CubicSegment = {
+    ...segment, c: [1e6, 0, 1e6 + 0.1, 0.31, 1e6 + 0.2, 0.6, 1e6 + 1, 3],
+  };
+  expect(straightRun(translated, { x: 1e6, y: 0 })).toBeNull();
+});
+
+it('cuts both passes of a straight cubic at the ends of an overlapping edge', () => {
+  const cuts: Cut[][] = [[], []];
+  const shared = overlapCuts([
+    { line: false, c: [0, 0, 120, 0, 120, 0, 0, 0] },
+    lineSegment(20, 0, 40, 0),
+  ], cuts, 1e-9);
+  expect(shared(0, 1)).toBe(true);
+  expect(cuts[0].filter(({ p }) => p[0] === 20)).toHaveLength(2);
+  expect(cuts[0].filter(({ p }) => p[0] === 40)).toHaveLength(2);
+  expect(cuts[0].some(({ t }) => t === 0.5)).toBe(true);
 });
