@@ -1,0 +1,390 @@
+{
+ "run": 2406,
+ "areas": [
+  {
+   "area": "labkit.loupe.lens.api",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6ce01cfa7c0658f279d899f23cbea6c48a66f80a",
+     "defects": [
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/copyState.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/cloneSource.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lens/cloneSource.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/topLayerCopy.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/topLayerCopy.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/cloneSource.ts",
+        "packages/labkit/src/loupe/lens/copyState.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/topLayerCopy.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensZoom.tsx"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/zoomWrites.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/zoomWrites.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/difference.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/difference.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lens/framePointers.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/framePointers.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/lensApi.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lens/lensApi.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Open shadow content in framed Live copies | scour | fixed 6f06e0102c",
+       "sha": "6f06e0102c"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Mirrored frame neighborhoods | scour | fixed 564a6626b4",
+       "sha": "564a6626b4"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Rotated frames inside unevenly scaled frames | scour | fixed 564a6626b4",
+       "sha": "564a6626b4"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Overlapping popover opening order | scour | fixed a50b728d07",
+       "sha": "a50b728d07"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Top-layer sizing under rotated ancestors | scour | fixed 2fde68efa2",
+       "sha": "2fde68efa2"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Top-layer clipping by copied ancestors | scour | fixed 2fde68efa2",
+       "sha": "2fde68efa2"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Top-layer stacking above sibling panels | scour | fixed 2fde68efa2",
+       "sha": "2fde68efa2"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Redo lost on zoom cancel | scour | fixed 65bddfd4e4",
+       "sha": "65bddfd4e4"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Canceled factors left in undo history | scour | fixed 65bddfd4e4",
+       "sha": "65bddfd4e4"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Newer factors overwritten on zoom cancel | scour | fixed 65bddfd4e4",
+       "sha": "65bddfd4e4"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Difference drops rows from denser vertical grids | scour | fixed 605f026428",
+       "sha": "605f026428"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Difference shifts the fractional capture origin | scour | fixed 2cfe7710f3",
+       "sha": "2cfe7710f3"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Pointer tracking inside shadow-root frames | scour | fixed 394564c47c",
+       "sha": "394564c47c"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Pointer tracking in already-entered frames | scour | fixed 394564c47c",
+       "sha": "394564c47c"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Released Glass Follow hold can republish itself | scour | fixed dfdd922414",
+       "sha": "dfdd922414"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Mounted lens API reads stale host refs | scour | fixed c86176b841",
+       "sha": "c86176b841"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour2406-labkit.loupe.lens.api-b1",
+     "verify": {
+      "ok": true,
+      "files": 66,
+      "testFiles": {
+       "failed": 0,
+       "passed": 654,
+       "total": 654
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.7602416,
+     "minutes": 17.93413333333333
+    },
+    {
+     "n": 2,
+     "on": "d77ef40e4480cf1a0263c8bb061edd99212305a7",
+     "defects": [
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/scrollByWheel.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lens/scrollByWheel.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/watchMoves.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/lensHitBoxes.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/reticleFollower.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/useCaptures.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/useFocusReports.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/LensActions.tsx",
+        "packages/labkit/src/loupe/lens/LabLoupe.tsx"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/useWheelPassThrough.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Vertical writing-mode wheel range (scour) | fixed de4844e8f0. The snap containment decision is recorded in `docs/unruled.md`.",
+       "sha": "de4844e8f0"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Hidden scroller overscroll containment (scour) | fixed ea99fea58c",
+       "sha": "ea99fea58c"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Glass alignment during page scroll (scour) | fixed b18cfae753",
+       "sha": "b18cfae753"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Square split seam hit bounds (scour) | fixed 42cf499e37",
+       "sha": "42cf499e37"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Reticle resize preview after pinning (scour) | fixed 07d996b325",
+       "sha": "07d996b325"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Superseded capture painting after commit (scour) | fixed d75d3d4e09",
+       "sha": "d75d3d4e09"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Stale focus after scene replacement (scour) | fixed b0c75b6bff",
+       "sha": "b0c75b6bff"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Follow across same-origin frame boundaries (scour) | fixed 8ad79445ce",
+       "sha": "8ad79445ce"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Forwarded wheel scrolling overlay ancestors (scour) | fixed 1fc5cd2870",
+       "sha": "1fc5cd2870"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2406-labkit.loupe.lens.api-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 66,
+      "testFiles": {
+       "failed": 0,
+       "passed": 654,
+       "total": 654
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 3.052695,
+     "minutes": 9.303283333333333
+    }
+   ]
+  }
+ ],
+ "commit": "6ce01cfa7c0658f279d899f23cbea6c48a66f80a",
+ "on": "main",
+ "started": "2026-12-28T19:44:31.963Z"
+}
