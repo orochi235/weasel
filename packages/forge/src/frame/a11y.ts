@@ -94,16 +94,19 @@ export interface RunAxeOptions {
 }
 
 // axe refuses a run while another is under way in the same document, and the workshop page holds every story.
-let last: Promise<unknown> = Promise.resolve();
+let last: Promise<void> = Promise.resolve();
 
 /** Runs axe over `element` and reduces its answer to what crosses the frame's channel. A run waits for the one before it. */
 export async function runAxe(element: Element, { page = true, off = [] }: RunAxeOptions = {}): Promise<A11yReport> {
+  if (element.ownerDocument !== document) {
+    throw new Error('Accessibility audits must run in the audited document’s window.');
+  }
   const axe = await loadAxe();
   const skipped = page ? off : [...PAGE_RULES, ...off];
   const rules = skipped.length === 0 ? undefined : Object.fromEntries(skipped.map((id) => [id, { enabled: false }]));
   const run = async () => recheckContrast(axe, element, await axe.run(element, { elementRef: true, ...(rules ? { rules } : {}) }));
   const running = last.then(run, run);
-  last = running;
+  last = running.then(() => undefined, () => undefined);
   const result = await running;
   return {
     violations: result.violations.map((f) => finding(f)),
@@ -121,7 +124,7 @@ function recheckContrast(axe: AxeModule, root: Element, result: AxeResult): AxeR
   const kept: AxeNode[] = [];
   const failed: AxeNode[] = [];
   let passed = false;
-  axe.setup(document);
+  axe.setup(root.ownerDocument);
   try {
     for (const node of review.nodes) {
       const verdict = rechecked(node) ? judgeContrast(axe, node.element!, root) : null;

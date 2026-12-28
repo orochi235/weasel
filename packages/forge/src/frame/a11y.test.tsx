@@ -155,14 +155,17 @@ describe('runAxe', () => {
 
 describe('startFrame a11y.run', () => {
   it('answers with the story’s own violations, under the id that was asked', async () => {
+    const title = document.title;
+    document.title = '';
     const { shell, received } = start(faulty);
     await flush();
     shell.send({ type: 'init', config: { src: 'cat.png' }, state: null, globals: {} });
     await flush();
     shell.send({ type: 'a11y.run', id: 'req-1' });
     const answer = await until(() => received.find((m) => m.type === 'a11y'));
+    document.title = title;
     expect(answer).toMatchObject({ type: 'a11y', id: 'req-1', ok: true });
     if (answer?.type !== 'a11y' || !answer.ok) throw new Error('no report');
-    expect(answer.report.violations.map((v) => v.id)).toContain('image-alt');
+    expect(answer.report.violations.map((v) => v.id)).toEqual(expect.arrayContaining(['image-alt', 'document-title']));
   }, 20_000);
 });

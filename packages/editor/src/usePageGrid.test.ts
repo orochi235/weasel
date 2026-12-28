@@ -61,6 +61,17 @@ describe('usePageGrid', () => {
       expect(moved('p2', { x: -112, y: 0 })).toBeCloseTo(50, 6);
     });
 
+    it('snaps a drawing on the pasteboard to the shown grid', () => {
+      const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+      createPageRun(scene, PAGES, { gap: 5, pasteboard: true });
+      const { result } = renderHook(() => usePageGrid({ ...base, page: PAGES[0]!, pages: PAGES, visible: false, snap: true }));
+      const session = createSnapSession2dForTests({
+        scene: scene as never, view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
+        sources: [result.current.source!], gesture: 'point', press: { x: 140, y: 90 },
+      });
+      expect(session.at({ x: 143, y: 102 }, { suspend: false, constrain: false }).point).toEqual({ x: 140, y: 100 });
+    });
+
     it('snaps what is drawn to the grid of the page holding its middle', () => {
       const { result } = renderHook(() => usePageGrid({ ...base, page: PAGES[0]!, pages: PAGES, visible: false, snap: true }));
       const session = createSnapSession2dForTests({

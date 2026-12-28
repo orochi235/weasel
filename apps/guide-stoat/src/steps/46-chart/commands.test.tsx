@@ -49,7 +49,7 @@ function commands() {
   const clearGuides = vi.fn();
   const { result } = renderHook(() => {
     useCommands({
-      scene, pages: { shown: null } as unknown as DocPages, group: ID.group, report, onDocument, onView: () => {},
+      scene, pages: { shown: null } as unknown as DocPages, group: ID.group, report, onDocument, view: HOME_VIEW, onView: () => {},
       canvasSize: CANVAS, clearGuides,
     });
     return useActionsRegistry();
@@ -100,7 +100,7 @@ function paged(scene = createFirstScene(), from: View = HOME_VIEW) {
     const [view, onView] = useState(from);
     const pages = usePages(scene, view, CANVAS, onView);
     useCommands({
-      scene, pages, group: ID.group, report: () => {}, onDocument: () => {}, onView, canvasSize: CANVAS,
+      scene, pages, group: ID.group, report: () => {}, onDocument: () => {}, view, onView, canvasSize: CANVAS,
       clearGuides: () => {},
     });
     return { registry: useActionsRegistry()!, pages, onView, view };

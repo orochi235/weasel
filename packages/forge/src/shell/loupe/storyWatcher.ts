@@ -1,3 +1,5 @@
+import { openRootsIn } from '../../styles/openRoots';
+
 /**
  * What changes a story's look without moving its DOM: a hover or focus, a control's value (`:checked`, `:invalid`, a
  * form reset), a press (`:active`), an animation or transition starting, repeating or ending, and a `<details>` or
@@ -51,21 +53,6 @@ function lasting(records: readonly MutationRecord[]): MutationRecord[] {
     return now === at.oldValue;
   };
   return records.filter((r) => r.type !== 'attributes' || !unchanged(r));
-}
-
-/** Every open shadow root in `el`'s tree, and in theirs: a MutationObserver does not cross into one, nor does an event that is not composed. */
-function openRootsIn(el: Element): ShadowRoot[] {
-  const out: ShadowRoot[] = [];
-  const visit = (tree: Element | ShadowRoot) => {
-    const all = tree.querySelectorAll('*');
-    for (const at of tree.nodeType === Node.ELEMENT_NODE ? [tree as Element, ...all] : all) {
-      if (!at.shadowRoot) continue;
-      out.push(at.shadowRoot);
-      visit(at.shadowRoot);
-    }
-  };
-  visit(el);
-  return out;
 }
 
 const OBSERVED: MutationObserverInit = { subtree: true, childList: true, characterData: true, attributes: true, attributeOldValue: true };

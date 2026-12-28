@@ -1,3 +1,4 @@
+import type { StoryGlobals } from '../protocol/messages';
 import { releaseAll } from './releaseAll';
 
 /** What a setup's `applyGlobals` is handed: the element the globals apply to, and a way to style it alone. */
@@ -46,14 +47,48 @@ export function createGlobalsTarget(
     dispose() {
       if (disposed) return;
       disposed = true;
-      if (style) {
-        style.remove();
-        style = null;
-        onStyled?.();
-      }
-      const ran = undos;
+      const sheet = style;
+      style = null;
+      const releases = undos.reverse();
       undos = [];
-      releaseAll(ran.reverse(), 'Globals disposal failed');
+      if (sheet) releases.unshift(() => {
+        sheet.remove();
+        onStyled?.();
+      });
+      releaseAll(releases, 'Globals disposal failed');
     },
+  };
+}
+
+export function applyScopedGlobals(
+  host: HTMLElement,
+  scope: string,
+  globals: StoryGlobals,
+  apply: ((globals: StoryGlobals, target: GlobalsTarget) => void) | undefined,
+  onStyled?: () => void,
+): () => void {
+  const target = createGlobalsTarget(host, scope, onStyled);
+  try {
+    apply?.(globals, target);
+  } catch (error) {
+    target.dispose();
+    throw error;
+  }
+  return target.dispose;
+}
+
+export function followFrameGlobals(root: HTMLElement, apply: Parameters<typeof applyScopedGlobals>[3]) {
+  let disposeCurrent: (() => void) | undefined;
+  const dispose = () => {
+    const previous = disposeCurrent;
+    disposeCurrent = undefined;
+    previous?.();
+  };
+  return {
+    apply(globals: StoryGlobals) {
+      dispose();
+      disposeCurrent = applyScopedGlobals(root, ':root', globals, apply);
+    },
+    dispose,
   };
 }

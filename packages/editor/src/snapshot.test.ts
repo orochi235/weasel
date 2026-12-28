@@ -208,3 +208,43 @@ it('runs registry upgrades once when a snapshot gains page nodes', () => {
   }, undefined, { pages: { pages: [{ id: 'page', width: 100, height: 100 }] } });
   expect(specs.find((spec) => spec.id === 'a')?.data.count).toBe(2);
 });
+
+it('creates fallback pages on the destination layer for an empty snapshot', () => {
+  const json: SerializedScene<unknown, 'art' | 'shapes', RectPose> = {
+    version: 3, systemLayers: [{ id: 'art' }], nodes: [],
+  };
+  const specs = nodeSpecsFromSnapshot(json, {}, undefined, {
+    pages: { pages: [{ id: 'p', width: 100, height: 50 }] },
+    systemLayers: [{ id: 'shapes' }],
+  });
+  expect(specs.map((spec) => spec.layer)).toEqual(['shapes', 'shapes']);
+});
+
+it('reports a missing derivation once when adopting legacy pages', () => {
+  const json: SerializedScene<object, 'main', RectPose> = {
+    version: 3, systemLayers: [{ id: 'main' }],
+    nodes: [{
+      id: 'g', kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 },
+      data: {}, dependsOn: 'children', derivePoseKey: 'missing',
+    }],
+    doc: { 'core:pages': { pages: [{ id: 'p', width: 100, height: 50 }] } },
+  };
+  const skipped: unknown[] = [];
+  nodeSpecsFromSnapshot(json, {}, undefined, { onSkip: (entry) => skipped.push(entry) });
+  expect(skipped).toEqual([{ id: 'g', field: 'derivePose', key: 'missing' }]);
+});
+
+it.each(['fallback', 'saved'])('migrates application data with %s pages', (mode) => {
+  const pages = { pages: [{ id: 'p', width: 100, height: 50 }] };
+  const json: SerializedScene<{ fill: string }, 'main', RectPose> = {
+    version: 3, systemLayers: [{ id: 'main' }],
+    nodes: [{
+      id: 'g', kind: 'group', layer: 'main',
+      pose: { x: 0, y: 0, width: 1, height: 1 }, data: { fill: ' red ' },
+    }],
+  };
+  const input = mode === 'saved' ? adoptSnapshotPages(json, {}, { pages }) : json;
+  const specs = nodeSpecsFromSnapshot(input, {}, (data) => ({ fill: data.fill.trim() }), { pages });
+  expect(specs.find((spec) => spec.id === 'g')?.data).toEqual({ fill: 'red' });
+  expect(specs.filter((spec) => spec.page || spec.pageRun).map((spec) => spec.data)).toEqual([undefined, undefined]);
+});

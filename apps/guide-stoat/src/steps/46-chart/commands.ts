@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import {
-  HOME_VIEW, pageAt, useCommand, useEnteredGroup, type NodeId, type PlacedPage, type Scene, type View,
+  HOME_VIEW, pageAt, pageInView, useCommand, useEnteredGroup, type NodeId, type PlacedPage, type Scene, type View,
 } from '@weasel-js/core';
 import { downloadExport, useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
@@ -22,7 +22,9 @@ const TURN = Math.PI / 12;
 
 interface CommandsOf {
   scene: Scene<StoatData, StoatLayer>;
-  /** Sets the main canvas's view, which Stoat holds. */
+  /** The main canvas's view, which Stoat holds. */
+  view: View;
+  /** Sets that view. */
   onView: Dispatch<SetStateAction<View>>;
   /** The main canvas's size in CSS pixels. */
   canvasSize: { width: number; height: number };
@@ -42,7 +44,7 @@ interface CommandsOf {
  *  name them by id, and neither holds a click handler. One with a glyph is drawn by it on a toolbar. A command reads
  *  its callback afresh each time it runs, so it acts on the pages as they are then. */
 export function useCommands({
-  scene, onView, canvasSize, pages, group, report, onDocument, clearGuides,
+  scene, view, onView, canvasSize, pages, group, report, onDocument, clearGuides,
 }: CommandsOf): void {
   // What putting another document in the scene's place does, run by New, Open, and Open large document once the load
   // has happened, and by nothing that loads nothing. A load keeps the selected ids the new document has too, and every
@@ -85,7 +87,12 @@ export function useCommands({
   );
   // The page in view. With the view off every page, `shown` is still the last one that was.
   const inView = pages.current === null ? null : pages.shown;
-  const hasPageInView = () => inView !== null || 'No page is in view';
+  // The page the view is on, hidden or not: the frame's `current` passes over a hidden page, and a refusal names it.
+  const viewed = () => inView ?? pageInView(pages.placed, view, canvasSize);
+  const hasPageInView = () => {
+    if (inView) return true;
+    return viewed() ? 'The page is hidden' : 'No page is in view';
+  };
   // SVG and PNG hold one page, the one in view; a PDF holds every page, and needs one.
   useCommand('stoat.export.svg', 'Page as SVG', () => {
     if (inView) download('svg', [inView]);
@@ -98,10 +105,11 @@ export function useCommands({
   }, { enabled: () => pages.placed.length > 0 || 'The document has no pages' });
   // --8<-- [start:add-chart-command]
   // The page a chart goes on: from a context menu, the one under the point it opened at, which either canvas's menu
-  // passes as `world`; from anywhere else, or off every page, the page in view.
+  // passes as `world`; from anywhere else, or off every page, the page the view is on. A hidden one is
+  // among them, so the refusal says why.
   const chartPage = (params?: Readonly<Record<string, unknown>>): PlacedPage | null => {
     const world = params?.world as { x: number; y: number } | undefined;
-    return (world ? pageAt(pages.placed, world) : null) ?? inView;
+    return (world ? pageAt(pages.placed, world) : null) ?? viewed();
   };
   // A chart in the middle of that page: its root, holding the spec, and the marks under it, in one entry.
   useCommand('stoat.addChart', 'Add chart', (params) => {
@@ -110,7 +118,7 @@ export function useCommands({
   }, {
     enabled: (params) => {
       const page = chartPage(params);
-      return page ? canAddChart(scene, page) : hasPageInView();
+      return page ? canAddChart(scene, page) : 'No page is in view';
     },
   });
   // --8<-- [end:add-chart-command]

@@ -3,7 +3,7 @@ import { createEmitter } from '@weasel-js/registry';
 import type { LensCapture, LensIds, LensSettings, LensSource, LensSources } from '@weasel-js/labkit/loupe';
 import { LENS_DEFAULTS, LENS_REST_MS } from '@weasel-js/labkit/loupe';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { varRefs } from '../../frame/cssVarUse';
+import { varRefs } from '../../frame/cssVarSyntax';
 import type { ForgeComparison } from './conditions';
 import { colorAt } from './paintedColor';
 import { endpoint, payload, request, resizableHost, resizes, settle, stubBitmaps } from './pixels.fixture';
@@ -18,8 +18,8 @@ vi.mock('@weasel-js/labkit/loupe', async (original) => ({
   readBitmap: () => pixels.image,
 }));
 // Counts the declarations the Token readout reads.
-vi.mock('../../frame/cssVarUse', async (original) => {
-  const actual = await original<typeof import('../../frame/cssVarUse')>();
+vi.mock('../../frame/cssVarSyntax', async (original) => {
+  const actual = await original<typeof import('../../frame/cssVarSyntax')>();
   return { ...actual, varRefs: vi.fn(actual.varRefs) };
 });
 

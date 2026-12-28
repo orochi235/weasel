@@ -247,7 +247,7 @@ function StoatEditor() {
   // each an action. New and Open report what they did to the status line, and a document put in the scene's place
   // counts, so the view goes to its first page, nothing stays selected, and the last one's guides go.
   useCommands({
-    scene, onView: setView, measureCanvas, panLimit, pages, shownPages, group: ID.group, report: setFileStatus,
+    scene, view, onView: setView, measureCanvas, panLimit, pages, shownPages, group: ID.group, report: setFileStatus,
     onDocument: () => setDocuments((count) => count + 1), clearGuides,
   });
   // --8<-- [start:register-exports]

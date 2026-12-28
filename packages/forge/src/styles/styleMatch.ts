@@ -13,6 +13,7 @@ export interface Match {
 export interface Reach {
   readonly tree: StyleScope;
   readonly slot: HTMLSlotElement | null;
+  readonly keepUnknown?: boolean;
 }
 
 /**
@@ -83,7 +84,7 @@ function scopeAsHost(selector: string): string {
 }
 
 /** Whether `el`, in `tree` or hosting it, matches `selector` with `:scope` standing for `root`: nothing, where null. */
-function matchesIn(el: Element, selector: string, root: Element | null, tree: StyleScope): boolean {
+function matchesIn(el: Element, selector: string, root: Element | null, tree: StyleScope, keepUnknown = false): boolean {
   const host = hostOf(tree);
   try {
     if (el === host) return root === null ? matchesHost(el, selector) : root === host && branchesOf(selector).includes(':scope');
@@ -94,8 +95,7 @@ function matchesIn(el: Element, selector: string, root: Element | null, tree: St
     if (root === host) return el.matches(scopeAsHost(selector));
     return root.contains(el) && Array.from(root.querySelectorAll(selector)).includes(el);
   } catch {
-    // A pseudo-element, or a selector this engine cannot query, matches no element.
-    return false;
+    return keepUnknown;
   }
 }
 
@@ -109,8 +109,8 @@ function slottedOf(branch: string): { slot: string; element: string } | null {
 }
 
 /** Whether `el` matches one branch of a rule of `reach.tree`, with `:scope` standing for `root`. */
-function matchesBranch(el: Element, branch: string, root: Element | null, { tree, slot }: Reach): boolean {
-  if (!slot) return matchesIn(el, branch, root, tree);
+function matchesBranch(el: Element, branch: string, root: Element | null, { tree, slot, keepUnknown }: Reach): boolean {
+  if (!slot) return matchesIn(el, branch, root, tree, keepUnknown);
   const parts = slottedOf(branch);
   return parts !== null && matchesIn(slot, parts.slot, null, tree) && matchesIn(el, parts.element, null, scopeOf(el));
 }
@@ -144,7 +144,7 @@ function* rootsOf(el: Element, scopes: readonly Scope[], reach: Reach): Generato
   for (const at of ancestry(el, tree)) {
     const opens = around.some((root) => {
       if (root !== null && root !== host && !root.contains(at)) return false;
-      return start === null ? at === scope.host : !slot && matchesIn(at, start, root, tree);
+      return start === null ? at === scope.host : !slot && matchesIn(at, start, root, tree, reach.keepUnknown);
     });
     if (opens && !isPastLimit(el, at, end, tree)) yield at;
   }

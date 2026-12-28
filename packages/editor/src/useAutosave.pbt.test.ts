@@ -8,7 +8,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as fc from 'fast-check';
 import { renderHook } from '@testing-library/react';
-import { useAutosave, type AutosaveOptions } from './useAutosave';
+import { createMemoryAdapter, openRecordsSync } from '@weasel-js/storage';
+import { useAutosave, useAutosaveSource, type AutosaveOptions } from './useAutosave';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
 const RUNS = 150;
@@ -81,3 +82,60 @@ describe('useAutosave', () => {
     for (const what of ['change', 'same revision', 'timer', 'flushed', 'long delay ran out']) seen.atLeast(what, RUNS / 30);
   }, timeoutFor(RUNS, 30));
 });
+
+it('lands the latest capture for each key across slow writes and editor lifetimes', async () => {
+  const operation = fc.constantFrom('edit', 'switch', 'fail capture', 'leave', 'remount');
+  await fc.assert(fc.asyncProperty(fc.array(operation, { minLength: 5, maxLength: 18 }), async (operations) => {
+    vi.useFakeTimers();
+    const backing = new Map<string, unknown>();
+    const memory = createMemoryAdapter(backing);
+    let release = () => {};
+    const blocked = new Promise<void>((resolve) => { release = resolve; });
+    let ordered = blocked;
+    const storage = {
+      ...memory,
+      set: (key: string, value: unknown) => {
+        ordered = ordered.then(() => memory.set(key, value));
+        return ordered;
+      },
+    };
+    const records = openRecordsSync({ storage, prefix: '', retryMs: false });
+    const expected = new Map([['a', 0]]);
+    let key = 'a';
+    let fail = false;
+    const mount = (key: string, revision: number) => renderHook(({ key, revision }) => useAutosaveSource(() => {
+      if (fail) {
+        fail = false;
+        throw new Error('capture failed');
+      }
+      return { primary: [key, revision] };
+    }, { records, target: [key], revision, retryFailedOnLeave: true, onSaved: () => {} }), { initialProps: { key, revision } });
+    let hook = mount(key, 0);
+    let revision = 0;
+    try {
+      for (const operation of operations) {
+        if (operation === 'leave') {
+          window.dispatchEvent(new Event('pagehide'));
+        } else if (operation === 'remount') {
+          hook.unmount();
+          hook = mount(key, expected.get(key)!);
+        } else {
+          if (operation === 'switch') key = key === 'a' ? 'b' : 'a';
+          if (operation !== 'switch' || !expected.has(key)) expected.set(key, ++revision);
+          hook.rerender({ key, revision: expected.get(key)! });
+          fail = operation === 'fail capture';
+        }
+        await vi.advanceTimersByTimeAsync(300);
+      }
+      hook.unmount();
+      release();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(backing).toEqual(expected);
+    } finally {
+      hook.unmount();
+      release();
+      await records.close();
+      vi.useRealTimers();
+    }
+  }), runs(20));
+}, timeoutFor(20, 30));

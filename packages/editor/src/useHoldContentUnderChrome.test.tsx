@@ -8,7 +8,7 @@ describe('useHoldContentUnderChrome', () => {
     // jsdom has no layout, so the strip's height is stubbed.
     const el = document.createElement('div');
     let height = 0;
-    el.getBoundingClientRect = () => ({ height } as DOMRect);
+    Object.defineProperty(el, 'offsetHeight', { get: () => height });
     const ref: { current: HTMLElement | null } = { current: null };
     let view: View = { x: 0, y: 10, scale: { x: 2, y: 2 } };
     const setView = vi.fn((next: View | ((v: View) => View)) => {
@@ -33,7 +33,7 @@ describe('useHoldContentUnderChrome', () => {
   it('pans when a row joins a strip that was already shown', () => {
     const el = document.createElement('div');
     let height = 32;
-    el.getBoundingClientRect = () => ({ height } as DOMRect);
+    Object.defineProperty(el, 'offsetHeight', { get: () => height });
     let view: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
     const setView = vi.fn((next: View | ((v: View) => View)) => {
       view = typeof next === 'function' ? next(view) : next;
@@ -49,9 +49,10 @@ describe('useHoldContentUnderChrome', () => {
   it("pans by the strip's own height under an ancestor that scales it", () => {
     const el = document.createElement('div');
     let height = 0;
-    // Drawn at twice its size: 100 CSS pixels wide shown 200 wide.
-    el.getBoundingClientRect = () => ({ height, width: 200 } as DOMRect);
+    // The transform doubles height and leaves width unchanged.
+    el.getBoundingClientRect = () => ({ height, width: 100 } as DOMRect);
     Object.defineProperty(el, 'offsetWidth', { value: 100 });
+    Object.defineProperty(el, 'offsetHeight', { get: () => height / 2 });
     let view: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
     const setView = vi.fn((next: View | ((v: View) => View)) => {
       view = typeof next === 'function' ? next(view) : next;
@@ -78,7 +79,7 @@ describe('useHoldContentUnderChrome', () => {
       });
       const el = document.createElement('div');
       let height = 32;
-      el.getBoundingClientRect = () => ({ height } as DOMRect);
+      Object.defineProperty(el, 'offsetHeight', { get: () => height });
       let view: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
       const setView = vi.fn((next: View | ((v: View) => View)) => {
         view = typeof next === 'function' ? next(view) : next;
@@ -101,7 +102,7 @@ describe('useHoldContentUnderChrome', () => {
       expect(view.y).toBe(0);
 
       const replacement = document.createElement('div');
-      replacement.getBoundingClientRect = () => ({ height: 48 } as DOMRect);
+      Object.defineProperty(replacement, 'offsetHeight', { value: 48 });
       ref.current = replacement;
       rerender({ rows: 'narrow' });
       expect(view.y).toBe(16);

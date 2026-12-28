@@ -162,3 +162,17 @@ describe('createOverrides', () => {
     expect(overridesStyle()).toBeNull();
   });
 });
+
+it('reports only overrides accepted as declarations', () => {
+  const overrides = createOverrides(document);
+  try {
+    overrides.set('--ink', 'red');
+    expect(overrides.has('--ink')).toBe(true);
+    for (const value of ['', 'rgb(1, 2']) {
+      overrides.set('--ink', value);
+      expect(overrides.has('--ink')).toBe(false);
+    }
+  } finally {
+    overrides.dispose();
+  }
+});
