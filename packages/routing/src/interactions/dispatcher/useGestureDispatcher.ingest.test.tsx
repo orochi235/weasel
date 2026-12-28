@@ -350,6 +350,38 @@ describe('useGestureDispatcher — which drags a canvas accepts', () => {
     expect(dragOver(canvas, [], ['Files']).defaultPrevented).toBe(true);
   });
 
+  it.each(['https://example.com/art', 'invalid'])('checks readable drop text against the gate: %s', (text) => {
+    const run = vi.fn();
+    const action: Action = {
+      ...makeProbeAction({ kind: 'drop' }, run),
+      enabled: (_deps, _point, carried) => carried?.items.some((item) =>
+        item.kind === 'string' ? item.text.startsWith('https://') : item.pending === 'string') ?? false,
+    };
+    const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    const dataTransfer = { items: [{ kind: 'string', type: 'text/plain' }], getData: () => text, files: [], types: ['text/plain'] };
+    const over = makeDropEvent({ dataTransfer, clientX: 0, clientY: 0 }, 'dragover');
+    const drop = makeDropEvent({ dataTransfer, clientX: 0, clientY: 0 });
+    act(() => { canvas.dispatchEvent(over); canvas.dispatchEvent(drop); });
+    expect(over.defaultPrevented).toBe(true);
+    expect(drop.defaultPrevented).toBe(true);
+    expect(run).toHaveBeenCalledTimes(text.startsWith('https://') ? 1 : 0);
+  });
+
+  it('keeps a provisionally accepted file drop from navigating when its MIME is refused', () => {
+    const run = vi.fn();
+    const action = makeProbeAction({ kind: 'drop', types: ['image/*'] }, run);
+    const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    const over = makeDropEvent({ dataTransfer: { items: [], files: [], types: ['Files'] }, clientX: 0, clientY: 0 }, 'dragover');
+    const file = new File(['x'], 'x.pdf', { type: 'application/pdf' });
+    const drop = makeDropEvent({ dataTransfer: { items: [], files: [file], types: ['Files'] }, clientX: 0, clientY: 0 });
+    act(() => { canvas.dispatchEvent(over); canvas.dispatchEvent(drop); });
+    expect(over.defaultPrevented).toBe(true);
+    expect(drop.defaultPrevented).toBe(true);
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it('logs a drop whose items fail to read, without propagating the read error', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {

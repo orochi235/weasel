@@ -9,6 +9,7 @@ function setup() {
   let held = 0;
   let routed = 'A';
   let showHandle = true;
+  let onDispatch: (() => void) | undefined;
   const sent: { view: string; event: InputEvent }[] = [];
   const dispatcher = { inFlight: () => new Map(), inFlightCursor: () => null, resolveOnly: () => null };
   const core = {
@@ -18,21 +19,21 @@ function setup() {
     target: () => ({
       affordanceAt: () => showHandle ? { kind: 'handle:min-min', cursor: 'copy' } : null,
     }),
-    toWorld: (x: number, y: number) => ({ x: routed === 'B' ? x - 100 : x, y }),
+    toWorld: (x: number, y: number) => x === 90 ? null : ({ x: routed === 'B' ? x - 100 : x, y }),
     routeAt: (_pointerId: number | null, x: number) => { routed = x < 100 ? 'A' : 'B'; },
     routedView: () => routed,
     setRoutedView: (id: string) => { routed = id; },
     saveRoute: () => ({ id: routed, dispatcher }),
     restoreRoute: (view: { id: string }) => { routed = view.id; return true; },
-    dispatch: (event: InputEvent) => { sent.push({ view: routed, event }); return 'unhandled'; },
+    dispatch: (event: InputEvent) => { sent.push({ view: routed, event }); onDispatch?.(); return onDispatch ? 'handled' : 'unhandled'; },
     disposed: () => false,
   } as unknown as DispatchCore;
   const input = hoverCursorInput(core, {
     paintedCursor: () => undefined, pointersHeld: () => held, dispatchers: () => [],
   });
   /** The event `type`, as the canvas hears it. */
-  const pointer = (type: string, clientX: number, pointerId = 1) => {
-    const e = new PointerEvent(type, { clientX, pointerId });
+  const pointer = (type: string, clientX: number, pointerId = 1, shiftKey = false) => {
+    const e = new PointerEvent(type, { clientX, pointerId, shiftKey });
     e.composedPath = () => [canvas];
     return e;
   };
@@ -41,10 +42,45 @@ function setup() {
     begin: () => { held++; },
     end: () => { held--; },
     hideHandle: () => { showHandle = false; },
+    handleHover: (run: () => void) => { onDispatch = run; },
+    route: (view: string) => { routed = view; },
+
   };
 }
 
 describe('hoverCursorInput', () => {
+  it('withdraws the cursor at an unmappable point', () => {
+    const { canvas, input, pointer } = setup();
+    input.moved(pointer('pointermove', 10));
+    expect(canvas.style.cursor).toBe('copy');
+    input.moved(pointer('pointermove', 90));
+    expect(canvas.style.cursor).toBe('');
+  });
+
+  it('samples cursor affordances after a handled hover changes them', () => {
+    const { canvas, input, pointer, handleHover, hideHandle } = setup();
+    handleHover(hideHandle);
+    input.moved(pointer('pointermove', 10));
+    expect(canvas.style.cursor).toBe('');
+  });
+
+  it('uses the exit event modifier at the last mapped hover position', () => {
+    const { input, sent, pointer } = setup();
+    input.moved(pointer('pointermove', 10));
+    input.onLeave(pointer('pointerleave', 210, 1, true));
+    expect(sent.at(-1)?.event).toMatchObject({ off: true, shiftKey: true, clientX: 10 });
+  });
+
+  it('samples a held pointer’s last move in its own view at exit', () => {
+    const { input, sent, pointer, begin, route } = setup();
+    input.moved(pointer('pointermove', 10));
+    begin();
+    input.moved(pointer('pointermove', 80));
+    route('B');
+    input.onLeave(pointer('pointerleave', 210));
+    expect(sent.at(-1)).toMatchObject({ view: 'A', event: { off: true, clientX: 80 } });
+  });
+
   it('releases an unheard drag into the view at the release point', () => {
     const { input, sent, pointer, begin, end } = setup();
     input.moved(pointer('pointermove', 10));

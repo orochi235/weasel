@@ -22,6 +22,41 @@ function hostFor(run: (params: Record<string, unknown>) => void, history = creat
 }
 
 describe('LastOperationKeeper.wrap', () => {
+  it('keeps an unrelated branch at the branch limit during repeated adjustments', () => {
+    const history = createHistory({}, { branching: true, historyLimit: 1 });
+    history.applyOps([noop], 'Alternate');
+    const alternate = history.entries().undo.at(-1)?.id;
+    history.undo();
+    const keeper = new LastOperationKeeper(() => {});
+    const action: Action = {
+      id: 'edit', label: 'Edit', params: pref.group('Edit', { n: pref.number('N', 1) }),
+      invoker: { timing: 'immediate', run: () => { history.applyOps([noop], 'Edit'); } },
+    };
+    const wrapped = keeper.wrap(action, hostFor(() => {}, history)).invoker as ImmediateInvoker;
+    wrapped.run({});
+    expect(keeper.adjust({ n: 2 })).toBe(true);
+    expect(keeper.adjust({ n: 3 })).toBe(true);
+    history.undo();
+    expect(history.branches().some(({ id }) => id === alternate)).toBe(true);
+  });
+
+  it.each([true, false])('dismisses when a journal opens over the operation, nested: %s', (nested) => {
+    const history = createHistory({});
+    const parent = nested ? history.beginJournal({ label: 'Parent' }) : history;
+    const keeper = new LastOperationKeeper(() => {});
+    const action: Action = {
+      id: 'edit', label: 'Edit', params: pref.group('Edit', { n: pref.number('N', 1) }),
+      invoker: { timing: 'immediate', run: () => { parent.applyOps([noop], 'Edit'); } },
+    };
+    const wrapped = keeper.wrap(action, hostFor(() => {}, history)).invoker as ImmediateInvoker;
+    wrapped.run({});
+    expect(keeper.get()?.id).toBe('edit');
+    const child = parent.beginJournal({ label: 'Child' });
+    expect(keeper.get()).toBeNull();
+    child.cancel();
+    expect(keeper.get()).toBeNull();
+  });
+
   it("hands on a drag whose handle's onMove passes", () => {
     const host = hostFor(() => {});
     const invoker: OngoingInvoker = {
