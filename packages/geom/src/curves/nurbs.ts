@@ -65,13 +65,6 @@ function basisFunctions(i: number, u: number, p: number, knots: number[]): numbe
   return N;
 }
 
-/** The length of the control polygon, which a NURBS curve's speed is judged against. */
-function controlReach(anchors: readonly SharedAnchor[]): number {
-  let reach = 0;
-  for (let i = 1; i < anchors.length; i++) reach += Math.hypot(anchors[i].x - anchors[i - 1].x, anchors[i].y - anchors[i - 1].y);
-  return reach;
-}
-
 function weightOf(a: SharedAnchor): number {
   const w = a.weight ?? 1;
   return Math.max(WEIGHT_MIN, Math.min(WEIGHT_MAX, w));
@@ -157,7 +150,7 @@ function splitUntilFlat(c: readonly Homogeneous[], out: number[], depth = 0): vo
 }
 
 /** The first and second derivatives of the curve in `t`, by the quotient rule on its weighted form. */
-function derivativesAt(anchors: readonly SharedAnchor[], t: number): [{ x: number; y: number }, { x: number; y: number }] {
+function derivativesAt(anchors: readonly SharedAnchor[], t: number): Parameters<typeof curvatureFromDerivatives> {
   const p = Math.min(DEGREE, anchors.length - 1);
   const knots = openUniformKnots(anchors.length, p);
   const u = clamp01(t);
@@ -165,7 +158,13 @@ function derivativesAt(anchors: readonly SharedAnchor[], t: number): [{ x: numbe
   const width = knots[span + 1] - knots[span];
   const s = (u - knots[span]) / width;
   // Each level of de Casteljau holds one derivative more in its differences.
-  let row = rationalPiece(anchors, knots, p, span, knots[span], knots[span + 1], anchors[0].x, anchors[0].y);
+  const origin = anchors[span - p];
+  let row = rationalPiece(anchors, knots, p, span, knots[span], knots[span + 1], origin.x, origin.y);
+  const controls = row.map(project);
+  let reach = 0;
+  for (let i = 1; i < controls.length; i++) {
+    reach += Math.hypot(controls[i].x - controls[i - 1].x, controls[i].y - controls[i - 1].y);
+  }
   let d1: Homogeneous = [0, 0, 0], d2 = d1;
   while (row.length > 1) {
     const from = row;
@@ -182,6 +181,7 @@ function derivativesAt(anchors: readonly SharedAnchor[], t: number): [{ x: numbe
   return [
     { x: x1, y: y1 },
     { x: (d2[0] - 2 * d1[2] * x1 - d2[2] * (nx / w)) / w, y: (d2[1] - 2 * d1[2] * y1 - d2[2] * (ny / w)) / w },
+    reach,
   ];
 }
 
@@ -218,7 +218,7 @@ export const nurbs: CurveRepresentation = {
   },
   curvatureAt(anchors, t) {
     if (anchors.length < 2) return 0;
-    return curvatureFromDerivatives(...derivativesAt(anchors, t), controlReach(anchors));
+    return curvatureFromDerivatives(...derivativesAt(anchors, t));
   },
   discriminators(anchors) {
     const out: Discriminator[] = [];

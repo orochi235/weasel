@@ -35,3 +35,11 @@ describe('nurbs curvature with uneven weights', () => {
     expect(nurbs.curvatureAt([{ x: 0, y: 0, weight: 3 }, { x: 50, y: 70 }], 0.3)).toBeCloseTo(0, 12);
   });
 });
+
+it('measures curvature against the active knot span', () => {
+  const anchors = [[0, 0], [0.01, 0], [0.02, 0.01], [0.03, 0.02], [0.04, 0.03], [0.05, 0.04], [0.06, 0.05]]
+    .map(([x, y]) => ({ x, y }));
+  const far = [...anchors.slice(0, -1), { x: 1e6, y: 0 }];
+  expect(nurbs.curvatureAt(far, 0)).toBeCloseTo(100 / 3, 10);
+  expect(nurbs.curvatureAt(far, 0)).toBe(nurbs.curvatureAt(anchors, 0));
+});
