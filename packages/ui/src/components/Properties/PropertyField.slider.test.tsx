@@ -184,6 +184,41 @@ describe('slider field', () => {
     );
     expect(screen.getByRole('spinbutton')).toHaveValue('pill');
   });
+
+  it('reads typed text back through parse where format shows a derived value', () => {
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <PropertyField
+        kind="number"
+        control="slider"
+        label="Gap"
+        value={0.25}
+        min={-1}
+        max={1}
+        step={0.01}
+        onChange={onChange}
+        onCancel={onCancel}
+        format={(v) => `${Math.round(v * 100)}%`}
+        parse={(text) => Number.parseFloat(text) / 100}
+      />,
+    );
+    const readout = screen.getByRole('spinbutton');
+    expect(readout).toHaveValue('25%');
+    const type = (value: string) => {
+      fireEvent.focus(readout);
+      fireEvent.change(readout, { target: { value } });
+      fireEvent.blur(readout);
+    };
+    type('50%');
+    type('-40');
+    type('300');
+    expect(onChange.mock.calls).toEqual([[0.5], [-0.4], [1]]);
+    type('wide');
+    expect(onChange).toHaveBeenCalledTimes(3);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the readout to every place its step is written with', () => {
     const { rerender } = render(
       <PropertyField kind="number" control="slider" label="Op" value={0.25} min={0} max={1} step={0.25} onChange={() => {}} />,

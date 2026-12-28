@@ -241,6 +241,7 @@ function SliderReadout(p: SliderProps) {
       stops={usableStops(p.stops, min, max).map((s) => s.value)}
       display={p.display ?? stepDisplay(step)}
       format={p.format}
+      parse={p.parse}
       unit={p.unit}
       accepts={p.accepts}
       settleWhenIdle={p.settleWhenIdle}
@@ -288,6 +289,8 @@ interface EditableReadoutProps {
   stops?: readonly number[];
   display: Display;
   format?: (value: number) => ReactNode;
+  /** Reads what `format` shows back into a value. */
+  parse?: (text: string) => number;
   unit?: ReactNode;
   /** Units a person may type, as a typed field's `accepts`. */
   accepts?: Readonly<UnitTable>;
@@ -313,15 +316,16 @@ interface EditableReadoutProps {
  * cancels on Escape, and steps like the track beside it. Clicks are stopped so
  * a wrapping <label> doesn't forward focus to the slider thumb.
  */
-function EditableReadout({ named, value, values, keys, samples, stops = [], display, format, unit, accepts, settleWhenIdle, disabled, disabledReason, pressed, ...reports }: EditableReadoutProps) {
+function EditableReadout({ named, value, values, keys, samples, stops = [], display, format, parse, unit, accepts, settleWhenIdle, disabled, disabledReason, pressed, ...reports }: EditableReadoutProps) {
   const hold = useNativeHold({ disabled, disabledReason, 'aria-describedby': named['aria-describedby'] });
   const { onChange, onCancel, onClear, onOffset } = hold.callbacks(reports);
   const locale = { locale: useFieldLocale() };
   const text = (n: number) => (format ? nodeText(format(n)) : qty(n, display, locale).text);
-  const read = reader(accepts, display, locale.locale);
+  // The box writes a typed minus as `−`, which `parse` takes as the `-` it was typed as.
+  const read = parse ? (typed: string) => parse(typed.replace(/−/g, '-')) : reader(accepts, display, locale.locale);
   const readOffset = offsetReader(accepts, display, locale.locale);
   // The box writes a typed minus as `−`, so `−=` is read as the `-=` it was typed as.
-  const offset = (typed: string) => offsetIn(typed.replace(/^(\s*)−=/, '$1-='), readOffset);
+  const offset = (typed: string) => (parse ? null : offsetIn(typed.replace(/^(\s*)−=/, '$1-='), readOffset));
   // An offset with no `onOffset` to take it moves the value; else the text is a value, held to its bounds.
   const readValue = (typed: string) => {
     const by = offset(typed);
@@ -350,7 +354,7 @@ function EditableReadout({ named, value, values, keys, samples, stops = [], disp
         aria-valuetext={format ? shown : qty(value, display, locale).spoken}
         aria-valuemin={Number.isFinite(values.min) ? values.min : undefined}
         aria-valuemax={Number.isFinite(values.max) ? values.max : undefined}
-        inputMode={accepts ? 'text' : 'decimal'}
+        inputMode={accepts || parse ? 'text' : 'decimal'}
         className={s.readoutInput}
         style={fit as CSSProperties}
         value={draft ?? shown}
