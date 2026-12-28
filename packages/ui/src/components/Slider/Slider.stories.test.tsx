@@ -218,6 +218,22 @@ describe('Slider stories, the controls each shows', () => {
   const hidden = (story: { argTypes?: unknown }, name: string) =>
     (story.argTypes as Record<string, { table?: { disable?: boolean } }> | undefined)?.[name]?.table?.disable === true;
 
+  it('shows range controls that can represent each story’s default', () => {
+    type Control = { control?: { type?: string; min?: number; max?: number }; table?: { disable?: boolean } };
+    for (const [name, story] of Object.entries(stories)) {
+      if (name === 'default') continue;
+      const args = new Map(Object.entries({ ...meta.args, ...story.args }));
+      const controls = { ...meta.argTypes, ...story.argTypes } as Record<string, Control>;
+      for (const [key, { control, table }] of Object.entries(controls)) {
+        if (table?.disable || control?.type !== 'range') continue;
+        const value = args.get(key);
+        expect(typeof value, `${name}.${key}`).toBe('number');
+        expect(value, `${name}.${key}`).toBeGreaterThanOrEqual(control.min!);
+        expect(value, `${name}.${key}`).toBeLessThanOrEqual(control.max!);
+      }
+    }
+  });
+
   it('gives the Thumb count control and its arg to the Playground alone', () => {
     expect(meta.args).not.toHaveProperty('thumbCount');
     expect(meta.argTypes).not.toHaveProperty('thumbCount');
