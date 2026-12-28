@@ -20,7 +20,7 @@ const viewAt = (_pointerId: number | null, x: number): { id: string | null } =>
 const resolver = { at: viewAt, begin: viewAt, end: (): void => {} };
 const DROP: Action = { id: 'test.drop', label: 'drop', defaultBinding: { kind: 'drop' }, invoker: { timing: 'immediate', run: () => {} } };
 
-describe('a drop whose items arrive after the pointer changed view', () => {
+describe('a drop followed by a move into another view', () => {
   it('dispatches with the context of the view it landed in', async () => {
     const root = createDispatcher();
     const panel = createDispatcher();
@@ -71,8 +71,8 @@ describe('a drop whose items arrive after the pointer changed view', () => {
 
 describe.each([
   ['closes', false], ['is replaced by one with its id', true],
-])('a drop whose view %s while its items arrive', (_how, replaced) => {
-  it('runs on no other view', async () => {
+])('a drop whose view %s after the drop', (_how, replaced) => {
+  it('runs once on the view it landed on', async () => {
     const root = createDispatcher();
     const panel = createDispatcher();
     const otherKinds: string[] = [];
@@ -115,6 +115,6 @@ describe.each([
     live.targets = replaced ? [{ ...target, dispatcher: successor }] : [];
     await act(async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); });
     expect(otherKinds).not.toContain('drop');
-    expect(ran).not.toHaveBeenCalled();
+    expect(ran).toHaveBeenCalledOnce();
   });
 });

@@ -14,14 +14,14 @@ import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { DepRegistryProvider } from '../actions/depRegistry';
 import type { BodyClassification } from '@weasel-js/gestures';
 import { createDispatcher } from './dispatcher';
-import type { DispatcherChannels, GestureDispatcherOptions } from './gestureDispatcherOptions';
+import type { DispatcherChannels, UseGestureDispatcherOptions } from './gestureDispatcherOptions';
 import { startCarry } from '../carry';
 import { useGestureDispatcher } from './useGestureDispatcher';
 
 function Probe({ actions, channels, classifyTarget, views }: {
   actions: Action[];
   channels?: DispatcherChannels;
-  views?: GestureDispatcherOptions['views'];
+  views?: UseGestureDispatcherOptions['views'];
   classifyTarget?: (w: { x: number; y: number }) => BodyClassification;
 }) {
   const registry = useActionsRegistry();
