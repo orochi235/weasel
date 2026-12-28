@@ -1587,3 +1587,18 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   frame px, for both `Popover` and `Tooltip`. Correcting the height afterward leaves left and right placements wrong.
   Closes when a browser test at scale 0.5, with the trigger at 60% of the viewport height, gives every placement the
   height its side really has.
+
+- **(P2) [agent] A recording leaves out text typed in the canvas's text editor, so a replay commits the old text
+  (scour apps.guide-stoat.src.steps.part4_2 D12).** The double-click that opens the editor is recorded and the typing is
+  not, and a replayed key inserts no text. Record the text each edit receives as an event of its own, and have replay
+  write it into the open editor; it spans `packages/replay`, text-dom, and text-tools. Mike ruled on 2026-12-27 that
+  recordings, draw's saved files included, hold what people type into labels, so correct the replay README, reference
+  9.9's table of recorded keys, and Chapter 50, which all say typing is left out. Closes when a recorded label edit
+  replays to the same text in Chapter 50's example and in draw, through a saved file.
+
+- **(P3) [agent] A mixed or unset `ColorField` cannot be set directly to its placeholder color (scour ui.components.part1_2
+  D72).** The native input holds `#000000` there, and a browser fires no event when the color already shown is accepted,
+  so black takes two picks. Mike ruled on 2026-12-27 for a visible action that takes the color shown, such as "Use
+  black", beside the swatch or in the chip's menu, while the value is a placeholder. Closes when one use of the action
+  on a mixed, an unset, and an unreadable field each commits `#000000` as one edit, from the pointer and the keyboard,
+  a read-only or disabled field refuses it, and opening and closing the picker still commits nothing.
