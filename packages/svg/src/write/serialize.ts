@@ -315,9 +315,7 @@ function pathXml(
   const midApart = drawsMidApart(node);
   if (outlined || midApart) registry.usePrivateNamespace();
   if (node.stroke) {
-    // An outline is exact on either side of the edge, so SVG's
-    // missing alignment loses nothing.
-    const strokeAttrs = strokeAttrsFor(node.stroke, registry, outlined ? () => {} : warn, node.seat);
+    const strokeAttrs = strokeAttrsFor(node.stroke, registry, warn, node.seat, outlined);
     const written = outlined ? outlinedStrokeAttrs(node.stroke, strokeAttrs)
       : hasZeroWidth(node) ? privateMarkerAttrs(strokeAttrs)
       : midApart ? privateMidMarker(strokeAttrs) : strokeAttrs;

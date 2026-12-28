@@ -124,9 +124,9 @@ export interface MarkerSeat { start: boolean; end: boolean }
 
 /** `seat` says which ends of the element were cut back for their heads, which then take their seated defs. */
 export function strokeAttrsFor(
-  stroke: SvgStroke, registry: PaintServerRegistry, warn: Warn, seat?: MarkerSeat,
+  stroke: SvgStroke, registry: PaintServerRegistry, warn: Warn, seat?: MarkerSeat, alignmentDrawn = false,
 ): string[] {
-  warnStrokeAlign(stroke.align, warn);
+  if (!alignmentDrawn) warnStrokeAlign(stroke.align, warn);
   // `SvgStroke.opacity` and the paint's own `opacity` are two models of one
   // SVG attribute, and parse fills in both. Emitting each would write
   // `stroke-opacity` twice, which is not well-formed XML.
