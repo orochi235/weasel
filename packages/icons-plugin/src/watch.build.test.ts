@@ -55,7 +55,9 @@ describe.each([
   }],
   ['rolldown', (mode: Mode) => {
     const plugins = [weaselIcons.rolldown({ mode })];
-    return (input: string, output: Output | Output[]) => rolldownWatch({ input, plugins, output }) as unknown as Watcher;
+    return (input: string, output: Output | Output[]) => rolldownWatch({
+      input, plugins, output: [output].flat().map((options) => ({ ...options, minify: false })),
+    }) as unknown as Watcher;
   }],
 ])('a %s watch build', (_name, factory) => {
   const start = (input: string, mode: Mode, out = '../out') => factory(mode)(input, { dir: join(input, out), entryFileNames: 'a.js' });
