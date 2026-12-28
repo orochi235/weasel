@@ -101,7 +101,7 @@ export const takenInFlight: DispatchRecord = predicted(53529700, {
 /** Shift+Space with nothing bound to it. */
 export const nothingMatched: DispatchRecord = dispatched(53529100, { actions: [] }, pressKey(' ', { shift: true }));
 
-export const emptyPasses = (keymapEligible: boolean, outsideEligible: boolean): DispatchRecord =>
+const emptyPasses = (keymapEligible: boolean, outsideEligible: boolean): DispatchRecord =>
   dispatched(53529410, {
     actions: [
       {
@@ -117,3 +117,7 @@ export const emptyPasses = (keymapEligible: boolean, outsideEligible: boolean): 
     entries: [loupe('3')],
     keymap: 'loupe',
   }, pressKey('3'));
+
+export const emptyKeymapPass = emptyPasses(false, true);
+export const emptyOutsidePass = emptyPasses(true, false);
+export const emptyKeymapAndOutsidePasses = emptyPasses(false, false);

@@ -59,11 +59,10 @@ describe('FallthroughDiagram', () => {
   });
 
   it.each([
-    [false, true, ['keymap']],
-    [true, false, ['outside']],
-    [false, false, ['keymap', 'outside']],
-  ] as const)('keeps both passes when keymap eligibility is %s and outside eligibility is %s', (keymap, outside, dropped) => {
-    const record = fixtures.emptyPasses(keymap, outside);
+    [false, true, ['keymap'], fixtures.emptyKeymapPass],
+    [true, false, ['outside'], fixtures.emptyOutsidePass],
+    [false, false, ['keymap', 'outside'], fixtures.emptyKeymapAndOutsidePasses],
+  ] as const)('keeps both passes when keymap eligibility is %s and outside eligibility is %s', (keymap, outside, dropped, record) => {
     expect(record.passes).toEqual(['keymap', 'outside']);
     expect(record.dropped.map((candidate) => candidate.pass)).toEqual(dropped);
     renderWithIcons(<FallthroughDiagram record={record} />);
