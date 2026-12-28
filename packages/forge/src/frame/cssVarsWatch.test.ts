@@ -141,3 +141,133 @@ it('discovers an added open shadow root and watches its stylesheet', async () =>
     story.remove();
   }
 });
+
+it('reads a scoped token from the same element before and after an override', () => {
+  const style = document.createElement('style');
+  style.textContent = ':root { --fg-t-ink: red; --fg-t-quiet: 1px; } .theme { --fg-t-ink: blue; --fg-t-quiet: 2px; color: var(--fg-t-ink); }';
+  document.head.append(style);
+  const theme = document.createElement('div');
+  theme.className = 'theme';
+  document.body.append(theme);
+  const overrides = createOverrides(document, '.theme');
+  const reports: CssVarReport[][] = [];
+  const watch = watchCssVars(document, overrides, (vars) => reports.push(vars), { under: document.body, tokens: ['--fg-t-quiet'] });
+  try {
+    watch.scan();
+    expect(reports.at(-1)).toContainEqual({ name: '--fg-t-ink', value: 'blue', overridden: false, used: true });
+    expect(reports.at(-1)).toContainEqual({ name: '--fg-t-quiet', value: '2px', overridden: false, used: false, unreferenced: true });
+    overrides.set('--fg-t-ink', 'green');
+    watch.revise(['--fg-t-ink']);
+    expect(reports.at(-1)).toContainEqual({ name: '--fg-t-ink', value: 'green', overridden: true, used: true });
+  } finally {
+    watch.dispose();
+    overrides.dispose();
+    theme.remove();
+  }
+});
+
+it('refreshes while mutations continue arriving inside the settle window', async () => {
+  vi.useFakeTimers();
+  const story = document.createElement('div');
+  story.style.setProperty('--fg-t-gap', '1px');
+  document.body.append(story);
+  const overrides = createOverrides(document);
+  const reports: CssVarReport[][] = [];
+  const watch = watchCssVars(document, overrides, (vars) => reports.push(vars), { under: story, root: story, tokens: ['--fg-t-gap'] });
+  try {
+    watch.scan();
+    for (let step = 2; step <= 7; step++) {
+      story.style.setProperty('--fg-t-gap', `${step}px`);
+      await Promise.resolve();
+      vi.advanceTimersByTime(20);
+    }
+    expect(reports.at(-1)).toContainEqual(expect.objectContaining({ name: '--fg-t-gap', value: '6px' }));
+  } finally {
+    watch.dispose();
+    overrides.dispose();
+    story.remove();
+  }
+});
+
+it('refreshes when an existing stylesheet changes its media attribute', async () => {
+  vi.useFakeTimers();
+  const sheet = document.createElement('style');
+  sheet.textContent = ':root { --fg-t-gap: 4px; }';
+  sheet.media = 'not all';
+  document.head.append(sheet);
+  // jsdom does not apply media conditions when computing the cascade.
+  const computed = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+    const style = computed(element);
+    const get = style.getPropertyValue.bind(style);
+    style.getPropertyValue = (name) => (name === '--fg-t-gap' && sheet.media === 'not all' ? '' : get(name));
+    return style;
+  });
+  const overrides = createOverrides(document);
+  const reports: CssVarReport[][] = [];
+  const watch = watchCssVars(document, overrides, (vars) => reports.push(vars), { under: document.body, tokens: ['--fg-t-gap'] });
+  try {
+    watch.scan();
+    expect(reports.at(-1)).toEqual([]);
+    sheet.media = 'all';
+    await Promise.resolve();
+    vi.advanceTimersByTime(100);
+    expect(reports.at(-1)).toContainEqual(expect.objectContaining({ name: '--fg-t-gap', value: '4px' }));
+  } finally {
+    watch.dispose();
+    overrides.dispose();
+  }
+});
+
+it('refreshes when a stylesheet media query changes and removes the listener on disposal', () => {
+  vi.useFakeTimers();
+  const sheet = document.createElement('style');
+  sheet.textContent = '@media (prefers-reduced-motion: reduce) { :root { --fg-t-motion: 0s; } }';
+  document.head.append(sheet);
+  const query = new EventTarget();
+  const matchMedia = vi.fn().mockReturnValue(query);
+  vi.stubGlobal('matchMedia', matchMedia);
+  const remove = vi.spyOn(query, 'removeEventListener');
+  let reduce = false;
+  const computed = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+    const style = computed(element);
+    const get = style.getPropertyValue.bind(style);
+    style.getPropertyValue = (name) => (name === '--fg-t-motion' ? (reduce ? '0s' : '1s') : get(name));
+    return style;
+  });
+  const overrides = createOverrides(document);
+  const reports: CssVarReport[][] = [];
+  const watch = watchCssVars(document, overrides, (vars) => reports.push(vars), { under: document.body, tokens: ['--fg-t-motion'] });
+  try {
+    watch.scan();
+    expect(matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
+    reduce = true;
+    query.dispatchEvent(new Event('change'));
+    vi.advanceTimersByTime(100);
+    expect(reports.at(-1)).toContainEqual(expect.objectContaining({ name: '--fg-t-motion', value: '0s' }));
+  } finally {
+    watch.dispose();
+    overrides.dispose();
+    vi.unstubAllGlobals();
+  }
+  expect(remove).toHaveBeenCalledWith('change', expect.any(Function));
+});
+
+it('discovers a reference from an override on an unlisted name and drops it when replaced', () => {
+  const overrides = createOverrides(document);
+  const reports: CssVarReport[][] = [];
+  const watch = watchCssVars(document, overrides, (vars) => reports.push(vars), { under: document.body });
+  try {
+    watch.scan();
+    overrides.set('--fg-t-alias', 'var(--fg-t-accent)');
+    watch.revise(['--fg-t-alias']);
+    expect(reports.at(-1)).toContainEqual(expect.objectContaining({ name: '--fg-t-accent' }));
+    overrides.set('--fg-t-alias', 'red');
+    watch.revise(['--fg-t-alias']);
+    expect(reports.at(-1)).toEqual([]);
+  } finally {
+    watch.dispose();
+    overrides.dispose();
+  }
+});
