@@ -1,5 +1,4 @@
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react';
-import { maxOf } from '@weasel-js/geom';
 import { useLatest } from '@weasel-js/react';
 import { hasLayout } from './hasLayout';
 import s from './Slider.module.css';
@@ -49,13 +48,22 @@ function stagger(row: HTMLElement): void {
     const start = fitTrack(centered, width, edges);
     return { start, end: start + width, shift: start - centered, height: item.offsetHeight };
   });
-  const rowHeight = maxOf(boxes, (b) => b.height);
   const rows = staggerRows(boxes, GAP);
+  const heights: number[] = [];
+  rows.forEach((index, i) => {
+    heights[index] = Math.max(heights[index] ?? 0, boxes[i]!.height);
+  });
+  let height = 0;
+  const tops = heights.map((size) => {
+    const top = height;
+    height += size;
+    return top;
+  });
   shown.forEach((item, i) => {
-    item.style.top = `${rows[i]! * rowHeight}px`;
+    item.style.top = `${tops[rows[i]!]!}px`;
     item.style.marginLeft = `${boxes[i]!.shift}px`;
   });
-  row.style.height = `${(maxOf(rows) + 1) * rowHeight}px`;
+  row.style.height = `${height}px`;
 }
 
 /** {@link useResizeWatch}, calling `onResize` a frame after the resize, once however many it hears in that frame: for a
