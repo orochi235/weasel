@@ -17,7 +17,7 @@ import { leftOutOfText } from '../read/hiddenElement';
 import { tagOf } from '../read/svgTag';
 import { nested } from '../read/nestingLimit';
 import { LAID_ATTR } from '../text/laidLines';
-import { ALIGN_ATTR, JUSTIFY_ATTR } from '../text/tspanLines';
+import { ALIGN_ATTR } from '../text/tspanLines';
 import { advancesOf, anchorChunks, anchorShare, anchorsAtStart, extentOf, lastListed, lineCompensation } from './textChunks';
 
 /** Whether `text`, `el`'s own by default, has white space SVG's default
@@ -247,7 +247,7 @@ export interface Piece { tspan: Element | null; run: StyledRun }
 
 /** Whether weasel wrote `text` with each word of its justified lines at an `x` of its own, which its layout works out again. */
 const spreadByLayout = (text: Element): boolean =>
-  text.hasAttribute(LAID_ATTR) && (text.getAttribute(ALIGN_ATTR) === 'justify' || text.getAttribute(JUSTIFY_ATTR) === 'true');
+  text.hasAttribute(LAID_ATTR) && text.getAttribute(ALIGN_ATTR) === 'justify';
 
 /** The last of `pieces` whose `<tspan>` places a glyph with an `x` of its own
  *  on the line a glyph before it is on, or -1 for none. `opens` says which
