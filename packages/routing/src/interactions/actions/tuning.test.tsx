@@ -21,6 +21,21 @@ function immediate(run = vi.fn()): Action {
 }
 
 describe('tuneAction', () => {
+  it.each([true, false])('passes all tuning layers to an overriding gate, with an original gate: %s', (own) => {
+    const action = own ? { ...immediate(), enabled: () => false } : immediate();
+    const tuned = tuneAction(action, [
+      { params: { axis: 'x' } },
+      { enabled: (_deps, _at, _carried, params) => params?.axis === 'x' && params.size === 2 },
+      { params: { size: 2 } },
+    ]);
+    expect(tuned.enabled?.({}, undefined, undefined, undefined)).toBe(true);
+  });
+
+  it('resolves eligibility params for an action that only previews', () => {
+    const tuned = tuneAction({ id: 'preview', label: 'Preview', preview: () => {} }, [{ params: { viewId: 'minimap' } }]);
+    expect(invokedParams({ ...tuned })).toEqual({ viewId: 'minimap' });
+  });
+
   it("fills params in beneath what the invocation passes", () => {
     const run = vi.fn();
     const tuned = tuneAction(immediate(run), [{ params: { axis: 'y', pivot: 'pointer' } }]);
