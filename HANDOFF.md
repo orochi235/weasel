@@ -17,14 +17,15 @@ runs not on `main`: `git branch --no-merged main | grep -c scour`, read again af
 
 - **Passed on the fleet at `0534de8700`:** eslint on svg, stroke, loupe, hud's loupe, and forge's vite; svg and stroke's tests; loupe, hud, forge
   vite, and labkit loupe tests.
-- **Typecheck: no valid result yet.** Plain `npm run typecheck` on msb-uai and on teitou read that node's own weasel checkout (`docs/fleet.md`, "A
-  typecheck sent by hand"), so its 300-odd errors mean nothing. `gate39.sh` runs the whole gate project through vitest, which rewrites the file at
-  fault; `hand39-gate.log` ends `=== gate39 at <sha> exited 0` when good.
+- **The gate project at `42c638a2e5`: 33 passed, 3 failed, from two causes, both fixed since.** A loupe test's surface lacked `inLens`, and
+  `packages/font/src/domFace.ts` (from `ci-linux`) kept a per-document `WeakMap`, now a `createPart`. The rerun is `hand39-gate2.log`; font, hud
+  loupe, forge shell, and labkit state tests are `hand39-tests.log`. Each ends `=== ... exited 0` when good. Don't typecheck with a plain
+  `npm run typecheck` sent by hand: two nodes read their own weasel checkout (`docs/fleet.md`). `gate39.sh` avoids it.
 
 **Next, in order:**
 
-1. Read `hand39-gate.log`, and fix what it finds.
-2. forge.shell.cssVars_2 (run 2364) is merged in too, all 24 fixes, its run stopped before it verified. Nothing has tested it yet: the batch run does.
+1. Read `hand39-gate2.log` and `hand39-tests.log`, and fix what they find.
+2. forge.shell.cssVars_2 (run 2364) is merged in too, all 24 fixes, its run stopped before it verified. `hand39-tests.log` is its first test.
 3. Merge `main` in again, then one `npm run test:batch` from the worktree, detached with setsid to a log of its own. The batch touches
    `vitest.config.ts`, so it is a full run. It should also cover what the lanes never ran: the `node-headless` and `prefs-kernel-app`
    consumers, the bundle smoke script, and `check:unnameable`.
