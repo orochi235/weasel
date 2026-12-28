@@ -36,6 +36,8 @@ import { collectElementsByTag } from './elements';
 interface DrawnMarker {
   key: string;
   drawing: MarkerDrawing;
+  /** What tells its drawing from another marker's. */
+  hash: string;
 }
 
 type MarkerRole = 'start' | 'mid' | 'end';
@@ -50,8 +52,9 @@ const MARKER_FIELDS = [
 /**
  * Resolve every marker reference the tree holds that no registered entry
  * answers to, by reading the document's own `<marker>` into the reference as
- * its `drawing`, and answer an entry for each. One the document does not
- * define, or defines with nothing drawable, warns and is dropped.
+ * its `drawing`, and answer an entry for each, a further drawing of one key
+ * under the key and a hash. One the document does not define, or defines with
+ * nothing drawable, warns and is dropped.
  *
  * A drawing is minted per reference rather than per `<marker>`, because two
  * things SVG decides at the use site are fixed in the kit's entry: a
@@ -66,6 +69,19 @@ export function ingestMarkers(
 ): MarkerEntry[] {
   const defs = collectElementsByTag(root, MARKER_TAGS);
   const minted = new Map<string, DrawnMarker | null>();
+  const byDrawing = new Map<string, DrawnMarker>();
+  /** What `el` draws for a reference, under `key` or one of its own; a key's drawings the same but for rounding are one. */
+  const mint = (el: Element, id: string, role: MarkerRole, unit: number, scale: number, key?: string): DrawnMarker | null => {
+    const cacheKey = JSON.stringify([id, role, unit, scale]);
+    const known = minted.get(cacheKey);
+    if (known !== undefined) return known;
+    const own = drawnMarkerFrom(el, id, role, unit, gradients, onWarn, scale);
+    const name = own && JSON.stringify([key ?? own.key, own.hash]);
+    const drawn = own && (byDrawing.get(name!) ?? { ...own, key: key ?? own.key });
+    if (drawn) byDrawing.set(name!, drawn);
+    minted.set(cacheKey, drawn);
+    return drawn;
+  };
   // A document this package wrote names a kit marker by its key; any other document's def of that id is its own.
   const ours = declaresWeaselNamespace(root.ownerDocument?.documentElement ?? root);
 
@@ -94,21 +110,15 @@ export function ingestMarkers(
       if (keyed) {
         // An unregistered key comes along as the def's geometry in marker
         // units: a sized def is drawn in user space at one unit per resolved size.
-        if (getMarker(keyed.key) === undefined && !minted.has(keyed.key)) {
-          const unit = keyed.size === undefined ? w : resolveMarkerSize({ key: keyed.key, size: keyed.size }, 1);
-          const drawn = drawnMarkerFrom(el, id, role, unit, gradients, onWarn);
-          minted.set(keyed.key, drawn && { ...drawn, key: keyed.key });
-        }
-        const drawn = minted.get(keyed.key);
+        const unit = keyed.size === undefined ? w : resolveMarkerSize({ key: keyed.key, size: keyed.size }, 1);
+        const drawn = getMarker(keyed.key) === undefined ? mint(el, id, role, unit, 1, keyed.key) : undefined;
         const size = typeof keyed.size === 'number' ? keyed.size * s : keyed.size;
         if (drawn === null) delete stroke[field];
         else if (drawn === undefined && size === undefined) stroke[field] = keyed.key;
         else stroke[field] = { key: keyed.key, ...(size !== undefined ? { size } : {}), ...(drawn ? { drawing: drawn.drawing } : {}) } satisfies MarkerRef;
         continue;
       }
-      const cacheKey = `${id}\u0000${role}\u0000${w}\u0000${s}`;
-      if (!minted.has(cacheKey)) minted.set(cacheKey, drawnMarkerFrom(el, id, role, w, gradients, onWarn, s));
-      const drawn = minted.get(cacheKey)!;
+      const drawn = mint(el, id, role, w, s);
       if (drawn) stroke[field] = { key: drawn.key, drawing: drawn.drawing } satisfies MarkerRef;
       else delete stroke[field];
     }
@@ -130,7 +140,10 @@ export function ingestMarkers(
   nodes.forEach(visit);
 
   const out = new Map<string, MarkerEntry>();
-  for (const drawn of minted.values()) if (drawn) out.set(drawn.key, markerFromDrawing(drawn.key, drawn.drawing));
+  for (const drawn of byDrawing.values()) {
+    const key = out.has(drawn.key) ? `${drawn.key}-${drawn.hash}` : drawn.key;
+    out.set(key, markerFromDrawing(key, drawn.drawing));
+  }
   return [...out.values()];
 }
 
@@ -267,6 +280,7 @@ function drawnMarkerFrom(
 
   return {
     key,
+    hash,
     drawing: {
       d: pathToD(joined),
       ...(fillRule !== 'nonzero' ? { fillRule } : {}),

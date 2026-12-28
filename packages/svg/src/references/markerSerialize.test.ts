@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { getMarker, pathFromD, registerMarker } from '@weasel-js/core';
 import { serializeSvg } from '../write/serialize';
 import { parseSvg } from '../read/parse';
-import type { SvgNode } from '../types';
+import type { SvgNode, SvgPathNode } from '../types';
 
 const line = (extra: Record<string, unknown> = {}): SvgNode[] => [{
   kind: 'path' as const,
@@ -240,6 +240,23 @@ describe('a marker whose drawing reads its stroke', () => {
     } finally {
       unregister();
     }
+  });
+
+  it('reopens with each stroke\'s own drawing where nothing is registered under the key', () => {
+    const unregister = registerMarker({
+      id: 'app--head', reads: ['cap'], path: ({ size, stroke }) => pathFromD(`M0 0L${(stroke.cap === 'round' ? -3 : -1) * size} 0`),
+    });
+    let svg: string;
+    try {
+      svg = serializeSvg(twoLines({ markerEnd: 'app--head', cap: 'round' }, { markerEnd: 'app--head', cap: 'butt' }));
+    } finally {
+      unregister();
+    }
+    const { nodes, markers } = parseSvg(svg);
+    expect(nodes.map((n) => (n as SvgPathNode).stroke?.markerEnd)).toMatchObject([
+      { key: 'app--head', drawing: { d: 'M0 0L-3 0' } }, { key: 'app--head', drawing: { d: 'M0 0L-1 0' } },
+    ]);
+    expect(markers!.map((m) => m.id)).toEqual(['app--head', expect.stringMatching(/^app--head-./)]);
   });
 
   it('keeps one def where the entry says it reads no stroke field', () => {

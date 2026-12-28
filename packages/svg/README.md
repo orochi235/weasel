@@ -252,7 +252,9 @@ as that sized reference, carrying the def's geometry if nothing is registered
 under the key. Any other `<marker>` is read into the stroke's reference as its
 `drawing`, keyed by its id plus a hash of what it draws, so it lasts as long
 as the stroke does and registers nothing. `ParseResult.markers` lists an entry
-for each, for registering to use on other strokes. It is minted per reference rather than per
+for each, for registering to use on other strokes; where two defs of one
+`wzl:key` draw differently, the second is listed under the key with a hash of
+what it draws. It is minted per reference rather than per
 def, because a `userSpaceOnUse` size and an `orient="auto"` start both depend on
 the referencing stroke. `wzl:inset` restores the inset; without it the inset is
 0. A reference to a marker neither registered nor defined warns and is dropped.
