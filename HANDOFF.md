@@ -12,9 +12,8 @@ word for word, 2026-12-28: "yes to all". **Not approved, so ask first:** a real 
 `docs/HANDOFF.md`, "Landing rethink".
 
 1. **Done:** all five nodes run onto `a35d6f6`, which has `--min-free`.
-2. **`.onto/promote` is written, with `npm run test:fleet -- HEAD --tests <name>…` for its retests** (on `main`). Next: make `stable` at the
-   last commit a full run passed, then `onto promote --dry ~/src/weasel`. Its checkout is outside the repository with no install, so every
-   command borrows this one's (`scripts/link-workspaces.mjs`).
+2. **Done:** `.onto/promote` is on `main`, with `npm run test:fleet -- HEAD --tests <name>…` for its retests. `stable` is at `b80d561a7d`, which passed a
+   full `test:batch` (local only). `onto promote --dry ~/src/weasel` prints the right plan and moves nothing. No real promotion has run.
 3. **Waits on Mike:** the first real promotion, then `--enable`. Put these to him: onto's `docs/TODO.md` entry on reverting an innocent commit; the
    `after:` step commits load-failure entries to `docs/TODO.md` on `main`; and those commits or a revert make skulkr hold its own pushes.
 4. **Done:** skulkr's lander that lands each branch alone is on skulkr's `main` (`07a7d5ed`), not pushed and off until a config turns it on. Its
