@@ -1,3 +1,4 @@
+import { laidOutPx } from './captureBaseline';
 import { keepCanvas, keepImage, keepVideo } from './captureReplaced';
 
 function keepInput(el: HTMLInputElement, out: HTMLInputElement): void {
@@ -53,8 +54,8 @@ function drawMixed(style: CSSStyleDeclaration, disabled: boolean, out: HTMLInput
   const drawn: [string, string][] = [
     ['appearance', 'none'],
     ['box-sizing', 'border-box'],
-    ['width', style.width],
-    ['height', style.height],
+    ['width', laidOutPx(style.width)],
+    ['height', laidOutPx(style.height)],
     ...['top', 'right', 'bottom', 'left'].map((edge): [string, string] => [`margin-${edge}`, style.getPropertyValue(`margin-${edge}`)]),
     ['padding', '0'],
     ['border', '0'],

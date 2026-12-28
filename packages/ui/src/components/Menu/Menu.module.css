@@ -191,3 +191,7 @@ a.row {
   padding: var(--wzl-space-2);
   outline: none;
 }
+
+.picker input[type='range'] {
+  min-inline-size: 7.5rem;
+}
