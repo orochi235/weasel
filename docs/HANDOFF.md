@@ -8,8 +8,8 @@ Delete it when the work below has merged.
 > let's make the requisite blits changes for all 5, along with the reset button. any others that you can do in parallel,
 > let's do
 
-(2026-12-27.) It is kouhai **t-1584 #blits-five-and-reset**: `settle` it once batch-hand39 is on `main` and the three
-entries below are done.
+(2026-12-27.) It is kouhai **t-1584 #blits-five-and-reset**: `settle` it once the three entries below are done.
+The rest of the request is on `main`, with hand batch 39.
 
 **The number it moves:** open TODO entries, `cat docs/TODO.md docs/PERF.md | grep -cE '^- \*\*\(P[0-9.]+\)'`. Lead the
 report with it. This branch retires three (clock D42, animator.timeline D45, labkit.clock.transport D51).
@@ -18,14 +18,13 @@ report with it. This branch retires three (clock D42, animator.timeline D45, lab
 
 | Work | Where | State |
 |---|---|---|
-| D9, D53, the reset button, the geom entries, `next-lanes` | `batch/2026-12-28-hand39` | the session "Tidy and resume" is landing them; do not touch those branches |
+| D9, D53, the reset button, the geom entries, `next-lanes`, and the fractional-offset freeze | `main` | landed with hand batch 39 (2026-12-27), its full batch run green at `12416848e1`; not pushed |
 | D45, and event times under an eased remap | `blits-three` | done: every clock and animator test green with property tests on, 40 of the 45 new ones red on the old code |
 | D42 | `blits-three` | done, green in the same run |
 | D51 | `blits-three` | written, **six labkit tests red**: see below |
-| A page freeze booking events at a fractional offset | `booking-fraction`, off `main` | going into batch-hand39, so add no commits to it; the same change is on `blits-three` as `359f2eda68` |
 
-`blits-three` was cut from `batch/2026-12-28-hand39` at `0534de8700`, so it lands after that batch, and only after a blits
-release: it uses `remapStretches`, `historyMs`, `CatchUp`, and `KeyLerps`. **The release is Mike's**, level and time. Then
+`blits-three` has `main` merged in as of `9559cf2e49`, without conflicts, and no test has run since that merge. It lands only
+after a blits release: it uses `remapStretches`, `historyMs`, `CatchUp`, and `KeyLerps`. **The release is Mike's**, level and time. Then
 raise every `@msb235/blits` range and pin (`grep -rn '"@msb235/blits"' --include=package.json packages`).
 
 ## Next: D51's stray frame, in blits first
@@ -69,6 +68,6 @@ ALPO_BLITS=$HOME/src/blits onto do --task <name> --kind test --expect 4m --timeo
 ```
 
 The setup's `@weasel-js/headless` build failure is expected until the release. Remove that checkout with
-`git worktree remove` when this is done. The root typecheck's one error on this branch, `lensControls.test.ts`, is fixed in the batch.
+`git worktree remove` when this is done.
 
 The brief for new lanes is `~/.claude-msb/handoff/weasel-lane-brief.md`. Nothing is pushed.
