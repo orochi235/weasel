@@ -22,18 +22,35 @@ svg.cssAnimation D53 in `docs/TODO.md`. Only the first three needed blits, and M
 |---|---|---|
 | blits: history length, remap stretches, frame catch-up | blits `main`, local | merged with its suite, typecheck, and lint green; not pushed, not released |
 | D9, composite pause and rate | `.worktrees/animator-five` | done, entry retired on the branch; animator's suite and typecheck green; ready for the batch |
-| Reset button hidden at its default (P1.5) | `.worktrees/reset-at-default` | committed; its agent was running the new tests against the old source |
-| Five geom entries (length table, `ringsOf`, `meshLocator`, pin warp, earcut) | `.worktrees/geom-warp-lane` | its agent had four of the five implemented |
+| Reset button hidden at its default (P1.5) | `.worktrees/reset-at-default` | done, entry retired on the branch; ready for the batch, with the notes below |
+| Five geom entries (length table, `ringsOf`, `meshLocator`, pin warp, earcut) | `.worktrees/geom-warp-lane` | done, all five entries retired on the branch; ready for the batch, with the notes below |
 | D53, keyed clip weight | `.worktrees/animator-five` | designed below, not started |
 | D42, D45, D51 | nowhere yet | need the blits link to write, and a blits release to merge |
 | `next-lanes` | `.worktrees/next-lanes` | finished earlier, retires two entries, waits for the next batch |
 
-**`reset-at-default` can look dirty.** To prove its tests, the agent put the old source files back over its own commit.
-If it ended partway, those modifications are the old code: compare with `git diff HEAD` and restore them, never commit
-them.
+**Before the batch, on `reset-at-default`:**
 
-The agents belong to the session that started them and may end with it. Their worktrees keep what they wrote: read
-`git status` and `git log main..<branch>` there before deciding what is left. Their brief, to reuse for new lanes, is
+- Its last edits came after its `typecheck:packages` run, so run that again for prefs, ui, labkit, and forge.
+- Pressing a `resettable` group heading's reset by keyboard drops focus when the button goes disabled. It is an older
+  bug, found by reading; `resetFocus.ts` in `packages/ui/src/components/Properties` is the hook that would fix it.
+- Nobody has looked at the forge `Bar` story, whose blank props started the entry.
+- It will conflict with `prefs-lineage` in `packages/prefs/src/store.ts`: that branch moves `isAtReset` to `areAtReset` in
+  `storeResets.ts`, and the `heldAtReset` check has to move with it.
+- A field that starts auto and is pinned keeps its reset at its default value, since the reset is the way back to auto.
+
+**On `geom-warp-lane`, for the batch and the report:**
+
+- The earcut change is breaking, with a `major` changeset: `pinWarpMap`, `pinWarpSolve`, `pinWarpMesh`, the ARAP solver
+  exports, `applyPathWarp`, and `pathWarpMap` move from `@weasel-js/geom/warp` to `/warp/pins`. segmento imports pin warps
+  from the old path, so it changes when it upgrades.
+- Not run: the `node-headless` and `prefs-kernel-app` consumers, and the bundle smoke script it edited. The batch's
+  postbuild run should cover them. Nobody has opened the solver lab demo.
+- Slower, and kept as the price of not folding or jumping: a disc's pin-warp frame by about 0.8 ms (2.4 to 3.2), and points
+  off a star's shape by 32 to 48%. Points off a disc or a bar S got 3 to 6 times faster.
+- It reverses an earlier ruling: a closed run's closing edge counts as a segment, so a test that expected 3 expects 4. The
+  round-49 line in `docs/unruled.md` says so.
+
+The brief, to reuse for new lanes, is
 `~/.claude-msb/handoff/weasel-lane-brief.md`.
 
 D9 was not benchmarked, and its new tests were not run against the old code.
