@@ -9,7 +9,7 @@ import type { SvgNode, SvgTextNode } from '../types';
 import { PaintServerRegistry } from '../paint/paintServers';
 import { drawsOutline, pathDrawn, strokesAsWritten } from './pathForm';
 import { drawsAlignedCopy } from '../stroke/alignedPathStroke';
-import { registerPaintServers } from './serialize';
+import { registerPaintServers } from './registerPaintServers';
 import { scriptSizeFace } from '../text/serializeText';
 import { renderedFace, requestedFaces } from '../text/textModes';
 

@@ -6,7 +6,6 @@
 import { cutStamp } from '../stroke/cutStamp';
 import { escapeAttr, escapeText, holdsNonXmlChar, Warnings } from '@weasel-js/registry';
 import type { Path } from '@weasel-js/core';
-import { isSolidPaint } from '@weasel-js/core';
 import { idsInMeta, metaAttrList, metaAttrsXml, metaElementsXml } from '../meta/metaXml';
 import type { SerializeOptions } from './serializeOptions';
 import type {
@@ -22,7 +21,7 @@ import { attrNames, fitLeafXml, groupPaintAttrs, namedStrokeGroupXml } from '../
 
 const NOTHING_PAINTED: ReadonlySet<string> = new Set();
 import { boxTransformAttr } from '../geometry/placeBox';
-import { holdsStill } from '../geometry/paintThroughMatrix';
+import { registerPaintServers } from './registerPaintServers';
 import { fitSvgBounds } from './serializeBounds';
 import { pathBounds } from '../geometry/pathBounds';
 import { paintAttrs, strokeAttrsFor, strokePaintAsFillAttrs, type Warn } from './strokeAttrs';
@@ -131,40 +130,6 @@ function stringsIn(value: unknown): string {
   };
   walk(value);
   return out.join('\n');
-}
-
-export function registerPaintServers(nodes: readonly SvgNode[], registry: PaintServerRegistry): void {
-  for (const n of nodes) {
-    if (n.kind === 'group') {
-      if (n.clip) registry.clipId(n.clip);
-      if (n.fill?.kind === 'gradient' && !n.inherits?.fill) registry.register(n.fill.paint, n.fill.held);
-      if (n.stroke?.paint.kind === 'gradient' && !n.inherits?.stroke) registry.register(n.stroke.paint.paint, n.stroke.paint.held);
-      registerPaintServers(n.children, registry);
-    } else if (n.kind === 'path') {
-      if (n.fill.kind === 'gradient') registry.register(n.fill.paint, n.fill.held);
-      if (n.stroke && n.stroke.paint.kind === 'gradient') registry.register(n.stroke.paint.paint, n.stroke.paint.held);
-    } else if (n.kind === 'image') {
-      registry.countImage(n.href);
-    } else if (n.kind === 'text') {
-      // This pre-pass is load-bearing: `<defs>` is emitted before the body, so
-      // a paint first seen while writing an element would be referenced by an
-      // id that no definition backs.
-      registerTextPaint(n.fill?.paint, registry, n.held);
-      registerTextPaint(n.stroke?.paint, registry, n.held);
-      for (const run of n.runs ?? []) {
-        registerTextPaint(run.fill?.paint, registry, n.held);
-        registerTextPaint(run.stroke?.paint, registry, n.held);
-      }
-    }
-  }
-}
-
-/** Register one text paint if it is a paint server rather than a color. */
-function registerTextPaint(
-  paint: import('@weasel-js/core').Paint | null | undefined,
-  registry: PaintServerRegistry, held: SvgTextNode['held'],
-): void {
-  if (paint && !isSolidPaint(paint)) registry.register(paint, held && holdsStill(paint) ? held : undefined);
 }
 
 /** How text is written: the lines a node lays out into, and the family list each family its text is set in is
