@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { parseSvg } from '../read/parse';
 import { withTransformsBaked } from './bakeTransforms';
 import { serializeSvg } from '../write/serialize';
+import type { SvgKitLeafData } from '../index';
+import { svgNodesToKitDrafts } from '../unpack/unpack';
 import type { SvgGroupNode, SvgImageNode, SvgNode, SvgPaint, SvgPathNode, SvgTextNode } from '../types';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -202,5 +204,56 @@ describe('a group\'s own box-relative paint under a baked turn or skew', () => {
     expect(b.from.y).toBeCloseTo(a.from.y, 4);
     expect(b.to.x).toBeCloseTo(a.to.x, 4);
     expect(b.to.y).toBeCloseTo(a.to.y, 4);
+  });
+});
+
+describe('a paint inherited through a nested group under baked transforms', () => {
+  const INK = { kind: 'solid', color: '#ff0000' } as const;
+  const RECT = { kind: 'rect', x: 0, y: 0, width: 40, height: 20 } as const;
+  const strokes = (inner: SvgGroupNode['transform']) => {
+    const stroke = { paint: INK, width: 2 };
+    const tree: SvgNode = {
+      kind: 'group', stroke, transform: [1, 0, 0, 1, 5, 0],
+      children: [{
+        kind: 'group', stroke, inherits: { stroke: true }, ...(inner ? { transform: inner } : {}),
+        children: [{ kind: 'path', path: RECT, fill: { kind: 'none' }, stroke, inherits: { stroke: true } }],
+      }],
+    };
+    return svgNodesToKitDrafts([tree], String).map((d) => (d.data as SvgKitLeafData).stroke);
+  };
+
+  it('holds the stroke a nested group scaled on that group', () => {
+    expect(strokes([3, 0, 0, 3, 0, 0])).toEqual([expect.objectContaining({ width: 2 }), expect.objectContaining({ width: 6 }), 'inherit']);
+  });
+
+  it('still inherits a stroke through a nested group that scales nothing', () => {
+    expect(strokes(undefined)[1]).toBe('inherit');
+    expect(strokes(undefined)[2]).toBe('inherit');
+    expect(strokes([1, 0, 0, 1, 9, 9])[2]).toBe('inherit');
+  });
+
+  it('reaches a leaf whose nested group turns the outer one\'s skew back', () => {
+    const fill = { kind: 'gradient', paint: {
+      kind: 'linear-gradient', units: 'bounds', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
+      stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }],
+    } } as SvgPaint;
+    const [outer] = withTransformsBaked([{
+      kind: 'group', transform: [1, 0, 0.5, 1, 0, 0], fill,
+      children: [{ kind: 'group', transform: [1, 0, -0.5, 1, 0, 0], children: [{ kind: 'path', path: RECT, fill, inherits: { fill: true } }] }],
+    }]) as SvgGroupNode[];
+    expect(outer!.fill).toBeUndefined();
+    const leaf = (outer!.children[0] as SvgGroupNode).children[0] as SvgPathNode;
+    expect(leaf.fill).toEqual(fill);
+    expect(leaf.inherits).toBeUndefined();
+  });
+
+  it('keeps a text\'s inherited fill and stroke', () => {
+    const group: SvgGroupNode = {
+      kind: 'group', transform: [2, 0, 0, 2, 0, 0], fill: INK, stroke: { paint: INK, width: 1 },
+      children: [{ kind: 'text', x: 0, y: 0, width: 40, height: 20, text: 'a', fill: { paint: INK }, stroke: { paint: INK, width: 1 }, inherits: { fill: true, stroke: true } }],
+    };
+    const text = (withTransformsBaked([group])[0] as SvgGroupNode).children[0] as SvgTextNode;
+    expect(text.stroke!.width).toBe(2);
+    expect(text.inherits).toEqual({ fill: true, stroke: true });
   });
 });
