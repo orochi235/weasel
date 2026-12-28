@@ -1,3 +1,4 @@
+import type { PointerReach } from '../pointerPresence';
 /** The keyboard channel: window keydown and keyup as `key` and `keyHeld` input. */
 import { focusedElementOf, menuOwnsKeys, inModalOver } from '@weasel-js/gestures';
 import { fieldChord, focusedControlOwnsKey, isEditableTarget, typedWithAltGraph } from '../../keyHelpers';
@@ -37,17 +38,17 @@ export interface KeyboardInput {
   /** End every held key, as a window that lost focus must: it never delivers the keyup. */
   releaseAll: () => void;
   /** The pointer came over the canvas: press the keys already held for its `over` bindings. */
-  arrive: (e: PointerEvent) => void;
+  arrive: (e: PointerReach) => void;
   /** The pointer left the canvas: release what its `over` bindings hold. */
   leave: () => void;
   /** The pointer moved over the canvas, to where a key's `over` bindings resolve. */
-  at: (e: PointerEvent) => void;
+  at: (e: PointerReach) => void;
 }
 
 function keyView(core: DispatchCore) {
   let pointer: Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY'> | null = null;
   return {
-    set(e: PointerEvent): void { pointer = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }; },
+    set(e: PointerReach): void { pointer = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }; },
     clear(): void { pointer = null; },
     /** Run `run` in the view under the pointer, whichever bindings it asks. */
     run<T>(run: () => T): T {

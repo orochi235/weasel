@@ -20,6 +20,7 @@ import {
 } from './dispatcher';
 import { contextForView } from './dispatchCore';
 import { attachInput } from './attachInput';
+import { pointerPresence, type PointerPresence } from './pointerPresence';
 import { useKeyLease } from './useKeyLease';
 import { createFollowingKeymapStack, type FollowingKeymapStack, type InstalledKeymaps } from '../../keymaps/keymapStack';
 import type { DispatcherViewTarget, HeldPointerFeed, UseGestureDispatcherOptions } from './gestureDispatcherOptions';
@@ -142,11 +143,12 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
     if (enabled && claimKeys) actions.activate({ keys: keyboard !== false });
   }, [enabled, claimKeys, keyboard, actions]);
 
+  const takePresence = usePointerPresence();
   const keysWindow = keysOf?.ownerDocument.defaultView;
   // biome-ignore lint/correctness/useExhaustiveDependencies: surfaceSwaps is the signal that the element moved; `takeSurface` reads it
   useEffect(() => {
     const surface = takeSurface();
-    if (!enabled) return;
+    if (!surface) takePresence(null);
     return attachInput(surface, {
       root: () => rootTargetRef.current,
       views: () => viewsRef.current,
@@ -177,11 +179,23 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
       contextMenu: contextMenuChannel,
       ingest: ingestChannel,
       carry: carryChannel,
-    }, keysWindow);
-  }, [enabled, keyboard, keysWindow, yieldKeys, surfaceSwaps, takeSurface, takeClicks, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
+    }, keysWindow, takePresence, enabled);
+  }, [enabled, keyboard, keysWindow, yieldKeys, surfaceSwaps, takeSurface, takeClicks, takePresence, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
     allDispatchers, dispatchersChanged, mountedRef, clientToLocalRef, controlsRef, pressesRef, ctxRef, heldPointer, kitSettingsRef, longPressRef, onClickRef, onDoubleClickRef, cursorRef, registryRef, requestRedrawRef, rootTargetRef, viewsRef, wheelFirstRef]);
 
   return useLiveBindingResolver(canvasRef, clientToLocalRef, ctxRef, rootTargetRef);
+}
+
+function usePointerPresence(): (element: HTMLElement | null) => PointerPresence | undefined {
+  const presence = useRef<PointerPresence | undefined>(undefined);
+  useEffect(() => () => { presence.current?.dispose(); presence.current = undefined; }, []);
+  return useCallback((element) => {
+    if (presence.current?.canvas !== element || presence.current?.document !== element?.ownerDocument) {
+      presence.current?.dispose();
+      presence.current = element === null ? undefined : pointerPresence(element);
+    }
+    return presence.current;
+  }, []);
 }
 
 function useActionSource(actions: ActionsRegistry, hears: UseGestureDispatcherOptions['hears']): ActionSource {

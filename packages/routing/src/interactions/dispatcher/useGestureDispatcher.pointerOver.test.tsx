@@ -56,7 +56,7 @@ function Surface({ surface, peeking = () => {}, hovered = () => {}, channels }: 
 const alt = (type: 'keydown' | 'keyup'): void => {
   act(() => { window.dispatchEvent(new KeyboardEvent(type, { key: 'Alt', code: 'AltLeft', altKey: type === 'keydown', cancelable: true })); });
 };
-const pointer = (el: Element, type: string, pointerId: number, bubbles = type === 'pointermove'): void => {
+const pointer = (el: Element, type: string, pointerId: number, bubbles = type !== 'pointerleave'): void => {
   act(() => { el.dispatchEvent(new PointerEvent(type, { pointerId, bubbles, clientX: 5, clientY: 5 })); });
 };
 
@@ -69,10 +69,10 @@ describe('one pointer leaving a canvas', () => {
     }
     render(<Root><One /></Root>);
     const canvas = document.querySelector('canvas')!;
-    pointer(canvas, 'pointerenter', 1);
+    pointer(canvas, 'pointerover', 1);
     alt('keydown');
     expect(peeking.mock.calls).toEqual([[true]]);
-    pointer(canvas, 'pointerenter', 2);
+    pointer(canvas, 'pointerover', 2);
     pointer(canvas, 'pointerleave', 2);
     expect(peeking.mock.calls).toEqual([[true]]);
     pointer(canvas, 'pointerleave', 1);
@@ -109,6 +109,29 @@ describe.each([
     expect(hovered).not.toHaveBeenCalled();
     expect(peek).not.toHaveBeenCalled();
     expect(outer.style.cursor).toBe('');
+  });
+
+  it('never starts the outer held binding when the pointer enters directly over the inner surface', () => {
+    const peek = vi.fn();
+    const { container } = render(<Root><Nested outerPeek={peek} outerHover={() => {}} /></Root>);
+    const outer = container.firstElementChild!;
+    const inner = outer.querySelector('canvas')!;
+    alt('keydown');
+    pointer(inner, 'pointerover', 1);
+    pointer(outer, 'pointerenter', 1, false);
+    expect(peek).not.toHaveBeenCalled();
+  });
+
+  it('sees a move stopped by a control inside the nested surface', () => {
+    const peek = vi.fn();
+    const { container } = render(<Root><Nested outerPeek={peek} outerHover={() => {}} /></Root>);
+    const outer = container.firstElementChild!;
+    const inner = outer.querySelector('canvas')!;
+    pointer(outer, 'pointermove', 1);
+    alt('keydown');
+    inner.addEventListener('pointermove', (event) => event.stopPropagation(), { once: true });
+    pointer(inner, 'pointermove', 1);
+    expect(peek.mock.calls).toEqual([[true], [false]]);
   });
 
   it('releases the outer surface once the pointer moves on from it into the nested one', () => {
@@ -151,6 +174,45 @@ describe("a hover-only surface with hover: 'through'", () => {
   });
 });
 
+it('keeps pointer reach when the channels rebind around a resting pointer', () => {
+  const peeking = vi.fn();
+  function One({ wheel }: { wheel: boolean }) {
+    const surface = useRef<HTMLCanvasElement | null>(null);
+    return <><Surface surface={surface} peeking={peeking} channels={{ wheel }} /><canvas ref={surface} /></>;
+  }
+  const { rerender, container } = render(<Root><One wheel={false} /></Root>);
+  pointer(container.querySelector('canvas')!, 'pointerover', 1);
+  rerender(<Root><One wheel /></Root>);
+  alt('keydown');
+  expect(peeking.mock.calls).toEqual([[true]]);
+});
+
+it('follows the first pointer event and later keys into an adopted canvas’s document', () => {
+  const canvas = document.body.appendChild(document.createElement('canvas'));
+  const iframe = document.body.appendChild(document.createElement('iframe'));
+  const peeking = vi.fn();
+  function Adopted() {
+    const surface = useRef(canvas);
+    return <Surface surface={surface} peeking={peeking} />;
+  }
+  const { unmount } = render(<Root><Adopted /></Root>);
+  const page = iframe.contentDocument!;
+  try {
+    page.body.append(page.adoptNode(canvas));
+    pointer(canvas, 'pointerover', 1);
+    alt('keydown');
+    expect(peeking).not.toHaveBeenCalled();
+    act(() => page.defaultView!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt', altKey: true })));
+    expect(peeking.mock.calls).toEqual([[true]]);
+    act(() => page.defaultView!.dispatchEvent(new Event('blur')));
+    expect(peeking.mock.calls).toEqual([[true], [false]]);
+  } finally {
+    unmount();
+    iframe.remove();
+    canvas.remove();
+  }
+});
+
 describe('a pointer captured by the surface', () => {
   it('is not over it once a captured move goes outside it', () => {
     const peeking = vi.fn();
@@ -173,6 +235,10 @@ describe('a pointer captured by the surface', () => {
     alt('keyup');
     alt('keydown');
     expect(peeking.mock.calls).toEqual([[true], [false]]);
+    act(() => { canvas.dispatchEvent(new PointerEvent('pointerup', {
+      pointerId: 1, bubbles: true, clientX: 5, clientY: 5, pointerType: 'mouse', altKey: true,
+    })); });
+    expect(peeking.mock.calls).toEqual([[true], [false], [true]]);
   });
 });
 

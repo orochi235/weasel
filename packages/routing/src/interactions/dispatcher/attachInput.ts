@@ -3,9 +3,10 @@
  * shared dispatch core, binds the DOM listeners the enabled channels need, and
  * returns the teardown.
  */
+import type { PointerPresence, PointerReach } from './pointerPresence';
 import { heldPointers } from '@weasel-js/gestures';
 import type { CursorSink, PaintedCursorState } from '@weasel-js/cursor';
-import { capturedMoveOf, createDispatchCore, holdSurface, landedNestedIn, type DispatchCore, type DispatchCoreSources } from './dispatchCore';
+import { createDispatchCore, holdSurface, landedNestedIn, type DispatchCore, type DispatchCoreSources } from './dispatchCore';
 import type { Dispatcher } from './dispatcherApi';
 import type { HeldPointerFeed } from './gestureDispatcherOptions';
 import { trackDispatchers } from './trackDispatchers';
@@ -57,24 +58,32 @@ export function attachInput(
   canvas: HTMLElement | null,
   src: InputSources,
   channels: InputChannels,
-  keysWindow?: Window | null,
+  keysWindow: Window | null | undefined,
+  takePresence: (canvas: HTMLElement) => PointerPresence | undefined,
+  enabled: boolean,
 ): () => void {
-  if (!canvas) return bindInput(canvas, src, channels, keysWindow);
+  const bind = (presence?: PointerPresence) =>
+    enabled ? bindInput(canvas, src, channels, keysWindow, presence) : { dispose: () => {}, wheel: undefined };
+  if (!canvas) return bind().dispose;
   const listeners = listenerSet();
   let document = canvas.ownerDocument;
-  let dispose = bindInput(canvas, src, channels, keysWindow);
-  const rehome = (): void => {
+  let input: ReturnType<typeof bind>;
+  const rehome = (event: Event): void => {
     if (canvas.ownerDocument === document) return;
-    dispose();
+    input.dispose();
     document = canvas.ownerDocument;
-    dispose = bindInput(canvas, src, channels, keysWindow);
+    const presence = takePresence(canvas);
+    input = bind(presence);
+    if (event.type === 'pointerover' || event.type === 'pointermove') presence?.record(event as PointerEvent);
+    if (event.type === 'wheel') input.wheel?.capture(event as WheelEvent);
   };
   for (const event of ['pointerover', 'pointerdown', 'pointermove', 'wheel', 'focusin']) {
     listeners.on(canvas, event, rehome, true);
   }
+  input = bind(takePresence(canvas));
   return () => {
     listeners.removeAll();
-    dispose();
+    input.dispose();
   };
 }
 
@@ -82,8 +91,9 @@ function bindInput(
   canvas: HTMLElement | null,
   src: InputSources,
   channels: InputChannels,
-  keysWindow?: Window | null,
-): () => void {
+  keysWindow: Window | null | undefined,
+  presence: PointerPresence | undefined,
+) {
   // The canvas's own window, which an iframe or a popout's canvas does not share with this script.
   const win: Window = canvas?.ownerDocument.defaultView ?? keysWindow ?? window;
   let disposed = false;
@@ -105,7 +115,9 @@ function bindInput(
   const pinch = webkitPinchInput(core);
   const ingest = ingestInput(core);
   const held = canvas ? heldPointers(canvas) : null;
+  const through = !channels.pointer && channels.hover === 'through';
   const hover = hoverCursorInput(core, {
+    through,
     paintedCursor: src.paintedCursor, pointersHeld: () => held?.count() ?? 0, dispatchers: src.dispatchers, cursorSink: src.cursorSink,
   });
   cursor = hover;
@@ -142,16 +154,16 @@ function bindInput(
   // channel is on: a press with any button makes this the scope chrome and
   // keys reach.
   listeners.on(canvas, 'pointerdown', (e: PointerEvent) => { core.activate(e); });
-  // Whether or not the pointer channel is on: it is what an `over` key binding asks.
-  const through = !channels.pointer && channels.hover === 'through';
-  trackPointerOver(listeners, canvas, core, keys, { through, routes: !channels.pointer && !channels.hover });
   if (channels.pointer) {
     listenPointer(listeners, canvas, win, pointer, hover);
     src.heldPointer()?.({ at: pointer.heldAt, repeat: pointer.repeatHeld });
   } else if (channels.hover) {
     listenHover(listeners, canvas, win, core, hover, through);
   }
-  if (channels.wheel) listenWheel(listeners, canvas, wheelInput(core, (e) => copiesWebkitPinch(win.document, e), src.wheelFirst));
+  const wheel = channels.wheel
+    ? wheelInput(core, (e) => copiesWebkitPinch(win.document, e), src.wheelFirst)
+    : undefined;
+  if (wheel) listenWheel(listeners, canvas, wheel);
   if (channels.pinch) listenPinch(listeners, canvas, pinch);
   if (channels.contextMenu) {
     listeners.on(canvas, 'contextmenu', contextMenuInput(core, pointer.takeNativeHold, pointer.takeNativeMenu));
@@ -163,7 +175,9 @@ function bindInput(
   const takeKeys = channels.keyboard ? () => { src.actions().activate(); } : undefined;
   const releaseSurface = canvas ? holdSurface(canvas, channels, takeKeys) : null;
 
-  return () => {
+  const unfollow = presence?.follow(through, (sample) => followPresence(core, keys, sample, !channels.pointer && !channels.hover));
+  const dispose = (): void => {
+    unfollow?.();
     if (channels.pointer) src.heldPointer()?.(null);
     listeners.removeAll();
     tracked.unsubscribe();
@@ -185,6 +199,7 @@ function bindInput(
     tracked.stop();
     src.context().keymaps?.closeAll();
   };
+  return { dispose, wheel };
 }
 
 /** The key channel's listeners: keydown where `keyboard` says, keyup on the window. */
@@ -275,48 +290,18 @@ function listenWheel(listeners: ListenerSet, canvas: HTMLElement | null, wheel: 
   listeners.on(canvas, 'wheel', wheel.bubble, { passive: false });
 }
 
-/**
- * Keep `core`'s pointer-over flag, pressing held keys as the pointer arrives and releasing them as it leaves. With
- * `routes`, for a surface whose pointer and hover channels are off, it also routes to the view under the pointer as it
- * moves, which is where a key's `over` bindings resolve.
- */
-function trackPointerOver(
-  listeners: ListenerSet,
-  canvas: HTMLElement | null,
-  core: Pick<DispatchCore, 'pointerOver' | 'setPointerOver' | 'routeAt'>,
-  keys: { arrive: (e: PointerEvent) => void; leave: () => void; at: (e: PointerEvent) => void },
-  opts: { through: boolean; routes: boolean },
+function followPresence(
+  core: DispatchCore, keys: ReturnType<typeof keyboardInput>, sample: PointerReach | undefined, routes: boolean,
 ): void {
-  const { through, routes } = opts;
-  /** Each pointer over the canvas, by its last move, the latest last: one leaving while another stays leaves the canvas
-   *  pointed at where that one is. */
-  const over = new Map<number, PointerEvent>();
-  const onOut = (e: PointerEvent): void => {
-    over.delete(e.pointerId);
-    const still = [...over.values()].at(-1);
-    if (still) {
-      keys.at(still);
-      if (routes) core.routeAt(null, still.clientX, still.clientY);
-      return;
-    }
+  if (!sample) {
+    if (!core.pointerOver()) return;
     core.setPointerOver(false);
     keys.leave();
-  };
-  const onOver = (e: PointerEvent): void => {
-    // A pointer over a surface nested in this one is that surface's, and a captured one may be anywhere.
-    if ((!through && landedNestedIn(canvas, e)) || capturedMoveOf(canvas, e) === 'outside') {
-      if (over.has(e.pointerId)) onOut(e);
-      return;
-    }
-    over.delete(e.pointerId);
-    over.set(e.pointerId, e);
-    keys.at(e);
-    if (routes) core.routeAt(null, e.clientX, e.clientY);
-    if (core.pointerOver()) return;
-    core.setPointerOver(true);
-    keys.arrive(e);
-  };
-  listeners.on(canvas, 'pointerenter', onOver);
-  listeners.on(canvas, 'pointermove', onOver);
-  listeners.on(canvas, 'pointerleave', onOut);
+    return;
+  }
+  keys.at(sample);
+  if (routes) core.routeAt(null, sample.clientX, sample.clientY);
+  if (core.pointerOver()) return;
+  core.setPointerOver(true);
+  keys.arrive(sample);
 }

@@ -11364,3 +11364,8 @@ shortcut declared on it. This includes using its exit or cancel shortcut to retu
 
 A dispatch record lists the ranking passes the walk reached, including a pass with no surviving candidates.
 Each dropped candidate names its pass. A record skipped before the walk has an empty pass list.
+
+## Physical pointer reach during capture
+
+Over-only keys and the idle cursor after release follow the innermost surface under the pointer. A hover-through
+surface can also respond over a surface inside it. Pointer capture still owns ongoing drags and held hovers.

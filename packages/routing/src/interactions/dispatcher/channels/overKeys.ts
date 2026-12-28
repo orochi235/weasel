@@ -1,3 +1,4 @@
+import type { PointerReach } from '../pointerPresence';
 /** Held keys following the pointer onto and off a surface, for its `over` bindings. */
 import type { DispatchCore } from '../dispatchCore';
 import type { Dispatcher, KeyReach } from '../dispatcherApi';
@@ -60,20 +61,20 @@ export function followPointer(
   held: Map<string, HeldKey>,
 ): {
   /** The pointer came over the canvas: press the keys already held for its `over` bindings. */
-  arrive: (e: PointerEvent) => void;
+  arrive: (e: PointerReach) => void;
   /** The pointer left the canvas: release what its `over` bindings hold. */
   leave: () => void;
   /** The pointer moved over the canvas: what its `over` bindings hold in a view other than the one now under it is
    *  released there and pressed again here. */
-  cross: (e: PointerEvent) => void;
+  cross: (e: PointerReach) => void;
 } {
   let previous: { on: Dispatcher; view: string | null } | undefined;
-  const route = (e: PointerEvent) => {
+  const route = (e: PointerReach) => {
     core.routeAt(e.pointerId, e.clientX, e.clientY);
     return { on: core.dispatcherNow(), view: core.routedView() };
   };
 
-  const arrive = (e: PointerEvent, { on, view } = route(e)): void => {
+  const arrive = (e: PointerReach, { on, view } = route(e)): void => {
     previous = { on, view };
     for (const [physical, { key, code, withCmd, field, altGr }] of down) {
       const holding = held.get(physical);
@@ -111,7 +112,7 @@ export function followPointer(
     return any;
   };
 
-  const cross = (e: PointerEvent): void => {
+  const cross = (e: PointerReach): void => {
     if (down.size === 0 && held.size === 0) {
       previous = undefined;
       return;
