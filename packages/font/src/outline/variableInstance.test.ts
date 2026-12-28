@@ -288,6 +288,11 @@ describe('an instance whose variation tables are damaged', () => {
     expect(advancesOf(face)).toEqual(advancesOf(await named('Bold')));
   });
 
+  it('spaces by gvar when the HVAR advance map is truncated', async () => {
+    const face = await bold(damaged('HVAR', (t) => t.setUint32(8, t.byteLength - 1)));
+    expect(advancesOf(face)).toEqual(advancesOf(await named('Bold')));
+  });
+
   it('loads, its axes unbent, when avar counts the wrong number of them', async () => {
     const face = await bold(damaged('avar', (t) => t.setUint16(6, 9)));
     expect(advancesOf(face).A).toBeGreaterThan(advancesOf(await named('Regular')).A!);

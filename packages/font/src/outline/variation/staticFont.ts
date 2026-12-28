@@ -73,7 +73,7 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
     });
     const v = vertical?.(gid) ?? { advance: 0, bearing: 0 };
     sides.vertical.push({
-      advance: Math.max(0, Math.round(v.advance + (vVariation ? vVariation.advance(gid) : top - bottom))),
+      advance: Math.max(0, Math.round(v.advance + (vVariation?.advance?.(gid) ?? top - bottom))),
       bearing: vVariation?.bearing
         ? v.bearing + Math.round(vVariation.bearing(gid))
         : Math.round(was.yMax + v.bearing + top - bounds.yMax),
