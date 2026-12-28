@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cloughTocherMap, restFrames } from './cloughTocher';
+import { cloughTocherMap } from './cloughTocher';
+import { restFrames } from './cloughTocherOrdinates';
 import { meshLocator } from './meshMap';
 
 describe('meshLocator', () => {
