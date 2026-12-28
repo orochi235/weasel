@@ -175,6 +175,13 @@ interface TextWriting {
 interface Marks { scope: string; decorate?: SerializeOptions['decorate'] }
 const UNMARKED: Marks = { scope: '' };
 
+function decorationOf<T>(
+  node: SvgNode, lookup: ((id: string) => T | undefined) | undefined,
+): T | undefined {
+  if (!lookup || node.id === undefined) return undefined;
+  return lookup(node.id) ?? (node.copyOf === undefined ? undefined : lookup(node.copyOf));
+}
+
 function nodeXml(
   node: SvgNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn, text: TextWriting,
   painted: ReadonlySet<string> = NOTHING_PAINTED, marks: Marks = UNMARKED,
@@ -192,12 +199,11 @@ function nodeXml(
   const shown = node.hidden ? hiddenXml(named) : named;
   if (id === undefined || !decorate) return shown;
   // A copy takes its source's decoration where none names it.
-  const of = node.copyOf;
-  const { id: renamed, ...attrs } = decorate.attrsOf?.(id) ?? (of !== undefined ? decorate.attrsOf?.(of) : undefined) ?? {};
+  const { id: renamed, ...attrs } = decorationOf(node, decorate.attrsOf?.bind(decorate)) ?? {};
   if (renamed !== undefined && renamed !== id && renamed !== scope + id) {
     warn(`the decoration of node "${id}" sets its id to "${renamed}"; the id stays, as what refers to the node names it`);
   }
-  const children = decorate.childrenOf?.(id) ?? (of !== undefined ? decorate.childrenOf?.(of) : undefined);
+  const children = decorationOf(node, decorate.childrenOf?.bind(decorate));
   return withDecoration(shown, attrs, children);
 }
 
@@ -299,7 +305,7 @@ function groupXml(
   const paint = groupPaintAttrs(node, registry, warn, painted);
   for (const a of paint) attrs.push(a);
   // What an animation sets on this `<g>` cascades as what it states does.
-  const animated = node.id === undefined ? undefined : marks.decorate?.paintedOf?.(node.id);
+  const animated = decorationOf(node, marks.decorate?.paintedOf?.bind(marks.decorate));
   const below = paint.length === 0 && !animated?.length ? painted : new Set([...painted, ...attrNames(paint), ...(animated ?? [])]);
   if (node.transform) {
     const m = formatMatrix(node.transform);
