@@ -120,6 +120,8 @@ export interface ConnectActionOptions<TPose> extends FrameOptions<TPose> {
   /** What the default commit draws the edge with. Default {@link DEFAULT_EDGE_STROKE}.
    *  Ignored when `commit` is given. */
   edgeStroke?: Stroke;
+  /** Defaults supplied by the source end of each new connector. */
+  defaultsFrom?: (source: ConnectEnd) => { router?: string; edgeStroke?: Stroke };
   /**
    * The `derivePath` the committed edge is drawn with, and what the preview routes
    * with. Default {@link EDGE_DERIVE_PATH}, which draws with the shipped `ROUTERS`
@@ -267,16 +269,10 @@ export function createConnectAction<TPose>(opts: ConnectActionOptions<TPose>): A
     id = CONNECT_ACTION_ID,
     canConnect = defaultCanConnect,
     snapRadius = DEFAULT_SNAP_RADIUS,
-    router: routerKey = DEFAULT_ROUTER,
+    router = DEFAULT_ROUTER,
   } = opts;
-  const stroke = opts.edgeStroke;
   const derivePath = opts.edgeDerivePath as ReturnType<typeof edgeDerivePath> | undefined;
   if (opts.commit === undefined && derivePath === undefined) warnUnmatchedCommit(id, opts as Parameters<typeof warnUnmatchedCommit>[1]);
-  const commit = opts.commit
-    ?? ((edge: PendingEdge, ctx: InvocationCtx) => commitEdgeToScene(edge, ctx, {
-      ...(stroke ? { stroke } : {}),
-      ...(derivePath ? { derivePath } : {}),
-    }));
   // Routed with the options the edge will be drawn with, so the preview is the committed edge.
   const drawnWith = derivePath === undefined ? null : edgeRouteOptionsOf<TPose>(derivePath);
   const targets = createTargets({
@@ -305,6 +301,14 @@ export function createConnectAction<TPose>(opts: ConnectActionOptions<TPose>): A
         // backstop, and an empty handle is how the dispatcher is told to fall
         // through.
         if (from === null) return {};
+        const defaults = opts.defaultsFrom?.(from);
+        const routerKey = defaults?.router ?? router;
+        const stroke = defaults?.edgeStroke ?? opts.edgeStroke;
+        const commit = opts.commit
+          ?? ((edge: PendingEdge, ctx: InvocationCtx) => commitEdgeToScene(edge, ctx, {
+            ...(stroke ? { stroke } : {}),
+            ...(derivePath ? { derivePath } : {}),
+          }));
         // A source deleted, locked or hidden mid-drag stops the connect: nothing previews or commits.
         const live = edgeEditEligibility(opts.participants, from.nodeId, ctx.deps);
         const scratch: ConnectScratch = {

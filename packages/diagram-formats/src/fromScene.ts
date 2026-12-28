@@ -4,13 +4,13 @@ import {
   type NodeId, type PlacedPage, type RectPose, type Scene,
 } from '@weasel-js/core';
 import {
-  DIAGRAM_THEME_KEY, FLOWCHART_NOTATION, themeDocValue, diagramLabelOf, diagramNotationOf, diagramTypeOf, diagramTypeOfNotation, endLabelIdOf, diagramThemeFrom, sequenceRootOf, type DataContainer,
+  DIAGRAM_THEME_KEY, FLOWCHART_NOTATION, themeDocValue, diagramLabelOf, diagramNotationOf, diagramTypeOfNotation, endLabelIdOf, diagramThemeFrom, sequenceRootOf, type DataContainer,
   type DataEdge, type DataCluster, type DataNode, type DiagramTheme, type SequenceData,
 } from '@weasel-js/diagram';
 import type { DiagramDocument, DocumentPage, GraphPage, PageEmbed, PlotPage } from './document';
 import { embedOf } from './embeds';
 import { plotRootOf } from '@weasel-js/plot';
-import { graphPageSettingsOf } from './graphPageMeta';
+import { graphPageSettingsOf, graphPageTypeOf } from './graphPageMeta';
 import { plotPageOf } from './plotPages';
 import { kindOf, readCluster, readEdge, readRegion, readShape, type EndLabelNodes } from './sceneReaders';
 import type { ReadNode, ReadScene } from './sceneNodes';
@@ -169,16 +169,16 @@ export function documentFromScene<TData, TLayer extends string>(
       const { nodes, edges: pageEdges, clusters, containers, embeds, sequence } = buckets.get(p.id)!;
       const base = { id: p.id, ...(p.name !== undefined ? { name: p.name } : {}), width: p.width, height: p.height };
       if (sequence !== undefined) return { kind: 'sequence', ...base, data: sequence };
-      const { notation: own, type: ownType, ...settings } = graphPageSettingsOf(p);
+      const { notation: own, type: _ownType, ...settings } = graphPageSettingsOf(p);
       const notation = own ?? diagramNotationOf(s);
-      const type = ownType ?? (own !== undefined ? undefined : diagramTypeOf(s).id);
+      const type = graphPageTypeOf(s, p).id;
       return {
         kind: 'graph',
         ...base,
         ...settings,
         // A page's own notation is information even when it is a flowchart: unset, the page follows the scene's type.
         ...(own !== undefined || notation !== FLOWCHART_NOTATION ? { notation } : {}),
-        ...(type !== undefined && type !== diagramTypeOfNotation(notation)?.id ? { type } : {}),
+        ...(type !== diagramTypeOfNotation(notation)?.id ? { type } : {}),
         data: { nodes, edges: pageEdges, ...(clusters.length > 0 ? { clusters } : {}), ...(containers.length > 0 ? { containers } : {}) },
         ...(embeds.length > 0 ? { embeds } : {}),
       } satisfies GraphPage;

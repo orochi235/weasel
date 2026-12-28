@@ -2,7 +2,7 @@ import { SceneCanvas, asNodeId, createToolOptionValues, isToolSet, useCanvasSize
 import { isTextData } from '@weasel-js/text';
 import { TEXT_TOOLS, useSceneTextEdit } from '@weasel-js/text-tools';
 import {
-  commitSequence, createSequenceDeleteAction, diagramLabelOf, diagramResizable, diagramTypeOf, foldSequenceText, isSequenceText,
+  commitSequence, createSequenceDeleteAction, diagramLabelOf, diagramResizable, foldSequenceText, isSequenceText,
   offPageTagOf, rendererMeasure, SEQUENCE_TOOLS, sequenceLocked, sequencePartOf, STENCIL_TOOLS,
 } from '@weasel-js/diagram';
 import { commitPlotDelete, foldPlotText, isPlotText, createPlotEditingContribution, plotMarkOf, plotResizable, replacePlotData } from '@weasel-js/plot';
@@ -105,7 +105,7 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   const { scene, replaced, place, toolOptionValues } = chart;
   const selection = useSelection({ mode: 'multiple', scene });
   const theme = chartThemeOf(scene);
-  const diagram = useChartDiagram(scene, selection, theme, diagramTypeOf(scene));
+  const diagram = useChartDiagram(scene, selection, theme);
   const plot = useMemo(() => createPlotEditingContribution({ scene: scene as never }), [scene]);
   // The plot's handles first, so a diagram handle beside one is hit over it.
   const ambient = useMemo(() => [plot, ...diagram.ambient], [diagram.ambient, plot]);

@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { commitOps, createScene, type ActionDeps } from '@weasel-js/core';
 import {
   EDGE_DERIVE_PATH, FLOWCHART_STENCILS, FLOWCHART_TYPE, MIND_MAP_STENCILS, MIND_MAP_TYPE, ORG_CHART_TYPE, ORG_STENCILS,
-  sceneParticipants, stencilInsertOps, type ContainerStencil, type DiagramStencil, type DiagramType,
+  sceneParticipants, setDiagramType, stencilInsertOps, type ContainerStencil, type DiagramStencil, type DiagramType,
 } from '@weasel-js/diagram';
 import { autoLayoutAction } from './autoLayout';
 import { CHART_LAYERS, CHART_REGISTRY, type ChartData, type ChartLayer, type ChartPose, type ChartScene } from './chartDocument';
 
-const TREE: DiagramType = { id: 'tree-test', label: 'Tree', groups: ['flowchart'], layout: 'tree' };
+const TREE = ORG_CHART_TYPE;
 
 /** Two shapes side by side, joined by a connector, so a tree layout stacks them. */
 function joined() {
@@ -50,13 +50,15 @@ function sketch(shapes: Record<string, DiagramStencil>, edges: readonly (readonl
 type Participants = ReturnType<typeof joined>['participants'];
 
 /** Whether Auto layout is on for `scene`. */
-const on = (scene: ChartScene, type: DiagramType, participants: Participants): boolean =>
-  autoLayoutAction(type, participants).enabled!({ scene } as unknown as ActionDeps) === true;
+const on = (scene: ChartScene, type: DiagramType, participants: Participants): boolean => {
+  setDiagramType(scene, type.id);
+  return autoLayoutAction(scene, participants).enabled!({ scene } as unknown as ActionDeps) === true;
+};
 
 /** Runs Auto layout, which is on. */
 function layOut(scene: ChartScene, type: DiagramType, participants: Participants): void {
   expect(on(scene, type, participants)).toBe(true);
-  const { invoker } = autoLayoutAction(type, participants);
+  const { invoker } = autoLayoutAction(scene, participants);
   if (invoker?.timing !== 'immediate') throw new Error('expected an immediate invoker');
   void invoker.run({ scene } as unknown as ActionDeps, undefined);
 }
