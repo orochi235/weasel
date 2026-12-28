@@ -108,6 +108,7 @@ export interface Overrides {
  */
 export function createOverrides(doc: Document, scope = ':root'): Overrides {
   const values = new Map<string, string>();
+  const accepted = new Set<string>();
   const style = doc.createElement('style');
   style.setAttribute('data-fg-overrides', '');
 
@@ -124,13 +125,16 @@ export function createOverrides(doc: Document, scope = ':root'): Overrides {
   /** Each declaration goes through the rule's own CSSOM, which drops what the browser would not take as one value,
    *  and the text is written back from what it kept; an override that could close the rule is never offered. */
   const write = () => {
+    accepted.clear();
     style.textContent = values.size > 0 ? `${selector} {}` : '';
     const rule = style.sheet?.cssRules[0] as CSSStyleRule | undefined;
     if (!rule) return;
     for (const [name, value] of values) if (isSafeOverride(name, value)) rule.style.setProperty(name, value);
     const decls = [...values.keys()].flatMap((name) => {
       const value = rule.style.getPropertyValue(name).trim();
-      return value && isSafeOverride(name, value) ? [`  ${name}: ${value};`] : [];
+      if (!value || !isSafeOverride(name, value)) return [];
+      accepted.add(name);
+      return [`  ${name}: ${value};`];
     });
     style.textContent = decls.length > 0 ? `${selector} {\n${decls.join('\n')}\n}\n` : '';
   };
@@ -145,7 +149,7 @@ export function createOverrides(doc: Document, scope = ':root'): Overrides {
       else values.set(name, value);
       write();
     },
-    has: (name) => values.has(name),
+    has: (name) => accepted.has(name),
     owns: (node) => style.contains(node),
     dispose() {
       observer?.disconnect();
