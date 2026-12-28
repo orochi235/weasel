@@ -194,6 +194,31 @@ describe('pattern serialization', () => {
       expect(read('')).toBeUndefined();
     });
 
+    it('takes its settings and its picture from the pattern its href names', () => {
+      const image = '<image href="a.png" width="20" height="20" preserveAspectRatio="none"/>';
+      const read = (defs: string) => firstFill(parseSvg(`<svg xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs><rect width="50" height="50" fill="url(#p)"/></svg>`).nodes);
+      const paint = { kind: 'image', src: 'a.png', width: 20, height: 20, origin: { x: 3, y: 4 }, units: 'world' };
+      const settings = 'patternUnits="userSpaceOnUse" width="20" height="20" patternTransform="translate(3 4)"';
+      expect(read(`<pattern id="base" ${settings}/><pattern id="p" href="#base">${image}</pattern>`)).toEqual(paint);
+      expect(read(`<pattern id="p" href="#base"/><pattern id="base" ${settings}>${image}</pattern>`)).toEqual(paint);
+    });
+
+    it('reads patternContentUnits by its value', () => {
+      const read = (units: string) => firstFill(parseSvg(imagePattern(`width="20" height="10" patternContentUnits="${units}"`, 'width="20" height="10"')).nodes);
+      expect(read('userSpaceOnUse')).toMatchObject({ kind: 'image', width: 20, height: 10 });
+      expect(read('objectBoundingBox')).toBeUndefined();
+    });
+
+    it('takes a percentage of the viewport each shape it fills is in', () => {
+      const rect = '<rect width="9" height="9" fill="url(#p)"/>';
+      const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100"><defs>'
+        + '<pattern id="p" patternUnits="userSpaceOnUse" x="50%" width="25%" height="10"><image href="a.png" x="50%" width="25%" height="10" preserveAspectRatio="none"/></pattern>'
+        + `</defs>${rect}<svg width="100" height="50">${rect}</svg><svg width="200" height="50">${rect}</svg></svg>`);
+      expect(nodes.map((n) => firstFill([n]))).toMatchObject([
+        { width: 100, origin: { x: 200, y: 0 } }, { width: 25, origin: { x: 50, y: 0 } }, { width: 50, origin: { x: 100, y: 0 } },
+      ]);
+    });
+
     it('drops a pattern whose picture takes a size of its own, which may not fill the tile', () => {
       for (const size of ['width="auto" height="auto"', 'width="20"', '']) {
         const { nodes, warnings } = parseSvg(imagePattern('width="20" height="20"', size));

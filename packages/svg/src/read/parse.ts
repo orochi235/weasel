@@ -85,7 +85,7 @@ function readDocument(
   // Both paint-server kinds resolve through one `url(#id)` table, so a
   // patterned fill needs no separate lookup path at every use site.
   const gradients = collectGradients(root, onWarn);
-  for (const [id, paint] of collectPatterns(root, onWarn)) gradients.set(id, paint);
+  collectPatterns(root, gradients, onWarn);
   const rootStyle = deriveStyle(EMPTY_STYLE, root);
   noteDropped(root, 'root', rootStyle);
   const clips = collectClipPaths(root, onWarn);

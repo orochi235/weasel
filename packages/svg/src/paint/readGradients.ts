@@ -20,7 +20,7 @@ import { parseTransform } from '../geometry/transform';
 import { HELD_ATTR } from './gradients';
 import type { Matrix } from '../types';
 
-/** Collected gradient definitions, keyed by element id. */
+/** Collected gradient and pattern definitions, keyed by element id. */
 export type GradientTable = Map<string, Paint>;
 
 /** `interpolate` off a gradient element, or `undefined`, for the field's
@@ -54,8 +54,13 @@ const PATCH_TAGS = new Set(['patch', `${WEASEL_NS_PREFIX}:patch`]);
 
 type ViewportReader = (viewport: Element) => Paint | null;
 
-/** How each gradient whose coordinates are percentages of a viewport reads again for another viewport. */
+/** How each gradient or pattern whose coordinates are percentages of a viewport reads again for another viewport. */
 const viewportReadersOf = createPart((_table: GradientTable) => new Map<string, ViewportReader>());
+
+/** Have `table`'s paint `id` read by `read` for each viewport {@link gradientsWithin} is asked for. */
+export function rereadPerViewport(table: GradientTable, id: string, read: ViewportReader): void {
+  viewportReadersOf(table).set(id, read);
+}
 
 /** For each table, the map each held gradient (`wzl:held`, `SvgPaint.held`) reads into its element's coordinates
  *  through: its `gradientTransform`, whose coordinates are otherwise the document's. */
@@ -107,7 +112,7 @@ export function collectGradients(svg: Element, onWarn?: (m: string) => void): Gr
   return out;
 }
 
-/** `table` as content inside the viewport `viewport` establishes sees it: each `userSpaceOnUse` gradient's
+/** `table` as content inside the viewport `viewport` establishes sees it: each `userSpaceOnUse` paint server's
  *  percentages taken of that viewport, as SVG resolves them in the user space of the element they paint. */
 export function gradientsWithin(table: GradientTable, viewport: Element): GradientTable {
   return viewportReadersOf(table).size === 0 ? table : withinOf(table)(viewport);

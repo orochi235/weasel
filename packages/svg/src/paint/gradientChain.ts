@@ -1,4 +1,4 @@
-/** Following a gradient's `href` to the template it inherits attributes and stops from. */
+/** Following a gradient's or a pattern's `href` to the template it inherits attributes and content from. */
 
 import type { GradStop } from '@weasel-js/core';
 import { readStops } from './gradientStops';
@@ -15,9 +15,9 @@ function hrefTarget(el: Element, elements: ElementTable): Element | null {
   return atHref(el, (id) => elements.get(id)) ?? null;
 }
 
-/** The first of `el` and the gradients it inherits from, in turn, that `found` holds for; a loop of references ends
+/** What `read` says of the first of `el` and the paint servers it inherits from, in turn, that `found` holds for, or of the last; a loop of references ends
  *  the chain. Walked in a loop rather than by recursion, so a chain of any length cannot overflow the stack. */
-function firstInChain<T>(el: Element, elements: ElementTable, read: (e: Element) => T, found: (v: T) => boolean): T {
+export function firstInChain<T>(el: Element, elements: ElementTable, read: (e: Element) => T, found: (v: T) => boolean): T {
   const seen = new Set<Element>();
   let last = read(el);
   for (let at = el; ;) {
@@ -30,12 +30,12 @@ function firstInChain<T>(el: Element, elements: ElementTable, read: (e: Element)
   }
 }
 
-/** What `read` finds on `el` or, when it finds nothing, on the gradient `el` inherits from. */
+/** What `read` finds on `el` or, when it finds nothing, on the paint server `el` inherits from. */
 export function inheritedValue(el: Element, elements: ElementTable, read: (e: Element) => string | null): string | null {
   return firstInChain(el, elements, read, (v) => v != null);
 }
 
-/** An attribute's value on `el` or, when absent, on the gradient it inherits from. */
+/** An attribute's value on `el` or, when absent, on the paint server it inherits from. */
 export function inheritedAttr(el: Element, elements: ElementTable, name: string): string | null {
   return inheritedValue(el, elements, (e) => e.getAttribute(name));
 }
