@@ -208,3 +208,12 @@ it('shows independently named accented keys that admit Alt', () => {
   expect(of([{ spec: { kind: 'key', key: ['é', 'à'], mods: { alt: 'optional' } } }]).map((s) => s.key))
     .toEqual(['é', 'à']);
 });
+
+it('distinguishes physical numpad keys while merging logical aliases across bindings', () => {
+  expect(of([
+    { spec: { kind: 'key', key: 'Space' } },
+    { spec: { kind: 'key', key: ' ' } },
+    { spec: { kind: 'key', key: 'F13', code: 'NumpadEnter' } },
+    { spec: { kind: 'key', key: 'Enter' } },
+  ]).map((s) => s.key)).toEqual(['Space', 'F13', 'Numpad Enter', 'Enter']);
+});

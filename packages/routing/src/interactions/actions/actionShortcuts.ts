@@ -37,36 +37,58 @@ const NON_ASCII = /^[^\x00-\x7f]$/u;
 /** The chip forms of a gesture spec, one per keycap that fires it, as {@link keySpecKeycaps} names them. A required
  *  `ctrl` or `meta` leaves none. */
 export function keySpecShortcuts(spec: GestureSpec): readonly ActionShortcut[] {
+  return shortcutChips(spec).map(({ shortcut }) => shortcut);
+}
+
+type KeySpec = GestureSpec & { kind: 'key' | 'keyHeld' };
+type Keycap = { key: string; identity: string };
+
+function shortcutChips(spec: GestureSpec): { shortcut: ActionShortcut; identity: string }[] {
   if (spec.kind !== 'key' && spec.kind !== 'keyHeld') return [];
   const mods = 'mods' in spec ? spec.mods : undefined;
   // Beside `mod` too: the matcher reads each from its own field.
   if (mods?.ctrl === true || mods?.meta === true) return [];
-  return keySpecKeycaps(spec).map((key) => ({ key, mod: mods?.mod === true, alt: mods?.alt === true, shift: mods?.shift === true }));
+  return keycaps(spec).map(({ key, identity }) => ({
+    identity, shortcut: { key, mod: mods?.mod === true, alt: mods?.alt === true, shift: mods?.shift === true },
+  }));
 }
 
-/** The distinct keycaps a key spec names, each once and by its first spelling. First those its `key` names:
- *  `['Delete', 'Backspace']` is two keys, `['[', '{']` one keycap, a US keyboard's. In a spec whose `mods` admit Alt, a
- *  lone non-ASCII character after an ASCII character (`[']', '‘']`) is that key's Option or AltGr spelling, not a keycap.
- *  Then any keycap only its `code` names: `ShiftLeft` beside `F13` adds Shift, and `BracketRight` beside `]` nothing.
- *  Beside a non-ASCII character, a `code` that types one says where that character's key sits, and adds nothing. */
-export function keySpecKeycaps(spec: GestureSpec & { kind: 'key' | 'keyHeld' }): string[] {
+/** The distinct keycaps a key spec names, each once and by its first spelling. A physical numpad key
+ *  is named separately when no listed logical key already matches it. */
+export function keySpecKeycaps(spec: KeySpec): string[] {
+  return keycaps(spec).map(({ key }) => key);
+}
+
+const logicalKeycap = (key: string): string => foldKey(usKeycapOf(key));
+
+function keycaps(spec: KeySpec): Keycap[] {
   const alt = 'mods' in spec && Boolean(spec.mods?.alt);
-  const seen = new Set<string>();
-  const out: string[] = [];
-  const add = (key: string): void => {
-    if (key.length === 0 || seen.has(usKeycapOf(key))) return;
-    seen.add(usKeycapOf(key));
-    out.push(key);
+  const caps = new Map<string, Keycap>();
+  const add = (key: string, identity: string): void => {
+    if (key && !caps.has(identity)) caps.set(identity, { key, identity });
   };
+  let ascii = false;
+  let placed = false;
   for (const key of [spec.key].flat()) {
-    if (alt && out.some((key) => /^[\x00-\x7f]$/.test(key)) && NON_ASCII.test(key)) continue;
-    add(key);
+    const nonAscii = NON_ASCII.test(key);
+    // An Alt spelling of an earlier ASCII key names the same keycap.
+    if (alt && ascii && nonAscii) continue;
+    add(key, logicalKeycap(key));
+    ascii ||= /^[\x00-\x7f]$/.test(key);
+    placed ||= nonAscii;
   }
-  const placed = out.some((key) => NON_ASCII.test(key));
+  const listed = new Set(caps.keys());
   for (const code of [spec.code ?? []].flat()) {
-    if (!(placed && isLayoutKey(code))) add(usKeyNameOf(code));
+    if (placed && isLayoutKey(code)) continue;
+    const key = usKeyNameOf(code);
+    const identity = logicalKeycap(key);
+    if (code.startsWith('Numpad')) {
+      if (!listed.has(identity)) add(`Numpad ${code.slice('Numpad'.length)}`, `code:${code}`);
+    } else {
+      add(key, identity);
+    }
   }
-  return out;
+  return [...caps.values()];
 }
 
 /**
@@ -113,8 +135,8 @@ export function distinctShortcuts(specs: Iterable<GestureSpec>): ActionShortcut[
   const out: ActionShortcut[] = [];
   const seen = new Set<string>();
   for (const spec of specs) {
-    for (const shortcut of keySpecShortcuts(spec)) {
-      const token = `${[shortcut.key].flat().map(foldKey).join(' ')}|${shortcut.mod}|${shortcut.alt}|${shortcut.shift}`;
+    for (const { shortcut, identity } of shortcutChips(spec)) {
+      const token = `${identity}|${shortcut.mod}|${shortcut.alt}|${shortcut.shift}`;
       if (seen.has(token)) continue;
       seen.add(token);
       out.push(shortcut);
