@@ -256,7 +256,13 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     }
     const next = pointerId !== undefined ? [...over.entries()].at(-1) : undefined;
     if (!next) {
-      reports.leave(last);
+      const routed = core.routedView();
+      try {
+        if (last) core.routeAt(lastPointer, last.clientX, last.clientY);
+        reports.leave(last);
+      } finally {
+        core.setRoutedView(routed);
+      }
       clear();
       return;
     }

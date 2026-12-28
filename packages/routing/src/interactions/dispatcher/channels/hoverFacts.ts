@@ -54,6 +54,15 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
     } finally { core.setRoutedView(routed); }
   };
 
+  const settleCrossing = (at: Hover): boolean => {
+    const route = core.saveRoute();
+    if (owed && !sameRoute(owed.view, route)) settle(at, null, { crossed: true });
+    if (!sample || sameRoute(sample.view, route)) return false;
+    sample = null;
+    stale = false;
+    return true;
+  };
+
   const forget = (): void => {
     sample = null;
     stale = false;
@@ -65,10 +74,9 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
     whereAt: (at: Hover): UnderPointer | undefined => (sample?.at === at && sameRoute(sample.view, core.saveRoute()) ? sample.where : undefined),
     /** Report a hover at `at`. */
     hover(at: Hover): void {
+      settleCrossing(at);
       const next = factsAt(at);
       if (!next) return;
-      // Crossing into another view leaves the last one, which hears its hover-off; the new one hovers from nothing.
-      if (owed && !sameRoute(owed.view, next.view)) settle(at, null, { crossed: true });
       const w = next.world;
       const from = sample && sameRoute(sample.view, next.view) ? { from: whereOf(sample.where) } : {};
       const held = pointersHeld() > 0 ? { held: true } : {};
@@ -80,12 +88,9 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
     unheard(): void { if (sample) stale = true; },
     /** The pointer let go at `at`: the next hover's `from` is there, not where it was pressed. */
     released(at: Hover): void {
-      if (!stale) return;
-      const next = factsAt(at);
-      if (!next) return;
-      // Let go in another view: the one it last hovered in hears its hover-off, as a hover crossing into it would send.
-      if (owed && !sameRoute(owed.view, next.view)) settle(at, null, { crossed: true });
-      sample = next;
+      const crossed = settleCrossing(at);
+      if (!crossed && !stale && sample?.at.clientX === at.clientX && sample.at.clientY === at.clientY) return;
+      sample = factsAt(at);
       stale = false;
     },
     /** The pointer, last at `at`, left: report the hover-off to the view it last hovered in. */
