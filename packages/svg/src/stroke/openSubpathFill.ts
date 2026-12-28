@@ -121,20 +121,21 @@ export function pathAsSvgDraws(node: SvgPathNode): SvgPathNode | SvgGroupNode {
 /** `children`, the elements `node` is drawn as, in one group that takes its
  *  rotation about its path's center, its opacity, visibility, id, and metadata. */
 export function drawsAsGroup(node: SvgPathNode, children: SvgPathNode[]): SvgGroupNode {
-  const group: SvgGroupNode = {
+  const {
+    kind: _kind, path, rotation, frame: _frame, unbaked: _unbaked,
+    fill, stroke: _stroke, inherits, ...shared
+  } = node;
+  const group: SvgGroupNode & Pick<SvgGroupNode, keyof typeof shared> = {
+    ...shared,
     kind: 'group',
-    children: children.map((child) => node.inherits?.fill && child.path === node.path && child.fill === node.fill
+    children: children.map((child) => inherits?.fill && child.path === path && child.fill === fill
       ? { ...child, inherits: { ...child.inherits, fill: true } }
       : child),
   };
-  if (node.rotation != null && node.rotation !== 0) {
-    const b = pathBounds(node.path);
-    group.transform = rotateAboutPoint((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, node.rotation);
+  if (rotation != null && rotation !== 0) {
+    const b = pathBounds(path);
+    group.transform = rotateAboutPoint((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, rotation);
   }
-  if (node.opacity != null) group.opacity = node.opacity;
-  if (node.hidden) group.hidden = true;
-  if (node.id !== undefined) group.id = node.id;
-  if (node.meta) group.meta = node.meta;
   return group;
 }
 
