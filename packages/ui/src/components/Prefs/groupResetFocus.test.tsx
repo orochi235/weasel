@@ -72,13 +72,13 @@ describe('a group heading’s reset that goes disabled holding focus', () => {
     expect(field('Lead')).toHaveFocus();
   });
 
-  it('moves focus into no other group when its own has no control to take it', async () => {
+  it('keeps focus on the button, and out of other groups, when its own group has no control to take it', async () => {
     const form = (held: readonly string[]) => <Form layout="list" disabledPaths={new Set(held)} />;
     const { rerender } = renderWithIcons(form([]));
     act(() => reset('Edge').focus());
     rerender(form(['all.edge', 'all.edge.width', 'all.edge.depth']));
     await settled();
     expect(reset('Edge')).toHaveAttribute('aria-disabled', 'true');
-    for (const name of ['Lead', 'Size', 'Width', 'Depth']) expect(field(name)).not.toHaveFocus();
+    expect(reset('Edge')).toHaveFocus();
   });
 });

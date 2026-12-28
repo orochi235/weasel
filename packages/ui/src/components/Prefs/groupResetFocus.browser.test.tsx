@@ -9,6 +9,9 @@ import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
 // jsdom leaves focus on an element that stops taking it, where a browser drops it to the page.
 
+/** Two frames, past the one a browser drops the focus of an element that no longer takes it in. */
+const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+
 afterEach(cleanup);
 
 const num = (name: string) => ({ kind: 'number', name, description: '', default: 4 }) as const;
@@ -24,10 +27,10 @@ const SCHEMA: PrefGroup = {
   },
 };
 
-function Form() {
+function Form({ held }: { held?: ReadonlySet<string> }) {
   const [values, setValues] = useState<Record<string, Record<string, unknown>>>({ glow: { on: true, size: 9 }, edge: { width: 9, depth: 9 } });
   return (
-    <PrefsForm schema={SCHEMA} layout="list" values={values}
+    <PrefsForm schema={SCHEMA} layout="list" values={values} disabledPaths={held}
       onChange={(path, value) => setValues((v) => {
         const [group, key] = path.split('.') as [string, string];
         return { ...v, [group]: { ...v[group], [key]: value } };
@@ -45,7 +48,16 @@ test.each([
   expect(document.activeElement).toBe(reset);
   await userEvent.keyboard(key);
   await waitFor(() => expect(reset.getAttribute('aria-disabled')).toBe('true'));
-  // Two frames, past the one a browser drops the focus of an element that no longer takes it in.
-  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  await frames();
   expect(document.activeElement).toBe(screen.getByRole(role, { name }));
+});
+
+test('a reset disabled with its whole group keeps focus rather than dropping it to the page', async () => {
+  const { rerender } = renderWithIcons(<Form />);
+  const reset = screen.getByRole('button', { name: 'Reset Edge' });
+  reset.focus();
+  rerender(<Form held={new Set(['edge', 'edge.width', 'edge.depth'])} />);
+  expect(reset.getAttribute('aria-disabled')).toBe('true');
+  await frames();
+  expect(document.activeElement).toBe(reset);
 });

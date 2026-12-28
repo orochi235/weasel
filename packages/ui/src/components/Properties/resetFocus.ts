@@ -39,10 +39,10 @@ function focusControl(homes: readonly Element[]): void {
 }
 
 /**
- * Leaves focus on a setting's control when its reset button, `own`, stops taking it while holding it: by its own press,
- * by an undo, by the owner. The control is the first in `field` where given, else in the nearest element around the
+ * Leaves focus on a setting's control when its reset button, `own`, is taken away or disabled holding it: by its own
+ * press, by an undo, by the owner. The control is the first in `field` where given, else in the nearest element around the
  * button that holds one. A row's reset is taken away, and looks within its row; a group's stays, `disabled`, and looks
- * within its group. Focus something else took meanwhile stays there.
+ * within its group, keeping focus where that has no control. Focus something else took meanwhile stays there.
  */
 export function useResetFocus(
   own: RefObject<HTMLElement | null>,
@@ -58,7 +58,7 @@ export function useResetFocus(
       queueMicrotask(() => {
         if (!el.isConnected) {
           if (focusIsNowhere(el)) focusControl(homes);
-        } else if (el.matches('[aria-disabled="true"]') && (activeNear(el) === el || focusIsNowhere(el))) {
+        } else if (activeNear(el) === el && el.matches('[aria-disabled="true"]')) {
           focusControl(homesOf(el, el.closest(ROW) ?? el.closest(GROUP), field));
         }
       });
