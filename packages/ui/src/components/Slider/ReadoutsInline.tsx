@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactElement } from 'react';
 import { isShown, useResizeWatchLater, type Readout } from './ReadoutsBelow';
+import { hasLayout } from './hasLayout';
 import s from './Slider.module.css';
 
 const itemsIn = (line: HTMLElement | null) => [...(line?.querySelectorAll<HTMLElement>(':scope > [data-readout-item]') ?? [])];
@@ -7,7 +8,7 @@ const itemsIn = (line: HTMLElement | null) => [...(line?.querySelectorAll<HTMLEl
 /** Shows each separator that stands between two shown values, and marks the readout empty when none is shown. With no
  *  layout to measure (jsdom, a hidden panel) every value counts as shown. */
 function markShown(line: HTMLElement): void {
-  const laidOut = line.offsetParent !== null;
+  const laidOut = hasLayout(line);
   const items = itemsIn(line);
   const shown = items.map((item) => {
     const value = item.querySelector<HTMLElement>(':scope > [data-readout-value]');

@@ -1,6 +1,7 @@
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { maxOf } from '@weasel-js/geom';
 import { useLatest } from '@weasel-js/react';
+import { hasLayout } from './hasLayout';
 import s from './Slider.module.css';
 import { fitTrack } from './fitTrack';
 import { GAP, staggerRows } from './staggerRows';
@@ -37,7 +38,7 @@ function stagger(row: HTMLElement): void {
   const shown = items.filter(isShown);
   if (shown.length === 0) {
     // A laid-out row with nothing in it takes no room; with no layout to measure (jsdom, a hidden panel) it keeps its own.
-    if (row.offsetWidth > 0) row.dataset.empty = '';
+    if (hasLayout(row)) row.dataset.empty = '';
     return;
   }
   const edges = trackEdges(row);

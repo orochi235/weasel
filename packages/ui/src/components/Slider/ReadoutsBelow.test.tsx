@@ -38,7 +38,7 @@ it('restacks the frame after a readout alone changes size, as a font load or a c
 });
 
 it('takes no room when every readout is empty', () => {
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.dataset.readout ? 0 : 200; });
+  vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body);
   const { container } = render(<ReadoutsBelow readouts={[{ key: 'a', fraction: 0.4, content: null }]} place={(f) => ({ left: `${f * 100}px` })} />);
   expect((container.firstElementChild as HTMLElement).dataset.empty).toBe('');
 });

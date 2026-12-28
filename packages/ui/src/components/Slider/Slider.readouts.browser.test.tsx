@@ -43,10 +43,10 @@ test('a readout that would overlap its neighbor steps down a row instead', async
   expect(rects[3]!.top).toBe(rects[0]!.top);
 });
 
-test('a row of empty readouts takes no room below the track', async () => {
+test.each([32, 300])('an empty readout takes no room below a %spx track', async (width) => {
   const { container } = render(
-    <div style={{ width: 300 }}>
-      <Slider min={0} max={100} thumbs={[{ value: 50 }]} readoutPlacement="below-thumb" renderReadout={() => null} onInput={() => {}} />
+    <div style={{ width }}>
+      <Slider thumbShape="dot" thumbSize={32} min={0} max={100} thumbs={[{ value: 50 }]} readoutPlacement="below-thumb" renderReadout={() => null} onInput={() => {}} />
     </div>,
   );
   await new Promise((r) => requestAnimationFrame(r));
