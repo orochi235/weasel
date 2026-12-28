@@ -100,6 +100,7 @@ export interface Overrides {
   set(name: string, value: string | null): void;
   has(name: string): boolean;
   target(root: Element): Element;
+  takeReferenceChange(): boolean;
   /** Whether `node` is the override style element or inside it. */
   owns(node: Node): boolean;
   dispose(): void;
@@ -112,7 +113,8 @@ export interface Overrides {
  */
 export function createOverrides(doc: Document, scope = ':root'): Overrides {
   const values = new Map<string, string>();
-  const accepted = new Set<string>();
+  const accepted = new Map<string, string>();
+  let referencesChanged = false;
   const style = doc.createElement('style');
   style.setAttribute('data-fg-overrides', '');
 
@@ -137,7 +139,7 @@ export function createOverrides(doc: Document, scope = ':root'): Overrides {
     const decls = [...values.keys()].flatMap((name) => {
       const value = rule.style.getPropertyValue(name).trim();
       if (!value || !isSafeOverride(name, value)) return [];
-      accepted.add(name);
+      accepted.set(name, value);
       return [`  ${name}: ${value};`];
     });
     style.textContent = decls.length > 0 ? `${selector} {\n${decls.join('\n')}\n}\n` : '';
@@ -149,9 +151,17 @@ export function createOverrides(doc: Document, scope = ':root'): Overrides {
 
   return {
     set(name, value) {
+      const previous = accepted.get(name);
       if (value === null) values.delete(name);
       else values.set(name, value);
       write();
+      const next = accepted.get(name);
+      referencesChanged ||= previous !== next && (varRefs(previous ?? '').size > 0 || varRefs(next ?? '').size > 0);
+    },
+    takeReferenceChange() {
+      const changed = referencesChanged;
+      referencesChanged = false;
+      return changed;
     },
     has: (name) => accepted.has(name),
     target: (root) => (root.matches(selector) ? root : (root.querySelector(selector) ?? root)),
