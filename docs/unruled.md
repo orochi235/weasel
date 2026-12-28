@@ -11441,3 +11441,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling’s direction): A held operation ends when a journal opens over its stack, even if the journal is later canceled.
   The optional `observeJournal` subscription reports journal changes separately from stack changes
   (routing.interactions.actions.invoke D58).
+
+## Audit scour fix 2408 (2026-12-28): glyph record boundaries
+
+- 2026-12-28 (the ruling's direction): a glyph's loca range must fit in glyf. The final glyph alone may end beyond
+  glyf and is clipped to the table, as FreeType does, so the outline reader and static export can still draw it (D27).

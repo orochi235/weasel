@@ -67,15 +67,20 @@ export interface GlyphReader {
 export function readGlyphs(sfnt: ArrayBuffer): GlyphReader | null {
   const [glyf, loca, head, maxp] = ['glyf', 'loca', 'head', 'maxp'].map((tag) => tableOf(sfnt, tag));
   if (!glyf || !loca || !head || !maxp || head.byteLength < 52 || maxp.byteLength < 6) return null;
+  const count = maxp.getUint16(4);
   const long = head.getInt16(50) !== 0;
   const offsetAt = (i: number) => (long ? loca.getUint32(i * 4) : loca.getUint16(i * 2) * 2);
   /** The record's bytes, throwing on one outside the table. */
   const record = (gid: number) => {
     const start = offsetAt(gid);
-    return new DataView(glyf.buffer, glyf.byteOffset + start, Math.min(offsetAt(gid + 1), glyf.byteLength) - start);
+    const end = offsetAt(gid + 1);
+    if (gid >= count || end > glyf.byteLength && gid !== count - 1) {
+      throw new RangeError('a glyph runs past the glyf table');
+    }
+    return new DataView(glyf.buffer, glyf.byteOffset + start, Math.min(end, glyf.byteLength) - start);
   };
   return {
-    count: maxp.getUint16(4),
+    count,
     read: (gid) => inRange(() => parseGlyph(record(gid))),
     boundsOf: (gid) => inRange(() => {
       const v = record(gid);
