@@ -113,3 +113,29 @@ describe('poseFromBounds', () => {
     expect(back.height / line.height).toBeCloseTo(1, 6);
   });
 });
+
+describe('remapping perspective bounds', () => {
+  const viewport = (distance: number): Viewport3d => ({
+    camera: createCamera({ distance, near: 1, far: 20 }), width: 800, height: 600,
+  });
+  const cube = pose3({ x: 0, y: 0, z: 0 });
+  const center = (r: ScreenRect) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+  const size = (r: ScreenRect) => Math.sqrt(r.width * r.height);
+
+  it.each([0.75, 1.25])('moves a clipped cube at depth %s by the requested screen distance', (depth) => {
+    const vp = viewport(depth);
+    const src = screenOf(vp, aabbOfPose(cube));
+    const moved = remappedPose(vp, aabbOfPose, cube, src, { ...src, x: src.x + 40 });
+    expect(center(screenOf(vp, aabbOfPose(moved))).x).toBeCloseTo(center(src).x + 40, 3);
+    expect(moved.position.z).toBe(cube.position.z);
+    expect(moved.scale).toBe(cube.scale);
+  });
+
+  it('resizes a cube that already straddles the near plane', () => {
+    const vp = viewport(1.25);
+    const src = screenOf(vp, aabbOfPose(cube));
+    const dst = { x: src.x - src.width / 4, y: src.y - src.height / 4, width: src.width * 1.5, height: src.height * 1.5 };
+    const got = screenOf(vp, aabbOfPose(remappedPose(vp, aabbOfPose, cube, src, dst)));
+    expect(size(got)).toBeCloseTo(size(dst), 3);
+  });
+});

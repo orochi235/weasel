@@ -176,13 +176,14 @@ const SHRINKS = 8;
  */
 function poseDrawing(
   vp: Viewport3d, worldBox: (pose: Pose3) => Aabb, poseAt: PoseAt, start: { across: number; down: number; sizes: number },
-  want: Point, miss: (drawn: ScreenRect) => readonly number[],
+  want: Point, miss: (drawn: ScreenRect) => readonly number[], alreadyClipped = false,
 ): Pose3 | null {
   const viewProjection = viewProjectionOf(vp);
   const pane = rectOf(vp);
   const drawn = (x: readonly number[]): readonly number[] | null => {
     const box = worldBox(poseAt(x[0]! * unit, x[1]! * unit, x.slice(2)));
-    const rect = nearestDepth(box, viewProjection) >= 0 ? projectAabbToScreen(box, viewProjection, pane) : null;
+    const rect = alreadyClipped || nearestDepth(box, viewProjection) >= 0
+      ? projectAabbToScreen(box, viewProjection, pane) : null;
     return rect && [rect.x + rect.width / 2 - want.x, rect.y + rect.height / 2 - want.y, ...miss(rect)];
   };
   // About one px at the start's depth, so a step of any unknown reads alike.
@@ -225,7 +226,8 @@ export function remappedPose(
 ): Pose3 {
   if (dst.x === src.x && dst.y === src.y && dst.width === src.width && dst.height === src.height) return pose;
   const world = worldBox(pose);
-  const box = projectAabbToScreen(world, viewProjectionOf(vp), rectOf(vp));
+  const projection = viewProjectionOf(vp);
+  const box = projectAabbToScreen(world, projection, rectOf(vp));
   if (!box) return pose;
   const kx = src.width === 0 ? 1 : dst.width / src.width;
   const ky = src.height === 0 ? 1 : dst.height / src.height;
@@ -237,7 +239,12 @@ export function remappedPose(
 
   const mid = scaleBy(add(world.min, world.max), 0.5);
   const center = Number.isFinite(mid.x + mid.y + mid.z) ? mid : pose.position;
-  const plane = viewPlaneAt(vp, center);
+  const alreadyClipped = nearestDepth(world, projection) < 0;
+  const { eye, forward, right, up } = cameraBasis(vp.camera, vp.up);
+  const { near, far } = vp.camera;
+  const depth = dot(forward, sub(center, eye));
+  const castDepth = Math.min(far, Math.max(near + (far - near) * Number.EPSILON, depth));
+  const plane = { normal: forward, offset: dot(forward, eye) + castDepth };
   const before = onPlane(vp, plane, from);
   const after = onPlane(vp, plane, to);
   if (!before || !after) return pose;
@@ -245,7 +252,6 @@ export function remappedPose(
   const k = src.width === dst.width && src.height === dst.height ? 1 : uniformFactor(src, kx, ky);
   // Scaling about the position carries the center's offset from it by k; take the excess back off.
   const moved = sub(sub(after, before), scaleBy(sub(center, pose.position), k - 1));
-  const { right, up } = cameraBasis(vp.camera, vp.up);
   const start = { across: dot(moved, right), down: -dot(moved, up) };
   const poseAt: PoseAt = (across, down, [size]) => ({
     ...pose,
@@ -254,8 +260,8 @@ export function remappedPose(
   });
   const sizeOf = sideRead(src, box);
   const solved = k === 1 || k === 0 || !sizeOf
-    ? poseDrawing(vp, worldBox, poseAt, { ...start, sizes: 0 }, to, () => [])
-    : poseDrawing(vp, worldBox, poseAt, { ...start, sizes: 1 }, to, (drawn) => [sizeOf(drawn) - k * sizeOf(box)]);
+    ? poseDrawing(vp, worldBox, poseAt, { ...start, sizes: 0 }, to, () => [], alreadyClipped)
+    : poseDrawing(vp, worldBox, poseAt, { ...start, sizes: 1 }, to, (drawn) => [sizeOf(drawn) - k * sizeOf(box)], alreadyClipped);
   return solved ?? poseAt(start.across, start.down, []);
 }
 
