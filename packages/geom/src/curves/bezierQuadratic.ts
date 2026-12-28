@@ -1,8 +1,9 @@
 import type { CurveRepresentation, Discriminator, SharedAnchor } from './types';
 import { polygonPathFrom } from '../paths/pathOrigin';
 import { PATH_M, PATH_Q } from '../commands';
-import { smoothInHandle, smoothOutHandle, segmentAt, segmentsThroughAnchors } from './anchorHandles';
-import { curvatureFromDerivatives } from '../paths/curvature';
+import { smoothInHandle, smoothOutHandle, segmentsThroughAnchors } from './anchorHandles';
+import { curvatureFromDerivatives, tangentFromDerivative } from '../paths/curvature';
+import { piecewiseSource } from './curvatureSource';
 
 function quadControl(anchors: SharedAnchor[], i: number): { x: number; y: number } {
   const c1 = smoothOutHandle(anchors, i);
@@ -51,12 +52,21 @@ function quadDeriv2(
 export const bezierQuadratic: CurveRepresentation = {
   kind: 'bezierQuadratic',
   label: 'Quadratic Bezier',
+  prepare(anchors) {
+    const pieces = anchors.slice(1).map((end, i) => {
+      const a = { ...anchors[i] }, b = { ...end }, p1 = quadControl(anchors, i);
+      const reach = Math.hypot(p1.x - a.x, p1.y - a.y) + Math.hypot(b.x - p1.x, b.y - p1.y);
+      const d2 = quadDeriv2(a, p1, b);
+      return {
+        pointAt: (t: number) => quadEval(a, p1, b, t),
+        tangentAt: (t: number) => tangentFromDerivative(quadDeriv1(a, p1, b, t), reach),
+        curvatureAt: (t: number) => curvatureFromDerivatives(quadDeriv1(a, p1, b, t), d2, reach),
+      };
+    });
+    return piecewiseSource(anchors, pieces);
+  },
   evaluate(anchors, t) {
-    if (anchors.length < 2) return { x: anchors[0]?.x ?? 0, y: anchors[0]?.y ?? 0 };
-    const { segIdx, localT } = segmentAt(anchors, t);
-    const a = anchors[segIdx];
-    const b = anchors[segIdx + 1];
-    return quadEval(a, quadControl(anchors, segIdx), b, localT);
+    return bezierQuadratic.prepare(anchors).pointAt(t);
   },
   segmentCount: segmentsThroughAnchors,
   toPath(anchors) {
@@ -74,14 +84,7 @@ export const bezierQuadratic: CurveRepresentation = {
     return polygonPathFrom(cmds, xs, 'nonzero');
   },
   curvatureAt(anchors, t) {
-    if (anchors.length < 2) return 0;
-    const { segIdx, localT } = segmentAt(anchors, t);
-    const a = anchors[segIdx];
-    const b = anchors[segIdx + 1];
-    const p1 = quadControl(anchors, segIdx);
-    const d1 = quadDeriv1(a, p1, b, localT);
-    const d2 = quadDeriv2(a, p1, b);
-    return curvatureFromDerivatives(d1, d2, Math.hypot(p1.x - a.x, p1.y - a.y) + Math.hypot(b.x - p1.x, b.y - p1.y));
+    return bezierQuadratic.prepare(anchors).curvatureAt(t);
   },
   discriminators(_anchors): Discriminator[] {
     return [];

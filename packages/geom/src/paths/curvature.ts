@@ -38,6 +38,13 @@ function reachOf(p0: Point, p1: Point, p2: Point, p3: Point): number {
   return Math.hypot(p1.x - p0.x, p1.y - p0.y) + Math.hypot(p2.x - p1.x, p2.y - p1.y) + Math.hypot(p3.x - p2.x, p3.y - p2.y);
 }
 
+const hasDirection = (speed: number, reach: number): boolean => speed > EPS * reach;
+
+/** The derivative vector when it has a direction by the curvature calculation's measure. */
+export function tangentFromDerivative(d: Point, reach: number): Point {
+  return hasDirection(Math.hypot(d.x, d.y), reach) ? d : { x: 0, y: 0 };
+}
+
 /**
  * Signed curvature from a curve's first and second derivatives at a point, 0 where the first is no longer
  * than `EPS` of `reach`, the length of the curve's control polygon: judged against that, a curve's size does
@@ -46,7 +53,7 @@ function reachOf(p0: Point, p1: Point, p2: Point, p3: Point): number {
  */
 export function curvatureFromDerivatives(d1: Point, d2: Point, reach: number): number {
   const speed = Math.hypot(d1.x, d1.y);
-  if (!(speed > EPS * reach)) return 0;
+  if (!hasDirection(speed, reach)) return 0;
   return ((d1.x / speed) * d2.y - (d1.y / speed) * d2.x) / speed / speed;
 }
 
@@ -130,11 +137,7 @@ function sampledTeeth(source: CurvatureSource, samples: number, scale: number): 
 export function cubicCurvatureSource(p0: Point, p1: Point, p2: Point, p3: Point): CurvatureSource {
   return {
     pointAt: (t) => cubicPointAt(p0, p1, p2, p3, t),
-    tangentAt: (t) => {
-      const d = cubicDerivativeAt(p0, p1, p2, p3, t);
-      // No direction by the same measure `cubicCurvatureAt` reads, against the control polygon's length.
-      return Math.hypot(d.x, d.y) > EPS * reachOf(p0, p1, p2, p3) ? d : { x: 0, y: 0 };
-    },
+    tangentAt: (t) => tangentFromDerivative(cubicDerivativeAt(p0, p1, p2, p3, t), reachOf(p0, p1, p2, p3)),
     curvatureAt: (t) => cubicCurvatureAt(p0, p1, p2, p3, t),
   };
 }

@@ -1,20 +1,23 @@
 import type { CurveRepresentation, Discriminator } from './types';
 import { polygonPathFrom } from '../paths/pathOrigin';
-import { defaultInHandle, defaultOutHandle, segmentAt, segmentsThroughAnchors } from './anchorHandles';
+import { defaultInHandle, defaultOutHandle, segmentsThroughAnchors } from './anchorHandles';
 import { PATH_C, PATH_M } from '../commands';
-import { cubicPointAt } from '../paths/cubicMath';
-import { cubicCurvatureAt } from '../paths/curvature';
+import { cubicCurvatureSource } from '../paths/curvature';
+import { piecewiseSource } from './curvatureSource';
 
 /** Cubic bezier: each segment takes two control handles. The familiar pen-tool curve, and what SVG path data stores natively. */
 export const bezierCubic: CurveRepresentation = {
   kind: 'bezierCubic',
   label: 'Cubic Bezier',
+  prepare(anchors) {
+    const pieces = anchors.slice(1).map((b, i) => {
+      const a = anchors[i], c1 = defaultOutHandle(anchors, i), c2 = defaultInHandle(anchors, i);
+      return cubicCurvatureSource({ ...a }, { ...c1 }, { ...c2 }, { ...b });
+    });
+    return piecewiseSource(anchors, pieces);
+  },
   evaluate(anchors, t) {
-    if (anchors.length < 2) return { x: anchors[0]?.x ?? 0, y: anchors[0]?.y ?? 0 };
-    const { segIdx, localT } = segmentAt(anchors, t);
-    const a = anchors[segIdx];
-    const b = anchors[segIdx + 1];
-    return cubicPointAt(a, defaultOutHandle(anchors, segIdx), defaultInHandle(anchors, segIdx), b, localT);
+    return bezierCubic.prepare(anchors).pointAt(t);
   },
   segmentCount: segmentsThroughAnchors,
   toPath(anchors) {
@@ -33,11 +36,7 @@ export const bezierCubic: CurveRepresentation = {
     return polygonPathFrom(cmds, xs, 'nonzero');
   },
   curvatureAt(anchors, t) {
-    if (anchors.length < 2) return 0;
-    const { segIdx, localT } = segmentAt(anchors, t);
-    const a = anchors[segIdx];
-    const b = anchors[segIdx + 1];
-    return cubicCurvatureAt(a, defaultOutHandle(anchors, segIdx), defaultInHandle(anchors, segIdx), b, localT);
+    return bezierCubic.prepare(anchors).curvatureAt(t);
   },
   discriminators(anchors) {
     const out: Discriminator[] = [];

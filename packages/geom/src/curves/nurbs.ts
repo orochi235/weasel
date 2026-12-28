@@ -3,7 +3,7 @@ import { polygonPathFrom } from '../paths/pathOrigin';
 import { PATH_L, PATH_M } from '../commands';
 import { clamp01, lerp } from '../scalar';
 import { DEFAULT_FLATTEN_TOLERANCE, MAX_FLATTEN_DEPTH } from '../flatten';
-import { curvatureFromDerivatives } from '../paths/curvature';
+import { curvatureFromDerivatives, tangentFromDerivative } from '../paths/curvature';
 import { pointSegmentDistance } from '../points2';
 
 const DEGREE = 3;
@@ -150,9 +150,9 @@ function splitUntilFlat(c: readonly Homogeneous[], out: number[], depth = 0): vo
 }
 
 /** The first and second derivatives of the curve in `t`, by the quotient rule on its weighted form. */
-function derivativesAt(anchors: readonly SharedAnchor[], t: number): Parameters<typeof curvatureFromDerivatives> {
-  const p = Math.min(DEGREE, anchors.length - 1);
-  const knots = openUniformKnots(anchors.length, p);
+function derivativesAt(
+  anchors: readonly SharedAnchor[], t: number, p: number, knots: readonly number[],
+): Parameters<typeof curvatureFromDerivatives> {
   const u = clamp01(t);
   const span = findSpan(anchors.length, p, u, knots);
   const width = knots[span + 1] - knots[span];
@@ -189,8 +189,22 @@ function derivativesAt(anchors: readonly SharedAnchor[], t: number): Parameters<
 export const nurbs: CurveRepresentation = {
   kind: 'nurbs',
   label: 'NURBS',
+  prepare(anchors) {
+    const snapshot = anchors.map(({ x, y, weight }) => ({ x, y, weight }));
+    const p = Math.min(DEGREE, snapshot.length - 1);
+    const knots = openUniformKnots(snapshot.length, p);
+    return {
+      pointAt: (t) => evalNurbs(snapshot, t, p, knots),
+      tangentAt: (t) => {
+        if (snapshot.length < 2) return { x: 0, y: 0 };
+        const [d1, , reach] = derivativesAt(snapshot, t, p, knots);
+        return tangentFromDerivative(d1, reach);
+      },
+      curvatureAt: (t) => snapshot.length < 2 ? 0 : curvatureFromDerivatives(...derivativesAt(snapshot, t, p, knots)),
+    };
+  },
   evaluate(anchors, t) {
-    return evalNurbs(anchors, t);
+    return nurbs.prepare(anchors).pointAt(t);
   },
   toPath(anchors) {
     if (anchors.length < 2) {
@@ -217,8 +231,7 @@ export const nurbs: CurveRepresentation = {
     return anchors.length < 2 ? 0 : spansOf(anchors.length).spans;
   },
   curvatureAt(anchors, t) {
-    if (anchors.length < 2) return 0;
-    return curvatureFromDerivatives(...derivativesAt(anchors, t));
+    return nurbs.prepare(anchors).curvatureAt(t);
   },
   discriminators(anchors) {
     const out: Discriminator[] = [];

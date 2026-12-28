@@ -96,12 +96,13 @@ export function createInflectionsLayer(
     draw: (_data, view: View) => {
       const anchors = getAnchors();
       if (anchors.length < 2) return [];
+      const source = rep.prepare(anchors);
       const ks: number[] = [];
       const pts: Array<{ x: number; y: number }> = [];
       for (let i = 0; i <= SAMPLES; i++) {
         const t = i / SAMPLES;
-        ks.push(rep.curvatureAt(anchors, t));
-        pts.push(rep.evaluate(anchors, t));
+        ks.push(source.curvatureAt(t));
+        pts.push(source.pointAt(t));
       }
       const out: DrawCommand[] = [];
       // Compared across zero samples, so a sign change landing on one is still seen.

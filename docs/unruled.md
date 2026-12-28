@@ -11379,3 +11379,9 @@ Calls the lanes made without a ruling:
 - 2026-12-28 (the fixer's call): An `onPath` link names both segment endpoints through the same entry in
   its path list. A link that uses separate entries is reported as unsatisfied, including when those
   entries refer to the same path. The probe can still use a separate entry (geom.constraints D79 and D78).
+
+## Audit scour fix 2400: prepared curve sampling
+
+- 2026-12-28 (the ruling's direction): A prepared curvature source reads the anchors when it is made. At an
+  interior join, its point, tangent, and curvature come from the later piece, so a comb tooth takes that
+  piece's side. At the endpoint the last piece answers (geom.curves D33 and D40).

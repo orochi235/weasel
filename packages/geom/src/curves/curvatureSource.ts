@@ -1,23 +1,25 @@
+import type { Point } from '../paths/cubicMath';
 import type { CurvatureSource } from '../paths/curvature';
 import type { CurveRepresentation, SharedAnchor } from './types';
+import { segmentAt } from './anchorHandles';
 
-/** Step in t for the tangent's central difference. */
-const TANGENT_STEP = 1e-4;
-
-/**
- * `anchors` read through `rep`, as a {@link CurvatureSource} over the whole
- * curve, so any representation can stand a curvature comb with `combTeeth`.
- * Representations carry no derivative, so the tangent is a central difference
- * of `evaluate`, one-sided at the ends.
- */
+/** Snapshot the curve described by `anchors` for repeated sampling. */
 export function curvatureSourceOf(rep: CurveRepresentation, anchors: SharedAnchor[]): CurvatureSource {
+  return rep.prepare(anchors);
+}
+
+export function piecewiseSource(anchors: readonly SharedAnchor[], pieces: readonly CurvatureSource[]): CurvatureSource {
+  if (pieces.length === 0) {
+    const x = anchors[0]?.x ?? 0, y = anchors[0]?.y ?? 0;
+    return { pointAt: () => ({ x, y }), tangentAt: () => ({ x: 0, y: 0 }), curvatureAt: () => 0 };
+  }
+  const sample = <Value extends Point | number>(t: number, read: (piece: CurvatureSource, u: number) => Value): Value => {
+    const { segIdx, localT } = segmentAt(pieces.length, t);
+    return read(pieces[segIdx], localT);
+  };
   return {
-    pointAt: (t) => rep.evaluate(anchors, t),
-    tangentAt: (t) => {
-      const a = rep.evaluate(anchors, Math.max(0, t - TANGENT_STEP));
-      const b = rep.evaluate(anchors, Math.min(1, t + TANGENT_STEP));
-      return { x: b.x - a.x, y: b.y - a.y };
-    },
-    curvatureAt: (t) => rep.curvatureAt(anchors, t),
+    pointAt: (t) => sample(t, (piece, u) => piece.pointAt(u)),
+    tangentAt: (t) => sample(t, (piece, u) => piece.tangentAt(u)),
+    curvatureAt: (t) => sample(t, (piece, u) => piece.curvatureAt(u)),
   };
 }
