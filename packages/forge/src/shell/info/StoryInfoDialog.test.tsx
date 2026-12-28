@@ -6,6 +6,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { IndexEntry } from '../../story/types';
 import { StoryInfoDialog } from './StoryInfoDialog';
 
+vi.mock('@weasel-js/ui/components/Dialog', () => ({
+  Dialog: ({ open, children }: { open: boolean; children: React.ReactNode }) => <div role="dialog" data-open={open}>{children}</div>,
+}));
+
 const entry: IndexEntry = { id: 'x--a', title: 'X', name: 'A', exportName: 'A', file: '/x.stories.tsx' };
 
 describe('StoryInfoDialog', () => {
@@ -43,4 +47,25 @@ describe('StoryInfoDialog', () => {
     expect(resolve).not.toHaveBeenCalled();
     view.unmount();
   });
+});
+
+it('keeps the dossier mounted for exit when the focused trial loses its entry', () => {
+  const onOpenChange = vi.fn();
+  const tree = (instrumentName: string) => (
+    <LabContextProvider value={{
+      focusedTrialId: 't1',
+      trials: [{ id: 't1', instrumentName }],
+      instruments: [],
+    } as unknown as LabContextValue}>
+      <StoryInfoDialog index={[entry]} isReady={() => false} open onOpenChange={onOpenChange} />
+    </LabContextProvider>
+  );
+  const view = renderWithIcons(tree(entry.id));
+  const dialog = screen.getByRole('dialog');
+  view.rerender(tree('missing'));
+  expect(onOpenChange).toHaveBeenCalledWith(false);
+  expect(screen.getByRole('dialog')).toBe(dialog);
+  expect(dialog).toHaveAttribute('data-open', 'false');
+  view.rerender(tree('missing'));
+  expect(dialog).toHaveAttribute('data-open', 'false');
 });

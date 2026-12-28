@@ -48,11 +48,11 @@ export function StoryInfoDialog({ index, isReady, open, onOpenChange }: StoryInf
   // The last one shown stays while the dialog animates out.
   const [last, setLast] = useState(live);
   if (live && live !== last) setLast(live);
-  const dossier = live ?? (open ? undefined : last);
+  const dossier = live ?? last;
   if (!dossier) return null;
   return (
     <Dialog
-      open={open}
+      open={open && entry !== undefined}
       onOpenChange={onOpenChange}
       title={breadcrumb(dossier)}
       className="fg-info-dialog"
