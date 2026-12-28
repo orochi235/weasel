@@ -376,3 +376,15 @@ it('reads a source table beside a generator symlink', () => {
   symlinkSync(join(root, 'shared.ts'), join(pkg, 'icons.gen.ts'));
   expect(sourceTableFilesUnder(pkg)).toEqual([join(pkg, 'icons.table.json')]);
 });
+
+it("discovers a workspace member's built namespace alongside its unrelated source namespace", () => {
+  const root = temp();
+  const pkg = join(root, 'pkg');
+  mkdirSync(join(pkg, 'src'), { recursive: true });
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ workspaces: ['pkg'] }));
+  writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'pkg', weaselIcons: { table: 'built.json' } }));
+  writeFileSync(join(pkg, 'built.json'), JSON.stringify({ namespace: 'tools', owner: 'pkg', icons: {} }));
+  writeFileSync(join(pkg, 'src', 'icons.gen.ts'), '');
+  writeFileSync(join(pkg, 'src', 'icons.table.json'), JSON.stringify({ namespace: 'ui', owner: 'pkg', icons: {} }));
+  expect(reachableTables(root).tables.map(({ table }) => table.namespace)).toEqual(['ui', 'tools']);
+});

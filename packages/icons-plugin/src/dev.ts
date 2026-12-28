@@ -2,8 +2,8 @@ import { existsSync, readdirSync } from 'node:fs';
 import { basename, dirname, isAbsolute, sep } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 import type { ViteDevServer } from 'vite';
-import { staleBeside, tablesFrom, type iconCatalog } from './catalog.ts';
-import { isGenFileName, nearestExisting, packageDirFinder, packageReach, reachableTables, readJson, tableFileBeside, type Unreadable } from './tables.ts';
+import { tablesFrom, type iconCatalog } from './catalog.ts';
+import { isGenFileName, nearestExisting, packageDirFinder, packageReach, reachableTables, readJson, staleBeside, tableFileBeside, type Unreadable } from './tables.ts';
 import { variantOf } from './virtual.ts';
 
 const TABLE = 'icons.table.json';

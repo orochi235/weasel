@@ -101,6 +101,16 @@ export function packageDirFinder(unreadable?: Unreadable) {
   return (file: string) => find(dirname(file));
 }
 
+/**
+ * Whether `t`, read from package directory `pkg`, is that package's own table of a namespace one of `source` holds: its
+ * stale built copy, or the very file, met again as the package's source fallback.
+ */
+export function staleBeside(source: readonly TableFile[]): (pkg: string, t: TableFile) => boolean {
+  const packageDir = packageDirFinder(() => {});
+  const own = new Set(source.map((s) => `${packageDir(s.file) ?? ''}\0${s.table.namespace}`));
+  return (pkg, t) => own.has(`${pkg}\0${t.table.namespace}`);
+}
+
 const SKIP = new Set(['node_modules', 'dist']);
 const OWN_FIXTURES = join(import.meta.dirname, 'fixtures');
 
@@ -153,9 +163,16 @@ export interface Reach {
 export function packageReach(dir: string, served: boolean, unreadable?: Unreadable): Reach & { readonly watch: Watched } {
   const { built, files, watch } = declaredTables(dir, unreadable);
   // Code served from source can be ahead of its built table, which can lag a glyph just added.
-  const own = served ? sourceTableFilesUnder(dir, unreadable) : [];
+  const hasBuiltTable = built !== undefined && files.includes(built);
+  const own = served && (hasBuiltTable || files.length === 0) ? sourceTableFilesUnder(dir, unreadable) : [];
   const fromSource = readTables(own, unreadable);
-  return { files: [...new Set([...own, ...files, ...(built ? [built] : [])])], tables: fromSource.length > 0 ? fromSource : readTables(files, unreadable), watch };
+  const stale = staleBeside(fromSource);
+  const declared = readTables(files, unreadable).filter((table) => !stale(dir, table));
+  return {
+    files: [...new Set([...own, ...files, ...(built ? [built] : [])])],
+    tables: [...fromSource, ...declared],
+    watch,
+  };
 }
 
 /** Whether a package at real path `dir` is served from source: one out of every `node_modules`. */
@@ -223,7 +240,7 @@ export function workspacePackageDirs(rootDir: string, unreadable?: Unreadable): 
 /**
  * Every table the app at `root` can reach without a transform: its own source tables, those of
  * each package in a `node_modules` at `root` or above it and of every package those depend on, however
- * deep it is installed (pnpm keeps none of them hoisted), and the source tables of the workspace
+ * deep it is installed (pnpm keeps none of them hoisted), and the tables of the workspace
  * packages of the nearest workspace root above it. Dev and vitest use this, since vite pre-bundles
  * dependencies with esbuild, skipping the plugin, and a virtual module can load before the modules
  * that would reveal a table are transformed.
@@ -247,7 +264,7 @@ export function reachableTables(root: string, unreadable?: Unreadable): Reach {
   takeFiles(sourceTableFilesUnder(root, unreadable));
   for (let dir = root; ; dir = dirname(dir)) {
     const workspace = workspacePackageDirs(dir, unreadable);
-    for (const pkg of workspace ?? []) takeFiles(sourceTableFilesUnder(pkg, unreadable));
+    for (const pkg of workspace ?? []) take(packageReach(pkg, true, unreadable));
     const nm = join(dir, 'node_modules');
     if (existsSync(nm)) {
       const names = (d: string) => listing(d, unreadable).map((e) => e.name);
