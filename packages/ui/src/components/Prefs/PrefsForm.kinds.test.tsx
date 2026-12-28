@@ -160,7 +160,10 @@ describe('PrefsForm action leaf', () => {
         count: { kind: 'number', name: 'Count', description: '', default: 3 },
         bump: {
           kind: 'action', name: 'Bump', description: '', default: undefined,
-          run: ({ read, write }) => write('count', (read('count') as number) + 1),
+          run: ({ read, write }) => {
+            if (!read) throw new Error('expected form values');
+            write('count', (read('count') as number) + 1);
+          },
         },
       },
     };

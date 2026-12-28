@@ -11523,3 +11523,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the fixer’s call): A condition containing itself is malformed even inside a short-circuited branch. It warns once per
   condition and fails evaluation as a whole. Mapping keeps the original, path collection keeps the paths seen,
   and entry inspection reports no entry read.
+
+- 2026-12-28 (the fixer’s call): A preference action receives both value accessors on a surface with a source and neither on a standalone
+  button. Config action adapters require a source when invoked by a preference surface. No-op writes were the alternative.

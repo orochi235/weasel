@@ -307,3 +307,10 @@ describe('ActionLeaf in a row', () => {
     expect(screen.getByRole('button', { name: 'Bold' }).textContent).toBe('');
   });
 });
+
+it('passes a standalone action its path without value access', () => {
+  const run = vi.fn();
+  render(<ActionLeaf leaf={leaf({ run })} path="standalone" />);
+  fireEvent.click(screen.getByRole('button', { name: 'Bold' }));
+  expect(run.mock.calls[0]?.[0]).toStrictEqual({ path: 'standalone' });
+});
