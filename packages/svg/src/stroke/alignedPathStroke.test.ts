@@ -70,3 +70,9 @@ it.each(['center', 'outer'] as const)('places a %s line stroke gradient in user 
   const svg = serializeSvg([{ ...square({ paint: { ...paint, paint: { ...paint.paint, stops: [...paint.paint.stops] } }, width: { px: 4 }, align }), path }]);
   expect(svg).toMatch(/<linearGradient [^>]*gradientUnits="userSpaceOnUse"[^>]*x2="40"/);
 });
+
+it('pads an outer mask for the stroke reach when the path is scaled down', () => {
+  const { svg } = written({ paint: ink, width: { px: 4 }, align: 'outer' });
+  const mask = svg.match(/<mask [^>]+>/)?.[0];
+  expect(Number(mask?.match(/\bx="([^"]+)"/)?.[1])).toBeLessThanOrEqual(-40000);
+});

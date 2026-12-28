@@ -11483,3 +11483,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   through its copy affine. When the factory at the carried pose produces the same path, the copy keeps it.
   Otherwise the bake stores the carried outline. An empty clip still cuts all paint and a null clip cuts none
   (symmetry~b2 D42).
+
+## Audit scour fix 2410 (2026-12-28)
+
+- 2026-12-28 (the ruling's direction, scour fix 2410): pixel-width outer stroke masks cover the stroke down to a
+  hundredth of a screen pixel across the path or text box, with a minimum coverage down to 1/1000 scale
+  (`svg.stroke~b1` D42).

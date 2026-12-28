@@ -9,6 +9,7 @@ import { boundsOfPath, dashPattern, type Path } from '@weasel-js/core';
 import { fillsOpenSubpaths, pathToD, splitByClosure } from '@weasel-js/geom';
 import { WEASEL_NS_PREFIX } from '../read/svgTag';
 import { trimNumber } from '../geometry/transform';
+import { alignedMaskBox } from './alignedMaskBox';
 import type { SvgStroke } from '../types';
 
 const ROLE = `${WEASEL_NS_PREFIX}:role="stroke-outline"`;
@@ -42,11 +43,7 @@ export function alignedPathCopyXml(
     const rule = evenOdd ? ' clip-rule="evenodd"' : '';
     return `<clipPath id="${id}" ${ROLE}><path d="${cutD}"${rule}/></clipPath>${copy(`clip-path="url(#${id})"`)}`;
   }
-  // Past the path and its stroke at any scale a viewer is likely to draw it at.
-  const b = boundsOfPath(path);
-  const pad = b.width + b.height + 2 * px;
-  const box = `x="${trimNumber(b.x - pad)}" y="${trimNumber(b.y - pad)}"`
-    + ` width="${trimNumber(b.width + 2 * pad)}" height="${trimNumber(b.height + 2 * pad)}"`;
+  const box = alignedMaskBox(boundsOfPath(path), [stroke]);
   const rule = evenOdd ? ' fill-rule="evenodd"' : '';
   return `<mask id="${id}" maskUnits="userSpaceOnUse" ${box} ${ROLE}>`
     + `<rect ${box} fill="#ffffff" stroke="none"/><path d="${cutD}" fill="#000000"${rule}/></mask>${copy(`mask="url(#${id})"`)}`;
