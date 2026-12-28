@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import type { Eligibility } from '../eligibility';
+import type { Eligibility } from './types';
 import type { Contribution } from './types';
 
 /** Where a canvas holds an entry: its tool registry, its always-on slot, or beside both, as a preset's contribution. */
