@@ -69,6 +69,7 @@ export function createModeShortcutsContribution(
   handlers: ModeShortcutHandlers,
 ): Contribution<never> {
   const actions: Action[] = [];
+  const leaving: Action[] = [];
   const apple = isApplePlatform();
   // The resting mode opens no transaction whatever its kind, so entry keys work from it even when it is declared strict.
   const soft = registry.list().filter((m) => m.kind !== 'strict' || isRestingMode(m.id));
@@ -87,12 +88,12 @@ export function createModeShortcutsContribution(
       const run = handlers[role];
       if (!shortcut || !run) continue;
       const backsOut = role === 'exit' || role === 'cancel';
-      actions.push(shortcutAction(mode, role, shortcut, { mode: mode.id },
+      leaving.push(shortcutAction(mode, role, shortcut, { mode: mode.id },
         () => registry.current().id === mode.id,
-        backsOut ? (deps) => { if (!returnToModeDefault(deps)) run(); } : run, true));
+        backsOut ? (deps) => { if (!returnToModeDefault(deps)) run(); } : run, false));
     }
   }
-  return { id: 'modes.shortcuts', eligibility: { always: true }, actions };
+  return { id: 'modes.shortcuts', eligibility: { always: true }, actions: [...actions, ...leaving] };
 }
 
 /** Options for {@link createModeMachineShortcuts}. */

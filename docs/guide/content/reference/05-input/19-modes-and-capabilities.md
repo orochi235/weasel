@@ -401,9 +401,9 @@ verb and `modeLabel` ("Exit Path Edit"), bound to its chord between gestures wit
 - The bindings ride the ambient tier: the active tool's own binding on the key comes first (Enter finishing a
   slice), and the mode key fires once it declines. Gated on their modes, they outrank an ungated ambient binding
   such as Escape clearing the selection.
-- Leaving keys yield while a gesture is in flight, so Escape mid-drag cancels the drag first. An entry key yields
+- Leaving keys run between gestures, so Escape mid-drag cancels the drag first. An entry key yields
   only when `canEnter` is given; without it, an entry key that shares a chord with a soft mode's leaving key is
-  reported as a route conflict.
+  reported as a route conflict. Entry keys take priority over leaving keys on the same chord.
 - `exit` and `cancel`, pressed while a tool other than the mode's `defaultTool` is active, return to that tool
   instead (`returnToModeDefault`), so the next press leaves.
 - Keys typed into an editable element never reach them.
