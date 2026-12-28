@@ -1,4 +1,4 @@
-import { cssRulesOf, sheetsOf } from './cssVarUse';
+import { cssRulesOf, sheetsOf } from '../styles/styleSheets';
 
 type MediaRule = CSSRule & { media?: MediaList; cssRules?: CSSRuleList; styleSheet?: CSSStyleSheet | null };
 

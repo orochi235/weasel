@@ -1,5 +1,7 @@
 import type { CssVarReport } from '../protocol/messages';
-import { cssRulesOf, sheetsOf, usedCssVars, varRefs } from './cssVarUse';
+import { cssRulesOf, sheetsOf } from '../styles/styleSheets';
+import { usedCssVars } from './cssVarUse';
+import { varRefs } from './cssVarSyntax';
 import { isSafeOverride } from './safeOverride';
 
 const collect = (text: string, names: Set<string>) => void varRefs(text, names);
