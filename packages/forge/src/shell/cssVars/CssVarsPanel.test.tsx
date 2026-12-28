@@ -96,19 +96,21 @@ function row(scope: ReturnType<typeof vars>, name: string) {
   return within(scope.getByRole('group', { name }));
 }
 
-/** As `stubStore`, with each PUT held until the returned `release` is called. */
+/** As `stubStore`, keeping what each PUT writes, with the PUT held until the returned `release` is called. */
 function stubHeldStore(put: { status: number; body: unknown } = { status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: true, problems: [] } }) {
   const calls: { url: string; init?: RequestInit }[] = [];
   const held: (() => void)[] = [];
+  let file: unknown = THEME_SOURCES.weasel;
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ url, ...(init ? { init } : {}) });
       if (init?.method === 'PUT') {
         await new Promise<void>((resolve) => held.push(resolve));
+        if (put.status === 200) file = JSON.parse(String(init.body)).definition;
         return new Response(JSON.stringify(put.body), { status: put.status });
       }
-      const body = { name: 'weasel', hash: 'h1', emits: true, definition: THEME_SOURCES.weasel };
+      const body = { name: 'weasel', hash: 'h1', emits: true, definition: file };
       return new Response(JSON.stringify(body), { status: 200 });
     }),
   );

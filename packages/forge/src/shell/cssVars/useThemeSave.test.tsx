@@ -19,7 +19,10 @@ const saved = (more: Partial<Extract<PutResult, { status: 'saved' }>> = {}): Put
   ...more,
 });
 
-/** A theme store holding the built weasel definition, which keeps what a save writes and answers PUT with `answer`. */
+/**
+ * A theme store holding the built weasel definition, which keeps what a save writes and answers PUT with `answer`.
+ * `replace` puts another definition in the file, as something other than this page does.
+ */
 function store(answer: () => PutResult) {
   let file = weasel;
   let hash = 'h1';
@@ -34,7 +37,7 @@ function store(answer: () => PutResult) {
       return result;
     },
   };
-  return { api, puts };
+  return { api, puts, replace: (definition: ThemeDefinition) => ([file, hash] = [definition, 'elsewhere']) };
 }
 
 function fakeHistory(overrides: CssOverrides): VarsHistory & { settle: ReturnType<typeof vi.fn<VarsHistory['settle']>> } {
@@ -81,6 +84,16 @@ describe('useThemeSave', () => {
     expect(puts).toHaveLength(2);
     expect(result.current.notice).toEqual({ outcome: 'saved', text: 'Saved to themes/weasel.json.' });
     expect(history.settle).toHaveBeenCalledOnce();
+  });
+
+  it('refuses a file put back since to what it held before this page saved into it', async () => {
+    const { api, puts, replace } = store(saved);
+    await mount(api, { '--wzl-gray-50': '#123456' }).save();
+    replace(weasel);
+    const { result, save } = mount(api, { '--wzl-gray-100': '#654321' });
+    await save();
+    expect(puts).toHaveLength(1);
+    expect(result.current.notice).toEqual({ outcome: 'error', text: expect.stringContaining('has changed since this page loaded') });
   });
 
   it('says the dev server did not answer only when the request never reached it', async () => {

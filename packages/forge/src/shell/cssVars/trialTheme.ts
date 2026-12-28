@@ -18,10 +18,13 @@ export const fileOf = (theme: string): string => `themes/${theme}.json`;
  */
 const written = new Map<string, ThemeDefinition>();
 
-/** Whether `definition`, read from `theme`'s file, is the one this page was built from or last wrote. */
+/**
+ * Whether `definition`, read from `theme`'s file, is the one its trials show or the one this page last wrote. An
+ * earlier one, put back by something else, would lose what was saved since.
+ */
 export function isKnown(theme: string, definition: ThemeDefinition): boolean {
   const last = written.get(theme);
-  return deepEqual(definition, getOwn(THEME_SOURCES, theme)) || (last !== undefined && deepEqual(definition, last));
+  return deepEqual(definition, shownDefinition(theme)) || (last !== undefined && deepEqual(definition, last));
 }
 
 export function noteWritten(theme: string, definition: ThemeDefinition): void {
@@ -33,8 +36,8 @@ const generated = new Map<string, ThemeDefinition>();
 /** Tells every mounted panel that `generated` changed, so a save landing from another trial reaches the focused one. */
 const generatedChanged = createEmitter();
 
-/** The definition of `theme` this page last wrote and regenerated tokens from; undefined where it has written none. */
-export const generatedDefinition = (theme: string): ThemeDefinition | undefined => generated.get(theme);
+/** The definition of `theme` its trials show: the one this page last regenerated tokens from, or the one it was built from. */
+export const shownDefinition = (theme: string): ThemeDefinition | undefined => generated.get(theme) ?? getOwn(THEME_SOURCES, theme);
 
 export function noteGenerated(theme: string, definition: ThemeDefinition): void {
   generated.set(theme, definition);
@@ -57,7 +60,7 @@ export interface TrialTheme {
 
 /** The theme `name` as a trial rendering under `globals` shows it. */
 export function useTrialTheme(name: string, globals: StoryGlobals): TrialTheme {
-  const read = useCallback(() => generated.get(name) ?? getOwn(THEME_SOURCES, name), [name]);
+  const read = useCallback(() => shownDefinition(name), [name]);
   const definition = useSyncExternalStore(generatedChanged.subscribe, read, read);
   const selection = useTrialSelection(definition?.axes ?? NO_AXES, globals);
   return useMemo(() => ({ name, definition, selection }), [name, definition, selection]);

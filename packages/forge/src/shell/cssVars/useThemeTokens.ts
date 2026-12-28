@@ -4,14 +4,11 @@ import { type AxisChoice, resolveTheme, type Theme, THEME_SOURCES, type ThemeDef
 import { bakeChain } from '@weasel-js/theme/engine';
 import { useMemo } from 'react';
 import type { CssVarReport } from '../../protocol/messages';
-import { DEFAULT_THEME, generatedDefinition, type TrialTheme } from './trialTheme';
-
-/** The definition of `name` a trial shows: the one this page last wrote, or the one it was built from. */
-const lookup = (name: string): ThemeDefinition | undefined => generatedDefinition(name) ?? getOwn(THEME_SOURCES, name);
+import { DEFAULT_THEME, shownDefinition, type TrialTheme } from './trialTheme';
 
 /** `definition` and every theme it extends, baked as the runtime takes them. */
 function runtimeTheme(definition: ThemeDefinition): Theme {
-  return bakeChain(definition, lookup).reduce<Theme | null>(
+  return bakeChain(definition, shownDefinition).reduce<Theme | null>(
     (parent, baked) => ({
       name: baked.name,
       extends: parent,
