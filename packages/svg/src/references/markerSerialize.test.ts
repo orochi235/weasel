@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getMarker, pathFromD, registerMarker } from '@weasel-js/core';
+import { getMarker, pathFromD, registerMarker, type MarkerEntry, type PolygonPath } from '@weasel-js/core';
 import { serializeSvg } from '../write/serialize';
 import { parseSvg } from '../read/parse';
 import type { SvgNode, SvgPathNode } from '../types';
@@ -266,5 +266,35 @@ describe('a marker whose drawing reads its stroke', () => {
     } finally {
       unregister();
     }
+  });
+});
+
+describe('a marker that leaves its open contours unfilled', () => {
+  const RED = { kind: 'solid' as const, color: '#ff0000' };
+  const shapesOf = (d: string, extra: Partial<MarkerEntry> = {}): string[] => {
+    const path = { ...(pathFromD(d) as PolygonPath), openFill: 'none' as const };
+    const unregister = registerMarker({ id: 'app-open', reads: [], path: () => path, fill: RED, outline: { width: 1, paint: { kind: 'solid', color: '#000000' } }, ...extra });
+    try {
+      return /<marker id="app-open"[^>]*>(.*?)<\/marker>/.exec(serializeSvg(line({ markerEnd: 'app-open' })))![1].match(/<path [^>]*>/g)!;
+    } finally {
+      unregister();
+    }
+  };
+
+  it('writes an open V as its outline alone', () => {
+    expect(shapesOf('M-4 -2L0 0L-4 2')).toEqual([expect.stringMatching(/fill="none".*stroke="#000000"/)]);
+  });
+
+  it('fills the closed contours and outlines all of them', () => {
+    const [closed, open, ...rest] = shapesOf('M-4 -2L0 0L-4 2ZM-6 -2L-6 2');
+    expect(rest).toEqual([]);
+    expect(closed).toMatch(/d="M-4 -2L0 0L-4 2Z" fill="#ff0000" stroke="#000000"/);
+    expect(open).toMatch(/d="M-6 -2L-6 2" fill="none" stroke="#000000"/);
+  });
+
+  it('writes a see-through outline once, over the fill', () => {
+    const [fill, ring] = shapesOf('M-4 -2L0 0L-4 2ZM-6 -2L-6 2', { outline: { width: 1, paint: { kind: 'solid', color: '#000000', opacity: 0.5 } } });
+    expect(fill).toMatch(/d="M-4 -2L0 0L-4 2Z" fill="#ff0000"\/>/);
+    expect(ring).toMatch(/d="M-4 -2L0 0L-4 2ZM-6 -2L-6 2" fill="none" stroke="#000000" stroke-opacity="0.5"/);
   });
 });

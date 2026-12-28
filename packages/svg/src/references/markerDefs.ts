@@ -11,8 +11,9 @@
 
 import { markerKeyOf, markerOf, resolveMarkerSize, transformPath } from '@weasel-js/core';
 import type { MarkerEntry, MarkerPaint, MarkerRef, Path, ScreenLength, Stroke } from '@weasel-js/core';
-import { RAD_TO_DEG, pathToD } from '@weasel-js/geom';
+import { RAD_TO_DEG, fillsOpenSubpaths, pathToD, splitByClosure } from '@weasel-js/geom';
 import { trimNumber } from '../geometry/transform';
+import { paintSeeThrough } from '../stroke/outlinedStroke';
 import { escapeAttr } from '@weasel-js/registry';
 
 /** The private namespace prefix; `gradients.ts` owns the namespace itself. */
@@ -112,14 +113,15 @@ function idOfKey(key: string): string {
 export function markerDefXml(id: string, def: MarkerDef, onWarn?: (m: string) => void): string {
   const { key, entry, size, seated } = def;
   const unit = size === undefined ? 1 : resolveMarkerSize({ key, size }, 1);
-  const path = markerDrawing(def);
-  const d = pathToD(path);
-  const rule = path.kind === 'polygon' && path.fillRule === 'evenodd' ? ' fill-rule="evenodd"' : '';
-  const fill = markerPaintAttrs('fill', entry.fill, id, onWarn) + rule;
+  const fill = markerPaintAttrs('fill', entry.fill, id, onWarn);
   const outline = entry.outline
     ? ` ${markerPaintAttrs('stroke', entry.outline.paint, id, onWarn)} stroke-width="${trimNumber(entry.outline.width * unit)}"`
       + ' stroke-linecap="round" stroke-linejoin="round"'
     : '';
+  const shapes = headShapes(markerDrawing(def), entry).map(({ path, filled, outlined }) => {
+    const rule = path.kind === 'polygon' && path.fillRule === 'evenodd' ? ' fill-rule="evenodd"' : '';
+    return `<path d="${pathToD(path)}" ${filled ? fill : 'fill="none"'}${rule}${outlined ? outline : ''}/>`;
+  });
   // The kit turns every start marker around, which is what SVG 2 spells
   // `auto-start-reverse`; plain `auto` would point a start head into the line.
   const orient = typeof entry.orient === 'number' ? trimNumber(entry.orient * RAD_TO_DEG) : 'auto-start-reverse';
@@ -138,8 +140,25 @@ export function markerDefXml(id: string, def: MarkerDef, onWarn?: (m: string) =>
   return (
     `<marker id="${id}" ${units}${keyed}${inset}${seat}` +
     ` refX="${refX}" refY="0" orient="${orient}" overflow="visible">` +
-    `<path d="${d}" ${fill}${outline}/></marker>`
+    `${shapes.join('')}</marker>`
   );
+}
+
+/** One element of a head's def: a path, and whether it takes the head's fill and its outline. */
+interface HeadShape { path: Path; filled: boolean; outlined: boolean }
+
+/** `path`, a head `entry` draws, as the elements SVG draws it with. SVG closes an open subpath to fill it, so where
+ *  the kit leaves those unfilled they go apart from the closed ones the fill covers. */
+function headShapes(path: Path, entry: MarkerEntry): HeadShape[] {
+  const outlined = !!entry.outline;
+  if (path.kind === 'rect' || entry.fill === 'none' || fillsOpenSubpaths(path)) return [{ path, filled: true, outlined }];
+  const { closed, open } = splitByClosure(path);
+  if (!closed || !open) return [{ path, filled: open === null, outlined }];
+  if (!outlined) return [{ path: closed, filled: true, outlined }];
+  // A see-through outline stays whole, as two would darken where they meet.
+  const ring = entry.outline && entry.outline.paint;
+  if (typeof ring === 'object' && paintSeeThrough(ring)) return [{ path: closed, filled: true, outlined: false }, { path, filled: false, outlined }];
+  return [{ path: closed, filled: true, outlined }, { path: open, filled: false, outlined }];
 }
 
 /** A marker paint as `fill` / `stroke` attributes. `'line'` is SVG 2's
