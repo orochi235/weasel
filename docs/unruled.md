@@ -774,7 +774,7 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1866): an outline face applies `GSUB`'s required variation feature,
   `rvrn`, at its instance's coordinates (all zeros for the stored font) wherever a code point becomes a glyph, so the
   outline, the advance, kerning and the embedding use one glyph. Only `rvrn`'s single substitutions (type 1, and type 1
-  behind an Extension) apply, in LookupList order, with no lookup flags read; optional and contextual features stay
+  behind an Extension) apply, in LookupList order and subject to lookup flags; optional and contextual features stay
   with the shaper (`font.outline.parser` D41).
 - 2026-12-25 (the ruling's direction, scour fix 1866): machine-font outlines put a family's plain Heavy at 800 beside a
   plain Black at 900 of the same slant when nothing else holds 800 there; otherwise Black keeps 900 over Heavy in any
@@ -11452,3 +11452,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-28 (the ruling's direction): budget exhaustion keeps every GPOS value or GDEF caret in that table at
   the default instance, and static export removes the variation store. A subtable that cannot be read is left intact (D34).
+- 2026-12-28 (the ruling's direction): required substitutions use the same script selection and GDEF lookup flags
+  as pair positioning. A glyph takes the first default LangSys that substitutes it, with Latin and then DFLT
+  preferred. Required feature indexes count, and language-specific lookups apply only in the shaper (D23, D24).
