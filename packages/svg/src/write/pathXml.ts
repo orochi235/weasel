@@ -8,10 +8,10 @@ import type { PaintServerRegistry } from '../paint/paintServers';
 import { alignedPathCopyXml, drawsAlignedCopy } from '../stroke/alignedPathStroke';
 import { cutStamp } from '../stroke/cutStamp';
 import { midSitesPath, midsNeedOwnPath } from '../stroke/midMarks';
-import { paintOnWhole, withoutEndMarkers } from '../stroke/openSubpathFill';
+import { paintOnWhole } from '../stroke/openSubpathFill';
 import type { SeatedPathNode } from '../stroke/seatedHeads';
 import {
-  strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, privateMidMarker, strokeMarksXml, strokeTrimAttr,
+  strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, privateCarrierMarkers, strokeMarksXml, strokeTrimAttr,
 } from '../stroke/strokeOutlineSvg';
 import { trimSourceOf } from '../stroke/trimmedStroke';
 import type { SvgPaint, SvgStroke } from '../types';
@@ -49,11 +49,11 @@ export function pathXml(
   const midApart = drawsMidApart(node);
   if (outlined || midApart) registry.usePrivateNamespace();
   const stroke = strokeOnPath(node, outlined || midApart);
+  const strokeAttrs = stroke ? strokeAttrsFor(stroke, registry, outlined ? () => {} : warn, node.seat) : [];
   if (stroke) {
     // An outline is exact on either side of the edge, so SVG's
     // missing alignment loses nothing.
-    const strokeAttrs = strokeAttrsFor(stroke, registry, outlined ? () => {} : warn, node.seat);
-    const written = outlined ? outlinedStrokeAttrs(stroke, strokeAttrs) : midApart ? privateMidMarker(strokeAttrs) : strokeAttrs;
+    const written = outlined ? outlinedStrokeAttrs(stroke, strokeAttrs) : midApart ? privateCarrierMarkers(strokeAttrs) : strokeAttrs;
     for (const a of written) attrs.push(a);
   } else {
     attrs.push('stroke="none"');
@@ -77,8 +77,10 @@ export function pathXml(
     : outlined ? strokeOutlineXml(node.path, stroke!, strokePaintAsFillAttrs(stroke!, registry), transform, headPaint)
     : midApart ? midMarksXml(
       authored, trimSource ? { ...stroke!, trim: trimSource.trim } : stroke!,
-      strokeAttrsFor(withoutEndMarkers(stroke!), registry, () => {}), transform,
-    )
+      strokeAttrs.filter((a) => !/^marker-(?:start|end)=/.test(a)), transform,
+    ) + (stroke!.markerEnd === undefined ? '' : strokeMarksXml(
+      node.path, strokeAttrs.filter((a) => !/^marker-(?:start|mid)=/.test(a)), transform,
+    ))
     : '';
   if (!after && opacity) attrs.push(opacity);
   const metaAttrs = metaAttrsXml(node.meta, namespaces);

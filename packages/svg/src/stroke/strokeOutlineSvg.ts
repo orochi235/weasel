@@ -256,13 +256,13 @@ export function isStrokeOutline(el: Element): boolean {
   return role === OUTLINE || role === MARKS;
 }
 
-/** `strokeAttrs` with their `marker-mid` kept in the private namespace, where no viewer draws it: the
- *  attributes of a shaft whose mid markers a {@link strokeMarksXml} path draws. */
-export function privateMidMarker(strokeAttrs: readonly string[]): string[] {
-  return strokeAttrs.map((a) => (a.startsWith('marker-mid=') ? `${WEASEL_NS_PREFIX}:${a}` : a));
+/** `strokeAttrs` with their mid and end markers kept in the private namespace, where no viewer draws it: the
+ *  attributes of a shaft whose mid and end markers a {@link strokeMarksXml} path draws. */
+export function privateCarrierMarkers(strokeAttrs: readonly string[]): string[] {
+  return strokeAttrs.map((a) => (/^(?:marker-mid|marker-end)=/.test(a) ? `${WEASEL_NS_PREFIX}:${a}` : a));
 }
 
-/** A path along `path` that draws a stroke's mid markers alone, after the shaft {@link privateMidMarker} cut:
+/** A path along `path` that draws a stroke's separated markers, after the shaft {@link privateCarrierMarkers} cut:
  *  `strokeAttrs`' paint and width, which the markers are drawn in, an invisible line, and the role the parser
  *  drops it by. */
 export function strokeMarksXml(path: Path, strokeAttrs: readonly string[], transform: string | null): string {

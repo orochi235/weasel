@@ -40,7 +40,7 @@ describe('svg export seats an inset head on the cut shaft', () => {
     const svg = serializeSvg([arc({ paint: INK, width: 4, markerMid: 'arrow', markerEnd: 'arrow' })]);
     const [shaft, marks] = elements(svg);
     expect(attr(marks, 'marker-mid')).toBe('url(#arrow--tip)');
-    expect(attr(shaft, 'marker-end')).toBe('url(#arrow)');
+    expect(attr(shaft, 'wzl:marker-end')).toBe('url(#arrow)');
     const tip = marker(svg, 'arrow--tip')!;
     expect(attr(tip, 'refX')).toBe('0');
     expect(attr(tip, 'wzl:key')).toBe('arrow');
@@ -318,4 +318,25 @@ it.each(['markerEnd', 'markerMid'] as const)('states the leaf stroke when it cha
   else expect(attr(shaft, 'marker-mid')).toBe('none');
   const [group] = parseSvg(svg).nodes;
   expect(group.kind === 'group' && (group.children[0] as SvgPathNode).stroke?.[field]).toBe(ref);
+});
+
+it.each([true, false])('draws the end head after the mid heads (rounded: %s)', (rounded) => {
+  const stroke = { paint: INK, width: 2, markerMid: 'dot', markerEnd: rounded ? 'dot' : 'arrow' };
+  const svg = serializeSvg([{
+    kind: 'group', stroke,
+    children: [{ ...elbow(stroke, rounded), id: 'hidden-elbow', hidden: true, inherits: { stroke: true } }],
+  }]);
+  const [shaft, mid, end] = elements(svg);
+  const ref = `url(#${stroke.markerEnd})`;
+  expect(attr(shaft, 'wzl:marker-end')).toBe(ref);
+  expect(attr(shaft, 'marker-end')).toBe('none');
+  expect(attr(mid, 'marker-mid')).toBe('url(#dot)');
+  expect(attr(mid, 'marker-end')).toBe('none');
+  expect(attr(end, 'd')).toBe(attr(shaft, 'd'));
+  expect(attr(end, 'marker-end')).toBe(ref);
+  expect(attr(end, 'marker-mid')).toBe('none');
+  const [group] = parseSvg(svg).nodes;
+  expect(group.kind === 'group' && group.children).toMatchObject([
+    { id: 'hidden-elbow', hidden: true, stroke: { markerMid: 'dot', markerEnd: stroke.markerEnd } },
+  ]);
 });
