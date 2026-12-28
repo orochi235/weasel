@@ -3,9 +3,9 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { closeContours } from '../closeContours';
 import { openTypeParser } from '../opentypeParser';
-import type { Glyph, GlyphReader } from './glyf';
+import type { Component, Glyph, GlyphReader } from './glyf';
 import { readGlyphs } from './glyf';
-import { glyphPathData } from './glyphOutline';
+import { glyphPathData, outlineOf } from './glyphOutline';
 
 const file = readFileSync(resolve(import.meta.dirname, '../../../../../assets/fonts/inter/inter.ttf'));
 const sfnt = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer;
@@ -29,6 +29,24 @@ describe('glyphPathData', () => {
       expect(Math.max(0, ...a.map((n, i) => Math.abs(n - b[i]!)))).toBeLessThan(1.5e-5);
     }
     expect(kinds).toEqual(new Set(['empty', 'simple', 'composite']));
+  });
+
+  it.each<{ matrix: Component['matrix']; x: number; y: number }>([
+    { matrix: [0, 16384, -16384, 0], x: 100, y: 50 },
+    { matrix: [-16384, 0, 0, 16384], x: 100, y: 50 },
+    { matrix: [8192, 0, 0, 24576], x: 50, y: 75 },
+    { matrix: [12288, 0, 16384, 16384], x: 125, y: 50 },
+  ])('scales the offset by the axis magnitudes of $matrix', ({ matrix, x, y }) => {
+    const instructions = new Uint8Array();
+    const part: Glyph = {
+      kind: 'simple', instructions,
+      points: { xs: Float64Array.of(0), ys: Float64Array.of(0), on: Uint8Array.of(1), ends: [0] },
+    };
+    const composite: Glyph = {
+      kind: 'composite', instructions, components: [{ flags: 0x0802, gid: 0, args: [100, 50], matrix }],
+    };
+    const outline = outlineOf({ glyph: (gid) => gid === 0 ? part : composite }, 1);
+    expect([outline?.xs[0], outline?.ys[0]]).toEqual([x, y]);
   });
 
   it('answers null for a glyph whose record is damaged, or that is a part of itself', () => {

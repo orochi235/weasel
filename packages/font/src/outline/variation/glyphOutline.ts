@@ -49,7 +49,8 @@ function placed(part: Points, { flags, args, matrix }: Component, before: readon
     dx = (parent.xs[args[0]] ?? 0) - (xs[args[1]] ?? 0);
     dy = (parent.ys[args[0]] ?? 0) - (ys[args[1]] ?? 0);
   } else if (flags & SCALED_COMPONENT_OFFSET) {
-    [dx, dy] = [dx * xx + dy * yx, dx * xy + dy * yy];
+    dx *= Math.hypot(xx, yx);
+    dy *= Math.hypot(yy, xy);
   }
   return { xs: xs.map((x) => x + dx), ys: ys.map((y) => y + dy), on: part.on, ends: part.ends };
 }

@@ -11469,3 +11469,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling's direction): conflict reflection does not rank two tools together when both can only
   be held by the same physical key. Different physical keys can stack. Programmatic holds are outside this check
   (routing.tools.reflection D67).
+
+## Audit scour fix 2408 (2026-12-28): static font instances
+
+- 2026-12-28 (the ruling's direction, scour fix 2408): scaled TrueType composite offsets use the magnitudes of the
+  matrix rows, as FreeType does. The full matrix transforms the component's points (font.outline.sfnt~b2 D45).
