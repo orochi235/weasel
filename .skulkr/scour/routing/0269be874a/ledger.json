@@ -335,6 +335,66 @@
    "at": "2026-12-26T03:58:07.538Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.6218435999999999,
+   "minutes": 3.12545,
+   "at": "2026-12-27T10:50:40.376Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.49751369999999995,
+   "minutes": 2.4700333333333333,
+   "at": "2026-12-27T10:53:12.159Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.4107638,
+   "minutes": 1.9082833333333333,
+   "at": "2026-12-27T10:55:12.895Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 32,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/32-codex.md",
+   "costUsd": 0.4609567,
+   "minutes": 2.3846333333333334,
+   "at": "2026-12-27T10:57:41.875Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 33,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/33-codex.md",
+   "costUsd": 0.5301302999999999,
+   "minutes": 3.297933333333333,
+   "at": "2026-12-27T11:01:11.848Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -2367,6 +2427,259 @@
      28
     ]
    }
+  },
+  {
+   "id": "D78",
+   "claim": "Symmetric scrollbar gutters shift the canvas input origin",
+   "where": "packages/routing/src/viewport/clientToCanvas.ts:64 (gutterOf)",
+   "severity": "medium",
+   "scenario": "Put a canvas drawing surface or a scroller measured through contentBoxOf in a layout using classic 15px scrollbars and give the measured element `scrollbar-gutter: stable both-edges`. Its client width excludes both 15px gutters, and its clientLeft includes only the left one. gutterOf sees the left inset and puts the full 30px on the left. The reported content width can still be right, but clientToCanvas maps the content's visible left edge to x = -15 instead of 0.",
+   "size": "function",
+   "cause": "combined gutter width assigned to one edge",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Measuring an inline element returns its fragment bounds and misses text reflows",
+   "where": "packages/routing/src/viewport/useElementSize.ts:41 (elementSizeStore.measure)",
+   "severity": "low",
+   "scenario": "Attach the public hook's HTMLElement ref to an ordinary non-replaced inline span. The initial reading uses contentBoxOf, which starts from the union of its laid-out client rectangles. The result is a nonzero width and height even though the content box observed by ResizeObserver is empty. Changing the label or wrapping it onto another line also leaves the initial size in state, since the observer's box stays empty and follow skips the unchanged ref.",
+   "size": "function",
+   "cause": "fragment bounds used for an element with no observable content box",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     31,
+     32,
+     33
+    ]
+   },
+   "fix": [
+    "packages/routing/src/viewport/clientToCanvas.ts"
+   ]
+  },
+  {
+   "id": "D80",
+   "claim": "Revealing a suspended selection publisher discards a newer manual selection",
+   "where": "packages/routing/src/ambient/SelectionContext.tsx:140 (usePublishSelection)",
+   "severity": "medium",
+   "scenario": "Mount a publisher under Suspense and hide it by suspending after it publishes A. While the fallback is visible, call publishSelection(B) from a sibling of the boundary, then reveal the publisher with the same ids and kinds. React reconnects its layout effects. useClaim keeps A's original claim and does not republish it, but the last effect still calls dropByHand. The visible selection reverts to A even though B was the most recent publish.",
+   "size": "function",
+   "cause": "manual claim cleared on effect reconnect without a publisher write",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     31,
+     32,
+     33
+    ]
+   },
+   "fix": [
+    "packages/react/src/useClaim.ts"
+   ]
+  },
+  {
+   "id": "D81",
+   "claim": "Explicitly absent (undefined) selector keys turn a mode list into an ambiguous diagnostic",
+   "where": "packages/routing/src/eligibility/rule.ts:197 (describeValue)",
+   "severity": "low",
+   "scenario": "Describe the legal rule `{ mode: { in: ['normal', 'draw'], not: undefined } }`. Evaluation treats the undefined exclusion as absent and matches either mode, but the diagnostic prints `mode:in=normal+draw,not=undefined` instead of `mode:in(normal|draw)`. The plus sign is the formatter's conjunction marker.",
+   "size": "line",
+   "cause": "nested formatting counts absent keys",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Pointer subscriptions lose the receiver (this) of a supplied store",
+   "where": "packages/routing/src/ambient/PointerContext.tsx:99 (usePointerPosition)",
+   "severity": "medium",
+   "scenario": "Supply a PointerContextValue adapter through PointerContextProvider whose `get()` reads `this.getDropPoint()` and whose other methods delegate to a backing store. Consumers calling `store.get()` work, but mounting usePointerPosition passes the unbound method to React. Its snapshot read throws because the receiver is undefined. The provider's store contract accepts ordinary methods and the hook should invoke them on their store.",
+   "size": "function",
+   "cause": "unbound external store methods",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Removing stacked actions can leave a registration mounted in the test helper",
+   "where": "packages/routing/src/testing/registerAction.tsx:14 (RegisterActions)",
+   "severity": "low",
+   "scenario": "Render actions `[other, base, override]` where base and override have the same id, as the action registry explicitly supports, then render `[override]`. The first child no longer matches, so React indexes the remaining old children by key. The duplicate key overwrites base in that index, leaving React without a child to delete for base. Its registration can survive the update and reappear when override unmounts. Each registration needs a distinct reconciliation identity so removed actions release their entries.",
+   "size": "function",
+   "cause": "action id used as a unique React key for stacked registrations",
+   "confidence": "likely",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    32
+   ],
+   "sources": {
+    "codex": [
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Rule exclusivity can suppress a real conflict when selectors inherit their tests, because rulesEqual does not account for inherited selector properties",
+   "where": "packages/routing/src/eligibility/exclusive.ts:163 (rulesEqual)",
+   "severity": "low",
+   "scenario": "A host shares named rules through classes with read-only prototype getters, one returning true for focused and one returning false. Both instances typecheck as Rule and have no enumerable own fields. In an unfocused context, both the negation of the first instance and the second instance pass evaluate. rulesEqual equates the leaves by their empty own entries, so rulesExclusive returns true and can suppress a binding conflict.",
+   "size": "function",
+   "cause": "the prover compares own enumerable properties while evaluation reads inherited selector fields",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     31,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Mode analysis treats inherited non-mode tests on a selector as always true",
+   "where": "packages/routing/src/eligibility/exclusive.ts:90 (decideIn)",
+   "severity": "low",
+   "scenario": "A host declares a reusable focused selector as a class with a read-only focused getter returning true. Its negation passes evaluate while unfocused in any mode. decideIn sees no own fields in the rest object, decides the unnegated selector is always true, and ruleCanHoldIn rejects its negation for every mode.",
+   "size": "function",
+   "cause": "rest destructuring drops inherited selector fields",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    33
+   ],
+   "sources": {
+    "codex": [
+     31,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "An observed ref can stay unwatched after its element is adopted into a live document",
+   "where": "packages/routing/src/viewport/useElementSize.ts:53 (elementSizeStore)",
+   "severity": "low",
+   "scenario": "A host puts an element from template.content into the tracked ref, then moves that same element into the live document and commits. watchResize skipped observing it in the template's inert document. useElementTracking detects the document change, but the size store ignores it because the element identity is unchanged. The hook can keep its pre-adoption zero size, including through subsequent resizes.",
+   "size": "function",
+   "cause": "observer reconciliation keys only on element identity",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    32
+   ],
+   "sources": {
+    "codex": [
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Rule descriptions display exclusions and lists that evaluation ignores, so the diagnostic disagrees with how the rule evaluates",
+   "where": "packages/routing/src/eligibility/rule.ts:202 (describeValue)",
+   "severity": "low",
+   "scenario": "A host builds a mode selector as { in: ['normal'], not: undefined }, filling the optional exclusion from configuration. This typechecks and evaluates exactly like { in: ['normal'] }, but the inspector displays mode:in=normal,not=undefined instead of mode:in(normal). Top-level selector rendering already skips undefined keys.",
+   "size": "line",
+   "cause": "nested descriptions count undefined values as present",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "The tap travel preference omits its effect on native context menus",
+   "where": "packages/routing/src/kitSettings.ts:28 (gestureKitSettingsSchema)",
+   "severity": "low",
+   "scenario": "A user increases tap travel to make multitouch tapping more forgiving. On a browser that delivers contextmenu without pointer identity, the dispatcher also uses the new distance to decide whether the menu belongs to a tracked press. For example, a menu 12px from a recent secondary release can now be consumed by that press when it previously passed through. The preference describes only multitouch tap travel.",
+   "size": "line",
+   "cause": "one setting feeds two thresholds while its description names one",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
   }
  ],
  "lines": 3449,
@@ -2439,9 +2752,45 @@
    "from": "9a1ce943b1ea94961ee50097f7e1002c5ade1460",
    "to": "9a1ce943b1ea94961ee50097f7e1002c5ade1460",
    "changed": false
+  },
+  {
+   "id": "D67",
+   "run": null,
+   "verdict": "fixed",
+   "after": 28,
+   "from": "fbd544b8e4d7b0770e6d46f2d0e6b05dfa70ee51",
+   "to": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "changed": true
+  },
+  {
+   "id": "D68",
+   "run": null,
+   "verdict": "fixed",
+   "after": 28,
+   "from": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "to": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "changed": false
+  },
+  {
+   "id": "D69",
+   "run": null,
+   "verdict": "fixed",
+   "after": 28,
+   "from": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "to": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "changed": false
+  },
+  {
+   "id": "D70",
+   "run": null,
+   "verdict": "fixed",
+   "after": 28,
+   "from": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "to": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "changed": false
   }
  ],
- "reviewAt": "fbd544b8e4d7b0770e6d46f2d0e6b05dfa70ee51",
+ "reviewAt": "a44c9ff1bccc9fb8eaa84b12b52d3e0a853fa8a7",
  "spotTried": [
   "D5"
  ],
@@ -2482,6 +2831,12 @@
    "to": "9a1ce943b1ea94961ee50097f7e1002c5ade1460",
    "kept": 0.943,
    "lost": 8
+  },
+  {
+   "after": 28,
+   "from": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
+   "to": "a44c9ff1bccc9fb8eaa84b12b52d3e0a853fa8a7",
+   "kept": 0.998
   }
  ]
 }

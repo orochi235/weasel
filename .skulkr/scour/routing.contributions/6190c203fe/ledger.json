@@ -3,12 +3,14 @@
  "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
  "files": [
   "packages/routing/src/contributions/assemble.ts",
+  "packages/routing/src/contributions/checkTags.ts",
   "packages/routing/src/contributions/conflictSig.ts",
   "packages/routing/src/contributions/eligibility.ts",
   "packages/routing/src/contributions/heldModifier.ts",
   "packages/routing/src/contributions/index.ts",
   "packages/routing/src/contributions/merge.ts",
   "packages/routing/src/contributions/modeShortcuts.ts",
+  "packages/routing/src/contributions/routedEntries.ts",
   "packages/routing/src/contributions/types.ts",
   "packages/routing/src/contributions/useContributions.ts",
   "packages/routing/src/contributions/useOffhandAction.ts"
@@ -90,6 +92,54 @@
    "at": "2026-12-22T21:24:06.173Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5165414,
+   "minutes": 2.643333333333333,
+   "at": "2026-12-27T09:31:38.962Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4836077,
+   "minutes": 2.327183333333333,
+   "at": "2026-12-27T09:34:03.905Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6331206,
+   "minutes": 3.1733666666666664,
+   "at": "2026-12-27T09:37:24.891Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5638796,
+   "minutes": 2.5670166666666665,
+   "at": "2026-12-27T09:40:05.056Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -249,7 +299,10 @@
    "scenario": "Override Space-for-hand with a keyHeld spec listing Shift and Alt as alternatives, using optional modifiers. Either key engages hand, but the multi-key override returns no held modifier, so the ordinary hand drag rejects the Shift or Alt flag and does not pan.",
    "fix": [
     "packages/routing/src/contributions/assemble.ts",
-    "packages/routing/src/interactions/actions/toolOffhand.ts"
+    "packages/routing/src/interactions/actions/toolOffhand.ts",
+    "packages/routing/src/interactions/actions/activeToolContext.tsx",
+    "packages/routing/src/tools/routing/reflection/conflicts.ts",
+    "packages/routing/src/interactions/actions/activeToolContext.ts"
    ],
    "size": "design",
    "cause": "hold state does not carry the matched trigger",
@@ -260,7 +313,11 @@
     2,
     3,
     4,
-    7
+    7,
+    8,
+    9,
+    10,
+    11
    ],
    "sources": {
     "codex": [
@@ -268,7 +325,11 @@
      2,
      3,
      4,
-     7
+     7,
+     8,
+     9,
+     10,
+     11
     ]
    }
   },
@@ -636,7 +697,8 @@
    "fix": [
     "packages/routing/src/contributions/assemble.ts",
     "packages/routing/src/interactions/actions/toolOffhand.ts",
-    "packages/routing/src/interactions/actions/activeToolContext.tsx"
+    "packages/routing/src/interactions/actions/activeToolContext.tsx",
+    "packages/routing/src/interactions/actions/activeToolContext.ts"
    ],
    "size": "design",
    "cause": "dispatch resolves the trigger from the current override instead of the active hold",
@@ -644,12 +706,14 @@
    "firstOccasion": 5,
    "sightings": [
     5,
-    6
+    6,
+    11
    ],
    "sources": {
     "codex": [
      5,
-     6
+     6,
+     11
     ]
    }
   },
@@ -739,6 +803,197 @@
    "sources": {
     "codex": [
      7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Same-key offhand holds with different capability gates are collapsed into one, losing the distinction between their gates",
+   "where": "packages/routing/src/contributions/useOffhandAction.ts:32 (mergedSpecs)",
+   "severity": "medium",
+   "scenario": "Two callers share an ActionsProvider and declare the same tool id and Space. The newer caller gates its hold on `path.edit` and the older leaves it ungated. In a mode that bars `path.edit`, the newer binding is filtered out and Space engages neither. The older caller's permitted hold should still be available.",
+   "fix": [
+    "packages/routing/src/contributions/useOffhandAction.ts"
+   ],
+   "size": "function",
+   "cause": "hold deduplication ignores capability gates",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A tool installed in both slots loses its focused binding tier",
+   "where": "packages/routing/src/contributions/routedEntries.ts:23 (routedEntries)",
+   "severity": "medium",
+   "scenario": "Pass the same custom tool object with `eligibility: {}` in a `useTools` registry and its ambient list, an explicitly supported configuration. When focused, `useTools` merges its focus and always roles and reports it as routed. SceneCanvas dispatch selects only the ambient copy, which has `always` and no `focus`. Its binding competes at ambient priority and can lose to a contextual ambient action that it should outrank.",
+   "fix": [
+    "packages/routing/src/tools/useTools.ts",
+    "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts"
+   ],
+   "size": "function",
+   "cause": "dispatch replaces a slotted copy where tool assembly combines its eligibility",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A leaving shortcut for the resting mode can swallow an ordinary key",
+   "where": "packages/routing/src/contributions/modeShortcuts.ts:119 (createModeMachineShortcuts)",
+   "severity": "medium",
+   "scenario": "Build a machine with a strict `normal` mode declaring `cancel.shortcut: 'Escape'` and install its shortcuts alongside an ambient Escape action that clears selection. In normal mode the contextual cancel action wins, but `machine.cancelMode()` has no open transaction to cancel and does nothing. Escape should reach the selection action because the resting mode has no session to leave.",
+   "fix": [
+    "packages/routing/src/contributions/modeShortcuts.ts"
+   ],
+   "size": "function",
+   "cause": "machine shortcut construction treats the resting mode as a leaving target",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An array-valued overlay is split into its elements instead of being kept as one overlay",
+   "where": "packages/routing/src/contributions/useContributions.ts:137 (useContributions)",
+   "severity": "low",
+   "scenario": "A custom kernel uses `Contribution<readonly Point[]>` with a polyline's point array as its one overlay, as allowed by the generic overlay type. `overlays()` spreads the array and returns individual points even though its declared result is an array of polylines. The renderer should receive the polyline as one overlay.",
+   "fix": [
+    "packages/routing/src/contributions/types.ts"
+   ],
+   "size": "design",
+   "cause": "the single overlay and overlay list share the same runtime shape",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A soft mode's exit shortcut can hide its conflict with another mode's entry shortcut on the same chord",
+   "where": "packages/routing/src/contributions/modeShortcuts.ts:92 (createModeShortcutsContribution)",
+   "severity": "low",
+   "scenario": "List a soft Notes mode with Enter as its exit key before a soft Edit mode with Enter as its entry key. Supply exit and enter handlers and omit canEnter. While Notes is active both actions are enabled, and the earlier exit action consumes Enter. The conflict checker excuses the pair because the exit binding declares that it yields, even though it always consumes the key whenever the entry could compete. Reversing the mode declarations reports the conflict and changes the winner.",
+   "size": "function",
+   "cause": "unconditional yield marker on overlapping leave bindings",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Two leaving shortcuts for the same mode on one chord suppress their own conflict warning",
+   "where": "packages/routing/src/contributions/modeShortcuts.ts:92 (createModeShortcutsContribution)",
+   "severity": "medium",
+   "scenario": "Declare Enter for both commit and cancel in a strict mode → both actions have the same live rule and neither declines, so one outcome wins by order and the other becomes unreachable by keyboard. The conflict report excuses the collision because both bindings claim to yield. It should flag the conflicting commit and cancel bindings.",
+   "fix": [
+    "packages/routing/src/contributions/modeShortcuts.ts"
+   ],
+   "size": "line",
+   "cause": "leaving bindings marked as yielding even when their live rule guarantees consumption",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The documented ambient-only installation leaves mode exit keys unreachable",
+   "where": "packages/routing/src/contributions/modeShortcuts.ts:90 (createModeShortcutsContribution)",
+   "severity": "medium",
+   "scenario": "Follow the factory's `<SceneCanvas ambient>` installation example from the routing changelog with a registry containing normal and path-edit. Enter path-edit with its registered Enter shortcut, then press its Escape shortcut. SceneCanvas still publishes rule-context mode normal when its `modes` prop is omitted, so the exit action is rejected before its registry-backed `enabled` can approve it. The installation needs to wire the same registry into both readers, and the example should pass it via `modes`.",
+   "fix": [
+    "packages/routing/CHANGELOG.md",
+    "docs/guide/content/reference/05-input/19-modes-and-capabilities.md"
+   ],
+   "size": "line",
+   "cause": "documented installation supplies a registry to only one mode gate",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "An overridden action invalidates the conflict report on unrelated registry updates",
+   "where": "packages/routing/src/contributions/useContributions.ts:214 (useRouteConflictReport)",
+   "severity": "low",
+   "scenario": "Install an action with an overridden default binding that collides with an ambient entry. Then run an unrelated operation that updates the actions tree through the last-operation keeper. The registry rebuilds its list and `overrideActionBindings` returns a fresh descriptor for the unchanged overridden action. The hook sees a different identity key and emits the same conflict warning again even though both routes and their gates stayed the same.",
+   "size": "function",
+   "cause": "conflict signature tracks resolved descriptor identity rather than route content",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
     ]
    }
   }
@@ -984,7 +1239,7 @@
   "after": 21,
   "lines": 3449
  },
- "reviewAt": "a1d375d0907494c75da39932c06d85384d0c35e1",
+ "reviewAt": "9cbae1a704c8ac72e11d5f5406713d4beac67c26",
  "drifts": [
   {
    "after": 0,
@@ -1006,6 +1261,13 @@
    "after": 3,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "041932b80303ce665a457cd4fd57c32895cbd9c0",
+   "changed": true
+  },
+  {
+   "run": 1133,
+   "after": 7,
+   "from": "a1d375d0907494c75da39932c06d85384d0c35e1",
+   "to": "9cbae1a704c8ac72e11d5f5406713d4beac67c26",
    "changed": true
   }
  ],

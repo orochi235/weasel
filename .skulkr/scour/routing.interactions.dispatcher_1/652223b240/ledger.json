@@ -1,0 +1,1261 @@
+{
+ "area": "routing.interactions.dispatcher_1",
+ "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+ "files": [
+  "packages/routing/src/interactions/dispatcher/attachInput.ts",
+  "packages/routing/src/interactions/dispatcher/buildDispatchRecord.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.43698990000000004,
+   "minutes": 2.292,
+   "at": "2026-12-26T20:03:58.140Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5039527,
+   "minutes": 2.4903166666666667,
+   "at": "2026-12-26T20:06:34.974Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.37718070000000004,
+   "minutes": 1.96495,
+   "at": "2026-12-26T20:08:38.607Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.39214899999999997,
+   "minutes": 1.90895,
+   "at": "2026-12-26T20:10:42.246Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.349661,
+   "minutes": 1.5439333333333334,
+   "at": "2026-12-26T20:12:17.908Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "With the pointer channel off, the hover cursor is wiped while a button is held and stays wiped after release until the pointer moves again",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:182 (listenHover)",
+   "severity": "low",
+   "scenario": "`channels: { pointer: false, hover: true }`. While the pointer rests over an item, the hover cursor shows its action's `cursor`. The user presses and moves: `hover.moved` → `resolve()` sees `pointersHeld() > 0` and applies `inFlightCursor()`, which is `null` because this surface opens no gesture, so the cursor goes back to the default. On release, nothing calls `hover.released` (only `listenPointer` wires it, through the pointer channel's `onUp`), so the cursor stays cleared until the next `pointermove`. It should come back as soon as the button is released, as it does when the pointer channel is on.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts",
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+   ],
+   "size": "line",
+   "cause": "no pointerup listener in hover-only mode",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D6",
+    "sightings": [
+     2,
+     11,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "`uses` ignores the dispatcher passed to it, so an explicit `on` dispatcher goes unwatched and unsubscribed while it dispatches",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:72 (uses) / dispatchCore.ts:223 (dispatch)",
+   "severity": "low",
+   "scenario": "a held key goes down on a view's dispatcher, then that view leaves `views.targets()`. On keyup, `releaseIn` dispatches on `down.on`. `src.uses(d)` runs `redraw.sync(src.dispatchers())`, which leaves `d` out and drops its subscription if it had one. The release's `notify` reaches no `requestRedraw` and no `cursor.changed()`, so the held key's overlay or cursor stays until something else redraws. `DispatchCoreSources.uses` documents that it is \"told of the dispatcher each event is about to run on\". It should at least watch `d` for the dispatch it is about to run.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts",
+    "packages/routing/src/interactions/dispatcher/dispatcherWatch.ts"
+   ],
+   "size": "function",
+   "cause": "argument ignored; sync prunes the dispatcher in use",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D11",
+    "sightings": [
+     4,
+     5,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "One pointer leaving the canvas clears pointer-over while another pointer is still over it",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:205 (trackPointerOver)",
+   "severity": "low",
+   "scenario": "on a touch laptop the mouse rests over the canvas and the user holds a key for an `over` binding, which is engaged. A finger taps the canvas. When it lifts, the touch pointer's `pointerleave` runs `setPointerOver(false)` and `keys.leave()`, so the `over` binding is released and later keys are not heard as over, although the mouse never left. The same happens when a pen leaves while the mouse stays. The flag is one boolean for every `pointerId`, with no count or set of pointers that are over the canvas.",
+   "size": "function",
+   "cause": "per-surface flag, not per-pointer",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D17",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "With keyboard: 'page', keydown is heard on the canvas's own document but keyup, blur and paste only on the global window",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:109 (attachInput)",
+   "severity": "low",
+   "scenario": "a canvas rendered into another document (an iframe or a `window.open` popout through a portal) with `keyboard: 'page'`. Its keydowns go to `canvas.ownerDocument`, so a key-held binding (Space for the hand tool) starts. The keyup listener is on the hook's global `window`, which never sees that document's keyup, and the blur listener is on the same wrong window. The held gesture and the `heldKeys` entry then stay engaged until something else cancels them. keyup and blur should be heard on `ownerDocument.defaultView`, the same window the keydown target belongs to.",
+   "size": "line",
+   "cause": "one listener target derived from the canvas, the rest hard-wired to window",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D23",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "DispatchRecord.matched is not in matcher order when a claim barred some bindings",
+   "where": "packages/routing/src/interactions/dispatcher/buildDispatchRecord.ts:73 (buildDispatchRecord)",
+   "severity": "low",
+   "scenario": "`DispatchRecord.matched` is documented as \"every binding whose spec matched the input, in matcher order\". The code builds it as `[...r.ordered, ...r.barred]`, so every barred binding comes after all admitted ones, whatever its scope tier and specificity. It is also listed after the reordering done by `preferViewScoped` and `preferContextual`. A devtools reader comparing positions sees a hotkey-tier barred binding below an ambient admitted one.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchRecord.ts"
+   ],
+   "size": "line",
+   "cause": "doc/code mismatch on ordering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D31",
+    "sightings": [
+     13,
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A hover over a nested dispatcher surface is also routed, hit-tested and given a cursor by the outer surface",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:178 (listenPointer pointermove), :205 (trackPointerOver); channels/pointer.ts:351 (onHoverMove)",
+   "severity": "medium",
+   "scenario": "a panel that runs its own dispatcher sits inside a canvas that runs another. The pointer moves over the panel. The panel's `pointermove` bubbles to the outer canvas, whose `onHoverMove` → `onMove` → `hover.moved` hit-tests the outer scene under the panel, dispatches `hover` events to the outer bindings (a hover highlight on whatever lies under the panel), and resolves and paints the outer cursor (including a painted cursor through `setPointer`). `trackPointerOver` also keeps the outer `pointerOver` true, so the outer surface's `over` key bindings fire alongside the panel's. Presses get the nesting check (`pressedNestedIn`), and so do wheel, contextmenu, pinch and drop (`landedNestedIn`/`eventTaken`), but hover and `over` do not. What should happen: a move that landed in a nested surface is treated like a leave for the outer one.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts",
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+   ],
+   "size": "function",
+   "cause": "no nesting check on hover/over",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D49",
+    "sightings": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Rebinding the input listeners cancels ongoing handles started from the UI, not just pointer gestures",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:163 (attachInput teardown)",
+   "severity": "low",
+   "scenario": "A color slider is mid-scrub through `actions.begin(...)`, which is `beginUiOngoing` on the dispatcher SceneCanvas shares. Anything that re-runs the attach effect fires the teardown: toggling `enableKeybindings` (→ `keyboard`), any `channels` flag, or `yieldKeys`. The teardown calls `d.cancelAll('cancel')` on every dispatcher. `cancelAll` also clears `uiOngoing` and cancels the slider's handle, so the scrub is reverted even though no pointer, key or gesture of these listeners was involved. The teardown only needs to end gestures its own listeners would never see end (pointer, key-held, carry). The UI-driven `ui-*` handles should be left alone.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+    "packages/routing/src/interactions/dispatcher/dispatcherApi.ts"
+   ],
+   "size": "design",
+   "cause": "cancelAll used as a teardown-scoped cancel",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "id": "D54",
+    "sightings": [
+     36
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Teardown can strand held keys on removed view dispatchers.",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:161 (attachInput teardown)",
+   "severity": "medium",
+   "scenario": "Start a key-held action in a secondary view, remove the view from the live target list and then rebind the listeners before keyup. The channel has the original dispatcher in its held-key entry, but teardown removes the keyup listener without releasing that entry and only cancels current dispatchers. The removed dispatcher can retain the handle.",
+   "size": "function",
+   "cause": "teardown only cancels live dispatchers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Pointer capture keeps over-only key bindings active outside a surface.",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:255 (trackPointerOver.onOver)",
+   "severity": "medium",
+   "scenario": "Drag with capture from a canvas onto the surrounding page. Captured pointermoves still target the canvas and the browser defers pointerleave. A key pressed outside reaches the canvas's over-only bindings, and an already started over-only hold keeps running.",
+   "size": "function",
+   "cause": "over tracking trusts captured event targets",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D4",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Removing the hover listeners can leave a hover action’s UI visible.",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:153 (attachInput teardown)",
+   "severity": "medium",
+   "scenario": "Bind hover to show an overlay and hover-leave to clear it. Move over the canvas, then disable the dispatcher or rebind its channels while the pointer stays still. Teardown discards the hover facts without emitting leave. The immediate action has no in-flight handle for cancelAll to clear, and the next listener set has no prior hover to leave.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+   ],
+   "size": "function",
+   "cause": "teardown forgets hover state without ending the interaction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D17",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Disabling ingestion on the key owner also disables its peer’s paste handler.",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:115 (attachInput)",
+   "severity": "medium",
+   "scenario": "Mount two dispatchers with separate input scopes on one element. Keep keyboard enabled on both, turn ingestion off on the first, and bind paste on the second. Press the element so the first scope holds the keys. The first has no paste listener to offer the event to its peer, and the second's listener returns because its scope does not hold the keys.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/paste.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keyPeers.ts"
+   ],
+   "size": "design",
+   "cause": "peer paste delegation depends on ingestion being enabled at the owner",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D18",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A focused widget that stops a modifier key event can leave hover and drag modifier state stale.",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:183 (listenPointer)",
+   "severity": "medium",
+   "scenario": "Hold Shift while dragging or while the pointer rests over a modifier-sensitive target, then release Shift while a focused widget stops keyup propagation. Window capture still hears the keyboard channel's keyup, but the separate bubbling modifier listeners never see it. The action and cursor keep the previously held modifier until another input updates them.",
+   "size": "function",
+   "cause": "pointer modifier tracking relies on key events bubbling to window",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D26",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A keyboard-only dispatcher can leave over bindings routed to the wrong view.",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:255 (trackPointerOver.onOver)",
+   "severity": "medium",
+   "scenario": "Disable pointer and hover channels on a surface with a root view and an inset view. Move into the inset with no key held, then press a key bound over the inset. Tracking sets pointerOver but never routes to the inset, because arrival only routes while replaying a held key. The new key is resolved in the root or a stale view instead.",
+   "size": "function",
+   "cause": "over tracking records presence without the current view",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D28",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Removing a view and tearing down input can strand an active pointer gesture.",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:161 (attachInput teardown)",
+   "severity": "medium",
+   "scenario": "Start a drag on a consumer-supplied view dispatcher, remove the view from targets without disposing the dispatcher, then disable input. pointer.dispose cancels the DOM session with dispatch suppressed, and cancelAll only reaches the current targets. The removed dispatcher's handle never receives onEnd.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+   ],
+   "size": "design",
+   "cause": "teardown uses current membership and retains no dispatcher ownership for pointer sessions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D33",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "With a second pointer still over the canvas, keys route to the pointer that left instead of the one still over the canvas.",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:295 (trackPointerOver)",
+   "severity": "low",
+   "scenario": "On a split canvas, leave one hover-capable pointer over view A, move a second pointer over view B, then move the second pointer off the canvas. The first pointer keeps the over flag true, but the next over shortcut still uses the departed pointer's coordinates in B until the first moves.",
+   "size": "function",
+   "cause": "one shared position for multiple tracked pointers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D38",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Unmounting the pinch owner blocks the enclosing dispatcher from getting the rest of the gesture changes.",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:135 (attachInput teardown)",
+   "severity": "medium",
+   "scenario": "A nested surface claims a pinch and unmounts while fingers remain on the trackpad. It removes its gestureend listener without releasing the owner token. The outer surface had tracked the cumulative baseline on the changes but rejects every subsequent change because the detached surface still owns the gesture.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts"
+   ],
+   "size": "function",
+   "cause": "teardown leaves a global gesture owner",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D42",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Modifier changes made while the window is unfocused leave the hover prediction stale.",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:93 (onWindowBlur)",
+   "severity": "medium",
+   "scenario": "Hold Shift with the mouse resting over the canvas and switch windows. Release Shift elsewhere and focus the original window without moving the mouse. The hover channel retains Shift in its last sample and its modifier-dependent hover or cursor can remain in the shifted state indefinitely.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+   ],
+   "size": "function",
+   "cause": "blur leaves cached hover modifiers untouched",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D45",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "After focus loss, a hover-only surface keeps showing the held cursor.",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:235 (listenHover)",
+   "severity": "low",
+   "scenario": "On a hover-only surface with a grab cursor, hold a button and move to clear the idle cursor, then switch windows. The held-pointer tracker clears the press on blur but the hover-only channel neither sees a release nor refreshes on the new count. Returning without moving leaves the idle cursor missing.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+   ],
+   "size": "function",
+   "cause": "idle cursor restoration listens only to pointerup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D46",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Removed dispatchers stop getting repaint notifications while their gestures are still running.",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:177 (trackDispatchers)",
+   "severity": "medium",
+   "scenario": "Start a gesture with an overlay on a view dispatcher, then remove that dispatcher from the live list while its gesture is still open. If a caller cancels the gesture directly before another DOM input reaches it, its overlay state clears without the redraw notification. The used set still tracks the dispatcher for cancellation, but the redraw subscription has already been removed.",
+   "size": "function",
+   "cause": "redraw watches only the live view list after an update",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D51",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Dynamic views with no change subscription leave their used dispatchers in the tracked set, so the set keeps growing",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:182 (trackDispatchers.uses)",
+   "severity": "medium",
+   "scenario": "Supply a dynamic views.targets function without the optional subscribe callback, repeatedly create a temporary view, interact in it, and close it after its gesture ends. Every retired dispatcher remains strongly reachable from used until the entire listener set is torn down. Idle dispatchers outside the current targets should be pruned during later dispatches even when the host sends no change notifications.",
+   "size": "function",
+   "cause": "the used-dispatcher set is pruned only on change notifications",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D86",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "When an unrelated pointer leaves, the hover of the pointer still over the canvas is cleared",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:219 (listenPointer)",
+   "severity": "low",
+   "scenario": "Two pointers are over the surface and the most recent move is from the one that stays → lifting the other touch pointer generates pointerleave and unconditionally withdraws that hover and the cursor until another move. Hover belonging to the remaining pointer should stay active. The hover-only listener does the same at line 237.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+   ],
+   "size": "function",
+   "cause": "pointerleave ignores hover pointer identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D88",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "When the pointer crosses into another view, a held over-key stays routed to the old view",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:310 (trackPointerOver)",
+   "severity": "medium",
+   "scenario": "Give adjacent views separate over-only key-held bindings for Space. Hold Space over A and move directly into B on the same element → A's gesture remains active and B never receives a down until the pointer leaves and re-enters the element, or the key is released and pressed again. The held key should follow the view under the pointer.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/overKeys.ts"
+   ],
+   "size": "function",
+   "cause": "held over-key transitions track only element boundaries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.channels",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D89",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Releasing a button over a nested dispatcher surface restores the parent surface's hover cursor",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:218 (listenHover)",
+   "severity": "medium",
+   "scenario": "Mount a hover-only parent with `hover: true` and an idle cursor binding around a nested dispatcher. Move the mouse into the nested surface, then click there. The parent's move listener treats the nested surface as a leave, but its document-level release listener passes the child's pointerup straight to `hover.released`. The release is in the parent's composed path, so it schedules a cursor refresh at the child's coordinates. Only `hover: 'through'` should let the parent show its hover cursor there.",
+   "size": "function",
+   "cause": "nested-surface check missing on release",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Pointer capture makes over-only shortcuts use the capture target's surface rather than the one under the pointer",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:282 (trackPointerOver)",
+   "severity": "medium",
+   "scenario": "Begin a captured drag on the outer dispatcher surface, then move the pointer over an inner dispatcher surface within the outer bounds and press an over-only shortcut such as the loupe's peek key. The move is delivered to the outer captor, so `landedNestedIn` sees the outer surface and `capturedMoveOf` sees a point inside its bounds. The outer dispatcher still considers the pointer over itself and can take the shortcut. The nested surface should own pointer-over reach at that point.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+   ],
+   "size": "design",
+   "cause": "capture retargeting used as a hit test",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Dispatch records erase ranking passes that leave no survivors",
+   "where": "packages/routing/src/interactions/dispatcher/buildDispatchRecord.ts:63 (buildDispatchRecord)",
+   "severity": "low",
+   "scenario": "Open a cascading keymap that does not bind the key being pressed, and press a key with a matching ambient action. The dispatcher walks an empty keymap pass and then fires the ambient action in an outside pass. The record contains only the outside pass, exactly as if routing had bypassed the keymap walk, because pass identity exists only on rows. A trace of the walks should preserve the empty keymap pass so the fallthrough diagram can show that it ran and found nothing.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchRecord.ts",
+    "packages/devtools/src/views/FallthroughDiagram.tsx"
+   ],
+   "size": "design",
+   "cause": "pass identity stored only on candidate rows",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Rebinding the input listeners forgets that a resting pointer is over the canvas",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:268 (trackPointerOver)",
+   "severity": "medium",
+   "scenario": "Rest the mouse over a canvas with an `over: true` keyboard binding, then use the keyboard to change an unrelated channel setting such as `wheel`. The hook tears down and recreates the listener set on the same element. A new empty pointer map and a false over flag make the binding stop working until the mouse moves, even though the pointer never left. With inset views, the same reset also loses the position needed to route the key.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+   ],
+   "size": "design",
+   "cause": "pointer presence is scoped to a replaceable listener set",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Adopting a mounted canvas into another document leaves its page listeners on the old document",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:63 (attachInput)",
+   "severity": "medium",
+   "scenario": "Move the existing canvas element into a same-origin popout while keeping the dispatcher mounted and the canvas ref pointing to that element. Element listeners move with it, but the hook's surface-swap check compares element identity and leaves this listener set attached. Keyboard and paste listeners still hear the opener. Document-level hover release and WebKit pinch boundary listeners still hear the old document. Input and cleanup should follow the new owner document, as the held-pointer tracker already does.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+   ],
+   "size": "design",
+   "cause": "one-time owner document capture with identity-only rebinding",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A key trace loses the physical key that made a binding match",
+   "where": "packages/routing/src/interactions/dispatcher/buildDispatchRecord.ts:48 (buildDispatchRecord)",
+   "severity": "low",
+   "scenario": "Press the physical `BracketRight` key on a layout where it types a character other than `]`. The grow binding from `packages/routing/src/tools/toolOptionSteps.ts` matches by code, but the record keeps only the typed character and shows a route named for `]`. It omits the input's code, so the saved trace has no way to show why the bracket binding matched or to distinguish two physical keys producing the same character. Keep the code alongside the typed key when the event supplies it.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatchRecord.ts"
+   ],
+   "size": "design",
+   "cause": "the record projects the logical key alone",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A nested surface appearing under a stationary pointer leaves the outer surface's over binding active",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:294 (trackPointerOver)",
+   "severity": "medium",
+   "scenario": "Hold an outer surface's `over: true` key, then reveal a nested dispatcher beneath the stationary mouse without removing the outer surface. The pointer enters the inner element and is still within the outer element's DOM boundary. The inner boundary events do not trigger the outer surface's non-bubbling enter or leave listeners. Without a move, the outer map retains the pointer and the outer held action stays engaged. This also occurs when the move into a nested surface is stopped by a control before bubbling to the outer surface. The outer binding should release as the inner surface takes over.",
+   "size": "function",
+   "cause": "nested target changes are observed only through bubbling pointer moves",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A pointer entering directly over a nested surface briefly engages the parent surface's held-key over binding",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:294 (trackPointerOver)",
+   "severity": "medium",
+   "scenario": "Hold Alt outside an outer surface with an Alt-held `over` binding, then move directly onto a nested dispatcher surface at the outer edge. The browser sends a separate `pointerenter` targeted at the outer element. The nested-surface check sees the outer element as the target, so `keys.arrive` starts the outer action. The ensuing move targeted at the child releases it again. The outer action should never start on this path.",
+   "size": "function",
+   "cause": "ancestor pointerenter target used as the physical hit",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "When one pointer leaves and tracking falls back to a remaining pointer, that pointer's stale modifier state is replayed",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:273 (trackPointerOver)",
+   "severity": "low",
+   "scenario": "Leave a mouse resting over an inset, then touch the main view so that the touch is the latest pointer. Hold Shift+Space while the touch is down, then lift the finger without moving the mouse. When the touch leaves, `keys.at` uses the mouse’s old event, from before Shift went down. The view crossing replays Space without Shift, so an inset Shift+Space held binding fails to start even though Shift is still down.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/overKeys.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+   ],
+   "size": "function",
+   "cause": "cached pointer sample doubles as current modifier snapshot",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Releasing a captured pointer back over the canvas can leave over bindings disengaged even though the pointer is over it",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:294 (trackPointerOver)",
+   "severity": "medium",
+   "scenario": "Hold a key with an `over` binding and drag a captured mouse pointer off the canvas. The outside move correctly releases the binding. Release back over the capture element without another delivered move. The release has the new coordinates, but this tracker ignores pointerup. Ending capture with the capture element still under the pointer need not generate a new pointerenter. The held binding should resume at the release point, but it stays disengaged until another move. The release-without-a-final-move sequence is also covered for pointer publishing in packages/core/src/input/usePublishPointer.test.tsx.",
+   "size": "function",
+   "cause": "pointer-over tracking ignores captured release coordinates",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "routing.interactions.dispatcher",
+ "carried": {
+  "area": "routing.interactions.dispatcher.channels",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.0146476,
+    "minutes": 0.13311666666666666,
+    "at": "2026-12-06T01:15:41.772Z",
+    "matcher": "gpt-6.2-sol",
+    "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.46647440000000007,
+    "minutes": 3.3258666666666667,
+    "at": "2026-12-06T01:19:02.837Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 20
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.39576279999999997,
+    "minutes": 2.76275,
+    "at": "2026-12-06T01:21:48.936Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 13
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.4113388,
+    "minutes": 3.03325,
+    "at": "2026-12-06T01:24:51.234Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.4265672,
+    "minutes": 2.842783333333333,
+    "at": "2026-12-06T01:27:42.117Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 18
+   }
+  ],
+  "earlier": [
+   {
+    "area": "routing.interactions.dispatcher",
+    "commit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/01-claude.md",
+      "costUsd": 2.0519906000000003,
+      "minutes": 6.20375,
+      "at": "2026-11-26T00:34:03.699Z",
+      "findings": 4
+     },
+     {
+      "n": 2,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/02-claude.md",
+      "costUsd": 1.8377422,
+      "minutes": 5.041449999999999,
+      "at": "2026-11-26T00:39:06.397Z",
+      "findings": 2
+     },
+     {
+      "n": 3,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/03-claude.md",
+      "costUsd": 0.8423498,
+      "minutes": 3.5938833333333333,
+      "at": "2026-11-26T00:42:42.235Z",
+      "findings": 4
+     },
+     {
+      "n": 4,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/04-claude.md",
+      "costUsd": 1.7993058,
+      "minutes": 5.5132666666666665,
+      "at": "2026-11-26T00:48:13.205Z",
+      "findings": 4
+     },
+     {
+      "n": 5,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/05-claude.md",
+      "costUsd": 1.2887392000000002,
+      "minutes": 5.390766666666667,
+      "at": "2026-11-26T00:53:36.771Z",
+      "findings": 3
+     },
+     {
+      "n": 6,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/06-claude.md",
+      "costUsd": 0.9617378,
+      "minutes": 3.8246666666666664,
+      "at": "2026-11-26T00:57:26.587Z",
+      "findings": 3
+     },
+     {
+      "n": 7,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/07-claude.md",
+      "costUsd": 1.31763,
+      "minutes": 5.2643,
+      "at": "2026-11-26T01:02:42.623Z",
+      "findings": 2
+     },
+     {
+      "n": 8,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/08-claude.md",
+      "costUsd": 1.3285396,
+      "minutes": 5.314116666666666,
+      "at": "2026-11-26T01:08:01.607Z",
+      "findings": 4
+     },
+     {
+      "n": 9,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/09-claude.md",
+      "costUsd": 1.0347033999999997,
+      "minutes": 4.299166666666667,
+      "at": "2026-11-26T01:12:19.669Z",
+      "findings": 4
+     },
+     {
+      "n": 10,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/10-claude.md",
+      "costUsd": 1.1241404000000002,
+      "minutes": 5.093016666666667,
+      "at": "2026-11-26T01:17:25.412Z",
+      "findings": 4
+     },
+     {
+      "n": 11,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/11-claude.md",
+      "costUsd": 1.0306704,
+      "minutes": 4.18645,
+      "at": "2026-11-26T01:21:36.715Z",
+      "findings": 4
+     },
+     {
+      "n": 12,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/12-claude.md",
+      "costUsd": 1.1177286,
+      "minutes": 4.599733333333333,
+      "at": "2026-11-26T01:26:12.825Z",
+      "findings": 3
+     },
+     {
+      "n": 13,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/13-claude.md",
+      "costUsd": 1.3818472000000002,
+      "minutes": 3.3525,
+      "at": "2026-11-26T01:29:34.095Z",
+      "findings": 6
+     },
+     {
+      "n": 14,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/14-claude.md",
+      "costUsd": 1.1026886,
+      "minutes": 5.0416,
+      "at": "2026-11-26T01:34:36.712Z",
+      "findings": 2
+     },
+     {
+      "n": 15,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/15-claude.md",
+      "costUsd": 0.8957114,
+      "minutes": 3.88935,
+      "at": "2026-11-26T01:38:30.186Z",
+      "findings": 4
+     },
+     {
+      "n": 16,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/16-claude.md",
+      "costUsd": 1.2064808,
+      "minutes": 4.687333333333334,
+      "at": "2026-11-26T01:43:11.596Z",
+      "findings": 3
+     },
+     {
+      "n": 17,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/17-claude.md",
+      "costUsd": 1.0214712,
+      "minutes": 3.93435,
+      "at": "2026-11-26T01:47:07.762Z",
+      "findings": 2
+     },
+     {
+      "n": 18,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/18-claude.md",
+      "costUsd": 1.6122322000000004,
+      "minutes": 3.859866666666667,
+      "at": "2026-11-26T01:50:59.449Z",
+      "findings": 4
+     },
+     {
+      "n": 19,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/19-claude.md",
+      "costUsd": 0.9832934000000001,
+      "minutes": 4.0737,
+      "at": "2026-11-26T01:55:03.966Z",
+      "findings": 2
+     },
+     {
+      "n": 20,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/20-claude.md",
+      "costUsd": 1.0383616,
+      "minutes": 4.60025,
+      "at": "2026-11-26T01:59:40.069Z",
+      "findings": 3
+     },
+     {
+      "n": 21,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/21-claude.md",
+      "costUsd": 0.8490786000000001,
+      "minutes": 3.4294666666666664,
+      "at": "2026-11-26T02:03:05.927Z",
+      "findings": 4
+     },
+     {
+      "n": 22,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/22-claude.md",
+      "costUsd": 1.1304816,
+      "minutes": 4.4943333333333335,
+      "at": "2026-11-26T02:07:35.678Z",
+      "findings": 3
+     },
+     {
+      "n": 23,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/23-claude.md",
+      "costUsd": 0.8770286,
+      "minutes": 3.7895333333333334,
+      "at": "2026-11-26T02:11:23.144Z",
+      "findings": 5
+     },
+     {
+      "n": 24,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/24-claude.md",
+      "costUsd": 1.2536348,
+      "minutes": 5.715716666666666,
+      "at": "2026-11-26T02:17:06.183Z",
+      "findings": 3
+     },
+     {
+      "n": 25,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/25-claude.md",
+      "costUsd": 0.714043,
+      "minutes": 3.0111833333333333,
+      "at": "2026-11-26T02:20:07.112Z",
+      "findings": 2
+     },
+     {
+      "n": 26,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/26-claude.md",
+      "costUsd": 1.1255726,
+      "minutes": 4.69915,
+      "at": "2026-11-26T02:24:49.333Z",
+      "findings": 3
+     },
+     {
+      "n": 27,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/27-claude.md",
+      "costUsd": 1.0472025999999999,
+      "minutes": 4.580583333333333,
+      "at": "2026-11-26T02:29:24.362Z",
+      "findings": 5
+     },
+     {
+      "n": 28,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/28-claude.md",
+      "costUsd": 1.0271058000000002,
+      "minutes": 4.8411333333333335,
+      "at": "2026-11-26T02:34:14.976Z",
+      "findings": 3
+     },
+     {
+      "n": 29,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/29-claude.md",
+      "costUsd": 1.1911518,
+      "minutes": 5.1942,
+      "at": "2026-11-26T02:39:26.822Z",
+      "findings": 3
+     },
+     {
+      "n": 30,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/30-claude.md",
+      "costUsd": 1.066426,
+      "minutes": 4.726383333333334,
+      "at": "2026-11-26T02:44:10.735Z",
+      "findings": 6
+     },
+     {
+      "n": 31,
+      "source": "codex",
+      "kind": "ingest",
+      "file": "reviews/31-codex.md",
+      "costUsd": 0.3092396,
+      "minutes": 0.41441666666666666,
+      "at": "2026-11-26T23:20:12.140Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 7
+     },
+     {
+      "n": 32,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/32-claude.md",
+      "costUsd": 2.3979897999999995,
+      "minutes": 5.2290833333333335,
+      "at": "2026-11-28T00:55:28.500Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 6
+     },
+     {
+      "n": 33,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/33-claude.md",
+      "costUsd": 1.6051192,
+      "minutes": 5.68475,
+      "at": "2026-11-28T01:01:09.812Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 3
+     },
+     {
+      "n": 34,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/34-claude.md",
+      "costUsd": 1.3628048,
+      "minutes": 4.969216666666667,
+      "at": "2026-11-28T01:06:08.266Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 4
+     },
+     {
+      "n": 35,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/35-claude.md",
+      "costUsd": 1.2086810000000001,
+      "minutes": 4.478866666666667,
+      "at": "2026-11-28T01:10:37.822Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 5
+     },
+     {
+      "n": 36,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/36-claude.md",
+      "costUsd": 1.2277259999999999,
+      "minutes": 4.7378,
+      "at": "2026-11-28T01:15:22.276Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 4
+     },
+     {
+      "n": 37,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/37-claude.md",
+      "costUsd": 2.8952784000000005,
+      "minutes": 8.190533333333333,
+      "at": "2026-12-01T03:04:39.987Z",
+      "findings": 0
+     }
+    ],
+    "after": 37,
+    "lines": 5606
+   }
+  ]
+ },
+ "reviewAt": "48b1954833a214aaae54e1eeb7fbce908f665959",
+ "fixMoves": [
+  {
+   "run": 461,
+   "after": 0,
+   "from": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+   "to": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
+   "to": "48b1954833a214aaae54e1eeb7fbce908f665959",
+   "kept": 0.882
+  }
+ ],
+ "lines": 393
+}

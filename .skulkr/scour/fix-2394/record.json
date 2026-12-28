@@ -1,0 +1,483 @@
+{
+ "run": 2394,
+ "areas": [
+  {
+   "area": "routing",
+   "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fc6498e0dadd2d2b932f3b2430cbbe590bad2b7b",
+     "defects": [
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/eligibility/exclusive.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/eligibility/exclusive.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/eligibility/rule.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/eligibility/rule.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/viewport/clientToCanvas.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/viewport/clientToCanvas.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/ambient/PointerContext.tsx"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/react/src/useClaim.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/kitSettings.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/testing/registerAction.tsx"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/viewport/useElementSize.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Inherited selector tests in mode analysis, scour — fixed 8f51be093b",
+       "sha": "8f51be093b"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Inherited selector tests in exclusivity proofs, scour — fixed 8f51be093b",
+       "sha": "8f51be093b"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Undefined exclusions in mode-list descriptions, scour — fixed 8f51be093b",
+       "sha": "8f51be093b"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Undefined nested selector values in descriptions, scour — fixed 8f51be093b",
+       "sha": "8f51be093b"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Content origin with scrollbar gutters on both edges, scour — fixed a4040cc405",
+       "sha": "a4040cc405"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Content-box measurement of inline text, scour — fixed 979c6097cd",
+       "sha": "979c6097cd"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Receiver of supplied pointer-store methods, scour — fixed dc131514f0",
+       "sha": "dc131514f0"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Manual selection lost when a suspended publisher reveals, scour — fixed 8d56eef2de",
+       "sha": "8d56eef2de"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Native context-menu effect of Tap travel, scour — fixed 961382b853",
+       "sha": "961382b853"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Removing stacked action registrations, scour — fixed 2bebc27b9a",
+       "sha": "2bebc27b9a"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Size observation after document adoption, scour — fixed c3e909a66a",
+       "sha": "c3e909a66a"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2394-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 0,
+       "passed": 81,
+       "total": 81
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.149036975862069,
+     "minutes": 13.097864367816092
+    }
+   ]
+  },
+  {
+   "area": "routing.contributions",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fc6498e0dadd2d2b932f3b2430cbbe590bad2b7b",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/contributions/modeShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/contributions/modeShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/contributions/modeShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/routing/CHANGELOG.md",
+        "docs/guide/content/reference/05-input/19-modes-and-capabilities.md"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/useTools.ts",
+        "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/contributions/types.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/contributions/useContributions.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/contributions/useOffhandAction.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Soft-mode exit hiding an entry shortcut conflict, scour — fixed 86a74bacc4",
+       "sha": "86a74bacc4"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Leaving shortcuts hiding each other's conflicts, scour — fixed 86a74bacc4",
+       "sha": "86a74bacc4"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Resting-mode shortcuts swallowing ordinary keys, scour — fixed aa70d21894. The resting-mode behavior is recorded in `docs/unruled.md`.",
+       "sha": "aa70d21894"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Canvas mode shortcut setup omitting the mode registry, scour — fixed 917db2d7ef",
+       "sha": "917db2d7ef"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Focus priority for a tool installed in both slots, scour — fixed 058a4ddde9",
+       "sha": "058a4ddde9"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Array-valued overlays split into individual elements, scour — fixed 37c8e231c0",
+       "sha": "37c8e231c0"
+      },
+      {
+       "id": "D35",
+       "verdict": "not a defect",
+       "line": "[D35] Repeated conflict warning after an unrelated registry update, scour — not a defect (no longer applies). `fe31e5cc69` changed the signature to track the route inputs the conflict check reads.",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Same-key offhand holds losing distinct capability gates, scour — fixed 8c58fac524",
+       "sha": "8c58fac524"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2394-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 0,
+       "passed": 81,
+       "total": 81
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.8356632551724139,
+     "minutes": 9.525719540229884
+    }
+   ]
+  },
+  {
+   "area": "routing.interactions.dispatcher_1",
+   "ledgerCommit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fc6498e0dadd2d2b932f3b2430cbbe590bad2b7b",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/overKeys.ts",
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatchCore.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatchRecord.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatchRecord.ts",
+        "packages/devtools/src/views/FallthroughDiagram.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Page listeners left behind after canvas adoption, scour — fixed 8593e43128",
+       "sha": "8593e43128"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Parent hover cursor restored by a nested release, scour — fixed f103e80753",
+       "sha": "f103e80753"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Resting pointer forgotten when listeners rebind, scour — fixed f103e80753",
+       "sha": "f103e80753"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Stale modifiers replayed when another pointer leaves, scour — fixed f103e80753",
+       "sha": "f103e80753"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Captor used to determine over-only key reach, scour — fixed f103e80753. The physical pointer reach rule is recorded in `docs/unruled.md`.",
+       "sha": "f103e80753"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Nested surface appearing under a stationary pointer, scour — fixed f103e80753",
+       "sha": "f103e80753"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Outer held binding engaging on entry directly into a nested surface, scour — fixed f103e80753",
+       "sha": "f103e80753"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Captured release failing to restore over-only reach, scour — fixed f103e80753",
+       "sha": "f103e80753"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Physical key missing from dispatch traces, scour — fixed 08d487feb0",
+       "sha": "08d487feb0"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Empty ranking passes missing from dispatch records, scour — fixed 0acffef6be. The record shape is documented in `docs/unruled.md`.",
+       "sha": "0acffef6be"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2394-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 0,
+       "passed": 81,
+       "total": 81
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.0445790689655174,
+     "minutes": 11.907149425287356
+    }
+   ]
+  }
+ ],
+ "commit": "fc6498e0dadd2d2b932f3b2430cbbe590bad2b7b",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T15:33:26.243Z"
+}
