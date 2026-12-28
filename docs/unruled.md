@@ -4181,8 +4181,8 @@ Calls the lanes made without a ruling:
   default. A clear from the last-operation panel is written even where the slot holds nothing.
 - 2026-12-23 (the fixer's call): a wheel event counted in lines or pages steps a tool's size, or the opacity scrub,
   once however far it goes, so two notches a browser merged into one event count as one.
-- 2026-12-23 (the fixer's call): in `toolOptionsPrefs`' schema a shared option drops a `minAt`, `maxAt`, `showIf`, or
-  `enableIf` that reads an option its tools keep apart, since one tool's would restrict what the others write; each
+- 2026-12-23 (the fixer's call): in `toolOptionsPrefs`' schema a shared option drops a `minAt`, `maxAt`, `showIf`,
+  `enableIf`, or `activeIf` that reads an option its tools keep apart, since one tool's would restrict what the others write; each
   tool still holds the value to its own bounds as it reads it. A condition over several options goes whole.
 - 2026-12-23 (the fixer's call): canvases sharing an active tool and a mode registry follow a mode's `defaultTool` as
   one, so it is activated if any of them holds it, and the last of them to unmount restores the tool active before the

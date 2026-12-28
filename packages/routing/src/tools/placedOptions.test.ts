@@ -1,8 +1,9 @@
 /** Options that name each other, in the schema `toolOptionsPrefs` makes of them, as a form over the host's prefs asks. */
 import { describe, expect, it } from 'vitest';
 import {
-  prefBoundedNumber, prefLeaves, prefValueAt, type PrefBoundReader, type PrefCondition, type PrefGroup, type PrefNumber,
+  prefBoundedNumber, prefLeaves, prefValueAt, type PrefBoundReader, type PrefCondition, type PrefGroup, type PrefLeaf, type PrefNumber,
 } from '@weasel-js/prefs-schema';
+import { placedNode } from './placedOptions';
 import { toolOptionsPrefs } from './toolOptionPrefs';
 import type { ToolOptionsSpec } from './toolOptions';
 
@@ -79,5 +80,29 @@ describe('an option shared apart from its group', () => {
     expect(schema({ 'tip.size': 'size', 'tip.on': 'on' }).get('shared.size')!.showIf).toEqual({ from: 'group', path: 'on' });
     expect(schema({ 'tip.size': 'size', tip: 'tip' }).get('shared.size')!.showIf).toEqual({ path: 'tools.shared.tip.on' });
     expect(schema({ 'tip.size': 'size' }).get('shared.size')!.showIf).toBeUndefined();
+  });
+});
+
+const place = { at: (path: string) => `tools.brush.${path}`, group: '', placed: 'tools.brush' };
+const activeIf = { path: 'enabled' };
+const action = { kind: 'action', name: 'Toggle', description: '', run: () => {}, activeIf } as const;
+
+describe('placing tool option schema', () => {
+  it('places action highlights at every schema depth', () => {
+    const placed = { ...action, activeIf: { path: 'tools.brush.enabled' } };
+    expect(placedNode(action, place, 'toggle')).toEqual(placed);
+    expect(placedNode({ name: 'Group', children: { toggle: action } }, place, 'group'))
+      .toMatchObject({ children: { toggle: placed } });
+    expect(placedNode({ kind: 'object', name: 'Object', description: '', default: {}, children: { toggle: action } }, place, 'object'))
+      .toMatchObject({ children: { toggle: placed } });
+  });
+
+  it('preserves fields that a custom renderer owns', () => {
+    const rendererData = {
+      kind: 'swatches', name: 'Swatches', default: '',
+      variants: ['red', 'green'], children: { toggle: action }, members: { toggle: action }, item: action, activeIf,
+    };
+    const placed = placedNode(rendererData as unknown as PrefLeaf, place, 'swatches');
+    expect(placed).toEqual(rendererData);
   });
 });

@@ -1,7 +1,8 @@
 /** A tool's options as its host's prefs schema holds them: every option a node names by its path among the tool's own
  *  options (a number's bounds, a condition, an alias) named by where the schema keeps it. */
-import type { PrefAlias, PrefBoundAt, PrefCondition, PrefGroup, PrefLeaf, PrefNumber, PrefTest } from '@weasel-js/prefs-schema';
-import { setOwn } from '@weasel-js/registry';
+import { isPrefSection, type PrefAlias, type PrefBoundAt, type PrefCondition, type PrefGroup, type PrefLeaf, type PrefNumber, type PrefSection, type PrefTest } from '@weasel-js/prefs-schema';
+import { prefConditionFieldsOf } from '@weasel-js/prefs-schema/internal';
+import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { joinedPath } from './optionPaths';
 
 /** Where a node's options go. */
@@ -33,21 +34,23 @@ function mapped(held: object, each: (value: unknown, key: string) => unknown): R
 }
 
 /** A leaf, or a section of an object leaf's fields, with the leaves it holds placed too. */
-function placedParts(node: object, place: OptionPlace): Record<string, unknown> {
+function placedParts(node: object, place: OptionPlace, as?: 'object'): Record<string, unknown> {
   const out = withConditions(node, place);
-  const { kind } = out;
+  const kind = as ?? out.kind;
   if (kind === 'alias') out.of = place.at((node as PrefAlias).of) ?? (node as PrefAlias).of;
   if (kind === 'number') {
     const { minAt, maxAt } = node as PrefNumber;
     if (minAt) out.minAt = placedBound(minAt, place);
     if (maxAt) out.maxAt = placedBound(maxAt, place);
   }
-  const part = (value: unknown) => placedParts(value as object, place);
-  for (const holder of ['children', 'members', 'variants'] as const) {
-    const held = out[holder];
-    if (held && typeof held === 'object') out[holder] = mapped(held, part);
-  }
-  if (out.item && typeof out.item === 'object') out.item = part(out.item);
+  const within = (field: 'children' | 'members' | 'variants', shape?: 'object'): void => {
+    const children = out[field];
+    if (isPlainObject(children)) out[field] = mapped(children, (child) => placedParts(child as object, place, shape));
+  };
+  if (isPrefSection(node as PrefSection)) within('members');
+  else if (kind === 'object') within('children');
+  else if (kind === 'union') within('variants', 'object');
+  else if ((kind === 'list' || kind === 'map') && isPlainObject(out.item)) out.item = placedParts(out.item, place);
   return out;
 }
 
@@ -68,11 +71,11 @@ function placedBound(bound: PrefBoundAt, { at }: OptionPlace): PrefBoundAt {
 /** A copy of `node` with its conditions placed, less any that tests an option with no one place. */
 function withConditions(node: object, place: OptionPlace): Record<string, unknown> {
   const out: Record<string, unknown> = { ...node };
-  for (const key of ['showIf', 'enableIf'] as const) {
-    const condition = out[key] as PrefCondition | undefined;
+  for (const key of prefConditionFieldsOf(node)) {
+    const condition = getOwn(out, key) as PrefCondition | undefined;
     if (!condition) continue;
     const to = placedCondition(condition, place);
-    if (to) out[key] = to;
+    if (to) setOwn(out, key, to);
     else delete out[key];
   }
   return out;
