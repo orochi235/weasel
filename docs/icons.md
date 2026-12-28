@@ -354,7 +354,7 @@ refs are invisible there. It reaches the app's own source tables, each `node_mod
 nearest workspace root, and the source tables of that workspace's packages, and stops there: a git
 worktree sits inside its main checkout, whose packages are not the ones the worktree serves.
 A table a transform meets later, or one regenerated while the server runs, reloads every loaded
-variant; a glyph a regenerated table drops stays until the server restarts.
+variant; a glyph a regenerated table drops stays until the server restarts, unless the table changed namespace.
 
 Chunk sizes from `npm run build:draw` at `46e968c97`. The last column is what the variant would
 weigh, gzipped, if it held only names, groups and tags, with bodies and fills stripped; no build

@@ -89,31 +89,57 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
   /** Each namespace's layers by file, and the table they merge into. */
   const layers = new Map<string, Map<string, Layer>>();
   const tables = new Map<string, IconTable>();
+  /** The namespace each file's table is held under: one file is one layer. */
+  const namespaces = new Map<string, string>();
   const uses = new Map<string, ModuleUse>();
 
+  /** The table `held` merge into, or `undefined` for none. Fails when two packages claim the namespace. */
+  const settled = (ctx: object, namespace: string, held: ReadonlyMap<string, Layer>): IconTable | undefined => {
+    const [first, ...rest] = [...held.values()].map((l) => l.table);
+    if (!first) return undefined;
+    const other = rest.find((t) => t.owner !== first.owner);
+    if (other) fail(ctx, `the icon namespace "${namespace}" is claimed by both ${first.owner} and ${other.owner}`);
+    return merged(held);
+  };
+
+  /** Put `held` in place as `namespace`'s layers, and say whether the table they merge into changed. */
+  const put = (namespace: string, held: Map<string, Layer>, now: IconTable | undefined): boolean => {
+    const was = tables.get(namespace);
+    if (now) {
+      layers.set(namespace, held);
+      tables.set(namespace, now);
+    } else {
+      layers.delete(namespace);
+      tables.delete(namespace);
+    }
+    return !was || !now ? was !== now : !sameIcons(was, now);
+  };
+
   /**
-   * Take in `file`'s table, in place of what it held before, and say whether that changed any table held. A glyph
-   * its new table drops stays.
+   * Take in `file`'s table, in place of what it held before, and say whether that changed any table held. A glyph its
+   * new table drops stays, unless the table changed namespace: then nothing of the old one does. A refused table
+   * changes nothing.
    */
   const add = (ctx: object, { file, table }: TableFile, rank = 0): boolean => {
-    const held = layers.get(table.namespace) ?? new Map<string, Layer>();
-    for (const [other, { table: t }] of held) {
-      if (other !== file && t.owner !== table.owner) fail(ctx, `the icon namespace "${table.namespace}" is claimed by both ${t.owner} and ${table.owner}`);
+    const { namespace } = table;
+    if (namespace === 'all' || namespace === USED) {
+      fail(ctx, `${table.owner}'s icon namespace "${namespace}" is reserved for a built-in variant of virtual:weasel-icons`);
     }
-    if (table.namespace === 'all' || table.namespace === USED) {
-      fail(ctx, `${table.owner}'s icon namespace "${table.namespace}" is reserved for a built-in variant of virtual:weasel-icons`);
+    if (Object.hasOwn(variants, namespace)) {
+      fail(ctx, `the custom icon variant "${namespace}" has the name of ${table.owner}'s icon namespace`);
     }
-    if (Object.hasOwn(variants, table.namespace)) {
-      fail(ctx, `the custom icon variant "${table.namespace}" has the name of ${table.owner}'s icon namespace`);
-    }
+    const held = new Map(layers.get(namespace));
     const before = held.get(file)?.table;
     held.delete(file);
     held.set(file, { table: before?.owner === table.owner ? over(before, table) : table, rank });
-    layers.set(table.namespace, held);
-    const was = tables.get(table.namespace);
-    const now = merged(held);
-    tables.set(table.namespace, now);
-    return !was || !sameIcons(was, now);
+    const now = settled(ctx, namespace, held);
+    const last = namespaces.get(file);
+    const left = last === undefined || last === namespace ? undefined : { namespace: last, held: new Map(layers.get(last)) };
+    left?.held.delete(file);
+    const leftNow = left && settled(ctx, left.namespace, left.held);
+    namespaces.set(file, namespace);
+    const changed = put(namespace, held, now);
+    return left ? put(left.namespace, left.held, leftNow) || changed : changed;
   };
 
   return {
@@ -133,6 +159,7 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
     settle(ctx: object, watch: TableWatch = { file: () => {}, dir: () => {} }): void {
       layers.clear();
       tables.clear();
+      namespaces.clear();
       refs.clear();
       // By module id, not transform order, which a bundler does not fix: the same modules write the same bundle.
       const all = [...uses].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, use]) => use);
