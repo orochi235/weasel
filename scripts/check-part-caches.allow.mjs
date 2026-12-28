@@ -111,6 +111,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/routing/src/interactions/dispatcher/channels/keyPeers.ts', 'deleted when empty, and read when iterated'],
   ['packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts', 'overwritten by each surface that claims a gesture, deleted when it ends, and read without being made'],
   ['packages/routing/src/interactions/pointerSession/escapeTakers.ts', 'deleted when its last drag withdraws, its listener removed with it'],
+  ['packages/routing/src/interactions/dispatcher/heldKeyReservation.ts', 'set to one reservation under both events of a keystroke, and read without being made'],
   ['packages/routing/src/interactions/dispatcher/useKeyLease.ts', 'a count that is replaced and deleted'],
   ['packages/routing/src/interactions/dispatcher/dispatchCore.ts', ['`CLAIMED` and `KEYED` are overwritten with the surface that last took an event and read without being made; `KEY_TAKERS` is replaced as dispatchers attach and leave', 3]],
   ['packages/svg/src/cascade/dropped.ts', 'set by the parser from the warnings it was given, and read without being made'],
