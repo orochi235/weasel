@@ -343,7 +343,7 @@ test('lifts overlapping popovers out of rotated, clipping, and stacked ancestors
 
 const COVERED = `
   <div style="position:fixed;inset:0;z-index:2147483647">cover</div>
-  <div popover class="pop" style="width:50px;height:30px">tip</div>`;
+  <div popover class="pop" style="inset:auto;margin:0;left:60px;top:60px;width:50px;height:30px">tip</div>`;
 
 test.each(['a trial', 'a framed trial'])(
   'draws a popover over the highest z-index in %s',
