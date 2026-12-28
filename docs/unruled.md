@@ -11171,6 +11171,9 @@ Calls the lanes made without a ruling:
   (`key Shift`) in the trace and the decision path, not as a chord with itself (`devtools.views.dispatch` D29).
 ## Audit scour fix 2356 (2026-12-27): what an SVG refers to
 
+- 2026-12-27 (the ruling's direction, scour fix 2356): `parseSvg` reads a `userSpaceOnUse` marker as a sized reference,
+  so its entry in `ParseResult.markers` is in the marker's user units and needs a `size` to draw as the document did. By
+  the renderer's rule for every head, one on a line of zero width still draws nothing (`svg.references~b2` D65).
 - 2026-12-27 (the ruling's direction, scour fix 2356): `parseSvg` takes a pattern's picture to fill its tile only at the
   pattern's own `x` and `y`, so an image pattern `serializeSvg` wrote earlier at an origin is dropped with a warning.
   Reading those files as before was the alternative (`svg.references~b1` D55).

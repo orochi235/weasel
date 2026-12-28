@@ -42,6 +42,12 @@ interface DrawnMarker {
 }
 
 type MarkerRole = 'start' | 'mid' | 'end';
+
+/** How a stroke uses a marker: where, how long one marker unit is drawn, and how many user units a
+ *  `userSpaceOnUse` marker's own content gives that unit. */
+interface MarkerUse { role: MarkerRole; unit: number; userUnits: number }
+
+const inUserSpace = (el: Element): boolean => el.getAttribute('markerUnits') === 'userSpaceOnUse';
 const MARKER_TAGS: ReadonlySet<string> = new Set(['marker']);
 
 const MARKER_FIELDS = [
@@ -57,10 +63,10 @@ const MARKER_FIELDS = [
  * under the key and a hash. One the document does not define, or defines with
  * nothing drawable, warns and is dropped.
  *
- * A drawing is minted per reference rather than per `<marker>`, because two
- * things SVG decides at the use site are fixed in the kit's entry: a
- * `userSpaceOnUse` marker's size relative to the stroke referencing it, and
- * an `orient="auto"` marker at a start, which the kit always reverses.
+ * A `userSpaceOnUse` marker is read as a sized reference, one user unit to a
+ * marker unit. A drawing is minted per reference rather than per `<marker>`,
+ * because the kit always reverses a start, where SVG leaves an `orient="auto"`
+ * marker as it is, and places a paint in coordinates by the size drawn.
  */
 export function ingestMarkers(
   root: Element,
@@ -72,11 +78,11 @@ export function ingestMarkers(
   const minted = new Map<string, DrawnMarker | null>();
   const byDrawing = new Map<string, DrawnMarker>();
   /** What `el` draws for a reference, under `key` or one of its own; a key's drawings the same but for rounding are one. */
-  const mint = (el: Element, id: string, role: MarkerRole, unit: number, scale: number, key?: string): DrawnMarker | null => {
-    const cacheKey = JSON.stringify([id, role, unit, scale]);
+  const mint = (el: Element, id: string, use: MarkerUse, key?: string): DrawnMarker | null => {
+    const cacheKey = JSON.stringify([id, use]);
     const known = minted.get(cacheKey);
     if (known !== undefined) return known;
-    const own = drawnMarkerFrom(el, id, role, unit, gradients, onWarn, scale);
+    const own = drawnMarkerFrom(el, id, use, gradients, onWarn);
     const name = own && JSON.stringify([key ?? own.key, own.hash]);
     const drawn = own && (byDrawing.get(name!) ?? { ...own, key: key ?? own.key });
     if (drawn) byDrawing.set(name!, drawn);
@@ -112,15 +118,16 @@ export function ingestMarkers(
         // An unregistered key comes along as the def's geometry in marker
         // units: a sized def is drawn in user space at one unit per resolved size.
         const unit = keyed.size === undefined ? w : resolveMarkerSize({ key: keyed.key, size: keyed.size }, 1);
-        const drawn = getMarker(keyed.key) === undefined ? mint(el, id, role, unit, 1, keyed.key) : undefined;
+        const drawn = getMarker(keyed.key) === undefined ? mint(el, id, { role, unit, userUnits: unit }, keyed.key) : undefined;
         const size = typeof keyed.size === 'number' ? keyed.size * s : keyed.size;
         if (drawn === null) delete stroke[field];
         else if (drawn === undefined && size === undefined) stroke[field] = keyed.key;
         else stroke[field] = { key: keyed.key, ...(size !== undefined ? { size } : {}), ...(drawn ? { drawing: drawn.drawing } : {}) } satisfies MarkerRef;
         continue;
       }
-      const drawn = mint(el, id, role, w, s);
-      if (drawn) stroke[field] = { key: drawn.key, drawing: drawn.drawing } satisfies MarkerRef;
+      const size = inUserSpace(el) ? s : undefined;
+      const drawn = mint(el, id, { role, unit: size ?? w, userUnits: 1 });
+      if (drawn) stroke[field] = { key: drawn.key, ...(size !== undefined ? { size } : {}), drawing: drawn.drawing } satisfies MarkerRef;
       else delete stroke[field];
     }
   };
@@ -174,8 +181,7 @@ function markerInsetAttr(el: Element): number {
 }
 
 /**
- * One `<marker>` as a drawing, and the key naming it, for a reference in `role` from a stroke
- * `strokeWidth` wide.
+ * One `<marker>` as a drawing, and the key naming it, for one `use` of it.
  *
  * The content is mapped into marker units — the viewBox scaled onto
  * `markerWidth` × `markerHeight` under `preserveAspectRatio`, with
@@ -191,11 +197,9 @@ function markerInsetAttr(el: Element): number {
 function drawnMarkerFrom(
   el: Element,
   id: string,
-  role: MarkerRole,
-  strokeWidth: number,
+  { role, unit, userUnits }: MarkerUse,
   gradients: GradientTable,
   onWarn: (m: string) => void,
-  userScale = 1,
 ): DrawnMarker | null {
   const width = markerSide(el, 'markerWidth');
   const height = markerSide(el, 'markerHeight');
@@ -208,11 +212,7 @@ function drawnMarkerFrom(
 
   // With no viewBox the marker's viewport is its own coordinate system, so the keywords resolve against it.
   const givenY = markerRef(el, 'refY', vb?.y ?? 0, vb?.height ?? height);
-  // Marker units are stroke widths already, unless the marker is sized in
-  // user space; then this reference's width converts it, its user unit `userScale` long.
-  const k = el.getAttribute('markerUnits') === 'userSpaceOnUse' && strokeWidth > 0
-    ? userScale / strokeWidth
-    : 1;
+  const k = inUserSpace(el) && userUnits > 0 ? 1 / userUnits : 1;
   // A seated def's reference point sits on the head's back, `inset` behind the tip the kit anchors at, along the
   // marker's +x; one written before 2026-12-25 for a fixed-angle head put it along the shaft instead.
   const seatedBy = weaselAttr(el, 'seated') === 'true' ? markerInsetAttr(el) / (sx * k) : 0;
@@ -260,7 +260,7 @@ function drawnMarkerFrom(
 
   const { style: first, alpha } = parts[0];
   // An outline's cut path is not kept, so a part `drawn` holds is one the viewport left whole.
-  const place = { ...parts[0], whole: parts.length === 1 && drawn.includes(parts[0]), unit: strokeWidth > 0 ? strokeWidth : 1 };
+  const place = { ...parts[0], whole: parts.length === 1 && drawn.includes(parts[0]), unit: unit > 0 ? unit : 1 };
   const fill = paintOfPart(markerPaint(first, 'fill', gradients, onWarn, alpha), place, onWarn);
   const ring = partOutline(parts[0], gradients, onWarn);
   const outline = ring && { ...ring, paint: paintOfPart(ring.paint, place, onWarn) };

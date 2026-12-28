@@ -1,7 +1,7 @@
 /**
  * How much a stroke read during a parse has been scaled since its element's
  * own user space: the transforms baked into it. Its marker references are
- * still ids then, and a `userSpaceOnUse` marker, or one sized in user units,
+ * still ids then, and a `userSpaceOnUse` marker
  * scales with that transform as a browser draws it, which `ingestMarkers`
  * reads once the tree is built.
  */

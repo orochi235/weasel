@@ -355,7 +355,7 @@ export interface ParseResult {
    * marker registry does not know, under the key the strokes in `nodes` give
    * it. Those strokes carry the marker themselves (`MarkerRef`'s `drawing`)
    * and draw it as they are; registering an entry here (`registerMarker`) is
-   * for using it by key on other strokes.
+   * for using it by key on other strokes, with the `size` the strokes in `nodes` give it where they do.
    */
   markers?: MarkerEntry[];
   /**
