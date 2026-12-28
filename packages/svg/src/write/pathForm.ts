@@ -6,13 +6,13 @@ import { withDashesResolved } from '../stroke/resolvedDashes';
 import { pathAsSvgDraws } from '../stroke/openSubpathFill';
 import { writesOutlineOn } from '../stroke/outlinedStroke';
 import { withSeatedHeads, type SeatedPathNode } from '../stroke/seatedHeads';
-import { withTrimsDrawn } from '../stroke/trimmedStroke';
+import { trimSourceOf, withTrimsDrawn } from '../stroke/trimmedStroke';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '../types';
 
 /** `nodes` with their strokes as the writer draws them: each in its frame, each dash resolved, dropping a stroke
  *  one leaves drawing nothing, and each trim drawn. */
-export function strokesAsWritten(nodes: readonly SvgNode[]): SvgNode[] {
-  return withTrimsDrawn(withDashesResolved(withFramesWrapped(nodes)));
+export function strokesAsWritten(nodes: readonly SvgNode[], warn?: (message: string) => void): SvgNode[] {
+  return withTrimsDrawn(withDashesResolved(withFramesWrapped(nodes)), undefined, warn);
 }
 
 /** A path as SVG has to be told to draw it: see `pathAsSvgDraws` and `withSeatedHeads`. */
@@ -29,7 +29,7 @@ export const drawsOutline = (node: SeatedPathNode): boolean =>
  *  (`withSeatedHeads`), and a line whose cut corners would put two on one vertex. */
 export const drawsMidApart = (node: SeatedPathNode): boolean =>
   !drawsOutline(node) && node.stroke !== undefined
-  && (node.seat?.midApart === true || midsNeedOwnPath(node.path, node.stroke));
+  && (node.seat?.midApart === true || trimSourceOf(node) !== undefined || midsNeedOwnPath(node.path, node.stroke));
 
 /** Whether elements after `node`'s own `<path>` draw its stroke, or part of it. */
 export const drawsStrokeApart = (node: SeatedPathNode): boolean => drawsOutline(node) || drawsMidApart(node);

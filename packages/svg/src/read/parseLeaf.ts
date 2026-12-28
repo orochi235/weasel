@@ -17,7 +17,8 @@ import type { GradientTable } from '../paint/readGradients';
 import { invert } from '@weasel-js/geom';
 import { namesWorldSizedMarker } from '../references/readMarkers';
 import { deriveStyle, styleValue, type StyleContext } from '../cascade/cascade';
-import { SUPPORTED_LEAF_TAGS, lowerLeaf, shapeGeometry, storable, writtenBoxOf } from './lowerLeaf';
+import { weaselAttr } from './svgTag';
+import { SUPPORTED_LEAF_TAGS, lowerLeaf, matchesCutStamp, shapeGeometry, storable, writtenBoxOf } from './lowerLeaf';
 import { readPaint, readStroke, isNonScalingStroke } from '../paint/readPaint';
 import { hasPrivateMarkers, withOutlinedStroke } from '../stroke/strokeOutlineSvg';
 import { parseImageElement } from './readImage';
@@ -83,7 +84,10 @@ function parseShape(
   // and the lowered geometry is a PolygonPath (RectPath has no fillRule slot).
   const evenodd = styleValue(leafStyle, 'fill-rule') === 'evenodd';
   const nonScaling = isNonScalingStroke(el, 'shape');
-  const readOne = withOutlinedStroke(el, readStroke(leafStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el), true));
+  const restoreTrim = weaselAttr(el, 'cut') === null || matchesCutStamp(el);
+  const readOne = withOutlinedStroke(
+    el, readStroke(leafStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el), true), restoreTrim,
+  );
   const dashScale = dashScaleOf(el, tag, fontSizeOf(leafStyle), readOne, onWarn);
   const ownStroke = readOne && withDashScale(readOne, dashScale);
   const ownFill = readPaint(leafStyle, 'fill', gradients, onWarn, true);

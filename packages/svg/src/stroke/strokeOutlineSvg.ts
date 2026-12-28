@@ -120,12 +120,14 @@ export function varyingAttrs(stroke: Pick<Stroke, 'vertexWidths' | 'varyingWidth
   if (stroke.varyingWidthJoinThreshold !== undefined) {
     out.push(`${WEASEL_NS_PREFIX}:${JOIN_THRESHOLD}="${String(stroke.varyingWidthJoinThreshold)}"`);
   }
-  if (stroke.trim) out.push(`${WEASEL_NS_PREFIX}:${TRIM}="${trimText(stroke.trim)}"`);
+  if (stroke.trim) out.push(strokeTrimAttr(stroke.trim));
   return out;
 }
 
 type Trim = NonNullable<SvgStroke['trim']>;
 type TrimAt = NonNullable<Trim['start']>;
+
+export const strokeTrimAttr = (trim: Trim): string => `${WEASEL_NS_PREFIX}:${TRIM}="${trimText(trim)}"`;
 
 /** A trim as its edges' tokens and its pace where that is anchors: a bare fraction, or `l`, `a`, or `s` before a
  *  length, an anchor, or a subpath. */
@@ -274,7 +276,7 @@ export function strokeMarksXml(path: Path, strokeAttrs: readonly string[], trans
 
 /** `stroke` as read off `el`, with the width, per-vertex widths, join threshold, nib,
  *  alignment, trim, and markers an outlined stroke or a cut shaft keeps in the private namespace restored. */
-export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): SvgStroke | undefined {
+export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined, restoreTrim = true): SvgStroke | undefined {
   const width = parseFloat(weaselAttr(el, WIDTH) ?? '');
   if (!stroke) return stroke;
   const out: SvgStroke = { ...withNonFiniteDash(el, stroke) };
@@ -285,8 +287,12 @@ export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): 
   if (list) out.vertexWidths = list.trim().split(/\s+/).map(widthOfToken);
   const threshold = parseFloat(weaselAttr(el, JOIN_THRESHOLD) ?? '');
   if (!Number.isNaN(threshold)) out.varyingWidthJoinThreshold = threshold;
-  const trim = trimOfText(weaselAttr(el, TRIM) ?? '');
-  if (trim) out.trim = trim;
+  const trim = restoreTrim ? trimOfText(weaselAttr(el, TRIM) ?? '') : undefined;
+  if (trim) {
+    out.trim = trim;
+    const dashOffset = parseFloat(weaselAttr(el, 'trim-dash-offset') ?? '');
+    if (Number.isFinite(dashOffset)) out.dashOffset = dashOffset;
+  }
   if (!Number.isFinite(width)) return withPrivateMarkers(el, out);
   out.width = typeof stroke.width === 'number' ? width : { px: width };
   const align = weaselAttr(el, ALIGN);

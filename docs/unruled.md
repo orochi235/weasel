@@ -11489,3 +11489,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling's direction, scour fix 2410): pixel-width outer stroke masks cover the stroke down to a
   hundredth of a screen pixel across the path or text box, with a minimum coverage down to 1/1000 scale
   (`svg.stroke~b1` D42).
+- 2026-12-28 (the ruling's direction, scour fix 2410): a path with rounded mid markers keeps its bare anchors and
+  corner specs in SVG. They apply only while the visible path data matches the writer's stamp. A trim drawn as one
+  path keeps its trim, and a trim drawn in several paths reports the loss of editable geometry
+  (`svg.stroke~b1` D51).

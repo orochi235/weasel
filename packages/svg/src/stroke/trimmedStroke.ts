@@ -4,7 +4,7 @@
  * where the canvas cuts it, so markers land at the window's ends.
  */
 import {
-  lengthAtCurve, pathLengthTable, rotateAboutPoint, transformPath, type Path,
+  lengthAtCurve, pathLengthTable, rotateAboutPoint, splitSubpaths, transformPath, type Path,
 } from '@weasel-js/geom';
 import { resolveTrim, trimSpan, trimmedPath, type TrimmedPath } from '@weasel-js/stroke';
 import { drawsAsGroup, paintOnWhole, withoutEndMarkers } from './openSubpathFill';
@@ -12,7 +12,20 @@ import { IDENTITY_MATRIX, type Matrix, type SvgGroupNode, type SvgNode, type Svg
 import { isIdentity, multiply } from '../geometry/transform';
 import { pathBounds } from '../write/serializeBounds';
 import { strokeRunsOf, writesOutlineOn } from './outlinedStroke';
+import { midsNeedOwnPath } from './midMarks';
 import { withoutInherited } from './resolvedDashes';
+
+const TRIM_SOURCE = Symbol('trim source');
+
+interface TrimSource {
+  path: Path;
+  trim: NonNullable<SvgStroke['trim']>;
+  dashOffset?: number;
+}
+
+type TrimmedLeaf = SvgPathNode & { [TRIM_SOURCE]?: TrimSource };
+
+export const trimSourceOf = (node: TrimmedLeaf): TrimSource | undefined => node[TRIM_SOURCE];
 
 const NONE = { kind: 'none' } as const;
 
@@ -36,7 +49,7 @@ export function trimCuts(path: Path, stroke: SvgStroke): boolean {
  * outright rather than inheriting it, so the fill and the cut stroke each
  * keep their own.
  */
-export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX): SvgPathNode | SvgGroupNode | null {
+export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX, warn?: (message: string) => void): TrimmedLeaf | SvgGroupNode | null {
   const { stroke, inherits, ...rest } = node;
   if (!stroke || stroke.trim === undefined || writesOutlineOn(node.path, stroke)) return node;
   const { trim, ...own } = stroke;
@@ -52,6 +65,19 @@ export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX):
     ...(cut ? strokeRuns(phasedForRoot(cut, stroke, node.path, ctm, node.rotation), bare) : []),
   ];
   if (children.length === 0) return null;
+  const roundedMids = midsNeedOwnPath(node.path, stroke);
+  const onlyStroke = children.length === 1 && children[0].stroke ? children[0] : null;
+  const singlePath = onlyStroke && (onlyStroke.path.kind !== 'polygon' || splitSubpaths(onlyStroke.path).length === 1);
+  if (roundedMids && singlePath) {
+    const kept = {
+      ...onlyStroke, [TRIM_SOURCE]: { path: node.path, trim, dashOffset: stroke.dashOffset },
+    };
+    if (node.rotation) return drawsAsGroup(node, [kept]);
+    return { ...rest, ...kept };
+  }
+  if (roundedMids && children.some((child) => child.stroke)) {
+    warn?.('a trimmed stroke with rounded mid markers spans multiple SVG paths, so its editable corners and trim cannot be restored');
+  }
   if (children.length === 1 && !node.rotation) {
     const [only] = children;
     const kept = only.fill === node.fill ? withoutInherited(inherits, 'stroke') : undefined;
@@ -63,11 +89,11 @@ export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX):
 /** `nodes`, under `ctm` from the root, with every trimmed stroke drawn by {@link withTrimDrawn}, and what then draws
  *  nothing left out: the tree the serializer registers paints from and writes, so a stroke an
  *  empty window hides registers no marker. */
-export function withTrimsDrawn(nodes: readonly SvgNode[], ctm: Matrix = IDENTITY_MATRIX): SvgNode[] {
+export function withTrimsDrawn(nodes: readonly SvgNode[], ctm: Matrix = IDENTITY_MATRIX, warn?: (message: string) => void): SvgNode[] {
   const out: SvgNode[] = [];
   for (const n of nodes) {
-    const drawn = n.kind === 'path' ? withTrimDrawn(n, ctm)
-      : n.kind === 'group' ? { ...n, children: withTrimsDrawn(n.children, n.transform ? multiply(ctm, n.transform) : ctm) } : n;
+    const drawn = n.kind === 'path' ? withTrimDrawn(n, ctm, warn)
+      : n.kind === 'group' ? { ...n, children: withTrimsDrawn(n.children, n.transform ? multiply(ctm, n.transform) : ctm, warn) } : n;
     if (drawn) out.push(drawn);
   }
   return out;

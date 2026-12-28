@@ -246,3 +246,41 @@ it('keeps the mid-marker tangent at large translated coordinates', () => {
   const d = pathFromD(attr(elements(svg)[1], 'd')!);
   expect(Math.atan2(d.coords[3] - d.coords[1], d.coords[2] - d.coords[0])).toBeCloseTo(Math.PI / 4, 4);
 });
+
+it.each(['plain', 'rotated', 'scaled', 'seated', 'trimmed', 'edited'] as const)('restores only matching rounded marker geometry (%s)', (mode) => {
+  const path = { ...pathFromD('M0 0L100 0L100 100'), corners: [null, { shape: 'round', radius: 20 }, null] } as PolygonPath;
+  const node: SvgPathNode = {
+    kind: 'path', path, fill: { kind: 'none' }, ...(mode === 'rotated' ? { rotation: 0.7 } : {}),
+    stroke: { paint: INK, width: 2, markerMid: 'dot', ...(mode === 'seated' ? { markerEnd: 'arrow' } : {}),
+      ...(mode === 'trimmed' ? { trim: { start: 0.1, end: 0.9 } } : {}),
+    },
+  };
+  const svg = serializeSvg(mode === 'scaled' ? [{ kind: 'group', transform: [2, 0, 0, 2, 0, 0], children: [node] }] : [node]);
+  const [written] = elements(svg);
+  const edited = mode === 'edited' ? svg.replace(written, written.replace(/d="[^"]+"/, 'd="M0 0 L20 0 L20 20"')) : svg;
+  const { nodes } = parseSvg(edited);
+  const leaf = nodes[0]?.kind === 'group' ? nodes[0].children[0] : nodes[0];
+  expect(leaf?.kind).toBe('path');
+  const restored = leaf as SvgPathNode;
+  const corners = (restored.path as PolygonPath).corners;
+  if (mode === 'edited') {
+    expect(corners).toBeUndefined();
+  } else {
+    expect(corners).toEqual([null, { shape: 'round', radius: mode === 'scaled' ? 40 : 20 }]);
+    const rewritten = serializeSvg(nodes);
+    expect(rewritten).toContain('wzl:role="stroke-marks"');
+    if (mode === 'trimmed') expect(attr(elements(rewritten)[0], 'd')).toBe(attr(written, 'd'));
+  }
+  if (mode === 'trimmed') expect(restored.stroke?.trim).toEqual({ start: 0.1, end: 0.9 });
+});
+
+
+it('reports the loss of live rounded corners when a trim splits the fill and stroke', () => {
+  const path = { ...pathFromD('M0 0L100 0L100 100'), corners: [null, { shape: 'round', radius: 20 }, null] } as PolygonPath;
+  const warnings: string[] = [];
+  serializeSvg([{
+    kind: 'path', path, fill: { kind: 'solid', color: '#fff' },
+    stroke: { paint: INK, width: 2, markerMid: 'dot', trim: { end: 0.9 } },
+  }], { onWarn: (warning) => warnings.push(warning) });
+  expect(warnings).toContainEqual(expect.stringContaining('editable corners and trim cannot be restored'));
+});

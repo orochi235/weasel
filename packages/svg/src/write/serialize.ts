@@ -3,18 +3,14 @@
  * emitted as a `<path>`, even shapes that started as `<rect>` etc.
  */
 
-import { cutStamp } from '../stroke/cutStamp';
 import { escapeAttr, escapeText, holdsNonXmlChar, Warnings } from '@weasel-js/registry';
-import type { Path } from '@weasel-js/core';
 import { isSolidPaint } from '@weasel-js/core';
 import { idsInMeta, metaAttrList, metaAttrsXml, metaElementsXml } from '../meta/metaXml';
 import type { SerializeOptions } from './serializeOptions';
 import type {
   SvgGroupNode, SvgInherits,
-  SvgNode, SvgPaint, SvgImageNode, SvgPathNode, SvgStroke, SvgTextNode,
+  SvgNode, SvgImageNode, SvgPathNode, SvgTextNode,
 } from '../types';
-import { midSitesPath, midsNeedOwnPath } from '../stroke/midMarks';
-import { paintOnWhole, withoutEndMarkers } from '../stroke/openSubpathFill';
 import { formatMatrix, trimNumber } from '../geometry/transform';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from '../paint/gradients';
 import { PaintServerRegistry } from '../paint/paintServers';
@@ -23,17 +19,13 @@ import { attrNames, fitLeafXml, groupPaintAttrs, namedStrokeGroupXml } from '../
 const NOTHING_PAINTED: ReadonlySet<string> = new Set();
 import { boxTransformAttr } from '../geometry/placeBox';
 import { holdsStill } from '../geometry/paintThroughMatrix';
-import { svgBoundsOf, pathBounds } from './serializeBounds';
-import { paintAttrs, strokeAttrsFor, strokePaintAsFillAttrs, type Warn } from './strokeAttrs';
-import { drawsMidApart, drawsOutline, drawsStrokeApart, pathDrawn, strokesAsWritten } from './pathForm';
+import { svgBoundsOf } from './serializeBounds';
+import type { Warn } from './strokeAttrs';
+import { pathXml } from './pathXml';
+import { drawsOutline, drawsStrokeApart, pathDrawn, strokesAsWritten } from './pathForm';
 import { frameGroupXml, isFrameGroup, type FramedLeaf } from '../geometry/framedWrite';
-import { alignedPathCopyXml, drawsAlignedCopy } from '../stroke/alignedPathStroke';
 import { withoutInherited } from '../stroke/resolvedDashes';
 import { writesOutlines } from '../stroke/outlinedStroke';
-import type { SeatedPathNode } from '../stroke/seatedHeads';
-import {
-  strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, privateMidMarker, strokeMarksXml,
-} from '../stroke/strokeOutlineSvg';
 import { textXml } from '../text/serializeText';
 import { fontFacesXml, withTextMode } from '../text/textModes';
 import { alignedTextXml, hasAlignedTextStroke } from '../text/alignedTextStroke';
@@ -43,7 +35,6 @@ import { BOOLEAN_ATTR } from '../meta/booleanGroup';
 import { TEXT_FRAME_ATTR } from '../text/framedText';
 import { GROUP_BOX_ATTR } from '../geometry/groupBox';
 import { idPrefixOf } from './idPrefix';
-import { RAD_TO_DEG, pathToD } from '@weasel-js/geom';
 
 /**
  * Produce an SVG document string. The root `viewBox` is `opts.viewBox` if
@@ -57,7 +48,7 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
   const warnings = new Warnings();
   const warn: Warn = (m) => warnings.add(m);
   const moded = withTextMode(given, opts.text ?? 'live', warn);
-  const nodes = strokesAsWritten(moded.nodes);
+  const nodes = strokesAsWritten(moded.nodes, warn);
   const text: TextWriting = { layoutOf: opts.textLayout, families: moded.families };
   registerPaintServers(nodes, registry);
 
@@ -320,87 +311,4 @@ function groupXml(
     : `<g${metaAttrs}>`;
   const body = node.children.map((c) => nodeXml(c, registry, namespaces, warn, text, below, marks)).join('');
   return `${head}${body}${metaElementsXml(node.meta, namespaces)}</g>`;
-}
-
-function pathXml(
-  node: SeatedPathNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn,
-): string {
-  const d = pathToD(node.path);
-  const attrs: string[] = [`d="${d}"`];
-  if (node.seat) {
-    attrs.push(`${WEASEL_NS_PREFIX}:d="${pathToD(node.seat.authored)}"`, `${WEASEL_NS_PREFIX}:cut="${cutStamp(d)}"`);
-    registry.usePrivateNamespace();
-  }
-  const fillAttrs = paintAttrs(node.fill, 'fill', registry);
-  for (const a of fillAttrs) attrs.push(a);
-  // Only when it diverges from SVG's default ('nonzero').
-  if (node.path.kind === 'polygon' && node.path.fillRule === 'evenodd') {
-    attrs.push(`fill-rule="evenodd"`);
-  }
-  const outlined = drawsOutline(node);
-  const midApart = drawsMidApart(node);
-  if (outlined || midApart) registry.usePrivateNamespace();
-  const stroke = strokeOnPath(node, outlined || midApart);
-  if (stroke) {
-    // An outline is exact on either side of the edge, so SVG's
-    // missing alignment loses nothing.
-    const strokeAttrs = strokeAttrsFor(stroke, registry, outlined ? () => {} : warn, node.seat);
-    const written = outlined ? outlinedStrokeAttrs(stroke, strokeAttrs) : midApart ? privateMidMarker(strokeAttrs) : strokeAttrs;
-    for (const a of written) attrs.push(a);
-  } else {
-    attrs.push('stroke="none"');
-  }
-  const opacity = node.opacity != null && node.opacity !== 1 ? `opacity="${trimNumber(node.opacity)}"` : null;
-  const transform = rotationAttr(node.rotation, node.seat?.authored ?? node.path);
-  if (transform) attrs.push(transform);
-  const headPaint = (p: SvgPaint, name: 'fill' | 'stroke'): string[] => paintAttrs(p, name, registry);
-  const copied = outlined && drawsAlignedCopy(node.stroke);
-  if (copied && node.stroke?.dash?.length) {
-    warn('a dashed aligned pixel-width stroke is clipped to the path edge, and its dash phase is approximate');
-  }
-  if (outlined && !copied && node.stroke && typeof node.stroke.width === 'object') {
-    warn(`a ${node.stroke.width.px}px stroke with per-vertex widths, a nib, a trim, or a marker, or a see-through one SVG would draw in parts, is written as its outline, whose width scales with the SVG`);
-  }
-  const evenOdd = node.path.kind === 'polygon' && node.path.fillRule === 'evenodd';
-  const copy = () => alignedPathCopyXml(
-    node.path, stroke!, strokeAttrsFor(stroke!, registry, () => {}), transform, evenOdd, registry.mintId('strokecut'),
-  );
-  const after = copied ? copy()
-    : outlined ? strokeOutlineXml(node.path, stroke!, strokePaintAsFillAttrs(stroke!, registry), transform, headPaint)
-    : midApart ? midMarksXml(node.seat?.authored ?? node.path, stroke!, strokeAttrsFor(withoutEndMarkers(stroke!), registry, () => {}), transform)
-    : '';
-  if (!after && opacity) attrs.push(opacity);
-  const metaAttrs = metaAttrsXml(node.meta, namespaces);
-  const metaEls = metaElementsXml(node.meta, namespaces);
-  const xml = metaEls
-    ? `<path ${attrs.join(' ')}${metaAttrs}>${metaEls}</path>`
-    : `<path ${attrs.join(' ')}${metaAttrs}/>`;
-  if (!after) return xml;
-  return opacity ? strokeGroupXml(opacity, xml + after) : xml + after;
-}
-
-function strokeOnPath(node: SeatedPathNode, drawnApart: boolean): SvgStroke | undefined {
-  const stroke = node.stroke;
-  if (stroke?.paint.kind !== 'gradient') return stroke;
-  const bounds = pathBounds(node.path);
-  if (!drawnApart && bounds.minX !== bounds.maxX && bounds.minY !== bounds.maxY) return stroke;
-  const paint = paintOnWhole(stroke.paint, node.path);
-  return paint === stroke.paint ? stroke : { ...stroke, paint };
-}
-
-/** The path drawing `stroke`'s mid markers alone on `path`, where the kit puts them: the line itself, or where
- *  its corners are cut, a path through the kit's sites (`midSitesPath`); none with no site. */
-function midMarksXml(path: Path, stroke: SvgStroke, strokeAttrs: readonly string[], transform: string | null): string {
-  const sites = midsNeedOwnPath(path, stroke) ? midSitesPath(path, stroke) : path;
-  return sites ? strokeMarksXml(sites, strokeAttrs, transform) : '';
-}
-
-/** `transform="rotate(...)"` about the center of `path`, or null. */
-function rotationAttr(rotation: number | undefined, path: Path): string | null {
-  if (rotation == null || rotation === 0) return null;
-  const b = pathBounds(path);
-  const cx = b.minX + (b.maxX - b.minX) / 2;
-  const cy = b.minY + (b.maxY - b.minY) / 2;
-  const deg = rotation * RAD_TO_DEG;
-  return `transform="rotate(${trimNumber(deg)} ${trimNumber(cx)} ${trimNumber(cy)})"`;
 }
