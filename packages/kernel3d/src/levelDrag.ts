@@ -120,14 +120,15 @@ function depthsOf(vp: Viewport3d, drag: Reached, delta: Vec3) {
   const { near, far } = vp.camera;
   const { eye, forward } = cameraBasis(vp.camera, vp.up);
   return {
-    forward, start: dot(sub(drag.from, eye), forward), gain: dot(delta, forward), limit: lerp(near, far, drag.reach),
+    forward, near, start: dot(sub(drag.from, eye), forward), gain: dot(delta, forward), limit: lerp(near, far, drag.reach),
   };
 }
 
 /** Whether `delta` from the point a {@link LevelDrag} began at ends within the drag's reach. */
 export function inReach(vp: Viewport3d, drag: Reached, delta: Vec3): boolean {
-  const { start, gain, limit } = depthsOf(vp, drag, delta);
-  return !(start + gain > limit * (1 + 1e-9));
+  const { start, gain, near, limit } = depthsOf(vp, drag, delta);
+  const depth = start + gain;
+  return depth >= near && depth <= limit * (1 + 1e-9);
 }
 
 /** A line keeping its depth to within this, per unit along it, never comes back within reach. */
@@ -140,14 +141,16 @@ const LEVEL_DEPTH = 1e-9;
  */
 export function heldInReach(vp: Viewport3d, drag: Reached, delta: Vec3, input: Flat): Vec3 {
   if (inReach(vp, drag, delta)) return delta;
-  const { forward, start, gain, limit } = depthsOf(vp, drag, delta);
+  const { forward, start, gain, near, limit } = depthsOf(vp, drag, delta);
+  // Keep a clipped landing far enough inside the near plane to survive projection rounding.
+  const edge = start + gain < near ? near + 1e-9 * Math.min(vp.camera.far - near, Math.max(near, Math.abs(start))) : limit;
   const [dir, second] = input.dirs;
   if (!dir || second || input.at.every((c) => c === 0)) {
-    return scaleBy(delta, Math.min(1, Math.max(0, (limit - start) / gain)));
+    return scaleBy(delta, Math.min(1, Math.max(0, (edge - start) / gain)));
   }
   const line = { x: dir[0]!, y: dir[1]!, z: dir[2]! };
   const rate = dot(line, forward);
-  return Math.abs(rate) <= LEVEL_DEPTH ? delta : add(delta, scaleBy(line, (limit - start - gain) / rate));
+  return Math.abs(rate) <= LEVEL_DEPTH ? delta : add(delta, scaleBy(line, (edge - start - gain) / rate));
 }
 
 /** `pose` dragged `d` on screen from its {@link levelAnchor}, `box` being its world box, across the plane through it

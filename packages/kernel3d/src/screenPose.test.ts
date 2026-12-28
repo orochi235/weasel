@@ -5,7 +5,7 @@ import { groundAxes } from './ground';
 import { aabbOfPose, pose3, type Pose3 } from './pose3';
 import { rectOf, viewProjectionOf } from './project';
 import { projectAabbToScreen, type ScreenRect } from './screen';
-import { draggedOnLevel, poseFromBounds, remappedPose } from './screenPose';
+import { draggedOnLevel, heldInReach, inReach, poseFromBounds, remappedPose } from './screenPose';
 import type { Viewport3d } from './project';
 
 const screenOf = (vp: Viewport3d, box: Aabb): ScreenRect => projectAabbToScreen(box, viewProjectionOf(vp), rectOf(vp))!;
@@ -177,4 +177,17 @@ describe('remapping perspective bounds', () => {
     const dst = { x: src.x - src.width / 2, y: src.y - src.height / 2, width: src.width * 2, height: src.height * 2 };
     expect(remappedPose(vp, aabbOfPose, cube, src, dst).scale.x).toBeCloseTo(1.6, 6);
   });
+});
+
+it('clips a constrained line at the near plane while keeping its offset', () => {
+  const vp = { camera: createCamera({ distance: 5, near: 1, far: 10 }), width: 800, height: 600 };
+  const start = { from: { x: 0, y: 0, z: 0 }, reach: 1 };
+  const delta = { x: 3, y: 0, z: 5 };
+  expect(inReach(vp, start, delta)).toBe(false);
+  for (const x of [0, 3]) {
+    const held = heldInReach(vp, start, { ...delta, x }, { at: [x, 0, 0], dirs: [[0, 0, 1]] });
+    expect(held.x).toBe(x);
+    expect(held.z).toBeCloseTo(4, 6);
+    expect(inReach(vp, start, held)).toBe(true);
+  }
 });
