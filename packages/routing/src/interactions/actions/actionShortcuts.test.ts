@@ -203,3 +203,8 @@ describe('actionItemShortcuts', () => {
     expect(actionItemShortcuts(y!)).toEqual([]);
   });
 });
+
+it('shows independently named accented keys that admit Alt', () => {
+  expect(of([{ spec: { kind: 'key', key: ['é', 'à'], mods: { alt: 'optional' } } }]).map((s) => s.key))
+    .toEqual(['é', 'à']);
+});

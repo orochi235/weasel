@@ -46,7 +46,7 @@ export function keySpecShortcuts(spec: GestureSpec): readonly ActionShortcut[] {
 
 /** The distinct keycaps a key spec names, each once and by its first spelling. First those its `key` names:
  *  `['Delete', 'Backspace']` is two keys, `['[', '{']` one keycap, a US keyboard's. In a spec whose `mods` admit Alt, a
- *  lone non-ASCII character after the first key (`[']', '‘']`) is that key's Option or AltGr spelling, not a keycap.
+ *  lone non-ASCII character after an ASCII character (`[']', '‘']`) is that key's Option or AltGr spelling, not a keycap.
  *  Then any keycap only its `code` names: `ShiftLeft` beside `F13` adds Shift, and `BracketRight` beside `]` nothing.
  *  Beside a non-ASCII character, a `code` that types one says where that character's key sits, and adds nothing. */
 export function keySpecKeycaps(spec: GestureSpec & { kind: 'key' | 'keyHeld' }): string[] {
@@ -59,7 +59,7 @@ export function keySpecKeycaps(spec: GestureSpec & { kind: 'key' | 'keyHeld' }):
     out.push(key);
   };
   for (const key of [spec.key].flat()) {
-    if (alt && out.length > 0 && NON_ASCII.test(key)) continue;
+    if (alt && out.some((key) => /^[\x00-\x7f]$/.test(key)) && NON_ASCII.test(key)) continue;
     add(key);
   }
   const placed = out.some((key) => NON_ASCII.test(key));
