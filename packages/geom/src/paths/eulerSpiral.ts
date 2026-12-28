@@ -11,7 +11,7 @@
  * first two derivatives continuous as well.
  */
 import type { Point } from './cubicMath';
-import { clamp } from '../scalar';
+import { clamp, lerp } from '../scalar';
 
 /** The shape of a fitted segment, in its normalized frame. */
 export interface EulerFit {
@@ -292,15 +292,15 @@ export function eulerCubicError(seg: EulerSegment, c1: Point, c2: Point, p0 = se
 
 function peak(error: (s: number) => number, lo: number, hi: number): number {
   const ratio = (Math.sqrt(5) - 1) / 2;
-  let a = hi - ratio * (hi - lo), b = lo + ratio * (hi - lo);
+  let a = lerp(lo, hi, 1 - ratio), b = lerp(lo, hi, ratio);
   let ea = error(a), eb = error(b);
   for (let i = 0; i < 18; i++) {
     if (ea < eb) {
       lo = a; a = b; ea = eb;
-      b = lo + ratio * (hi - lo); eb = error(b);
+      b = lerp(lo, hi, ratio); eb = error(b);
     } else {
       hi = b; b = a; eb = ea;
-      a = hi - ratio * (hi - lo); ea = error(a);
+      a = lerp(lo, hi, 1 - ratio); ea = error(a);
     }
   }
   return Math.max(ea, eb);
