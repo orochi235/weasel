@@ -45,14 +45,15 @@ export function buildDispatchRecord(
     return c;
   };
   const first = passes[0]?.r;
-  const eventKey = event.kind === 'key' || event.kind === 'keyHeld' ? event.key : undefined;
+  const keyInput = event.kind === 'key' || event.kind === 'keyHeld' ? event : undefined;
   const world = worldPointOf(event);
   return {
     kind: 'dispatch',
     ts: Date.now(),
     input: {
       eventKind: event.kind,
-      ...(eventKey !== undefined ? { key: eventKey } : {}),
+      ...(keyInput !== undefined ? { key: keyInput.key } : {}),
+      ...(keyInput?.code !== undefined ? { code: keyInput.code } : {}),
       modifiers: modifierStateOf(event),
       viewId: view,
       ...(world !== undefined ? { world } : {}),

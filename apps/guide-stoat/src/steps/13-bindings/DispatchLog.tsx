@@ -14,7 +14,7 @@ const noSubscribe = () => noop;
  *  the modifiers held. */
 function inputOf({ input }: DispatchRecord): string {
   const mods = (['shift', 'alt', 'ctrl', 'meta'] as const).filter((m) => input.modifiers[m]).map((m) => ` +${m}`);
-  return `${input.eventKind}${input.key !== undefined ? ` ${keyRouteName(input.key)}` : ''}${mods.join('')}`;
+  return `${input.eventKind}${input.key !== undefined ? ` ${keyRouteName(input.key)}` : ''}${input.code !== undefined ? ` (${input.code})` : ''}${mods.join('')}`;
 }
 
 /** Why a candidate sits below the one above it. */

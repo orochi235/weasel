@@ -57,6 +57,9 @@ function InputLine({ input, predicted }: { input: DispatchRecordInput; predicted
           </dd>
         </div>
       )}
+      {input.code !== undefined && (
+        <div className={s.field}><dt>Physical key</dt><dd>{input.code}</dd></div>
+      )}
       <div className={s.field}>
         <dt>Modifiers</dt>
         <dd>{mods.length > 0 ? <KeySequence keys={modLegends(mods)} /> : 'none'}</dd>

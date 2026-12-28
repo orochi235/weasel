@@ -143,6 +143,18 @@ function dragScenario(allowed: string[]) {
 }
 
 describe('the dispatch record', () => {
+  it('keeps the physical key when a binding matches by code', () => {
+    const run = vi.fn();
+    const action: Action = {
+      id: 'grow', label: 'Grow',
+      defaultBinding: { kind: 'key', key: ']', code: 'BracketRight' },
+      invoker: { timing: 'immediate', run },
+    };
+    createDispatcher().handleInput({ kind: 'key', key: 'å', code: 'BracketRight', ...NO_MODS }, ctxOf([action]));
+    expect(run).toHaveBeenCalledOnce();
+    expect(lastRecord().input).toMatchObject({ key: 'å', code: 'BracketRight' });
+  });
+
   it('records Escape in path edit as the static diagram draws it', () => {
     const { run, ctx } = escapeScenario();
     expect(createDispatcher().handleInput(escapeKey, ctx)).toBe('handled');
