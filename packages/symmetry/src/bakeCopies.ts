@@ -1,6 +1,7 @@
 import type { Affine, Point } from '@weasel-js/geom';
 import {
-  DRAWS_SELF, definesFrame, findNodeShape, nodeGates, ownClipOf, planeKey, sceneDerivedPathOf, statedFields, worldPoseOf, type ClipFromPoseFn, type NodeClip, type NodeId, type Scene, type SceneNode,
+  DRAWS_SELF, composeWorldPose, definesFrame, findNodeShape, nodeGates, ownClipOf, planeKey,
+  sceneDerivedPathOf, sceneViewPoseAdapter, standaloneCopyNode, statedFields, worldPoseOf, type ClipFromPoseFn, type NodeClip, type NodeId, type Scene, type SceneNode,
 } from '@weasel-js/core';
 import { carryPose, isBox, type BoxPose } from './carry';
 import { localPoseUnder } from './frames';
@@ -114,55 +115,93 @@ function planCopies(scene: AnyScene, ids: readonly NodeId[], run: CopyRun): Copy
   return ids.flatMap((id) => plan(id, false));
 }
 
+interface Placement {
+  plan: CopyPlan;
+  id: NodeId;
+  parent: NodeId;
+  world: unknown;
+}
+
+function allocateCopies(scene: AnyScene, plans: readonly CopyPlan[], parent: NodeId): Placement[] {
+  return plans.flatMap((plan) => {
+    const id = scene.mintId();
+    return [{ plan, id, parent, world: plan.world }, ...allocateCopies(scene, plan.children, id)];
+  });
+}
+
 /** Copy each reproducible node under `parent`, preserving the hierarchy through structural proxies. */
 export function copyAll(scene: AnyScene, ids: readonly NodeId[], parent: NodeId, run: CopyRun): void {
-  const copyOf = new Map<NodeId, NodeId>();
-  for (const plan of planCopies(scene, ids, run)) copySubtree(scene, plan, parent, run, copyOf);
-  followCopies(scene, copyOf);
-  for (const [from, sub] of copyOf) if (scene.get(from)?.locked === true) scene.setLocked(sub, true);
-}
-
-function copySubtree(scene: AnyScene, plan: CopyPlan, parent: NodeId, run: CopyRun, copyOf: Map<NodeId, NodeId>): void {
-  const { node, world, proxy, children } = plan;
-  const derived = !proxy && node.dependsOn !== undefined && node.derivePose !== undefined;
-  const carried = isBox(world) ? localPoseUnder(scene, unshown(carryPose(world, run.m), run.shift), parent) : null;
-  if (!proxy && !derived && carried === null) {
-    run.skipped.push(node.id);
-    return;
-  }
-  const fields = withoutLock(statedFields(node));
-  const { clip: _clip, consumesChildren: _consumes, lod: _lod, ...structural } = fields;
-  const { fill, stroke, opacity } = (node.data ?? {}) as { fill?: unknown; stroke?: unknown; opacity?: unknown };
-  const sub = scene.add({
-    kind: proxy ? 'group' : node.kind,
-    layer: proxy ? scene.get(parent)!.layer : node.layer,
-    pose: carried ?? node.pose,
-    data: proxy ? { fill, stroke, opacity } : node.data,
-    parent,
-    ...(proxy ? structural : {
-      ...fields,
-      ...(node.dependsOn !== undefined ? { dependsOn: node.dependsOn } : {}),
-      ...(node.derivePose ? { derivePose: node.derivePose } : {}),
-      ...(node.derivePath ? { derivePath: node.derivePath } : {}),
-      ...(node.clipFromPose ? { clipFromPose: node.clipFromPose } : {}),
-      ...(node.layout ? { layout: node.layout } : {}),
-    }),
+  const placements = allocateCopies(scene, planCopies(scene, ids, run), parent);
+  const copyOf = new Map(placements.filter(({ plan }) => !plan.proxy).map(({ plan, id }) => [plan.node.id, id]));
+  const copied = new Set(copyOf.keys());
+  const adapter = sceneViewPoseAdapter(scene);
+  const specs = placements.map((placement) => {
+    const { plan, id, parent } = placement;
+    const { node, proxy } = plan;
+    const source = proxy ? node : standaloneCopyNode(scene, node, copied);
+    if (source !== node && source.data !== node.data) {
+      placement.world = composeWorldPose({
+        ...adapter,
+        getPose: (key) => key === node.id ? source.pose : adapter.getPose(key),
+      }, node.id, scene.composition.compose);
+    }
+    const dependsOn = Array.isArray(source.dependsOn)
+      ? source.dependsOn.map((dep: NodeId) => copyOf.get(dep) ?? dep)
+      : source.dependsOn;
+    return {
+      ...copySpec(source, proxy), id, parent, layer: source.layer,
+      ...(!proxy && dependsOn !== undefined ? { dependsOn } : {}),
+    };
   });
-  if (!proxy) copyOf.set(node.id, sub);
-  for (const child of children) copySubtree(scene, child, sub, run, copyOf);
-  if (proxy && node.locked === true) scene.setLocked(sub, true);
-}
-
-function withoutLock<T extends { locked?: boolean }>(fields: T): Omit<T, 'locked'> {
-  const { locked: _l, ...rest } = fields;
-  return rest;
-}
-
-/** Point each copy that derives from an id list at the copies made with it, and at the original of any that was not
- *  copied. Core's `copyOps` stores such a copy plain instead, since 2026-12-25; a bake still keeps the link. */
-function followCopies(scene: AnyScene, copyOf: ReadonlyMap<NodeId, NodeId>): void {
-  for (const sub of copyOf.values()) {
-    const deps = scene.get(sub)?.dependsOn;
-    if (Array.isArray(deps) && deps.some((d) => copyOf.has(d))) scene.setDependsOn(sub, deps.map((d) => copyOf.get(d) ?? d));
+  for (const [index, spec] of specs.entries()) {
+    const layer = placements[index]!.plan.proxy ? scene.get(spec.parent)!.layer : spec.layer;
+    scene.add({ ...spec, layer });
   }
+  placeCopies(scene, placements, run);
+  for (const { plan, id } of placements) if (plan.node.locked === true) scene.setLocked(id, true);
+}
+
+function copySpec(node: SourceNode, proxy: boolean) {
+  const { locked: _lock, ...fields } = statedFields(node);
+  if (proxy) {
+    const { clip: _clip, consumesChildren: _consumes, lod: _lod, ...structural } = fields;
+    const { fill, stroke, opacity } = (node.data ?? {}) as { fill?: unknown; stroke?: unknown; opacity?: unknown };
+    return { kind: 'group' as const, pose: node.pose, data: { fill, stroke, opacity }, ...structural };
+  }
+  return {
+    kind: node.kind,
+    pose: node.pose,
+    data: node.data,
+    ...fields,
+    ...(node.derivePose ? { derivePose: node.derivePose } : {}),
+    ...(node.derivePath ? { derivePath: node.derivePath } : {}),
+    ...(node.clipFromPose ? { clipFromPose: node.clipFromPose } : {}),
+    ...(node.layout ? { layout: node.layout } : {}),
+  };
+}
+
+function placeCopies(scene: AnyScene, placements: readonly Placement[], run: CopyRun): void {
+  const pending = new Map(placements.map((placement) => [placement.id, placement]));
+  const resolved = new Set<NodeId>();
+  function resolve(id: NodeId): void {
+    if (resolved.has(id)) return;
+    resolved.add(id);
+    place(id);
+    if (scene.get(id)?.dependsOn === 'children') for (const child of scene.childrenOf(id)) resolve(child);
+  }
+  function place(id: NodeId): void {
+    const placement = pending.get(id);
+    if (!placement) return;
+    pending.delete(id);
+    const { parent, world } = placement;
+    const node = scene.get(id)!;
+    place(parent);
+    if (Array.isArray(node.dependsOn)) for (const dep of node.dependsOn) resolve(dep);
+    if (!isBox(world)) return;
+    const target = unshown(carryPose(world, run.m), run.shift);
+    const local = localPoseUnder(scene, target, parent);
+    if (local === null) throw new Error(`bakeSymmetry: "${node.id}" would sit in a singular frame`);
+    scene.setPose(id, local);
+  }
+  for (const { id } of placements) place(id);
 }

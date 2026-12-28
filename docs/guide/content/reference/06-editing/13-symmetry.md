@@ -296,13 +296,14 @@ real node for every copy, as one undo step, and answers a `BakeResult`: `{ group
 `id` is not a symmetry group. It throws, changing nothing, when the group, a group holding it, or its layer is
 locked, or when a node would sit in a singular frame under the plain group.
 
-- **Nested copiers first.** Any group inside that draws copies, symmetry or not, is baked first, so copies hold real
+- **Nested copiers first.** Any node inside that draws copies, symmetry or not, is baked first, so copies hold real
   nodes for its copies too.
 - **The plain group** goes at the old group's index under the same parent, with its data less `symmetry` and its
   stated fields less `clip`, deriving its pose from its children (`unionOfChildren`). Its `layout` is not carried.
 - **Copies** keep each node's kind, data, stated fields, and derivations. Each pose is carried from where it shows
   through the copy's affine by `carryPose`, a scroll's offset taken back out. A copy of a locked node is locked once
-  its children are in. A copy that derives from an id list points at the copies made with it.
+  its children are in. A derivation from an id list follows the copied sources when all are copied. If any source
+  stays outside the copy, the bake stores the carried pose and any derived path as ordinary geometry.
 - **Skipped**, kept in place but not copied: a leaf whose pose is not a box, and a node on another parallax plane
   than the group.
 - **Clipping.** A group that clips (`clip` or `clipFromPose`) bakes each instance, the originals and every copy,

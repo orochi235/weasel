@@ -11443,3 +11443,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-28 (the ruling's direction, scour fix 2404): `carryPose` returns optional frame fields even when
   its input requires them. A carried pose with an identity frame omits them in storage (symmetry~b2 D54).
+
+## Dependencies of baked symmetry copies
+
+- 2026-12-28 (the ruling's direction, scour fix 2404): a baked copy follows its derivation when all its sources
+  were copied or it derives from its children. Otherwise it stores the pose and path it drew, carried through
+  the copy's affine. Children are placed after the dependencies of their copied frames (symmetry~b2 D40, D57).

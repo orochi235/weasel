@@ -1,17 +1,18 @@
 import { expect, it } from 'vitest';
 import { createScene, RIGID_POSE_COMPOSITION, unionOfChildren, worldPoseOf, type RectPose } from '@weasel-js/core';
+import { rectPath } from '@weasel-js/geom';
 import { bakeSymmetry } from './bake';
 import { symmetryGroupSpec, symmetryRegistry } from './group';
-import { VERTICAL_AXIS } from './kinds';
+import { VERTICAL_AXIS, type SymmetrySpec } from './kinds';
 
 const box = (x: number) => ({ x, y: 0, width: 10, height: 10 });
-function setup(pan = 0.5) {
+function setup(pan = 0.5, symmetry: Partial<SymmetrySpec> = { kind: 'mirror', angle: VERTICAL_AXIS }) {
   const scene = createScene<unknown, 'main' | 'near' | 'top', RectPose>({
     systemLayers: [{ id: 'main' }, { id: 'near', parallax: { pan } }, { id: 'top' }],
     registry: symmetryRegistry,
     composition: RIGID_POSE_COMPOSITION,
   });
-  const group = scene.add(symmetryGroupSpec({ layer: 'main', center: { x: 0, y: 0 }, symmetry: { kind: 'mirror', angle: VERTICAL_AXIS } }) as never);
+  const group = scene.add(symmetryGroupSpec({ layer: 'main', center: { x: 0, y: 0 }, symmetry }) as never);
   const bake = () => bakeSymmetry(scene as never, group)!;
   const shown = (id: ReturnType<typeof scene.add>) => worldPoseOf(scene as never, id, 'shown') as RectPose;
   return { scene, group, bake, shown };
@@ -71,4 +72,45 @@ it('bakes a nested mark’s child copies without repeating its own paint', () =>
     .map((n) => shown(n.id).x).sort((a, b) => a - b);
   expect(xs('parent')).toEqual([-30, 20]);
   expect(xs('child')).toEqual([-135, -35, 25, 125]);
+});
+
+it('stores a carried pose when its derivation follows an external source', () => {
+  const { scene, group, bake, shown } = setup();
+  const source = scene.add({ kind: 'mark', layer: 'main', pose: box(20), data: {} });
+  const mark = scene.add({
+    kind: 'mark', layer: 'main', parent: group, pose: box(0), data: { derived: true },
+    dependsOn: [source], derivePose: () => box(20),
+  });
+  bake();
+  const copy = [...scene.nodes.values()].find((n) => n.id !== mark && (n.data as { derived?: boolean } | undefined)?.derived)!;
+  expect(shown(copy.id).x).toBe(-30);
+});
+
+it('places a child in its parent’s final derived frame', () => {
+  const { scene, group, bake, shown } = setup(0.5, { kind: 'repeat', angle: 0, spacing: 100, count: 2 });
+  const source = scene.mintId();
+  const parent = scene.add({
+    kind: 'group', layer: 'main', parent: group, pose: box(0), data: {},
+    dependsOn: [source], derivePose: (_, [input]) => input?.pose ?? null,
+  });
+  scene.add({ kind: 'mark', layer: 'main', parent: group, id: source, pose: box(20), data: {} });
+  const mark = scene.add({ kind: 'mark', layer: 'main', parent, pose: box(5), data: { child: true } });
+  bake();
+  const copy = [...scene.nodes.values()].find((n) => n.id !== mark && (n.data as { child?: boolean } | undefined)?.child)!;
+  expect(shown(copy.id).x).toBe(125);
+});
+
+it('stores a derived path when its source is outside the bake', () => {
+  const { scene, group, bake, shown } = setup();
+  const source = scene.add({ kind: 'mark', layer: 'main', pose: box(20), data: {} });
+  const mark = scene.add({
+    kind: 'mark', layer: 'main', parent: group, pose: box(20), data: { route: true },
+    dependsOn: [source], derivePath: () => rectPath(20, 0, 4, 10),
+  });
+  bake();
+  const copy = [...scene.nodes.values()].find((n) => n.id !== mark && (n.data as { route?: boolean } | undefined)?.route)!;
+  expect(copy.derivePath).toBeUndefined();
+  expect(copy.dependsOn).toBeUndefined();
+  expect(shown(copy.id)).toMatchObject({ x: -24, width: 4 });
+  expect(copy.data).toMatchObject({ path: rectPath(0, 0, 4, 10) });
 });
