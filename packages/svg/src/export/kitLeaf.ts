@@ -18,7 +18,7 @@ import type {
 } from '../types';
 import { documentPaintThrough, inDocumentSpace, paintThroughMatrix, strokeThroughMatrix } from '../geometry/paintThroughMatrix';
 import { carryUserScale } from '../geometry/userScale';
-import { needsFrame, withFrame } from '../geometry/framedPath';
+import { needsFrame, runKept, withFrame } from '../geometry/framedPath';
 import { invert, poseFrameInverseOf } from '@weasel-js/geom';
 
 /** The leaf data the kit's path, text and image painters read — what
@@ -166,20 +166,19 @@ function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'strok
     const inFrame = (p: SvgPaint): SvgPaint => (!heldStill(p) ? p
       : p.kind === 'gradient' && HOLDABLE.has(p.paint.kind ?? '') ? { ...p, held: back } : paintThroughMatrix(p, back));
     return withFrame({
-      ...node, path: stroke?.trim ? asPolygonPath(node.path) : node.path, fill: inFrame(node.fill),
+      ...node, fill: inFrame(node.fill),
       ...(stroke ? { stroke: { ...stroke, paint: inFrame(stroke.paint) } } : {}),
     }, frame);
   }
   if (frame) {
-    const local = node.path;
-    // A rect goes through as a polygon, so a mirror cannot restart where a trim measures from.
-    node.path = pathThroughPoseFrame(stroke?.trim ? asPolygonPath(local) : local, pose);
+    const local = runKept(node.path, stroke, frame);
+    node.path = pathThroughPoseFrame(local, pose);
     node.fill = localPaintThrough(node.fill, frame);
     if (stroke) {
       const framed = strokeThroughMatrix(stroke, frame);
       const kept = heldStill(stroke.paint) ? carryUserScale(framed, { ...framed, paint: stroke.paint }) : framed;
       // The trim is measured on `local`, before the frame, so it goes in as written, not as the frame scaled it.
-      node.stroke = strokeTrimOnPath(stroke.trim === undefined ? kept : { ...kept, trim: stroke.trim }, local, node.path);
+      node.stroke = strokeTrimOnPath(stroke.trim === undefined ? kept : { ...kept, trim: stroke.trim }, asPolygonPath(local), node.path);
     }
   } else if (pose.rotation) node.rotation = pose.rotation;
   return node;

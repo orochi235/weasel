@@ -9,7 +9,7 @@
  * coordinates (`withFrame`, `framedContentOf`). A scene node draws in its pose's frame
  * (`poseFrameOf`), which holds the same transform about the box's center (`storedFramedOf`).
  */
-import { boundsOfPath, poseFrameOf, poseLinearOf, transformPath, type Path, type PoseLinear } from '@weasel-js/core';
+import { asPolygonPath, boundsOfPath, poseFrameOf, poseLinearOf, transformPath, type Path, type PoseLinear } from '@weasel-js/core';
 import { invert, multiply, transformPoint, translate, type Affine, type Rect } from '@weasel-js/geom';
 import { isNonUniform, heldIn, heldStrokeIn, paintThroughMatrix, stretchesRadial, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
 import { writtenSlack, type AxisSlack } from './writtenSlack';
@@ -67,12 +67,22 @@ export interface PathContent {
   stroke?: SvgStroke;
 }
 
+/** Whether `stroke` shows where its path starts and which way it runs. */
+const showsRun = ({ dash, trim, vertexWidths, markerStart, markerMid, markerEnd }: SvgStroke): boolean =>
+  !!dash?.length || trim !== undefined || !!vertexWidths?.length || (markerStart ?? markerMid ?? markerEnd) !== undefined;
+
+/** `path` to be carried through `m`: a rect as a polygon where `m` mirrors an axis and `stroke` shows how its path runs,
+ *  since a rect always starts at its upper left and runs clockwise. */
+export function runKept(path: Path, stroke: SvgStroke | undefined, m: Matrix): Path {
+  return path.kind === 'rect' && (m[0] < 0 || m[3] < 0) && stroke && showsRun(stroke) ? asPolygonPath(path) : path;
+}
+
 /** `content` carried through `m`: its path, its fill, and its stroke as a group transform carries them, their
  *  lengths at `scale`. A held gradient keeps its coordinates and takes `m` on in the map it holds. */
 function contentThrough(content: PathContent, m: Matrix, scale = uniformScaleOf(m)): PathContent {
   const box = () => boundsOfPath(content.path);
   return {
-    path: transformPath(content.path, m),
+    path: transformPath(runKept(content.path, content.stroke, m), m),
     fill: paintThroughMatrix(content.fill, m, undefined, box, scale),
     ...(content.stroke ? { stroke: strokeThroughMatrix(content.stroke, m, undefined, box, scale) } : {}),
   };
