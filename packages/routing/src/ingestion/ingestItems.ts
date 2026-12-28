@@ -4,9 +4,7 @@
  *
  * `DataTransfer` items are only readable while the originating DOM event is
  * on the stack, so BOTH functions must be called synchronously from the event
- * handler. `itemsFromDataTransfer` kicks off every `getAsString` read
- * immediately and resolves once all strings are collected;
- * `itemsFromClipboardData` is fully synchronous (`getData` + `files`).
+ * handler. Both read the payload before the handler returns.
  *
  * MIME strings are normalized to bare lowercase `type/subtype` (parameters
  * like `;charset=utf-8` stripped) — downstream exact matching (binding
@@ -66,29 +64,19 @@ function readableFiles(dt: DataTransfer): File[] {
 }
 
 /** Capture the readable files and string flavors while the drop event is live. */
-export function captureDrop(dt: DataTransfer): { items: readonly CarriedItem[]; read: () => Promise<IngestItem[]> } {
-  const strings: { mime: string; item: DataTransferItem }[] = [];
+export function captureDrop(dt: DataTransfer): IngestItem[] {
+  const items = itemsFromFiles(readableFiles(dt));
   for (const item of Array.from(dt.items ?? [])) {
     if (item.kind !== 'string') continue;
     const mime = normalizeMime(item.type);
-    if (keepsString(mime)) strings.push({ mime, item });
+    if (keepsString(mime)) items.push({ kind: 'string', mime, text: dt.getData(item.type) });
   }
-
-  const ready = itemsFromFiles(readableFiles(dt));
-  return {
-    items: [...ready, ...strings.map(({ mime }): PendingIngestItem => ({ pending: 'string', mime }))],
-    read: () => {
-      const reads = strings.map(({ mime, item }) => new Promise<IngestItem>((resolve) => {
-        item.getAsString((text) => { resolve({ kind: 'string', mime, text }); });
-      }));
-      return Promise.all(reads).then((read) => [...ready, ...read]);
-    },
-  };
+  return items;
 }
 
 /** Materialize a drop's `DataTransfer`. MUST be called during the `drop` event dispatch. */
-export function itemsFromDataTransfer(dt: DataTransfer): Promise<IngestItem[]> {
-  return captureDrop(dt).read();
+export async function itemsFromDataTransfer(dt: DataTransfer): Promise<IngestItem[]> {
+  return captureDrop(dt);
 }
 
 /** A withheld file's MIME as the browser names it, or `''` for one it does not name yet. */

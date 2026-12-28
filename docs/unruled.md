@@ -11373,3 +11373,9 @@ Calls the lanes made without a ruling:
   focus or closes (`forge.shell.cssVars_1` D22).
 - 2026-12-28 (the ruling's direction): a reveal opens the CSS Vars sidebar section even when its fold was saved
   closed. The user can fold the section again after the reveal (`forge.shell.cssVars_1` D23).
+
+## Audit scour fix 2398
+
+- A drop gate sees the readable files and text during the drop event, in file then string item order.
+  Drag previews still receive pending items because browsers withhold the contents until release
+  (routing.interactions.dispatcher.channels_1 D87).
