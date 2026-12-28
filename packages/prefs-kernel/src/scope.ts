@@ -182,7 +182,7 @@ function scaled(products: readonly number[], logs: readonly number[]): (i: numbe
 
 /** `keys` in the order `declared` lists them, then the rest as they come: object keys put integer-like ones first. */
 const inOrder = (keys: readonly string[], declared: readonly string[] | null | undefined): readonly string[] =>
-  declared ? [...declared.filter((option) => keys.includes(option)), ...keys.filter((key) => !declared.includes(key))] : keys;
+  declared ? [...[...new Set(declared)].filter((option) => keys.includes(option)), ...keys.filter((key) => !declared.includes(key))] : keys;
 
 /** The one value `selection` names. A selector it leaves out reads the shared value; an option the scope holds nothing
  *  for reads as `absent`, as it is, a scope too. */

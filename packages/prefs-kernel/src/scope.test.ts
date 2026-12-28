@@ -31,6 +31,14 @@ describe('isPrefScope', () => {
 });
 
 describe('weighScope', () => {
+  it('weighs each declared option once', () => {
+    const weights = { [MODE]: { dark: 1, light: 1 } };
+    expect(weighScope(byMode(10, 40), weights, 0, undefined, () => ['dark', 'dark', 'light'])).toEqual([
+      { value: 10, weight: 1 },
+      { value: 40, weight: 1 },
+    ]);
+  });
+
   it('is the value itself, at full weight, where nothing is split', () => {
     expect(weighScope(4, {}, 0)).toEqual([{ value: 4, weight: 1 }]);
   });
