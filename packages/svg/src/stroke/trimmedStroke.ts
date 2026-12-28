@@ -10,7 +10,7 @@ import { resolveTrim, trimSpan, trimmedPath, type TrimmedPath } from '@weasel-js
 import { drawsAsGroup, paintOnWhole, withoutEndMarkers } from './openSubpathFill';
 import { IDENTITY_MATRIX, type Matrix, type SvgGroupNode, type SvgNode, type SvgPathNode, type SvgStroke } from '../types';
 import { isIdentity, multiply } from '../geometry/transform';
-import { pathBounds } from '../write/serializeBounds';
+import { pathBounds } from '../geometry/pathBounds';
 import { strokeRunsOf, writesOutlineOn } from './outlinedStroke';
 import { withoutInherited } from './resolvedDashes';
 

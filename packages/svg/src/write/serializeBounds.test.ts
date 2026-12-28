@@ -198,3 +198,9 @@ describe('svgBoundsOf with a pixel-width text outline under a scaled group', () 
     expect(b).toEqual({ x: -6, y: -6, width: 24.5, height: 17 });
   });
 });
+
+it('frames the closed fill without the unused open subpath', () => {
+  const path = new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(10, 10).close()
+    .moveTo(100, 100).lineTo(120, 100).build();
+  expect(serializeSvg([{ kind: 'path', path, fill: INK }])).toContain('viewBox="0 0 10 10"');
+});

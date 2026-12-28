@@ -9,7 +9,7 @@ import {
   boundsOfPath, fillsOpenSubpaths, rotateAboutPoint, splitByClosure, splitSubpaths, worldCoords, type Path, type PolygonPath,
 } from '@weasel-js/geom';
 import { marked, seeThrough, writesOutlineOn } from './outlinedStroke';
-import { pathBounds } from '../write/serializeBounds';
+import { pathBounds } from '../geometry/pathBounds';
 import { withoutInherited } from './resolvedDashes';
 import type { SvgGroupNode, SvgPaint, SvgPathNode, SvgStroke } from '../types';
 

@@ -23,7 +23,8 @@ import { attrNames, fitLeafXml, groupPaintAttrs, namedStrokeGroupXml } from '../
 const NOTHING_PAINTED: ReadonlySet<string> = new Set();
 import { boxTransformAttr } from '../geometry/placeBox';
 import { holdsStill } from '../geometry/paintThroughMatrix';
-import { svgBoundsOf, pathBounds } from './serializeBounds';
+import { svgBoundsOf } from './serializeBounds';
+import { pathBounds } from '../geometry/pathBounds';
 import { paintAttrs, strokeAttrsFor, strokePaintAsFillAttrs, type Warn } from './strokeAttrs';
 import { drawsMidApart, drawsOutline, drawsStrokeApart, pathDrawn, strokesAsWritten } from './pathForm';
 import { frameGroupXml, isFrameGroup, type FramedLeaf } from '../geometry/framedWrite';

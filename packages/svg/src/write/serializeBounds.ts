@@ -1,4 +1,8 @@
-import { boundsOfPath, poseFrameOf, resolveMarkerSize, resolveScreenLength, strokedBounds, type Path, type Stroke } from '@weasel-js/core';
+import { poseFrameOf, resolveMarkerSize, resolveScreenLength, strokedBounds, type Path, type Stroke } from '@weasel-js/core';
+import { pathAsSvgDraws } from '../stroke/openSubpathFill';
+import { drawsAlignedCopy } from '../stroke/alignedPathStroke';
+import { drawsOutline } from './pathForm';
+import { pathBounds } from '../geometry/pathBounds';
 import { alignedRibbonStroke } from '@weasel-js/stroke';
 import { isNonUniform, uniformScaleOf } from '../geometry/paintThroughMatrix';
 import { kitStroke } from '../stroke/strokeOutlineSvg';
@@ -28,7 +32,12 @@ export function svgBoundsOf(nodes: SvgNode[], layoutOf?: TextLayoutOf): Rect {
       if (inner !== null) for (const c of n.children) visit(c, childCtm, inner);
       return;
     }
-    const ink = intersect(clip, leafBox(n, ctm, layoutOf));
+    const drawn = n.kind === 'path' && !n.frame ? pathAsSvgDraws(n) : n;
+    if (drawn.kind === 'group') {
+      visit(drawn, ctm, clip);
+      return;
+    }
+    const ink = intersect(clip, leafBox(drawn, ctm, layoutOf));
     if (ink) all = all ? union(all, ink) : ink;
   };
   for (const n of nodes) visit(n, IDENTITY_MATRIX, undefined);
@@ -51,7 +60,9 @@ function leafBox(n: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, layoutOf?:
     : n.rotation ? rotateAboutCenter(ctm, b, n.rotation) : ctm;
   if (n.kind !== 'path') return grown(mapped(b, local), ink?.pxReach ?? 0);
   const filled = n.fill.kind !== 'none';
-  if (n.stroke && typeof n.stroke.width !== 'number') return nonScalingBox(n.path, filled, n.stroke, local);
+  if (n.stroke && typeof n.stroke.width !== 'number' && (!drawsOutline(n) || drawsAlignedCopy(n.stroke))) {
+    return nonScalingBox(n.path, filled, n.stroke, local);
+  }
   return mapped(inked(b, filled, n.stroke && strokeBox(n.path, kitStroke(n.stroke), b)), local);
 }
 
@@ -143,9 +154,4 @@ function rotateAboutCenter(
   const c = Math.cos(angle);
   const s = Math.sin(angle);
   return multiply(ctm, [c, s, -s, c, cx - cx * c + cy * s, cy - cx * s - cy * c]);
-}
-
-export function pathBounds(path: Path): { minX: number; minY: number; maxX: number; maxY: number } {
-  const b = boundsOfPath(path);
-  return { minX: b.x, minY: b.y, maxX: b.x + b.width, maxY: b.y + b.height };
 }
