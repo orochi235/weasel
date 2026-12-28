@@ -230,12 +230,14 @@
 /* A value and the separator after it. A box, which a resize observer measures as a plain inline span is not. */
 .readoutItem {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   max-width: 100%;
 }
 
 .readoutItem[data-empty] {
   position: absolute;
+  width: max-content;
+  max-width: none;
 }
 
 .readoutItem > [data-readout-value] {
