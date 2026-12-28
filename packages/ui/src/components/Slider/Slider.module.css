@@ -195,6 +195,9 @@
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   position: absolute;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% + 2 * (var(--rp-thumb-inset) + var(--rp-track-border)));
+  min-width: min-content;
   font-weight: var(--wzl-font-weight-medium);
   font-size: var(--wzl-font-size-xs);
   line-height: var(--wzl-leading-tight);

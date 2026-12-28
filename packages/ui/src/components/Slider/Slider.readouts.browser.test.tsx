@@ -110,3 +110,18 @@ test('two readouts that moving in from an end brings together step apart', async
   expect(overlap(rects[0]!, rects[1]!)).toBe(false);
   expect(rects[1]!.top).toBeGreaterThan(rects[0]!.top);
 });
+
+test.each(['ltr', 'rtl'])('a wrapping readout near the end keeps its measured height in %s', (dir) => {
+  const { container } = render(
+    <div dir={dir} style={{ width: 120, marginInline: 100 }}>
+      <Slider min={0} max={100} thumbs={[{ value: dir === 'ltr' ? 98 : 2 }]} readoutPlacement="below-thumb"
+        renderReadout={() => <span style={{ whiteSpace: 'normal' }}>Automatic based on document settings</span>} onInput={() => {}} />
+    </div>,
+  );
+  const track = container.querySelector('[data-slider-track]')!.getBoundingClientRect();
+  const item = container.querySelector<HTMLElement>('[data-readout="below"]')!;
+  const box = item.getBoundingClientRect();
+  expect(box.left).toBeGreaterThanOrEqual(track.left - 0.5);
+  expect(box.right).toBeLessThanOrEqual(track.right + 0.5);
+  expect(item.parentElement!.offsetHeight).toBe(item.offsetHeight);
+});
