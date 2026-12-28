@@ -52,3 +52,9 @@ it('uses only filled contours to cut screen-width strokes', () => {
   expect(svg('outer')).not.toContain('<mask ');
   expect(svg('outer')).toContain('stroke-width="8"');
 });
+
+it('warns about the dash phase of a clipped screen-width stroke', () => {
+  const { svg, warnings } = written({ paint: ink, width: { px: 4 }, align: 'inner', dash: [5, 5] });
+  expect(svg).toContain('vector-effect="non-scaling-stroke"');
+  expect(warnings).toEqual([expect.stringContaining('dash phase is approximate')]);
+});

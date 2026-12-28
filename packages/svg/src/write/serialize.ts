@@ -362,6 +362,9 @@ function pathXml(
   const onPath = () => ({ ...node.stroke!, paint: paintOnWhole(node.stroke!.paint, node.path) });
   const headPaint = (p: SvgPaint, name: 'fill' | 'stroke'): string[] => paintAttrs(p, name, registry);
   const copied = outlined && drawsAlignedCopy(node.stroke);
+  if (copied && node.stroke?.dash?.length) {
+    warn('a dashed aligned pixel-width stroke is clipped to the path edge, and its dash phase is approximate');
+  }
   if (outlined && !copied && node.stroke && typeof node.stroke.width === 'object') {
     warn(`a ${node.stroke.width.px}px stroke with per-vertex widths, a nib, a trim, or a marker, or a see-through one SVG would draw in parts, is written as its outline, whose width scales with the SVG`);
   }
