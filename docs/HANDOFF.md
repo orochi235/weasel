@@ -23,7 +23,7 @@ svg.cssAnimation D53 in `docs/TODO.md`. Only the first three needed blits, and M
 | blits: history length, remap stretches, frame catch-up | blits `main`, local | merged with its suite, typecheck, and lint green; not pushed, not released |
 | D9, composite pause and rate | `.worktrees/animator-five` | done, entry retired on the branch; animator's suite and typecheck green; ready for the batch |
 | Reset button hidden at its default (P1.5) | `.worktrees/reset-at-default` | done, entry retired on the branch; ready for the batch, with the notes below |
-| Five geom entries (length table, `ringsOf`, `meshLocator`, pin warp, earcut) | `.worktrees/geom-warp-lane` | its agent had four of the five implemented |
+| Five geom entries (length table, `ringsOf`, `meshLocator`, pin warp, earcut) | `.worktrees/geom-warp-lane` | done, all five entries retired on the branch; ready for the batch, with the notes below |
 | D53, keyed clip weight | `.worktrees/animator-five` | designed below, not started |
 | D42, D45, D51 | nowhere yet | need the blits link to write, and a blits release to merge |
 | `next-lanes` | `.worktrees/next-lanes` | finished earlier, retires two entries, waits for the next batch |
@@ -38,8 +38,19 @@ svg.cssAnimation D53 in `docs/TODO.md`. Only the first three needed blits, and M
   `storeResets.ts`, and the `heldAtReset` check has to move with it.
 - A field that starts auto and is pinned keeps its reset at its default value, since the reset is the way back to auto.
 
-The geom agent belongs to the session that started it and may end with it. Its worktree keeps what it wrote: read
-`git status` and `git log main..<branch>` there before deciding what is left. The brief, to reuse for new lanes, is
+**On `geom-warp-lane`, for the batch and the report:**
+
+- The earcut change is breaking, with a `major` changeset: `pinWarpMap`, `pinWarpSolve`, `pinWarpMesh`, the ARAP solver
+  exports, `applyPathWarp`, and `pathWarpMap` move from `@weasel-js/geom/warp` to `/warp/pins`. segmento imports pin warps
+  from the old path, so it changes when it upgrades.
+- Not run: the `node-headless` and `prefs-kernel-app` consumers, and the bundle smoke script it edited. The batch's
+  postbuild run should cover them. Nobody has opened the solver lab demo.
+- Slower, and kept as the price of not folding or jumping: a disc's pin-warp frame by about 0.8 ms (2.4 to 3.2), and points
+  off a star's shape by 32 to 48%. Points off a disc or a bar S got 3 to 6 times faster.
+- It reverses an earlier ruling: a closed run's closing edge counts as a segment, so a test that expected 3 expects 4. The
+  round-49 line in `docs/unruled.md` says so.
+
+The brief, to reuse for new lanes, is
 `~/.claude-msb/handoff/weasel-lane-brief.md`.
 
 D9 was not benchmarked, and its new tests were not run against the old code.
