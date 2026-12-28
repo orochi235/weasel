@@ -43,3 +43,12 @@ describe('a screen-width stroke aligned off its edge', () => {
     expect(warnings.some((w) => w.includes('scales with the SVG'))).toBe(true);
   });
 });
+
+it('uses only filled contours to cut screen-width strokes', () => {
+  const open = new PathBuilder().moveTo(0, 0).lineTo(40, 0).lineTo(40, 30).build();
+  const path = { ...open, openFill: 'none' } as SvgPathNode['path'];
+  const svg = (align: 'inner' | 'outer') => serializeSvg([{ ...square({ paint: ink, width: { px: 4 }, align }), path }]);
+  expect(svg('inner')).not.toContain('stroke-width="8"');
+  expect(svg('outer')).not.toContain('<mask ');
+  expect(svg('outer')).toContain('stroke-width="8"');
+});

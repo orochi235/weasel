@@ -6,7 +6,7 @@
  * its clip or mask are marked so the parser drops them.
  */
 import { boundsOfPath, dashPattern, type Path } from '@weasel-js/core';
-import { pathToD } from '@weasel-js/geom';
+import { fillsOpenSubpaths, pathToD, splitByClosure } from '@weasel-js/geom';
 import { WEASEL_NS_PREFIX } from '../read/svgTag';
 import { trimNumber } from '../geometry/transform';
 import type { SvgStroke } from '../types';
@@ -35,9 +35,12 @@ export function alignedPathCopyXml(
   const doubled = strokeAttrs.map((a) => (a.startsWith('stroke-width=') ? `stroke-width="${trimNumber(2 * px)}"` : a));
   const copy = (cut: string): string =>
     `<path d="${d}" fill="none" ${doubled.join(' ')} ${cut}${transform ? ` ${transform}` : ''} ${ROLE}/>`;
+  const filled = path.kind === 'polygon' && !fillsOpenSubpaths(path) ? splitByClosure(path).closed : path;
+  if (!filled) return stroke.align === 'inner' ? '' : copy('');
+  const cutD = filled === path ? d : pathToD(filled);
   if (stroke.align === 'inner') {
     const rule = evenOdd ? ' clip-rule="evenodd"' : '';
-    return `<clipPath id="${id}" ${ROLE}><path d="${d}"${rule}/></clipPath>${copy(`clip-path="url(#${id})"`)}`;
+    return `<clipPath id="${id}" ${ROLE}><path d="${cutD}"${rule}/></clipPath>${copy(`clip-path="url(#${id})"`)}`;
   }
   // Past the path and its stroke at any scale a viewer is likely to draw it at.
   const b = boundsOfPath(path);
@@ -46,5 +49,5 @@ export function alignedPathCopyXml(
     + ` width="${trimNumber(b.width + 2 * pad)}" height="${trimNumber(b.height + 2 * pad)}"`;
   const rule = evenOdd ? ' fill-rule="evenodd"' : '';
   return `<mask id="${id}" maskUnits="userSpaceOnUse" ${box} ${ROLE}>`
-    + `<rect ${box} fill="#ffffff" stroke="none"/><path d="${d}" fill="#000000"${rule}/></mask>${copy(`mask="url(#${id})"`)}`;
+    + `<rect ${box} fill="#ffffff" stroke="none"/><path d="${cutD}" fill="#000000"${rule}/></mask>${copy(`mask="url(#${id})"`)}`;
 }
