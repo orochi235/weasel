@@ -887,6 +887,9 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   remount too, and change with it. Refusing undefined entries instead would undo 7d3a1d67e3 (2026-11-22), which made
   those stories capturable on purpose. Closes when a story that sets its state to null, and one whose state is
   `{ hovered: undefined }` and tests `Object.hasOwn`, each capture as the screen shows them.
+  The encoding also keeps references shared within state and within config, and `CaptureView` decodes them (scour
+  forge.shell.loupe.lenses D23), so it closes only when a story whose state is `{ items, selected: items[1] }`,
+  highlighting by identity, captures as the screen shows it too.
 
 - **(P2) [agent] Pick inside nested isolated groups by the chain of composites they land through (scour
   renderer.draw.effects D23, D27).** `composeMapping` collapses enclosing isolated groups into one matrix and one alpha,
@@ -1331,9 +1334,256 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   subdivided patches on the GPU at the device resolution of the visible region, composited in patch order, on both
   backends. An architectural change: before/after numbers on one fleet node. Closes when a patch narrower than a texel
   but several output pixels wide draws, and a translucent shared edge keeps both colors without bleed, at any zoom.
+  The patches' composited color also reaches the color matrix at more than 8 premultiplied bits (a float target, or
+  straight color kept to full precision; scour renderer.meshPaint D73), so it closes only when a mesh of mid gray at
+  alpha 1/255, under a matrix that raises alpha to 1, draws mid gray on both backends too.
 
 - **(P3) [agent] Hold to pick up a row by touch (scour ui.components.Tree D33).** Ruled 2026-12-25: a swipe scrolls a
   draggable list, and a press held past a hold time starts the drag. Routing needs a way to open a control drag on a
   held touch, since `touch-action` cannot change once the touch has begun; Tree rows and `useReorderDragList`'s rows
   (ItemList and others) both use it. Closes when a touch swipe scrolls a full Tree and a held press reorders a row, in a
   browser test.
+
+- **(P3) [agent] A nested timeline whose remap curve turns back fires its forward stretches only on short frames, and
+  never books them (scour animator.timeline D45).** `forwardRuns` and `passRun` (animator `timeline/nestedClock.ts`)
+  compare only the clock's two ends, so a curve that goes back and then forward loses its forward stretch over a long
+  frame or a whole pass. Curves are blits', so it comes first there: a function answering a remap's monotone stretches
+  (bezier extrema, `linear` points, steps, functions). Then split both on it, and place each event by its own stretch.
+  Closes when, for a curve that turns back, a test fires and books the same events over one long frame as over 1 ms
+  frames.
+
+- **(P2) [agent] The Paste button and Cmd+V keep separate paste runs, so alternating them stacks copies (scour
+  apps.guide-stoat.src.steps.27-clipboard_2 D23).** `useClipboardOps` keys its run on the in-memory items and
+  `kitWeaselJsonHandler` on the canvas's adapter and the payload text, so neither sees the other's steps, nor does a
+  second canvas on the same scene. Keep one `PasteRun` per scene, keyed on the copy's payload, a copy whose flavors
+  the app makes itself included; a paste at a point still restarts the landing. Needs a changeset, and the paste-run
+  lines in docs/unruled.md rewritten. Closes when Paste, Cmd+V, Paste, and Cmd+V in a second canvas on the scene each
+  land one `getPasteOffset` step past the last, in a test.
+
+- **(P3) [agent] A snap moving straight from one target to another is announced nowhere (scour
+  apps.guide-stoat.src.steps.44-sound D17).** `SnapOutcomeStore.held()` (core `domains/snap/outcomeStore.ts`) stays
+  true across the change, so Chapter 44's `SnapClick` misses the group's top edge, where the chapter says it clicks.
+  Have the 2D, angle, and 3D sessions say when the result meets a target it did not meet the frame before, with the
+  target's kind and an identity that holds still for one re-solved each frame (nearest-on-path). A grid line is
+  announced like any other; `SnapClick` goes on clicking once per hold on a grid, as now. Closes when a subscriber
+  hears a direct switch and a second axis taking hold, hears nothing while sliding along one target, and `SnapClick`
+  uses it.
+
+- **(P2) [agent] A trial's state drag gets an explicit edit handle (scour apps.guide-stoat.src.steps.part3_1 D27, D38,
+  D39, D42).** `draftState` records on its first draft and infers which drag a write belongs to from the trial's last
+  write, so a lever edit splits a drag, a cancel loses the redo stack, and a release writes over an undo. Replace it
+  with `beginState()` on `RenderContext` and `useTrialState`, returning `draft`, `commit`, and `cancel`: drafts show
+  without recording, `commit` records one step from where the edit began, and an undo, redo, or restart ends the edit
+  unkept. Breaking, and the changeset says so. Move the box handles of Chapters 33 and 34 to it. Closes when tests
+  show a lever edit mid-drag leaves the drag one step, a cancel leaves undo and redo as they were with or without a
+  lever edit, and an undo mid-drag ends the drag for good.
+
+- **(P3) [agent] Ops applied through `animateOnSetPose` or `animateLifecycle` over a scene adapter bypass the wrappers
+  (scour core.animation.rig D56).** `overlayAdapter` runs `applyOps` on the inner adapter, so no op reaches the
+  wrapper's `setPose`, `insertNode`, or `removeNode`; over an adapter with no `applyOps` the same ops do animate. The
+  guide says every write glides, so ops animate in both. An exit then has to remove its node at once and show a ghost,
+  as `departures.ts` does for `poseTransition`, or the removal lands as a second undo entry. Closes when a batch of
+  transform, insert, and delete ops applied through a wrapped scene adapter animates each and is one undo entry.
+
+- **(P2) [agent] A boolean group loses its operands' outlines and clips in a tree-shaken build (scour core.barrel
+  D20).** `core/scene/booleanOfChildren.ts` starts with stand-in readers, and top-level calls in `canvas/NodeShape.ts`
+  and `canvas/ownClip.ts` install the real ones, which a bundler can drop: neither file is in core's `sideEffects`,
+  and listing them would break `check:treeshake`'s budget. Move the painter registry, silhouette lookup, and clip
+  reader into `core/scene`, with the `domains/paths` helpers they use, and delete both setters. The registry moves,
+  not the painters: a scene still carries only the painters its app imports. Importing `canvas/` from `core/` is not
+  the fix. Closes when `check:treeshake` bundles `booleanOfChildren` alone, and `createScene` with
+  `sceneDerivedPathOf`, and each evaluates a boolean group of two shapes, one operand clipped, to the right path.
+
+- **(P2) [agent] A tiled layer records no level-of-detail rungs, so picks, id reads, and color samples disagree with
+  its tiles (scour core.canvas.renderWorker D47, D71; core.canvas.views D42).** A bake picks rungs at the tile's own
+  scale and records none (`slotViewFacts` in `buildSceneLayer.ts`), and a tiled layer is left out of the view's walk.
+  Make a tiled layer's rungs a function of the tile level alone, with no hysteresis, used by bakes, picks, and replays
+  alike; the tile host reports the level each layer displayed that frame, stand-ins included, and `LodDrawn` answers
+  for the layer at that level's scale. Keeping rungs per tile is not the fix: a node that spans tiles of two levels
+  would have two. Architectural, so before and after numbers. Closes when a collapsed group in a tiled layer picks,
+  reads, and samples as its tile shows it on `SceneCanvas`, `CanvasView`, `SceneViewCanvas`, and a render worker,
+  including while a finer level is still baking.
+
+- **(P3) [agent] A relative image `src` in a render worker serving several pages resolves against the oldest page
+  (scour core.canvas.renderWorker D83).** The worker has one image cache keyed by `src` as written, hit before any
+  loader runs, so two pages with different bases share one picture. Give the renderer's image cache a source namespace
+  the host sets around each paint and read: relative names key and load per page, absolute URLs stay shared, and an
+  SVG asks its own page first. Closes when two hosts with different bases each draw their own `./art.png`, and
+  releasing one leaves the other.
+
+- **(P2) [agent] The dynamic glyph atlas learns its working set from layout requests, which a cached layout never
+  makes, so a starved glyph can stay blank after the text shrinks (scour font.atlas D35, D37, D43).** Patching
+  `bakeQueue.ts` was tried twice (98df3980e9 on 2026-11-20, 738282d35f on 2026-12-25), and the local fixes for these
+  three conflict. Report the canvas-tier glyph records each frame draws, unbaked ones and retained surfaces included,
+  from the paint path (`packages/text/src/layout/paintCache.ts`, the renderer's text draw); compare those identities
+  when a room is blocked; and judge the frame as it ends rather than at the next one. Closes when a test through
+  `cachedLayoutRuns` and `cachedPaintRuns` shows a starved glyph baking after the visible text shrinks, with no
+  unrelated redraw, and an overfull text beside a readout that changes every frame empties its pages once, with frame
+  cost before and after measured on one fleet node.
+
+- **(P3) [agent] [scour] An isolated story resolves auto values as labkit does (scour forge D72).** `answerSchema`
+  calls every leaf's `autoResolve` with the raw config, so a resolver valid only while its leaf is auto runs, and can
+  throw, for a pinned one; the frame is never told which paths are auto. Send the trial's auto paths with `init` and
+  `config`, compute `resolved` in the frame by `resolveAutoConfig`'s rules for those paths only, and key the answers
+  by config and auto paths together. Closes when a resolver that throws while pinned never runs for a pinned leaf in
+  an isolated story, and two auto leaves that read each other resolve as they do in the workshop document.
+
+- **(P2) [agent] [scour] A CSF story's `useArgs` guesses which of its writes the trial has taken from the config's
+  value (scour forge.csf_2 D20, D22).** So a repeated value drops a later frame-local arg, and a batch that ends where
+  it began leaves one covering a panel edit. No fix inside forge's csf answers both: a value cannot say how many
+  writes it includes. Number a story's `setConfig` calls and give `StoryContext` the count its `config` already
+  includes, a write the trial drops included. `StoryTrial` and `StoryCell` count what they take; for an isolated story
+  `frameLink` counts the messages it receives and sends the count with the config, or alone when the config did not
+  change. `Scoped` retires `pending` and an overlay's covers by the count, in place of the `lastIndexOf` matching.
+  Closes when tests on a workshop host and a port host, writes both batched and answered one at a time, show that 2,
+  1, 2 then a function keeps the function, and that 2, 1 then a function gives way to a panel edit to 2.
+
+- **(P3) [agent] [scour] The CSS Vars panel keeps old values when a theme rewrites its adopted stylesheet in place
+  (scour forge.frame.host D46).** A constructed sheet fires no event, and `watchCssVars`
+  (`packages/forge/src/frame/cssVarsWatch.ts`) hears only mutations, stylesheet loads, and resizes. Have
+  `packages/theme/src/apply/themeSheet.ts` and `packages/react/src/adoptCss.ts` announce each write for a root, and
+  rescan on it. Closes when a test that changes a held theme definition with no attribute change sees the new value
+  reported.
+
+- **(P2) [agent] [scour] A Pixels capture shows every scrollable region inside the story at its start (scour
+  forge.shell.loupe.lenses D61).** `capturePayload` sends one scroll position, the story scroller's. One change across
+  forge.shell.loupe, forge.vite.capture, and forge.frame: send the position of each scrolled element inside the host,
+  addressed by its path from it, open shadow roots included; `payload.ts` validates the list and it joins the cache
+  key; `CaptureView` stands each one where it was, again before the shot; an isolated story's frame reports its inner
+  positions over the protocol. A path that finds no element is skipped. Check Live too, whose `useCopyScroll` follows
+  only the story's own scroller. Closes when a story with a scrolled inner list captures at the position the screen
+  shows, in the workshop document and isolated, with a test of each.
+
+- **(P2) [agent] A cornered path stretched unevenly by its pose box draws outside the box (scour geom.paths.measure
+  D57).** `pathInPoseBox` maps the drawn bounds onto the box but keeps the corner specs at the mean scale. Expanding
+  them there loses the editable corners e5c6d0b4ec (2026-12-10) kept on purpose, so split the two uses: painting,
+  bounds, hit-testing, and export read an outline with corners resolved before the stretch and per-anchor arrays
+  remapped, while editors read the authored anchors and specs carried through the pose. The entry on path edit under a
+  stretched or skewed pose wants the same split for `transform`; build them together. Closes when D57's beveled
+  diamond, doubled in width, draws exactly to its pose box and still opens with four editable corners and its
+  per-anchor colors in place.
+
+- **(P3) [agent] Alignment and spacing targets ignore clips (scour guides.guides D49).** `siblingBounds` and the snap
+  sources both measure through a reader that leaves clips out, so a child outside its container's clip offers lines
+  and gaps nobody can see. Give the snap session and guides' scene readers one target box cut by the clips above it,
+  built on `contentLevels`; selection chrome, align, and resize keep the full box. Closes when a sibling wholly
+  outside its container's clip offers no line or gap, and a clipping group offers the edges of what its clip leaves,
+  through `siblingBounds` and through a move on a canvas.
+
+- **(P2) [agent] A pixel-mode Glass lens magnifies its own previous picture (scour hud.loupe D26).** `pixelReadback`
+  samples the framebuffer after the HUD layer has painted, and in Glass the aim is the lens's own center. Give the
+  canvas a capture of a region taken before a named layer paints, on WebGL and WebGPU, and have the readback use it
+  for the picture and the color. Closes when a browser test on each backend parks a pixel Glass lens over known
+  artwork and reads that artwork's color at the lens center across several frames.
+
+- **(P2) [agent] A HUD widget cannot hand on a wheel it has no use for (scour hud.widgets.list D36).** An overflowing
+  list claims every wheel and reads only `deltaY`, and an exclusive claim bars the viewport's bindings even when the
+  claim's own action passes, so a horizontal wheel over it is lost. In routing, when an exclusive claim's own binding
+  returns `'pass'`, go on to the bindings the claim barred, as docs/taxonomy.md has an immediate action pass a wheel
+  it has nothing to do with; `onPointer` may then answer `'pass'`, and `hud.wheel` returns it. Closes when a
+  horizontal wheel over an overflowing HUD list pans the canvas, a vertical one still scrolls the list, and an active
+  tool's wheel binding still does not outrank the list.
+
+- **(P3) [agent] A held clock whose mix wraps a blits mix loses state a patch steps by the frame (scour
+  labkit.clock.transport D51).** `heldMixRun` cannot see the subjects behind a wrapper, so `openPlaced` plays to `at`
+  with nothing read on the way. Fix it in blits: a transport reports, or can be told to follow, the subjects read with
+  stepped state, so a held clock replays with them followed whatever wraps the mix. Closes when a `HeldClock` over
+  such a wrapper reads what a live run read at every frame.
+
+- **(P2) [agent] A width point added between anchors adds a middle marker (scour path-tools.girth D57).** A Girth
+  press between two anchors inserts a real vertex, and `markerMid` draws on every interior authored vertex, as SVG's
+  does, so shaping a line's width changes its markers. Give `vertexWidths` stops at positions between anchors, which
+  add no vertex, read by the ribbon, the edge queries, trims, anchor edits, and SVG and PDF export, and have Girth
+  write one. Closes when a Girth drag between two anchors of a stroke with `markerMid` draws the same markers as
+  before, on the canvas and in SVG and PDF.
+
+- **(P2) [agent] A preference leaf of an undeclared kind does not typecheck (scour prefs-kernel_4 D22, D26).**
+  `PrefLeaf` includes `PrefCustom`, whose `kind` is any string, so a malformed built-in leaf typechecks as a custom
+  one and `isPrefCoreLeaf` narrows it to a complete one. Drop `PrefCustom` from `PrefLeaf`; an app declares each kind
+  of its own in `PrefHostKinds`, as prefs-schema does for color, paint, and quantity. Breaking for an app that writes
+  an undeclared kind, and it reaches prefs, ui, labkit, routing, prefs-editor, and the guide's "Custom kinds";
+  `prefLeafLacks` stays for schemas read from data. Rewrite the 2026-12-23 line in docs/unruled.md. Closes when a
+  clearable enum with a default and a union with no `variants` are both type errors as a `PrefLeaf`, and every custom
+  kind in the repo is declared.
+
+- **(P3) [agent] [scour] WebGPU: a missing vertex attribute takes a vertex-buffer slot, so a geometry at the device's
+  limit is refused (scour renderer.gpu.webgpu.device D47).** Once the WGSL parser above lands, compile a variant whose
+  missing inputs are module constants, and drop the default attribute buffer. Closes when a geometry with
+  `maxVertexBuffers` buffers, all read, and one missing input draws on a device with default limits.
+
+- **(P2) [agent] [scour] A canvas whose CSS size × dpr passes the device's render-target limit draws nothing on WebGPU
+  (scour renderer.gpu.webgpu.resources D32).** Draw the whole picture at a reduced density: one effective dpr, the
+  least of dpr and the limit over each side, set in `WeaselRenderer`'s constructor and `resize`, and read by
+  `sizeCanvas`, `deviceRectFor`, id frames, and flattening. Core's `canvasRenderer.ts` compares the canvas with the
+  size the renderer chose, or it resizes on every paint; check the callers that turn CSS points into device pixels,
+  and WebGL, which can give a smaller drawing buffer than asked. A shared canvas its host sized too large throws a
+  `RangeError`. Closes when a canvas past a lowered fake limit draws its whole scene, picks the right node, and reads
+  back on both backends, and repainting it at an unchanged size does not resize it.
+
+- **(P3) [agent] A clip track's weight can be keyed over time (scour svg.cssAnimation D53).** A replacing CSS
+  animation with no 0% or 100% keyframe starts or ends at whatever the animation beneath it shows, and the import uses
+  the element's static value. The exact answer is the keyframe's value at a weight eased from 0 to 1 over what lies
+  beneath, but a track's weight is fixed. Key it, in blits first if its mixing lacks it; SMIL's to-animations, which
+  warn of the same limit in `smil.ts`, use it too. Closes when a replacing CSS animation with only a `to`, over a
+  lower one still running, matches Chromium at sampled times.
+
+- **(P3) [agent] CSS transform animations resolve percentages at import and do not reach `<use>` copies (scour
+  svg.cssAnimation D93, D95).** `transformMoved` turns percentages into user units once, against the source element's
+  unanimated box, and `underTransform` records nothing under a `<use>`. Keep a transform track's percentage parts, and
+  have the binder resolve them each sample against the target's box at that moment, with one target per copy. Closes
+  when a fill-box percentage follows an animated width, and a copy in a viewport of another size moves by its own,
+  both matching Chromium.
+
+- **(P3) [agent] An animation inside an element whose display is animated starts at 0 rather than when it shows (scour
+  svg.cssAnimation D96).** CSS cancels a descendant's animations under `display: none` and starts them afresh each
+  time it shows. Work out when each ancestor's display is on, from CSS and SMIL tracks together, and put each
+  descendant's tracks in a nested timeline that starts at every such time; an element's own animated display does not
+  restart its own. Closes when a child under a parent shown at 1 s, and one under a parent that blinks forever, both
+  match Chromium.
+
+- **(P2) [agent] Radial and conic gradients cannot hold an ellipse (scour svg.geometry D23, D24, D27).** A radial
+  gradient is a center and one `radius`, so a map that makes its circle an ellipse flattens it. Give both the linear
+  `transform` a pattern paint has, and carry it through `placedPaintThrough`, `paintToLocalUnits` and its inverse,
+  `lerpPaint`, the gradient UVs on both backends, PDF, and SVG `gradientTransform` both ways, which import now warns
+  is not modeled. Closes when a radial gradient under a skew draws the same ellipse on the canvas and in SVG and PDF,
+  on a path, on text, and after a group transform is baked.
+
+- **(P2) [agent] A marker holds several parts, each with its own fill and full outline style (scour svg.references
+  D47, D53, D69).** `MarkerDrawing` and `MarkerEntry` hold one path, fill, and outline, so an imported marker's parts
+  are joined: overlapping even-odd parts cancel, every part takes the first one's outline width, and butt caps and
+  miter joins draw round. Hold an ordered list of parts, each with a path, fill rule, fill, and outline (width, paint,
+  cap, join, and miter limit). It covers paint, stroke (`headParts`, `strokeToPath`, `markerReach`, `markerHeads`),
+  the renderer's `markerCommands`, core's `strokedBounds`, PDF, and svg's `readMarkers` and `markerDefs`, and retires
+  the "paints its parts differently" warning. Closes when an SVG marker with overlapping even-odd parts, two outline
+  widths, and a butt-capped, miter-joined stroke draws, exports, and reopens the same.
+
+- **(P2) [agent] A text run takes a horizontal glyph offset, and SVG `x` and `dx` read into it (scour svg.textRead
+  D50, D52, D56, D63).** The importer writes a glyph's move as letter spacing on the glyph before it, or as a move of
+  the whole box, so a first-line shift drags later lines, and a shift after a tab, inside a combining sequence, or
+  across a bidi boundary is lost or lands on the wrong glyph. Add a `StyledRun` field that moves its glyphs along the
+  line after layout has placed them, as `baselineShift` does across it. It covers layout, cell and caret positions,
+  hit testing, bounds, and layout cache keys in `packages/text`; the renderer, text-dom, and SVG export; then the
+  encoding in `textRead/glyphShifts.ts`. Closes when each of the four scenarios imports with every glyph at its SVG
+  position, in both directions, and survives export and re-import.
+
+- **(P3) [agent] Composite a text run's opacity as a group (scour svg.textRead D58).** A tspan's opacity is multiplied
+  into its fill and stroke, so where they or two glyphs overlap, the overlap shows through. Add a run-level opacity
+  drawn as one isolated layer, on every backend and in SVG and PDF export, and move `runsAnimatedFrom`, which
+  multiplies it into each paint, onto it. Closes when a 50% tspan with an overlapping fill and stroke matches a
+  browser's pixels.
+
+- **(P2) [agent] An element stamping only an axis inside a theme applied at run time takes the built-in theme's values
+  (scour theme_1 D21).** `applyTheme` holds one rule per theme and full selection, where `emitCss` gates each axis
+  block on what ancestors stamped (4f8902376f, 2026-12-02), and the README and guide promise the second. Share the
+  toggle and context helpers in `engine/emit/contexts.ts` with the runtime without loading the engine, and write a
+  held theme's axis blocks from them, covering `weights`, `data-wzl-variant`, a theme nested in another, shadow roots,
+  and a page with no `tokens.css`. Closes when a browser test over random nestings finds an axis-only child of an
+  applied theme computing what `resolveTheme` answers at the merged selection, with before and after numbers for apply
+  time, a `weights` frame, and sheet size.
+
+- **(P3) [agent] A popover or tooltip in a scaled-down portal host can get a zero max-height with room below its
+  trigger (scour ui.overlays D56).** React Aria's `getMaxHeight` compares frame px with the visual viewport's client
+  px, and nothing handed to it corrects that. Have ui run its own placement pass for an overlay in a frame, wholly in
+  frame px, for both `Popover` and `Tooltip`. Correcting the height afterward leaves left and right placements wrong.
+  Closes when a browser test at scale 0.5, with the trigger at 60% of the viewport height, gives every placement the
+  height its side really has.
