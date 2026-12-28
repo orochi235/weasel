@@ -25,7 +25,7 @@ export const gestureKitSettingsSchema = pref.group('Gestures', {
   doubleClickMs: msLeaf('Double-click interval', DOUBLE_CLICK_MAX_MS, 'Two clicks less than this long apart make a double click.'),
   doubleClickPx: pxLeaf('Double-click distance', DOUBLE_CLICK_MAX_PX, 'Two clicks landing less than this far apart make a double click.'),
   longPressMs: msLeaf('Long-press hold', LONG_PRESS_MS, 'How long a touch or pen press is held to fire a long-press.'),
-  tapPx: pxLeaf('Tap travel', TAP_THRESHOLD_PX, "Farthest a multitouch tap's fingers may travel."),
+  tapPx: pxLeaf('Tap travel', TAP_THRESHOLD_PX, "Farthest a multitouch tap's fingers may travel. Also how close a native context menu must open to a press to count as part of it when the browser does not identify the pointer."),
   dragPx: pxLeaf('Drag threshold', DRAG_THRESHOLD_PX, 'Travel that makes a press a drag.'),
   keymapUnbound: pref.enum<KeymapUnbound>('Keys a keymap does not bind', DEFAULT_KEYMAP_UNBOUND, [
     { value: 'modal', label: 'Ignore them' },
