@@ -34,7 +34,12 @@ function norm1(m: Mat4): number {
   return most;
 }
 
-const linear = (m: Mat4): Mat4 => [...m.slice(0, 12), 0, 0, 0, 1];
+const linear = (m: Mat4): Mat4 => {
+  const copy = [...m] satisfies Mat4;
+  copy[12] = copy[13] = copy[14] = 0;
+  copy[15] = 1;
+  return copy;
+};
 
 describe('invert (3D), property', () => {
   it('composes with its matrix to the identity, within the error its conditioning allows', async () => {
@@ -73,7 +78,7 @@ describe('invert (3D), property', () => {
   it('refuses a matrix holding NaN or Infinity anywhere', async () => {
     const bad = fc.constantFrom(Number.NaN, Infinity, -Infinity);
     await fc.assert(fc.property(conditioned(decades(-2, 0)), fc.integer({ min: 0, max: 15 }), bad, (m, i, v) => {
-      const broken = [...m];
+      const broken = [...m] satisfies Mat4;
       broken[i] = v;
       expect(invert(broken)).toBeNull();
     }), RUNS);
@@ -83,7 +88,7 @@ describe('invert (3D), property', () => {
 describe('invert (3D), an affine inverse (shrunk counterexample)', () => {
   it('is affine exactly, so it inverts in turn', () => {
     // The bottom row came out 0.9999999999999999, so the inverse was judged as projective and refused.
-    const m = [0.001, 0, 0, 0, 0, 0.0000010001757745759682, 0, 0, 0, 0, 0.0000010001757745759682, 0, 0, -999.5880079149057, 0, 1];
+    const m: Mat4 = [0.001, 0, 0, 0, 0, 0.0000010001757745759682, 0, 0, 0, 0, 0.0000010001757745759682, 0, 0, -999.5880079149057, 0, 1];
     const inv = invert(m)!;
     expect([inv[3], inv[7], inv[11], inv[15]]).toEqual([0, 0, 0, 1]);
     expect(maxDiff(invert(inv)!, m)).toBeLessThan(1e-9);

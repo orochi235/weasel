@@ -6,7 +6,13 @@ import { invertible, SINGULAR_RATIO } from '../scalar';
 import { cross, dot, len, normalize, sub, vec3, type Quat, type Vec3 } from './vec3';
 
 /** 16 numbers, column-major. */
-export type Mat4 = readonly number[];
+type MatrixValues = [
+  number, number, number, number,
+  number, number, number, number,
+  number, number, number, number,
+  number, number, number, number,
+];
+export type Mat4 = Readonly<MatrixValues>;
 
 /** The identity matrix. */
 export function identity(): Mat4 {
@@ -15,7 +21,7 @@ export function identity(): Mat4 {
 
 /** The product `a · b`: applied to a point, `b` acts first. */
 export function multiply(a: Mat4, b: Mat4): Mat4 {
-  const out = new Array<number>(16);
+  const out: MatrixValues = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   for (let c = 0; c < 4; c++) {
     for (let r = 0; r < 4; r++) {
       let sum = 0;
@@ -73,7 +79,7 @@ export function invert(m: Mat4): Mat4 | null {
 
   const d = 1 / (b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06);
 
-  const inv = [
+  const inv: MatrixValues = [
     (m11 * b11 - m12 * b10 + m13 * b09) * d,
     (m02 * b10 - m01 * b11 - m03 * b09) * d,
     (m31 * b05 - m32 * b04 + m33 * b03) * d,
