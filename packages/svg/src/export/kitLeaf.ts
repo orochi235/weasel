@@ -103,9 +103,9 @@ function runInPoseFrame(run: StyledRun, toFrame: (p: Paint) => Paint): StyledRun
  * An `'inherit'` fill or stroke is none here, with no container to read;
  * {@link svgNodesFromKit} resolves it first.
  *
- * A fill or stroke that paints nothing is written `none`. A path with a stroke
- * or a radial gradient under a pose `transform` that skews or scales unevenly
- * keeps the pose's frame as its `frame`, so both stretch with it as the canvas draws them.
+ * A fill or stroke that paints nothing is written `none`. A path with a stroke,
+ * a rounded corner, or a radial gradient under a pose `transform` that skews or scales unevenly
+ * keeps the pose's frame as its `frame`, so each stretches with it as the canvas draws it.
  */
 export function svgLeafFromKit(
   data: SvgKitLeafData,
@@ -158,7 +158,7 @@ function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'strok
   const held = heldStill(node.fill) || (stroke !== undefined && heldStill(stroke.paint));
   const frame = (poseLinearOf(pose) || (pose.rotation && held)) && poseFrameOf(pose);
   const moved = (p: SvgPaint): SvgPaint => (heldStill(p) ? { kind: 'none' } : p);
-  if (frame && needsFrame({ fill: moved(node.fill), stroke: stroke && { ...stroke, paint: moved(stroke.paint) } }, frame)) {
+  if (frame && needsFrame({ path: node.path, fill: moved(node.fill), stroke: stroke && { ...stroke, paint: moved(stroke.paint) } }, frame)) {
     // SVG strokes and paints the path before the frame, so both stretch with it as the canvas draws them. A paint
     // placed in the document's space is held there, its coordinates kept, so the frame stretches it no more than
     // the canvas does.

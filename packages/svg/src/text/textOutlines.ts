@@ -37,7 +37,7 @@ export function svgTextOutlines(node: SvgTextNode): SvgGroupNode {
       kind: 'path', path: part.path, fill: frame ? paintThroughMatrix(fill, frame) : fill,
       ...(stroke ? { stroke: frame ? strokeThroughMatrix(stroke, frame) : stroke } : {}),
       // A skewed or unevenly scaled text strokes and paints its glyphs in its frame, as live text is written.
-      ...(frame && needsFrame({ fill, stroke }, frame) ? { frame } : {}),
+      ...(frame && needsFrame({ path: part.path, fill, stroke }, frame) ? { frame } : {}),
     };
   });
   const shared = sharedFill(source, parts, children);

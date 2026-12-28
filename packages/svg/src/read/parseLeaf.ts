@@ -1,7 +1,7 @@
 /**
  * One leaf element read: text, an image, or a shape lowered to a path. A shape's transforms are
  * collapsed into its geometry, except for a turn of its own, kept as its `rotation`, and a skew or
- * uneven scale its stroke or a radial gradient is drawn under, kept as its `frame`.
+ * uneven scale its stroke, a rounded corner, or a radial gradient is drawn under, kept as its `frame`.
  */
 import { boundsOfPath, transformPath, type Path } from '@weasel-js/core';
 import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '../types';
@@ -14,6 +14,8 @@ import { ownOf } from '../cascade/own';
 import { statedDashScale, withDashScale } from '../properties/statedLength';
 import { heldIn, heldStrokeIn, isNonUniform, paintThroughMatrix, strokeThroughMatrix } from '../geometry/paintThroughMatrix';
 import type { GradientTable } from '../paint/readGradients';
+import { invert } from '@weasel-js/geom';
+import { namesWorldSizedMarker } from '../references/readMarkers';
 import { deriveStyle, styleValue, type StyleContext } from '../cascade/cascade';
 import { SUPPORTED_LEAF_TAGS, lowerLeaf, shapeGeometry, storable, writtenBoxOf } from './lowerLeaf';
 import { readPaint, readStroke, isNonScalingStroke } from '../paint/readPaint';
@@ -90,7 +92,10 @@ function parseShape(
   noteUnbaked(el, evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path);
   const unbaked = unbakedOf(el, through, evenodd);
   // SVG strokes and paints the shape before the transforms, which stretch both with it: the frame keeps them.
-  const framed = !unbaked && needsFrame({ fill: ownFill, stroke: ownStroke }, multiply(ctm, localTransform));
+  const whole = multiply(ctm, localTransform);
+  // A marker is still the id of its def here, so what size that has is asked of the document.
+  const framed = !unbaked && (needsFrame({ path, fill: ownFill, stroke: ownStroke }, whole)
+    || (ownStroke !== undefined && isNonUniform(whole) && invert(whole) !== null && namesWorldSizedMarker(el, ownStroke)));
   if (!isIdentity(localTransform)) {
     // `path` is already through `ctm`, so the element's own transform has to
     // be too before it is compared against these bounds.

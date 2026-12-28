@@ -1,5 +1,5 @@
 /**
- * A path under a skew or an uneven scale that stretches its stroke or a radial gradient, kept in a
+ * A path under a skew or an uneven scale that stretches its stroke, a rounded corner, or a radial gradient, kept in a
  * frame of its own rather than baked into the document's coordinates. SVG strokes a path before its
  * transform, so the stroke's width, its caps, its dashes, and where a trim cuts it are all measured
  * there, and the transform then stretches them, as it stretches a radial gradient's circle into an
@@ -10,8 +10,9 @@
  * (`poseFrameOf`), which holds the same transform about the box's center (`storedFramedOf`).
  */
 import { asPolygonPath, boundsOfPath, poseFrameOf, poseLinearOf, transformPath, type Path, type PoseLinear } from '@weasel-js/core';
-import { invert, multiply, transformPoint, translate, type Affine, type Rect } from '@weasel-js/geom';
+import { hasCorners, invert, multiply, transformPoint, translate, type Affine, type Rect } from '@weasel-js/geom';
 import { isNonUniform, heldIn, heldStrokeIn, paintThroughMatrix, stretchesRadial, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
+import { holdsWorldLength } from './metricScale';
 import { writtenSlack, type AxisSlack } from './writtenSlack';
 import type { SvgDraftPose } from '../unpack/draftPose';
 import type { Matrix, SvgPaint, SvgPathNode, SvgStroke } from '../types';
@@ -52,12 +53,13 @@ export function storedFrameOf(world: Path, m: Affine): Affine | null {
  *  gradient is not stretched by its element's frame. */
 export const stretchesPaint = (paint: SvgPaint, m: Matrix): boolean => paint.kind === 'gradient' && !paint.held && stretchesRadial(paint.paint, m);
 
-/** Whether a path painted with `fill` and `stroke`, drawn under `m`, needs `m` kept as its frame: one with a
- *  stroke whose lengths scale with the drawing, or a radial gradient for either paint, under a skew or an
- *  uneven scale that has an inverse. */
-export function needsFrame({ fill, stroke }: Omit<PathContent, 'path'>, m: Matrix): boolean {
+/** Whether `content`, drawn under `m`, needs `m` kept as its frame: under a skew or an uneven scale that has an inverse,
+ *  one holding a length `m` scales one way along x and another along y (`holdsWorldLength`, a rounded corner's radius),
+ *  or a radial gradient for either paint. */
+export function needsFrame({ path, fill, stroke }: PathContent, m: Matrix): boolean {
   if (!isNonUniform(m) || invert(m) === null) return false;
-  return stretchesPaint(fill, m) || (stroke !== undefined && (typeof stroke.width === 'number' || stretchesPaint(stroke.paint, m)));
+  return (path.kind === 'polygon' && hasCorners(path)) || stretchesPaint(fill, m)
+    || (stroke !== undefined && (holdsWorldLength(stroke) || stretchesPaint(stroke.paint, m)));
 }
 
 /** A path node's path, fill and stroke, in one set of coordinates. */
@@ -93,7 +95,7 @@ const backScaleOf = (frame: Matrix): number => 1 / uniformScaleOf(frame);
 
 /**
  * `node` drawn under `frame`, its path, fill and stroke given in the frame's own coordinates: those
- * carried into the document's, and `frame` kept where the fill or the stroke needs one
+ * carried into the document's, and `frame` kept where the path, the fill, or the stroke needs one
  * (`needsFrame`); else `node` baked through `frame` whole. A `rotation` is baked in with it.
  */
 export function withFrame(node: SvgPathNode, frame: Matrix): SvgPathNode {
@@ -137,7 +139,7 @@ export function boxContentIn(node: SvgPathNode, pose: SvgDraftPose): PathContent
 export function outlineIn(clip: Path, pose: SvgDraftPose): { path: Path; pose: SvgDraftPose } {
   const frame = poseFrameOf(pose);
   const to = frame && storedFrameOf(clip, frame);
-  const path = to ? transformPath(clip, to) : clip;
+  const path = to ? transformPath(clip, to, { expandCorners: true }) : clip;
   const box = boundsOfPath(path);
   const { x, y, width, height } = box;
   return { path, pose: boxesAlike(box, pose, slackIn(pose, frame)) ? pose : { ...pose, x, y, width, height } };

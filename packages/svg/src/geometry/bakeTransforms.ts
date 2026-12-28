@@ -2,8 +2,8 @@
  * A group's `transform` carried down onto what it holds, the way `parseSvg`
  * collapses one at parse time: a path's geometry and paints go through it, a
  * text or image box is placed by it, and a clip moves with its group. A
- * path under a skew or an uneven scale that stretches its stroke or a radial
- * gradient keeps it as its `frame` (`framedPath`).
+ * path under a skew or an uneven scale that stretches its stroke, a rounded
+ * corner, or a radial gradient keeps it as its `frame` (`framedPath`).
  */
 import { boundsOfPath, poseFrameOf, transformPath } from '@weasel-js/core';
 import { placeNode } from './placeBox';
@@ -27,7 +27,7 @@ function bake(n: SvgNode, m: Matrix): SvgNode {
     return {
       ...rest,
       children: n.children.map((c) => heldOwn(bake(c, own), ownFill, ownStroke)),
-      ...(n.clip ? { clip: transformPath(n.clip, own) } : {}),
+      ...(n.clip ? { clip: transformPath(n.clip, own, { expandCorners: true }) } : {}),
       ...(fill && !ownFill ? { fill: paintThroughMatrix(fill, own) } : {}),
       ...(stroke && !ownStroke ? { stroke: strokeThroughMatrix(stroke, own) } : {}),
     };

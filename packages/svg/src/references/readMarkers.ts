@@ -30,7 +30,7 @@ import { shortHash } from './markerDefs';
 import { isHiddenElement, isPassedOver } from '../read/hiddenElement';
 import { userScaleOf } from '../geometry/userScale';
 import { tagOf } from '../read/svgTag';
-import { collectElementsByTag } from './elements';
+import { collectElementsByTag, type ElementTable } from './elements';
 
 /** A document's marker as a reference carries it. */
 interface DrawnMarker {
@@ -81,7 +81,7 @@ export function ingestMarkers(
       if (typeof ref !== 'string') continue;
       const el = atFragment(ref, (k) => defs.get(k));
       const id = el?.getAttribute('id') ?? ref;
-      if (getMarker(id) !== undefined && (!el || (ours && !keyedMarkerRef(el)))) {
+      if (namesKitMarker(id, el, ours)) {
         stroke[field] = id;
         continue;
       }
@@ -106,10 +106,13 @@ export function ingestMarkers(
         else stroke[field] = { key: keyed.key, ...(size !== undefined ? { size } : {}), ...(drawn ? { drawing: drawn.drawing } : {}) } satisfies MarkerRef;
         continue;
       }
-      const cacheKey = `${id}\u0000${role}\u0000${w}\u0000${s}`;
-      if (!minted.has(cacheKey)) minted.set(cacheKey, drawnMarkerFrom(el, id, role, w, gradients, onWarn, s));
+      // A width pinned to the screen is no measure of a head that is not, so that one is drawn in user units and sized in them.
+      const pinned = typeof width === 'object' && inUserSpace(el);
+      const [unit, scale] = pinned ? [1, 1] : [w, s];
+      const cacheKey = `${id}\u0000${role}\u0000${unit}\u0000${scale}`;
+      if (!minted.has(cacheKey)) minted.set(cacheKey, drawnMarkerFrom(el, id, role, unit, gradients, onWarn, scale));
       const drawn = minted.get(cacheKey)!;
-      if (drawn) stroke[field] = { key: drawn.key, drawing: drawn.drawing } satisfies MarkerRef;
+      if (drawn) stroke[field] = { key: drawn.key, ...(pinned ? { size: s } : {}), drawing: drawn.drawing } satisfies MarkerRef;
       else delete stroke[field];
     }
   };
@@ -132,6 +135,31 @@ export function ingestMarkers(
   const out = new Map<string, MarkerEntry>();
   for (const drawn of minted.values()) if (drawn) out.set(drawn.key, markerFromDrawing(drawn.key, drawn.drawing));
   return [...out.values()];
+}
+
+const inUserSpace = (el: Element): boolean => el.getAttribute('markerUnits') === 'userSpaceOnUse';
+
+/** Whether a reference to `id`, which the document defines as `el` or not at all, is to the kit's own marker. */
+const namesKitMarker = (id: string, el: Element | undefined, ours: boolean): boolean =>
+  getMarker(id) !== undefined && (!el || (ours && !keyedMarkerRef(el)));
+
+/** Each document's `<marker>`s, as {@link namesWorldSizedMarker} found them: keyed by the root, which a parse lets go of. */
+const markerDefsOf = new WeakMap<Element, ElementTable>();
+
+/** Whether a marker `stroke`, read off `at` and not yet through {@link ingestMarkers}, names has a size in user units,
+ *  which a transform stretches whatever holds the stroke's width. */
+export function namesWorldSizedMarker(at: Element, stroke: { markerStart?: unknown; markerMid?: unknown; markerEnd?: unknown }): boolean {
+  const refs = MARKER_FIELDS.map(([field]) => stroke[field]).filter((ref) => typeof ref === 'string');
+  const root = at.ownerDocument?.documentElement;
+  if (refs.length === 0 || !root) return false;
+  const defs = markerDefsOf.get(root) ?? collectElementsByTag(root, MARKER_TAGS);
+  markerDefsOf.set(root, defs);
+  return refs.some((ref) => {
+    const el = atFragment(ref, (k) => defs.get(k));
+    if (!el || namesKitMarker(el.getAttribute('id') ?? ref, el, declaresWeaselNamespace(root))) return false;
+    const keyed = keyedMarkerRef(el);
+    return keyed ? typeof keyed.size === 'number' : inUserSpace(el);
+  });
 }
 
 /** The reference a def this package wrote under an id other than its key
@@ -194,7 +222,7 @@ function drawnMarkerFrom(
   const givenY = markerRef(el, 'refY', vb?.y ?? 0, vb?.height ?? height);
   // Marker units are stroke widths already, unless the marker is sized in
   // user space; then this reference's width converts it, its user unit `userScale` long.
-  const k = el.getAttribute('markerUnits') === 'userSpaceOnUse' && strokeWidth > 0
+  const k = inUserSpace(el) && strokeWidth > 0
     ? userScale / strokeWidth
     : 1;
   // A seated def's reference point sits on the head's back, `inset` behind the tip the kit anchors at, along the

@@ -9,7 +9,7 @@
 import type { MarkerRef, PathEffect, ScreenLength, Stroke } from '@weasel-js/core';
 import type { StyledRun, TextStyle } from '@weasel-js/text';
 import { scaledDash, scaleVertexWidth, type VertexWidth } from '@weasel-js/core';
-import { getOwn, setOwn } from '@weasel-js/registry';
+import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { resolveTextStyle } from '@weasel-js/text';
 import { carryUserScale } from './userScale';
 
@@ -73,6 +73,10 @@ export function scaleStroke<T extends StrokeMetrics>(stroke: T, scale: number): 
   const out = { ...stroke, ...scaledVertices, width: (width ?? 1) * scale };
   return carryUserScale(stroke, scaledDash(out, scale) as ScaledStroke<T>, scale);
 }
+
+/** Whether `stroke` holds a length in world units, which {@link scaleStroke} would scale. */
+export const holdsWorldLength = (stroke: StrokeMetrics): boolean =>
+  typeof stroke.width !== 'object' || !deepEqual(scaleStroke(stroke, 2), stroke);
 
 export function scaleRuns(runs: readonly StyledRun[], scale: number): StyledRun[] {
   return runs.map((r) => {
