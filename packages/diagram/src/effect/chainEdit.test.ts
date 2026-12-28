@@ -222,6 +222,24 @@ describe('moveInChain at the ends of the chain', () => {
   });
 });
 
+describe('moveInChain beside a side wire', () => {
+  const two = (id: string) => ({ inputs: [{ id: 'image', type: 'image' }, { id: `${id}2`, type: 'image' }] });
+  const side = wire('side', 'a', 'out', 'c', 'c2');
+  const wires = [wire('w1', 'a', 'out', 'b', 'image'), wire('w2', 'b', 'out', 'c', 'image')];
+  const p: EffectPipeline = { stages: [img('a', two('a')), img('b'), img('c', two('c'))], wires: [...wires, side] };
+
+  it('refuses a move whose kept side wire would close a loop', () => {
+    expect(moveInChain({ pipeline: { ...p, wires }, places: {} }, 'c', 0)).not.toBeNull();
+    expect(moveInChain({ pipeline: p, places: {} }, 'c', 0)).toBeNull();
+  });
+
+  it('still moves a stage in a pipeline with a loop elsewhere', () => {
+    const loop = [wire('x1', 'x', 'out', 'y', 'image'), wire('x2', 'y', 'out', 'x', 'image')];
+    const next = moveInChain({ pipeline: { stages: [...p.stages, img('x'), img('y')], wires: [...wires, ...loop] }, places: {} }, 'c', 0);
+    expect(mainChain(next!.pipeline)).toEqual(['c', 'a', 'b']);
+  });
+});
+
 it.each(['output', 'input', 'neither'])('searches free port pairs with a competing %s', (side) => {
   const a = img('a', { inputs: side === 'input'
     ? [{ id: 'meter', type: 'meter' }, { id: 'audio', type: 'audio' }] : [{ id: 'audio', type: 'audio' }] });

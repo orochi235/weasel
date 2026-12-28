@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLatest, type Paint } from '@weasel-js/core';
 import { DiagramView, type DiagramViewApi } from '../DiagramView';
 import { diagramPages } from '../dataPages';
@@ -67,6 +67,7 @@ export interface EffectEditorBaseProps {
   /** When a changed doc refits the view, as `DiagramView`'s `refit`. */
   refit?: 'overflow' | 'always';
   background?: Paint;
+  /** A class for the box around the canvas. */
   className?: string;
 }
 
@@ -117,7 +118,7 @@ export const EffectEditor = forwardRef<EffectEditorApi, EffectEditorProps>(funct
   const built = useMemo(() => editorScene(doc, look, options), [doc, look, options]);
   const drawn = useMemo(() => diagramScene(built.data, built.scene), [built]);
   const specs = useMemo(() => applyLookRoutes(drawn, doc, look, built)
-    // Only stages and clusters pick, so a lane or a row is never lit while `onSelect` says none; DiagramView makes edges pickable again.
+    // Only stages and clusters pick, so a lane or a row is never lit while `onSelect` says none; `pickEdges` makes the wires pickable again.
     .map((s) => (s.pickable === false || isPart(built, s.id as string) ? s : { ...s, pickable: false })), [drawn, built, doc, look]);
   const painted = useMemo(() => paintRun(doc.pipeline, specs, run, built.exits), [doc.pipeline, specs, run, built]);
   useReleaseReplaced(run, painted);
@@ -129,6 +130,8 @@ export const EffectEditor = forwardRef<EffectEditorApi, EffectEditorProps>(funct
   const [renaming, setRenaming] = useState<string | null>(null);
   // The field unmounts with its cluster without blurring, so it never closes itself.
   if (renaming !== null && !doc.pipeline.clusters?.some((g) => g.id === renaming)) setRenaming(null);
+  // An edge standing in for several wires, such as rack's arc over a skip, has no one wire an edit could change.
+  const pickEdges = useCallback((edge: string) => built.wireOf(edge) !== undefined, [built]);
   const handlers = useMemo(() => editHandlers(() => now.current, picks.unpick, setRenaming), [now, picks.unpick]);
   const ambient = useMemo(() => {
     const source = (): ReorderSource => {
@@ -189,10 +192,16 @@ export const EffectEditor = forwardRef<EffectEditorApi, EffectEditorProps>(funct
   const { pages: pageList, pageLayout } = built.data;
   const placed = useMemo(() => diagramPages({ pages: pageList, pageLayout }), [pageList, pageLayout]);
   const pages = useMemo(() => (placed.length > 0 ? { placed, fill } : undefined), [placed, fill]);
-  // Keyed by look so each look opens fitted: DiagramView keeps its view across new specs.
+  const fittedLook = useRef(look);
+  // Each look opens fitted, in the one view, so a pick or an open title field outlives the change. After the view's own
+  // effects, which put the new look in the scene.
+  useLayoutEffect(() => {
+    if (fittedLook.current === look) return;
+    fittedLook.current = look;
+    view.current?.fit();
+  }, [look]);
   return (
     <DiagramView
-      key={look}
       ref={view}
       specs={painted}
       width={width}
@@ -210,6 +219,7 @@ export const EffectEditor = forwardRef<EffectEditorApi, EffectEditorProps>(funct
       onEditRoute={handlers.onEditRoute}
       onMoveLabel={handlers.onMoveLabel}
       onDelete={handlers.onDelete}
+      pickEdges={pickEdges}
       {...(look === 'nodeGraph' ? { onEdit: handlers.onEdit } : { ambient })}
       selectionMode="multiple"
       onSelectionChange={picks.pick}

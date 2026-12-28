@@ -310,12 +310,14 @@ it('positions an error over a stage in a translated cluster', () => {
 });
 
 it('fills only the rows of a stage, not a wire whose id reads as one', () => {
+  const drawn = nodeGraph(PIPELINE);
+  const laidOut = diagramScene(drawn.data, drawn.scene);
+  const wire = wireFrom(laidOut, 'src', 'out');
+  const run: EffectRun = { stages: { src: { values: { out: '1' }, previews: { out: {} as ImageBitmap } }, pick: {} } };
+  // No look draws a wire under a row's id, so the scene here is given one.
   for (const id of [`src/${previewRowId('out')}`, `src/${valueRowId('out')}`]) {
-    const P: EffectPipeline = { ...PIPELINE, wires: [{ ...PIPELINE.wires[0]!, id }] };
-    const drawn = nodeGraph(P);
-    const specs = diagramScene(drawn.data, drawn.scene);
-    const run: EffectRun = { stages: { src: { values: { out: '1' }, previews: { out: {} as ImageBitmap } }, pick: {} } };
-    expect(byId(paintRun(P, specs, run), id).data).toEqual(byId(specs, id).data);
+    const specs = laidOut.map((s) => (s === wire ? { ...s, id: id as never } : s));
+    expect(byId(paintRun(PIPELINE, specs, run), id).data).toEqual(wire.data);
   }
 });
 

@@ -15,7 +15,9 @@ export interface EffectPipeline {
 
 /** One step of a pipeline: what it reads and writes, and what its box shows. */
 export interface EffectStage {
-  /** Never starts with `~`, which the looks keep for ids of their own. */
+  /** Never starts with `~`, which the looks keep for ids of their own, or with
+   *  another stage's, cluster's, or wire's id and a `/`, which is kept for the
+   *  parts drawn for that one. */
   id: string;
   title: string;
   /** What sort of stage this is, for a look to read. The shipped looks know
@@ -29,8 +31,8 @@ export interface EffectStage {
   outputs?: readonly EffectPort[];
   /** Settings worth showing, in order. */
   params?: readonly EffectParam[];
-  /** For a decision that splits on a number: the input it compares, and the
-   *  cut points in ascending order. N cuts need N + 1 outputs, the lowest
+  /** For a decision that splits on a number: the input it compares, which
+   *  takes one wire rather than `many`, and the cut points in ascending order. N cuts need N + 1 outputs, the lowest
    *  band first. */
   split?: { input: string; at: readonly number[] };
   /** The stage is in the pipeline and switched off. */
@@ -59,7 +61,8 @@ export interface EffectInputPort extends EffectPort {
 
 /** A connection from one stage's output to another stage's input. */
 export interface EffectWire {
-  /** Carried to the drawn edge unless it conflicts with another id or starts with `~` or `edge:`. */
+  /** Carried to the drawn edge unless it conflicts with another id, starts with `~` or `edge:`, or, as `EffectStage.id` can't,
+   *  is another's id followed by `/`. */
   id?: string;
   from: { stage: string; port: string };
   to: { stage: string; port: string };
@@ -69,6 +72,7 @@ export interface EffectWire {
 
 /** A box drawn around some stages, and around other clusters. */
 export interface EffectCluster {
+  /** Unique among the stage and cluster ids, and kept clear of the ids `EffectStage.id` is. */
   id: string;
   label?: string;
   /** Stage ids and cluster ids. */

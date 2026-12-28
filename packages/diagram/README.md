@@ -388,7 +388,8 @@ edge's place is the midpoint along its route.
 
 `onHover` reports the node, cluster or edge under the pointer, and `null` when
 there is none or the pointer leaves the canvas, which it also does when the
-pointer moves onto an overlay. Edges answer only with `pickEdges`. For DOM
+pointer moves onto an overlay. Edges answer only with `pickEdges`, which
+also takes a function from an edge's id to whether that edge can be picked. For DOM
 the view does not hold, `rectOf(id)` on the ref gives a target's client rect
 and `subscribeFrame` says when to read it again.
 
@@ -1151,7 +1152,7 @@ A stage:
 | `kind` | `'stage'` (default), `'decision'`, `'source'` or `'sink'`. Any other value draws as `'stage'`. |
 | `inputs`, `outputs` | Ports, `{ id, label?, type }`. `type` names a value type; a wire joins ports of one type. A port's `id` is unique among the stage's inputs and outputs together. |
 | `params` | `{ label, value }` pairs shown on the box. A decision does not show them. |
-| `split` | On a decision that compares a number: `{ input, at }`, the input it compares and the cut points in ascending order. N cuts need N + 1 outputs, lowest band first. |
+| `split` | On a decision that compares a number: `{ input, at }`, the input it compares, which can't be a `many` input, and the cut points in ascending order. N cuts need N + 1 outputs, lowest band first. |
 | `bypassed` | The stage is in the pipeline and switched off; it draws dashed and dim. |
 | `data` | Anything else a look wants. The shipped looks do not read it. |
 
@@ -1163,15 +1164,16 @@ A stage:
 | `run` | One run of the pipeline, drawn over it (below). It may change every frame. |
 | `look`, `options` | How it is drawn, and that look's options. Default look `nodeGraph`. |
 | `width`, `height` | The canvas size. |
-| `minScale` | The smallest scale the chart opens at; a chart too big to fit whole at it opens at its start, the rest a pan away. Default `EFFECT_MIN_SCALE`, 0.5, which sets the shipped looks' titles at 6px. |
+| `minScale` | The smallest scale the chart opens at; a chart too big to fit whole at it opens at its start, the rest a pan away. Default `EFFECT_MIN_SCALE`, 0.5, which sets the shipped looks' titles at 6px. Above 1, it enlarges a chart that would fit at its own size. |
 | `background` | What the canvas paints behind the chart. Unset, it is transparent; the shipped looks are drawn for a dark ground. |
 | `selected`, `onSelect` | As on `DiagramView`, for stage ids. A pick of anything that is not a stage, such as a cluster box, is reported as `null`, and the canvas keeps its own highlight on it. |
 | `onProblems` | Hears what `checkPipeline` found, on mount and each time the pipeline's content changes, whether or not the list differs. |
-| `className` | A class for the canvas element. |
+| `className` | A class for the box around the canvas. |
 
 Keep `look` and `options` steady between renders: a new object for either lays
 the chart out again and opens it fitted afresh, as a pipeline whose content
-changes does. Ports that
+changes does. A picked stage stays picked through each, and one the new pipeline
+lacks is reported as `null`. Ports that
 carry a value type are drawn, colored by type. As with `DiagramView`, call
 `registerCanvasFont('sans-serif')` (from `@weasel-js/font`) once or labels render blank.
 
@@ -1228,7 +1230,7 @@ textures is the caller's: `releaseImageSource(old)` from
 `@weasel-js/core/renderer`.
 
 `checkPipeline(pipeline)` returns the problems without drawing anything, each
-`{ kind, message, stage?, port?, param?, wire?, cluster?, clusters? }`, where `wire` is an index into
+`{ kind, message, stage?, stages?, port?, param?, wire?, cluster?, clusters? }`, where `wire` is an index into
 `pipeline.wires`. The shipped looks draw a pipeline with problems as far as
 they can:
 
@@ -1238,15 +1240,18 @@ they can:
 | `wrong-direction` | A wire starts at an input or ends at an output. | The wire is drawn in the warning color. |
 | `type-mismatch` | A wire joins ports of different types. | The wire is drawn in the warning color. |
 | `crowded-input` | A wire joins the same output to the same input as an earlier wire. Different outputs may feed one input, as a decision's branches do where they rejoin. `stage` and `port` name the input. | The wire is drawn in the warning color. |
+| `self-wire` | A wire joins a stage to itself. | The wire is drawn in the warning color. |
+| `wire-loop` | Stages feed each other in a loop, over data and control wires alike, so a run never reaches them. One problem per loop: `stages` lists them all and `stage` is the first. A stage wired only to itself is a `self-wire`. | The chart still draws. |
 | `duplicate-stage` | Two stages share an id. | The first is drawn. |
 | `duplicate-port` | Two ports on one stage share an id. | Both are listed; wires attach to the first. |
 | `duplicate-param` | Two params of one stage are addressed by one key: an `id`, or the `label` of a param without one. `param` is the key. | Both are listed; a run reads the first. |
 | `duplicate-wire` | A wire's `id` repeats an earlier wire's, or is a stage's or a cluster's. | The wire is drawn in the warning color, without the id. |
+| `reserved-id` | A stage, port, cluster, or wire id starts with `~`, or a stage, cluster, or wire id is another's followed by `/`, as `blur/label` is beside `blur`. The looks make ids of both kinds: `<id>/…` for the parts drawn for a stage, cluster, or wire. | A wire is drawn in the warning color, without the id. For a stage, port, or cluster, `rack` and `lanes` throw on a `~` id, and any look throws where the id is one it made. |
 | `duplicate-cluster` | A cluster's id repeats an earlier cluster's, or is a stage's. | Only the first cluster with the id is drawn, and a cluster with a stage's id is not. |
 | `missing-member` | A cluster names something that is neither a stage nor a cluster. | The name is ignored. |
 | `duplicate-member` | A cluster names a stage or cluster that an earlier cluster already holds, or names one twice. `stage` is set when it is a stage. | It is drawn in the first cluster that names it. |
 | `cluster-loop` | Clusters hold each other in a loop, directly or through other clusters, or a cluster holds itself. One problem per loop: `clusters` lists them all and `cluster` is the first. | The chart still draws. |
-| `bad-split` | A `split` names an input the stage lacks, has no cuts, has cuts out of order or one that is not a finite number, or does not have one more output than cuts. | A decision that would draw as a bar draws as a diamond. |
+| `bad-split` | A `split` is on a stage that is not a decision, names an input the stage lacks or one that takes `many` wires, has no cuts, has cuts out of order or one that is not a finite number, or does not have one more output than cuts. | A decision that would draw as a bar draws as a diamond; on any other stage the `split` is ignored. |
 
 #### Looks
 
@@ -1456,7 +1461,7 @@ The order is the wiring, so a reorder rewires the pipeline:
 `moveInChain(doc, stage, to)` takes the stage's main input and output wires
 off, wires its old neighbors to each other, and wires it into gap `to` of
 `mainChain`. Side wires, control wires, and params stay with it. It returns
-`null` where a new wire would join unlike types. Lane order is
+`null` where a new wire would join unlike types or close a loop. Lane order is
 `EffectDoc.laneOrder`, which `setLaneOrder` writes and the editor hands to
 `lanes` over `options.lanes`. Rack's `chain` option is not offered here, since a
 given chain could disagree with the wiring.
@@ -1484,6 +1489,7 @@ between them (`'Move'`), drag a picked box's handles to resize it
 (`'Resize group'`), and double-click its title to rename it in a field held
 over the title (`'Rename group'`). A resized box is kept in
 `EffectDoc.clusterBoxes`, by cluster id; a cluster with no box fits its members.
+Dragging a cluster that holds no stage keeps its box there too.
 Under `rack` and `lanes` clusters draw as boxes around their members, and
 membership does not drag. A drag's moves and box edits are reported as one
 edit, a microtask after the drag is done reporting.

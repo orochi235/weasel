@@ -4,6 +4,7 @@ import { isNoopDrop, moveItems } from '@weasel-js/ui-input';
 import { drawableWires, isControl } from './draw';
 import { canWire, inputFed, nextWireId, pruneRoutes, takesMany } from './edit';
 import { mainChain } from './mainChain';
+import { runOrder } from './runner/order';
 import type { EffectDoc, EffectPipeline, EffectPort, EffectWire } from './types';
 
 /** How the stages of a chain are joined. */
@@ -46,8 +47,8 @@ const portsOf = (p: EffectPipeline, stage: string, side: 'inputs' | 'outputs'): 
  * each other; the wire between its new neighbors comes off and it is wired
  * between them. Side wires, control wires, and params stay with it. `null`
  * where a new wire would join unlike types or a fed input, where `to` leaves
- * it where it is, or where the rewired pipeline's main line would not read
- * in the new order.
+ * it where it is, where the rewired pipeline's main line would not read in
+ * the new order, or where the wires would close a loop, whose stages never run.
  */
 export function moveInChain(doc: EffectDoc, stage: string, to: number): EffectDoc | null {
   return moveRunInChain(doc, stage, stage, to);
@@ -92,10 +93,11 @@ export function moveRunInChain(doc: EffectDoc, first: string, last: string, to: 
   const before = a === undefined ? [null] : joints(wAB, a, first, aKnown, mainIn.get(first));
   const after = b === undefined ? [null] : joints(wOut, last, b, mainOut.get(last), bKnown);
   const want = moveItems(chain, run, to);
+  const looped = new Set(runOrder(p).cyclic);
   for (const left of before) {
     for (const right of after) {
       const made = [...bridge, ...[left, right].filter((joint) => joint !== null)];
-      const moved = rewireChain(doc, gone, kept, made, want);
+      const moved = rewireChain(doc, gone, kept, made, want, looped);
       if (moved !== null) return moved;
     }
   }
@@ -106,6 +108,7 @@ type Joint = { reuse: number | undefined; from: Ref; to: Ref };
 
 function rewireChain(
   doc: EffectDoc, gone: ReadonlySet<number>, kept: readonly EffectWire[], made: readonly Joint[], want: readonly string[],
+  looped: ReadonlySet<string>,
 ): EffectDoc | null {
   const p = doc.pipeline;
   if (made.some((m) => !canWire(p, m.from, m.to) || inputFed(p, kept, m.from, m.to))) return null;
@@ -123,6 +126,7 @@ function rewireChain(
     wires.push({ id: nextWireId({ ...p, wires }), from: m.from, to: m.to });
   }
   const pipeline = { ...p, wires };
+  if (runOrder(pipeline).cyclic.some((id) => !looped.has(id))) return null;
   const got = mainChain(pipeline);
   if (got.length !== want.length || got.some((id, k) => id !== want[k])) return null;
   return { ...pruned, pipeline };

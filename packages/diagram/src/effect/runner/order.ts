@@ -1,6 +1,6 @@
 import { minOf } from '@weasel-js/geom';
-import { uniqueStages } from '../draw';
 import type { EffectInputPort, EffectPipeline, EffectPort, EffectWire } from '../types';
+import { uniqueStages } from '../unique';
 
 /** The order a run evaluates stages in, and the stages it never can. */
 export interface RunOrder {
@@ -28,16 +28,30 @@ export function carryingWires(pipeline: EffectPipeline): CarryingWire[] {
   });
 }
 
+/** The stages' ids in the pipeline's order, and by index, the stages each one's {@link carryingWires} lead to. */
+function wireGraph(pipeline: EffectPipeline): { ids: string[]; next: number[][] } {
+  const ids = uniqueStages(pipeline).map((s) => s.id);
+  const index = new Map(ids.map((id, i) => [id, i]));
+  const next = ids.map(() => [] as number[]);
+  for (const { wire } of carryingWires(pipeline)) next[index.get(wire.from.stage)!]!.push(index.get(wire.to.stage)!);
+  return { ids, next };
+}
+
+/** Each loop of wires, data and control alike, as the stages on it in the pipeline's order; loops that share a stage
+ *  are one. A stage wired to itself and on no other loop is a loop of one. */
+export function wireLoops(pipeline: EffectPipeline): string[][] {
+  const { ids, next } = wireGraph(pipeline);
+  return cycles(next).map((loop) => loop.map((i) => ids[i]!));
+}
+
 /** The stages topologically over data and control wires alike, stable by
  *  stage order: of the stages ready to go, the earliest goes first. Only the
  *  wires {@link carryingWires} answers count. A stage on a cycle is left out, and
  *  so are its wires. */
 export function runOrder(pipeline: EffectPipeline): RunOrder {
-  const ids = uniqueStages(pipeline).map((s) => s.id);
-  const index = new Map(ids.map((id, i) => [id, i]));
-  const next = ids.map(() => [] as number[]);
-  for (const { wire } of carryingWires(pipeline)) next[index.get(wire.from.stage)!]!.push(index.get(wire.to.stage)!);
-  const onCycle = cycleMembers(next);
+  const { ids, next } = wireGraph(pipeline);
+  const onCycle = ids.map(() => false);
+  for (const loop of cycles(next)) for (const i of loop) onCycle[i] = true;
 
   const waiting = ids.map(() => 0);
   for (let a = 0; a < ids.length; a++) {
@@ -54,14 +68,14 @@ export function runOrder(pipeline: EffectPipeline): RunOrder {
   return { order, cyclic: ids.filter((_, i) => onCycle[i]) };
 }
 
-/** Whether each vertex is on a cycle: in a strongly connected component of
- *  more than one vertex, or wired to itself. Tarjan's algorithm. */
-function cycleMembers(next: readonly (readonly number[])[]): boolean[] {
+/** The vertices on cycles, as strongly connected components: each of more than
+ *  one vertex, or one wired to itself. Ascending, by first vertex. Tarjan's algorithm. */
+function cycles(next: readonly (readonly number[])[]): number[][] {
   const n = next.length;
   const low = new Array<number>(n).fill(-1);
   const seen = new Array<number>(n).fill(-1);
   const onStack = new Array<boolean>(n).fill(false);
-  const result = new Array<boolean>(n).fill(false);
+  const found: number[][] = [];
   const stack: number[] = [];
   let counter = 0;
   const frames: Array<{ vertex: number; edge: number }> = [];
@@ -80,7 +94,7 @@ function cycleMembers(next: readonly (readonly number[])[]): boolean[] {
       onStack[w] = false;
       component.push(w);
     } while (w !== v);
-    if (component.length > 1 || next[v]!.includes(v)) for (const c of component) result[c] = true;
+    if (component.length > 1 || next[v]!.includes(v)) found.push(component.sort((a, b) => a - b));
   };
   for (let root = 0; root < n; root++) {
     if (seen[root] !== -1) continue;
@@ -101,5 +115,5 @@ function cycleMembers(next: readonly (readonly number[])[]): boolean[] {
       }
     }
   }
-  return result;
+  return found.sort((a, b) => a[0]! - b[0]!);
 }

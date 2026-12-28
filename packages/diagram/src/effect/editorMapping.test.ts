@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { RIGID_POSE_COMPOSITION, worldPosesOf } from '@weasel-js/core';
 import { diagramScene, edgeIdOf } from '../fromData';
 import { ensureWireIds } from './edit';
-import { editorScene } from './editorMapping';
+import { editorScene, type EditorLookOptions } from './editorMapping';
+import type { RackOptions } from './rack';
 import type { EffectDoc } from './types';
 
 const doc: EffectDoc = {
@@ -194,4 +195,13 @@ it('maps a direct wire under rack to itself, and the through edge of a collapsed
   const joining = built.data.edges.filter((e) => e.from === 'src' && e.to === 'mix');
   expect(joining).toHaveLength(2);
   expect(joining.map((e) => built.wireOf(edgeIdOf(e)))).toEqual([ensureWireIds(rackDoc).pipeline.wires[5]!.id, undefined]);
+});
+
+it('takes no rack options that may name a chain, which could disagree with the wiring', () => {
+  const chained: RackOptions = { direction: 'down', chain: ['src'] };
+  // @ts-expect-error a RackOptions may hold a chain.
+  const refused: EditorLookOptions['rack'] = chained;
+  const { chain, ...rest } = chained;
+  const taken: EditorLookOptions['rack'] = rest;
+  expect([refused.direction, taken.direction, chain]).toEqual(['down', 'down', ['src']]);
 });

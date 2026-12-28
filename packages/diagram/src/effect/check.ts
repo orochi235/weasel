@@ -1,13 +1,19 @@
+import { claimClusters } from '../clusterTree';
+import { wireLoops } from './runner/order';
 import { paramKey } from './runner/params';
+import { declaredIds, declaredOver } from './sceneIds';
 import type { EffectCluster, EffectPipeline, EffectStage } from './types';
+import { uniqueClusters, uniqueStages } from './unique';
 
 /** One thing wrong with a pipeline, and where. */
 export interface EffectProblem {
   kind: 'missing-stage' | 'missing-port' | 'wrong-direction' | 'type-mismatch'
     | 'duplicate-stage' | 'duplicate-port' | 'duplicate-param' | 'duplicate-wire' | 'duplicate-cluster' | 'missing-member' | 'duplicate-member' | 'cluster-loop' | 'bad-split'
-    | 'reserved-id' | 'crowded-input' | 'self-wire';
+    | 'reserved-id' | 'crowded-input' | 'self-wire' | 'wire-loop';
   message: string;
   stage?: string;
+  /** Every stage in a `wire-loop`, in pipeline order; `stage` is the first. */
+  stages?: string[];
   port?: string;
   /** What the param is addressed by: its `id`, or its `label` when it has none. */
   param?: string;
@@ -22,7 +28,10 @@ export interface EffectProblem {
 export function splitProblem(stage: EffectStage): string | null {
   const split = stage.split;
   if (split === undefined) return null;
-  if (!(stage.inputs ?? []).some((p) => p.id === split.input)) return `splits on "${split.input}", which is not one of its inputs`;
+  if (stage.kind !== 'decision') return 'has a split and is not a decision';
+  const tested = (stage.inputs ?? []).find((p) => p.id === split.input);
+  if (tested === undefined) return `splits on "${split.input}", which is not one of its inputs`;
+  if (tested.many === true) return `splits on "${split.input}", which takes many wires and so has no one value to compare`;
   if (split.at.length === 0) return 'splits with no cuts';
   if (!split.at.every(Number.isFinite)) return 'has a cut that is not a finite number';
   if (split.at.some((cut, i) => i > 0 && cut <= split.at[i - 1]!)) return 'has cuts that are not in ascending order';
@@ -35,37 +44,29 @@ export function splitProblem(stage: EffectStage): string | null {
  *  lane nodes, the rack look's skip and tap ports. Reserved wire ids are reported and omitted from drawn edges. */
 export const RESERVED_ID_PREFIX = '~';
 
-/** The first stage, port or cluster id in `pipeline` that starts with `RESERVED_ID_PREFIX`, as the words naming it. */
+/** The first stage, port or cluster id a look draws from `pipeline` that starts with `RESERVED_ID_PREFIX`, as the words naming it. */
 function firstReserved(pipeline: EffectPipeline): string | undefined {
-  for (const stage of pipeline.stages) {
+  for (const stage of uniqueStages(pipeline)) {
     if (stage.id.startsWith(RESERVED_ID_PREFIX)) return `stage "${stage.id}"`;
     const port = [...(stage.inputs ?? []), ...(stage.outputs ?? [])].find((p) => p.id.startsWith(RESERVED_ID_PREFIX));
     if (port !== undefined) return `port "${stage.id}.${port.id}"`;
   }
-  const cluster = pipeline.clusters?.find((g) => g.id.startsWith(RESERVED_ID_PREFIX));
+  const cluster = uniqueClusters(pipeline).find((g) => g.id.startsWith(RESERVED_ID_PREFIX));
   return cluster === undefined ? undefined : `group "${cluster.id}"`;
 }
 
-/** Throws when `pipeline` has a stage, port or cluster id a look keeps for its own, naming `look`. */
+/** Throws when `pipeline` has a stage, port or cluster id a look keeps for its own, naming `look`. A repeat is not drawn, so its ids are free. */
 export function assertNoReservedIds(pipeline: EffectPipeline, look: string): void {
   const what = firstReserved(pipeline);
   if (what === undefined) return;
   throw new Error(`the ${look} look can't draw ${what}: ids starting with "${RESERVED_ID_PREFIX}" are kept for the ones looks make`);
 }
 
-/** Declared scene ids and their slash-delimited prefixes, which must stay free for generated children. */
-export function sceneIdsOf(pipeline: EffectPipeline): Set<string> {
-  const ids = new Set([
-    ...pipeline.stages.map((s) => s.id),
-    ...(pipeline.clusters ?? []).map((g) => g.id),
-    ...pipeline.wires.flatMap((w) => (w.id === undefined ? [] : [w.id])),
-  ]);
-  for (const id of [...ids]) {
-    for (let slash = id.indexOf('/'); slash !== -1; slash = id.indexOf('/', slash + 1)) {
-      ids.add(id.slice(0, slash));
-    }
-  }
-  return ids;
+/** Why the looks keep `id`, a declared stage, cluster, or wire id, for ids of their own, or `undefined`. */
+function reservedReason(id: string, declared: ReadonlyMap<string, string>): string | undefined {
+  if (id.startsWith(RESERVED_ID_PREFIX)) return `starts with "${RESERVED_ID_PREFIX}", which is kept for the ids looks make`;
+  const over = declaredOver(id, declared);
+  return over === undefined ? undefined : `is under ${declared.get(over)!} "${over}": ids starting with "${over}/" are kept for the parts drawn for it`;
 }
 
 /** Each port of `stage` with a reserved id, or an id an earlier port has. */
@@ -100,6 +101,7 @@ function paramProblems(stage: EffectStage): EffectProblem[] {
 /** Everything wrong with `pipeline`. Never throws. */
 export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
   const out: EffectProblem[] = [];
+  const declared = declaredIds(pipeline);
   const stages = new Map<string, EffectStage>();
   for (const stage of pipeline.stages) {
     if (stages.has(stage.id)) {
@@ -107,9 +109,8 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
       continue;
     }
     stages.set(stage.id, stage);
-    if (stage.id.startsWith(RESERVED_ID_PREFIX)) {
-      out.push({ kind: 'reserved-id', stage: stage.id, message: `Stage "${stage.id}" starts with "${RESERVED_ID_PREFIX}", which is kept for the ids looks make.` });
-    }
+    const reserved = reservedReason(stage.id, declared);
+    if (reserved !== undefined) out.push({ kind: 'reserved-id', stage: stage.id, message: `Stage "${stage.id}" ${reserved}.` });
     out.push(...portProblems(stage), ...paramProblems(stage));
     const split = splitProblem(stage);
     if (split !== null) out.push({ kind: 'bad-split', stage: stage.id, message: `Stage "${stage.id}" ${split}.` });
@@ -121,9 +122,8 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
   const feeds = new Map<string, string[]>();
   pipeline.wires.forEach((wire, index) => {
     if (wire.id !== undefined) {
-      if (wire.id.startsWith(RESERVED_ID_PREFIX)) {
-        out.push({ kind: 'reserved-id', wire: index, message: `Wire ${index} starts with "${RESERVED_ID_PREFIX}", which is kept for the ids looks make.` });
-      }
+      const reserved = reservedReason(wire.id, declared);
+      if (reserved !== undefined) out.push({ kind: 'reserved-id', wire: index, message: `Wire ${index}'s id "${wire.id}" ${reserved}.` });
       const owner = wireIds.has(wire.id) ? 'an earlier wire' : stages.has(wire.id) ? 'a stage' : clusterNames.has(wire.id) ? 'a group' : undefined;
       if (owner !== undefined) out.push({ kind: 'duplicate-wire', wire: index, message: `Wire ${index} has the id "${wire.id}" of ${owner}.` });
       wireIds.add(wire.id);
@@ -164,6 +164,8 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
     }
   });
 
+  out.push(...stageLoops(pipeline));
+
   const clusterIds = new Set<string>();
   const clusters = (pipeline.clusters ?? []).filter((cluster) => {
     const repeat = clusterIds.has(cluster.id);
@@ -176,39 +178,53 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
       return false;
     }
     clusterIds.add(cluster.id);
-    if (cluster.id.startsWith(RESERVED_ID_PREFIX)) {
-      out.push({ kind: 'reserved-id', cluster: cluster.id, message: `Group "${cluster.id}" starts with "${RESERVED_ID_PREFIX}", which is kept for the ids looks make.` });
-    }
+    const reserved = reservedReason(cluster.id, declared);
+    if (reserved !== undefined) out.push({ kind: 'reserved-id', cluster: cluster.id, message: `Group "${cluster.id}" ${reserved}.` });
     return true;
   });
-  const holder = new Map<string, string>();
-  for (const cluster of clusters) {
+  out.push(...memberProblems(clusters, stages), ...clusterLoops(clusters));
+  return out;
+}
+
+/** Each member of `clusters` that is missing, named twice, or held by an earlier cluster. One left out only because it
+ *  would close a loop is `clusterLoops`' to report. */
+function memberProblems(clusters: readonly EffectCluster[], stages: ReadonlyMap<string, EffectStage>): EffectProblem[] {
+  const out: EffectProblem[] = [];
+  const place = new Map(clusters.map((g, i) => [g.id, i]));
+  const { parentOf } = claimClusters(clusters, (id) => stages.has(id));
+  clusters.forEach((cluster, at) => {
+    const twice = (member: string, message: string): EffectProblem =>
+      ({ kind: 'duplicate-member', cluster: cluster.id, ...(stages.has(member) ? { stage: member } : {}), message });
     const named = new Set<string>();
     for (const member of cluster.members) {
       if (named.has(member)) {
-        out.push({
-          kind: 'duplicate-member', cluster: cluster.id, ...(stages.has(member) ? { stage: member } : {}),
-          message: `Group "${cluster.id}" names "${member}" twice.`,
-        });
+        out.push(twice(member, `Group "${cluster.id}" names "${member}" twice.`));
         continue;
       }
       named.add(member);
-      if (!stages.has(member) && !clusterIds.has(member)) {
+      if (!stages.has(member) && !place.has(member)) {
         out.push({ kind: 'missing-member', cluster: cluster.id, message: `Group "${cluster.id}" names "${member}", which is neither a stage nor a group.` });
         continue;
       }
-      const first = holder.get(member);
-      if (first === undefined) holder.set(member, cluster.id);
-      else {
-        out.push({
-          kind: 'duplicate-member', cluster: cluster.id, ...(stages.has(member) ? { stage: member } : {}),
-          message: `Group "${cluster.id}" names "${member}", which group "${first}" already holds.`,
-        });
+      const holder = parentOf.get(member);
+      if (holder !== undefined && place.get(holder)! < at) {
+        out.push(twice(member, `Group "${cluster.id}" names "${member}", which group "${holder}" already holds.`));
       }
     }
-  }
-  out.push(...clusterLoops(clusters));
+  });
   return out;
+}
+
+/** `ids` quoted, as a list in a sentence. */
+function listed(ids: readonly string[]): string {
+  const named = ids.map((id) => `"${id}"`);
+  return named.length <= 2 ? named.join(' and ') : `${named.slice(0, -1).join(', ')}, and ${named.at(-1)}`;
+}
+
+/** One `wire-loop` per set of stages that feed each other. A stage that only feeds itself is a `self-wire`. */
+function stageLoops(pipeline: EffectPipeline): EffectProblem[] {
+  return wireLoops(pipeline).filter((loop) => loop.length > 1).map((loop) => (
+    { kind: 'wire-loop', stage: loop[0]!, stages: loop, message: `Stages ${listed(loop)} feed each other in a loop, so they never run.` }));
 }
 
 /** One `cluster-loop` per set of clusters that hold each other, directly or through other clusters. */
@@ -231,10 +247,9 @@ function clusterLoops(clusters: readonly EffectCluster[]): EffectProblem[] {
     if (reported.has(g.id) || !reach.get(g.id)!.has(g.id)) continue;
     const loop = clusters.filter((h) => reach.get(g.id)!.has(h.id) && reach.get(h.id)!.has(g.id)).map((h) => h.id);
     for (const id of loop) reported.add(id);
-    const named = loop.map((id) => `"${id}"`);
     const message = loop.length === 1
-      ? `Group ${named[0]} holds itself.`
-      : `Groups ${named.length === 2 ? named.join(' and ') : `${named.slice(0, -1).join(', ')}, and ${named.at(-1)}`} hold each other in a loop.`;
+      ? `Group ${listed(loop)} holds itself.`
+      : `Groups ${listed(loop)} hold each other in a loop.`;
     out.push({ kind: 'cluster-loop', cluster: loop[0]!, clusters: loop, message });
   }
   return out;

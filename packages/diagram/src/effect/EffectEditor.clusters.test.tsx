@@ -1,5 +1,6 @@
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
+import { RIGID_POSE_COMPOSITION, worldPosesOf, type PlacedSpec, type RectPose } from '@weasel-js/core';
 import { createRef, isValidElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DiagramViewProps } from '../DiagramView';
@@ -78,6 +79,27 @@ describe('EffectEditor clusters under nodeGraph', () => {
     const [next, label] = onChange.mock.calls[0]! as [EffectDoc, string];
     expect(label).toBe('Resize group');
     expect(next.clusterBoxes).toEqual({ g: { x: 0, y: 0, width: 520, height: 300 } });
+  });
+
+  it.each([
+    ['an empty cluster', 'g', [{ id: 'g', members: [] }], ['g']],
+    ['a cluster holding only an empty one', 'o', [{ id: 'o', members: ['g'] }, { id: 'g', members: [] }], ['g', 'o']],
+    ['a cluster holding a stage and an empty one', 'o', [{ id: 'o', members: ['c', 'g'] }, { id: 'g', members: [] }], ['g']],
+  ])('keeps %s with no box where it was dropped', (_name, dragged, clusters, stored) => {
+    const { onChange, view } = mount({ ...DOC, pipeline: { ...DOC.pipeline, clusters }, clusterBoxes: undefined });
+    const drawn = (id: string) => {
+      const { x, y, width, height } = worldPosesOf(view().specs as readonly PlacedSpec<RectPose>[], RIGID_POSE_COMPOSITION).get(id)!;
+      return { x, y, width, height };
+    };
+    const ids = clusters.map((g) => g.id);
+    const dropped = ids.map((id) => ({ ...drawn(id), x: drawn(id).x + 30, y: drawn(id).y + 50 }));
+    view().onEdit!({ moves: [], routes: [], containers: [{ kind: 'box', id: dragged, box: dropped[ids.indexOf(dragged)]! }] });
+    const [next, label] = onChange.mock.calls[0]! as [EffectDoc, string];
+    expect(label).toBe('Move');
+    expect(Object.keys(next.clusterBoxes!).sort()).toEqual(stored);
+    cleanup();
+    render(<EffectEditor doc={next} onChange={onChange} width={800} height={600} />);
+    expect(ids.map(drawn)).toEqual(dropped);
   });
 
   it('draws clusters as pickable containers and reports a pick of one', () => {
@@ -196,4 +218,20 @@ describe('EffectEditor deleting a cluster', () => {
     expect(next.pipeline.clusters).toEqual(DOC.pipeline.clusters);
     expect(next.pipeline.stages).toEqual(DOC.pipeline.stages);
   });
+});
+
+it('deletes a nested cluster two clusters name without the one that was drawn empty', () => {
+  const box = { x: 700, y: 300, width: 80, height: 60 };
+  const { onChange, view } = mount({
+    ...DOC,
+    pipeline: {
+      ...DOC.pipeline,
+      clusters: [{ id: 'first', members: ['inner', 'a'] }, { id: 'second', members: ['inner'] }, { id: 'inner', members: ['b'] }],
+    },
+    clusterBoxes: { second: box },
+  });
+  act(() => view().onDelete!({ nodes: ['inner', 'b'], edges: ['w1'] }));
+  const next = onChange.mock.calls[0]![0] as EffectDoc;
+  expect(next.pipeline.clusters).toEqual([{ id: 'first', members: ['a'] }, { id: 'second', members: [] }]);
+  expect(next.clusterBoxes).toEqual({ second: box });
 });

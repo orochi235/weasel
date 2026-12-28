@@ -15,7 +15,7 @@ import { diagramEdgeOf } from '../edgeTrait';
 import type { DiagramSpec } from '../fromData';
 import { EffectEditor } from './EffectEditor';
 import { wireEnds } from './lookRoutes';
-import { io, w } from './skipFixture';
+import { io, SKIP, w } from './skipFixture';
 import type { EffectDoc } from './types';
 
 afterEach(() => {
@@ -75,5 +75,24 @@ describe('EffectEditor route edits under nodeGraph', () => {
     const [next, label] = routed.onChange.mock.calls[0]! as [EffectDoc, string];
     expect(label).toBe('Edit route');
     expect(next.routes).toBeUndefined();
+  });
+});
+
+describe('EffectEditor picking edges under rack', () => {
+  const edges = (options: { collapseSkips?: boolean }) => {
+    render(<EffectEditor doc={{ pipeline: SKIP, places: {} }} onChange={() => {}} look="rack" options={options} width={600} height={400} />);
+    const { specs, pickEdges } = seen.at(-1)!;
+    const ids = specs.filter((s) => diagramEdgeOf(s) !== null).map((s) => s.id as string);
+    return { ids, picked: ids.filter(pickEdges as (edge: string) => boolean) };
+  };
+
+  it('picks each wire, and neither edge a collapsed skip draws for several', () => {
+    const { ids, picked } = edges({});
+    expect(ids.filter((id) => !picked.includes(id)).map((id) => id.split(':')[0]).sort()).toEqual(['~skip', '~through']);
+    expect(picked).toHaveLength(SKIP.wires.length - 3);
+  });
+
+  it('picks every wire with skips drawn out', () => {
+    expect(edges({ collapseSkips: false }).picked).toHaveLength(SKIP.wires.length);
   });
 });

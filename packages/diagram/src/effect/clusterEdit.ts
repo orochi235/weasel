@@ -1,10 +1,11 @@
 /** Edits to a pipeline's clusters: what each holds, its label, and its box under `nodeGraph`. */
 import type { Vec2 } from '@weasel-js/core/math';
 import { freshId, getOwn } from '@weasel-js/registry';
+import type { DiagramLabel } from '../labelTrait';
 import type { EffectDoc, EffectCluster, EffectPipeline } from './types';
 import type { Rect } from '@weasel-js/geom';
 import { claimClusters } from '../clusterTree';
-import { sceneIdsOf } from './check';
+import { sceneIdsOf } from './sceneIds';
 import { uniqueClusters } from './draw';
 
 const clustersOf = (doc: EffectDoc): readonly EffectCluster[] => doc.pipeline.clusters ?? [];
@@ -45,7 +46,8 @@ function claimsOf(pipeline: EffectPipeline, clusters = uniqueClusters(pipeline))
   return claimClusters(clusters, (id) => stages.has(id));
 }
 
-function settledClusters(pipeline: EffectPipeline) {
+/** The clusters as they are drawn: repeats dropped, and each naming only the members it holds. */
+export function settledClusters(pipeline: EffectPipeline) {
   const clusters = uniqueClusters(pipeline);
   const { direct, parentOf } = claimsOf(pipeline, clusters);
   return { clusters: clusters.map((g) => ({ ...g, members: direct.get(g.id) ?? [] })), parentOf };
@@ -117,8 +119,9 @@ export function dissolveCluster(doc: EffectDoc, id: string): EffectDoc {
 
 /** Drops clusters `ids` and their boxes, and any cluster that leaves empty. Their members stay where they are drawn. */
 export function removeClusters(doc: EffectDoc, ids: readonly string[]): EffectDoc {
+  if (ids.length === 0) return doc;
   const gone = new Set(ids);
-  return withClusters(doc, pruneClusters(clustersOf(doc), gone).filter((g) => !gone.has(g.id)));
+  return withClusters(doc, pruneClusters(settledClusters(doc.pipeline).clusters, gone).filter((g) => !gone.has(g.id)));
 }
 
 /** Sets cluster `id`'s label; an empty one removes it. */
@@ -178,10 +181,32 @@ export function clusterContents(doc: EffectDoc, id: string): { stages: Set<strin
   return out;
 }
 
+/** `doc` with every cluster of `clusterContents(doc, id)` that holds no stage at any depth and has no box given the one
+ *  `boxOf` says it was drawn at: nothing inside it says where it is, so `moveCluster` would have nothing to move. */
+export function pinEmptyClusters(doc: EffectDoc, id: string, boxOf: (id: string) => Rect | undefined): EffectDoc {
+  let next = doc;
+  for (const g of clusterContents(doc, id).clusters) {
+    if (boxed(doc, g) || clusterContents(doc, g).stages.size > 0) continue;
+    const box = boxOf(g);
+    if (box !== undefined) next = setClusterBox(next, g, box);
+  }
+  return next;
+}
+
+/** `label` with the world points it holds moved by `by`: the one it sits at, and the one a reset puts back. */
+function movedLabel(label: DiagramLabel, by: (p: Vec2) => Vec2): DiagramLabel {
+  return {
+    ...label,
+    ...(typeof label.at === 'object' ? { at: { ...label.at, near: by(label.at.near) } } : {}),
+    ...(label.draggedFrom !== undefined ? { draggedFrom: movedLabel(label.draggedFrom, by) } : {}),
+  };
+}
+
 /**
  * Moves cluster `id` by `offset`: the places of the stages inside it, its box
- * and the boxes inside it, and the routes and `{ near }` label points of wires with both ends inside it.
- * A stage with no place stays where layout puts it.
+ * and the boxes inside it, and the routes and `{ near }` label points of wires with both ends inside it,
+ * the point a dragged label resets to included.
+ * A stage with no place, or an empty cluster with no box, stays where layout puts it.
  */
 export function moveCluster(doc: EffectDoc, id: string, offset: Vec2): EffectDoc {
   const { stages, clusters } = clusterContents(doc, id);
@@ -191,8 +216,7 @@ export function moveCluster(doc: EffectDoc, id: string, offset: Vec2): EffectDoc
   const routes = doc.routes === undefined ? undefined
     : Object.fromEntries(Object.entries(doc.routes).map(([w, r]) => [w, inside.has(w) ? r.map(by) : r]));
   const labels = doc.labels === undefined ? undefined
-    : Object.fromEntries(Object.entries(doc.labels).map(([w, l]) =>
-      [w, inside.has(w) && typeof l.at === 'object' ? { ...l, at: { ...l.at, near: by(l.at.near) } } : l]));
+    : Object.fromEntries(Object.entries(doc.labels).map(([w, l]) => [w, inside.has(w) ? movedLabel(l, by) : l]));
   const boxes = doc.clusterBoxes === undefined ? undefined
     : Object.fromEntries(Object.entries(doc.clusterBoxes).map(([g, b]) => [g, clusters.has(g) ? { ...b, ...by(b) } : b]));
   return {
