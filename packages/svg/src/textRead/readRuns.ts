@@ -9,6 +9,7 @@ import { TextTurns, turnRuns, turnsOf } from './glyphTurns';
 import { placeTspanRun, readList, TextShifts } from './glyphShifts';
 import { raiseRuns } from './glyphRises';
 import { type Piece, planLines } from './linePlan';
+import { flatParts } from './flatText';
 import { glyphCount, isCharacterData, keptText, preservedRun, preservesSpace, trimLineEnd } from './textWhitespace';
 import { fontSizeOf } from '../properties/fontSize';
 import { ownLang } from './textLang';
@@ -25,13 +26,9 @@ import { paintOpacitiesFromOf } from '../smil/smilShapes';
 import { takeRunsFrom, withRunFrom } from './runOpacityFrom';
 import type { SvgAnimatedFrom } from '../types';
 import { shownText, tspanStretches } from './nestedTspans';
-import { drawsRun, leftOutOfText } from '../read/hiddenElement';
+import { leftOutOfText } from '../read/hiddenElement';
 import { tagOf } from '../read/svgTag';
 import { nested } from '../read/nestingLimit';
-
-/** Whether text read under `style` paints nothing: hidden there, unless `flat`, an element read as text, draws a run. */
-const hiddenFlat = (style: StyleContext, flat: Element | undefined): boolean =>
-  visibilityHides(style) && !(flat && drawsRun(flat, style));
 
 /** Whether `el` declares a baseline shift of its own: `inherit` takes the one around it. */
 const declaresShift = (el: Element): boolean => {
@@ -119,6 +116,7 @@ function piecesOf(
     for (let n: Element | null = e; n && n !== el; n = n.parentElement) chain.unshift(n);
     return fontSizeOf(styled.style(chain));
   };
+  const partsOf = (flat: Element, chain: readonly Element[]) => flatParts(flat, styled.style(chain), kept);
   const piece = (tspan: Element | null, from: Element, run: StyledRun, hidden: boolean): Piece =>
     ({ tspan, run: spaced(from, hidden ? unpainted(run) : run) });
   return nested(onWarn, () => Array.from(el.childNodes).flatMap((child): Piece[] => {
@@ -130,14 +128,14 @@ function piecesOf(
     const inner = child as Element;
     if (tagOf(inner) !== 'tspan') {
       onWarn(`<text> child <${inner.tagName}> not supported; flattening text content`);
-      const text = shownText(inner, onWarn, kept);
-      return text ? [piece(null, inner, { ...styled.run([], text, inner), ...inheritedShift }, hiddenFlat(styled.style([]), inner))] : [];
+      return flatParts(inner, styled.style([]), kept, onWarn)
+        .map(({ text, hidden }) => piece(null, inner, { ...styled.run([], text, inner), ...inheritedShift }, hidden));
     }
-    return tspanStretches(inner, kept, onWarn, sizeOf).map(({ at, chain, text: shown, flat }) => {
+    return tspanStretches(inner, kept, onWarn, sizeOf, partsOf).map(({ at, chain, text: shown, flat, hidden }) => {
       // A line written as the layout broke it ends in the hyphen it draws, which the text holds as a soft hyphen.
       const text = chain.at(-1)!.hasAttribute(HYPHEN_ATTR) ? SOFT_HYPHEN : shown;
       const run = styled.run(chain, text, flat);
-      return piece(at, flat ?? at, chain.some(declaresShift) ? run : { ...run, ...inheritedShift }, hiddenFlat(styled.style(chain), flat));
+      return piece(at, flat ?? at, chain.some(declaresShift) ? run : { ...run, ...inheritedShift }, hidden ?? visibilityHides(styled.style(chain)));
     });
   })) ?? [];
 }

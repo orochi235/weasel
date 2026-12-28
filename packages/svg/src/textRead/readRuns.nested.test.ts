@@ -98,3 +98,29 @@ describe('the children of a <text>', () => {
     expect(runsOf('<text>A<tspan display="none">X</tspan>B</text>').text).toBe('AB');
   });
 });
+
+describe('a link inside a <text>, read as its text', () => {
+  const HIDDEN = { fill: null, stroke: {} };
+
+  it('takes its place and paints nothing where it is hidden, in a tspan or not', () => {
+    for (const body of ['A<a visibility="hidden">B</a>C', '<tspan>A<a visibility="hidden">B</a>C</tspan>']) {
+      const { runs, text } = runsOf(`<text>${body}</text>`);
+      expect(text).toBe('ABC');
+      expect(runWith(runs, 'B')).toMatchObject(HIDDEN);
+      expect(runWith(runs, 'A')?.fill).toBeUndefined();
+      expect(runWith(runs, 'C')?.fill).toBeUndefined();
+    }
+  });
+
+  it('paints only the parts of it that are visible', () => {
+    for (const [open, close] of [['', ''], ['<tspan rotate="1 2 3 4">', '</tspan>']]) {
+      const { runs, text } = runsOf(`<text>${open}A<a>B<tspan visibility="hidden">C</tspan></a>D${close}</text>`);
+      expect(text).toBe('ABCD');
+      expect(runs.map((r) => r.fill === null)).toEqual([false, false, true, false]);
+      if (open) expect(runs.map((r) => r.rotate)).toEqual([1, 2, 3, 4]);
+    }
+    const { runs } = runsOf('<text visibility="hidden">A<a>B<tspan visibility="visible">C</tspan></a></text>');
+    expect(runWith(runs, 'B')).toMatchObject(HIDDEN);
+    expect(runWith(runs, 'C')?.fill).toBeUndefined();
+  });
+});

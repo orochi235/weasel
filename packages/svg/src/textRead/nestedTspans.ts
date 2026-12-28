@@ -11,6 +11,7 @@ import { tagOf } from '../read/svgTag';
 import { leftOutOfText } from '../read/hiddenElement';
 import { glyphCount, isCharacterData, type KeptText } from './textWhitespace';
 import { turnsOf } from './glyphTurns';
+import type { FlatPart } from './flatText';
 import { BREAKS_ATTR } from '../text/hardBreaks';
 import { emsPer } from '../properties/fontSize';
 import { nested } from '../read/nestingLimit';
@@ -24,8 +25,9 @@ export interface TspanStretch {
   readonly at: Element;
   readonly chain: readonly Element[];
   readonly text: string;
-  /** The element read as text, where the stretch is one. */
+  /** The element read as text, where the stretch is part of one, and whether that part is hidden. */
   readonly flat?: Element;
+  readonly hidden?: boolean;
 }
 
 /** Whether `el` holds no element a text lays out, only text. */
@@ -119,11 +121,13 @@ export const tailOf = (at: Element, from: number, text: string): Element =>
 /**
  * `sp`'s text as stretches, in order: `sp` itself whole when it holds only
  * text, otherwise each text child, and each tspan inside it read the same
- * way. Another element inside it is read as its text, and reported; one
+ * way. Another element inside it is read as its text, in the parts `partsOf`
+ * cuts it into under the tspans around it, and reported; one
  * {@link leftOutOfText} is not read. The lists count the characters `kept` holds.
  */
 export function tspanStretches(
   sp: Element, kept: KeptText, onWarn: (m: string) => void, sizeOf: SizeOf,
+  partsOf: (flat: Element, chain: readonly Element[]) => readonly FlatPart[],
 ): TspanStretch[] {
   if (holdsOnlyText(sp)) {
     const text = textIn(sp, onWarn, kept);
@@ -137,7 +141,7 @@ export function tspanStretches(
     // A line count goes on the first text under the tspan stating it, however deep that sits.
     let stated = statesLines(el) ? el : outer;
     let first = true;
-    const push = (part: Pick<TspanStretch, 'text' | 'flat'>): void => {
+    const push = (part: Pick<TspanStretch, 'text' | 'flat' | 'hidden'>): void => {
       const n = glyphCount(part.text);
       out.push({ at: viewOf(el, sliced(lists, at, n), part.text, stated), chain, ...part });
       at += n;
@@ -155,7 +159,7 @@ export function tspanStretches(
         if (text) [stated, first] = [null, false];
       } else if (child.nodeType === 1) {
         onWarn(`<${(child as Element).tagName}> inside a <tspan> is read as that tspan's text: its own styling and position are dropped`);
-        if (text) push({ text, flat: child as Element });
+        for (const part of partsOf(child as Element, chain)) push({ ...part, flat: child as Element });
       } else if (isCharacterData(child) && text) push({ text });
     }
     if (first && statesLines(el)) out.push({ at: viewOf(el, lists, '', el), chain, text: '' });
