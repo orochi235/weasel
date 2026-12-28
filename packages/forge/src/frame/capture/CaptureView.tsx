@@ -104,14 +104,16 @@ export function CaptureView({ subject, graph = null, payload, setup, labTheme, o
   const raf = useVisibleRaf(
     (_now, loop) => {
       ticks.current += 1;
-      scrollTo(latest.current.host, latest.current.scroll);
-      if (ticks.current < 2) loop.request();
+      if (ticks.current <= 2) scrollTo(latest.current.host, latest.current.scroll);
+      // Scroll handlers and the paint they trigger run after the last write.
+      if (ticks.current < 4) loop.request();
       else latest.current.onRendered();
     },
     { dangerouslyRunWhenHidden: true },
   );
   useEffect(() => {
     if (!host) return;
+    ticks.current = 0;
     let canceled = false;
     const start = () => {
       if (!canceled) raf.request();

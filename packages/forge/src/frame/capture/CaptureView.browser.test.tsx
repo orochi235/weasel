@@ -1,6 +1,7 @@
 import '../../shell/shell.css';
 import './CaptureView.browser.test.css';
 import { cleanup, render } from '@testing-library/react';
+import { useLayoutEffect, useRef } from 'react';
 import { f } from '@weasel-js/labkit/config';
 import { afterEach, expect, it } from 'vitest';
 import type { IndexBundle } from '../../story/indexBundle';
@@ -96,6 +97,40 @@ it("renders an isolated story at the patch its frame's document stood at", async
   const toolbar = container.querySelector('.fg-capture-test-toolbar')!.getBoundingClientRect();
   expect(toolbar.top - box.top).toBe(0);
   expect(toolbar.left - box.left).toBe(0);
+});
+
+function LateGrowingStory() {
+  const content = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = content.current!;
+    const scroller = el.closest<HTMLElement>('.fg-story__scroll')!;
+    const scrollTo = scroller.scrollTo.bind(scroller);
+    let attempts = 0;
+    const report = () => { el.textContent = String(scroller.scrollTop); };
+    scroller.addEventListener('scroll', report);
+    scroller.scrollTo = (options?: ScrollToOptions) => {
+      scrollTo(options);
+      if (++attempts === 2) el.style.height = '1000px';
+    };
+    return () => {
+      scroller.scrollTo = scrollTo;
+      scroller.removeEventListener('scroll', report);
+    };
+  }, []);
+  return <div ref={content} style={{ height: 1 }}>0</div>;
+}
+
+it('captures scroll-driven content after the last restoration attempt', async () => {
+  let captured: string | null | undefined;
+  const { container } = render(
+    <CaptureView
+      subject={{ kind: 'story', story: { ...story, render: () => <LateGrowingStory /> } }}
+      payload={{ ...payload, scroll: { left: 0, top: 300 } }}
+      setup={{}}
+      onRendered={() => { captured = container.querySelector('.fg-story__scroll')?.textContent; }}
+    />,
+  );
+  await expect.poll(() => captured).toBe('300');
 });
 
 it("renders an index page's story cells before it says it has painted", async () => {
