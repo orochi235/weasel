@@ -126,8 +126,9 @@ function LateGrowingStory() {
     let attempts = 0;
     const report = () => { el.textContent = String(scroller.scrollTop); };
     scroller.addEventListener('scroll', report);
-    scroller.scrollTo = (options?: ScrollToOptions) => {
-      scrollTo(options);
+    scroller.scrollTo = (options?: ScrollToOptions | number, y?: number) => {
+      if (typeof options === 'number') scrollTo(options, y ?? 0);
+      else scrollTo(options);
       if (++attempts === 2) el.style.height = '1000px';
     };
     return () => {
