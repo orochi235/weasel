@@ -333,6 +333,7 @@ describe('toolOptionsPrefs: a shared option that is not a number', () => {
       [dash, ['dashed', [4, 2], 'line'], ['doted', [9]]],
       [italic, [true, 'italic', 'normal'], ['itallic', 1]],
       [stroke, [{ dash: 'dashed' }, {}], [{ dash: 'doted' }]],
+      [{ ...stroke, fromScalar: (dash: unknown) => ({ dash }) }, ['dashed', 'line'], ['doted']],
     ] as const) {
       for (const value of takes) expect(defaultOf(leaf, value)).toEqual(value);
       for (const value of refuses) expect(() => defaultOf(leaf, value), JSON.stringify(value)).toThrow(/not a value any tool/);
