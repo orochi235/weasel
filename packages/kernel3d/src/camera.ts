@@ -262,11 +262,10 @@ export function orbitBy(
 }
 
 /** The camera with its distance multiplied by `factor`, held inside `limits`; its pitch is left as it is.
- *  A factor that is `NaN` or carries the distance past the double range leaves it as it is. */
+ *  A distance beyond a limit stops there, including overflow. An indeterminate product leaves the camera as it is. */
 export function dollyBy(camera: Camera3d, factor: number, limits: Partial<OrbitLimits> = {}): Camera3d {
-  const dollied = { ...camera, distance: camera.distance * factor };
-  if (heldFinite(camera, dollied) === camera) return camera;
-  return { ...dollied, distance: distanceIn(dollied.distance, limits) };
+  const distance = distanceIn(camera.distance * factor, limits);
+  return heldFinite(camera, { ...camera, distance });
 }
 
 /**
@@ -299,6 +298,7 @@ export function dollyToward(
   worldUp?: Vec3,
 ): Camera3d {
   const dollied = dollyBy(camera, factor, limits);
+  if (dollied === camera) return camera;
   // A camera on its target has no point under the pointer to keep.
   const kept = camera.distance > 0 ? 1 - dollied.distance / camera.distance : 0;
   const moved = panBy(
