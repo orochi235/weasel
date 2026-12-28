@@ -26,7 +26,7 @@ import { exportedHref } from '../paint/bitmapHref';
 import { svgBoundsOf, pathBounds } from './serializeBounds';
 import { paintAttrs, strokeAttrsFor, strokePaintAsFillAttrs, type Warn } from './strokeAttrs';
 import { drawsMidApart, drawsOutline, drawsStrokeApart, pathDrawn, strokesAsWritten } from './pathForm';
-import { frameGroupXml, isFrameGroup } from '../geometry/framedWrite';
+import { frameGroupXml, isFrameGroup, type FramedLeaf } from '../geometry/framedWrite';
 import { alignedPathCopyXml, drawsAlignedCopy } from '../stroke/alignedPathStroke';
 import { withoutInherited } from '../stroke/resolvedDashes';
 import { writesOutlines } from '../stroke/outlinedStroke';
@@ -180,7 +180,7 @@ function nodeXml(
   const drawn = node.kind === 'path' ? pathDrawn(node) : null;
   const kind = drawn ? drawnXml(drawn, registry, namespaces, warn, text, painted, marks) : kindXml(node, registry, namespaces, warn, text, painted, marks);
   const leaf = drawn?.kind !== 'group' && (node.kind === 'path' || node.kind === 'text')
-    ? fitLeafXml(kind, leafInherits(node, drawn), painted)
+    ? fitLeafXml(kind, leafInherits(node, drawn), painted, (node as FramedLeaf).ownStrokeAttrs)
     : kind;
   const { id } = node;
   const { scope, decorate } = marks;
