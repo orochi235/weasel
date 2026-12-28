@@ -24,7 +24,7 @@ svg.cssAnimation D53 in `docs/TODO.md`. Only the first three needed blits, and M
 | D9, composite pause and rate | `.worktrees/animator-five` | done, entry retired on the branch; animator's suite and typecheck green; ready for the batch |
 | Reset button hidden at its default (P1.5) | `.worktrees/reset-at-default` | done, entry retired on the branch; ready for the batch, with the notes below |
 | Five geom entries (length table, `ringsOf`, `meshLocator`, pin warp, earcut) | `.worktrees/geom-warp-lane` | done, all five entries retired on the branch; ready for the batch, with the notes below |
-| D53, keyed clip weight | `.worktrees/animator-five` | written, entry retired on the branch; see "D53: what was built" for what was run |
+| D53, keyed clip weight | `.worktrees/animator-five` | done, entry retired on the branch; ready for the batch, see "D53: what was built" |
 | D42, D45, D51 | nowhere yet | need the blits link to write, and a blits release to merge |
 | `next-lanes` | `.worktrees/next-lanes` | finished earlier, retires two entries, waits for the next batch |
 
@@ -99,9 +99,10 @@ Decided on the way, and for the report:
   of any other weight, which they wrote whole in silence.
 - `ClipSampledTrack.weight` gaining a list is a wider type a reader has to handle; its changeset is `minor` and says so.
 
-Run on the fleet, before the last commit (which only narrows a type in `cssMix.ts`): every animator, svg, and lottie test,
-and the CSS and SMIL imports against Chromium, all green. The typecheck of that last commit is the job
-`weasel-keyed-weight-types2`; its log is `~/.claude-msb/jobs/eab58cc1/tmp/animator-five-types2.log`. No benchmark was run.
+Run on the fleet: every animator, svg, and lottie unit and property test, the root typecheck, and `typecheck:packages` for
+the three, all on the branch's tip; and the CSS and SMIL imports against Chromium, one type-only commit earlier. All green.
+Property tests are off unless `WEASEL_PBT=1` is set, and a package other than core runs under `--project=weasel-ui`.
+No benchmark was run.
 
 ## After that
 
