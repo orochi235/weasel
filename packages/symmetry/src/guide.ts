@@ -3,6 +3,7 @@ import { transformPoint, ellipsePath, linePath, polygonFromPoints, type Path, ty
 import {
   viewToTransform, worldToScreen, type DrawCommand, type LayerHit, type RenderLayer, type View,
 } from '@weasel-js/core';
+import { inverseLinearFrame } from './group';
 import { SYMMETRY_KINDS, wallpaperLattice, wedges, type SymmetrySpec } from './kinds';
 
 /** The guide layer's id. */
@@ -95,7 +96,7 @@ interface Projection {
 
 function projection(center: Point, view: View, frame: PoseLinear | undefined): Projection {
   const t = viewToTransform(view);
-  const [a, b, c, d] = frame ?? [1, 0, 0, 1];
+  const [a, b, c, d] = (inverseLinearFrame(frame) && frame) || [1, 0, 0, 1];
   const screen = (x: number, y: number): Point => {
     const [sx, sy] = worldToScreen(x, y, t);
     return { x: sx, y: sy };

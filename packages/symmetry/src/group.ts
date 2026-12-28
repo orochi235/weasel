@@ -62,11 +62,19 @@ export function symmetrySpecOf(data: unknown): SymmetrySpec {
   return out as unknown as SymmetrySpec;
 }
 
+/** The inverse of a usable linear frame, or null for the unframed fallback. */
+export function inverseLinearFrame(frame: PoseLinear | null | undefined): Affine | null {
+  if (!frame) return null;
+  const back = invert([...frame, 0, 0]);
+  return back?.every(Number.isFinite) ? back : null;
+}
+
 /** The linear part of the frame `pose` draws in, its turn, mirror, scale or skew, or `null` for none. */
 export function frameOfPose(pose: unknown): PoseLinear | null {
   const f = poseFrameOf(pose);
   if (f === null || (f[0] === 1 && f[1] === 0 && f[2] === 0 && f[3] === 1)) return null;
-  return [f[0], f[1], f[2], f[3]];
+  const linear: PoseLinear = [f[0], f[1], f[2], f[3]];
+  return inverseLinearFrame(linear) ? linear : null;
 }
 
 /**
@@ -75,7 +83,7 @@ export function frameOfPose(pose: unknown): PoseLinear | null {
  * lattice scales with it. `ms` as they are with no frame, or a singular one, under which everything draws flat.
  */
 export function inFrame(ms: Affine[], center: Point, frame: PoseLinear | null | undefined): Affine[] {
-  if (!frame) return ms;
+  if (!frame || !inverseLinearFrame(frame)) return ms;
   const about = multiply(translate(center.x, center.y), multiply([...frame, 0, 0], translate(-center.x, -center.y)));
   const back = invert(about);
   if (back === null || !back.every(Number.isFinite)) return ms;

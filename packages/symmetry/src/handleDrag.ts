@@ -3,6 +3,7 @@ import {
   type SnapMods, type SnapSource,
 } from '@weasel-js/core';
 import type { SymmetryChange, SymmetryController } from './controller';
+import { inverseLinearFrame } from './group';
 import { restorer } from './frames';
 import type { SymmetryHandlePress } from './guide';
 import type { SymmetrySpec } from './kinds';
@@ -47,16 +48,15 @@ export function symmetryHandleChange(
 
 /** A world vector as it reads in a frame of linear part `frame`: unchanged with none, or a singular one. */
 function frameLocal(frame: PoseLinear | undefined): (x: number, y: number) => [number, number] {
-  if (!frame) return (x, y) => [x, y];
-  const [a, b, c, d] = frame;
-  const det = a * d - b * c;
-  if (!(Math.abs(det) > 0) || !Number.isFinite(1 / det)) return (x, y) => [x, y];
-  return (x, y) => [(d * x - c * y) / det, (a * y - b * x) / det];
+  const back = inverseLinearFrame(frame);
+  if (!back) return (x, y) => [x, y];
+  const [a, b, c, d] = back;
+  return (x, y) => [a * x + c * y, b * x + d * y];
 }
 
 /** The world angle of a direction at `angle` in a frame of linear part `frame`. */
 function worldAngle(angle: number, frame: PoseLinear | undefined): number {
-  if (!frame) return angle;
+  if (!frame || !inverseLinearFrame(frame)) return angle;
   const [a, b, c, d] = frame;
   return Math.atan2(b * Math.cos(angle) + d * Math.sin(angle), a * Math.cos(angle) + c * Math.sin(angle));
 }
