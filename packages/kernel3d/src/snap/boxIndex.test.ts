@@ -9,6 +9,8 @@ import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
 import { aabbOfPose, pose3, type Pose3 } from '../pose3';
 import { boxIndexable, type Node3d, type World3d } from '../world';
+import { viewProjectionOf, rectOf } from '../project';
+import { createSnapReach3d } from './reach3d';
 import { snapBoxIndexBuildCount, snapBoxes } from './boxIndex';
 import { ballReach } from './reach.fixture';
 import { alignPlaneSource, boxSnapSource } from './sources';
@@ -187,4 +189,21 @@ describe('snap boxes of a hidden node', () => {
     scene.setLayerVisible('frames', true);
     expect(xs()).toEqual([0, 5]);
   });
+});
+
+it('offers a visible corner to a probe just past the far plane', () => {
+  const vp = { camera: createCamera({ distance: 10, far: 10, target: { x: 0, y: 2, z: 0 } }), width: 800, height: 600 };
+  const target = { x: 0.5, y: 0.5, z: 0.01 };
+  const scene = createScene<Data, 'solids', Pose3>({
+    composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'solids' }],
+    initial: [{ kind: 'mark', layer: 'solids', pose: pose3(target), data: {} }],
+  });
+  const reach = createSnapReach3d({ viewProjection: viewProjectionOf(vp), rect: rectOf(vp) },
+    [{ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }], 8);
+  const q: SnapCollect<Vec3> = {
+    gesture: 'move', exclude: [], delta0: { x: 0, y: 0, z: 0 },
+    probes: [{ id: 'corner', at: { ...target, z: -0.01 }, role: 'geometry' }], ...reach,
+  };
+  const source = boxSnapSource({ scene, viewport: () => vp, bounds: () => ({ min: target, max: target }) });
+  expect([...source.collect(q)]).toContainEqual(expect.objectContaining({ probe: 'corner', locus: { at: target, dirs: [] } }));
 });

@@ -5,7 +5,7 @@
 
 import type { SnapExtent, SnapProbeAt, SnapReach } from '@weasel-js/core/engine';
 import { add, dot, scale, sub, transformPoint4, type Mat4, type Vec3 } from '@weasel-js/geom/3d';
-import { inDepth, type ScreenRect } from '../screen';
+import type { ScreenRect } from '../screen';
 
 /** The camera a reach is measured through. */
 export interface Lens3d {
@@ -77,12 +77,12 @@ export function createSnapReach3d(lens: Lens3d, dirs: readonly Vec3[], reachPx: 
   };
 }
 
-/** The cone about `at`, or null where the camera draws nothing, as `projectDrawn` has it. */
+/** The cone about a probe projectable by `projectThrough`, clipped to visible target depths. */
 function coneAt({ viewProjection: m, rect }: Lens3d, at: Vec3): Cone | null {
   if (!(rect.width > 0 && rect.height > 0)) return null;
   const clip = transformPoint4(m, at);
   const [cx, cy, cz, cw] = clip;
-  if (!(inDepth(clip) && cw > 0)) return null;
+  if (!(cz >= -cw && cw > 0)) return null;
   const row = (r: number): Vec3 => ({ x: m[r]!, y: m[4 + r]!, z: m[8 + r]! });
   const z = row(2);
   const w = row(3);
