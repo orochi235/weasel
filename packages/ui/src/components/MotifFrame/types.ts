@@ -15,7 +15,8 @@ export interface HeadingParts {
   level?: HeadingLevel;
   /** A control that folds the body away, from a caller that folds: `PropertyGroup`. */
   twisty?: ReactNode;
-  /** Which end of the heading the twisty sits at, where the motif places it in a row. Defaults to `'start'`. */
+  /** Which end of the heading the twisty sits at, where the motif places it in a row. Defaults to `'start'`, which
+   *  in `rule` is the start of its centered title, after `leading`. */
   twistyAt?: 'start' | 'end';
   /** Before the title: a drag handle, an ordinal. */
   leading?: ReactNode;
@@ -96,7 +97,8 @@ export interface MotifFrameProps extends AppearanceProps {
   actions?: ReactNode;
   /** A control that folds the body away. The frame places it; the caller owns what it folds. */
   twisty?: ReactNode;
-  /** Which end of the heading the twisty sits at. Defaults to `'start'`. */
+  /** Which end of the heading the twisty sits at. Defaults to `'start'`, which in `rule` is the start of its centered
+   *  title, after `leading`. */
   twistyAt?: 'start' | 'end';
   /** `data-*` attributes for the root, read by the caller's own stylesheet. */
   attrs?: FrameAttrs;
