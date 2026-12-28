@@ -10,7 +10,8 @@
 
 import { appendAll, Warnings, xmlParseError } from '@weasel-js/registry';
 import { IDENTITY_MATRIX, type Matrix, type ParseOptions, type ParseResult, type SvgNode } from '../types';
-import { multiply } from '../geometry/transform';
+import { isIdentity, multiply } from '../geometry/transform';
+import { sceneMetaOf } from '../meta/sceneMeta';
 import { transformOf } from '../cssAnimation/cssGeometry';
 import { enterViewport } from '../references/viewport';
 import { collectGradients, type GradientTable } from '../paint/readGradients';
@@ -274,6 +275,7 @@ function parseGroup(
   if (opacity != null) group.opacity = opacity;
   const meta = collectElementMeta(el, uriToPrefix, onWarn);
   if (meta) group.meta = meta;
+  if (sceneMetaOf(group)?.box !== undefined && !isIdentity(childCtm)) group.boxFrame = childCtm;
   return group;
 }
 

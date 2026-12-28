@@ -19,7 +19,7 @@ export const NODE_COVERAGE: CoverageByKind<SvgNode> = {
     unbaked: { inert: 'the shape an imported animation moves, where `path` holds the one it starts at' }, animatedFrom: ANIMATED,
   },
   group: {
-    children: 'kept', transform: 'kept', clip: 'kept', opacity: 'kept', fill: 'kept', stroke: 'kept', inherits: 'kept', hidden: 'kept', boolean: 'kept',
+    children: 'kept', transform: 'kept', boxFrame: 'kept', clip: 'kept', opacity: 'kept', fill: 'kept', stroke: 'kept', inherits: 'kept', hidden: 'kept', boolean: 'kept',
     textFrame: 'kept', groupBox: 'kept', id: 'kept', copyOf: COPY, meta: 'kept', animatedFrom: ANIMATED, standsFor: ANIMATED, shownBy: ANIMATED,
   },
   text: {

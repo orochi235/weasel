@@ -121,7 +121,7 @@ export type { AddNodeSpec, GroupNode, MarkNode, Node as SceneNode, NodeBase as S
 export { OUTPUT_GRID_KEY, outputGridOf, quantizeSize, quantizedNodePose, quantizedPreview, quantizedShape } from '../core/scene/outputGrid';
 export { PATH_EFFECT, createPathEffectDerivations, pathEffectNode, pathEffectOf, pathEffectParts, registeredPathEffects } from '../core/scene/pathEffects/derive';
 export type { PathEffectDerivations } from '../core/scene/pathEffects/derive';
-export { PATH_EFFECT_KINDS, isPathEffectKind } from '../core/scene/pathEffects/effects';
+export { PATH_EFFECT_KINDS, isPathEffectKind, pathEffectFault } from '../core/scene/pathEffects/effects';
 export type { BendAlongEffect, PathEffect, PuckerBloatEffect, RepeatAlongEffect, RoughenEffect, ZigzagEffect } from '../core/scene/pathEffects/effects';
 export type { EffectBand, EffectItem, EffectSource, EffectSourceReader, PathEffectOptions } from '../core/scene/pathEffects/source';
 export { textAlongParts } from '../core/scene/pathEffects/textAlong';

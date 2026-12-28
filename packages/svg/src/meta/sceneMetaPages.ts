@@ -1,21 +1,21 @@
 /**
- * A document's pages and background in the scene vocabulary. The root holds one `<wzs:page id name width
+ * A document's pages and background in the scene vocabulary. The root holds one `<wzs:page page-id name width
  * height meta>` element per page, in page order, `meta` the page's own meta as JSON, and `wzs:page-run`, where the
  * document lays them out other than by default, how, as JSON. A page's background is a leading `<path>` filling the page,
  * marked `wzs:role="background"`, so a reader draws it and weasel reads it back as the document's color
  * rather than as a shape.
  */
-import { pageLayoutFault, type Page, type PageLayoutOptions } from '@weasel-js/core';
+import { pageLayoutFault, pagesDocFault, type Page, type PageLayoutOptions } from '@weasel-js/core';
 import { withAlpha01 } from '@weasel-js/paint';
 import type { Rect } from '@weasel-js/geom';
-import { hasSceneRole, SCENE_META_PREFIX, SCENE_ROLES, sceneMetaBucketOf } from './sceneMeta';
-import type { NamespacedElement, NamespaceMeta, ParseResult, SvgNode, SvgPathNode } from '../types';
+import { hasSceneRole, SCENE_META_PREFIX, SCENE_ROLES, sceneMetaBucketOf, sceneMetaOf } from './sceneMeta';
+import type { NamespacedElement, NamespaceMeta, ParseResult, SvgGroupNode, SvgNode, SvgPathNode } from '../types';
 
 /** The `wzs:page` elements listing `pages`. */
 export function pageElements(pages: readonly Page[]): NamespacedElement[] {
   return pages.map((p) => ({
     attrs: {
-      id: p.id,
+      'page-id': p.id,
       ...(p.name !== undefined ? { name: p.name } : {}),
       width: String(p.width),
       height: String(p.height),
@@ -30,25 +30,23 @@ export function pagesDocumentMeta(pages: readonly Page[], run: PageLayoutOptions
   return { [SCENE_META_PREFIX]: { ...(stated ? { attrs: { 'page-run': JSON.stringify(run) } } : {}), elements: { page: pageElements(pages) } } };
 }
 
-const isPageSide = (n: number): boolean => Number.isFinite(n) && n > 0;
+const pageSideOf = (text: string | undefined): number => text?.trim() ? Number(text) : NaN;
 
-/** The pages a parsed document lists, or `undefined` when it lists none, or one it cannot read: a page with
- *  no id, an id twice, or a side that is not finite and positive. */
+/** The pages a parsed document lists, or `undefined` when it lists none or the list fails core's page validation. */
 export function svgDocumentPages(parsed: Pick<ParseResult, 'documentMeta'>): Page[] | undefined {
   const elements = sceneMetaBucketOf(parsed.documentMeta)?.elements?.page;
   if (!elements?.length) return undefined;
-  const seen = new Set<string>();
-  const pages: Page[] = [];
-  for (const { attrs } of elements) {
-    const width = Number(attrs.width);
-    const height = Number(attrs.height);
-    const id = attrs.id;
-    if (!id || seen.has(id) || !isPageSide(width) || !isPageSide(height)) return undefined;
-    seen.add(id);
+  const pages = elements.map(({ attrs }) => {
     const meta = pageMetaOf(attrs.meta);
-    pages.push({ id, ...(attrs.name !== undefined ? { name: attrs.name } : {}), width, height, ...(meta ? { meta } : {}) });
-  }
-  return pages;
+    return {
+      id: attrs['page-id'] ?? attrs.id,
+      width: pageSideOf(attrs.width),
+      height: pageSideOf(attrs.height),
+      ...(attrs.name !== undefined ? { name: attrs.name } : {}),
+      ...(meta ? { meta } : {}),
+    };
+  });
+  return pagesDocFault({ pages }) === null ? pages : undefined;
 }
 
 /** How a parsed document lays its pages out, as `createPageRun` takes it beside them: which way, how far apart, from where,
@@ -87,17 +85,33 @@ export function backgroundSvgNode(color: string, rect: Rect): SvgPathNode {
   };
 }
 
+/** The page id a page's group names, or `undefined` for any other group. */
+export function scenePageOf(n: SvgGroupNode): string | undefined {
+  return hasSceneRole(n, 'page') ? sceneMetaOf(n)!['page-id'] : undefined;
+}
+
 /** Whether `node` is a page's background. */
 export function isBackgroundNode(node: SvgNode): node is SvgPathNode {
   return node.kind === 'path' && hasSceneRole(node, 'background');
 }
 
-/** The document's background color, from the first page background among its top nodes, with its fill's and its
- *  own opacity folded in; `undefined` when it has none in a single color. */
+/** The first visible background path in document order, at the top or directly inside a page group. */
+function visibleBackground(nodes: readonly SvgNode[]): { node: SvgPathNode; pageOpacity: number } | undefined {
+  const visible = (node: SvgNode): node is SvgPathNode => !node.hidden && isBackgroundNode(node);
+  for (const node of nodes) {
+    if (visible(node)) return { node, pageOpacity: 1 };
+    if (node.kind !== 'group' || node.hidden || scenePageOf(node) === undefined) continue;
+    const child = node.children.find(visible);
+    if (child) return { node: child, pageOpacity: node.opacity ?? 1 };
+  }
+  return undefined;
+}
+
+/** The document's background color, with the fill's, path's, and page group's opacity folded in. */
 export function svgDocumentBackground(parsed: Pick<ParseResult, 'nodes'>): string | undefined {
-  const node = parsed.nodes.find(isBackgroundNode);
-  const fill = node?.fill;
-  if (fill?.kind !== 'solid') return undefined;
-  const alpha = (fill.opacity ?? 1) * (node?.opacity ?? 1);
+  const background = visibleBackground(parsed.nodes);
+  const fill = background?.node.fill;
+  if (!background || fill?.kind !== 'solid') return undefined;
+  const alpha = (fill.opacity ?? 1) * (background.node.opacity ?? 1) * background.pageOpacity;
   return alpha >= 1 ? fill.color : withAlpha01(fill.color, alpha);
 }

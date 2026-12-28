@@ -8,6 +8,7 @@ import {
   asPolygonPath,
   boundsOfPath,
   countPathAnchors,
+  fitAffine,
   rectToRect,
   resolveCorners,
   isCornerShape,
@@ -21,6 +22,7 @@ import {
   type Path,
   type PolygonPath,
 } from '@weasel-js/geom';
+import { writtenSlack, type AxisSlack } from '../geometry/writtenSlack';
 import type { SceneMetaAttrs } from './sceneMeta';
 
 /** The attributes that carry `path`'s corners, or none when it has no spec. */
@@ -48,13 +50,12 @@ function parseCorners(text: string, anchors: number): (CornerSpec | null)[] | nu
   return out;
 }
 
-const close = (a: number, b: number, size: number): boolean => Math.abs(a - b) <= 1e-3 * Math.max(1, size);
-
-/** Whether `a` and `b` run the same commands through the same points, on a drawing `size` across. */
-function drawsAlike(a: PolygonPath, b: PolygonPath, size: number): boolean {
+/** Whether the same commands reach the same points within the error of writing their coordinates. */
+function drawsAlike(a: PolygonPath, b: PolygonPath, slack: AxisSlack): boolean {
   const ac = worldCoords(a), bc = worldCoords(b);
   return a.commands.length === b.commands.length && ac.length === bc.length
-    && a.commands.every((c, i) => c === b.commands[i]) && ac.every((v, i) => close(v, bc[i]!, size));
+    && a.commands.every((c, i) => c === b.commands[i])
+    && ac.every((v, i) => Math.abs(v - bc[i]!) <= (i % 2 === 0 ? slack.x : slack.y));
 }
 
 /**
@@ -80,7 +81,15 @@ export function pathWithCorners(drawn: Path, attrs: SceneMetaAttrs | undefined):
   };
   const from = boundsOfPath(spec);
   const to = boundsOfPath(drawn);
-  const m = rectToRect(from.x, from.y, from.width, from.height, to.x, to.y, to.width, to.height);
-  const placed = transformPath(spec, m) as PolygonPath;
-  return drawsAlike(resolveCorners(placed), asPolygonPath(drawn), Math.max(to.width, to.height)) ? placed : drawn;
+  const drawing = asPolygonPath(drawn);
+  const boxMap = rectToRect(from.x, from.y, from.width, from.height, to.x, to.y, to.width, to.height);
+  const placed = transformPath(spec, boxMap) as PolygonPath;
+  if (drawsAlike(resolveCorners(placed), drawing, writtenSlack(from, boxMap))) return placed;
+
+  const outline = resolveCorners(spec);
+  if (outline.commands.length !== drawing.commands.length || !outline.commands.every((c, i) => c === drawing.commands[i])) return drawn;
+  const fitted = fitAffine(worldCoords(outline), worldCoords(drawing));
+  if (!fitted) return drawn;
+  const carried = transformPath(spec, fitted) as PolygonPath;
+  return drawsAlike(resolveCorners(carried), drawing, writtenSlack(from, fitted)) ? carried : drawn;
 }

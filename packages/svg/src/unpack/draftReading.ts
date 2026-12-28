@@ -5,7 +5,8 @@ import { framedTextReading, type FramedTextReading } from '../text/framedText';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '../types';
 import { emptyResultOf } from './draftLeaf';
 import type { SvgDraftPose } from './draftPose';
-import { holdsEffect, scenePageOf } from './draftSceneMeta';
+import { scenePageOf } from '../meta/sceneMetaPages';
+import { holdsEffect } from './draftSceneMeta';
 import type { SvgLeafNode } from './unpack';
 
 /** A mark's `<g>` in its parts: the mark's own element, the `<g>` of its children, and what follows that. */

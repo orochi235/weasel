@@ -251,6 +251,7 @@ export {
   PATH_EFFECT,
   PATH_EFFECT_KINDS,
   isPathEffectKind,
+  pathEffectFault,
   pathEffectNode,
   pathEffectOf,
   pathEffectParts,

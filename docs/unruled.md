@@ -9,6 +9,19 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2409 (2026-12-28): SVG metadata
+
+- 2026-12-28 (the ruling's direction, scour fix 2409): an SVG metadata element that inherits `xml:space="preserve"`
+  from outside its metadata tree writes that attribute on the element itself when saved (`svg.meta~b1` D30).
+- 2026-12-28 (the ruling's direction, scour fix 2409): SVG metadata attributes with the same namespace URI and local
+  name collapse to one. The prefix the reader uses wins when present, and conflicting values warn (`svg.meta~b1` D35).
+- 2026-12-28 (the ruling's direction, scour fix 2409): an SVG outline rounded more coarsely by another editor opens
+  with the corners as drawn when its coordinates no longer match the editable corner metadata within writing
+  precision (`svg.meta~b1` D29).
+- 2026-12-28 (the ruling's direction, scour fix 2409): a transform on an SVG group or its ancestors carries that
+  group's saved box. Changes to the children's geometry beyond that transform still adjust the box
+  (`svg.meta~b1` D39).
+
 ## Audit scour fix 2364 (2026-12-27): forge's CSS Vars panel
 
 - 2026-12-27 (the ruling's direction, scour fix 2364): the CSS Vars panel saves into win9x, platinum, mac-classic, and
