@@ -296,7 +296,7 @@ never drops one.
 The plugin collects every `@icon` literal in every module the build transforms, `node_modules`
 included. It reads the table beside each `icons.gen` module a transform meets, and the table each
 package declares in its `weaselIcons.table` field (or, with the field and no built table, the source
-tables under its `src`). A package's declared table of a namespace that one of its own source tables
+tables in that package, including its root and excluding nested packages, `node_modules`, `dist`, and dot directories). A package's declared table of a namespace that one of its own source tables
 in play holds is dropped, since it can be a stale build; any other declared table, another copy of the
 same package included, is merged beneath the source tables, filling the glyphs they lack (of two
 declared copies, the one beside the later module id wins). At the end of the build it settles, in module-id order, and fails on:

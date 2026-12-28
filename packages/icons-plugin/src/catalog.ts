@@ -2,8 +2,8 @@ import type { IconGlyph, IconTable } from '@weasel-js/icons';
 // Relative, and so bundled in: vite and tsup configs load this from source, before any dist exists.
 import { splitIconRef } from '../../icons/src/names.ts';
 import { dirname, isAbsolute } from 'node:path';
-import { declaredTables, packageDirFinder, readTables, tableBeside, tableFileBeside, type TableFile, type Unreadable } from './tables.ts';
-import { USED, admits, subset, type VariantFilter } from './virtual.ts';
+import { declaredTables, packageDirFinder, readTables, staleBeside, tableBeside, tableFileBeside, type TableFile, type Unreadable } from './tables.ts';
+import { USED, admits, subset, type Variant, type VariantFilter } from './virtual.ts';
 
 /** What one transformed module read. */
 export interface ModuleUse {
@@ -48,16 +48,6 @@ export function tablesFrom(gens: Iterable<string>, pkgs: Iterable<string>, unrea
   const stale = staleBeside(source);
   const declared = [...pkgs].flatMap((p) => readTables(declaredTables(p, unreadable).files, unreadable).filter((t) => !stale(p, t)));
   return { source, declared };
-}
-
-/**
- * Whether `t`, read from package directory `pkg`, is that package's own table of a namespace one of `source` holds: its
- * stale built copy, or the very file, met again as the package's source fallback.
- */
-export function staleBeside(source: readonly TableFile[]): (pkg: string, t: TableFile) => boolean {
-  const packageDir = packageDirFinder(() => {});
-  const own = new Set(source.map((s) => `${packageDir(s.file) ?? ''}\0${s.table.namespace}`));
-  return (pkg, t) => own.has(`${pkg}\0${t.table.namespace}`);
 }
 
 const sameIcons = (a: IconTable, b: IconTable) => {
@@ -122,7 +112,7 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
    */
   const add = (ctx: object, { file, table }: TableFile, rank = 0): boolean => {
     const { namespace } = table;
-    if (namespace === 'all' || namespace === USED) {
+    if (namespace === 'all' || namespace === '') {
       fail(ctx, `${table.owner}'s icon namespace "${namespace}" is reserved for a built-in variant of virtual:weasel-icons`);
     }
     if (Object.hasOwn(variants, namespace)) {
@@ -187,7 +177,7 @@ export function iconCatalog(variants: Record<string, VariantFilter>) {
       }
     },
     /** The tables a variant holds; in dev the used variant holds every table. */
-    variant(ctx: object, variant: string, dev: boolean): IconTable[] {
+    variant(ctx: object, variant: Variant, dev: boolean): IconTable[] {
       const all = [...tables.values()];
       if (variant === USED) return dev ? all : subset(all, (ns, name) => refs.has(`${ns}:${name}`));
       if (variant === 'all') return all;

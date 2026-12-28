@@ -50,7 +50,7 @@ function build(uses: readonly Use[]): string {
   } catch (err) {
     return `error: ${(err as Error).message}`;
   }
-  const out = [USED, 'all', 'picks', 'faces', 'core', '__proto__', 'é'].map((v) => {
+  const out = ([USED, 'all', 'picks', 'faces', 'core', '__proto__', 'é'] as const).map((v) => {
     try {
       return [v, catalog.variant({}, v, false)];
     } catch (err) {

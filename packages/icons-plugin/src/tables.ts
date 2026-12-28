@@ -1,4 +1,4 @@
-import { existsSync, globSync, lstatSync, readdirSync, readFileSync, realpathSync, type Dirent } from 'node:fs';
+import { existsSync, globSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync, type Dirent } from 'node:fs';
 import { basename, dirname, join, parse, resolve, sep } from 'node:path';
 import type { IconTable } from '@weasel-js/icons';
 import { parse as parseYaml } from 'yaml';
@@ -54,12 +54,6 @@ export function tableBeside(genFile: string, unreadable?: Unreadable): TableFile
 /** The tables in `files`, less any that will not read. */
 export const readTables = (files: readonly string[], unreadable?: Unreadable) => files.flatMap((f) => read(f, unreadable) ?? []);
 
-/** Where a package's source tables lie: its `src`, or the package itself when it has none. */
-const sourceRoot = (pkgDir: string) => (existsSync(join(pkgDir, 'src')) ? join(pkgDir, 'src') : pkgDir);
-
-/** Every source table file beside an icons.gen under a package's {@link sourceRoot}. */
-const packageSourceTableFiles = (pkgDir: string, unreadable?: Unreadable) => sourceTableFilesUnder(sourceRoot(pkgDir), unreadable);
-
 /** What a search for tables turned on, found or not: a change to any of it can change the answer. */
 export interface Watched {
   readonly files: readonly string[];
@@ -82,8 +76,8 @@ export function declaredTables(pkgDir: string, unreadable?: Unreadable): Declare
   if (!field) return { built: undefined, files: [], watch: { files: [pkgFile], dirs: [] } };
   const built = field.table ? join(pkgDir, field.table) : undefined;
   if (built && existsSync(built)) return { built, files: [built], watch: { files: [pkgFile, built], dirs: [] } };
-  const files = packageSourceTableFiles(pkgDir, unreadable);
-  return { built, files, watch: { files: [pkgFile, ...(built ? [built] : []), ...files], dirs: [sourceRoot(pkgDir)] } };
+  const files = sourceTableFilesUnder(pkgDir, unreadable);
+  return { built, files, watch: { files: [pkgFile, ...(built ? [built] : []), ...files], dirs: [pkgDir] } };
 }
 
 // A manifest with no name, such as a `dist/package.json` holding only `type`, does not root a package. One that will
@@ -107,32 +101,52 @@ export function packageDirFinder(unreadable?: Unreadable) {
   return (file: string) => find(dirname(file));
 }
 
+/**
+ * Whether `t`, read from package directory `pkg`, is that package's own table of a namespace one of `source` holds: its
+ * stale built copy, or the very file, met again as the package's source fallback.
+ */
+export function staleBeside(source: readonly TableFile[]): (pkg: string, t: TableFile) => boolean {
+  const packageDir = packageDirFinder(() => {});
+  const own = new Set(source.map((s) => `${packageDir(s.file) ?? ''}\0${s.table.namespace}`));
+  return (pkg, t) => own.has(`${pkg}\0${t.table.namespace}`);
+}
+
 const SKIP = new Set(['node_modules', 'dist']);
 const OWN_FIXTURES = join(import.meta.dirname, 'fixtures');
 
-/**
- * `dir`'s entries, or none when it will not list: `unreadable` hears why, and without one the error throws, unless
- * the directory is gone, as one removed during a walk is.
- */
-function listing(dir: string, unreadable?: Unreadable): Dirent[] {
+/** A scan probe skips paths that disappear and reports errors when the caller supplies a listener. */
+function probePath<T>(path: string, probe: (path: string) => T, unreadable?: Unreadable): T | undefined {
   try {
-    return readdirSync(dir, { withFileTypes: true });
+    return probe(path);
   } catch (error) {
-    if (unreadable) unreadable(dir, error as Error);
+    if (unreadable) unreadable(path, error as Error);
     else if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    return [];
+    return undefined;
   }
 }
 
-/** Every table file sitting beside a generated icons.gen anywhere under `dir`, outside `node_modules`, `dist` and this plugin's test fixtures. */
+function realPath(path: string, unreadable?: Unreadable): string | undefined {
+  return probePath(path, (file) => realpathSync(file), unreadable);
+}
+
+function listing(dir: string, unreadable?: Unreadable): Dirent[] {
+  return probePath(dir, (path) => readdirSync(path, { withFileTypes: true }), unreadable) ?? [];
+}
+
+/** Source tables beside an icons.gen in this package, excluding nested packages, output, dependencies, and dot directories. */
 export function sourceTableFilesUnder(dir: string, unreadable?: Unreadable): string[] {
   const out: string[] = [];
   const walk = (d: string) => {
     const entries = listing(d, unreadable);
-    if (entries.some((e) => e.isFile() && isGenFileName(e.name)) && existsSync(join(d, 'icons.table.json'))) out.push(join(d, 'icons.table.json'));
+    const hasGenerator = entries.some((e) =>
+      isGenFileName(e.name) && (e.isFile() || (e.isSymbolicLink() && probePath(join(d, e.name), statSync, unreadable)?.isFile())),
+    );
+    if (hasGenerator && existsSync(join(d, 'icons.table.json'))) out.push(join(d, 'icons.table.json'));
     for (const e of entries) {
       const path = join(d, e.name);
-      if (e.isDirectory() && !SKIP.has(e.name) && !e.name.startsWith('.') && path !== OWN_FIXTURES) walk(path);
+      if (e.isDirectory() && !SKIP.has(e.name) && !e.name.startsWith('.') && path !== OWN_FIXTURES && !roots(join(path, 'package.json'), unreadable)) {
+        walk(path);
+      }
     }
   };
   if (existsSync(dir)) walk(dir);
@@ -148,14 +162,21 @@ export interface Reach {
 
 /**
  * The tables a package directory ships, or, when its code is `served` from source or its declared table is not built,
- * the source tables under its `src`. Its files list the source ones ahead of the built one, which gives way to them.
+ * its source tables. Its files list the source ones ahead of the built one, which gives way to them.
  */
 export function packageReach(dir: string, served: boolean, unreadable?: Unreadable): Reach & { readonly watch: Watched } {
   const { built, files, watch } = declaredTables(dir, unreadable);
   // Code served from source can be ahead of its built table, which can lag a glyph just added.
-  const own = served ? packageSourceTableFiles(dir, unreadable) : [];
+  const hasBuiltTable = built !== undefined && files.includes(built);
+  const own = served && (hasBuiltTable || files.length === 0) ? sourceTableFilesUnder(dir, unreadable) : [];
   const fromSource = readTables(own, unreadable);
-  return { files: [...new Set([...own, ...files, ...(built ? [built] : [])])], tables: fromSource.length > 0 ? fromSource : readTables(files, unreadable), watch };
+  const stale = staleBeside(fromSource);
+  const declared = readTables(files, unreadable).filter((table) => !stale(dir, table));
+  return {
+    files: [...new Set([...own, ...files, ...(built ? [built] : [])])],
+    tables: [...fromSource, ...declared],
+    watch,
+  };
 }
 
 /** Whether a package at real path `dir` is served from source: one out of every `node_modules`. */
@@ -163,14 +184,16 @@ const servedFromSource = (dir: string) => !dir.split(sep).includes('node_modules
 
 /**
  * The tables a package ships, or, when it is a linked workspace package or its declared table
- * is not built, the source tables under its `src`.
+ * is not built, its source tables.
  */
-function packageTables(pkg: string, unreadable?: Unreadable): Reach {
+function packageTables(pkg: string, unreadable?: Unreadable): Reach | undefined {
   // By its real path, as a bundler and a file watcher name a linked package's files. A link into a `node_modules`, as
   // pnpm makes for every dependency, is an installed package; only one out of every `node_modules` is a workspace's.
-  const symlink = lstatSync(pkg).isSymbolicLink();
-  const dir = symlink ? realpathSync(pkg) : pkg;
-  return packageReach(dir, symlink && servedFromSource(dir), unreadable);
+  const stat = probePath(pkg, lstatSync, unreadable);
+  if (!stat) return undefined;
+  const symlink = stat.isSymbolicLink();
+  const dir = symlink ? realPath(pkg, unreadable) : pkg;
+  return dir === undefined ? undefined : packageReach(dir, symlink && servedFromSource(dir), unreadable);
 }
 
 /**
@@ -221,8 +244,8 @@ export function workspacePackageDirs(rootDir: string, unreadable?: Unreadable): 
 /**
  * Every table the app at `root` can reach without a transform: its own source tables, those of
  * each package in a `node_modules` at `root` or above it and of every package those depend on, however
- * deep it is installed (pnpm keeps none of them hoisted), and the source tables of the workspace
- * packages of the nearest workspace root above it. Dev and vitest use this, since vite pre-bundles
+ * deep it is installed (pnpm keeps none of them hoisted), and the tables of the workspace
+ * packages of the nearest workspace root above it and their dependencies. Dev and vitest use this, since vite pre-bundles
  * dependencies with esbuild, skipping the plugin, and a virtual module can load before the modules
  * that would reveal a table are transformed.
  *
@@ -245,7 +268,7 @@ export function reachableTables(root: string, unreadable?: Unreadable): Reach {
   takeFiles(sourceTableFilesUnder(root, unreadable));
   for (let dir = root; ; dir = dirname(dir)) {
     const workspace = workspacePackageDirs(dir, unreadable);
-    for (const pkg of workspace ?? []) takeFiles(packageSourceTableFiles(pkg, unreadable));
+    for (const pkg of workspace ?? []) take(packageReach(pkg, true, unreadable));
     const nm = join(dir, 'node_modules');
     if (existsSync(nm)) {
       const names = (d: string) => listing(d, unreadable).map((e) => e.name);
@@ -254,14 +277,19 @@ export function reachableTables(root: string, unreadable?: Unreadable): Reach {
       );
       for (const pkg of dirs) {
         if (!existsSync(join(pkg, 'package.json'))) continue;
+        const found = packageTables(pkg, unreadable);
+        if (!found) continue;
         direct.push(pkg);
-        take(packageTables(pkg, unreadable));
+        take(found);
       }
     }
     // A worktree's `.git` is a file, a main checkout's a directory.
     if (workspace || dir === parse(dir).root || existsSync(join(dir, '.git'))) {
       // After every direct entry, so the nearest copy of a package still wins.
-      for (const pkg of dependenciesOf(direct, unreadable)) take(packageTables(pkg, unreadable));
+      for (const pkg of dependenciesOf([...direct, ...(workspace ?? [])], unreadable)) {
+        const found = packageTables(pkg, unreadable);
+        if (found) take(found);
+      }
       return { files: [...new Set(files)], tables: [...new Map(tables.map((t) => [t.file, t])).values()] };
     }
   }
@@ -278,7 +306,7 @@ const isTop = (dir: string, unreadable?: Unreadable) =>
  * keeps beside its dependent in `.pnpm`, and one npm nests in another's `node_modules`. Each real directory once.
  */
 function dependenciesOf(from: readonly string[], unreadable?: Unreadable): string[] {
-  const seen = new Set(from.map((p) => realpathSync(p)));
+  const seen = new Set(from.flatMap((p) => realPath(p, unreadable) ?? []));
   const tops = new Map<string, boolean>();
   const top = (dir: string) => {
     if (!tops.has(dir)) tops.set(dir, isTop(dir, unreadable));
@@ -296,11 +324,13 @@ function dependenciesOf(from: readonly string[], unreadable?: Unreadable): strin
   const queue = [...seen];
   for (let real = queue.shift(); real !== undefined; real = queue.shift()) {
     type Deps = Record<string, unknown> | undefined;
-    const manifest = readOr<{ dependencies?: Deps; optionalDependencies?: Deps; peerDependencies?: Deps }>(join(real, 'package.json'), unreadable);
+    const manifest = probePath(join(real, 'package.json'), readJson, unreadable) as
+      | { dependencies?: Deps; optionalDependencies?: Deps; peerDependencies?: Deps }
+      | undefined;
     const names = new Set([manifest?.dependencies, manifest?.optionalDependencies, manifest?.peerDependencies].flatMap((d) => (d ? Object.keys(d) : [])));
     for (const name of names) {
       const hit = resolveFrom(real, name);
-      const at = hit && realpathSync(hit);
+      const at = hit && realPath(hit, unreadable);
       if (!at || seen.has(at)) continue;
       seen.add(at);
       queue.push(at);
@@ -312,10 +342,10 @@ function dependenciesOf(from: readonly string[], unreadable?: Unreadable): strin
 
 const EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
 
-/** The icons.gen source file an import specifier names, relative to its importer: a `.js`
- *  specifier names its `.ts` source too, as a TypeScript importer writes one. */
+/** The on-disk generator a relative or absolute specifier can name without a bundler resolution. */
 export function genFile(specifier: string, importer: string): string | undefined {
   const base = resolve(dirname(importer), specifier);
   const source = base.replace(/\.([cm]?)js(x?)$/, '.$1ts$2');
-  return [...EXTENSIONS.map((e) => base + e), base, source].find((f) => existsSync(f) && /\.[cm]?[jt]sx?$/.test(f));
+  const tsx = base.replace(/\.js$/, '.tsx');
+  return [base, source, tsx, ...EXTENSIONS.map((e) => base + e)].find((f) => /\.[cm]?[jt]sx?$/.test(f) && existsSync(f));
 }

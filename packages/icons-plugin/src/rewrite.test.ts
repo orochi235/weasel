@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { collectIconRefs } from './collect';
+import { parseModule } from './parse';
 import { rewriteIconCalls } from './rewrite';
 
 const ns = (spec: string) => (spec.endsWith('icons.gen') ? 'core' : undefined);
@@ -107,6 +108,52 @@ describe('rewriteIconCalls on imports it cannot follow', () => {
     }
     const nested = `import { createRequire } from 'node:module';\nfunction f() { const require = createRequire(import.meta.url); return require('./icons.gen'); }\n`;
     expect(warned(nested)).toMatch(/w\.ts.*require/);
+  });
+
+  it('follows renamed loaders to the Node module binding that creates them', () => {
+    for (const setup of [
+      `import { createRequire as make } from 'node:module'; const load = make(import.meta.url);`,
+      `import * as node from 'module'; const alias = node; const { createRequire: make } = alias; const load = make(import.meta.url);`,
+      `import module from 'node:module'; const make = module['createRequire']; const alias = make; const load = alias(import.meta.url);`,
+    ]) expect(warned(`${setup} load('./icons.gen.cjs');`), setup).toMatch(/w\.ts.*require/);
+
+    for (const source of [
+      `const require = assets.createRequire(); require('./icons.gen');`,
+      `function createRequire() { return assets.load; } const require = createRequire(); require('./icons.gen');`,
+      `import { createRequire } from 'node:module'; function f(createRequire) { const require = createRequire(); require('./icons.gen'); }`,
+      `import * as node from 'module'; function f(node) { const { createRequire } = node; const require = createRequire(); require('./icons.gen'); }`,
+      `import { createRequire } from 'node:module'; const load = createRequire(import.meta.url); function f(load) { load('./icons.gen'); }`,
+      `import { type createRequire } from 'node:module'; const require = createRequire(); require('./icons.gen');`,
+    ]) expect(warned(source), source).toBe('');
+
+    const merged = `
+      import { createRequire } from 'node:module';
+      namespace N { const make = createRequire; export const require = make(import.meta.url); }
+      namespace N { require('./icons.gen.cjs'); }
+    `;
+    expect(warned(merged)).toMatch(/w\.ts.*require/);
+
+    const alias = `
+      import { createRequire } from 'node:module';
+      const make = createRequire;
+      function f(createRequire) { const load = make(import.meta.url); load('./icons.gen'); }
+    `;
+    expect(warned(alias)).toMatch(/w\.ts.*require/);
+  });
+
+  it('lets a Node loader shadow an imported icon helper', () => {
+    const source = `
+      import { icon } from './icons.gen';
+      import { createRequire } from 'node:module';
+      function f() {
+        const icon = createRequire(import.meta.url);
+        return icon('node:fs');
+      }
+      export const undo = icon('undo');
+    `;
+    const code = rewriteIconCalls(source, 'loader.ts', ns)!.code;
+    expect(code).toContain("return icon('node:fs')");
+    expect(collectIconRefs(code, 'loader.ts')).toEqual(['core:undo']);
   });
 
   it('warns on a re-export of icon, from the module or through a local', () => {
@@ -394,4 +441,70 @@ describe('rewriteIconCalls on a local that shadows the import', () => {
     ].join('\n');
     expect(refs(src)).toEqual(['core:other', 'core:outside']);
   });
+});
+
+it('keeps a rewritten parenthesized statement separate from its preceding keyword', () => {
+  const prefix = `import { icon } from './icons.gen';\n`;
+  const code = prefix + `if (enabled) show(); else(icon)('undo'); do(icon)('undo'); while (false);`;
+  const rewritten = rewriteIconCalls(code, 'a.js', ns)!.code;
+  expect('error' in parseModule(rewritten, 'a.js')).toBe(false);
+  expect(collectIconRefs(rewritten, 'a.js')).toEqual(['core:undo', 'core:undo']);
+  expect(rewritten).toContain('else void');
+  expect(rewritten).toContain('do void');
+});
+
+it('resolves parameter decorators outside the function and defaults inside it', () => {
+  const source = `
+    import { icon } from './icons.gen';
+    class Example {
+      constructor(@inject(icon('constructor')) public icon: string) {}
+      method(@inject(icon('method')) value = icon('default'), icon = local) {}
+      destructure(@inject(icon('pattern')) { icon }: Options) {}
+      rest(@inject(icon('rest')) ...icon: string[]) {}
+    }
+  `;
+  expect(collectIconRefs(rewriteIconCalls(source, 'decorators.ts', ns)!.code, 'decorators.ts')).toEqual([
+    'core:constructor', 'core:method', 'core:pattern', 'core:rest',
+  ]);
+});
+
+it('only shadows icon with a namespace that has value declarations', () => {
+  const source = `
+    import { icon } from './icons.gen';
+    namespace Types {
+      namespace icon.Nested { export interface Options {} export type Alias = Options; }
+      export const value = icon('type-only');
+    }
+    namespace Values {
+      namespace icon.Nested { export const option = 1; }
+      export const value = icon('value');
+    }
+    namespace Ambient {
+      declare namespace icon { function local(): void; }
+      export const value = icon('ambient');
+    }
+  `;
+  expect(collectIconRefs(rewriteIconCalls(source, 'namespaces.ts', ns)!.code, 'namespaces.ts')).toEqual(['core:type-only']);
+});
+
+it('resolves exported values across namespace blocks at the same path', () => {
+  const source = `
+    import { icon } from './icons.gen';
+    namespace Merged { export function icon(x: string) { return x; } }
+    namespace Merged { export const value = icon('merged'); }
+    namespace Merged.Child { export const value = icon('parent'); }
+    namespace Dotted.Inner { export var icon = local; }
+    namespace Dotted { export namespace Inner { export const value = icon('dotted'); } }
+    namespace Nested { export namespace Inner { export const icon = local; } }
+    namespace Nested { export namespace Inner { export const value = icon('nested'); } }
+    namespace Private { const icon = local; }
+    namespace Private { export const value = icon('private'); }
+    namespace TypeOnly { export interface icon {} }
+    namespace TypeOnly { export const value = icon('type-only'); }
+    namespace Separate { namespace Inner { export const icon = local; } }
+    namespace Separate { namespace Inner { export const value = icon('separate'); } }
+  `;
+  expect(collectIconRefs(rewriteIconCalls(source, 'namespaces.ts', ns)!.code, 'namespaces.ts')).toEqual([
+    'core:private', 'core:type-only', 'core:separate',
+  ]);
 });

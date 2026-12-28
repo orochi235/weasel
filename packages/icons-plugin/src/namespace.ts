@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { ParseResult, Program } from 'oxc-parser';
 import { literalArg, nameOf, type Node } from './gens.ts';
 import { parseModule } from './parse.ts';
-import { unwrapped } from './scope.ts';
+import { unwrapped } from './scopeNodes.ts';
 import { tableBeside, tableFileBeside, type Unreadable } from './tables.ts';
 import { walk } from './walk.ts';
 

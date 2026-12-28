@@ -5,7 +5,8 @@ import { refFor } from '../../icons/src/names.ts';
 import { annotationAt } from './collect.ts';
 import { literalArg, nameOf, readGens, takesIcon, type Node } from './gens.ts';
 import { jsString } from './literal.ts';
-import { unshadowedUses, unwrapped } from './scope.ts';
+import { unshadowedUses } from './scope.ts';
+import { unwrapped } from './scopeNodes.ts';
 import { walk } from './walk.ts';
 
 export interface RewriteResult {
@@ -92,7 +93,8 @@ export function rewriteIconCalls(
     const start = node.start as number;
     const literal = annotationAt(code, start) + jsString(ref);
     // A string alone in a statement can be a directive, and one in parentheses would join a line before it that has no semicolon.
-    s.overwrite(start, node.end as number, statements.has(node) ? `void ${literal}` : literal);
+    const separator = /[\p{ID_Continue}$\u200c\u200d]$/u.test(code.slice(Math.max(0, start - 2), start)) ? ' ' : '';
+    s.overwrite(start, node.end as number, statements.has(node) ? `${separator}void ${literal}` : literal);
   }, () => others++);
   if (others > 0) {
     warn?.(`${id}: icon from an icons.gen module is used other than as a direct call in ${others} place(s), which are not rewritten, so their glyphs can miss a trimmed build`);

@@ -1,116 +1,9 @@
 import type { Program } from 'oxc-parser';
+import { namespaceScopes } from './namespaceScope.ts';
+import { bindingScope, FUNCTIONS, lexicalBindings, moduleBindings, namedBinding, patternBindings, scope, varBindings, variableDeclaration, type Scope } from './scopeBindings.ts';
+import { isRequireCall } from './requireScope.ts';
+import { isNode, unwrapped, type Node } from './scopeNodes.ts';
 import { child, childKeys } from './walk.ts';
-
-interface Node {
-  readonly type: string;
-  readonly [key: string]: unknown;
-}
-
-type Scope = ReadonlySet<string>;
-
-const FUNCTIONS = new Set([
-  'FunctionDeclaration',
-  'FunctionExpression',
-  'ArrowFunctionExpression',
-  // Bodiless: an overload, a `declare function` and an abstract or overloaded method.
-  'TSDeclareFunction',
-  'TSEmptyBodyFunctionExpression',
-]);
-/** Nodes a `var` does not hoist out of. */
-const VAR_BARRIERS = new Set([...FUNCTIONS, 'ClassBody', 'StaticBlock', 'TSModuleDeclaration']);
-/** Bodies that are a `var` scope of their own, as a function body is. */
-const VAR_SCOPES = new Set(['StaticBlock', 'TSModuleBlock']);
-const LEXICAL_DECLARATIONS = new Set(['ClassDeclaration', 'FunctionDeclaration', 'TSDeclareFunction', 'TSEnumDeclaration', 'TSModuleDeclaration', 'TSImportEqualsDeclaration']);
-
-const isNode = (value: unknown): value is Node =>
-  value !== null && typeof value === 'object' && typeof (value as { type?: unknown }).type === 'string';
-
-/** Every name a binding pattern declares. */
-function bindingNames(pattern: unknown, out: string[] = []): string[] {
-  if (!isNode(pattern)) return out;
-  switch (pattern.type) {
-    case 'Identifier':
-      out.push(pattern.name as string);
-      break;
-    case 'ObjectPattern':
-      for (const p of pattern.properties as Node[]) bindingNames(p.type === 'RestElement' ? p : p.value, out);
-      break;
-    case 'ArrayPattern':
-      for (const e of pattern.elements as unknown[]) bindingNames(e, out);
-      break;
-    case 'RestElement':
-      bindingNames(pattern.argument, out);
-      break;
-    case 'AssignmentPattern':
-      bindingNames(pattern.left, out);
-      break;
-    case 'TSParameterProperty':
-      bindingNames(pattern.parameter, out);
-      break;
-  }
-  return out;
-}
-
-/** Whether a declarator binds a name to the CommonJS loader, as `require = createRequire(import.meta.url)` does. */
-type IsLoader = (declarator: Node) => boolean;
-
-/** The names a variable declaration binds, less those it binds to the CommonJS loader. */
-const declaratorNames = (decl: Node, isLoader: IsLoader) =>
-  (decl.declarations as Node[]).flatMap((d) => (isLoader(d) ? [] : bindingNames(d.id)));
-
-/** The names `let`, `const`, `class` and `function` declarations directly in `statements` bind, exported ones included. */
-function lexicalNames(statements: readonly Node[], isLoader: IsLoader): string[] {
-  const out: string[] = [];
-  for (const statement of statements) {
-    const exported = statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration';
-    const s = exported && isNode(statement.declaration) ? statement.declaration : statement;
-    if (s.type === 'VariableDeclaration' && s.kind !== 'var') out.push(...declaratorNames(s, isLoader));
-    else if (LEXICAL_DECLARATIONS.has(s.type) && isNode(s.id) && s.id.type === 'Identifier') out.push(s.id.name as string);
-  }
-  return out;
-}
-
-/** The names `var` declarations anywhere in a function body bind, nested functions aside. */
-function varNames(node: unknown, isLoader: IsLoader, out: string[] = []): string[] {
-  if (Array.isArray(node)) {
-    for (const n of node) varNames(n, isLoader, out);
-    return out;
-  }
-  if (!isNode(node) || VAR_BARRIERS.has(node.type)) return out;
-  if (node.type === 'VariableDeclaration' && node.kind === 'var') out.push(...declaratorNames(node, isLoader));
-  for (const key of childKeys(node.type)) varNames(child(node, key), isLoader, out);
-  return out;
-}
-
-const isAmbient = (statement: Node) => (isNode(statement.declaration) ? statement.declaration : statement).declare === true;
-const isTypeOnly = (n: Node) => n.importKind === 'type';
-
-/** The names a module binds at its top level. An ambient declaration binds none: it describes a global. */
-function moduleNames(program: Program, isLoader: IsLoader): string[] {
-  const body = (program.body as unknown as Node[]).filter((s) => !isAmbient(s));
-  const imported = body
-    .filter((s) => s.type === 'ImportDeclaration' && !isTypeOnly(s))
-    .flatMap((s) => (s.specifiers as Node[]).filter((e) => !isTypeOnly(e)).map((e) => (e.local as Node).name as string));
-  return [...imported, ...lexicalNames(body, isLoader), ...varNames(body, isLoader)];
-}
-
-/** Knows `createRequire(…)`, however the module names it, as what gives `program` the CommonJS loader. */
-function loaderIn(program: Program): IsLoader {
-  const makers = new Set(['createRequire']);
-  for (const node of program.body) {
-    if (node.type !== 'ImportDeclaration' || !/^(?:node:)?module$/.test(node.source.value)) continue;
-    for (const e of node.specifiers) {
-      if (e.type === 'ImportSpecifier' && (e.imported.type === 'Identifier' ? e.imported.name : e.imported.value) === 'createRequire') makers.add(e.local.name);
-    }
-  }
-  return ({ init }) => {
-    const call = isNode(init) ? unwrapped(init) : undefined;
-    if (call?.type !== 'CallExpression') return false;
-    const callee = unwrapped(call.callee as Node);
-    const name = callee.type === 'MemberExpression' && !callee.computed ? (callee.property as Node) : callee;
-    return name.type === 'Identifier' && makers.has(name.name as string);
-  };
-}
 
 /** Nodes whose non-computed `key` names a property, not a binding. */
 const KEYED = new Set([
@@ -139,15 +32,15 @@ const OPAQUE = new Set([
   'JSXClosingElement',
 ]);
 /** Keys holding a bare type, or a name that is no reference, under a node that is otherwise read. */
-const NON_VALUE_KEYS: Record<string, ReadonlySet<string>> = {
-  TSAsExpression: new Set(['typeAnnotation']),
-  TSSatisfiesExpression: new Set(['typeAnnotation']),
-  TSTypeAssertion: new Set(['typeAnnotation']),
-  TSEnumMember: new Set(['id']),
-  JSXAttribute: new Set(['name']),
+const NON_VALUE_KEYS = new Map([
+  ['TSAsExpression', new Set(['typeAnnotation'])],
+  ['TSSatisfiesExpression', new Set(['typeAnnotation'])],
+  ['TSTypeAssertion', new Set(['typeAnnotation'])],
+  ['TSEnumMember', new Set(['id'])],
+  ['JSXAttribute', new Set(['name'])],
   // `A.icon` in a type or an `import x = A.icon` names a member of `A`, as a member expression's property does.
-  TSQualifiedName: new Set(['right']),
-};
+  ['TSQualifiedName', new Set(['right'])],
+]);
 
 /** The value a JSX element name reads, if any: the root of a member name, or an identifier that is not an intrinsic tag. */
 function jsxReference(name: Node): Node | undefined {
@@ -159,48 +52,33 @@ function jsxReference(name: Node): Node | undefined {
 const LABELED = new Set(['LabeledStatement', 'BreakStatement', 'ContinueStatement']);
 const one = (key: string): ReadonlySet<string> => new Set([key]);
 
-const ERASED = new Set([
-  'ParenthesizedExpression',
-  'TSNonNullExpression',
-  'TSAsExpression',
-  'TSSatisfiesExpression',
-  'TSTypeAssertion',
-  'TSInstantiationExpression',
-]);
-
-/** The expression under every wrapper around `node` that compiling leaves no trace of: parentheses, assertions and type arguments. */
-export function unwrapped<N extends { readonly type: string }>(node: N): N {
-  let n = node;
-  while (ERASED.has(n.type)) n = (n as N & { readonly expression: N }).expression;
-  return n;
-}
-
 /** The identifier a callee names, through what {@link unwrapped} takes off. */
 function calleeName(callee: Node): string | undefined {
   const n = unwrapped(callee);
   return n.type === 'Identifier' ? (n.name as string) : undefined;
 }
 
-/**
- * Calls `onCall` on each call whose callee is one of `names` and resolves to the module-level
- * binding, and `onOther` on each other value reference to that binding: a parameter or local
- * declaration of the same name in an enclosing scope hides it. Export specifiers are left to the caller.
- * With `global`, a name is the global of that name, which a module-level binding hides too.
- */
-export function unshadowedUses(
-  program: Program,
-  names: ReadonlySet<string>,
-  onCall: (node: Node, name: string) => void,
-  onOther: (node: Node) => void,
-  global = false,
-): void {
-  const isLoader = loaderIn(program);
-  const scope = (outer: Scope, declared: readonly string[]): Scope => {
-    const hidden = declared.filter((n) => names.has(n) && !outer.has(n));
-    return hidden.length === 0 ? outer : new Set([...outer, ...hidden]);
-  };
+type Call = (node: Node, name: string) => void;
+type Reference = (node: Node) => void;
+
+/** Calls the visitors for uses of the given module-level bindings. */
+export function unshadowedUses(program: Program, names: ReadonlySet<string>, onCall: Call, onOther: Reference): void {
+  visitUses(program, onCall, { names, onOther });
+}
+
+/** Calls the visitor for the global CommonJS loader and loaders from Node's createRequire. */
+export function requireCalls(program: Program, onCall: Call): void {
+  visitUses(program, onCall);
+}
+
+function visitUses(program: Program, onCall: Call, references?: { names: ReadonlySet<string>; onOther: Reference }): void {
+  const namespaces = namespaceScopes((body) => [...varBindings(body), ...lexicalBindings(body)]);
   const children = (node: Node, hidden: Scope, skip?: ReadonlySet<string>) => {
     for (const key of childKeys(node.type)) if (!skip?.has(key)) visit(child(node, key), hidden);
+  };
+  const visitBody = (body: Node[], hidden: Scope) => {
+    namespaces.enter(body, hidden);
+    visit(body, hidden);
   };
   const visit = (value: unknown, hidden: Scope): void => {
     if (Array.isArray(value)) {
@@ -210,25 +88,29 @@ export function unshadowedUses(
     if (!isNode(value)) return;
     const node = value;
     if (OPAQUE.has(node.type)) return;
-    const resolves = (name: string | undefined): name is string => name !== undefined && names.has(name) && !hidden.has(name);
+    const resolves = (name: string | undefined): name is string => name !== undefined && references?.names.has(name) === true && !bindingScope(hidden, name);
     if (node.type === 'Identifier') {
-      if (resolves(node.name as string)) onOther(node);
+      if (resolves(node.name as string)) references?.onOther(node);
       return children(node, hidden);
     }
     if (FUNCTIONS.has(node.type)) {
-      const self = node.type === 'FunctionExpression' && isNode(node.id) ? [node.id.name as string] : [];
-      const params = scope(hidden, [...self, ...(node.params as Node[]).flatMap((p) => bindingNames(p))]);
-      visit(node.params, params);
+      const self = node.type === 'FunctionExpression' && isNode(node.id) ? [namedBinding(node.id)] : [];
+      const params = scope(hidden, [...self, ...(node.params as Node[]).flatMap((p) => patternBindings(p))]);
+      for (const param of node.params as Node[]) {
+        visit(param.decorators, hidden);
+        if (param.type === 'Identifier') continue;
+        children(param, params, one('decorators'));
+      }
       const body = node.body as Node | null;
       if (body?.type === 'BlockStatement') {
-        visit(body.body, scope(params, [...varNames(body.body, isLoader), ...lexicalNames(body.body as Node[], isLoader)]));
+        visitBody(body.body as Node[], scope(params, [...varBindings(body.body), ...lexicalBindings(body.body as Node[])]));
       } else visit(body, params);
       return;
     }
     switch (node.type) {
       case 'CallExpression': {
         const name = calleeName(node.callee as Node);
-        if (!resolves(name)) break;
+        if (name === undefined || !(references ? resolves(name) : isRequireCall(hidden, name))) break;
         onCall(node, name);
         return children(node, hidden, one('callee'));
       }
@@ -243,38 +125,43 @@ export function unshadowedUses(
         return children(node, hidden, one('id'));
       case 'JSXOpeningElement': {
         const ref = jsxReference(node.name as Node);
-        if (ref && resolves(ref.name as string)) onOther(ref);
+        if (ref && resolves(ref.name as string)) references?.onOther(ref);
         return children(node, hidden, one('name'));
       }
       case 'BlockStatement':
-      case 'StaticBlock':
-      case 'TSModuleBlock': {
+      case 'StaticBlock': {
         const body = node.body as Node[];
-        const vars = VAR_SCOPES.has(node.type) ? varNames(body, isLoader) : [];
-        return visit(body, scope(hidden, [...vars, ...lexicalNames(body, isLoader)]));
+        const vars = node.type === 'StaticBlock' ? varBindings(body) : [];
+        return visitBody(body, scope(hidden, [...vars, ...lexicalBindings(body)]));
       }
+      case 'TSModuleBlock':
+        return visitBody(node.body as Node[], namespaces.get(node) ?? hidden);
       case 'SwitchStatement': {
         visit(node.discriminant, hidden);
         const cases = node.cases as Node[];
-        return visit(cases, scope(hidden, lexicalNames(cases.flatMap((c) => c.consequent as Node[]), isLoader)));
+        const body = cases.flatMap((c) => c.consequent as Node[]);
+        const shared = scope(hidden, lexicalBindings(body));
+        namespaces.enter(body, shared);
+        return visit(cases, shared);
       }
       case 'ForStatement':
       case 'ForInStatement':
       case 'ForOfStatement': {
         const head = (node.type === 'ForStatement' ? node.init : node.left) as Node | null;
-        if (head?.type === 'VariableDeclaration' && head.kind !== 'var') return children(node, scope(hidden, declaratorNames(head, isLoader)));
+        if (head?.type === 'VariableDeclaration' && head.kind !== 'var') return children(node, scope(hidden, variableDeclaration(head)));
         break;
       }
       case 'CatchClause':
-        return children(node, scope(hidden, bindingNames(node.param)));
+        return children(node, scope(hidden, patternBindings(node.param)));
       case 'ClassExpression':
-        if (isNode(node.id)) return children(node, scope(hidden, [node.id.name as string]));
+        if (isNode(node.id)) return children(node, scope(hidden, [namedBinding(node.id)]));
         break;
     }
-    if (Object.hasOwn(NON_VALUE_KEYS, node.type)) return children(node, hidden, NON_VALUE_KEYS[node.type]);
+    const nonValue = NON_VALUE_KEYS.get(node.type);
+    if (nonValue) return children(node, hidden, nonValue);
     if (KEYED.has(node.type) && !node.computed) return children(node, hidden, one('key'));
     if (LABELED.has(node.type)) return children(node, hidden, one('label'));
     children(node, hidden);
   };
-  visit(program.body, scope(new Set(), global ? moduleNames(program, isLoader) : []));
+  visitBody(program.body as unknown as Node[], scope(undefined, references ? [] : moduleBindings(program)));
 }

@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -358,4 +358,65 @@ it('stops its upward walk at the root of the repository holding a project with n
   writeFileSync(join(worktree, 'package.json'), JSON.stringify({ name: 'app' }));
   expect(reachableTables(worktree).tables.map(({ table: t }) => t.namespace)).not.toContain('stray');
   expect(reachableTables(outer).tables.map(({ table: t }) => t.namespace)).toContain('stray');
+});
+
+it('discovers package-root icons alongside src and leaves excluded nested packages out', () => {
+  const root = realpathSync(temp());
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'app', workspaces: ['packages/*', '!packages/archive'] }));
+  for (const name of ['current', 'archive']) {
+    const pkg = join(root, 'packages', name);
+    mkdirSync(join(pkg, 'src'), { recursive: true });
+    writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name }));
+    writeFileSync(join(pkg, 'icons.gen.ts'), '');
+    writeFileSync(join(pkg, 'icons.table.json'), JSON.stringify({ namespace: 'ui', owner: name, icons: {} }));
+  }
+  const app = join(root, 'app');
+  mkdirSync(join(app, 'node_modules'), { recursive: true });
+  symlinkSync(join(root, 'packages', 'current'), join(app, 'node_modules', 'current'));
+  expect.soft(reachableTables(app).tables.map(({ table }) => table.owner)).toEqual(['current']);
+  expect(reachableTables(root).tables.map(({ table }) => table.owner)).toEqual(['current']);
+});
+
+it('reads a source table beside a generator symlink', () => {
+  const root = temp();
+  const pkg = join(root, 'pkg');
+  mkdirSync(pkg);
+  writeFileSync(join(root, 'shared.ts'), '');
+  writeFileSync(join(pkg, 'icons.table.json'), '{}');
+  symlinkSync(join(root, 'missing.ts'), join(pkg, 'icons.gen.js'));
+  symlinkSync(root, join(pkg, 'icons.gen.jsx'));
+  expect(sourceTableFilesUnder(pkg)).toEqual([]);
+  symlinkSync(join(root, 'shared.ts'), join(pkg, 'icons.gen.ts'));
+  expect(sourceTableFilesUnder(pkg)).toEqual([join(pkg, 'icons.table.json')]);
+});
+
+it("discovers a workspace member's built namespace alongside its unrelated source namespace", () => {
+  const root = temp();
+  const pkg = join(root, 'pkg');
+  mkdirSync(join(pkg, 'src'), { recursive: true });
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ workspaces: ['pkg'] }));
+  writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'pkg', weaselIcons: { table: 'built.json' } }));
+  writeFileSync(join(pkg, 'built.json'), JSON.stringify({ namespace: 'tools', owner: 'pkg', icons: {} }));
+  writeFileSync(join(pkg, 'src', 'icons.gen.ts'), '');
+  writeFileSync(join(pkg, 'src', 'icons.table.json'), JSON.stringify({ namespace: 'ui', owner: 'pkg', icons: {} }));
+  expect(reachableTables(root).tables.map(({ table }) => table.namespace)).toEqual(['ui', 'tools']);
+});
+
+it("discovers an unlinked workspace member's installed icon dependency", () => {
+  const root = temp();
+  const member = join(root, 'pkg');
+  const dep = join(member, 'node_modules', 'icons');
+  mkdirSync(dep, { recursive: true });
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ workspaces: ['pkg'] }));
+  writeFileSync(join(member, 'package.json'), JSON.stringify({ name: 'pkg', dependencies: { icons: '*' } }));
+  writeFileSync(join(dep, 'package.json'), JSON.stringify({ name: 'icons', weaselIcons: { table: 'built.json' } }));
+  writeFileSync(join(dep, 'built.json'), JSON.stringify({ namespace: 'ui', owner: 'icons', icons: {} }));
+  expect(reachableTables(root).tables.map(({ table }) => table.namespace)).toEqual(['ui']);
+});
+
+it('finds a TSX generator for a JavaScript specifier when the bundler has no answer', () => {
+  const root = temp();
+  const gen = join(root, 'icons.gen.tsx');
+  writeFileSync(gen, '');
+  expect(genFile('./icons.gen.js', join(root, 'main.ts'))).toBe(gen);
 });
