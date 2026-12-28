@@ -5159,7 +5159,7 @@
   // before
   <SceneCanvas ambient={[modeShortcuts(modes, handlers), modeTriggers(modes, { enter })]} />
   // after
-  <SceneCanvas ambient={[createModeShortcutsContribution(modes, handlers), createModeTriggersContribution(modes, { enter })]} />
+  <SceneCanvas modes={modes} ambient={[createModeShortcutsContribution(modes, handlers), createModeTriggersContribution(modes, { enter })]} />
   ```
   
   <!-- entry: breaking api -->

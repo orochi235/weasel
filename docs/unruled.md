@@ -11379,3 +11379,17 @@ Calls the lanes made without a ruling:
 - 2026-12-28 (the fixer's call): An `onPath` link names both segment endpoints through the same entry in
   its path list. A link that uses separate entries is reported as unsatisfied, including when those
   entries refer to the same path. The probe can still use a separate entry (geom.constraints D79 and D78).
+## Leaving shortcuts in the resting mode
+
+The resting mode has no session to leave. Neither mode shortcut factory binds an exit, discard, commit, or cancel
+shortcut declared on it. This includes using its exit or cancel shortcut to return to its default tool.
+
+## Empty passes in dispatch records
+
+A dispatch record lists the ranking passes the walk reached, including a pass with no surviving candidates.
+Each dropped candidate names its pass. A record skipped before the walk has an empty pass list.
+
+## Physical pointer reach during capture
+
+Over-only keys and the idle cursor after release follow the innermost surface under the pointer. A hover-through
+surface can also respond over a surface inside it. Pointer capture still owns ongoing drags and held hovers.

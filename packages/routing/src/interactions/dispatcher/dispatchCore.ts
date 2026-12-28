@@ -4,10 +4,9 @@
  * `dispatch` every channel sends through.
  */
 import type { DepName, DepSchema } from '../../index';
-import { getOwn } from '@weasel-js/registry';
+import { createKeyedEmitter, getOwn } from '@weasel-js/registry';
 import { isElement, pressedElementOf } from '@weasel-js/gestures';
-import { flatParentOf } from '../elementAt';
-import { releasedFromCapture } from '../pointerSession';
+import { containsComposed, flatParentOf } from '../elementAt';
 import { clientToCanvas } from '../../viewport/clientToCanvas';
 import type { DepRegistry } from '../actions/depRegistry';
 import type { ActionsRegistry } from '../actions/registry';
@@ -147,6 +146,8 @@ function counted(map: WeakMap<Element, number>, el: Element): () => void {
   };
 }
 
+export const surfaceChanges = createKeyedEmitter<Document>();
+
 /** Count `el` as a dispatcher's surface until the returned release runs, and as one running each channel `channels` turns
  *  on. `takeKeys` gives that dispatcher the keys; leave it out for one with its keyboard off. */
 export function holdSurface(
@@ -161,7 +162,12 @@ export function holdSurface(
     KEY_TAKERS.set(el, [...(KEY_TAKERS.get(el) ?? []), taker]);
     releases.push(() => { KEY_TAKERS.set(el, (KEY_TAKERS.get(el) ?? []).filter((t) => t !== taker)); });
   }
-  return () => { for (const release of releases) release(); };
+  const document = el.ownerDocument;
+  surfaceChanges.emit(document);
+  return () => {
+    for (const release of releases) release();
+    surfaceChanges.emit(document);
+  };
 }
 
 /** Whether a press on `target` went down in a surface nested inside `surface` that runs pointer gestures of its own.
@@ -190,27 +196,10 @@ export function takePressEarly(event: Event): void { TAKEN_EARLY.add(event); }
 /** Whether a surface around took the press `event` in its capture phase. */
 export function pressTakenEarly(event: Event): boolean { return TAKEN_EARLY.has(event); }
 
-/** Where a move of a pointer captured within `canvas` went, inside its box or out, or null for any other event:
- *  capture sends a pointer's moves to its captor wherever it goes, and defers its `pointerleave` to the release. */
-export function capturedMoveOf(canvas: HTMLElement | null, e: PointerEvent): 'inside' | 'outside' | null {
-  if (canvas === null || e.type !== 'pointermove' || !capturedBy(pressedElementOf(e), e)) return null;
-  return inBox(canvas, e) ? 'inside' : 'outside';
-}
-
-/** Whether the release `e` let go over `canvas`. Captured, it lands on its captor wherever it was, so the
- *  canvas's box decides; otherwise it landed on what was under it. */
-export function releasedOver(canvas: HTMLElement, e: PointerEvent): boolean {
-  if (!e.composedPath().includes(canvas)) return false;
-  const on = pressedElementOf(e);
-  const captured = capturedBy(on, e) || (on !== null && releasedFromCapture(on, e));
-  return !captured || inBox(canvas, e);
-}
-
-const capturedBy = (el: Partial<Element> | null, e: PointerEvent): boolean => el?.hasPointerCapture?.(e.pointerId) === true;
-
-function inBox(el: Element, e: PointerEvent): boolean {
-  const r = el.getBoundingClientRect();
-  return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom;
+export function hitOver(canvas: HTMLElement, hit: Element | null, through: boolean): boolean {
+  if (!hit || !containsComposed(canvas, hit)) return false;
+  const surface = innermostSurface(hit, SURFACES);
+  return surface === null || surface === canvas || through;
 }
 
 /** The innermost of `surfaces` holding `target`, or null. */
@@ -331,10 +320,18 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
     },
     pointerOver: () => over,
     setPointerOver: (next) => { over = canvas !== null && next; },
+    ...surfaceActivation(src),
+    disposed: src.disposed,
+  };
+}
+
+function surfaceActivation(src: DispatchCoreSources): Pick<DispatchCore, 'activate' | 'activateHandled'> {
+  const { canvas } = src;
+  const keys = src.keys !== false;
+  return {
     activate: (event) => {
       // The wheel listens in the capture phase, so an outer surface can hear an event before
       // the one it landed in: decide by where it landed, not by who heard it first.
-      const keys = src.keys !== false;
       if (event !== undefined) {
         const landed = activatingSurface(event);
         if (landed !== null && landed !== canvas) return;
@@ -358,7 +355,6 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
       }
       CLAIMED.set(event, canvas);
     },
-    disposed: src.disposed,
   };
 }
 

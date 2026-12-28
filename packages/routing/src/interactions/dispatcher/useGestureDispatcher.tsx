@@ -20,6 +20,7 @@ import {
 } from './dispatcher';
 import { contextForView } from './dispatchCore';
 import { attachInput } from './attachInput';
+import { pointerPresence, type PointerPresence } from './pointerPresence';
 import { useKeyLease } from './useKeyLease';
 import { createFollowingKeymapStack, type FollowingKeymapStack, type InstalledKeymaps } from '../../keymaps/keymapStack';
 import type { DispatcherViewTarget, HeldPointerFeed, UseGestureDispatcherOptions } from './gestureDispatcherOptions';
@@ -137,16 +138,14 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   });
 
   const [surfaceSwaps, takeSurface] = useElementSwaps(canvasRef);
-  useKeyLease(actions, enabled && keyboard !== false, canvasRef, surfaceSwaps);
-  useEffect(() => {
-    if (enabled && claimKeys) actions.activate({ keys: keyboard !== false });
-  }, [enabled, claimKeys, keyboard, actions]);
+  useDispatcherKeyLease(actions, canvasRef, surfaceSwaps, enabled, claimKeys, keyboard);
 
+  const takePresence = usePointerPresence(takeSurface);
   const keysWindow = keysOf?.ownerDocument.defaultView;
   // biome-ignore lint/correctness/useExhaustiveDependencies: surfaceSwaps is the signal that the element moved; `takeSurface` reads it
   useEffect(() => {
     const surface = takeSurface();
-    if (!enabled) return;
+    if (!surface) takePresence(null);
     return attachInput(surface, {
       root: () => rootTargetRef.current,
       views: () => viewsRef.current,
@@ -177,11 +176,36 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
       contextMenu: contextMenuChannel,
       ingest: ingestChannel,
       carry: carryChannel,
-    }, keysWindow);
-  }, [enabled, keyboard, keysWindow, yieldKeys, surfaceSwaps, takeSurface, takeClicks, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
+    }, keysWindow, takePresence, enabled);
+  }, [enabled, keyboard, keysWindow, yieldKeys, surfaceSwaps, takeSurface, takeClicks, takePresence, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
     allDispatchers, dispatchersChanged, mountedRef, clientToLocalRef, controlsRef, pressesRef, ctxRef, heldPointer, kitSettingsRef, longPressRef, onClickRef, onDoubleClickRef, cursorRef, registryRef, requestRedrawRef, rootTargetRef, viewsRef, wheelFirstRef]);
 
   return useLiveBindingResolver(canvasRef, clientToLocalRef, ctxRef, rootTargetRef);
+}
+
+function useDispatcherKeyLease(
+  actions: ActionsRegistry, canvasRef: RefObject<HTMLElement | null>, surfaceSwaps: number,
+  enabled: boolean, claim: boolean, keyboard: UseGestureDispatcherOptions['keyboard'],
+): void {
+  useKeyLease(actions, enabled && keyboard !== false, canvasRef, surfaceSwaps);
+  useEffect(() => {
+    if (enabled && claim) actions.activate({ keys: keyboard !== false });
+  }, [enabled, claim, keyboard, actions]);
+}
+
+function usePointerPresence(
+  takeSurface: (element: HTMLElement) => void,
+): (element: HTMLElement | null) => PointerPresence | undefined {
+  const presence = useRef<PointerPresence | undefined>(undefined);
+  useEffect(() => () => { presence.current?.dispose(); presence.current = undefined; }, []);
+  return useCallback((element) => {
+    if (presence.current?.canvas !== element || presence.current?.document !== element?.ownerDocument) {
+      presence.current?.dispose();
+      presence.current = element === null ? undefined : pointerPresence(element);
+      if (element !== null) takeSurface(element);
+    }
+    return presence.current;
+  }, [takeSurface]);
 }
 
 function useActionSource(actions: ActionsRegistry, hears: UseGestureDispatcherOptions['hears']): ActionSource {
@@ -227,14 +251,19 @@ function usePublishedDeps(
  *  effect reading `ref.current` through `take` depends on, so a host that keeps one ref and swaps the element under
  *  it re-runs the effect. Checked after the commit, once every ref in it is attached. Not `useCommittedElement`:
  *  that renders its host twice on mount, and this host is the canvas. */
-function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, () => HTMLElement | null] {
+function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, (element?: HTMLElement) => HTMLElement | null] {
   const [swaps, setSwaps] = useState(0);
-  const takenRef = useRef<HTMLElement | null | undefined>(undefined);
+  const takenRef = useRef<{ element: HTMLElement | null; document: Document | undefined } | null>(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per commit by design, and sets state only on a swap
   useEffect(() => {
-    if (takenRef.current !== undefined && ref.current !== takenRef.current) setSwaps((n) => n + 1);
+    const taken = takenRef.current;
+    if (taken && (ref.current !== taken.element || ref.current?.ownerDocument !== taken.document)) setSwaps((n) => n + 1);
   });
-  const take = useCallback(() => (takenRef.current = ref.current), [ref]);
+  const take = useCallback((attached?: HTMLElement) => {
+    const element = attached ?? ref.current;
+    takenRef.current = { element, document: element?.ownerDocument };
+    return element;
+  }, [ref]);
   return [swaps, take];
 }
 

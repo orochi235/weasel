@@ -66,7 +66,9 @@ function gutterOf(
 ): [number, number] {
   const gutter = offset - client - near - far;
   if (!(gutter >= 1)) return [0, 0];
-  return (clientNear ?? 0) - near >= 1 ? [gutter, 0] : [0, gutter];
+  const nearInset = (clientNear ?? 0) - near;
+  if (nearInset < 1) return [0, gutter];
+  return gutter - nearInset < 1 ? [gutter, 0] : [nearInset, gutter - nearInset];
 }
 
 /** Border, scrollbar and padding on each side of `el`, in its CSS px: the scrollbar of a scroller sits between its

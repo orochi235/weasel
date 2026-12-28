@@ -324,7 +324,7 @@ Empty `all` is true (`ALWAYS`); empty `any` is false (`NEVER`). The keys of one 
 
 | Builder | Returns |
 |---|---|
-| `createModeShortcutsContribution(registry, handlers)` | `'modes.shortcuts'`, `always`, with one action per mode shortcut this platform has a chord for, gated on the mode it acts on. Install it with `<SceneCanvas ambient>` ([§5.19](19-modes-and-capabilities.md)). |
+| `createModeShortcutsContribution(registry, handlers)` | `'modes.shortcuts'`, `always`, with one action per mode shortcut this platform has a chord for, gated on the mode it acts on. Pass it to `ambient` and the same registry to `modes` ([§5.19](19-modes-and-capabilities.md)). |
 | `createModeMachineShortcuts(machine, opts?)` | The same for a `ModeMachine`; entry keys only with `opts.target`. |
 | `createKeymapContribution(def)` | A keymap and its leader entry ([§5.11](11-keymaps.md)). |
 | `defineTool(def)` | A tool: `focus`, plus `offhand` and `capabilities` from its def ([§5.12](12-tools.md)). |

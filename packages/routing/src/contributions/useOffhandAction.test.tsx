@@ -101,6 +101,12 @@ describe('useOffhandAction, from several callers under one provider', () => {
     expect(heldBy(' ')).toEqual(['hand']);
   });
 
+  it('lets an older hold through when the newer hold for the same tool is barred', () => {
+    const barred: Contribution<never> = { id: 'hand', eligibility: { offhand: 'space', capabilities: ['path.edit'] } };
+    render(<App callers={[HAND, [barred]]} />);
+    expect(heldBy(' ')).toEqual(['hand']);
+  });
+
   it('keeps mount precedence when the older caller updates its holds', () => {
     const loupe = [holds('loupe', 'space')];
     const view = render(<App callers={[HAND, loupe]} />);

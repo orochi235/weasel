@@ -57,6 +57,9 @@ function InputLine({ input, predicted }: { input: DispatchRecordInput; predicted
           </dd>
         </div>
       )}
+      {input.code !== undefined && (
+        <div className={s.field}><dt>Physical key</dt><dd>{input.code}</dd></div>
+      )}
       <div className={s.field}>
         <dt>Modifiers</dt>
         <dd>{mods.length > 0 ? <KeySequence keys={modLegends(mods)} /> : 'none'}</dd>
@@ -189,26 +192,16 @@ const PASS_TITLES: Record<RankedPass, string> = {
 
 const skippedNote = (skipped: WalkSkipped): string => `not walked: ${SETTLED_BY[skipped]}`;
 
-/** The ranked candidates split into the passes that ranked them, in walk order. */
-function passesOf(ranked: readonly RankedCandidate[]): { pass: RankedPass; rows: RankedCandidate[] }[] {
-  const out: { pass: RankedPass; rows: RankedCandidate[] }[] = [];
-  for (const r of ranked) {
-    const last = out.at(-1);
-    if (last && last.pass === r.pass) last.rows.push(r);
-    else out.push({ pass: r.pass, rows: [r] });
-  }
-  return out;
-}
-
-function RankedStage({ ranked, skipped }: { ranked: readonly RankedCandidate[]; skipped: WalkSkipped | undefined }) {
-  if (ranked.length === 0) {
-    return <Stage title="Ranked" note={skipped !== undefined ? skippedNote(skipped) : 'nothing survived the filters'} />;
-  }
-  return <>{passesOf(ranked).map(({ pass, rows }, i) => <RankedPassStage key={i} pass={pass} ranked={rows} />)}</>;
+function RankedStage({ record }: { record: DispatchRecord }) {
+  if (record.skipped !== undefined) return <Stage title="Ranked" note={skippedNote(record.skipped)} />;
+  return <>{record.passes.map((pass) => (
+    <RankedPassStage key={pass} pass={pass} ranked={record.ranked.filter((row) => row.pass === pass)} />
+  ))}</>;
 }
 
 /** One pass's ranking, numbered from 1: each pass ranks afresh. */
 function RankedPassStage({ pass, ranked }: { pass: RankedPass; ranked: readonly RankedCandidate[] }) {
+  if (ranked.length === 0) return <Stage title={PASS_TITLES[pass]} note="nothing survived the filters" />;
   return (
     <Stage title={PASS_TITLES[pass]} note="highest first, with what the walk did at each">
       <table className={s.table}>
@@ -274,7 +267,7 @@ export function FallthroughDiagram({ record, className }: FallthroughDiagramProp
           <MatchedStage matched={record.matched} />
           <FilterBand title="Claim" filter="claim" dropped={record.dropped} />
           <FilterBand title="Eligibility" filter="ineligible" dropped={record.dropped} />
-          <RankedStage ranked={record.ranked} skipped={record.skipped} />
+          <RankedStage record={record} />
         </>
       )}
     </div>

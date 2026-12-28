@@ -10,7 +10,7 @@ import { Stoat } from './Stoat';
 /** A handled input no binding matched: what the tests vary. */
 const RECORD: DispatchRecord = {
   kind: 'dispatch', ts: 0, input: { eventKind: 'key', modifiers: { alt: false, ctrl: false, meta: false, shift: false }, viewId: null },
-  matched: [], dropped: [], ranked: [], predicted: false, fired: null, outcome: 'handled',
+  matched: [], dropped: [], passes: ['all'], ranked: [], predicted: false, fired: null, outcome: 'handled',
 };
 
 /** A binding that matched. */
@@ -58,6 +58,18 @@ describe.each([
     expect(lines()).toEqual(['keyHeld Space ran tool.hand: handled']);
   });
 
+  it('names the physical key only where it differs from the key', () => {
+    const { push, lines } = logOver();
+    const press = (key: string, code: string) =>
+      push({ input: { ...RECORD.input, key, code }, matched: [CANDIDATE], fired: 'x' });
+    press('Delete', 'Delete');
+    press(' ', 'Space');
+    press('å', 'BracketRight');
+    expect(lines()).toEqual([
+      'key å (BracketRight) ran x: handled', 'key Space ran x: handled', 'key Delete ran x: handled',
+    ]);
+  });
+
   it('can be reached from the keyboard, to scroll it', () => {
     const { log } = logOver();
     expect(log.tabIndex).toBe(0);
@@ -76,7 +88,7 @@ describe.each([['14', DragsLog], ['15', KeysLog], ['20', DispatchLog]] as const)
       const log = view.getByRole('list', { name: /^Dispatches/ });
       act(() => trace.push({ ...RECORD, input: { ...RECORD.input, eventKind: 'key', key: 'a' }, matched: [CANDIDATE], fired: 'arrange.open' }));
       act(() => trace.push({ ...RECORD, input: { ...RECORD.input, eventKind: 'pointerdown' }, outcome: 'unhandled' }));
-      act(() => trace.push({ ...RECORD, input: { ...RECORD.input, eventKind: 'key', key: 'Escape' }, skipped: 'keymap' }));
+      act(() => trace.push({ ...RECORD, input: { ...RECORD.input, eventKind: 'key', key: 'Escape' }, passes: [], skipped: 'keymap' }));
       const rows = [...log.children];
       expect(rows.map((row) => row.querySelector('p')!.textContent)).toEqual([
         'key Escape was taken by the open keymap: handled', 'key a ran arrange.open: handled',

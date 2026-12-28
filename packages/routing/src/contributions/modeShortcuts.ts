@@ -45,10 +45,11 @@ export function modeShortcutSpec(shortcut: string): KeySpec {
 /**
  * The registry's declared mode shortcuts as an always-on contribution: one
  * action per shortcut this platform has a chord for, bound to its chord and gated on the mode it acts on —
- * `exit` / `discard` / `commit` / `cancel` while that mode is active, `entry`
+ * `exit` / `discard` / `commit` / `cancel` while that non-resting mode is active, `entry`
  * while another soft mode or the resting mode (`isRestingMode`) is. A strict mode is left only by its commit or
  * cancel, so no entry key is live inside one; the resting mode opens no transaction, so it counts as soft here
- * whatever its `kind`. Install it with `<SceneCanvas ambient>`.
+ * whatever its `kind`. With SceneCanvas, pass the same registry to both readers:
+ * `<SceneCanvas modes={registry} ambient={[createModeShortcutsContribution(registry, handlers)]} />`.
  *
  * An entry key one mode shares with a soft mode's leaving key is reported as
  * a route conflict unless `canEnter` is given: that is what keeps the entry
@@ -58,9 +59,8 @@ export function modeShortcutSpec(shortcut: string): KeySpec {
  * key comes first (Enter finishing a slice, Escape dropping a measurement) and
  * the mode key fires once it declines. Gated on their modes, they outrank an
  * ungated ambient binding (Escape clearing the selection) while their rule
- * holds. They yield while a gesture is in flight, so Escape mid-drag still
- * cancels the drag first. Keys
- * typed into an editable element never reach them. A mode's `exit` and
+ * holds. They run between gestures, so Escape mid-drag cancels the drag first. Keys typed into an editable element
+ * never reach them. A mode's `exit` and
  * `cancel`, pressed while a tool other than its `defaultTool` is active,
  * return to that tool instead (`returnToModeDefault`), so the next press leaves.
  */
@@ -69,6 +69,7 @@ export function createModeShortcutsContribution(
   handlers: ModeShortcutHandlers,
 ): Contribution<never> {
   const actions: Action[] = [];
+  const leaving: Action[] = [];
   const apple = isApplePlatform();
   // The resting mode opens no transaction whatever its kind, so entry keys work from it even when it is declared strict.
   const soft = registry.list().filter((m) => m.kind !== 'strict' || isRestingMode(m.id));
@@ -82,17 +83,18 @@ export function createModeShortcutsContribution(
         () => from.includes(registry.current().id) && (handlers.canEnter?.(mode.id) ?? true),
         () => enter(mode.id), handlers.canEnter !== undefined));
     }
+    if (isRestingMode(mode.id)) continue;
     for (const role of mode.kind === 'strict' ? STRICT_LEAVING : SOFT_LEAVING) {
       const shortcut = shortcutOn(mode[role]?.shortcut, apple);
       const run = handlers[role];
       if (!shortcut || !run) continue;
       const backsOut = role === 'exit' || role === 'cancel';
-      actions.push(shortcutAction(mode, role, shortcut, { mode: mode.id },
+      leaving.push(shortcutAction(mode, role, shortcut, { mode: mode.id },
         () => registry.current().id === mode.id,
-        backsOut ? (deps) => { if (!returnToModeDefault(deps)) run(); } : run, true));
+        backsOut ? (deps) => { if (!returnToModeDefault(deps)) run(); } : run, false));
     }
   }
-  return { id: 'modes.shortcuts', eligibility: { always: true }, actions };
+  return { id: 'modes.shortcuts', eligibility: { always: true }, actions: [...actions, ...leaving] };
 }
 
 /** Options for {@link createModeMachineShortcuts}. */
@@ -107,7 +109,7 @@ export interface ModeMachineShortcutsOptions {
 /**
  * A mode machine's keys as a contribution, by {@link createModeShortcutsContribution}: every
  * leave-a-mode key, and, given `target`, each entry key the modes declare. An entry key works from
- * normal mode only, since the machine holds one mode at a time.
+ * normal mode only, since the machine holds one mode at a time. Pass `machine.registry` to the canvas's `modes` prop.
  */
 export function createModeMachineShortcuts(
   machine: ModeMachine,
@@ -149,9 +151,7 @@ function shortcutAction(
     }],
     eligible,
     requires: ['activeTool', 'modeDefaultTool'],
-    // `eligible` is the gate the dispatcher and palettes read, but a canvas
-    // with no `modes` evaluates none; without this the key is
-    // swallowed in every mode.
+    // A dispatcher without a rule context still needs the mode gate when invoking the action.
     enabled: () => (live() ? true : ActionDisabledReason.NotApplicable),
     invoker: { timing: 'immediate', run: (deps) => run(deps) },
   };

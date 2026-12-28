@@ -6,7 +6,7 @@ import {
   usePublishSelection,
 } from './SelectionContext';
 import type { NodeId } from '../vocabulary';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 
 const asNodeId = (id: string): NodeId => id as NodeId;
 
@@ -358,4 +358,31 @@ describe('usePublishSelection — unmount', () => {
     act(() => selectLate());
     expect(seen).toEqual(['y']);
   });
+});
+
+it('keeps a manual selection when a suspended publisher reveals without writing', async () => {
+  const pending = new Promise<never>(() => {});
+  let selection: ReturnType<typeof useSelectionContext>;
+  function Read() { selection = useSelectionContext(); return null; }
+  function Publish({ id, hide }: { id: string; hide: boolean }) {
+    usePublishSelection([asNodeId(id)]);
+    if (hide) throw pending;
+    return null;
+  }
+  const app = (id: string, hide = false) => (
+    <SelectionContextProvider>
+      <Read />
+      <Suspense fallback={<span>Hidden</span>}><Publish id={id} hide={hide} /></Suspense>
+    </SelectionContextProvider>
+  );
+  const { rerender, getByText } = render(app('a'));
+  expect(selection!.selection).toEqual(['a']);
+  rerender(app('a', true));
+  expect(getByText('Hidden')).toBeTruthy();
+  act(() => selection!.publishSelection([asNodeId('manual')]));
+  await act(async () => rerender(app('a')));
+  expect(selection!.selection).toEqual(['manual']);
+  rerender(app('a', true));
+  await act(async () => rerender(app('b')));
+  expect(selection!.selection).toEqual(['b']);
 });

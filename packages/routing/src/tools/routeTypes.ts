@@ -1,9 +1,8 @@
 import type { ToolKeybinding } from './types';
-import type { HotkeyTrigger, ToolPresentation } from '../contributions/types';
+import type { Contribution, HotkeyTrigger, OverlayPosition, ToolPresentation } from '../contributions/types';
 
 import type { GestureBinding } from '../interactions/actions/binding';
 import type { CapabilityTag } from '@weasel-js/modes';
-import type { OverlayPosition } from '../contributions/types';
 import type { CursorSpec } from '@weasel-js/cursor';
 import type { KernelOverlay } from '../index';
 
@@ -89,7 +88,7 @@ export interface ToolDef<TOverlay = KernelOverlay> {
    *  swap layers as the gesture progresses.
    *
    *  Pass an array to contribute several layers; they render in order. */
-  overlay?: TOverlay | TOverlay[];
+  overlay?: Contribution<TOverlay>['overlay'];
   /** Where `overlay` sits relative to the selection chrome. Defaults to
    *  `'top'`, above everything. */
   overlayPosition?: OverlayPosition;

@@ -152,7 +152,7 @@ alike.
 | `gestures.doubleClickMs` | `600` (`DOUBLE_CLICK_MAX_MS`) | 50 to 2000 ms | The dispatcher's pointer recognizer; `PageTabs`. Two clicks less than this long apart make a double click. |
 | `gestures.doubleClickPx` | `8` (`DOUBLE_CLICK_MAX_PX`) | 1 to 48 px | The same. The clicks must land less than this far apart. |
 | `gestures.longPressMs` | `500` (`LONG_PRESS_MS`) | 50 to 2000 ms | The dispatcher's recognizer; ui's `Select`. How long a touch or pen press is held to fire a long-press. |
-| `gestures.tapPx` | `8` (`TAP_THRESHOLD_PX`) | 1 to 48 px | The recognizer's multitouch tap, and the native-menu hold. Farthest a multitouch tap's fingers may travel. |
+| `gestures.tapPx` | `8` (`TAP_THRESHOLD_PX`) | 1 to 48 px | Farthest a multitouch tap's fingers may travel. Also how close a native context menu must open to a press to count as part of it when the browser does not identify the pointer. |
 | `gestures.dragPx` | `4` (`DRAG_THRESHOLD_PX`) | 1 to 48 px | The dispatcher, core's pointer drags, and ui's drags (list reorder, tree, toolbar dock, slider region, timeline key, floating panel, among others). Travel that makes a press a drag. |
 | `gestures.keymapUnbound` | `'modal'` (`DEFAULT_KEYMAP_UNBOUND`) | `'modal'`, `'cascade'` | An open keymap: `'modal'` swallows a key it does not bind, `'cascade'` closes and lets it through. A keymap's own `unbound` wins. |
 | `targets.handlePx` | `8` (`HANDLE_BASE_PX`) | 1 to 48 px | Selection corner-handle size and hit radius. |

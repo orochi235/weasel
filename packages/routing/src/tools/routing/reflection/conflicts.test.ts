@@ -559,6 +559,25 @@ describe('findScopedConflicts — a mode entry key another mode leaves on', () =
   const registry = () => createModeRegistry({ modes, initial: 'draw' });
   const active = modes.map(activeModeOf);
 
+  it.each([false, true])('reports only unconditional entry conflicts in either mode order (reverse %s)', (reverse) => {
+    const registry = createModeRegistry({ modes: reverse ? [...modes].reverse() : modes, initial: 'draw' });
+    const handlers = { enter: () => {}, exit: () => {} };
+    const { actions } = createModeShortcutsContribution(registry, handlers);
+    expect(findScopedConflicts({ registry: [], actions, modes: active })).toHaveLength(1);
+    const conditional = createModeShortcutsContribution(registry, { ...handlers, canEnter: () => false });
+    expect(findScopedConflicts({ registry: [], actions: conditional.actions, modes: active })).toEqual([]);
+  });
+
+  it('reports tied commit/cancel and exit/discard shortcuts', () => {
+    const crop: ModeDefinition = { id: 'crop', kind: 'strict', allows: [], scoping: false, commit: { shortcut: 'Enter' }, cancel: { shortcut: 'Enter' } };
+    const notes: ModeDefinition = { id: 'notes', kind: 'soft', allows: [], scoping: false, exit: { shortcut: 'Escape' }, discard: { shortcut: 'Escape' } };
+    const modes = [crop, notes];
+    const registry = createModeRegistry({ modes, initial: 'notes' });
+    const noop = () => {};
+    const { actions } = createModeShortcutsContribution(registry, { commit: noop, cancel: noop, exit: noop, discard: noop });
+    expect(findScopedConflicts({ registry: [], actions, modes: modes.map(activeModeOf) })).toHaveLength(2);
+  });
+
   it('is not flagged when the host says when a mode can be entered', () => {
     const { actions } = createModeShortcutsContribution(registry(), { enter: () => {}, commit: () => {}, canEnter: () => true });
     expect(findScopedConflicts({ registry: [], actions, modes: active })).toEqual([]);

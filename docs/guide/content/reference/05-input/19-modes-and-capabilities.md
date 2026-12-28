@@ -369,7 +369,7 @@ Wire it to `<SceneCanvas alphaFor>`, `isPointerInteractive`, and `redrawOn`. It 
 
 Omitted, the canvas behaves as the kit's normal mode, every tag passes the tool gates, and nothing revokes anchor
 editing. The canvas does not enter or leave modes: install the shortcut and trigger contributions below with
-`<SceneCanvas ambient>`, or call the machine.
+`<SceneCanvas ambient>` and pass the same registry to `modes`, or call the machine.
 
 ### Mode shortcuts
 
@@ -381,29 +381,33 @@ function modeShortcutSpec(shortcut: string): KeySpec
 
 `createModeShortcutsContribution` returns an always-on contribution, id `'modes.shortcuts'`, with one action per
 shortcut this platform has a chord for and whose handler is given. A role with no handler binds nothing, and its
-key falls through.
+key falls through. Give the canvas the same registry:
+
+```tsx
+<SceneCanvas modes={registry} ambient={[createModeShortcutsContribution(registry, handlers)]} />
+```
 
 | `ModeShortcutHandlers` field | Bound to | Live while |
 |---|---|---|
 | `enter(id)` | Each mode's `entry.shortcut` | Another soft mode is active (normal included) and `canEnter(id)` says yes. No entry key is live inside a strict mode. |
 | `canEnter(id)` | | Default yes. A mode that needs a target it lacks answers no. |
-| `exit()` | `exit.shortcut` | That mode is active. |
-| `discard()` | `discard.shortcut` | That mode is active. |
-| `commit()` | `commit.shortcut` | That mode is active. |
-| `cancel()` | `cancel.shortcut` | That mode is active. |
+| `exit()` | `exit.shortcut` | That non-resting mode is active. |
+| `discard()` | `discard.shortcut` | That non-resting mode is active. |
+| `commit()` | `commit.shortcut` | That non-resting mode is active. |
+| `cancel()` | `cancel.shortcut` | That non-resting mode is active. |
 
 Each action is `mode.<mode id>.<role>` (role `entry`, `exit`, `discard`, `commit`, or `cancel`), labeled with a
 verb and `modeLabel` ("Exit Path Edit"), bound to its chord between gestures with binding id
 `mode.<mode id>.<role>.key`, and requires the `activeTool` and `modeDefaultTool` deps. Its `eligible` is
 `{ mode: <id> }` for a leaving key and `{ mode: { in: <the other soft modes> } }` for an entry key, and its
-`enabled` checks the same so a canvas with no `modes` does not swallow the key.
+`enabled` checks the same for dispatchers without a rule context.
 
 - The bindings ride the ambient tier: the active tool's own binding on the key comes first (Enter finishing a
   slice), and the mode key fires once it declines. Gated on their modes, they outrank an ungated ambient binding
   such as Escape clearing the selection.
-- Leaving keys yield while a gesture is in flight, so Escape mid-drag cancels the drag first. An entry key yields
+- Leaving keys run between gestures, so Escape mid-drag cancels the drag first. An entry key yields
   only when `canEnter` is given; without it, an entry key that shares a chord with a soft mode's leaving key is
-  reported as a route conflict.
+  reported as a route conflict. Entry keys take priority over leaving keys on the same chord.
 - `exit` and `cancel`, pressed while a tool other than the mode's `defaultTool` is active, return to that tool
   instead (`returnToModeDefault`), so the next press leaves.
 - Keys typed into an editable element never reach them.

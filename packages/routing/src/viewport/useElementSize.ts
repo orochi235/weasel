@@ -20,6 +20,14 @@ export interface ElementSizeOptions {
   beforePaint?: boolean;
 }
 
+const INLINE_SIZE = { width: 0, height: 0 };
+
+function measuredBox(target: HTMLElement): { width: number; height: number } {
+  if (target.clientWidth === 0 && target.clientHeight === 0 &&
+    target.ownerDocument.defaultView?.getComputedStyle(target).display === 'inline') return INLINE_SIZE;
+  return contentBoxOf(target);
+}
+
 const UNMEASURED: ElementSize = { width: 0, height: 0, measured: false };
 
 /** `useSyncExternalStore`'s view of an element's size, starting at `initial`: measured when subscribed, on each
@@ -27,6 +35,7 @@ const UNMEASURED: ElementSize = { width: 0, height: 0, measured: false };
 function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePaint: boolean, initial: ElementSize) {
   let size = initial;
   let el: HTMLElement | null = null;
+  let document: Document | undefined;
   let unwatch: (() => void) | undefined;
   let pending: ReturnType<typeof setTimeout> | undefined;
   let changed: (() => void) | null = null;
@@ -38,7 +47,7 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
       size = UNMEASURED;
       return true;
     }
-    const rect = contentBoxOf(target);
+    const rect = measuredBox(target);
     if (size.measured && rect.width === size.width && rect.height === size.height) return false;
     size = { width: rect.width, height: rect.height, measured: true };
     return true;
@@ -51,9 +60,11 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
   /** Watch whatever the ref holds now. Returns whether the size moved. */
   const follow = (): boolean => {
     const next = containerRef.current;
-    if (next === el) return false;
+    const nextDocument = next?.ownerDocument;
+    if (next === el && nextDocument === document) return false;
     unwatch?.();
     el = next;
+    document = nextDocument;
     unwatch = changed ? watchResize(el, resized) : undefined;
     return measure(el);
   };
@@ -65,6 +76,7 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
         unwatch?.();
         unwatch = undefined;
         el = null;
+        document = undefined;
         changed = null;
         clearTimeout(pending);
         pending = undefined;
@@ -89,7 +101,7 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
  *  Re-measured whenever a `ResizeObserver` reports it resized, and when the ref
  *  comes to hold another element: after the caller's commits, and after a descendant's commit that swaps, mounts or
  *  removes the element, heard through DOM mutations. A ref reassigned with no DOM mutation waits for the caller's
- *  next commit. */
+ *  next commit. Non-replaced inline elements measure zero; use an inline-block or block to measure a text run. */
 export function useElementSize(containerRef: RefObject<HTMLElement | null>, options?: ElementSizeOptions): ElementSize {
   const beforePaint = options?.beforePaint ?? false;
   const last = useRef(UNMEASURED);

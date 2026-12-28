@@ -85,3 +85,17 @@ describe('usePointerPosition', () => {
     expect(pos).toBeNull();
   });
 });
+
+it('reads and subscribes to a supplied pointer store with its receiver', () => {
+  const backing = createPointerStore();
+  const store = {
+    ...backing,
+    backing,
+    get() { return this.backing.get(); },
+    subscribe(listener: () => void) { return this.backing.subscribe(listener); },
+  };
+  function Probe() { return <output>{usePointerPosition()?.world.x}</output>; }
+  const { getByText } = render(<PointerContextProvider store={store}><Probe /></PointerContextProvider>);
+  act(() => store.set({ world: { x: 5, y: 2 }, viewId: null }));
+  expect(getByText('5')).toBeTruthy();
+});

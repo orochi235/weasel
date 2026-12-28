@@ -58,6 +58,21 @@ describe('FallthroughDiagram', () => {
     expect(screen.queryByRole('region', { name: 'Ranked' })).toBeNull();
   });
 
+  it.each([
+    [false, true, ['keymap'], fixtures.emptyKeymapPass],
+    [true, false, ['outside'], fixtures.emptyOutsidePass],
+    [false, false, ['keymap', 'outside'], fixtures.emptyKeymapAndOutsidePasses],
+  ] as const)('keeps both passes when keymap eligibility is %s and outside eligibility is %s', (keymap, outside, dropped, record) => {
+    expect(record.passes).toEqual(['keymap', 'outside']);
+    expect(record.dropped.map((candidate) => candidate.pass)).toEqual(dropped);
+    renderWithIcons(<FallthroughDiagram record={record} />);
+    for (const [hasRows, heading] of [[keymap, 'Ranked in the keymap'], [outside, 'Ranked outside the keymap']] as const) {
+      const stage = within(band(heading));
+      if (hasRows) expect(stage.getAllByRole('row')).toHaveLength(2);
+      else expect(stage.getByText('nothing survived the filters')).toBeTruthy();
+    }
+  });
+
   it('says the walk was skipped, not that the filters dropped everything, when a gesture in flight took the input', () => {
     renderWithIcons(<FallthroughDiagram record={fixtures.takenInFlight} />);
     expect(within(band('Ranked')).getByText('not walked: a gesture in flight took the input')).toBeTruthy();

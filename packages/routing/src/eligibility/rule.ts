@@ -1,3 +1,4 @@
+import { getOwn } from '@weasel-js/registry';
 import type { ModifierState } from '../vocabulary';
 import type { CapabilityTag } from '@weasel-js/modes';
 import type { RuleCtx } from './ruleCtx';
@@ -192,25 +193,53 @@ function evaluateSelector(s: Selector, ctx: RuleCtx): boolean {
  *  makes termination unconditional. */
 const MAX_RULE_DEPTH = 10;
 
+function definedTests(tests: Readonly<Record<string, unknown>>, authored: object): Record<string, unknown> {
+  const ordered = new Set([...Object.keys(authored), ...Object.keys(tests)]);
+  const entries = Array.from(ordered, (key) => [key, getOwn(tests, key)] as const);
+  return Object.fromEntries(entries.filter(([, value]) => value !== undefined));
+}
+
+function setTests(value: Selector['mode'] | Selector['capability']): unknown {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? objectKeys(value) : value;
+}
+
+/** The tests evaluation sees, projected onto own keys for diagnostics and proofs. */
+export function selectorTests(s: Selector): Selector {
+  const selection = s.selection;
+  const tests = {
+    selection: selection && definedTests({ is: selection.is, atLeast: selection.atLeast, empty: selection.empty }, selection),
+    mode: setTests(s.mode),
+    capability: setTests(s.capability),
+    gesturing: s.gesturing,
+    actionIs: s.actionIs,
+    modifierHeld: s.modifierHeld,
+    focused: s.focused,
+    hovering: s.hovering,
+    hoveringSelected: s.hoveringSelected,
+    zoomAtLeast: s.zoomAtLeast,
+    editingAnchors: s.editingAnchors,
+    resizable: s.resizable,
+    coarsePointer: s.coarsePointer,
+    canHover: s.canHover,
+  } satisfies Record<keyof Selector, unknown>;
+  return definedTests(tests, s);
+}
+
 /** Render a selector's value side. Capability arrays AND, so they join with `+`; an `in` list matches any one of
  *  its values, so it joins with `|`. */
 function describeValue(value: unknown, depth: number, joiner = '+'): string {
   if (depth > MAX_RULE_DEPTH) return '…';
   if (value === null || typeof value !== 'object') return String(value);
   if (Array.isArray(value)) return value.map((v) => describeValue(v, depth + 1)).join(joiner);
-  const obj = value as Record<string, unknown>;
-  const keys = Object.keys(obj);
-  if (keys.length === 1 && keys[0] === 'not') return `not(${describeValue(obj.not, depth + 1)})`;
-  if (keys.length === 1 && keys[0] === 'in') return `in(${describeValue(obj.in, depth + 1, '|')})`;
-  return keys.map((k) => `${k}=${describeValue(obj[k], depth + 1)}`).join(',');
+  const entries = Object.entries(value);
+  if (entries.length === 1 && entries[0]?.[0] === 'not') return `not(${describeValue(entries[0][1], depth + 1)})`;
+  if (entries.length === 1 && entries[0]?.[0] === 'in') return `in(${describeValue(entries[0][1], depth + 1, '|')})`;
+  return entries.map(([key, test]) => `${key}=${describeValue(test, depth + 1)}`).join(',');
 }
 
 function describeSelector(s: Selector, depth: number): string {
-  const keys = (Object.keys(s) as Array<keyof Selector>).filter((k) => s[k] !== undefined);
-  // An empty selector matches every context — `evaluateSelector` has no test
-  // to fail. `*` says that the way a CSS reader expects.
-  if (keys.length === 0) return '*';
-  return keys.map((k) => `${k}:${describeValue(s[k], depth + 1)}`).join(' & ');
+  const entries = Object.entries(selectorTests(s));
+  return entries.length === 0 ? '*' : entries.map(([key, value]) => `${key}:${describeValue(value, depth + 1)}`).join(' & ');
 }
 
 function describeAt(rule: Rule, depth: number): string {
@@ -237,7 +266,11 @@ function describeAt(rule: Rule, depth: number): string {
  * Never throws and always terminates.
  */
 export function describeRule(rule: Rule): string {
-  return describeAt(rule, 0);
+  try {
+    return describeAt(rule, 0);
+  } catch {
+    return '…';
+  }
 }
 
 /** Evaluate a rule against a context. Pure, and cheap enough to run per

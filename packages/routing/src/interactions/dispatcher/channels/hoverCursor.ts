@@ -5,7 +5,8 @@
  */
 import { createCursorSink, resolveCursor, type CursorSink, type CursorSpec, type PaintedCursorState } from '@weasel-js/cursor';
 import { actionCursor } from '../../actions/action';
-import { capturedMoveOf, releasedOver, type DispatchCore } from '../dispatchCore';
+import type { DispatchCore } from '../dispatchCore';
+import { capturedMoveOf, releasedOver } from '../pointerHit';
 import type { Dispatcher, ResolveOnlyResult } from '../dispatcherApi';
 import { immediateRunParams } from '../inputFacts';
 import type { InputEvent } from '../matcher';
@@ -114,6 +115,7 @@ function idleCursor(
 }
 
 export interface HoverCursorSources {
+  through?: boolean;
   paintedCursor: () => PaintedCursorState | undefined;
   /** Pointers down on the canvas with any button, `heldPointers`' count. */
   pointersHeld: () => number;
@@ -286,7 +288,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       reportMove(last);
     },
     released(e) {
-      if (!core.canvas || !releasedOver(core.canvas, e)) return gone(e.pointerId);
+      if (!core.canvas || !releasedOver(core.canvas, e, src.through)) return gone(e.pointerId);
       outside.delete(e.pointerId);
       const at = hoverOf(e);
       if (e.pointerId !== lastPointer && lastPointer !== null) {

@@ -1,3 +1,4 @@
+import { releasedOver } from '../pointerHit';
 /**
  * The pointer channel: feeds each held pointer's events to the recognizer,
  * and does for it what needs a DOM — sessions, timers, haptics.
@@ -10,7 +11,7 @@ import {
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
 import { heldWithin, openPointerSession, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
-import { landedNestedIn, pressedNestedIn, pressTakenEarly, releasedOver, type PointerDispatchCore } from '../dispatchCore';
+import { landedNestedIn, pressedNestedIn, pressTakenEarly, type PointerDispatchCore } from '../dispatchCore';
 import { pointerGestureId } from '../gestureIds';
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../longPressState';
 import { pressOpens } from '../pressOpens';

@@ -1,6 +1,6 @@
 import type { ActiveMode } from '@weasel-js/modes';
 import { getOwn } from '@weasel-js/registry';
-import { ALWAYS, NEVER, capabilityTerms, checkCapability, checkMode, modeTerms, isAllRule, isAnyRule, isNotRule, isWhenRule, type Rule, type Selector } from './rule';
+import { ALWAYS, NEVER, capabilityTerms, checkCapability, checkMode, modeTerms, isAllRule, isAnyRule, isNotRule, isWhenRule, selectorTests, type Rule, type Selector } from './rule';
 
 /**
  * Whether two rules can never hold at once — no `RuleCtx` passes both.
@@ -38,7 +38,7 @@ function simplified(r: Rule): Rule {
     if (isNever(inner)) return ALWAYS;
     return isNotRule(inner) ? inner.not : { not: inner };
   }
-  return r;
+  return isWhenRule(r) ? { when: r.when } : selectorTests(r);
 }
 
 function exclusive(a: Rule, b: Rule): boolean {
@@ -85,7 +85,7 @@ function decideIn(rule: Rule, mode: ActiveMode): boolean | undefined {
     rule.mode === undefined ? true : checkMode(rule.mode, ctx),
     rule.capability === undefined ? true : checkCapability(rule.capability, ctx),
   ];
-  const { mode: _m, capability: _c, ...rest } = rule;
+  const { mode: _m, capability: _c, ...rest } = selectorTests(rule);
   void _m; void _c;
   return all3([...settled, Object.values(rest).some((v) => v !== undefined) ? undefined : true]);
 }

@@ -65,6 +65,17 @@ describe('mode shortcuts', () => {
     expect(t.selected()).toEqual([ID]);
   });
 
+  it('uses the shared registry to enter path edit and leave it by key', () => {
+    const t = setup('normal', {
+      enter: (id) => t.registry.setMode(id),
+      exit: () => t.registry.setMode('normal'),
+    });
+    t.key('Enter');
+    expect(t.registry.current().id).toBe('path-edit');
+    t.key('Escape');
+    expect(t.registry.current().id).toBe('normal');
+  });
+
   it('bind Escape once per mode, so no route conflict is reported for it', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     setup('path-edit', { exit: vi.fn() });

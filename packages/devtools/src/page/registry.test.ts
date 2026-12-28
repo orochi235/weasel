@@ -151,7 +151,7 @@ describe('describeRegistry', () => {
       return { slot, label, eligibility, actionIds: bindings.map((b) => b.actionId) };
     };
     const asAmbient = { slot: 'ambient', label: 'Ambient', eligibility: { always: true }, actionIds: ['b'] };
-    expect(sharedOf({ shared: tool }, [ambient], [])).toEqual(asAmbient);
+    expect(sharedOf({ shared: tool }, [ambient], [])).toEqual({ ...asAmbient, eligibility: { always: true, focus: true } });
     expect(sharedOf({}, [ambient], [contribution])).toEqual(asAmbient);
     expect(sharedOf({ shared: tool }, [], [contribution]))
       .toEqual({ slot: 'contribution', label: 'Preset', eligibility: { claimed: true }, actionIds: ['c'] });

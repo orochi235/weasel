@@ -141,7 +141,7 @@ const alt = (type: 'keydown' | 'keyup'): void => {
   act(() => { window.dispatchEvent(new KeyboardEvent(type, { key: 'Alt', code: 'AltLeft', altKey: type === 'keydown', cancelable: true })); });
 };
 const enter = (name: string, altKey = true): void => {
-  act(() => { canvas(name).dispatchEvent(new PointerEvent('pointerenter', { altKey })); });
+  act(() => { canvas(name).dispatchEvent(new PointerEvent('pointerover', { altKey, bubbles: true })); });
 };
 const canvas = (name: string): Element => document.querySelector(`canvas[data-name="${name}"]`)!;
 
