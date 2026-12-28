@@ -1,5 +1,6 @@
-import { forEachSegment, pathCommandCoordCount, PATH_M, PATH_L, PATH_Z, PATH_C, PATH_Q } from '../commands';
+import { forEachSegment, PATH_M, PATH_L, PATH_Z, PATH_C, PATH_Q } from '../commands';
 import { resolveCorners } from '../paths/corners';
+import { exposedOffsetEnds } from './offsetJoins';
 import { rectToContour } from '../box';
 import { DEFAULT_FLATTEN_TOLERANCE, flattenCubicWithArcLen, flattenQuadraticWithArcLen, type SymmetricMap2 } from '../flatten';
 import type { Path, PolygonPath, RectPath } from '../path';
@@ -194,39 +195,11 @@ function createContourBuilder(origin: Polyline['origin']): ContourBuilder {
   };
 }
 
-/** Whether the subpath that command `i` belongs to ends in a `Z`. */
-function closesAfter(commands: PolygonPath['commands'], i: number): boolean {
-  for (let j = i + 1; j < commands.length && commands[j] !== PATH_M; j++) {
-    if (commands[j] === PATH_Z) return true;
-  }
-  return false;
-}
-
-/** Whether every point of `points` is its first, so nothing drawn yet has length. */
-function allAtStart(points: readonly number[]): boolean {
-  return points.every((v, k) => v === points[k % 2]);
-}
-
-/** Whether the pen, at (`x`, `y`) once command `i` is drawn, draws nothing with length before its subpath ends open. */
-function endsOpenAfter({ commands, coords }: PolygonPath, i: number, coordIdx: number, x: number, y: number): boolean {
-  const count = pathCommandCoordCount(commands[i]);
-  if (count === undefined) return false;
-  let at = coordIdx + count;
-  for (let j = i + 1; j < commands.length && commands[j] !== PATH_M; j++) {
-    if (commands[j] === PATH_Z) return false;
-    const next = pathCommandCoordCount(commands[j]);
-    if (next === undefined) return false;
-    for (const end = at + next; at < end; at += 2) {
-      if (coords[at] !== x || coords[at + 1] !== y) return false;
-    }
-  }
-  return true;
-}
-
 function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
   const tolerance = opts.flattenTolerance ?? DEFAULT_FLATTEN_TOLERANCE;
   const { commands, coords } = p;
   const b = createContourBuilder(p.origin);
+  const exposed = opts.offset ? exposedOffsetEnds(p) : undefined;
   // Anchors are numbered globally (across all contours) in command-stream order.
   let anchorCounter = 0;
   let prevAnchor = -1;
@@ -239,9 +212,6 @@ function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
       b.pushAnchor(prevX, prevY, startAnchor);
       prevAnchor = startAnchor;
     }
-    // Whether a curve here starts or ends its contour with nothing joined to it.
-    const startOpen = (): boolean => allAtStart(b.points()) && !closesAfter(commands, i);
-    const endOpen = (x: number, y: number): boolean => endsOpenAfter(p, i, coordIdx, x, y);
     switch (cmd) {
       case PATH_M:
       case PATH_L: {
@@ -261,7 +231,7 @@ function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
           prevX, prevY,
           coords[coordIdx], coords[coordIdx + 1],
           coords[coordIdx + 2], coords[coordIdx + 3],
-          tolerance, b.points(), arcAccum, opts.offset, startOpen(), endOpen(coords[coordIdx + 2], coords[coordIdx + 3]), opts.offsetSpace,
+          tolerance, b.points(), arcAccum, opts.offset, exposed?.starts.has(i), exposed?.ends.has(i), opts.offsetSpace,
         );
         b.pushCurveAnchors(segStart, arcAccum, total, prevAnchor, anchorCounter);
         prevAnchor = anchorCounter;
@@ -276,7 +246,7 @@ function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
           coords[coordIdx], coords[coordIdx + 1],
           coords[coordIdx + 2], coords[coordIdx + 3],
           coords[coordIdx + 4], coords[coordIdx + 5],
-          tolerance, b.points(), arcAccum, opts.offset, startOpen(), endOpen(coords[coordIdx + 4], coords[coordIdx + 5]), opts.offsetSpace,
+          tolerance, b.points(), arcAccum, opts.offset, exposed?.starts.has(i), exposed?.ends.has(i), opts.offsetSpace,
         );
         b.pushCurveAnchors(segStart, arcAccum, total, prevAnchor, anchorCounter);
         prevAnchor = anchorCounter;
