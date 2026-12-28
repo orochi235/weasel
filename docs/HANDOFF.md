@@ -22,7 +22,7 @@ report with it. This branch retires three (clock D42, animator.timeline D45, lab
 | D45, and event times under an eased remap | `blits-three` | done: every clock and animator test green with property tests on, 40 of the 45 new ones red on the old code |
 | D42 | `blits-three` | done, green in the same run |
 | D51 | `blits-three` | written, **six labkit tests red**: see below |
-| A page freeze booking events at a fractional offset | `booking-fraction`, off `main` | ready for a batch, needs no blits release; the same commit is on `blits-three` |
+| A page freeze booking events at a fractional offset | `booking-fraction`, off `main` | going into batch-hand39, so add no commits to it; the same change is on `blits-three` as `359f2eda68` |
 
 `blits-three` was cut from `batch/2026-12-28-hand39` at `0534de8700`, so it lands after that batch, and only after a blits
 release: it uses `remapStretches`, `historyMs`, `CatchUp`, and `KeyLerps`. **The release is Mike's**, level and time. Then
