@@ -24,6 +24,8 @@ export interface InFlightGestures {
    * logged. Otherwise throws what `subscribe` throws, the handle out of flight and not yet ended.
    */
   open(gestureId: string, handle: OngoingHandle, ownerId: string | null, by?: OpenedBy): boolean;
+  /** Identity of the gesture occupying this slot, even when it has no record. */
+  slotOf(gestureId: string): GestureSlot | undefined;
   /** Whether the gesture in flight under `gestureId` was opened by an `over` binding. */
   openedOver(gestureId: string): boolean;
   /** The record of the gesture in flight under `gestureId`: none for a UI control's handle. */
@@ -32,7 +34,7 @@ export interface InFlightGestures {
    *  would start its action. */
   crossedBy(gestureId: string, at: Point2 | undefined): boolean;
   /** Take a gesture out of flight, returning its handle so the caller can end it. */
-  take(gestureId: string): OngoingHandle | undefined;
+  take(gestureId: string, expected?: GestureSlot): OngoingHandle | undefined;
   /** Take every gesture out of flight. */
   takeAll(keep?: (gestureId: string) => boolean): Array<[string, OngoingHandle]>;
   /** The ids of the entries that own a gesture in flight, and {@link UNOWNED_CHANNEL}
@@ -64,10 +66,13 @@ export interface OpenedBy {
 }
 
 /** One gesture in flight. */
-interface Slot {
-  handle: OngoingHandle;
+export interface GestureSlot {
+  readonly handle: OngoingHandle;
+  readonly by: OpenedBy;
+}
+
+interface Slot extends GestureSlot {
   ownerId: string | null;
-  by: OpenedBy;
   off?: () => void;
 }
 
@@ -122,10 +127,12 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
       slot.off = off;
       return true;
     },
+    slotOf: (gestureId) => slots.get(gestureId),
     openedOver: (gestureId) => slots.get(gestureId)?.by.over === true,
     recordOf: (gestureId) => slots.get(gestureId)?.by.record,
     crossedBy: (gestureId, at) => slots.get(gestureId)?.by.crossedBy?.(at) === true,
-    take(gestureId) {
+    take(gestureId, expected) {
+      if (expected && slots.get(gestureId) !== expected) return undefined;
       const handle = handles.get(gestureId);
       settle(gestureId, detach(gestureId));
       return handle;

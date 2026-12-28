@@ -5,7 +5,7 @@ import type { DispatcherContext, KeyReach } from './dispatcherApi';
 import { measureFingers, type GestureFacts } from './gestureFacts';
 import { gestureIdFor, isMultiTouchGestureId } from './gestureIds';
 import type { GestureRecord, OpenedDrag, PassedOn } from './gestureRecord';
-import type { InFlightGestures } from './inFlightGestures';
+import type { GestureSlot, InFlightGestures } from './inFlightGestures';
 import { buildInvocationCtx, dragScreenDelta, endingCtx, uiInvocationCtx } from './invocationCtx';
 import type { InputEvent } from './matcher';
 
@@ -65,29 +65,31 @@ export function endCtxFor(run: GestureRun, event: InputEvent, gestureId: string,
 
 /** End one in-flight gesture. It is out of flight before its `onEnd` runs,
  *  so an `onEnd` that throws, or that reads the dispatcher, sees it gone. */
-export function endGesture(run: GestureRun, gestureId: string, event: InputEvent, reason: Reason): boolean {
-  if (!run.inFlight.handles.has(gestureId)) return false;
-  const endCtx = endCtxFor(run, event, gestureId, run.inFlight.recordOf(gestureId)?.facts);
-  const handle = run.inFlight.take(gestureId)!;
+export function endGesture(
+  run: GestureRun, gestureId: string, event: InputEvent, reason: Reason, slot = run.inFlight.slotOf(gestureId),
+): boolean {
+  if (!slot || run.inFlight.slotOf(gestureId) !== slot) return false;
+  const endCtx = endCtxFor(run, event, gestureId, slot.by.record?.facts);
+  const handle = run.inFlight.take(gestureId, slot);
+  if (!handle) return false;
   runOnEnd(gestureId, handle, endCtx, reason);
   return true;
 }
 
 /** End `record`'s drag, whose handle passed it, for the next taker to go on from. */
-export function endPassed(run: GestureRun, event: InputEvent, record: GestureRecord, drag: OpenedDrag): PassedOn {
+export function endPassed(run: GestureRun, event: InputEvent, record: GestureRecord, drag: OpenedDrag): PassedOn | undefined {
   // A copy: the passing handle's `onEnd` may keep the live trail it is handed.
   const trail = [...(record.facts.points ?? [])];
-  endGesture(run, gestureIdFor(event), event, 'cancel');
+  if (!endGesture(run, gestureIdFor(event), event, 'cancel')) return undefined;
   const { watch } = record.facts;
   return { passed: new Set([...drag.passed, drag.action]), trail, ...(watch ? { watch } : {}) };
 }
 
 function endMultiTouch(run: GestureRun, event: InputEvent, reason: Reason, except?: string): boolean {
-  let ended = false;
-  for (const id of [...run.inFlight.handles.keys()]) {
-    if (isMultiTouchGestureId(id) && id !== except) ended = endGesture(run, id, event, reason) || ended;
-  }
-  return ended;
+  const ending = [...run.inFlight.handles.keys()]
+    .filter((id) => isMultiTouchGestureId(id) && id !== except)
+    .map((id) => [id, run.inFlight.slotOf(id)!] as const);
+  return ending.map(([id, slot]) => endGesture(run, id, event, reason, slot)).some(Boolean);
 }
 
 /** End every gesture in flight, with a context that carries no event. */
@@ -100,23 +102,24 @@ export function endAllGestures(run: GestureRun, reason: Reason, keep?: (gestureI
 
 /** Hand the drag in flight `event`, already on its trail, as a move. `'pass'` when its handle handed it off
  *  (`OngoingHandle.onMove`), for the caller to offer on. */
-export function feedMove(run: GestureRun, event: InputEvent & { kind: 'pointermove' | 'pointerup' }): Outcome | 'pass' {
-  const { handles, recordOf } = run.inFlight;
+export function feedMove(
+  run: GestureRun, event: InputEvent & { kind: 'pointermove' | 'pointerup' }, slot: GestureSlot,
+): Outcome | 'pass' {
+  const { slotOf } = run.inFlight;
   const gestureId = gestureIdFor(event);
-  const handle = handles.get(gestureId);
-  const record = recordOf(gestureId);
-  if (!handle) return 'unhandled';
+  if (slotOf(gestureId) !== slot) return 'handled';
+  const { handle, by: { record } } = slot;
   const said = feed(gestureId, 'onMove', () => {
     const ctx = handle.onMove ? ctxFor(run, event, {}, record?.facts) : undefined;
     if (record) {
       const delta = ctx ? ctx.drag?.screenDelta : dragScreenDelta(event, record.facts, run.toLocal());
       if (delta) record.facts.screenDelta = delta;
     }
-    return ctx ? handle.onMove?.(ctx) : undefined;
+    return ctx && slotOf(gestureId) === slot ? handle.onMove?.(ctx) : undefined;
   });
+  if (slotOf(gestureId) !== slot) return 'handled';
   if (!handle.onMove) return 'unhandled';
-  // The pass is the drag's that heard the move, not that of one its callback opened in the same slot.
-  return said === 'pass' && record?.drag && recordOf(gestureId) === record ? 'pass' : 'handled';
+  return said === 'pass' && record?.drag ? 'pass' : 'handled';
 }
 
 /** Whether a key event that carries `reach` reaches the binding that opened `gestureId`, as its press would have. */
@@ -190,12 +193,15 @@ export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach
 /** A wheel continues no gesture of its own, but one in flight may claim it.
  *  The newest first, as with the cursor; one a newer handle's callback ended is skipped. */
 function claimWheel(run: GestureRun, event: InputEvent): 'handled' | undefined {
-  const { handles, recordOf } = run.inFlight;
-  for (const [gestureId, handle] of [...handles].reverse()) {
-    if (handles.get(gestureId) !== handle) continue;
-    if (feed(gestureId, 'onWheel', () => handle.onWheel?.(ctxFor(run, event, {}, recordOf(gestureId)?.facts))) === true) {
-      return 'handled';
-    }
+  const { handles, slotOf } = run.inFlight;
+  const offered = [...handles.keys()].reverse().map((id) => [id, slotOf(id)!] as const);
+  for (const [gestureId, slot] of offered) {
+    if (slotOf(gestureId) !== slot || !slot.handle.onWheel) continue;
+    const took = feed(gestureId, 'onWheel', () => {
+      const ctx = ctxFor(run, event, {}, slot.by.record?.facts);
+      return slotOf(gestureId) === slot ? slot.handle.onWheel?.(ctx) : true;
+    });
+    if (took === true) return 'handled';
   }
   return undefined;
 }
@@ -205,8 +211,12 @@ function pumpSettled(run: GestureRun, event: InputEvent): void {
   const { inFlight } = run;
   const gestureId = gestureIdFor(event);
   const move = (): void => {
-    const handle = inFlight.handles.get(gestureId);
-    feed(gestureId, 'onMove', () => handle?.onMove?.(ctxFor(run, event, {}, inFlight.recordOf(gestureId)?.facts)));
+    const slot = inFlight.slotOf(gestureId);
+    if (!slot?.handle.onMove) return;
+    feed(gestureId, 'onMove', () => {
+      const ctx = ctxFor(run, event, {}, slot.by.record?.facts);
+      if (inFlight.slotOf(gestureId) === slot) slot.handle.onMove?.(ctx);
+    });
   };
   switch (event.kind) {
     case 'keyHeld':

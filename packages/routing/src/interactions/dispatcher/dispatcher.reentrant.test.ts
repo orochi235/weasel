@@ -11,6 +11,64 @@ const move = (x: number): InputEvent => ({ kind: 'pointermove', x, y: 0, clientX
 const plain = () => ({ onMove: vi.fn(), onEnd: vi.fn() }) satisfies OngoingHandle;
 
 describe('a dispatcher reentered from a handle', () => {
+  it.each(['pointermove', 'pointerup'] as const)('keeps a %s with the gesture its watch replaced', (kind) => {
+    const dispatcher = createDispatcher();
+    const replacement = plain();
+    const action = ongoingAction('drag', { kind: 'drag' }, vi.fn().mockReturnValueOnce(plain()).mockReturnValue(replacement));
+    const ctx = makeCtx({ actions: makeRegistry([action]) });
+    let replace = true;
+    (action.invoker as OngoingInvoker).watch = () => ({
+      sampled: (trail) => {
+        if (!replace || trail.length < 2) return;
+        replace = false;
+        dispatcher.cancelAll('cancel');
+        dispatcher.handleInput(down(50), ctx);
+      },
+    });
+    dispatcher.handleInput(down(0), ctx);
+    expect(dispatcher.handleInput({ ...move(20), kind } as InputEvent, ctx)).toBe('handled');
+    expect(replacement.onMove.mock.calls).toHaveLength(0);
+    expect(replacement.onEnd.mock.calls).toHaveLength(0);
+    expect([...dispatcher.inFlight().values()]).toEqual([replacement]);
+  });
+
+  it.each(['pointermove', 'pointerup'] as const)('keeps a %s with the gesture its coordinate mapper replaced', (kind) => {
+    const dispatcher = createDispatcher();
+    const old = plain();
+    const replacement = plain();
+    const action = ongoingAction('drag', { kind: 'drag' }, vi.fn().mockReturnValueOnce(old).mockReturnValue(replacement));
+    const ctx = makeCtx({ actions: makeRegistry([action]) });
+    let replace = false;
+    ctx.toLocal = (x, y) => {
+      if (replace) {
+        replace = false;
+        dispatcher.cancelAll('cancel');
+        dispatcher.handleInput(down(50), ctx);
+      }
+      return { x, y };
+    };
+    dispatcher.handleInput(down(0), ctx);
+    replace = true;
+    expect(dispatcher.handleInput({ ...move(20), kind } as InputEvent, ctx)).toBe('handled');
+    expect(old.onMove.mock.calls).toHaveLength(0);
+    expect(replacement.onEnd.mock.calls).toHaveLength(0);
+    expect([...dispatcher.inFlight().values()]).toEqual([replacement]);
+  });
+
+  it('skips a drag replaced during a wheel even when both starts return the same handle', () => {
+    const dispatcher = createDispatcher();
+    const drag = { ...plain(), onWheel: vi.fn(() => true) };
+    const held = { onWheel: () => { dispatcher.handleInput(down(50), ctx); return false; } };
+    const ctx = makeCtx({ actions: makeRegistry([
+      ongoingAction('drag', { kind: 'drag' }, () => drag),
+      ongoingAction('held', { kind: 'keyHeld', key: 'a' }, () => held),
+    ]) });
+    dispatcher.handleInput(down(0), ctx);
+    dispatcher.handleInput({ kind: 'keyHeld', phase: 'down', key: 'a', code: 'KeyA', ...MODS }, ctx);
+    dispatcher.handleInput({ kind: 'wheel', deltaX: 0, deltaY: 10, x: 0, y: 0, clientX: 0, clientY: 0, ...MODS }, ctx);
+    expect(drag.onWheel.mock.calls).toHaveLength(0);
+  });
+
   it("keeps the drag a passing move's handle opened in its place", () => {
     const replacement = plain();
     const start = vi.fn();
