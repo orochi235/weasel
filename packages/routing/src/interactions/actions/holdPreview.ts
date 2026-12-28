@@ -9,7 +9,7 @@ import { resolveParams, type ActionDeps, type BindingOptions, type InvocationCtx
 import { dynamicActionId, type DynamicActionId } from './actionIds';
 import { showPreview } from './showPreview';
 import { inView, isEligible } from '../dispatcher/ranking';
-import { pressScopeOf, type PressScope } from './pressScope';
+import { originOf, withImmediateOrigin, pressScopeOf, type PressScope } from './pressScope';
 import { pointOf, viewOf } from './runParams';
 import { runsInvoker, withInvocationSnapshot } from './tuning';
 
@@ -106,7 +106,7 @@ function startHold(action: Action, from: HeldIn | undefined, ctx: InvocationCtx,
       if (reason !== 'commit') return;
       const live = current();
       const invoker = live?.invoker;
-      if (live && invoker?.timing === 'immediate') withRun(live, (deps, params) => invoker.run(deps, params));
+      if (live && invoker?.timing === 'immediate') withRun(live, (deps, params) => withImmediateOrigin(deps, originOf(ctx), () => invoker.run(deps, params)));
     },
   };
 }

@@ -32,22 +32,23 @@ export function createScopeOperationHost(scope: OperationScope): LastOperationHo
   const admits = (a: Action | undefined, params: Record<string, unknown>, where?: GestureWhere): boolean => {
     if (!a?.invoker) return false;
     const r = scope.deps();
-    if (!eligibleNow(a, r?.get('ruleCtx'), where ? where.viewId : eligibleViewFor(a, params))) return false;
+    const rule = where?.scope ? () => where.scope?.ruleCtx() : r?.get('ruleCtx');
+    if (!eligibleNow(a, rule, where ? where.viewId : eligibleViewFor(a, params))) return false;
     if (!where) return enabledFor(a, depsFor(a, r), params).enabled;
-    return checkEnabledCarrying(a, depsFor(a, r), where.at, where.carried, params, where.viewId).enabled;
+    return checkEnabledCarrying(a, where.scope?.depsOf(a) ?? depsFor(a, r), where.at, where.carried, params, where.viewId).enabled;
   };
   return {
-    history: () => (scope.deps()?.get('history' as DepName) as History | undefined) ?? null,
-    takeSelection: () => scope.deps()?.get('selectionSnapshot')?.take() ?? null,
+    history: (origin) => ((origin?.scope?.dep ?? scope.deps()?.get)?.('history' as DepName) as History | undefined) ?? null,
+    takeSelection: (origin) => (origin?.scope?.dep ?? scope.deps()?.get)?.('selectionSnapshot')?.take() ?? null,
     paramsOf: (id, given) => tunedParams(scope.tuningsOf(id), given),
     admits: (id, params, where) => withResolvedParams(params, (resolved) => admits(scope.resolve(id), resolved, where)),
     registered: (id) => scope.registrant(id),
-    rerun: (id, params) => {
+    rerun: (id, params, origin) => {
       const a = scope.resolve(id);
       const invoker = a?.invoker;
       if (!a || invoker?.timing !== 'immediate') return false;
-      return withResolvedParams(params, (resolved) => admits(a, resolved)
-        && invoker.run(depsFor(a, scope.deps()), resolved) !== 'pass');
+      return withResolvedParams(params, (resolved) => admits(a, resolved, origin)
+        && invoker.run(origin?.scope?.depsOf(a) ?? depsFor(a, scope.deps()), resolved) !== 'pass');
     },
     keep: (id, params) => keepParams(scope.tuningsOf(id), params),
     bindKeep: (id) => bindKeeps(scope.tuningsOf(id)),

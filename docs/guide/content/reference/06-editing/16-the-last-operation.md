@@ -106,8 +106,8 @@ with, whether an action would run, and the tunings that keep params.
 3. **Undoes** the operation's entry, after capturing the selection as it stands now.
 4. **Restores** the selection the operation ran on.
 5. **Reruns.** An immediate action is run again through the action live for its id in the scope, with its first
-   run's resolved params and the merged values set at their paths over them; the point and view those params
-   carry come along. A gesture's handle is called with `replay(params)`, the same merge of what it resolved at
+   run's resolved params and the merged values set at their paths over them. An input from a dispatcher
+   keeps its gate point, carried content, and view, and reads that view's current dependencies. A gesture's handle is called with `replay(params)`, the same merge of what it resolved at
    its end. The stack is sealed first and watched as a new run's is.
 6. **Retires the old entry.** On success, the undone entry is put out of reach: dropped from the redo stack when
    the rerun pushed nothing, and dropped from the branches a branching history kept it in (`dropBranch`) when the
@@ -122,8 +122,8 @@ The rules that bite:
   immediate run answers `'pass'`, or the rerun throws (logged as `weasel last operation: rerunning "<id>" threw`).
   A gesture's rerun also needs the very descriptor its handle came from still registered, retuned or not: one
   registered under the id since, `useAction` given a new object included, does not answer for its predecessor's edit.
-  A gesture's rerun is asked of `enabled` at the press's world point (none for a key), view, and carried state; a command's, and a
-  control's, at the point and view its params carry. A journal the failed rerun left open is canceled with its edits. If
+  Dispatcher input is offered to `enabled` with its original gate point, view, and carried content.
+  Registry commands and controls use the point and view their params carry. A journal the failed rerun left open is canceled with its edits. If
   the rerun then left nothing on the history, the undone entry is redone and the selection put back as it was before the
   adjustment, so the scene is unchanged. A rerun that committed something and then threw leaves what it committed.
 - **More than one entry.** A rerun that pushed more than one entry, or changed the history any other way, still

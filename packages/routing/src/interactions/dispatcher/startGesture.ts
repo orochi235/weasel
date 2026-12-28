@@ -4,13 +4,13 @@ import type { ActionDeps, DragWatch, InvocationCtx, OngoingHandle, OngoingInvoke
 import { resolveParams } from '../actions/invoker';
 import { bindingOptionsOf } from '../actions/binding';
 import { platformRoleKeys, roleKeysOf } from '../actions/modifierRoles';
-import { withPressScope } from '../actions/pressScope';
+import { withImmediateOrigin, withOrigin, withPressScope } from '../actions/pressScope';
 import { beginFacts, tellWatch } from './gestureFacts';
 import { gestureIdFor } from './gestureIds';
 import type { GestureRecord, PassedOn } from './gestureRecord';
 import { ctxFor, endCtxFor, endGesture, runOnEnd, type GestureRun } from './gestureRun';
 import { isEmptyOngoingHandle, type OpenedBy } from './inFlightGestures';
-import { immediateRunParams } from './inputFacts';
+import { carriedBy, gatePointOf, immediateRunParams } from './inputFacts';
 import { deferredStart } from './deferredStart';
 import { inputContinues } from './invokerFit';
 import { uiInvocationCtx } from './invocationCtx';
@@ -82,6 +82,10 @@ function openWatch(action: OngoingAction, record: GestureRecord, pressCtx: Invoc
   tellWatch(record.facts);
 }
 
+const originFor = (run: GestureRun, event: InputEvent) => ({
+  at: gatePointOf(event), carried: carriedBy(event), viewId: run.viewId(), scope: run.scope(),
+});
+
 /** Start an ongoing action for `event`. Its record goes into the slot with its handle, so until then nothing it does
  *  touches a gesture a callback opened there. */
 function startGesture(
@@ -95,7 +99,8 @@ function startGesture(
   // Its end opened another here, which keeps the slot: the press is spent.
   if (inFlight.handles.has(gestureId)) return 'fired';
   const record = recordFor(run, event, match, action, routed, taken);
-  const pressCtx = withPressScope(ctxFor(run, event, deps, record.facts), run.scope());
+  const origin = originFor(run, event);
+  const pressCtx = withOrigin(withPressScope(ctxFor(run, event, deps, record.facts), origin.scope), origin);
   if (event.kind === 'pointerdown' && action.invoker.watch) openWatch(action, record, pressCtx, taken?.watch);
   const { endings } = run;
   let begun: ReturnType<typeof startHandle>;
@@ -153,12 +158,13 @@ export function invokeAction(
   routed: KeymapRouted = { keymapPass: undefined, keymap: null },
   taken?: PassedOn,
 ): AttemptResult {
-  if (action.invoker?.timing === 'immediate') {
+  const { invoker } = action;
+  if (invoker?.timing === 'immediate') {
     try {
       const runParams = immediateRunParams(event, params, {
         action, binding: match.binding, viewId: run.viewId(), apple: run.apple(),
       });
-      if (action.invoker.run(deps, runParams) === 'pass') return 'empty-handle';
+      if (withImmediateOrigin(deps, originFor(run, event), () => invoker.run(deps, runParams)) === 'pass') return 'empty-handle';
     } catch (err) {
       console.error(`weasel dispatcher: action "${action.id}" invoker threw`, err);
     }

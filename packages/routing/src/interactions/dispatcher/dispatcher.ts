@@ -56,6 +56,7 @@ export { filterEligible, preferContextual } from './ranking';
 /** `ctx`'s view as an action it started asks it again later: `ctx` answers its deps and rules live. */
 const scopeOf = (ctx: DispatcherContext): PressScope => ({
   depsOf: (action) => createActionDeps(action, ctx.depRegistry),
+  dep: (name) => ctx.depRegistry.get(name),
   ruleCtx: () => ruleCtxOf(ctx),
 });
 
