@@ -4,7 +4,6 @@
  */
 
 import type { ConstraintPoint } from './points';
-import { unprojectDelta } from './projection';
 import {
   frameAt, handleAt, nearestParam, residualRows, spaceSize, writeResiduals, type ResidualSpace,
 } from './residuals';
@@ -189,44 +188,73 @@ export function buildSystem(
 
 type OnPathRow = Row & { c: PathConstraint & { kind: 'onPath' } };
 
+interface SlidingGroup {
+  anchors: number[];
+  rows: OnPathRow[];
+}
+
+function slidingGroups(rows: readonly OnPathRow[], sys: System, opts: SolveConstraintsOptions): SlidingGroup[] {
+  const held = new Set(opts.held);
+  const sliding = new Set(rows.map(({ c }) => c.anchor)
+    .filter((a) => held.has(a) && !sys.pinned.has(a) && !opts.locked?.has(a)));
+  const touching = new Map<number, OnPathRow[]>();
+  for (const row of rows) {
+    if (!sliding.has(row.c.anchor)) continue;
+    for (const a of new Set([row.c.anchor, ...row.c.segment])) {
+      if (!sliding.has(a)) continue;
+      const at = touching.get(a);
+      if (at) at.push(row);
+      else touching.set(a, [row]);
+    }
+  }
+  const groups: SlidingGroup[] = [];
+  const seen = new Set<number>();
+  for (const a of sliding) {
+    if (seen.has(a)) continue;
+    const anchors = [a];
+    const bound = new Set<OnPathRow>();
+    seen.add(a);
+    for (const next of anchors) {
+      for (const row of touching.get(next) ?? []) {
+        if (bound.has(row)) continue;
+        bound.add(row);
+        for (const endpoint of [row.c.anchor, ...row.c.segment]) {
+          if (!sliding.has(endpoint) || seen.has(endpoint)) continue;
+          seen.add(endpoint);
+          anchors.push(endpoint);
+        }
+      }
+    }
+    groups.push({ anchors, rows: [...bound] });
+  }
+  return groups;
+}
+
 /**
- * Set each `onPath` parameter in `y` to the point on its segment nearest its anchor. A held anchor
- * slides: it starts from that point, or where several segments bind it, from the point near where the
- * edit put it that lies on them all, so they stay put. With no such point it starts where the edit put it.
+ * Start each parameter at its nearest point. Held anchors slide together where
+ * their bindings share an anchor, while the other anchors stay put.
  */
 function startOnPaths(
   sys: System, y: Float64Array, count: number, opts: SolveConstraintsOptions, params?: ReadonlyMap<number, number>,
 ): void {
   const rows = sys.rows.filter((row): row is OnPathRow => row.c.kind === 'onPath');
-  const nearest = (row: OnPathRow, x: Float64Array) => { x[row.param] = nearestParam(row.c, x, count, row.space.maps); };
-  for (const a of new Set(opts.held ?? [])) {
-    if (sys.pinned.has(a) || opts.locked?.has(a)) continue;
-    const bound = rows.filter((row) => row.c.anchor === a);
-    if (bound.length === 0) continue;
+  const nearest = (row: OnPathRow, x: Float64Array) => nearestParam(row.c, x, count, row.space.maps);
+  for (const group of slidingGroups(rows, sys, opts)) {
     const at = y.slice();
-    for (const row of bound) nearest(row, at);
-    if (bound.length === 1) {
-      const [{ c, space, param }] = bound;
-      const off = new Float64Array(2);
-      writeResiduals(c, at, space, off, 0, undefined, param);
-      for (let k = 0; k < 2; k++) y[2 * a + k] -= unprojectDelta(space.maps?.[0], k, off[k]);
-      continue;
-    }
-    const own = slidingSystem(sys, bound, a, count);
+    for (const row of group.rows) at[row.param] = nearest(row, at);
+    const own = slidingSystem(sys, group, count);
     const { residuals } = iterate(own, at, opts);
-    if (worstOf(own, residuals) <= CONSTRAINT_TOLERANCE) y.set(at.subarray(2 * a, 2 * a + 2), 2 * a);
+    if (worstOf(own, residuals) <= CONSTRAINT_TOLERANCE) {
+      for (const a of group.anchors) y.set(at.subarray(2 * a, 2 * a + 2), 2 * a);
+    }
   }
-  for (const row of rows) {
-    const t = params?.get(row.index);
-    if (t === undefined) nearest(row, y);
-    else y[row.param] = t;
-  }
+  for (const row of rows) y[row.param] = params?.get(row.index) ?? nearest(row, y);
 }
 
-/** `rows` of `sys`, all binding anchor `a`, with nothing free but where it sits and how far along each segment. */
-function slidingSystem(sys: System, rows: readonly OnPathRow[], a: number, count: number): System {
+/** Free the sliding anchors and their parameters, holding the rest of the geometry in place. */
+function slidingSystem(sys: System, { anchors, rows }: SlidingGroup, count: number): System {
   const mobility = new Float64Array(sys.size);
-  mobility.fill(1, 2 * a, 2 * a + 2);
+  for (const a of anchors) mobility.fill(1, 2 * a, 2 * a + 2);
   for (const { param } of rows) mobility[param] = sys.mobility[param];
   const own = rows.map((row, k) => ({ ...row, at: 2 * k }));
   const cols = own.flatMap((row) => { const v = Int32Array.from(coordinatesOf(row.c, count, row.param)); return [v, v]; });

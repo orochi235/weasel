@@ -425,3 +425,37 @@ describe('restarting a group stopped at a stationary point', () => {
     expect(Math.abs(dot(a, b, c, d))).toBeLessThan(1e-2);
   });
 });
+
+
+it('slides dependent held anchors together in either hold order', () => {
+  for (const held of [[0, 1], [1, 0]]) {
+    const r = solveConstraints([P(0, 0), P(5, 0), P(10, 0), P(-10, 0), P(0, 0)], [
+      { kind: 'onPath', anchor: 0, segment: [1, 2] },
+      { kind: 'onPath', anchor: 1, segment: [3, 4] },
+    ], { held, locked: new Set([2, 3, 4]) });
+    expect(r.converged).toBe(true);
+    expect(r.points[0].x).toBeCloseTo(0, 5);
+    expect(r.points[1].x).toBeCloseTo(0, 5);
+  }
+});
+
+
+it('slides a mirrored endpoint accounting for its effect on the segment', () => {
+  const r = solveConstraints([P(10, 0), P(20, 0)], [{ kind: 'onPath', anchor: 0, segment: [0, 1] }], {
+    held: [0], locked: new Set([1]),
+    projections: [[{ scale: P(-1, 1), offset: P(0, 0) }]],
+  });
+  expect(r.converged).toBe(true);
+  expect(r.points[0].x).toBeCloseTo(0, 5);
+});
+
+
+it('slides a flattened reading to the reachable part of the segment', () => {
+  const segment = [P(1, 0), P(-1, 10)];
+  const r = solveConstraints([P(0, 0), ...segment], [{ kind: 'onPath', anchor: 0, segment: [1, 2] }], {
+    held: [0], projections: [[{ scale: P(0, 1), offset: P(0, 0) }]],
+  });
+  expect(r.converged).toBe(true);
+  expect(r.points[0].y).toBeCloseTo(5, 5);
+  expect(r.points.slice(1)).toEqual(segment);
+});
