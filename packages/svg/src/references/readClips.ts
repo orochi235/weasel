@@ -18,8 +18,14 @@ import { noteDropped } from '../cascade/dropped';
 import { tagOf } from '../read/svgTag';
 
 /** Element-id → the outline of a `<clipPath>` def, in the document's own
- *  user space. */
-export type ClipTable = ReadonlyMap<string, Path>;
+ *  user space; null for one that is not modeled, which clips nothing. */
+export type ClipTable = ReadonlyMap<string, Path | null>;
+
+/** What a clip reference is looked up in. */
+type ClipLookup = Pick<ClipTable, 'has' | 'get'>;
+
+/** The id among `defs` that a reference to `id` names. */
+const definedId = (id: string, defs: Pick<ClipTable, 'has'>): string | undefined => atFragment(id, (at) => (defs.has(at) ? at : undefined));
 
 /**
  * Lower every `<clipPath>` in the document to one outline.
@@ -34,10 +40,9 @@ export type ClipTable = ReadonlyMap<string, Path>;
 export function collectClipPaths(root: Element, onWarn: (m: string) => void): ClipTable {
   const defs = new Map<string, Element>();
   for (const [id, el] of collectElementsByTag(root, new Set(['clippath']))) if (!isStrokeOutline(el)) defs.set(id, el);
-  const out = new Map<string, Path>();
-  const settled = new Set<string>();
+  const out = new Map<string, Path | null>();
   // A clip a def names is lowered before it, so what is still unsettled then names that def in turn.
-  const lookup = (id: string): Path | undefined => (defs.has(id) && !settled.has(id) ? NO_CLIP_AREA : out.get(id));
+  const lookup: ClipLookup = { has: (id) => defs.has(id), get: (id) => (out.has(id) ? out.get(id) : NO_CLIP_AREA) };
   // Walked with a stack of its own, so a chain of any length cannot overflow the call stack.
   const entered = new Set<string>();
   const pending = [...defs.keys()].reverse();
@@ -45,43 +50,31 @@ export function collectClipPaths(root: Element, onWarn: (m: string) => void): Cl
     const id = pending[pending.length - 1]!;
     if (!entered.has(id)) {
       entered.add(id);
-      pending.push(...clipsNamedBy(defs.get(id)!).filter((named) => defs.has(named) && !entered.has(named)));
+      pending.push(...clipsNamedBy(id, defs.get(id)!, defs).filter((named) => !entered.has(named)));
       continue;
     }
     pending.pop();
-    if (settled.has(id)) continue;
-    const path = lowerClipPath(id, defs.get(id)!, lookup, onWarn);
-    settled.add(id);
-    if (path) out.set(id, path);
+    if (!out.has(id)) out.set(id, lowerClipPath(id, defs.get(id)!, lookup, onWarn));
   }
   return out;
 }
 
-/** Every id the `clip-path` of the `<clipPath>` `el`, or of a shape in it, may name. */
-function clipsNamedBy(el: Element): string[] {
-  const ids: string[] = [];
-  const read = (e: Element, kind: 'clipPath' | 'clipShape'): void => {
-    const ref = readProperty('clip-path', ownRaw(e, kind, 'clip-path'));
-    if (ref && ref !== 'none') atFragment(ref.id, (id) => void ids.push(id));
-  };
-  read(el, 'clipPath');
-  for (const c of Array.from(el.children)) if (CLIP_CONTENT.has(tagOf(c))) read(c, 'clipShape');
-  return ids;
+/** The ids among `defs` of the clips that cut the outline of the `<clipPath>` `el`: its own, and its one shape's. */
+function clipsNamedBy(id: string, el: Element, defs: ReadonlyMap<string, Element>): string[] {
+  const shape = modeledShape(id, el, () => {});
+  if (!shape) return [];
+  return [ownRaw(el, 'clipPath', 'clip-path'), ownRaw(shape, 'clipShape', 'clip-path')].flatMap((raw) => {
+    const ref = readProperty('clip-path', raw);
+    return ref && ref !== 'none' ? definedId(ref.id, defs) ?? [] : [];
+  });
 }
 
-/** The outline of the `<clipPath>` `el`, the clips it and its shape name taken from `lookup`; undefined, with a
+/** The outline of the `<clipPath>` `el`, the clips it and its shape name taken from `lookup`; null, with a
  *  warning, where it is not modeled. */
-function lowerClipPath(
-  id: string, el: Element, lookup: (id: string) => Path | undefined, onWarn: (m: string) => void,
-): Path | undefined {
-  const units = el.getAttribute('clipPathUnits');
-  if (units && units !== 'userSpaceOnUse') {
-    onWarn(`<clipPath id="${id}"> uses clipPathUnits="${units}", which is not modeled`);
-    return undefined;
-  }
-  const shape = soleShape(id, el, onWarn);
+function lowerClipPath(id: string, el: Element, lookup: ClipLookup, onWarn: (m: string) => void): Path | null {
+  const shape = modeledShape(id, el, onWarn);
   if (shape === null) return NO_CLIP_AREA;
-  if (!shape) return undefined;
+  if (!shape) return null;
   noteDropped(el, 'clipPath');
   noteDropped(shape, 'clipShape');
   const local = multiply(
@@ -111,8 +104,13 @@ function rendersInClip(c: Element): boolean {
 }
 
 /** The one shape a `<clipPath>` holds that the kit lowers; null for none, and undefined, with a warning, for any
- *  other content. */
-function soleShape(id: string, el: Element, onWarn: (m: string) => void): Element | null | undefined {
+ *  other content and for units that are not modeled. */
+function modeledShape(id: string, el: Element, onWarn: (m: string) => void): Element | null | undefined {
+  const units = el.getAttribute('clipPathUnits');
+  if (units && units !== 'userSpaceOnUse') {
+    onWarn(`<clipPath id="${id}"> uses clipPathUnits="${units}", which is not modeled`);
+    return undefined;
+  }
   const shapes = Array.from(el.children).filter((c) => CLIP_CONTENT.has(tagOf(c)) && rendersInClip(c));
   if (shapes.length === 0) return null;
   if (shapes.length !== 1) {
@@ -138,12 +136,12 @@ export function clipFor(
   clips: ClipTable,
   onWarn: (m: string) => void,
 ): Path | undefined {
-  return namedClip(el, kind, ctm, (id) => clips.get(id), onWarn);
+  return namedClip(el, kind, ctm, clips, onWarn);
 }
 
-/** The outline `el`'s `clip-path` names, looked up by `lookup`, mapped through `space`. */
+/** The outline `el`'s `clip-path` names, looked up in `clips`, mapped through `space`. */
 function namedClip(
-  el: Element, kind: ClippedKind, space: Matrix, lookup: (id: string) => Path | undefined, onWarn: (m: string) => void,
+  el: Element, kind: ClippedKind, space: Matrix, clips: ClipLookup, onWarn: (m: string) => void,
 ): Path | undefined {
   const raw = ownRaw(el, kind, 'clip-path');
   if (raw == null) return undefined;
@@ -153,9 +151,10 @@ function namedClip(
     onWarn(`clip-path="${raw}" is not a url(#id) reference; the clip is dropped`);
     return undefined;
   }
-  const path = atFragment(ref.id, lookup);
+  const id = definedId(ref.id, clips);
+  const path = id === undefined ? undefined : clips.get(id);
   if (!path) {
-    onWarn(`clip-path references #${ref.id}, which no <clipPath> in the document defines`);
+    onWarn(`clip-path references #${ref.id}, ${path === null ? 'whose <clipPath> is not modeled; it clips nothing' : 'which no <clipPath> in the document defines'}`);
     return undefined;
   }
   return transformPath(path, space);

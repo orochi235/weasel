@@ -194,4 +194,25 @@ describe('a clip-path inside a <clipPath>', () => {
     expect(out.warnings).toEqual([]);
     expect(out.nodes).toHaveLength(1);
   });
+
+  const square = (n: number, attrs = '') => `<rect width="${n}" height="${n}" ${attrs}/>`;
+
+  it.each([
+    ['through an escaped id, its decoded spelling left alone', 'm-1', 20,
+      `<clipPath id="a" clip-path="url(#m%2D1)">${square(25)}</clipPath><clipPath id="m%2D1">${square(20)}</clipPath><clipPath id="m-1" clip-path="url(#a)">${square(30)}</clipPath>`],
+    ['past a hidden shape that names it back', 'b', 5,
+      `<clipPath id="a">${square(10)}${square(5, 'display="none" clip-path="url(#b)"')}</clipPath><clipPath id="b" clip-path="url(#a)">${square(5)}</clipPath>`],
+    ['past a clip that is not modeled and names it back', 'b', 5,
+      `<clipPath id="a" clip-path="url(#b)">${square(10)}${square(9)}</clipPath><clipPath id="b" clip-path="url(#a)">${square(5)}</clipPath>`],
+  ])('is cut by the clips that contribute to it alone: %s', (_name, id, size, defs) => {
+    const out = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${defs}<g clip-path="url(#${id})">${INNER}</g></svg>`);
+    expect(boundsOfPath((out.nodes[0] as SvgGroupNode).clip!)).toMatchObject({ width: size, height: size });
+  });
+
+  it('clips nothing by an id whose own clip is not modeled, rather than by its decoded spelling', () => {
+    const out = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg"><clipPath id="caf%C3%A9">${square(10)}${square(9)}</clipPath>`
+      + `<clipPath id="café">${square(1)}</clipPath><g clip-path="url(#caf%C3%A9)">${INNER}</g></svg>`);
+    expect((out.nodes[0] as SvgGroupNode).clip).toBeUndefined();
+    expect(out.warnings).toContainEqual(expect.stringContaining('is not modeled; it clips nothing'));
+  });
 });
