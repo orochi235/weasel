@@ -89,18 +89,18 @@ function branchingAxis(root: ThemeDefinition, holder: Holder, key: string | numb
  * names: every axis value agreeing with `selection` on these reads the same number.
  */
 function pathAxes(root: ThemeDefinition, holder: Holder, key: string | number, selection: AxisChoice, into = new Set<string>(), depth = 0): Set<string> {
-  return axesRead(root, ownAt(holder, key), selection, into, depth);
+  return axesRead(root, ownAt(holder, key), selection, into, depth, false);
 }
 
-function axesRead(root: ThemeDefinition, value: unknown, selection: AxisChoice, into: Set<string>, depth: number): Set<string> {
+function axesRead(root: ThemeDefinition, value: unknown, selection: AxisChoice, into: Set<string>, depth: number, items: boolean): Set<string> {
   while (isByAxis(value)) {
     into.add(value.by);
     const at = getOwn(selection, value.by);
     if (at === undefined || at === 'by') return into;
     value = getOwn(value as unknown as Holder, at);
   }
-  if (Array.isArray(value)) {
-    for (const item of value) axesRead(root, item, selection, into, depth);
+  if (items && Array.isArray(value)) {
+    for (const item of value) axesRead(root, item, selection, into, depth, false);
   }
   const seed = seedReference(value);
   return seed === undefined || depth > 16 ? into : pathAxes(root, (root.seeds ?? {}) as Holder, seed, selection, into, depth + 1);
@@ -193,7 +193,7 @@ function listAt(scale: Holder, selection: AxisChoice): unknown[] | undefined {
 function ruleAxes(root: ThemeDefinition, scale: Holder, selection: AxisChoice): Set<string> {
   const kind = kindOf(scale);
   if (kind === null) return new Set();
-  return pathAxes(root, scale, RULE_KEYS[kind], selection);
+  return axesRead(root, ownAt(scale, RULE_KEYS[kind]), selection, new Set(), 0, true);
 }
 
 /** The factor list the selection reads, through any per-axis branches. */
@@ -292,12 +292,13 @@ export function applyScaleEdits(
       }
       const where = `scales.${name}`;
       const before = scaleAt(read, name, selection);
-      const stepAxes = pathAxes(read, scale, 'steps', selection);
-      const baseAxes = pathAxes(read, scale, 'base', selection, new Set(stepAxes));
+      const stepAxes = axesRead(read, scale.steps, selection, new Set(), 0, true);
+      const baseAxes = pathAxes(read, scale, 'base', selection);
+      const baseScope = new Set([...baseAxes, ...stepAxes]);
       const rulesAxes = ruleAxes(read, scale, selection);
       const ruleScope = new Set([...rulesAxes, ...stepAxes]);
       const refs = seedRefs(scale);
-      const splitBase = unbranched(scale, 'base', `${where}.base`, selection, ruleScope, pathAxes(read, scale, 'base', selection), readsShared(read, scale, 'base', selection, refs));
+      const splitBase = unbranched(scale, 'base', `${where}.base`, selection, ruleScope, baseAxes, readsShared(read, scale, 'base', selection, refs));
       if (splitBase) {
         const { slot, axes } = splitBase;
         requireSlot(root, scale, 'base', `${where}.base`, selection);
@@ -344,10 +345,10 @@ export function applyScaleEdits(
       const sharedRule = list
         ? list.some((_, i) => {
             const own = pathAxes(read, list as unknown as Holder, i, selection, new Set(listAxes));
-            return readsShared(read, list as unknown as Holder, i, selection, refs) || [...baseAxes, ...rulesAxes].some((axis) => !own.has(axis));
+            return readsShared(read, list as unknown as Holder, i, selection, refs) || [...baseScope, ...rulesAxes].some((axis) => !own.has(axis));
           })
         : readsShared(read, scale, key, selection, refs);
-      const split = same ? null : unbranched(scale, key, `${where}.${key}`, selection, baseAxes, rulesAxes, sharedRule);
+      const split = same ? null : unbranched(scale, key, `${where}.${key}`, selection, baseScope, rulesAxes, sharedRule);
       if (split) {
         const { slot, axes } = split;
         if (rule.kind === 'factors') {
