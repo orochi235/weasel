@@ -4,40 +4,6 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Scour questions ruled; seven wait on Mike's answers (2026-12-27 evening, msb account)
-
-Mike, word for word, 2026-12-27: "see how many of the outstanding skulkr questions you can settle on your own. do a triage
-pass". **The number to move:** defects waiting on a person, read with `node ~/src/skulkr/bin/skulkr.mjs question ls` from here
-(it was 96 when he asked).
-
-**Done:** 77 rulings (23 fix, 3 dismiss, 51 filed), each with its reason in `.skulkr/scour/rulings.jsonl`. The areas ruled fix
-are in skulkr's fix queue, so nothing needs starting. The 51 filed have entries in `docs/TODO.md` and `docs/PERF.md`
-(32f2f0cd92, 2026-12-27). No tests were run for any ruling; they come from reading the code.
-
-**Next, once he has answered:** questions 106–112 on the rulings form, https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd.
-His answers are in the page's `answers` collection as `q106` to `q112`. My picks are marked there as "triage's pick"; none is his.
-
-| Card | Defect | Pick |
-|---|---|---|
-| q106 | apps.guide-stoat.src.steps.part4_2 D12 | a; file it first, the entry text is in triage's ask |
-| q107 | apps.theme-editor.src.workbench D42 | a |
-| q108 | diagram.effect.editor D17 | b; c would be filed |
-| q109 | ui.components.MotifFrame_2 D52 | a |
-| q110 | ui.components.Slider.readouts D62 | b |
-| q111 | ui.components.part1_2 D72 | b, which is filed; so is c |
-| q112 | labkit.trial.part2_2 D42 | a; it reverses a plain "Ruled 2026-11-10" line in `docs/unruled.md`, so possibly his own |
-
-Record each answer as `skills/skulkr-rule/SKILL.md` in `~/src/skulkr` says, with his choice as the fixer's direction, then take
-its card off the form by dropping its id from `OPEN`. Triage's full ask for each is in
-`~/.local/state/weasel-skulkr/scour/triage-ask.json`, keyed `area@commit`. Leave q01, q10, q35, and q37 alone.
-
-- `cursor_1` D44 is ruled fix but still listed: the registry (`.skulkr/defects/cursor.jsonl`) takes a ruling at its next rewrite. Don't rule it again.
-- Anything else `question ls` shows is newer, from reviews still running. The triage stage takes those unattended.
-- `animator.timeline` D45, `labkit.clock.transport` D51, and `svg.cssAnimation` D53 were filed here and are already being built;
-  `docs/HANDOFF.md` has their designs, which replace what those entries propose for D51 and D53.
-- `defect rule` took about 30 s a call under load, since each one settles every queue. `~/.claude-msb/handoff/skulkr-rule-batch.mjs`
-  records many with one settling pass; its first line says how. `lockRetryMs` there must be a list: a number hangs forever on a git lock.
-
 ## GitHub CI is red on Linux: three causes fixed, five left (2026-12-27 evening, msb account)
 
 Mike, word for word, ~18:05: "look into the CI failures". **The number to move:** failing tests in `test:browser` and Visual

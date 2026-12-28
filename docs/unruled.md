@@ -10902,14 +10902,13 @@ Calls the lanes made without a ruling:
   Removing the option from the leaf was the alternative (`prefs-schema.kinds~b1` D36).
 ## Audit scour fix 2168 (2026-12-27): labkit's clocks
 
-- 2026-12-27 (the fixer's call): a transport that pauses, steps, or turns a clock partway along a ramp acts on the rate
-  the ramp has reached, so Play carries on at that rate. A ramp to 0 counts as a pause on its way, and Play comes back
-  to the speed held before it. Coming back to the ramp's target, or to the speed held as it began, was the alternative
-  (`labkit.clock.hooks` D50).
+- Ruled 2026-12-27: a clock paused partway along a ramp comes back at the rate the ramp was heading to, and one fading
+  to 0 at the speed held before the fade (`labkit.clock.hooks` D50). Play pressed during a ramp goes to the same rate.
+- 2026-12-27 (the fixer's call): a transport that steps or turns a clock partway along a ramp acts on the rate the ramp
+  has reached.
 - 2026-12-27 (the ruling's direction, scour fix 2295): a transport over a clock ramping from rest goes the way the ramp
-  heads, at the held speed until a frame gives it one, for every action; and (the fixer's call) Play partway along a
-  ramp carries on at the rate reached, as after a pause, and `TransportControl.backward` reads the way the clock goes.
-  Play going back to the held speed and direction was the alternative (`labkit.clock.transport` D44).
+  heads, at the held speed until a frame gives it one, to step or turn it; and (the fixer's call)
+  `TransportControl.backward` reads the way the clock goes (`labkit.clock.transport` D44).
 - 2026-12-27 (the fixer's call): a trial's clock replaced for a config change, whose new run ends before where it stood,
   goes on from the nearest time the run has, as `declare` leaves a clock it keeps. Only a clock already waiting for a
   stored position goes on waiting. Having the replacement pause and wait for a longer run was the alternative
@@ -11181,3 +11180,20 @@ Calls the lanes made without a ruling:
   was what it did (`devtools.views.dispatch` D17).
 - 2026-12-27 (the fixer's call, scour fix 2315): an input that is a modifier key's own press reads as that key alone
   (`key Shift`) in the trace and the decision path, not as a chord with itself (`devtools.views.dispatch` D29).
+
+## Audit scour fix 2344 (2026-12-27): white space in an imported SVG's text
+
+- 2026-12-27 (the ruling's direction, scour fix 2344): `parseSvg` collapses a text's white space over the whole `<text>`,
+  so a space that opens a later line, with none before it in the file, stays in the node's text, as browsers draw it.
+  It was dropped (`svg.textRead~b1` D46).
+- 2026-12-27 (the fixer's call, scour fix 2344): the collapsed space a line ends in, before a `<tspan>` that opens the
+  next, is still left out of the node's text, though a positioning list counts it. It draws nothing, and keeping it
+  would end each line of an indented file in a space (`svg.textRead~b1` D46).
+
+## Audit scour fix 2344 (2026-12-27): lines an SVG text's own lists open
+
+- 2026-12-27 (the ruling's direction, scour fix 2344): in `parseSvg`, a glyph the `<text>`'s own `x` and `y` or `dy` lists
+  place opens a line where it steps down to a new baseline and is drawn, its `dx` counted, where its line started. One
+  placed anywhere else, or moved up, stays on its line as a displaced glyph, in a `<tspan>` or not, since a later line
+  starts at the box edge and would lose its `x`. A `<tspan>`'s own `x` still opens a line wherever it is
+  (`svg.textRead~b2` D62).

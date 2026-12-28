@@ -1,43 +1,33 @@
 /** Reading the runs of a `<text>`: its text and its `<tspan>` children. */
 
 import { resolveScreenLength, type Stroke } from '@weasel-js/core';
-import { resolveRunFace, resolveTextStyle, scriptMetricsFor, type StyledRun, type TextStyle } from '@weasel-js/text';
-import { joinLines, LineTracker, statesLines } from '../text/tspanLines';
+import { DEFAULT_TEXT_STYLE, resolveRunFace, resolveTextStyle, scriptMetricsFor, type StyledRun, type TextStyle } from '@weasel-js/text';
+import { joinLines, type LineTracker, statesLines } from '../text/tspanLines';
+import { appendAll } from '../text/appendAll';
 import { breaksOf, HYPHEN_ATTR, SOFT_HYPHEN } from '../text/hardBreaks';
 import { TextTurns, turnRuns, turnsOf } from './glyphTurns';
-import { type Piece, placeTspanRun, readList, TextShifts } from './glyphShifts';
-import { type Moves, movesOf, NO_MOVES, raiseRuns, risesOver, TextMoves } from './glyphRises';
-import { collapseRunWhitespace, droppedEmptied, holdsGlyphs, preservedRun, preservesSpace } from './textWhitespace';
+import { placeTspanRun, readList, TextShifts } from './glyphShifts';
+import { raiseRuns } from './glyphRises';
+import { type Piece, planLines } from './linePlan';
+import { flatParts } from './flatText';
+import { glyphCount, isCharacterData, keptText, preservedRun, preservesSpace, trimLineEnd } from './textWhitespace';
 import { fontSizeOf } from '../properties/fontSize';
-import { ownLang } from './textLang';
+import { inheritedLang, ownLang } from './textLang';
 import type { GradientTable } from '../paint/readGradients';
 import { declaredOf, deriveStyle, ownProp, ownValue, styleValue, visibilityHides, type StyleContext } from '../cascade/cascade';
 import { noteDropped } from '../cascade/dropped';
 import { ownOf } from '../cascade/own';
 import { readProperty, type InheritedPropertyName, type PropertyValue, type ReadPropertyName } from '../properties/properties';
-import { getOwn } from '@weasel-js/registry';
 import { readStroke, isNonScalingStroke, setsOwnFill, setsOwnStroke, coreStroke, coreTextFill } from '../paint/readPaint';
 import { hasPrivateMarkers, withOutlinedStroke } from '../stroke/strokeOutlineSvg';
 import { fadeRun } from '../paint/fadePaint';
 import { paintOpacitiesFromOf } from '../smil/smilShapes';
 import { takeRunsFrom, withRunFrom } from './runOpacityFrom';
 import type { SvgAnimatedFrom } from '../types';
-import { holdsOnlyText, isCharacterData, shownText, textIn, tspanStretches } from './nestedTspans';
-import { drawsRun, leftOutOfText } from '../read/hiddenElement';
+import { shownText, tspanStretches } from './nestedTspans';
+import { leftOutOfText } from '../read/hiddenElement';
 import { tagOf } from '../read/svgTag';
 import { nested } from '../read/nestingLimit';
-
-/** Whether text read under `style` paints nothing: hidden there, unless `flat`, an element read as text, draws a run. */
-const hiddenFlat = (style: StyleContext, flat: Element | undefined): boolean =>
-  visibilityHides(style) && !(flat && drawsRun(flat, style));
-
-const glyphCount = (text: string): number => Array.from(text).length;
-
-/** Whether `el` declares a baseline shift of its own: `inherit` takes the one around it. */
-const declaresShift = (el: Element): boolean => {
-  const own = declaredOf(el, 'baseline-shift');
-  return own != null && own.trim().toLowerCase() !== 'inherit';
-};
 
 /**
  * The element's runs, with a `\n` wherever a `<tspan>` opens a new line:
@@ -57,84 +47,42 @@ export function readRuns(
 ): { runs: StyledRun[]; lead: number; firstX?: number; runsFrom?: (SvgAnimatedFrom | null)[] } {
   const runLines: StyledRun[][] = [[]];
   const fontSize = resolveScreenLength(textStyle.fontSize ?? 16, 1);
-  const moves = new TextMoves(el, onWarn, fontSize);
+  // The size the text's own lengths are of: `fontSize`, or the zero it stands in for.
+  const lengthSize = fontSizeOf(leafStyle);
   const turns = new TextTurns(el, onWarn);
-  const turn = (text: string, own?: readonly number[]): void =>
-    turnRuns(runLines[runLines.length - 1], turns.take(glyphCount(text), own));
-  const raise = (text: string, own: Moves, inherited: Moves, placed: boolean): void =>
-    raiseRuns(runLines[runLines.length - 1], risesOver(Array.from(text), own, inherited, tracker, placed), fontSize, textStyle);
   let leading = 0;
   /** The break characters of the lines opened, in order. */
   const seps: string[] = [];
   let lead = 0;
   let firstX: number | undefined;
-  if (holdsOnlyText(el) && (el.hasAttribute('dx') || el.hasAttribute('x'))) {
-    const t = textIn(el, onWarn);
-    if (t) {
-      lead = placeTspanRun(el, spaced(el, { text: t, ...inheritedShift }), runLines, textStyle, onWarn, undefined, fontSize);
-      raise(t, NO_MOVES, moves.take(glyphCount(t)), false);
-      turn(t);
+  // Every run is read, and every line opened, before any is placed: the text's
+  // `x` list is folded into spacing by measuring together the runs it reaches.
+  const styled = new ChainStyle(el, gradients, leafStyle, textStyle, fontSize, onWarn);
+  const pieces = planLines(el, piecesOf(el, styled, inheritedShift, onWarn), tracker, onWarn, lengthSize);
+  const shifts = new TextShifts(el, onWarn, pieces, textStyle, lengthSize);
+  let afterText = false;
+  for (const { tspan: sp, run, lines, rises } of pieces) {
+    if (run.text === '' && !(sp && statesLines(sp))) {
+      runLines[runLines.length - 1].push(run);
+      continue;
     }
-  } else {
-    // Every run is read before any is placed: the text's `x` list is folded
-    // into spacing by measuring together the runs it reaches.
-    const styled = new ChainStyle(el, gradients, leafStyle, textStyle, fontSize, onWarn);
-    // An `em` in a tspan's own lists is of its size in the text's cascade, which a `<use>` may have set.
-    const sizeOf = (e: Element): number => {
-      const chain: Element[] = [];
-      for (let n: Element | null = e; n && n !== el; n = n.parentElement) chain.unshift(n);
-      return fontSizeOf(styled.style(chain));
-    };
-    const read = (nested(onWarn, () => Array.from(el.childNodes).flatMap((child): (Piece & { hidden: boolean })[] => {
-      if (child.nodeType === 1 && leftOutOfText(child as Element)) return [];
-      if (child.nodeType === 1 && tagOf((child as Element)) === 'tspan') {
-        return tspanStretches(child as Element, onWarn, sizeOf).map(({ at, chain, text: shown, flat }) => {
-          // A line written as the layout broke it ends in the hyphen it draws, which the text holds as a soft hyphen.
-          const text = chain.at(-1)!.hasAttribute(HYPHEN_ATTR) ? SOFT_HYPHEN : shown;
-          const run = styled.run(chain, text, flat);
-          const shifted = chain.some(declaresShift);
-          return { tspan: at, run: spaced(flat ?? at, shifted ? run : { ...run, ...inheritedShift }), hidden: hiddenFlat(styled.style(chain), flat) };
-        });
-      }
-      if (child.nodeType === 1) onWarn(`<text> child <${(child as Element).tagName}> not supported; flattening text content`);
-      else if (!isCharacterData(child)) return [];
-      const t = shownText(child, onWarn);
-      const flat = child.nodeType === 1 ? (child as Element) : undefined;
-      return t ? [{ tspan: null, run: spaced(flat ?? el, { ...(flat ? styled.run([], t, flat) : { text: t }), ...inheritedShift }), hidden: hiddenFlat(leafStyle, flat) }] : [];
-    })) ?? []).map(({ tspan, run, hidden }) => ({ tspan, run: hidden ? unpainted(run) : run }));
-    const shown = droppedEmptied(read.map((p) => p.run));
-    const pieces = read.map(({ tspan }, i) => ({ tspan, run: shown[i]! }));
-    const shifts = new TextShifts(el, onWarn, pieces, textStyle, lineOpenings(el, pieces, fontSize));
-    for (const { tspan: sp, run } of pieces) {
-      if (run.text === '' && !(sp && statesLines(sp))) {
-        runLines[runLines.length - 1].push(run);
-        continue;
-      }
-      if (!sp) {
-        lead += shifts.place(run, runLines, textStyle);
-        raise(run.text, NO_MOVES, moves.take(glyphCount(run.text)), false);
-        turn(run.text);
-        continue;
-      }
-      const x = moves.placesNext;
-      const inherited = moves.take(glyphCount(run.text));
-      const afterText = runLines.some((line) => line.some((r) => holdsGlyphs(r.text)));
-      const lines = tracker.startsLine(sp, afterText, { y: inherited.y[0], dy: inherited.dy[0], x }, run.text !== '');
-      // A tspan opening the text steps down from nothing, so it breaks no
-      // line unless it says how many it stepped.
-      seps.push(...breaksOf(sp, lines));
-      if (runLines.length === 1 && runLines[0].every((r) => r.text === '') && statesLines(sp)) leading += lines;
-      else for (let n = 0; n < lines; n++) runLines.push([]);
+    appendAll(seps, sp ? breaksOf(sp, lines) : Array<string>(lines).fill('\n'));
+    if (!afterText) leading += lines;
+    else for (let n = 0; n < lines; n++) runLines.push([]);
+    if (sp) {
       const inheritedDx = shifts.take(run);
-      if (!afterText && runLines.length === 1 && !inheritedDx.merged) firstX ??= readList(sp, 'x', () => {})[0];
+      if (!afterText && !inheritedDx.merged) firstX ??= readList(sp, 'x', () => {})[0];
       lead += placeTspanRun(sp, run, runLines, textStyle, onWarn, inheritedDx);
-      raise(run.text, movesOf(sp, onWarn), inherited, true);
-      turn(run.text, turnsOf(sp, onWarn));
+    } else {
+      lead += shifts.place(run, runLines, textStyle);
     }
+    raiseRuns(runLines[runLines.length - 1], rises, fontSize, textStyle);
+    turnRuns(runLines[runLines.length - 1], turns.take(glyphCount(run.text), sp ? turnsOf(sp, onWarn) : undefined));
+    if (run.text !== '') afterText = true;
   }
-  for (const line of runLines) collapseRunWhitespace(line);
+  for (const line of runLines) trimLineEnd(line);
   // A zero-size text is read at a size of its own, so the runs taking that zero are scaled to nothing.
-  if (fontSizeOf(leafStyle) === 0) {
+  if (lengthSize === 0) {
     for (const line of runLines) for (const r of line) if (r.fontSize == null && r.fontScale == null) r.fontScale = 0;
   }
   const runs = joinLines(runLines, leading, seps);
@@ -150,24 +98,39 @@ function unpainted(run: StyledRun): StyledRun {
   return { ...run, fill: null, stroke: {} };
 }
 
-/** For each of `pieces`, whether it opens a line, as `readRuns` walking them
- *  in order will find: its `x` list has to be read before that walk. */
-function lineOpenings(el: Element, pieces: readonly Piece[], fontSize: number): boolean[] {
-  const quiet = (): void => {};
-  const tracker = new LineTracker(el, quiet, fontSize);
-  const moves = new TextMoves(el, quiet, fontSize);
-  let afterText = false;
-  return pieces.map(({ tspan, run }) => {
-    const glyphs = Array.from(run.text);
-    const x = moves.placesNext;
-    const inherited = moves.take(glyphs.length);
-    const from = tracker.baseline;
-    if (tspan) tracker.startsLine(tspan, afterText, { y: inherited.y[0], dy: inherited.dy[0], x }, glyphs.length > 0);
-    const opens = tracker.baseline !== from;
-    risesOver(glyphs, tspan ? movesOf(tspan, quiet) : NO_MOVES, inherited, tracker, tspan !== null);
-    if (holdsGlyphs(run.text)) afterText = true;
-    return opens;
-  });
+/** The runs of `el`'s children, in order, each with the view of the tspan that places it. */
+function piecesOf(
+  el: Element, styled: ChainStyle, inheritedShift: Pick<StyledRun, 'script' | 'baselineShift'>, onWarn: (m: string) => void,
+): Piece[] {
+  const kept = keptText(el);
+  // An `em` in a tspan's own lists is of its size in the text's cascade, which a `<use>` may have set.
+  const sizeOf = (e: Element): number => {
+    const chain: Element[] = [];
+    for (let n: Element | null = e; n && n !== el; n = n.parentElement) chain.unshift(n);
+    return fontSizeOf(styled.style(chain));
+  };
+  const partsOf = (flat: Element, chain: readonly Element[]) => flatParts(flat, styled.style(chain), kept);
+  const piece = (tspan: Element | null, from: Element, run: StyledRun, hidden: boolean): Piece =>
+    ({ tspan, run: spaced(from, hidden ? unpainted(run) : run) });
+  return nested(onWarn, () => Array.from(el.childNodes).flatMap((child): Piece[] => {
+    if (isCharacterData(child)) {
+      const text = shownText(child, onWarn, kept);
+      return text ? [piece(null, el, { text, ...inheritedShift }, visibilityHides(styled.style([])))] : [];
+    }
+    if (child.nodeType !== 1 || leftOutOfText(child as Element)) return [];
+    const inner = child as Element;
+    if (tagOf(inner) !== 'tspan') {
+      onWarn(`<text> child <${inner.tagName}> not supported; flattening text content`);
+      return flatParts(inner, styled.style([]), kept, onWarn)
+        .map(({ text, hidden }) => piece(null, inner, { ...styled.run([], text, inner), ...inheritedShift }, hidden));
+    }
+    return tspanStretches(inner, kept, onWarn, sizeOf, partsOf).map(({ at, chain, text: shown, flat, hidden }) => {
+      // A line written as the layout broke it ends in the hyphen it draws, which the text holds as a soft hyphen.
+      const text = chain.at(-1)!.hasAttribute(HYPHEN_ATTR) ? SOFT_HYPHEN : shown;
+      const run = styled.run(chain, text, flat);
+      return piece(at, flat ?? at, styled.shifts(chain) ? run : { ...run, ...inheritedShift }, hidden ?? visibilityHides(styled.style(chain)));
+    });
+  })) ?? [];
 }
 
 /** The run style a chain of nested tspans gives its text, outermost first, each element read once. */
@@ -203,13 +166,25 @@ class ChainStyle {
     return style;
   }
 
+  /** Whether a tspan of `chain` states a baseline shift, zero included, that was read. */
+  shifts(chain: readonly Element[]): boolean {
+    return chain.some((e) => shiftsRun(this.own(chain, e)));
+  }
+
+  /** The font size around `chain[i]`, in user units. */
+  private sizeAround(chain: readonly Element[], i: number): number {
+    return fontSizeOf(this.style(chain.slice(0, i)));
+  }
+
   /** `text`'s run under `chain`: each tspan's own overrides over the ones around it, painted at their opacity.
    *  Shifts nest: each tspan's is measured from the baseline the ones around it moved, so two or more add up. `flat` is the element under them the text is taken from,
    *  where that is none of them. */
   run(chain: readonly Element[], text: string, flat?: Element): StyledRun {
     const out = this.merged(chain, text);
-    const shifting = chain.filter((e) => this.own(chain, e).script != null || this.own(chain, e).baselineShift != null);
-    if (shifting.length > 1) out.baselineShift = shifting.reduce((sum, e) => sum + this.rise(chain, chain.indexOf(e)), 0);
+    const shifting = chain.filter((e) => shiftsRun(this.own(chain, e)));
+    // A lone script on text of another size climbs by that size, where the run's preset is of the root's.
+    const resized = out.script != null && shifting.some((e) => this.sizeAround(chain, chain.indexOf(e)) !== this.rootSize);
+    if (shifting.length > 1 || resized) out.baselineShift = shifting.reduce((sum, e) => sum + this.rise(chain, chain.indexOf(e)), 0);
     // A shift of zero only stood for a reset of an outer tspan's.
     if (out.baselineShift === 0 && out.script == null) delete out.baselineShift;
     const opacity = chain.reduce((o, e) => o * (ownOf(e, 'tspan', 'opacity') ?? 1), 1);
@@ -265,7 +240,7 @@ class ChainStyle {
     if (own.script == null) return own.baselineShift ?? 0;
     const face = resolveRunFace(this.merged(chain.slice(0, i + 1), ''), resolveTextStyle(this.textStyle));
     const { shift } = scriptMetricsFor(face.fontFamily, face.fontWeight, face.fontStyle)[own.script];
-    return (shift * fontSizeOf(this.style(chain.slice(0, i)))) / this.rootSize;
+    return (shift * this.sizeAround(chain, i)) / this.rootSize;
   }
 
   /** `run` with the fill and stroke it inherits from the node spelled out. */
@@ -282,6 +257,9 @@ class ChainStyle {
   }
 }
 
+/** Whether `own`, one tspan's overrides, holds a baseline shift. */
+const shiftsRun = (own: StyledRun): boolean => own.script != null || own.baselineShift != null;
+
 /** Fields one property sets together: a run that sets any of a group replaces the whole group. */
 const TOGETHER: readonly (readonly (keyof StyledRun)[])[] = [['bold', 'fontWeight'], ['fontSize', 'fontScale'], ['script', 'baselineShift']];
 
@@ -293,15 +271,15 @@ function overlay(run: StyledRun, over: StyledRun): void {
 }
 
 /** The initial value of each property a run reads, as the keyword its reader takes. */
-const INITIAL_WORDS: Readonly<Record<string, string>> = {
-  'font-weight': 'normal', 'font-style': 'normal', 'font-size': 'medium', 'letter-spacing': 'normal',
-  'text-transform': 'none', 'font-variant': 'normal',
-};
+const INITIAL_WORDS = {
+  'font-weight': 'normal', 'font-style': 'normal', 'font-size': 'medium', 'font-family': DEFAULT_TEXT_STYLE.fontFamily,
+  'letter-spacing': 'normal', 'text-transform': 'none', 'font-variant': 'normal',
+} as const satisfies Partial<Record<InheritedPropertyName & ReadPropertyName, string>>;
 
 /** `el`'s own value of `prop`, with `initial` read as the value it stands for, as `deriveStyle` resets it. */
-function ownRead<K extends InheritedPropertyName & ReadPropertyName>(el: Element, prop: K, onWarn: (m: string) => void, fontSize?: number): PropertyValue<K> | undefined {
+function ownRead<K extends keyof typeof INITIAL_WORDS>(el: Element, prop: K, onWarn: (m: string) => void, fontSize?: number): PropertyValue<K> | undefined {
   const own = ownProp(el, prop);
-  const initial = own?.trim().toLowerCase() === 'initial' ? getOwn(INITIAL_WORDS, prop) : undefined;
+  const initial = own?.trim().toLowerCase() === 'initial' ? INITIAL_WORDS[prop] : undefined;
   return readProperty(prop, initial ?? own, onWarn, fontSize);
 }
 
@@ -336,7 +314,8 @@ function readTspanRun(
   // `normal` (read as null) resets tracking the text or an outer tspan set.
   if (ls != null) run.letterSpacing = ls;
   else if (ls === null && styleValue(style, 'letter-spacing')) run.letterSpacing = 0;
-  const initialShift = /^initial$/i.test(declaredOf(el, 'baseline-shift')?.trim() ?? '');
+  // The property does not inherit, so `unset` is `initial`.
+  const initialShift = /^(?:initial|unset)$/i.test(declaredOf(el, 'baseline-shift')?.trim() ?? '');
   const shift = initialShift ? {} as PropertyValue<'baseline-shift'> : ownOf(el, 'tspan', 'baseline-shift', onWarn, fontSizeOf(tspanStyle));
   if (shift?.script != null) run.script = shift.script;
   if (shift?.px != null) run.baselineShift = shift.px / rootSize;
@@ -352,7 +331,8 @@ function readTspanRun(
   const variant = ownRead(el, 'font-variant', onWarn);
   if (variant) run.fontVariantCaps = variant;
   const lang = ownLang(el)?.trim();
-  if (lang) run.lang = lang;
+  // An empty one is kept only where it clears a language around it.
+  if (lang || (lang === '' && el.parentElement && inheritedLang(el.parentElement))) run.lang = lang;
   // Own attributes only, as for the stroke: an inherited fill is the node's already.
   if (setsOwnFill(el, tspanStyle)) {
     run.fill = coreTextFill(tspanStyle, gradients, onWarn);

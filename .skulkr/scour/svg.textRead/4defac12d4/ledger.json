@@ -1,0 +1,2094 @@
+{
+ "area": "svg.textRead",
+ "commit": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+ "files": [
+  "packages/svg/src/textRead/glyphRises.ts",
+  "packages/svg/src/textRead/glyphShifts.ts",
+  "packages/svg/src/textRead/glyphTurns.ts",
+  "packages/svg/src/textRead/nestedTspans.ts",
+  "packages/svg/src/textRead/readRuns.ts",
+  "packages/svg/src/textRead/readText.ts",
+  "packages/svg/src/textRead/runOpacityFrom.ts",
+  "packages/svg/src/textRead/textChunks.ts",
+  "packages/svg/src/textRead/textLang.ts",
+  "packages/svg/src/textRead/textWhitespace.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5195663,
+   "minutes": 2.9943166666666667,
+   "at": "2026-12-27T11:59:11.262Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5883206000000001,
+   "minutes": 3.5738000000000003,
+   "at": "2026-12-27T12:02:53.090Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5270995999999999,
+   "minutes": 2.8004166666666666,
+   "at": "2026-12-27T12:05:46.756Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5204514,
+   "minutes": 3.009066666666667,
+   "at": "2026-12-27T12:08:50.959Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5361001000000001,
+   "minutes": 2.7618500000000004,
+   "at": "2026-12-27T12:11:40.183Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Combined horizontal position lists use the definition's font size for tspan lengths inside a use instance",
+   "where": "packages/svg/src/glyphShifts.ts:272 (foldTextPositions)",
+   "severity": "medium",
+   "scenario": "Import a reusable text element with a multi-value x list and a tspan with dx=\"1em\", instantiated by a use that supplies a different font-size. The text list uses the instance font size, but the tspan list is reread without the effective size when folding the two lists. The tspan moves by the wrong number of user units.",
+   "size": "function",
+   "cause": "Position-list folding loses the tspan's computed font size",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D15",
+    "sightings": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Glyph spacing conversion applies moves for nonexistent glyphs",
+   "where": "packages/svg/src/glyphShifts.ts:182 (placeRun)",
+   "severity": "medium",
+   "scenario": "Import <text><tspan dx=\"0 20\">A</tspan><tspan>B</tspan></text>. The first span owns only A, so its second dx value should be unused. The unmerged span hands both values to placeRun, which stores the extra 20 as letter spacing on A and moves B.",
+   "fix": [
+    "packages/svg/src/glyphShifts.ts"
+   ],
+   "size": "function",
+   "cause": "span dx list not clipped to glyph count",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D24",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Absolute glyph positions lose their individual text anchors",
+   "where": "packages/svg/src/glyphShifts.ts:295 (foldTextPositions)",
+   "severity": "medium",
+   "scenario": "Import measurable SVG text with `text-anchor=\"middle\" x=\"40 100\"` and glyphs `Wi`. Each absolute x starts a chunk, so each glyph should center on its own x. Folding positions into spacing lays out the two glyphs as a single centered line, so their individual centers no longer match the supplied positions.",
+   "size": "design",
+   "cause": "absolute chunks collapsed into one anchored line",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D29",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An RTL leading dx is discarded when no font can measure the run",
+   "where": "packages/svg/src/glyphShifts.ts:169 (placeRun)",
+   "severity": "medium",
+   "scenario": "Parse a bare right-to-left text with dx=\"12\" and a font face that has not loaded → the RTL check can discard the move along with per-glyph spacing. A leading move on a first run with no prior glyph is a translation of the line and can be applied without measuring glyphs.",
+   "size": "function",
+   "cause": "line translation shares the bidirectional measurement gate for per-glyph advances",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D47",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Horizontal glyph shifts are applied to the wrong visual side inside left-to-right mixed-direction text",
+   "where": "packages/svg/src/glyphShifts.ts:168 (placeRun)",
+   "severity": "medium",
+   "scenario": "Read an explicitly LTR text run containing Aאב with a nonzero dx on the third character and a loaded bidi face. The code adds that move to the tracking of א, which follows ב visually. It changes the advance after א and fails to move ב as requested. The paragraph-level check only verifies glyph direction for RTL paragraphs.",
+   "fix": [
+    "packages/svg/src/glyphShifts.ts"
+   ],
+   "size": "function",
+   "cause": "logical predecessor assumed to be the visual predecessor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.groups",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D59",
+    "sightings": [
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Nested tspans lose CDATA text.",
+   "where": "packages/svg/src/nestedTspans.ts:95 (tspanStretches)",
+   "severity": "medium",
+   "scenario": "Import `<text><tspan><![CDATA[Before]]><tspan>After</tspan></tspan></text>`. The outer tspan takes the recursive branch and only emits element and TEXT_NODE children, so Before disappears and does not consume its positions. CDATA is character data and should be included.",
+   "fix": [
+    "packages/svg/src/nestedTspans.ts"
+   ],
+   "size": "function",
+   "cause": "CDATA node type excluded",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D67",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D267",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D3",
+      "sightings": [
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Nested tspans with display:none still draw text and consume positions.",
+   "where": "packages/svg/src/nestedTspans.ts:93 (tspanStretches)",
+   "severity": "medium",
+   "scenario": "Parse `<text><tspan x=\"10 30\">A<tspan style=\"display:none\">X</tspan>B</tspan></text>`. The traversal emits X and advances the outer position index for it, so B loses x=30. SVG excludes the hidden subtree from both rendering and positioning.",
+   "fix": [
+    "packages/svg/src/nestedTspans.ts",
+    "packages/svg/src/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "recursive text traversal does not filter display:none",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D68",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D268",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D20",
+      "sightings": [
+       2,
+       3,
+       4
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Nested tspans consume position slots for whitespace the SVG renderer discards.",
+   "where": "packages/svg/src/nestedTspans.ts:90 (tspanStretches)",
+   "severity": "medium",
+   "scenario": "In `<text><tspan rotate=\"10 20\">  A<tspan>B</tspan></tspan></text>`, default SVG whitespace handling discards the leading spaces, so A should take 10 degrees and B 20. The walk allocates the first two slots to spaces, leaves A and B with 20, and the run reader discards the spaces only after assigning rotations.",
+   "fix": [
+    "packages/svg/src/readRuns.ts",
+    "packages/svg/src/textWhitespace.ts"
+   ],
+   "size": "function",
+   "cause": "position lists sliced before whitespace normalization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D69",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D269",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D30",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Nested tspan rotation loses a value after a preserved space",
+   "where": "packages/svg/src/nestedTspans.ts:139 (tspanStretches)",
+   "severity": "medium",
+   "scenario": "In <text><tspan rotate=\"10 20 30 40\"><tspan xml:space=\"preserve\">A </tspan> B</tspan></text>, the counter skips the leading space in the following stretch because the preceding preserved span ends in a space. Run whitespace processing explicitly keeps that leading space. The proxy gets a one-value list containing 30, which the glyph reader repeats, so B takes 30 degrees instead of 40.",
+   "fix": [
+    "packages/svg/src/textWhitespace.ts"
+   ],
+   "size": "function",
+   "cause": "preserved runs reset collapse state differently from position indexing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D75",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D275",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D46",
+      "sightings": [
+       6,
+       7,
+       8,
+       9,
+       10
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Deeply nested tspans bypass the SVG nesting limit",
+   "where": "packages/svg/src/nestedTspans.ts:151 (keptIn)",
+   "severity": "low",
+   "scenario": "Parse an SVG text element with generated nested tspans deeper than 512. Once the outer tspan reaches tspanStretches, its pre-count, shown-text scan and recursive walk have no depth guard. Text below the documented cap still participates, and sufficiently deep input can overflow the stack.",
+   "fix": [
+    "packages/svg/src/readRuns.ts",
+    "packages/svg/src/readText.ts"
+   ],
+   "size": "design",
+   "cause": "nested text traversal bypasses bounded element traversal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.paintServers",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D76",
+    "sightings": [],
+    "from": {
+     "area": "svg.smil",
+     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+     "id": "D276",
+     "sightings": [],
+     "from": {
+      "area": "svg.paintServers",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D47",
+      "sightings": [
+       6,
+       8,
+       10
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A text instance loses the language set on its use element",
+   "where": "packages/svg/src/textLang.ts:13 (inheritedLang)",
+   "severity": "medium",
+   "scenario": "A defs element contains an untagged text with style=\"text-transform:uppercase\" and content \"istanbul\". A use element references it and sets xml:lang=\"tr\". The text importer walks the original defs ancestry, so the instance has no Turkish language and loses the locale-sensitive dotted uppercase I.",
+   "size": "line",
+   "cause": "language lookup walks the source tree instead of the use instance tree",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_4",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D69",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Nested positioning lists misindex glyphs across a whitespace-mode override",
+   "where": "packages/svg/src/textWhitespace.ts:33 (KeptChars.take)",
+   "severity": "medium",
+   "scenario": "Import <text><tspan rotate=\"10 20 30 40 50\">A<tspan xml:space=\"preserve\">  B</tspan>C</tspan></text>. The outer positioning counter counts the nested text using the outer collapsing mode, so C gets the fourth rotation even though the preceding A, two preserved spaces and B consume four slots. C should receive the fifth.",
+   "fix": [
+    "packages/svg/src/nestedTspans.ts"
+   ],
+   "size": "design",
+   "cause": "positioning counter uses a fixed whitespace mode across descendants",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_4",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D98",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D68",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D88",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_5",
+       "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+       "id": "D46",
+       "sightings": [],
+       "from": {
+        "area": "svg.part4_4",
+        "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+        "id": "D30",
+        "sightings": [],
+        "from": {
+         "area": "svg.part4_3",
+         "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+         "id": "D13",
+         "sightings": [
+          1,
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "white-space:initial inherits whitespace preservation from its parent instead of resetting to the initial value",
+   "where": "packages/svg/src/textWhitespace.ts:17 (preservesSpace)",
+   "severity": "medium",
+   "scenario": "Import a group with white-space:pre containing a text element with white-space:initial and content \"a  b\". ownValue discards the CSS-wide keyword, so the walk reaches the group's pre and keeps both spaces. The initial value should collapse them.",
+   "size": "function",
+   "cause": "explicit initial value treated as absent",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_4",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D99",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D69",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D89",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_5",
+       "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+       "id": "D47",
+       "sightings": [],
+       "from": {
+        "area": "svg.part4_4",
+        "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+        "id": "D58",
+        "sightings": [
+         4,
+         5,
+         6,
+         7,
+         8
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A text instance ignores white-space set on its use element",
+   "where": "packages/svg/src/textWhitespace.ts:16 (preservesSpace)",
+   "severity": "medium",
+   "scenario": "A defs element contains an unstyled text \"A  B\" and a use element references it with style=\"white-space:pre\". The imported instance reads whitespace from the original text's ancestors and collapses the two spaces even though its instance inherits pre.",
+   "size": "line",
+   "cause": "whitespace lookup walks the source tree instead of the use instance tree",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_4",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D100",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D70",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D90",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_5",
+       "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+       "id": "D48",
+       "sightings": [],
+       "from": {
+        "area": "svg.part4_4",
+        "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+        "id": "D70",
+        "sightings": [
+         7
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The two-keyword form of CSS white-space loses preserved spaces",
+   "where": "packages/svg/src/textWhitespace.ts:22 (preservesSpace)",
+   "severity": "low",
+   "scenario": "Import `<text style=\"white-space: preserve nowrap\">A  B</text>`. These two CSS keywords specify the same whitespace behavior as `pre`. The property reader accepts `pre` but returns no value for the two-keyword form, so the importer falls through to default collapse and produces \"A B\".",
+   "fix": [
+    "packages/svg/src/propertyText.ts"
+   ],
+   "size": "function",
+   "cause": "whitespace shorthand read as a single keyword",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.part4_4",
+    "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+    "id": "D101",
+    "sightings": [],
+    "from": {
+     "area": "svg.part4_5",
+     "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+     "id": "D71",
+     "sightings": [],
+     "from": {
+      "area": "svg.part4_4",
+      "commit": "2ec20357de162f420c647d3e9a50ab70e9a39408",
+      "id": "D97",
+      "sightings": [],
+      "from": {
+       "area": "svg.part4_5",
+       "commit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+       "id": "D67",
+       "sightings": [
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A first tspan's absolute x is ignored.",
+   "where": "packages/svg/src/readRuns.ts:85 (readRuns)",
+   "severity": "medium",
+   "scenario": "`<text x=\"10\"><tspan x=\"80\">ABC</tspan></text>` starts at x=10 instead of x=80. The leading tspan reaches placement with an x list of length one, which supplies no horizontal lead, and the final node uses the text element's x.",
+   "fix": [
+    "packages/svg/src/readText.ts",
+    "packages/svg/src/glyphShifts.ts"
+   ],
+   "size": "function",
+   "cause": "the first glyph's absolute horizontal position is taken from the container",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D113",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D16",
+     "sightings": [
+      2,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Text measures its box before defaulting SVG direction to ltr.",
+   "where": "packages/svg/src/readText.ts:154 (parseTextElement)",
+   "severity": "low",
+   "scenario": "External mixed Hebrew and Latin text with no direction is measured with the kit's auto direction. The node is then forced to ltr for rendering. A font whose shaping or kerning depends on the resolved direction can produce a different advance, leaving a centered or end-anchored text box misplaced.",
+   "size": "line",
+   "cause": "the SVG direction default is applied after width measurement",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D117",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D31",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Fontless text width estimation ignores styled run sizes.",
+   "where": "packages/svg/src/readText.ts:46 (laidOutWidth)",
+   "severity": "medium",
+   "scenario": "Import text-anchor=\"end\" text at x=\"100\" with a 16px base size and a 64px tspan containing all its glyphs in an environment without a usable font. The fallback estimates each glyph at 0.6 times 16px, even though the explicitly sized runs are available. The imported box and anchor calculation use a width one quarter of the estimate implied by the glyphs' actual size.",
+   "fix": [
+    "packages/svg/src/readText.ts"
+   ],
+   "size": "function",
+   "cause": "fontless fallback measures plain text at one node-wide font size",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D121",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D40",
+     "sightings": [
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "SVG text is measured before the declared tab size takes effect.",
+   "where": "packages/svg/src/readText.ts:188 (parseTextElement)",
+   "severity": "low",
+   "scenario": "Import XML-space-preserved tabbed text with `data-weasel-tab-size=\"8\"`, a registered font, no explicit Weasel width and text-anchor middle. The width and left edge are computed with the default tab size, then the renderer gets tab size 8, so the painted text is no longer centered on x.",
+   "fix": [
+    "packages/svg/src/readText.ts"
+   ],
+   "size": "line",
+   "cause": "layout option applied after measuring",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D122",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D42",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "SVG text import ignores individual spans’ xml:space overrides.",
+   "where": "packages/svg/src/readRuns.ts:96",
+   "severity": "medium",
+   "scenario": "A span with xml:space=\"preserve\" inside text that normally collapses whitespace can lose deliberate spaces. A span with xml:space=\"default\" inside preserved text can retain spaces that should collapse.",
+   "cause": "Whitespace handling for all runs uses only the outer text element’s xml:space state.",
+   "fix": [
+    "packages/svg/src/textWhitespace.ts"
+   ],
+   "size": "function",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D144",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Standalone CDATA text disappears when there is no x or dx attribute.",
+   "where": "packages/svg/src/readRuns.ts:66 (readRuns)",
+   "severity": "medium",
+   "scenario": "`<text><![CDATA[Revenue & costs]]></text>` produces empty text because CDATA is a different DOM node type. Adding `x=\"0\"` preserves the same content via the textContent fast path.",
+   "size": "function",
+   "cause": "child walk accepts text nodes and skips CDATA",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readRuns.ts",
+    "packages/svg/src/nestedTspans.ts",
+    "packages/svg/src/tspanLines.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D145",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D8",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Display-none tspans contribute visible text and advance.",
+   "where": "packages/svg/src/readRuns.ts:58 (readRuns)",
+   "severity": "medium",
+   "scenario": "`<text>A<tspan display=\"none\">secret</tspan>B</text>` imports as painted `AsecretB` instead of `AB`. The walk also assigns glyph positioning entries to the skipped-in-SVG text.",
+   "fix": [
+    "packages/svg/src/nestedTspans.ts",
+    "packages/svg/src/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "tspan collection checks visibility but omits display suppression",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D146",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D9",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A nested relative font size resolves against the text root.",
+   "where": "packages/svg/src/readRuns.ts:181 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "A 20-unit text with an outer tspan at 40 units and an inner tspan at 50% imports the inner text at 10 units instead of 20. The inner run's scale replaces the outer run's size and applies against the text node.",
+   "size": "function",
+   "cause": "flat runs store a relative size computed against the wrong parent",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D147",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D10",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Normal letter spacing on a tspan inherits the surrounding tracking.",
+   "where": "packages/svg/src/readRuns.ts:185 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "In `<text letter-spacing=\"3\">A<tspan letter-spacing=\"normal\">BC</tspan></text>`, BC retains 3 units of tracking instead of resetting to the default.",
+   "size": "line",
+   "cause": "null reset is treated as an unspecified override",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D148",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D11",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A tspan cannot reset an outer tspan's baseline shift to zero.",
+   "where": "packages/svg/src/readRuns.ts:186 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "`<text><tspan baseline-shift=\"super\">A<tspan baseline-shift=\"baseline\">B</tspan></tspan></text>` imports B as superscript. The reset parses to an empty object and the overlay preserves the outer script.",
+   "size": "function",
+   "cause": "baseline reset has no run field to replace the outer shift",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D149",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D12",
+     "sightings": [
+      2,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Absolute baseline shifts inside nested tspans use the wrong em denominator.",
+   "where": "packages/svg/src/readRuns.ts:187 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "In 20-unit text, a 40-unit outer tspan containing a tspan with `baseline-shift=\"10px\"` moves the inner glyphs 5 units. The importer divides by 40 and the run resolver multiplies by the text node's 20.",
+   "size": "function",
+   "cause": "absolute lengths are normalized to the immediate parent but rendered against the text root",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D150",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D13",
+     "sightings": [
+      2,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Tspan color overrides leave inherited currentColor paints unchanged.",
+   "where": "packages/svg/src/readRuns.ts:201 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "In `<text fill=\"currentColor\" color=\"red\">A<tspan color=\"blue\">B</tspan></text>`, B inherits the red kit fill. The computed SVG fill on B resolves currentColor to blue. The same path affects a stroke using currentColor.",
+   "size": "function",
+   "cause": "paint override detection only checks the fill and stroke declarations",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readRuns.ts",
+    "packages/svg/src/readPaint.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D151",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D14",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Tspan non-scaling stroke is ignored on its own.",
+   "where": "packages/svg/src/readRuns.ts:205 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "In `<text stroke=\"red\"><tspan vector-effect=\"non-scaling-stroke\">AB</tspan></text>`, the run continues to use the node's world-unit stroke. Its stroke should retain the red paint with a pixel width.",
+   "size": "function",
+   "cause": "run stroke overrides are gated on stroke declarations alone",
+   "confidence": "sure",
+   "fix": [
+    "packages/svg/src/readRuns.ts",
+    "packages/svg/src/readPaint.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D152",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D15",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A declared line count can make SVG text import exhaust memory.",
+   "where": "packages/svg/src/readRuns.ts:84 (readRuns)",
+   "severity": "low",
+   "scenario": "Read <text>A<tspan x=\"0\" dy=\"20\" data-weasel-lines=\"1000000000\">B</tspan></text>. The line tracker accepts the integer and the loop tries to allocate one empty array per declared line, hanging or exhausting memory instead of rejecting an unrepresentable line count.",
+   "fix": [
+    "packages/svg/src/readRuns.ts",
+    "packages/svg/src/tspanLines.ts"
+   ],
+   "size": "function",
+   "cause": "unbounded line-count allocation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D166",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D35",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Initial typography declarations on a tspan fail to reset the parent's settings.",
+   "where": "packages/svg/src/readRuns.ts:171 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "In <text font-weight=\"bold\" font-style=\"italic\"> with a <tspan style=\"font-weight:initial;font-style:initial\">, deriveStyle removes both inherited properties but the reader only assigns a run override when the raw value parses as a weight or style. That tspan stays bold and italic instead of going to normal.",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "run overrides use raw property values without handling CSS initial",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D167",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D36",
+     "sightings": [
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "SVG import drops tspan opacity.",
+   "where": "packages/svg/src/readRuns.ts:198 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "In <text>A<tspan opacity=\"0\">B</tspan>C</text>, the transparent B should still consume advance but should paint no ink. Only the text element has its opacity read, and B imports as fully visible.",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "size": "design",
+   "cause": "the tspan style reader never reads element opacity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D168",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D37",
+     "sightings": [
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Explicit baseline-shift inheritance drops the enclosing text's shift.",
+   "where": "packages/svg/src/readRuns.ts:61 (readRuns)",
+   "severity": "low",
+   "scenario": "Import `<text baseline-shift=\"super\">A<tspan baseline-shift=\"inherit\">B</tspan></text>`. B loses the superscript applied to A. The presence of inherit suppresses the enclosing text's shift and the property reader supplies no replacement.",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "size": "line",
+   "cause": "declaration presence mistaken for an override",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D169",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D41",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Reused text can compute its vertical position from the wrong font size.",
+   "where": "packages/svg/src/readText.ts:136 (parseTextElement)",
+   "severity": "medium",
+   "scenario": "A defs text with `y=\"2em\"` has no font-size of its own and is referenced by a use with font-size 30. parseTextElement reads ay as 60 under the use cascade, but LineTracker rereads the y against the source ancestry, typically as 32. The first glyph lands there and tracker.firstBaseline wins over the correct ay.",
+   "fix": [
+    "packages/svg/src/tspanLines.ts",
+    "packages/svg/src/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "positioning readers disagree about the active cascade",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D171",
+    "sightings": [],
+    "from": {
+     "area": "svg.readers",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D45",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A text span inherits a screen-pinned (non-scaling) stroke that SVG keeps on its parent",
+   "where": "packages/svg/src/readRuns.ts:322 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "Import a text with a stroke and vector-effect=\"non-scaling-stroke\", a plain tspan, and a scale(2) transform. Since the span declares no stroke properties, it gets no run stroke and takes the text's screen-pinned stroke. SVG's non-inherited vector-effect leaves that span's stroke in user units, so it should scale with the text.",
+   "size": "function",
+   "cause": "stroke inheritance carries non-inherited vector effect",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D253",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Text round-trip adds namespaced metadata to the visible label",
+   "where": "packages/svg/src/readRuns.ts:96 (readRuns)",
+   "severity": "medium",
+   "scenario": "Serialize a text node reading \"Hello\" with a declared custom namespace and a metadata child containing \"Source note\". The serializer appends that metadata after the text. Import stores the child in node.meta and also flattens the child's text into the text runs, yielding \"HelloSource note\".",
+   "size": "function",
+   "cause": "metadata element included in text flattening",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "svg.smil",
+    "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "id": "D264",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Empty xml:lang on a tspan leaves inherited Turkish casing active",
+   "where": "packages/svg/src/textRead/readRuns.ts:354 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "In `<text xml:lang=\"tr\" style=\"text-transform:uppercase\"><tspan xml:lang=\"\">i</tspan></text>` the span explicitly clears its language. The importer omits the run's language override and the text engine uppercases it to Turkish İ instead of default I.",
+   "size": "line",
+   "cause": "truthiness check drops explicit empty language",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/textRead/readRuns.ts",
+    "packages/svg/src/text/serializeText.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "Position measurement treats a stated zero-pitch line break as continuation",
+   "where": "packages/svg/src/textRead/readRuns.ts:166 (lineOpenings)",
+   "severity": "medium",
+   "scenario": "With a loaded face, import `<text x=\"20\" text-anchor=\"middle\">ABC<tspan x=\"200\" dy=\"0\" data-weasel-lines=\"1\">D</tspan></text>`. The main pass opens a second line, but the measurement pass treats D as part of the first line. It folds the distant x into the width used to calculate the first line's anchor compensation, moving ABC away from x=20.",
+   "size": "function",
+   "cause": "geometric baseline change used in place of logical line count",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/textRead/readRuns.ts"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "Preserved leading spaces fail to establish the text's position",
+   "where": "packages/svg/src/textRead/readRuns.ts:121 (readRuns)",
+   "severity": "medium",
+   "scenario": "In `<text x=\"10\" xml:space=\"preserve\">  <tspan x=\"100\">A</tspan></text>`, the leading spaces survive and should start at x=10. The reader treats the span as the first positioned glyph and sets the entire line's firstX to 100, moving the spaces as well.",
+   "fix": [
+    "packages/svg/src/textRead/textWhitespace.ts",
+    "packages/svg/src/text/tspanLines.ts",
+    "packages/svg/src/textRead/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "preserved whitespace tested as collapsible",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A nested stretch drops dx on an ordinary space that survives",
+   "where": "packages/svg/src/textRead/nestedTspans.ts:150 (tspanStretches)",
+   "severity": "medium",
+   "scenario": "`<text><tspan dx=\"0 12\">A <tspan>B</tspan></tspan></text>` puts the second dx on the single surviving space after A. The synthetic stretch ends in that space, so the spacing reader discards the second dx and B loses the 12-unit offset carried from the space.",
+   "fix": [
+    "packages/svg/src/textRead/glyphShifts.ts",
+    "packages/svg/src/textRead/glyphRises.ts",
+    "packages/svg/src/textRead/readRuns.ts"
+   ],
+   "size": "design",
+   "cause": "collapse detection mistakes stretch boundaries for text boundaries",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The fallback text box undercounts lines separated by hard breaks other than LF",
+   "where": "packages/svg/src/textRead/readText.ts:200 (parseTextElement)",
+   "severity": "medium",
+   "scenario": "Import `<text>A&#x2028;B</text>` with no stored box height. Text layout reads the Unicode line separator as a hard break but the importer estimates height for one line, affecting the text box and its transform center. The unmeasured width fallback also counts the two lines as one.",
+   "size": "function",
+   "cause": "LF-only dimension estimation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/textRead/readText.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "Font-relative text positioning uses two sizes when the text has font-size zero",
+   "where": "packages/svg/src/textRead/glyphShifts.ts:363 (TextShifts)",
+   "severity": "medium",
+   "scenario": "With a registered font, import `<text font-size=\"0\" x=\"1em 2em\"><tspan font-size=\"20\">AB</tspan></text>`. The node's initial x is correctly read as zero using the SVG font size. The x-list folding reads the same positions using the model's substituted 20-unit font size, causing a 20-unit separation where both x entries resolve to zero.",
+   "fix": [
+    "packages/svg/src/textRead/readRuns.ts",
+    "packages/svg/src/textRead/glyphRises.ts",
+    "packages/svg/src/textRead/glyphShifts.ts"
+   ],
+   "size": "function",
+   "cause": "substituted layout font size reused for SVG lengths",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A fallback width ignores requested tracking",
+   "where": "packages/svg/src/textRead/readText.ts:66 (estimatedWidth)",
+   "severity": "medium",
+   "scenario": "Import `<text x=\"200\" text-anchor=\"end\" letter-spacing=\"10\">ROOM NUMBER</text>` before a font is registered. With no measurable bounds the fallback width ignores ten units per inter-glyph gap, so adding tracking leaves the estimated box and its left edge unchanged despite the fixed right anchor.",
+   "size": "function",
+   "cause": "estimated advances omit letter spacing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Large glyph-positioned labels can exceed the JavaScript argument limit",
+   "where": "packages/svg/src/textRead/glyphTurns.ts:79 (turnRuns)",
+   "severity": "low",
+   "scenario": "Import a generated SVG that puts a long transcript in one text element with alternating per-character rotation. A few hundred thousand ordinary letters produce one run per letter, then the reader passes all runs as arguments to a single splice call and throws a RangeError. Alternating baseline positions or horizontal offsets reach the same failure through the other glyph-list readers.",
+   "fix": [
+    "packages/svg/src/textRead/glyphRises.ts",
+    "packages/svg/src/textRead/glyphShifts.ts"
+   ],
+   "size": "function",
+   "cause": "unbounded spread into function arguments",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Imported x-list warning gives the wrong direction for mixed LTR text",
+   "where": "packages/svg/src/textRead/glyphShifts.ts:270 (measureLine)",
+   "severity": "low",
+   "scenario": "With a loaded face and bidi engine, import `<text direction=\"ltr\" x=\"10 30 50 70\">AB<tspan>אב</tspan></text>`. The list is reduced to its first value because the Hebrew cells read against the paragraph. The diagnostic says the list is allowed only if every glyph reads right to left, even though this call requires every glyph to read left to right.",
+   "size": "line",
+   "cause": "diagnostic direction hard-coded to RTL",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A tspan's initial font family does not reset the inherited face",
+   "where": "packages/svg/src/textRead/readRuns.ts:327 (readTspanRun)",
+   "severity": "medium",
+   "scenario": "In `<text font-family=\"monospace\">Code <tspan style=\"font-family: initial\">Label</tspan></text>`, Label should use the initial family. The run's initial-value table omits font-family, so readProperty returns undefined, the run inherits monospace, and the nested cascade and run resolver disagree about the family.",
+   "size": "function",
+   "cause": "missing initial font-family override",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Whitespace that survives SVG collapse can disable positioning lists",
+   "where": "packages/svg/src/textRead/glyphShifts.ts:28 (collapsesWithin)",
+   "severity": "medium",
+   "scenario": "Import `<text rotate=\"0 0 45\">A <tspan>B</tspan></text>`. The space after A survives, so B should rotate 45 degrees. Testing the text node \"A \" in isolation classifies its trailing space as dropped, and turnsOf drops the entire list. The same false positive truncates x, dx, y and dy lists.",
+   "fix": [
+    "packages/svg/src/textRead/textWhitespace.ts",
+    "packages/svg/src/textRead/glyphTurns.ts",
+    "packages/svg/src/textRead/glyphRises.ts",
+    "packages/svg/src/textRead/glyphShifts.ts"
+   ],
+   "size": "design",
+   "cause": "whitespace tested without neighboring runs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Nested rotation values are sliced against a different character stream than placement",
+   "where": "packages/svg/src/textRead/nestedTspans.ts:150 (tspanStretches)",
+   "severity": "medium",
+   "scenario": "Import `<text><tspan rotate=\"0 45\"> AB<tspan>C</tspan></tspan></text>`. The nested walker has already indexed the list against kept characters, so its first stretch gets the angles for A and B. It forwards those angles with the raw leading space still present. turnsOf rejects the stretch's angles, so B stays upright while C turns 45 degrees. B and C should both turn.",
+   "fix": [
+    "packages/svg/src/textRead/readRuns.ts",
+    "packages/svg/src/textRead/glyphTurns.ts",
+    "packages/svg/src/textRead/textWhitespace.ts"
+   ],
+   "size": "function",
+   "cause": "slicing uses kept characters and placement uses raw characters",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A tspan with an invalid baseline shift drops the text's valid shift",
+   "where": "packages/svg/src/textRead/readRuns.ts:37 (declaresShift)",
+   "severity": "medium",
+   "scenario": "Import `<text baseline-shift=\"4px\">A<tspan baseline-shift=\"bogus\">B</tspan>C</text>`. The property parser rejects the inner value, but declaresShift already counts it as an override. B imports at its unshifted baseline while A and C rise by four units.",
+   "size": "function",
+   "cause": "declaration presence used instead of successful parsing",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "packages/svg/src/textRead/readRuns.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "An outer tspan's explicit line count disappears when its first glyph is in an inner span",
+   "where": "packages/svg/src/textRead/nestedTspans.ts:141 (tspanStretches)",
+   "severity": "low",
+   "scenario": "Import weasel-marked text whose first line is A and whose next line is `<tspan x=\"0\" dy=\"40\" data-weasel-lines=\"2\"><tspan>B</tspan></tspan>`. Nested list inheritance delivers x and dy to the B view but leaves the outer line-count attribute behind. The reader emits one break with 40 units of pitch instead of two with 20 units each.",
+   "size": "function",
+   "cause": "line markers attached only to direct text stretches",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/textRead/nestedTspans.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "Horizontal compensation for the first line displaces later lines",
+   "where": "packages/svg/src/textRead/glyphShifts.ts:332 (foldTextPositions)",
+   "severity": "medium",
+   "scenario": "With a loaded face, import `<text x=\"100 130\" y=\"20\" text-anchor=\"middle\">AB<tspan x=\"100\" dy=\"30\">Second line</tspan></text>`. The first line needs horizontal compensation so A and B center at their separate x values. The second line has a single chunk centered at the original x of 100. The fold returns the first line's compensation as one global lead, moving the second line's center by the same amount.",
+   "fix": [
+    "packages/svg/src/textRead/readRuns.ts",
+    "packages/svg/src/textRead/readText.ts"
+   ],
+   "size": "design",
+   "cause": "first-line compensation applied to shared box anchor",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A flattened hidden link paints its text under a visible text element",
+   "where": "packages/svg/src/textRead/readRuns.ts:31 (hiddenFlat)",
+   "severity": "medium",
+   "scenario": "Import `<text>A<a visibility=\"hidden\" href=\"#target\">B</a>C</text>`. B should take up space and paint nothing. The link is flattened into a run, but hiddenFlat returns false immediately because the enclosing text is visible, without checking the visibility of the link itself.",
+   "size": "function",
+   "cause": "only the ancestor's hidden state triggers the flat visibility check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A horizontal glyph shift after a preserved tab never reaches the glyph",
+   "where": "packages/svg/src/textRead/glyphShifts.ts:200 (placeRun)",
+   "severity": "medium",
+   "scenario": "Import `<text xml:space=\"preserve\" dx=\"0 0 20\">A&#9;B</text>`. The reader encodes B's 20-unit move as tracking on the tab before it. layoutEntries gives tabs zero tracking, so B remains at the unshifted tab stop.",
+   "fix": [
+    "packages/text/src/layout/layoutEntries.ts",
+    "packages/text/src/layout/layoutLines.ts"
+   ],
+   "size": "design",
+   "cause": "positioning encoded in a field the tab layout ignores",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Nesting changes how an accepted rotate list is tokenized",
+   "where": "packages/svg/src/textRead/nestedTspans.ts:62 (tokensOf)",
+   "severity": "low",
+   "scenario": "The flat reader accepts `<tspan rotate=\"10-20\">AB</tspan>` as angles 10 and −20. Wrapping B in an otherwise unstyled nested tspan changes its angle to 10. The nested reader treats the attribute as one token, repeats it for each stretch, then reparses each stretch as [10, −20] and uses only 10.",
+   "fix": [
+    "packages/svg/src/textRead/glyphTurns.ts"
+   ],
+   "size": "function",
+   "cause": "nested rotate lists use a different tokenizer from the flat reader",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A nested tspan reuses stale whitespace state for following siblings",
+   "where": "packages/svg/src/textRead/nestedTspans.ts:140 (tspanStretches)",
+   "severity": "medium",
+   "scenario": "`<text><tspan rotate=\"10 20 30 40\"><tspan>A</tspan> <tspan>B</tspan><tspan>C</tspan></tspan></text>` consumes a positioning slot for the visible space after A. The recursive walk counts A and advances the list index, yet leaves the outer whitespace counter at the start of the text. The following space consumes zero slots in that counter, and B and C get 20 and 30 degrees instead of 30 and 40.",
+   "size": "function",
+   "cause": "recursive walk does not leave whitespace state at the end of the child",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Absolute x chunks are anchored using kerning from the next chunk",
+   "where": "packages/svg/src/textRead/textChunks.ts:10 (advancesOf)",
+   "severity": "medium",
+   "scenario": "With a loaded face that kerns AV, `<text text-anchor=\"middle\" x=\"40 100\">AV</text>` should center each character's own advance over its x. The code uses the distance between adjacent pens as A's advance, which includes the AV kerning even though V starts a separate chunk. A therefore lands off center by half the cross-chunk kerning.",
+   "fix": [
+    "packages/svg/src/textRead/glyphShifts.ts"
+   ],
+   "size": "function",
+   "cause": "inter-glyph pen distance is reused as the final glyph's independent advance",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A horizontal move at a bidi run boundary can move letters before the target",
+   "where": "packages/svg/src/textRead/glyphShifts.ts:184 (placeRun)",
+   "severity": "medium",
+   "scenario": "In an LTR label such as `<text>A<tspan>אב</tspan><tspan dx=\"12\">C</tspan></text>`, with bidi layout active, C's move should leave the Hebrew letters in place. The check inspects C alone, then puts extra advance on ב, the last logical glyph of the previous span. That glyph sits to the left of א in visual order, so its extra advance also moves א.",
+   "size": "design",
+   "cause": "bidi guard checks the target run alone before editing the previous run",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/svg/src/textRead/glyphShifts.ts"
+   ]
+  },
+  {
+   "id": "D57",
+   "claim": "A hidden subtree supplies the baseline scale for visible text",
+   "where": "packages/svg/src/textRead/readText.ts:75 (firstRunSize)",
+   "severity": "medium",
+   "scenario": "`<text y=\"120\" font-size=\"0\"><tspan display=\"none\"><tspan font-size=\"100\">X</tspan></tspan><tspan font-size=\"20\">A</tspan></text>` picks 100 as the model font size. The scan skips the hidden outer span but still evaluates its descendants, so the box height and baseline-to-top conversion use 100 even though the only visible sized run is 20. Removing the hidden subtree changes the geometry of the visible label.",
+   "size": "function",
+   "cause": "the descendant scan tests each element without pruning excluded subtrees",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Tspan opacity is applied per glyph paint instead of to the composited span",
+   "where": "packages/svg/src/textRead/readRuns.ts:217 (ChainStyle.run)",
+   "severity": "medium",
+   "scenario": "Set opacity to 0.5 on a tspan containing opaque overlapping letters, for example two identical glyphs at the same x. SVG applies the opacity after the glyphs have been painted together, so the overlap has 0.5 alpha. The imported model fades each glyph's paint, so the same overlap can reach 0.75 alpha. An overlapping fill and stroke on a single glyph also exposes the difference.",
+   "size": "design",
+   "cause": "element-level opacity is flattened into individual paint opacities",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Large positioning lists can throw during run expansion",
+   "where": "packages/svg/src/textRead/glyphShifts.ts:200 (placeRun)",
+   "severity": "low",
+   "scenario": "Import an SVG with a single machine-generated text run of 200,000 characters and a matching dx list alternating between 0 and 1. The reader creates approximately one styled run per character, then spreads them into a single push call. This exceeds the argument limit in engines such as V8 and aborts the import. Alternating y offsets or rotations can hit equivalent splice calls.",
+   "fix": [
+    "packages/svg/src/textRead/glyphRises.ts",
+    "packages/svg/src/textRead/glyphTurns.ts"
+   ],
+   "size": "function",
+   "cause": "an input-sized run array is passed as variadic arguments",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A nested superscript in smaller text rises by the root font size",
+   "where": "packages/svg/src/textRead/readRuns.ts:212 (ChainStyle.run)",
+   "severity": "medium",
+   "scenario": "In `<text font-size=\"40\">A<tspan font-size=\"20\">B<tspan baseline-shift=\"super\">C</tspan></tspan></text>`, C has one shifting tspan so the importer skips ChainStyle.rise. The text resolver then applies the script's rise to 40px. Its rise should be based on the 20px baseline it is raised from.",
+   "fix": [
+    "packages/svg/src/textRead/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "local script rise converted only when summing multiple shifts",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Glyph position measurement ignores the saved tab size",
+   "where": "packages/svg/src/textRead/readText.ts:192 (parseTextElement)",
+   "severity": "medium",
+   "scenario": "Import preserved text with a loaded face, `tab-size=\"8\"`, `data-weasel-tab-size=\"2\"`, text `A&#9;B`, and an x list that explicitly places B. readRuns converts B's x into a relative correction using eight-space tab stops, then the imported layout draws with two-space stops. B no longer lands on the requested x.",
+   "fix": [
+    "packages/svg/src/textRead/readText.ts"
+   ],
+   "size": "line",
+   "cause": "tab-size override applied after measuring runs",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Wrapping a glyph in an unstyled tspan changes how the text's own x and y lists are imported",
+   "where": "packages/svg/src/textRead/readRuns.ts:113 (readRuns)",
+   "severity": "medium",
+   "scenario": "Compare `<text x=\"0 20\" y=\"20 30\">AB</text>` to the same element with B wrapped in a bare tspan. SVG positions the same two characters at the same coordinates. The bare-run path gives B a baseline shift and retains its per-glyph x with a loaded face. The tspan path sees the same inherited x and y as a new line, inserts a newline and starts B at the box edge.",
+   "fix": [
+    "packages/svg/src/textRead/readRuns.ts",
+    "packages/svg/src/text/tspanLines.ts"
+   ],
+   "size": "design",
+   "cause": "inherited absolute positioning triggers line detection only at a tspan boundary",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Combining sequences can swallow a nonzero horizontal glyph shift",
+   "where": "packages/svg/src/textRead/glyphShifts.ts:196 (placeRun)",
+   "severity": "medium",
+   "scenario": "Import <text dx=\"0 8 0\">e&#x301;B</text>. The code represents the shift before the combining acute as extra letter spacing on e. Text layout applies that spacing only at the last code point of the joined grapheme, so e's extra spacing is ignored. The movement should still reach the mark and the following B.",
+   "fix": [
+    "packages/svg/src/textRead/glyphShifts.ts",
+    "packages/text/src/layout/layoutEntries.ts"
+   ],
+   "size": "design",
+   "cause": "positioning counts code points while tracking only advances at grapheme boundaries",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "carried": {
+  "area": "svg.groups",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "b304d05907f360836880c10dcb00bef01a53d6b1",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.3116573999999999,
+    "minutes": 2.282366666666667,
+    "at": "2026-12-04T00:26:21.596Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.3846298,
+    "minutes": 3.3949166666666666,
+    "at": "2026-12-04T00:29:45.677Z",
+    "findings": 0
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.0097912,
+    "minutes": 3.1340000000000003,
+    "at": "2026-12-04T00:32:54.199Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.8058726,
+    "minutes": 2.0921499999999997,
+    "at": "2026-12-04T00:35:00.511Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7831642,
+    "minutes": 2.397283333333333,
+    "at": "2026-12-04T00:37:24.689Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.223751,
+    "minutes": 3.295383333333333,
+    "at": "2026-12-04T00:40:43.701Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.7220795999999999,
+    "minutes": 2.0969333333333333,
+    "at": "2026-12-04T00:42:49.798Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.1670308,
+    "minutes": 3.57235,
+    "at": "2026-12-04T00:46:24.434Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.1424892,
+    "minutes": 0.046,
+    "at": "2026-12-24T06:41:55.740Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+    "findings": 0
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.4089404,
+    "minutes": 1.187,
+    "at": "2026-12-24T06:43:09.566Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.4936502,
+    "minutes": 2.0218833333333333,
+    "at": "2026-12-24T06:45:13.597Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.5026531000000001,
+    "minutes": 1.8417333333333334,
+    "at": "2026-12-24T06:47:06.295Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.4813687,
+    "minutes": 1.79705,
+    "at": "2026-12-24T06:48:56.743Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.560956,
+    "minutes": 2.1174999999999997,
+    "at": "2026-12-24T06:51:06.491Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.8063025,
+    "minutes": 3.995916666666667,
+    "at": "2026-12-26T00:16:17.569Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.9088995000000001,
+    "minutes": 4.68865,
+    "at": "2026-12-26T00:21:10.198Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 16
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.9007502000000001,
+    "minutes": 4.320933333333333,
+    "at": "2026-12-26T00:25:32.535Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 16
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.6185610000000001,
+    "minutes": 2.6818833333333334,
+    "at": "2026-12-26T00:28:21.690Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 13
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.6118311000000001,
+    "minutes": 2.52725,
+    "at": "2026-12-26T00:30:56.186Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   }
+  ],
+  "after": 19,
+  "lines": 1297
+ },
+ "reviewAt": "17ef78f00df54a81412f7796aa4e36d4081e7d5f",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4defac12d4a8193fa52818b4d2fa85ae4759c6bd",
+   "to": "17ef78f00df54a81412f7796aa4e36d4081e7d5f",
+   "kept": 0.999
+  }
+ ],
+ "lines": 1722
+}

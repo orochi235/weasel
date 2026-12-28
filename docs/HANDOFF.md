@@ -24,19 +24,31 @@ svg.cssAnimation D53 in `docs/TODO.md`. Only the first three needed blits, and M
 | D9, composite pause and rate | `.worktrees/animator-five` | done, entry retired on the branch; animator's suite and typecheck green; ready for the batch |
 | Reset button hidden at its default (P1.5) | `.worktrees/reset-at-default` | done, entry retired on the branch; ready for the batch, with the notes below |
 | Five geom entries (length table, `ringsOf`, `meshLocator`, pin warp, earcut) | `.worktrees/geom-warp-lane` | done, all five entries retired on the branch; ready for the batch, with the notes below |
-| D53, keyed clip weight | `.worktrees/animator-five` | written, entry retired on the branch; see "D53: what was built" for what was run |
+| D53, keyed clip weight | `.worktrees/animator-five` | done, entry retired on the branch; ready for the batch, see "D53: what was built" |
 | D42, D45, D51 | nowhere yet | need the blits link to write, and a blits release to merge |
 | `next-lanes` | `.worktrees/next-lanes` | finished earlier, retires two entries, waits for the next batch |
 
-**Before the batch, on `reset-at-default`:**
+**On `reset-at-default`, ready for the batch and for the report:**
 
-- Its last edits came after its `typecheck:packages` run, so run that again for prefs, ui, labkit, and forge.
-- Pressing a `resettable` group heading's reset by keyboard drops focus when the button goes disabled. It is an older
-  bug, found by reading; `resetFocus.ts` in `packages/ui/src/components/Properties` is the hook that would fix it.
-- Nobody has looked at the forge `Bar` story, whose blank props started the entry.
-- It will conflict with `prefs-lineage` in `packages/prefs/src/store.ts`: that branch moves `isAtReset` to `areAtReset` in
-  `storeResets.ts`, and the `heldAtReset` check has to move with it.
+- Its tests (jsdom and Chromium), root typecheck, and `typecheck:packages` for prefs, ui, labkit, and forge are green on its tip.
+- A group heading's reset that goes disabled now hands focus to a control in its group. A disabled reset keeps
+  `tabindex="-1"`, because Chromium drops focus the moment `tabindex` goes, so a mouse click can now focus one.
+- The forge `Bar` story is covered by a jsdom test of its prop rows. Nobody has looked at it in a browser.
 - A field that starts auto and is pinned keeps its reset at its default value, since the reset is the way back to auto.
+- `check:unnameable` was not run; the batch's postbuild covers it.
+
+**When `prefs-lineage` lands after it** (it is not in `main`, and conflicts there in 15 files already). Unbuilt; move this
+note to wherever that branch is tracked before deleting this file:
+
+- `packages/prefs/src/store.ts`: take `prefs-lineage`'s side of this branch's lines, dropping the `sameLeafValue` import, the
+  inline `isAtReset`, and `heldAtReset`.
+- `packages/prefs/src/storeResets.ts` shows **no conflict** and still needs the edit, or the comparison goes back to strict:
+  add `heldAtReset(leaf, held, unset)`, which is `deepEqual(held, unset)` where either is a pref scope and
+  `sameLeafValue(leaf, held, unset)` otherwise, and end `areAtReset` with
+  `return auto === prefStartsAuto(leaf) && (auto || heldAtReset(leaf, now.held.get(path), unsetHeldOf(source, leaf)));`
+- `packages/ui/src/components/Properties/ResetControl.tsx`: its signature, with `label`, over this branch's
+  `const own = useRef<HTMLSpanElement>(null);`; this branch's `tabIndex={disabled ? -1 : 0}` with its `aria-label`.
+- Its resets at a named option (`at`, in `scopeReset.ts`) still compare strictly, so a respelled color offers one.
 
 **On `geom-warp-lane`, for the batch and the report:**
 
@@ -99,9 +111,10 @@ Decided on the way, and for the report:
   of any other weight, which they wrote whole in silence.
 - `ClipSampledTrack.weight` gaining a list is a wider type a reader has to handle; its changeset is `minor` and says so.
 
-Run on the fleet, before the last commit (which only narrows a type in `cssMix.ts`): every animator, svg, and lottie test,
-and the CSS and SMIL imports against Chromium, all green. The typecheck of that last commit is the job
-`weasel-keyed-weight-types2`; its log is `~/.claude-msb/jobs/eab58cc1/tmp/animator-five-types2.log`. No benchmark was run.
+Run on the fleet: every animator, svg, and lottie unit and property test, the root typecheck, and `typecheck:packages` for
+the three, all on the branch's tip; and the CSS and SMIL imports against Chromium, one type-only commit earlier. All green.
+Property tests are off unless `WEASEL_PBT=1` is set, and a package other than core runs under `--project=weasel-ui`.
+No benchmark was run.
 
 ## After that
 

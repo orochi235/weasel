@@ -7,7 +7,8 @@ import {
 } from '@weasel-js/text';
 import { multiply } from '../geometry/transform';
 import { transformOf } from '../cssAnimation/cssGeometry';
-import { leftOutOfText } from '../read/hiddenElement';
+import { nested } from '../read/nestingLimit';
+import { shownText } from './nestedTspans';
 import { ownOf } from '../cascade/own';
 import { anchorOffset } from '../text/textAnchor';
 import { placeRead } from '../read/placeRead';
@@ -15,6 +16,7 @@ import { readFirstLength } from '../properties/lengths';
 import { DEFAULT_FONT_SIZE, fontSizeOf } from '../properties/fontSize';
 import { ALIGN_ATTR, DEFAULT_LINE_HEIGHT, DIRECTION_ATTR, LINE_HEIGHT_ATTR, LineTracker, writtenByWeasel } from '../text/tspanLines';
 import { LAID_ATTR } from '../text/laidLines';
+import { breaksIn, splitAtBreaks } from '../text/hardBreaks';
 import { readRuns } from './readRuns';
 import { inheritedLang } from './textLang';
 import { shiftInEms } from '../properties/properties';
@@ -44,35 +46,40 @@ function laidOutWidth(runs: readonly StyledRun[], style: TextStyle, plain: strin
     tabSize: resolved.tabSize,
   });
   if (bounds.width > 0) return bounds.width;
-  return estimatedWidth(runs.length > 0 ? runs : [{ text: plain }], resolved.fontSize);
+  return estimatedWidth(runs.length > 0 ? runs : [{ text: plain }], resolved);
 }
 
-/** The widest line of `runs` at an estimated advance per glyph, each run at its own size over `fontSize`, the node's. */
-function estimatedWidth(runs: readonly StyledRun[], fontSize: number): number {
+/** The widest line of `runs` at an estimated advance per glyph and its letter spacing, each run at its own size and
+ *  spacing over the node's. */
+function estimatedWidth(runs: readonly StyledRun[], node: { fontSize: number; letterSpacing: number }): number {
   let widest = 0;
   let line = 0;
-  for (const run of runs) {
-    const size = run.fontSize != null ? resolveScreenLength(run.fontSize, 1) : fontSize * (run.fontScale ?? 1);
-    const parts = run.text.split('\n');
-    parts.forEach((part, i) => {
+  const split = splitAtBreaks(runs.map((run) => run.text));
+  runs.forEach((run, k) => {
+    const size = run.fontSize != null ? resolveScreenLength(run.fontSize, 1) : node.fontSize * (run.fontScale ?? 1);
+    const spacing = run.letterSpacing != null ? resolveScreenLength(run.letterSpacing, 1) : node.letterSpacing;
+    split[k]!.lines.forEach((part, i) => {
       if (i > 0) {
         widest = Math.max(widest, line);
         line = 0;
       }
-      line += Array.from(part).length * size * ESTIMATED_GLYPH_ADVANCE_EM;
+      line += Array.from(part).length * (size * ESTIMATED_GLYPH_ADVANCE_EM + spacing);
     });
-  }
+  });
   return Math.max(widest, line);
 }
 
-/** The first absolute `font-size` a descendant of `el` sets, above zero. */
+/** The first absolute `font-size`, above zero, set by a descendant of `el` that holds text SVG lays out. */
 function firstRunSize(el: Element): number | undefined {
-  for (const e of Array.from(el.getElementsByTagName('*'))) {
-    if (leftOutOfText(e)) continue;
-    const size = ownValue(e, 'font-size')?.fontSize;
-    if (size != null && size > 0) return size;
-  }
-  return undefined;
+  return nested(undefined, () => {
+    for (const e of Array.from(el.children)) {
+      if (shownText(e) === '') continue;
+      const own = ownValue(e, 'font-size')?.fontSize;
+      const size = own != null && own > 0 ? own : firstRunSize(e);
+      if (size !== undefined) return size;
+    }
+    return undefined;
+  });
 }
 
 /** A finite number attribute, or `undefined`. */
@@ -117,6 +124,13 @@ export function parseTextElement(
   if (writtenByWeasel(el) && textStyle.fontFamily === DEFAULT_TEXT_STYLE.fontFamily) delete textStyle.fontFamily;
   const lang = inheritedLang(el);
   if (lang) textStyle.lang = lang;
+  // An absent `direction` is `ltr` in SVG and the text's own in this model, so
+  // only text weasel wrote, which says `ltr` when it means it, keeps it absent.
+  if (textStyle.direction === undefined && !writtenByWeasel(el)) {
+    textStyle.direction = 'ltr';
+  }
+  const tabSize = Number(el.getAttribute('data-weasel-tab-size') ?? NaN);
+  if (Number.isFinite(tabSize)) textStyle.tabSize = tabSize;
   const textPaint = readTextPaint(el, leafStyle, gradients, onWarn, isNonScalingStroke(el, 'text'));
   const fontSize = resolveScreenLength(textStyle.fontSize ?? 16, 1);
 
@@ -130,8 +144,10 @@ export function parseTextElement(
   // every other run key it has no node-level home to be read into — so a bare
   // text child would drop it. Seed those children with it instead; a <tspan>
   // naming its own still wins, as the SVG cascade says.
-  const textShift = ownOf(el, 'text', 'baseline-shift', onWarn, fontSize);
+  const textShift = ownOf(el, 'text', 'baseline-shift', onWarn, fontSizeOf(leafStyle));
   const inheritedShift = textShift ? shiftInEms(textShift, fontSize) : {};
+  // A share of a zero size is no shift at the size standing in for it.
+  if (fontSizeOf(leafStyle) === 0 && textShift?.px == null) delete inheritedShift.baselineShift;
 
   const tracker = new LineTracker(el, onWarn, fontSizeOf(leafStyle));
   const { runs, lead, firstX, runsFrom } = readRuns(el, tracker, inheritedShift, textStyle, gradients, leafStyle, onWarn);
@@ -148,20 +164,11 @@ export function parseTextElement(
   if (pitched !== undefined) textStyle.lineHeight = pitched;
   const lineHeight = textStyle.lineHeight ?? DEFAULT_LINE_HEIGHT;
 
-  // An absent `direction` is `ltr` in SVG and the text's own in this model, so
-  // only text weasel wrote, which says `ltr` when it means it, keeps it absent.
-  if (textStyle.direction === undefined && !writtenByWeasel(el)) {
-    textStyle.direction = 'ltr';
-  }
-  const tabSize = Number(el.getAttribute('data-weasel-tab-size') ?? NaN);
-  if (Number.isFinite(tabSize)) textStyle.tabSize = tabSize;
-
   // data-weasel-* attrs win; otherwise the box is what the text lays out to.
   const dataW = num(el.getAttribute('data-weasel-width'), NaN);
   const dataH = num(el.getAttribute('data-weasel-height'), NaN);
   const width = Number.isFinite(dataW) ? dataW : laidOutWidth(runs, textStyle, plain);
-  // Newlines in the text drive line count for height estimation.
-  const lines = (plain.match(/\n/g)?.length ?? 0) + 1;
+  const lines = breaksIn(plain).length + 1;
   const height = Number.isFinite(dataH) ? dataH : fontSize * lineHeight * lines;
 
   const opacity = ownOf(el, 'text', 'opacity');

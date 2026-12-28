@@ -202,12 +202,60 @@ describe('a tspan placed by the text\'s x list', () => {
   });
 });
 
+describe('glyphs placed by the text\'s own x and y lists', () => {
+  const wraps = (lists: string, glyphs = 'ABC') => [glyphs, `${glyphs[0]}<tspan>${glyphs.slice(1)}</tspan>`, `<tspan>${glyphs}</tspan>`,
+    Array.from(glyphs, (g) => `<tspan>${g}</tspan>`).join('')].map((body) => text(`<text font-size="10" ${lists}>${body}</text>`));
+  const glyphShifts = (node: SvgTextNode) => node.runs?.flatMap((r) => Array.from(r.text, () => r.baselineShift ?? 0));
+
+  it('open a line where one steps down and back to where its line started, in a tspan or not', () => {
+    for (const { node, warnings } of wraps('x="5 5 5" y="20 40 60"')) {
+      expect(node).toMatchObject({ text: 'A\nB\nC', x: 5, y: 10 });
+      expect(node.style?.lineHeight).toBeCloseTo(2);
+      expect(warnings).toEqual([]);
+    }
+    for (const { node } of wraps('x="5 15 5" y="20 20 40"')) expect(node.text).toBe('AB\nC');
+  });
+
+  it('stay on their line, moved off it, anywhere else, in a tspan or not', () => {
+    for (const { node } of wraps('x="0 20 40" y="20 30 40"')) {
+      expect(node.text).toBe('ABC');
+      expect(glyphShifts(node)).toEqual([0, -1, -2]);
+    }
+    for (const { node } of wraps('x="5 5 5" y="60 40 20"')) {
+      expect(node.text).toBe('ABC');
+      expect(glyphShifts(node)).toEqual([0, 2, 4]);
+    }
+    for (const { node } of wraps('x="5 5" dx="0 3" y="20 40"', 'AB')) expect(node.text).toBe('AB');
+  });
+
+  it('keep the rest of a tspan\'s own dx and rotate lists past a line that opens inside it', () => {
+    const { node } = text('<text font-size="10" x="5 5 5 5" y="20 20 40"><tspan rotate="10 20 30 40" dx="0 0 0 4">ABCD</tspan></text>');
+    expect(node.text).toBe('AB\nCD');
+    expect(node.runs?.map((r) => [r.text, r.rotate])).toEqual([['A', 10], ['B', 20], ['\nC', 30], ['D', 40]]);
+  });
+});
+
+describe('a first tspan with an x and a y of its own', () => {
+  it('places the text at both', () => {
+    expect(text('<text font-size="10"><tspan x="10" y="20">A</tspan><tspan x="10" y="40">B</tspan></text>').node)
+      .toMatchObject({ text: 'A\nB', x: 10, y: 10 });
+  });
+});
+
 describe('uneven pitches over several lines each', () => {
   it('weigh each step by the lines it covers, keeping the span from first to last baseline', () => {
     const { node } = text('<text font-size="10" xml:space="preserve"><tspan x="0" y="0">A</tspan>'
       + '<tspan x="0" y="20" data-weasel-lines="2">B</tspan><tspan x="0" y="50">C</tspan></text>');
     expect(node.text).toBe('A\n\nB\nC');
     expect(node.style?.lineHeight).toBeCloseTo(5 / 3, 5);
+  });
+});
+
+describe('a line count stated on a tspan holding others', () => {
+  it('steps down before its first text, however deep that sits, past the breaks it names', () => {
+    const { node } = text('<text x="0" y="20" font-size="10">A<tspan x="0" dy="40" data-weasel-lines="2" data-weasel-breaks="lf ls"><tspan><tspan>B</tspan></tspan>C</tspan></text>');
+    expect(node.text).toBe('A\n\u2028BC');
+    expect(node.style?.lineHeight).toBeCloseTo(2);
   });
 });
 

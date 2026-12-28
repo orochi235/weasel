@@ -277,9 +277,9 @@ describe('transportControl.setSpeed', () => {
 });
 
 describe('transportControl over a clock partway along a ramp', () => {
-  /** A clock halfway through a second's ramp from 1 to `to`, and a control made afresh for each press. */
-  const ramping = (to: number) => {
-    const { clock } = createTrialClock({ duration: 60_000, rate: 1, start: 30_000 });
+  /** A clock halfway through a second's ramp from `from` to `to`, and a control made afresh for each press. */
+  const ramping = (to: number, from = 1) => {
+    const { clock } = createTrialClock({ duration: 60_000, rate: from, start: 30_000 });
     const hold = transportHoldOf(clock);
     clock.sync(0);
     clock.ramp(to, 1000);
@@ -288,28 +288,34 @@ describe('transportControl over a clock partway along a ramp', () => {
   };
 
   it.each([
-    [3, 2],
-    [-4, -1.5],
-  ])('pauses one heading to %s and plays on at the rate it had reached', (to, reached) => {
-    const { clock, press } = ramping(to);
+    ['up', 1, 3],
+    ['down', 4, 2],
+    ['through 0, before it turns', 4, -1],
+    ['through 0, once it has turned', 1, -4],
+    ['up from rest', 0, 1],
+    ['backward from rest', 0, -2],
+    ['between backward rates', -1, -3],
+  ])('comes back from a pause at the rate it was heading to: %s', (_name, from, to) => {
+    const { clock, press } = ramping(to, from);
     press().pause();
-    expect(clock.rate).toBe(0);
+    expect([clock.rate, clock.ramping]).toEqual([0, false]);
+    expect(press().backward).toBe(to < 0);
     press().play();
-    expect(clock.rate).toBeCloseTo(reached, 9);
+    expect(clock.rate).toBe(to);
   });
 
-  it('reads the way it goes, and plays on at the rate it had reached', () => {
+  it('goes straight to the rate it was heading to on Play', () => {
     const { clock, press } = ramping(-4);
     expect(press().backward).toBe(true);
     press().play();
-    expect(clock.rate).toBeCloseTo(-1.5, 9);
+    expect([clock.rate, clock.ramping]).toEqual([-4, false]);
   });
 
-  it('plays on at the speed it had before a ramp to a stop', () => {
-    const { clock, press } = ramping(0);
+  it.each([1, -2])('comes back at %s, the rate it had before a ramp to a stop', (from) => {
+    const { clock, press } = ramping(0, from);
     press().pause();
     press().play();
-    expect(clock.rate).toBe(1);
+    expect(clock.rate).toBe(from);
   });
 
   it('steps and turns from the rate it had reached', () => {
