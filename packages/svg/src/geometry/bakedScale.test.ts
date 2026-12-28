@@ -257,3 +257,13 @@ describe('a paint inherited through a nested group under baked transforms', () =
     expect(text.inherits).toEqual({ fill: true, stroke: true });
   });
 });
+
+describe('a path collapsed by an animated transform, inside a translated group', () => {
+  it('moves the geometry its animation grows with the collapsed one', () => {
+    const { nodes } = parseSvg(`<svg xmlns="${SVG}"><g id="g" transform="scale(0)"><animateTransform attributeName="transform" type="scale" from="0" to="1" dur="1s"/>`
+      + '<rect x="10" y="10" width="4" height="4"/></g></svg>');
+    const draft = svgNodesToKitDrafts([{ kind: 'group', transform: [1, 0, 0, 1, 100, 50], children: nodes }], String).find((d) => d.kind === 'mark')!;
+    expect(draft.pose).toMatchObject({ x: 100, y: 50, width: 0, height: 0 });
+    expect(draft).toMatchObject({ unbaked: { kind: 'rect', x: 110, y: 60, width: 4, height: 4 } });
+  });
+});
