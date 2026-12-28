@@ -136,8 +136,15 @@ interface Solved {
 /** How far `group` is from holding: how many of its constraints fail, then its worst miss. */
 type Miss = readonly [failing: number, worst: number];
 
-const missOf = (group: readonly number[], failing: ReadonlySet<number>, worst: ReadonlyMap<number, number>): Miss =>
-  [group.filter((i) => failing.has(i)).length, Math.max(...group.map((i) => worst.get(i) ?? 0))];
+function missOf(group: readonly number[], failing: ReadonlySet<number>, worst: ReadonlyMap<number, number>): Miss {
+  let count = 0;
+  let max = -Infinity;
+  for (const i of group) {
+    if (failing.has(i)) count++;
+    max = Math.max(max, worst.get(i) ?? 0);
+  }
+  return [count, max];
+}
 
 const closer = (a: Miss, b: Miss) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
 

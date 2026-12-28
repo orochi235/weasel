@@ -42,6 +42,21 @@ describe('solvePathConstraints', () => {
     expect(a.outHandle).toEqual({ x: 20, y: -20 });
   });
 
+  it('accepts the same stored rounding as the path checker by default', () => {
+    const path = new PathBuilder().setOrigin(0, 0).moveTo(0, 40000).lineTo(100, 40000.00390625).build();
+    const constraints: PathConstraint[] = [
+      { kind: 'fixed', anchor: 0 },
+      { kind: 'fixed', anchor: 1 },
+      { kind: 'horizontal', segment: [0, 1] },
+    ];
+    expect(unsatisfiedPathConstraints([path], constraints)).toEqual([]);
+    const result = solvePathConstraints(path, constraints);
+    expect(result.converged).toBe(true);
+    expect(result.unsatisfied).toEqual([]);
+    expect(result.path).toBe(path);
+    expect(solvePathConstraints(path, constraints, { float32: false }).unsatisfied).toEqual([2]);
+  });
+
   it('returns the same path when nothing moves', () => {
     const path = square();
     expect(solvePathConstraints(path, PARALLELOGRAM).path).toBe(path);
@@ -208,6 +223,15 @@ describe('solvePathConstraints on segments', () => {
     expect(r.converged).toBe(false);
     expect(r.unsatisfied).toEqual([0]);
     expect(r.path).toBe(path);
+  });
+
+  it('converges with an undrawn onPath skipped by a one-shot iterable', () => {
+    const path = new PathBuilder().moveTo(0, 0).lineTo(0, 10).lineTo(10, 10).build();
+    const skip = (function* () { yield 0; })();
+    const result = solvePathConstraints(path, [{ kind: 'onPath', anchor: 1, segment: [0, 2] }], { skip });
+    expect(result.converged).toBe(true);
+    expect(result.unsatisfied).toEqual([0]);
+    expect(result.path).toBe(path);
   });
 
   it('solves an onPath named against the run on the curve drawn', () => {

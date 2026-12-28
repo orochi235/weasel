@@ -39,9 +39,10 @@ export interface SolvePathConstraintsResult extends SolveConstraintsResult {
  * Solve `constraints` over the anchors of `path` and write the result back,
  * carrying each moved anchor's handles with it so its curves keep their
  * shape, except where a `tangent` turned them. An `onPath` is solved on the
- * curve its two anchors' segment draws, whichever order it names them in;
+ * authored curve between its two anchors, before corner treatment and
+ * whichever order it names the anchors in;
  * one whose anchors no segment joins is left out of the solve and reported
- * in `unsatisfied`, with `converged` false.
+ * in `unsatisfied`, with `converged` false unless skipped.
  */
 export function solvePathConstraints(
   path: PolygonPath,
@@ -52,14 +53,20 @@ export function solvePathConstraints(
   const next = nextAnchors(path);
   const oriented = constraints.map((c) => orientOnPath(c, next));
   const undrawn = oriented.flatMap((o, i) => (o ? [] : [i]));
+  const skipped = new Set(opts.skip);
   const result = solveConstraints(points, oriented.map((o, i) => o?.constraint ?? constraints[i]), {
+    float32: true,
+    storedFrom: points.map(() => path.origin),
     ...opts,
-    skip: [...(opts.skip ?? []), ...undrawn],
+    skip: [...skipped, ...undrawn],
     ...(opts.projections ? { projections: oriented.map((o, i) => orientedMaps(opts.projections?.[i], !!o?.swapped)) } : {}),
   });
   const unsatisfied = [...new Set([...result.unsatisfied, ...undrawn])].sort((a, b) => a - b);
   return {
-    ...result, unsatisfied, converged: result.converged && undrawn.length === 0, path: withAnchorPoints(path, points, result.points),
+    ...result,
+    unsatisfied,
+    converged: result.converged && undrawn.every((i) => skipped.has(i)),
+    path: withAnchorPoints(path, points, result.points),
   };
 }
 

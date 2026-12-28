@@ -269,7 +269,7 @@ can be kept in scene data. An `AnchorPair` is two indices: the line from the fir
 | `unsatisfiedPathConstraints(paths, constraints, opts?)` | The same for stored paths, the anchors numbered over them one after another: each path's float32 rounding is allowed for, and an `onPath` whose two anchors no segment joins fails. |
 | `constraintFitsPaths(paths, constraint)` | Whether the paths have every anchor the constraint names, and the segment an `onPath` does. |
 | `conflictingConstraints(points, constraints, opts?)` | For each group of constraints sharing anchors that cannot all hold, a minimal subset that still cannot (drop any member and the rest can hold; a conflict of fewer members may exist elsewhere in the group), plus every constraint that cannot apply at all. |
-| `anchorsBefore(before, after, origins)`, `remapConstraints(constraints, before, after, origins)` | Constraints carried through an edit that renumbers, copies, or reverses anchors. Each segment stays on the curve it named. One naming a removed anchor is dropped, and so is an `onPath` whose segment was split. |
+| `anchorsBefore(before, after, origins)`, `remapConstraints(constraints, before, after, origins)` | Constraints carried through an edit that renumbers, copies, or reverses anchors. Each segment stays on the curve it named. One naming a removed anchor is dropped, and so is an `onPath` whose segment was split. An `onPath` whose segment was already missing is kept if its anchors survive. |
 
 - **`constrainPathEdit` holds what the edit moved.** Moved anchors and handles stay put where they can, `fixed`
   anchors go back, and the rest move the least they must. Its `origins` option is what

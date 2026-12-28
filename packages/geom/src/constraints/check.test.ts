@@ -222,3 +222,54 @@ describe('unsatisfiedConstraints on a tangent read through a view', () => {
     expect(collapsedBy([was], [now], tangent, new Set(), [[fourfold]])).toEqual([]);
   });
 });
+
+const view = (sx: number, sy: number, dx = 0): ConstraintProjection =>
+  ({ scale: { x: sx, y: sy }, offset: { x: dx, y: 0 } });
+
+
+it('does not infer a world meeting along a flattened axis', () => {
+  expect(collapsedBy([P(0, 0), P(0, 10)], [P(0, 0), P(0, 0)], [
+    { kind: 'coincident', anchors: [0, 1] },
+    { kind: 'horizontal', segment: [0, 1] },
+  ], new Set(), [[view(1, 0), view(1, 0)]])).toEqual([1]);
+});
+
+
+it.each([1, -1])('composes intended meetings through translated readings at scale %s', (scale) => {
+  expect(collapsedBy([P(0, 0), P(10, 0), P(2, 0)], [P(0, 0), P(10, 0), P(0, 0)], [
+    { kind: 'coincident', anchors: [0, 1] },
+    { kind: 'length', length: 0, segment: [1, 2] },
+    { kind: 'horizontal', segment: [0, 2] },
+  ], new Set(), [[undefined, view(scale, 1, -10 * scale)], [undefined, view(scale, 1, 10)]])).toEqual([]);
+});
+
+
+it('checks storage rounding in each coincidence residual axis', () => {
+  expect(unsatisfiedConstraints([P(0, 32768), P(Math.fround(0.003), 32768)], [
+    { kind: 'coincident', anchors: [0, 1] },
+  ], { float32: true })).toEqual([0]);
+});
+
+
+it('allows storage rounding at a fixed reference', () => {
+  expect(unsatisfiedConstraints([P(32768, 0)], [{ kind: 'fixed', anchor: 0 }], {
+    float32: true, reference: [P(32768.0015, 0)],
+  })).toEqual([]);
+});
+
+
+it.each([false, true])('counts physical controls once in onPath rounding (cubic %s)', (cubic) => {
+  const y = cubic ? 1e6 : 40000;
+  const a = cubic ? { ...P(0, y), outHandle: P(25, y) } : P(0, y);
+  const b = cubic ? { ...P(100, y), inHandle: P(75, y) } : P(100, y);
+  expect(unsatisfiedConstraints([a, b, P(50, y + (cubic ? 0.125 : 0.0078125))], [
+    { kind: 'onPath', anchor: 2, segment: [0, 1] },
+  ], { float32: true })).toEqual([0]);
+});
+
+
+it('allows a tangent miss caused by storing its handles far from the origin', () => {
+  expect(unsatisfiedConstraints([{
+    ...P(0, 1e6), inHandle: P(-10, 1e6 - 0.125), outHandle: P(20, 1e6 + 0.3125),
+  }], [{ kind: 'tangent', anchor: 0 }], { float32: true })).toEqual([]);
+});

@@ -11373,3 +11373,9 @@ Calls the lanes made without a ruling:
   focus or closes (`forge.shell.cssVars_1` D22).
 - 2026-12-28 (the ruling's direction): a reveal opens the CSS Vars sidebar section even when its fold was saved
   closed. The user can fold the section again after the reveal (`forge.shell.cssVars_1` D23).
+
+## Audit scour fix 2395 (2026-12-28): geom constraints
+
+- 2026-12-28 (the fixer's call): An `onPath` link names both segment endpoints through the same entry in
+  its path list. A link that uses separate entries is reported as unsatisfied, including when those
+  entries refer to the same path. The probe can still use a separate entry (geom.constraints D79 and D78).

@@ -57,7 +57,7 @@ export function conflictingConstraints(
         dropped = true;
       }
     }
-    out.push(...set);
+    for (const i of set) out.push(i);
   }
   return out.sort((a, b) => a - b);
 }
