@@ -138,11 +138,19 @@ describe('commitEdgeToScene', () => {
 });
 
 describe('the connect action\'s edgeStroke option', () => {
-  it('reaches the edge the default commit adds', () => {
+  it.each([false, true])('reaches the default commit with source-specific defaults %s', (fromSource) => {
     const scene = sceneWithTwo();
     const participants = () => (['a', 'b'] as const).map((id) => ({ node: scene.get(id as never)!, pose: scene.get(id as never)!.pose }));
     const stroke = { paint: { color: '#333' }, width: 2 };
-    const invoker = createConnectorTool<Rect>({ participants, edgeStroke: stroke }).actions![0]!.invoker!;
+    const invoker = createConnectorTool<Rect>({
+      participants,
+      ...(fromSource ? {
+        defaultsFrom: (from) => {
+          expect(from.nodeId).toBe('a');
+          return { router: 'straight', edgeStroke: stroke };
+        },
+      } : { edgeStroke: stroke }),
+    }).actions![0]!.invoker!;
     if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
     const ctx = (x: number) => ({
       world: { x, y: 20 }, screen: { x, y: 20 }, modifiers: { alt: false, shift: false, meta: false, ctrl: false },
@@ -150,9 +158,11 @@ describe('the connect action\'s edgeStroke option', () => {
     }) as unknown as InvocationCtx;
     const handle = invoker.start(ctx(50));
     handle.onMove!(ctx(350));
+    if (fromSource) expect([...(handle.previewAdds?.() ?? [])][0]?.data).toMatchObject({ stroke });
     handle.onEnd!(ctx(350), 'commit');
     const edge = scene.renderOrderNodes().find((n) => n.dependsOn !== undefined)!;
     expect((edge.data as { stroke?: unknown }).stroke).toEqual(stroke);
+    if (fromSource) expect(diagramEdgeOf(edge)?.router).toBe('straight');
   });
 });
 

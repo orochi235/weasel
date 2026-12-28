@@ -23,6 +23,9 @@ import {
   type Action,
   type DropVerdict,
   insertLayerOf,
+  pathNode,
+  polylineFromPoints,
+  type ProposedNode,
   type GestureBinding,
   type InvocationCtx,
   type OngoingHandle,
@@ -260,6 +263,33 @@ function warnUnmatchedCommit(id: string, opts: Pick<ConnectActionOptions<unknown
   );
 }
 
+function connectDrawing(
+  scratch: ConnectScratch, read: () => OngoingOverlay[] | null, stroke?: Stroke,
+): Pick<OngoingHandle, 'overlay' | 'previewAdds'> {
+  const scene = scratch.deps.scene;
+  const layer = scene?.get(scratch.from.nodeId as never)?.layer;
+  if (scene === undefined || layer === undefined || stroke === undefined) return { overlay: read };
+  const id = scene.mintId();
+  let last: { at: Vec2; version: number; chrome: OngoingOverlay[] | null; mark: ProposedNode | null } | undefined;
+  const draw = () => {
+    const at = scratch.current;
+    const version = scene.getVersion();
+    if (last?.at === at && last.version === version) return last;
+    const overlays = read();
+    const run = overlays?.find((entry) => entry.kind === 'polyline' && entry.role === 'connector');
+    const mark = run?.kind === 'polyline' ? pathNode(id, polylineFromPoints(run.points), { stroke }, { layer }) : null;
+    const chrome = mark && overlays ? overlays.filter((entry) => entry !== run) : overlays;
+    return (last = { at, version, chrome, mark });
+  };
+  return {
+    overlay: () => scratch.open ? draw().chrome : null,
+    previewAdds: () => {
+      const mark = scratch.open ? draw().mark : null;
+      return mark === null ? null : [mark];
+    },
+  };
+}
+
 /**
  * The `diagram.connect` action: an ongoing drag whose preview is an ephemeral
  * edge and whose commit is one op batch.
@@ -318,16 +348,16 @@ export function createConnectAction<TPose>(opts: ConnectActionOptions<TPose>): A
           deps: ctx.deps,
         };
 
+        const drawing = connectDrawing(scratch, () => {
+          if (!scratch.open || !live()) return null;
+          const edge: DiagramEdge = { from: edgeEndOf(scratch.from), to: {}, router: routerKey };
+          return targets.overlays(edge, scratch.from, scratch.current, scratch.deps.view);
+        }, defaults?.edgeStroke);
         return {
+          ...drawing,
           kind: 'diagram-connect',
           onMove(moveCtx: InvocationCtx): void {
             scratch.current = { x: moveCtx.world.x, y: moveCtx.world.y };
-          },
-          overlay(): readonly OngoingOverlay[] | null {
-            if (!scratch.open || !live()) return null;
-            // How a connector reads belongs to whatever surface paints the role.
-            const edge: DiagramEdge = { from: edgeEndOf(scratch.from), to: {}, router: routerKey };
-            return targets.overlays(edge, scratch.from, scratch.current, scratch.deps.view);
           },
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             scratch.open = false;
