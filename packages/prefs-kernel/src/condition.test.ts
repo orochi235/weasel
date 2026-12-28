@@ -90,7 +90,7 @@ it.each(['all', 'any', 'not'] as const)('fails a condition cyclic through %s as 
     expect(prefConditionPaths(condition)).toEqual(['before']);
     expect(prefConditionReadsItem(condition)).toBe(false);
     const schema = pref.group('Settings', { grid: pref.boolean('Grid', true, { showIf: condition }) });
-    const applied = applyPrefConditions(schema, (c) => prefConditionHolds(c, read));
+    const applied = applyPrefConditions(schema, (c) => prefConditionHolds(c, read), { keepHidden: true });
     expect(applied.hidden.has('grid')).toBe(true);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(read).toHaveBeenCalledWith('before', undefined);
