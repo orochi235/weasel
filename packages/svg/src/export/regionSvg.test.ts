@@ -10,8 +10,9 @@ async function exported(pageIndex: number, opts?: Parameters<typeof exportRegion
   return new DOMParser().parseFromString(svg, 'image/svg+xml');
 }
 
+/** The fill of each shape drawn, the page's clip left out. */
 const fills = (doc: Document): string[] =>
-  [...doc.querySelectorAll('path, rect, ellipse')].map((p) => p.getAttribute('fill') ?? '');
+  [...doc.querySelectorAll('path, rect, ellipse')].filter((p) => !p.closest('clipPath')).map((p) => p.getAttribute('fill') ?? '');
 
 const PURPLE = '#800080';
 const STAR: NodeShapeEntry<unknown, RectPose> = {

@@ -6,6 +6,8 @@
  */
 import {
   findNodeShape,
+  INHERIT,
+  inheritsPaint,
   poseFrameOf,
   type DrawCommand,
   type GroupDrawCommand,
@@ -17,15 +19,16 @@ import {
   type PathDrawCommand,
   type Stroke,
 } from '@weasel-js/core';
-import { identity, invert, mat3, multiply, type Affine } from '@weasel-js/geom';
+import { mat3 } from '@weasel-js/geom';
+import { isOwnComposite } from '@weasel-js/renderer';
 import type { SvgKitInherited } from './kitInherits';
 import { svgPaintFromKit, svgStrokeFromKit, type SvgKitPose } from './kitPaint';
-import { documentPaintThrough, inDocumentSpace } from '../geometry/paintThroughMatrix';
+import { groupUnder } from '../geometry/heldStill';
 import { fadeFill, fadeStroke } from '../paint/fadePaint';
-import { constantColorOf, inConstantColor } from './constantColor';
+import { colorMatrixOf, constantColorOf, inConstantColor } from './constantColor';
 import { imageLeavesOf, textLeafOf } from './commandLeaves';
 import { VERTEX_COLORS } from '../write/coverage';
-import type { SvgGroupNode, SvgNode, SvgPaint, SvgPathNode } from '../types';
+import type { SvgGroupNode, SvgNode, SvgPathNode } from '../types';
 
 /** Says `message` once for `key`. */
 export type PainterWarn = (key: string, message: string) => void;
@@ -46,42 +49,48 @@ export function painterLeafFromKit(
   return svgFromPainter(painter as NodeShapeEntry, node, node.pose, inherited, warn);
 }
 
+/** What of `up`, its container's paint, `node` takes: each field it declares `'inherit'`, and `undefined` where it
+ *  declares neither, as core's `inheritedPaintIn` answers. */
+function inheritedBy(node: { data?: unknown }, up: SvgKitInherited): InheritedPaint | undefined {
+  if (!inheritsPaint(node)) return undefined;
+  const { fill, stroke } = node.data as { fill?: unknown; stroke?: unknown };
+  return { fill: fill === INHERIT ? up.fill : null, stroke: stroke === INHERIT ? up.stroke : null } as InheritedPaint;
+}
+
 /** What `painter` draws for `node` at `pose`, as `SvgNode`s; `null` for nothing SVG can hold. A node that
  *  derives its path is handed it as `derivedPath`, in the frame the painter's commands are drawn in. */
 export function svgFromPainter(
   painter: NodeShapeEntry, node: unknown, pose: SvgKitPose, inherited: SvgKitInherited, warn: PainterWarn,
   derived?: { derivedPath: Path | null },
 ): SvgNode | null {
-  const cmds = painter.paint(node as never, pose, { inherited: inherited as InheritedPaint, ...derived });
+  const taken = inheritedBy(node as { data?: unknown }, inherited);
+  const cmds = painter.paint(node as never, pose, { ...(taken ? { inherited: taken } : {}), ...derived });
   const frame = poseFrameOf(pose);
-  const children = lowerCommands(cmds, { toDoc: frame ?? identity(), alpha: 1 }, pose, painter.id, warn);
+  const children = lowerCommands(cmds, 1, pose, painter.id, warn);
   if (children.length === 0) return null;
-  if (frame) return { kind: 'group', transform: frame, children };
+  if (frame) return groupUnder(frame, children, (m) => warn(`gradient:${m}`, m));
   return children.length === 1 ? children[0]! : { kind: 'group', children };
 }
 
-/** Where a command list is drawn: `toDoc` takes its frame to the document's,
- *  where a `'world'` paint already is, and `alpha` is what the groups around
- *  it that do not isolate fade each of its draws by. */
-interface Frame { toDoc: Affine; alpha: number }
-
-/** `cmds` as `SvgNode`s in the frame they were emitted in. */
+/** `cmds` as `SvgNode`s in the frame they were emitted in, each draw faded by `alpha`, which is what the groups
+ *  around them that do not isolate fade it by. A `'screen'` paint is the document's: a document has no screen for
+ *  it, and it reads as at an unmoved view. */
 function lowerCommands(
-  cmds: readonly DrawCommand[], frame: Frame, pose: SvgKitPose, painter: string, warn: PainterWarn,
+  cmds: readonly DrawCommand[], alpha: number, pose: SvgKitPose, painter: string, warn: PainterWarn,
 ): SvgNode[] {
   const out: SvgNode[] = [];
   for (const cmd of cmds) {
-    if (cmd.kind === 'path') out.push(lowerPath(cmd, frame, pose, painter, warn));
+    if (cmd.kind === 'path') out.push(lowerPath(cmd, alpha, pose, painter, warn));
     else if (cmd.kind === 'group') {
-      const g = lowerGroup(cmd, frame, pose, painter, warn);
+      const g = lowerGroup(cmd, alpha, pose, painter, warn);
       if (g) out.push(g);
     } else if (cmd.kind === 'text' || cmd.kind === 'text-layer') {
       for (const text of cmd.kind === 'text' ? [cmd] : cmd.texts) {
-        const leaf = textLeafOf(text, frame.alpha, intoFrame(frame.toDoc, warn));
+        const leaf = textLeafOf(text, alpha);
         if (leaf) out.push(leaf);
       }
     } else if (cmd.kind === 'image' || cmd.kind === 'sprites') {
-      for (const leaf of imageLeavesOf(cmd, frame.alpha)) out.push(leaf);
+      for (const leaf of imageLeavesOf(cmd, alpha)) out.push(leaf);
     } else {
       warn(`command:${cmd.kind}`, `a ${cmd.kind} draw command from painter ${painter} has no SVG lowering and is left out`);
     }
@@ -97,65 +106,39 @@ export function sayVertexColors(
   warn('vertexColors', from === '' ? VERTEX_COLORS : `per-anchor vertex colors${from} are not written; the path takes its fill and stroke paint`);
 }
 
-function lowerPath(cmd: PathDrawCommand, { toDoc, alpha }: Frame, pose: SvgKitPose, painter: string, warn: PainterWarn): SvgPathNode {
+function lowerPath(cmd: PathDrawCommand, alpha: number, pose: SvgKitPose, painter: string, warn: PainterWarn): SvgPathNode {
   sayVertexColors(warn, cmd, ` from painter ${painter}`);
   const fill = cmd.fill?.paint && fadeFill(cmd.fill.paint as Paint, alpha);
-  const node: SvgPathNode = { kind: 'path', path: cmd.path, fill: paintIn(fill, toDoc, pose, warn) };
-  const raw = cmd.stroke && fadeStroke(cmd.stroke as Stroke, alpha);
-  const stroke = svgStrokeFromKit(raw, pose);
-  if (stroke) node.stroke = { ...stroke, paint: paintIn(raw!.paint as Paint | undefined, toDoc, pose, warn) };
+  const node: SvgPathNode = { kind: 'path', path: cmd.path, fill: svgPaintFromKit(fill ?? null, pose) };
+  const stroke = svgStrokeFromKit(cmd.stroke && fadeStroke(cmd.stroke as Stroke, alpha), pose);
+  if (stroke) node.stroke = stroke;
   return node;
 }
 
 /** Whether the renderer draws `cmd`'s children into a buffer of their own and
  *  applies its `alpha` once to the result, as SVG's group `opacity` does. */
 const isolates = (cmd: GroupDrawCommand): boolean =>
-  cmd.isolate === true || (cmd.effects?.length ?? 0) > 0 || (cmd.composite !== undefined && cmd.composite !== 'source-over');
+  cmd.isolate === true || (cmd.effects?.length ?? 0) > 0 || isOwnComposite(cmd.composite);
 
-function lowerGroup(cmd: GroupDrawCommand, frame: Frame, pose: SvgKitPose, painter: string, warn: PainterWarn): SvgGroupNode | null {
+function lowerGroup(cmd: GroupDrawCommand, above: number, pose: SvgKitPose, painter: string, warn: PainterWarn): SvgGroupNode | null {
   if (cmd.effects?.length) warn('effects', `group effects from painter ${painter} are not written; its children are, unfiltered`);
-  const constant = constantColorOf(cmd.colorMatrix);
+  const colorMatrix = colorMatrixOf(cmd);
+  const constant = constantColorOf(colorMatrix);
   const recolored = constant && inConstantColor(cmd.children, constant.color);
-  if (cmd.colorMatrix && !recolored) warn('colorMatrix', `a group color matrix from painter ${painter} is not written`);
-  if (cmd.composite && cmd.composite !== 'source-over') {
+  if (colorMatrix && !recolored) warn('colorMatrix', `a group color matrix from painter ${painter} is not written`);
+  if (isOwnComposite(cmd.composite)) {
     warn('composite', `a group composite operator from painter ${painter} is not written; its children draw source-over`);
   }
   const transform = cmd.transform ? mat3.toAffine(cmd.transform) : null;
-  const toDoc = transform ? multiply(frame.toDoc, transform) : frame.toDoc;
-  const alpha = frame.alpha * (cmd.alpha ?? 1) * (recolored ? constant.alpha : 1);
+  const alpha = above * (cmd.alpha ?? 1) * (recolored ? constant.alpha : 1);
   const isolated = isolates(cmd);
-  const children = lowerCommands(recolored || cmd.children, { toDoc, alpha: isolated ? 1 : alpha }, pose, painter, warn);
+  const children = lowerCommands(recolored || cmd.children, isolated ? 1 : alpha, pose, painter, warn);
   if (children.length === 0) return null;
   return {
-    kind: 'group',
-    children,
-    ...(transform ? { transform } : {}),
+    ...(transform ? groupUnder(transform, children, (m) => warn(`gradient:${m}`, m)) : { kind: 'group' as const, children }),
     ...(isolated && alpha !== 1 ? { opacity: alpha } : {}),
     ...(cmd.clip ? { clip: cmd.clip } : {}),
   };
-}
-
-/**
- * A command's paint as an `SvgPaint` in the frame its path is written in. A
- * `'local'` gradient or pattern is in that frame already. A `'world'` one is in the
- * document's, so it is taken back through `toDoc`; so is a `'screen'` one,
- * which a document has no screen for and reads as at an unmoved view.
- */
-function paintIn(paint: Paint | undefined, toDoc: Affine, pose: SvgKitPose, warn: PainterWarn): SvgPaint {
-  const out = svgPaintFromKit(paint ?? null, pose);
-  if (out.kind !== 'gradient' || !inDocumentSpace(out.paint)) return out;
-  return { kind: 'gradient', paint: intoFrame(toDoc, warn)(out.paint) };
-}
-
-/** A paint placed in the document's space, taken back through `toDoc`; any other as it is. */
-function intoFrame(toDoc: Affine, warn: PainterWarn): (paint: Paint) => Paint {
-  const back = invert(toDoc);
-  if (!back || isIdentity(back)) return (paint) => paint;
-  return (paint) => documentPaintThrough(paint, back, (m) => warn(`gradient:${m}`, m));
-}
-
-function isIdentity(m: Affine): boolean {
-  return m[0] === 1 && m[1] === 0 && m[2] === 0 && m[3] === 1 && m[4] === 0 && m[5] === 0;
 }
 
 const saidOnConsole = new Set<string>();

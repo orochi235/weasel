@@ -8,9 +8,12 @@ import { noteDropped } from '../cascade/dropped';
 import { ownOf, ownRaw } from '../cascade/own';
 import { placeNode } from '../geometry/placeBox';
 import { readLength } from '../properties/lengths';
-import { declaredOf, ownValue } from '../cascade/cascade';
+import { declaredOf, deriveStyle, ownValue, type StyleContext } from '../cascade/cascade';
+import { fontSizeOf } from '../properties/fontSize';
+import { showsHardPixels } from '../properties/unreadProperties';
 import { parseViewBoxAttr } from './viewBox';
 import { tagOf } from './svgTag';
+import { hrefElement } from '../references/fragment';
 import { IGNORED_TAGS } from './lowerLeaf';
 
 const XLINK_NS = 'http://www.w3.org/1999/xlink';
@@ -19,14 +22,14 @@ export function parseImageElement(
   el: Element,
   ctm: Matrix,
   onWarn: (m: string) => void,
-  fontSize?: number,
+  style: StyleContext,
 ): SvgImageNode | null {
   const href = imageHref(el);
   if (!href) {
     onWarn('<image> without href; dropped');
     return null;
   }
-  const node = imageNodeAt(el, el, href, ctm, onWarn, fontSize);
+  const node = imageNodeAt(el, el, href, ctm, onWarn, style);
   if (node) warnUnlessStretched(el, onWarn);
   return node;
 }
@@ -47,7 +50,7 @@ export function imageHref(el: Element): string | null {
 
 /**
  * The image node whose box is `boxEl`'s `x` / `y` / `width` / `height` and
- * whose rotation and opacity are `ownerEl`'s. The two are one element for a
+ * whose rotation and opacity are `ownerEl`'s, under the cascade `style`. The two are one element for a
  * plain `<image>`, and the viewport and its wrapping `<g>` for the cropped
  * form `serialize.ts` writes.
  */
@@ -57,8 +60,9 @@ function imageNodeAt(
   href: string,
   ctm: Matrix,
   onWarn: (m: string) => void,
-  fontSize?: number,
+  style: StyleContext,
 ): SvgImageNode | null {
+  const fontSize = fontSizeOf(style);
   const rawX = readLength(boxEl, 'x', 'x', 0, onWarn, fontSize);
   const rawY = readLength(boxEl, 'y', 'y', 0, onWarn, fontSize);
   const rawW = readLength(boxEl, 'width', 'x', 0, onWarn, fontSize);
@@ -75,6 +79,7 @@ function imageNodeAt(
   const node: SvgImageNode = { kind: 'image', href, x: rawX, y: rawY, width: rawW, height: rawH };
   const opacity = ownOf(ownerEl, ownerEl === boxEl ? 'image' : 'group', 'opacity');
   if (opacity != null) node.opacity = opacity;
+  if (showsHardPixels(style['image-rendering'])) node.sampling = 'nearest';
   const localTransform = transformOf(ownerEl, onWarn);
   placeNode(node, 'image', multiply(ctm, localTransform), true, onWarn);
   return node;
@@ -82,29 +87,35 @@ function imageNodeAt(
 
 /**
  * Read back the cropped image form `serialize.ts` writes for a source rect or
- * a flip: `<g data-weasel-image>` → `<svg viewBox>` → unit-square `<image>`.
- * `null` when the group does not have that shape, artwork beside the viewport
- * or the image included, so the caller parses it as an ordinary group.
+ * a flip: `<g data-weasel-image>` → `<svg viewBox>` → unit-square `<image>`, or
+ * a `<use>` of one several share. `null` when the group does not have that shape, artwork beside the viewport
+ * or the image included, so the caller parses it as an ordinary group. `around` is the cascade the group sits in.
  */
 export function parseCroppedImage(
   g: Element,
   ctm: Matrix,
+  around: StyleContext,
   onWarn: (m: string) => void,
 ): SvgImageNode | null {
   const viewport = soleDrawn(g, 'svg');
-  const img = viewport && soleDrawn(viewport, 'image');
+  const own = viewport && soleDrawn(viewport, 'image');
+  const use = viewport && !own ? soleDrawn(viewport, 'use') : undefined;
+  const img = own ?? (use && sharedImage(use, onWarn));
+  const placed = use ?? own;
   const href = img && imageHref(img);
   const source = viewport && parseViewBoxAttr(viewport.getAttribute('viewBox'));
-  if (!img || !href || !source) return null;
+  if (!img || !placed || !href || !source) return null;
   // Anything the exporter does not write inside the wrapper is drawn by the ordinary reader instead.
   if (!addsNothing(viewport, 'svg') || viewport.hasAttribute('transform') || declaredOf(viewport, 'transform') !== null || !addsNothing(img, 'image')) return null;
   if (!isUnitSquare(img, onWarn)) return null;
-  const flip = transformOf(img, onWarn);
+  const flip = transformOf(placed, onWarn);
   if (!isWindowMirror(flip, source)) return null;
-  const node = imageNodeAt(viewport, g, href, ctm, onWarn);
+  const style = [g, viewport, ...(use ? [use] : []), img].reduce(deriveStyle, around);
+  const node = imageNodeAt(viewport, g, href, ctm, onWarn, style);
   if (!node) return null;
   noteDropped(viewport, 'svg');
-  noteDropped(img, 'image');
+  if (use) noteDropped(use, 'use');
+  noteDropped(img, 'image', style);
   warnUnlessStretched(viewport, onWarn);
   warnUnlessStretched(img, onWarn);
   if (source.x !== 0 || source.y !== 0 || source.width !== 1 || source.height !== 1) {
@@ -116,9 +127,18 @@ export function parseCroppedImage(
   return node;
 }
 
+/** The `<image>` that `use` draws where it stands, as the exporter writes one: moved by nothing but the use's own
+ *  transform. */
+function sharedImage(use: Element, onWarn: (m: string) => void): Element | undefined {
+  const img = hrefElement(use);
+  if (!img || tagOf(img) !== 'image' || img.hasAttribute('transform') || declaredOf(img, 'transform') !== null) return undefined;
+  const moved = readLength(use, 'x', 'x', 0, onWarn) !== 0 || readLength(use, 'y', 'y', 0, onWarn) !== 0;
+  return moved || !addsNothing(use, 'use') ? undefined : img;
+}
+
 /** Whether `el` leaves what it holds drawn as is: no opacity, clip, `display: none`, or `visibility` of its own
  *  that hides it. */
-function addsNothing(el: Element, kind: 'svg' | 'image'): boolean {
+function addsNothing(el: Element, kind: 'svg' | 'image' | 'use'): boolean {
   const visibility = ownValue(el, 'visibility');
   const clip = ownRaw(el, kind, 'clip-path');
   return (ownOf(el, kind, 'opacity') ?? 1) === 1 && ownOf(el, kind, 'display') !== 'none'

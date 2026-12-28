@@ -5,6 +5,7 @@ import {
   createScene,
   getMarker,
   pathFromD,
+  pathThroughPoseFrame,
   registerMarker,
   shapePathOf,
   type Paint,
@@ -187,6 +188,13 @@ describe('svgLeafFromKit', () => {
     expect(text).toMatchObject({ kind: 'text', text: 'hi', x: 15, y: 25, width: 90, height: 40 });
   });
 
+  it('spans a box-relative paint on padded text across the inset box, and one on its background across the whole', () => {
+    const node = svgLeafFromKit({ text: 'hi', fill: { paint: linear }, background: { paint: linear }, padding: 5 }, BOX) as SvgGroupNode;
+    const [box, text] = node.children as [SvgPathNode, SvgTextNode];
+    expect(text.fill?.paint).toMatchObject({ from: { x: 15, y: 25 }, to: { x: 105, y: 25 } });
+    expect(box.fill).toMatchObject({ paint: { from: { x: 10, y: 20 }, to: { x: 110, y: 20 } } });
+  });
+
   it('writes a text leaf that clips as a text frame clipped to its box, its box unpainted', () => {
     const node = svgLeafFromKit({ text: 'hi', overflow: 'clip' }, BOX) as SvgGroupNode;
     expect(node).toMatchObject({ kind: 'group', textFrame: true, clip: rect });
@@ -223,13 +231,16 @@ describe('svgLeafFromKit', () => {
     expect(node.clip).toBeUndefined();
     expect(shadow.kind).toBe('group');
     expect(shadow.children.length).toBeGreaterThan(1);
-    // Each layer at its own opacity in the shadow's color, stacking to that color's alpha inside.
+    // Layers of opaque coverage, stacking in even steps to whole inside, faded as one.
+    expect(shadow.opacity).toBe(0.2);
     const layers = shadow.children as SvgGroupNode[];
     const fill = (layers[0]!.children[0] as SvgPathNode).fill as { kind: 'solid'; color: string; opacity?: number };
-    const colorAlpha = parseColor(fill.color)[3] * (fill.opacity ?? 1);
-    expect(colorAlpha).toBeCloseTo(0.2, 2);
-    const interior = 1 - layers.reduce((left, c) => left * (1 - (c.opacity ?? 1) * colorAlpha), 1);
-    expect(interior).toBeCloseTo(colorAlpha, 10);
+    expect(parseColor(fill.color)[3] * (fill.opacity ?? 1)).toBe(1);
+    let left = 1;
+    layers.forEach((l, k) => {
+      left *= 1 - (l.opacity ?? 1);
+      expect(1 - left).toBeCloseTo((k + 1) / layers.length, 10);
+    });
     expect(framed.clip).toEqual(rect);
     expect(framed.children.map((c) => c.kind)).toEqual(['path', 'path', 'text']);
     const edge = framed.children[1] as SvgPathNode;
@@ -255,6 +266,26 @@ describe('svgLeafFromKit', () => {
   it('turns a shape with its pose, and leaves out a shape kind no painter draws', () => {
     expect(svgLeafFromKit({ shape: 'ellipse' }, { ...BOX, rotation: 0.5 })).toMatchObject({ kind: 'path', rotation: 0.5 });
     expect(svgLeafFromKit({ shape: 'blob' }, BOX)).toBeNull();
+  });
+
+  it.each([
+    ['polygon', { shape: 'polygon', sides: 3 }], ['star', { shape: 'star', points: 5 }],
+  ])('turns a %s whose outline is off its box\'s center about the box\'s center', (_name, data) => {
+    const pose = { ...BOX, rotation: Math.PI / 2 };
+    const node = svgLeafFromKit({ ...data, fill: { paint: linear } }, pose) as SvgPathNode;
+    expect(node.rotation).toBeUndefined();
+    expect(boundsOf(node.path)).toEqual(boundsOf(pathThroughPoseFrame(shapePathOf(data, pose)!, pose)));
+    // The gradient runs down the turned box: from (85, -5) to (85, 95).
+    expect(node.fill).toMatchObject({ paint: { from: { x: expect.closeTo(85), y: expect.closeTo(-5) }, to: { x: expect.closeTo(85), y: expect.closeTo(95) } } });
+  });
+
+  it('writes data with a paint and no shape as its box, as the canvas draws it', () => {
+    expect(svgLeafFromKit({ fill: { paint: solid('#ff0000') } }, BOX)).toMatchObject({ kind: 'path', path: rect, fill: { kind: 'solid', color: '#ff0000' } });
+    expect(svgLeafFromKit({ shape: 'blob', stroke: { paint: solid('#ff0000'), width: 2 } }, BOX)).toMatchObject({ path: rect, stroke: { width: 2 } });
+  });
+
+  it('leaves the turn of a centered outline on its element', () => {
+    expect(svgLeafFromKit({ shape: 'polygon', sides: 6 }, { ...BOX, rotation: 1 })).toMatchObject({ rotation: 1 });
   });
 
   it('writes a path over an image in the same data, as the path painter claims the node first', () => {

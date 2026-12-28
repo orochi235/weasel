@@ -13,6 +13,8 @@ import { holdsRtl, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { resolveLength } from '../properties/lengths';
 import { tagOf } from '../read/svgTag';
 import { appendAll, replaceFrom } from '../text/appendAll';
+import { LAID_ATTR } from '../text/laidLines';
+import { ALIGN_ATTR } from '../text/tspanLines';
 import { measuredPens, readsAllOneWay, spacingOf, wayOf } from './measuredLine';
 import type { PlannedPiece } from './linePlan';
 import { anchorChunks, anchorShare, anchorsAtStart, extentOf, lastListed, lineCompensation } from './textChunks';
@@ -164,6 +166,10 @@ export function placeTspanRun(
  *  says the stretch already holds the tspan's own `x` and `dx` lists. */
 export interface Inherited { dx: readonly number[]; raw: string | null; merged?: boolean }
 
+/** Whether weasel wrote `text` with each word of its justified lines at an `x` of its own, which its layout works out again. */
+const spreadByLayout = (text: Element): boolean =>
+  text.hasAttribute(LAID_ATTR) && text.getAttribute(ALIGN_ATTR) === 'justify';
+
 /** The last of `pieces` whose `<tspan>` places a glyph with an `x` of its own
  *  on the line a glyph before it is on, or -1 for none. */
 function lastPlacedOnLine(pieces: readonly PlannedPiece[], onWarn: (m: string) => void): number {
@@ -277,7 +283,7 @@ export class TextShifts {
     this.raw = text.getAttribute('dx');
     this.dx = readList(text, 'dx', onWarn, fontSize);
     const x = readList(text, 'x', onWarn, fontSize);
-    const placedThrough = lastPlacedOnLine(pieces, onWarn);
+    const placedThrough = spreadByLayout(text) ? -1 : lastPlacedOnLine(pieces, onWarn);
     // An anchored chunk a tspan's own list starts runs on past the tspan, so its list is read with the text's.
     const rtl = style.direction === 'rtl';
     const through = anchorsAtStart(anchorShare(style, rtl), rtl) ? placedThrough : Math.max(placedThrough, lastListed(pieces));

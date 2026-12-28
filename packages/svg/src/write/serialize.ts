@@ -22,7 +22,7 @@ import { attrNames, fitLeafXml, groupPaintAttrs, namedStrokeGroupXml } from '../
 
 const NOTHING_PAINTED: ReadonlySet<string> = new Set();
 import { boxTransformAttr } from '../geometry/placeBox';
-import { exportedHref } from '../paint/bitmapHref';
+import { holdsStill } from '../geometry/paintThroughMatrix';
 import { svgBoundsOf, pathBounds } from './serializeBounds';
 import { paintAttrs, strokeAttrsFor, strokePaintAsFillAttrs, type Warn } from './strokeAttrs';
 import { drawsMidApart, drawsOutline, drawsStrokeApart, pathDrawn, strokesAsWritten } from './pathForm';
@@ -140,15 +140,17 @@ export function registerPaintServers(nodes: readonly SvgNode[], registry: PaintS
     } else if (n.kind === 'path') {
       if (n.fill.kind === 'gradient') registry.register(n.fill.paint, n.fill.held);
       if (n.stroke && n.stroke.paint.kind === 'gradient') registry.register(n.stroke.paint.paint, n.stroke.paint.held);
+    } else if (n.kind === 'image') {
+      registry.countImage(n.href);
     } else if (n.kind === 'text') {
       // This pre-pass is load-bearing: `<defs>` is emitted before the body, so
       // a paint first seen while writing an element would be referenced by an
       // id that no definition backs.
-      registerTextPaint(n.fill?.paint, registry);
-      registerTextPaint(n.stroke?.paint, registry);
+      registerTextPaint(n.fill?.paint, registry, n.held);
+      registerTextPaint(n.stroke?.paint, registry, n.held);
       for (const run of n.runs ?? []) {
-        registerTextPaint(run.fill?.paint, registry);
-        registerTextPaint(run.stroke?.paint, registry);
+        registerTextPaint(run.fill?.paint, registry, n.held);
+        registerTextPaint(run.stroke?.paint, registry, n.held);
       }
     }
   }
@@ -157,9 +159,9 @@ export function registerPaintServers(nodes: readonly SvgNode[], registry: PaintS
 /** Register one text paint if it is a paint server rather than a color. */
 function registerTextPaint(
   paint: import('@weasel-js/core').Paint | null | undefined,
-  registry: PaintServerRegistry,
+  registry: PaintServerRegistry, held: SvgTextNode['held'],
 ): void {
-  if (paint && !isSolidPaint(paint)) registry.register(paint);
+  if (paint && !isSolidPaint(paint)) registry.register(paint, held && holdsStill(paint) ? held : undefined);
 }
 
 /** How text is written: the lines a node lays out into, and the family list each family its text is set in is
@@ -228,7 +230,7 @@ function kindXml(
     return alignedTextXml(node, registry, namespaces, warn, layout, text.families, stroked)
       ?? textXml(node, registry, namespaces, warn, layout, text.families, stroked);
   }
-  if (node.kind === 'image') return imageXml(node, namespaces, warn);
+  if (node.kind === 'image') return imageXml(node, registry, namespaces, warn);
   return drawnXml(pathDrawn(node), registry, namespaces, warn, text, painted, marks);
 }
 
@@ -247,11 +249,11 @@ function drawnXml(
  * carries a literal box, and a viewer letterboxing it would place the pixels
  * somewhere the model never said.
  *
- * A source rect or a flip takes the cropped form described on `SvgImageNode`.
+ * A source rect, a flip, or data another image embeds too takes the cropped form described on `SvgImageNode`.
  * SVG 1.1 gives the nested `<svg>` no `transform`, so the rotation, opacity,
- * and meta go on the wrapping `<g>`.
+ * sampling, and meta go on the wrapping `<g>`.
  */
-function imageXml(node: SvgImageNode, namespaces: Record<string, string>, warn: Warn): string {
+function imageXml(node: SvgImageNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn): string {
   const box = `x="${trimNumber(node.x)}" y="${trimNumber(node.y)}"`
     + ` width="${trimNumber(node.width)}" height="${trimNumber(node.height)}"`;
   const outer: string[] = [];
@@ -260,11 +262,13 @@ function imageXml(node: SvgImageNode, namespaces: Record<string, string>, warn: 
   }
   const frame = boxTransformAttr(node);
   if (frame) outer.push(frame);
+  if (node.sampling === 'nearest') outer.push('image-rendering="pixelated"');
   const metaAttrs = metaAttrsXml(node.meta, namespaces);
   const metaEls = metaElementsXml(node.meta, namespaces);
-  const href = `href="${escapeAttr(exportedHref(node.href, warn))}"`;
+  const { href: loadable, id: shared } = registry.imageRef(node.href, warn);
+  const href = `href="${escapeAttr(loadable)}"`;
 
-  if (!node.source && !node.flipX && !node.flipY) {
+  if (shared === undefined && !node.source && !node.flipX && !node.flipY) {
     const attrs = [href, box, 'preserveAspectRatio="none"', ...outer].join(' ');
     if (metaEls) return `<image ${attrs}${metaAttrs}>${metaEls}</image>`;
     return `<image ${attrs}${metaAttrs}/>`;
@@ -282,7 +286,7 @@ function imageXml(node: SvgImageNode, namespaces: Record<string, string>, warn: 
   const head = ['<g data-weasel-image="true"', ...outer].join(' ');
   return `${head}${metaAttrs}>`
     + `<svg ${box} viewBox="${viewBox}" preserveAspectRatio="none">`
-    + `<image ${href} x="0" y="0" width="1" height="1" preserveAspectRatio="none"${flip}/>`
+    + (shared === undefined ? `<image ${href} x="0" y="0" width="1" height="1" preserveAspectRatio="none"${flip}/>` : `<use href="#${escapeAttr(shared)}"${flip}/>`)
     + `</svg>${metaEls}</g>`;
 }
 

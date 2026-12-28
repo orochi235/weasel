@@ -56,7 +56,8 @@ describe('page exports across a page move', () => {
     scene.doc.set('diagram:theme', 'paper');
     release();
     const doc = new DOMParser().parseFromString(await svg, 'image/svg+xml');
-    const ground = doc.documentElement.querySelector('rect, path')!;
+    // A clip's own outline is drawn nowhere.
+    const ground = [...doc.querySelectorAll('rect, path')].find((el) => !el.closest('clipPath'))!;
     expect(ground.getAttribute('fill')).toBe(DIAGRAM_THEMES.paper!.page);
   });
 });

@@ -103,6 +103,9 @@ export function gradientAt(table: GradientTable, id: string): { paint: Paint; he
   });
 }
 
+/** Whether any gradient of `table` is held. */
+export const gradientsHeld = (table: GradientTable): boolean => heldMapsOf(table).size > 0;
+
 /** Whether `el` is a gradient this package wrote held in the document's space under its element's frame. */
 const isHeld = (el: Element): boolean => weaselAttr(el, HELD_ATTR) === 'true';
 

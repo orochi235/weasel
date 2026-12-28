@@ -115,6 +115,8 @@ describe('serializeSvg with a text layout', () => {
     const back = readBack(svg);
     expect(back.text).toBe('AB AB AB AB');
     expect(back.style?.align).toBe('justify');
+    // The gaps are the layout's to work out again, not letter spacing.
+    expect(back.runs?.filter((r) => r.letterSpacing !== undefined) ?? []).toEqual([]);
   });
 
   it('places each word after an Ethiopic word space at its own x, as the layout widens it', async () => {

@@ -6,6 +6,7 @@ import {
 } from '@weasel-js/core';
 import { boundsOfPath, translate } from '@weasel-js/geom';
 import { solidFill, solidStroke } from '@weasel-js/paint';
+import { svgNodesFromKit } from './fromKit';
 import { regionSvgNodes } from './regionSvgNodes';
 import { id } from '../testing/documentScene';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '../types';
@@ -51,6 +52,11 @@ function framedPaths(nodes: readonly SvgNode[], above: readonly number[][] = [])
     return framedPaths(n.children, n.transform ? [...above, [...n.transform]] : above);
   });
 }
+
+/** The clips `nodes` put on what is under them, outermost first. */
+const clipsIn = (nodes: readonly SvgNode[]): Path[] =>
+  nodes.flatMap((n) => (n.kind === 'group' ? [...(n.clip ? [n.clip] : []), ...clipsIn(n.children)] : []));
+const PAGE_BOX = { kind: 'rect', x: 0, y: 0, width: 600, height: 600 };
 
 describe('regionSvgNodes on a derived mark', () => {
   it('strokes a part with the stroke it inherits from its group', () => {
@@ -110,7 +116,28 @@ describe('regionSvgNodes on a container', () => {
     ]);
     const clipped = (nodes: readonly SvgNode[]): SvgGroupNode[] =>
       nodes.flatMap((n) => (n.kind === 'group' ? [...(n.clip ? [n] : []), ...clipped(n.children)] : []));
-    expect(clipped(regionSvgNodes(scene, { x: 0, y: 0, width: 30, height: 30 }))[0]?.clip).toEqual(clip);
+    expect(clipped(regionSvgNodes(scene, { x: 0, y: 0, width: 30, height: 30 }))[1]?.clip).toEqual(clip);
+  });
+
+  const OUTLINE = { clip: 'outline' as const };
+
+  it('clips to the path a mark derives', () => {
+    const square: DerivePathFn<RectPose> = () => rectPath(5, 5, 20, 20);
+    const scene = sceneOf([
+      box('src', 0, 0), { ...connector({ ...OUTLINE, derivePath: square, data: { fill: solidFill('#0000ff') } }) },
+      box('a', 0, 0, { parent: id('c') }, 60, 60),
+    ], { derivePath: { square } });
+    expect(clipsIn(regionSvgNodes(scene, ALL)).map(boundsOfPath)).toEqual([PAGE_BOX, { kind: 'rect', x: 5, y: 5, width: 20, height: 20 }]);
+    expect(clipsIn(svgNodesFromKit(scene)).map(boundsOfPath)).toEqual([PAGE_BOX, { kind: 'rect', x: 5, y: 5, width: 20, height: 20 }]);
+  });
+
+  it('clips to the silhouette of a painter that claims the node by its id', () => {
+    const notch: NodeShapeEntry<unknown, RectPose> = {
+      id: 'test:notch', matches: (n) => n.id === 'm', silhouette: (_n, pose) => rectPath(pose.x, pose.y, 10, 10),
+      paint: (_n, pose) => [{ kind: 'path', path: rectPath(pose.x, pose.y, 10, 10), fill: solidFill('#00ff00') }],
+    };
+    const scene = sceneOf([box('m', 0, 0, OUTLINE, 30, 30), box('a', 0, 0, { parent: id('m') }, 30, 30)]);
+    expect(clipsIn(regionSvgNodes(scene, ALL, { painters: [notch] })).map(boundsOfPath)).toEqual([PAGE_BOX, { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }]);
   });
 
   it('hands a copy callback the scene node, as the canvas does', () => {
@@ -122,6 +149,21 @@ describe('regionSvgNodes on a container', () => {
     ]);
     regionSvgNodes(scene, ALL);
     expect(seen[0]).toMatchObject({ id: 'g', layer: 'main' });
+  });
+});
+
+describe('regionSvgNodes on a page', () => {
+  it('cuts what is on the page to it, under one clip', () => {
+    const nodes = regionSvgNodes(sceneOf([box('a', 550, 0, {}, 100, 10), box('b', 0, 0)]), { x: 500, y: 0, width: 200, height: 50 });
+    expect(nodes).toMatchObject([{ kind: 'group' }]);
+    expect(clipsIn(nodes).map(boundsOfPath)).toEqual([PAGE_BOX]);
+  });
+
+  it('shows nothing of a hidden page', () => {
+    const scene = sceneOf([box('a', 0, 0)]);
+    scene.setHidden(scene.get(id('a'))!.parent!, true);
+    const shown = (nodes: readonly SvgNode[]): SvgNode[] => nodes.filter((n) => !n.hidden).flatMap((n) => (n.kind === 'group' ? shown(n.children) : [n]));
+    expect(shown(regionSvgNodes(scene, ALL))).toEqual([]);
   });
 });
 

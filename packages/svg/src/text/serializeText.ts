@@ -4,7 +4,7 @@ import { escapeAttr, lossesOf } from '@weasel-js/registry';
 import { TEXT_STYLE_COVERAGE } from '../write/coverage';
 import type { FontRequest } from '@weasel-js/core';
 import type { StyledRun, TextPoseLayout } from '@weasel-js/text';
-import { isSolidPaint, resolveScreenLength } from '@weasel-js/core';
+import { resolveScreenLength } from '@weasel-js/core';
 import { halfLeadingFor, numericWeight, resolveRunFace, resolveTextStyle, scriptMetricsFor } from '@weasel-js/text';
 import { metaAttrsXml, metaElementsXml } from '../meta/metaXml';
 import type { SvgTextNode } from '../types';
@@ -13,7 +13,7 @@ import type { PaintServerRegistry } from '../paint/paintServers';
 import { anchorOffset, lineStarts, svgDirection } from './textAnchor';
 import { boxTransformAttr } from '../geometry/placeBox';
 import { attrNames, resetAttrs } from '../paint/groupPaintXml';
-import { coreStrokeAttrs, NON_SCALING_ATTR, opacityAttr, type Warn } from '../write/strokeAttrs';
+import { corePaintAttr, coreStrokeAttrs, NON_SCALING_ATTR, opacityAttr, type Warn } from '../write/strokeAttrs';
 import { ALIGN_ATTR, DIRECTION_ATTR, LINE_HEIGHT_ATTR, linesXml } from './tspanLines';
 import { LAID_ATTR, laidLinesXml, usableLayout } from './laidLines';
 
@@ -125,11 +125,11 @@ export function textXml(
     const paint = node.fill?.paint;
     if (!paint) attrs.push('fill="none"');
     else {
-      attrs.push(`fill="${isSolidPaint(paint) ? escapeAttr(paint.color) : registry.ref(paint)}"`);
+      attrs.push(corePaintAttr(paint, 'fill', registry, node.held));
       attrs.push(...opacityAttr('fill-opacity', paint.opacity));
     }
   }
-  const strokes = coreStrokeAttrs(node.stroke, registry, warn);
+  const strokes = coreStrokeAttrs(node.stroke, registry, warn, node.held);
   attrs.push(...strokes);
   const pin = strokes.includes(NON_SCALING_ATTR) ? [NON_SCALING_ATTR] : [];
   if (node.opacity != null && node.opacity !== 1) {
@@ -139,7 +139,7 @@ export function textXml(
   if (frame) attrs.push(frame);
 
   const pieces = node.runs && node.runs.length > 0
-    ? node.runs.map((r) => ({ text: r.text, attrs: runAttrs(r, style, node.fill?.paint?.opacity, strokes, strokedAbove, registry, warn, families).concat(r.stroke === undefined ? pin : []) }))
+    ? node.runs.map((r) => ({ text: r.text, attrs: runAttrs(r, node, strokes, strokedAbove, registry, warn, families).concat(r.stroke === undefined ? pin : []) }))
     : [{ text: node.text, attrs: null, tspan: pin }];
   const body = layout
     ? laidLinesXml(pieces, layout, { anchor, rtl: direction === 'rtl' })
@@ -165,8 +165,7 @@ export function scriptSizeFace(
 /** The attributes of the `<tspan>` a run is written as. */
 function runAttrs(
   run: StyledRun,
-  style: SvgTextNode['style'],
-  nodeFillOpacity: number | undefined,
+  node: SvgTextNode,
   nodeStrokes: readonly string[],
   strokedAbove: boolean,
   registry: PaintServerRegistry,
@@ -181,14 +180,14 @@ function runAttrs(
   if (run.fontVariantCaps) attrs.push(`font-variant="${run.fontVariantCaps}"`);
   if (run.fontFamily) attrs.push(`font-family="${escapeAttr(families.get(run.fontFamily) ?? run.fontFamily)}"`);
   // An empty one clears the node's, and says nothing where the node states none.
-  if (run.lang || (run.lang === '' && style?.lang)) attrs.push(`xml:lang="${escapeAttr(run.lang)}"`);
+  if (run.lang || (run.lang === '' && node.style?.lang)) attrs.push(`xml:lang="${escapeAttr(run.lang)}"`);
   // A percentage `font-size` is relative to the parent's, which is what
   // `fontScale` means; an absolute `fontSize` wins over it.
   //
   // `baseline-shift="super"` carries the preset's *size* as well as its rise,
   // so a run that overrode only the rise must spell the size out, or the
   // superscript comes back full-size at a raised baseline.
-  const face = scriptSizeFace(run, style);
+  const face = scriptSizeFace(run, node.style);
   const presetScale = face && run.script
     ? scriptMetricsFor(face.family, face.weight, face.style)[run.script].size
     : undefined;
@@ -213,14 +212,14 @@ function runAttrs(
     const paint = run.fill?.paint;
     if (!paint) attrs.push('fill="none"');
     else {
-      attrs.push(`fill="${isSolidPaint(paint) ? escapeAttr(paint.color) : registry.ref(paint)}"`);
+      attrs.push(corePaintAttr(paint, 'fill', registry, node.held));
       // A run's fill replaces the node's, where a `<tspan>` would inherit its `fill-opacity`.
       const own = opacityAttr('fill-opacity', paint.opacity);
-      attrs.push(...(own.length || !writesOpacity(nodeFillOpacity) ? own : ['fill-opacity="1"']));
+      attrs.push(...(own.length || !writesOpacity(node.fill?.paint?.opacity) ? own : ['fill-opacity="1"']));
     }
   }
   // A run's stroke replaces the node's whole, where a `<tspan>` would inherit each property it leaves unset.
-  const strokes = coreStrokeAttrs(run.stroke, registry, warn);
+  const strokes = coreStrokeAttrs(run.stroke, registry, warn, node.held);
   attrs.push(...strokes);
   if (run.stroke && strokes.length > 0) attrs.push(...resetAttrs(attrNames(nodeStrokes), strokes));
   else if (run.stroke && (strokedAbove || nodeStrokes.length > 0)) attrs.push('stroke="none"');

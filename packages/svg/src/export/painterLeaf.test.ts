@@ -162,3 +162,19 @@ describe('svgNodesFromKit over a painter of the app own', () => {
     expect(out).toMatchObject({ kind: 'path', fill: { kind: 'solid', color: '#abcdef' } });
   });
 });
+
+it("hands a painter only the paint its node inherits, as the canvas does", () => {
+  const seen: Record<string, unknown> = {};
+  release.push(registerNodeShape<{ name: string }, SvgKitPose>({
+    id: 'test:taker', matches: (node) => (node.kind as string) === 'taker',
+    paint: (node, _pose, ctx) => { seen[node.data.name] = ctx?.inherited; return []; },
+  }));
+  const blue = { paint: solid('#0000ff') };
+  const taker = (data: Record<string, unknown>): SvgKitTreeNode => ({ kind: 'taker', data, pose: BOX });
+  const nodes: Record<string, SvgKitTreeNode> = {
+    g: { kind: 'group', data: { fill: blue, stroke: { ...blue, width: 2 } }, pose: BOX },
+    none: taker({ name: 'none' }), fill: taker({ name: 'fill', fill: 'inherit' }),
+  };
+  svgNodesFromKit<string>({ roots: ['g'], childrenOf: (id) => (id === 'g' ? ['none', 'fill'] : []), get: (id) => nodes[id] });
+  expect(seen).toEqual({ none: undefined, fill: { fill: blue, stroke: null } });
+});

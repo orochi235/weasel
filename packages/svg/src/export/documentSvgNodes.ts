@@ -17,7 +17,8 @@ import type { SvgNode } from '../types';
 
 /** Options for {@link documentSvgNodes}. */
 export interface DocumentSvgNodesOptions {
-  /** Write these nodes, and what is under them, in this order, instead of the whole document. */
+  /** Write these nodes, and what is under them, in this order, instead of the whole document. Each is written once,
+   *  one under another of them where that one holds it. */
   roots?: readonly string[];
   /** Painters asked before the registered ones (`registerNodeShape`), the first that claims a node drawing it. */
   painters?: readonly NodeShapeEntry<unknown, RectPose>[];
@@ -33,6 +34,16 @@ type Doc = ReturnType<typeof documentOf<ExportScene>>;
 function documentTops(scene: Doc): string[] {
   return scene.layers.flatMap((l) => scene.roots.filter((id) => scene.get(id)?.layer === l.id))
     .flatMap((id) => (scene.get(id)?.pageRun === undefined ? [id] : scene.childrenOf(id)));
+}
+
+/** `roots` once each, less any under another of them, which writes it. */
+function topRoots(scene: Doc, roots: readonly string[]): string[] {
+  const given = new Set(roots);
+  const isUnder = (id: string): boolean => {
+    for (let at = scene.get(id as NodeId)?.parent; at; at = scene.get(at)?.parent) if (given.has(at)) return true;
+    return false;
+  };
+  return [...given].filter((id) => !isUnder(id));
 }
 
 /** The attributes a node's own element carries: its name and lock, and what its data holds that SVG cannot. */
@@ -82,13 +93,13 @@ export function documentSvgNodes(live: ExportScene, opts: DocumentSvgNodesOption
   const walk: SceneSvgWalk = {
     ...(opts.painters ? { painters: opts.painters } : {}),
     ...(opts.onWarn ? { onWarn: opts.onWarn } : {}),
-    roots: opts.roots ?? documentTops(scene),
+    roots: opts.roots ? topRoots(scene, opts.roots) : documentTops(scene),
     marks: {
       stamp: (id, written) => ({ ...withSceneMeta(written, attrsOf(id)), id }),
       group: (id, g, worldPoseOf) => {
         const node = nodeOf(id);
         if (node?.page !== undefined) {
-          sayPageLosses(node, warn);
+          sayPageLosses(node, node.parent ? nodeOf(node.parent) : undefined, warn);
           return withSceneMeta(g, { role: SCENE_ROLES.page, 'page-id': (node.page as { id?: string }).id ?? id });
         }
         const data = node?.data as SvgKitLeafData | undefined;

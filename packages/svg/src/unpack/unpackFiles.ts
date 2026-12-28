@@ -96,9 +96,10 @@ export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<voi
         console.warn(`weasel ingest: svg "${file.name}" failed to parse: ${parsed.error}`);
         continue;
       }
-      for (const w of parsed.warnings) dwarn('ingest', `svg "${file.name}":`, w);
+      const onWarn = (w: string): void => dwarn('ingest', `svg "${file.name}":`, w);
+      parsed.warnings.forEach(onWarn);
       const pathEffects = registeredPathEffects(ctx.scene.registry);
-      const { drafts: kept, live } = settleDrafts(svgNodesToKitDrafts(parsed, () => ctx.scene.mintId(), { pageGroups: true }), pathEffects);
+      const { drafts: kept, live } = settleDrafts(svgNodesToKitDrafts(parsed, () => ctx.scene.mintId(), { pageGroups: true, onWarn }), pathEffects);
       if (kept.length === 0) {
         console.warn(`weasel ingest: svg "${file.name}" parsed to no drawable nodes`);
         continue;
@@ -122,7 +123,6 @@ export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<voi
         height: p.height * scale,
       });
 
-      const onWarn = (w: string): void => dwarn('ingest', `svg "${file.name}":`, w);
       const placed = drafts.map((d) => {
         // A layout's own gaps and tracks are its registered object's, so it would space what it holds at full size.
         const { layout, effect, ...rest } = d as typeof d & { effect?: SvgDraftEffect };

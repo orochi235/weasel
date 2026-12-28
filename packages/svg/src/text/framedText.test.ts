@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { boundsOfPath } from '@weasel-js/core';
 import { solid } from '@weasel-js/paint';
 import { svgLeafFromKit, type SvgKitLeafData } from '../export/fromKit';
+import { textShadowFromKit } from '../export/kitLeaf';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '../types';
@@ -51,6 +52,16 @@ describe('svgNodesToKitDrafts on a text node with a background', () => {
     expect(drafts[0]).toMatchObject({ kind: 'mark', pose: BOX, data: { text: 'cut', padding: 4, overflow: 'clip' } });
     expect(drafts[0]!.data).not.toHaveProperty('background');
     expect(seen).toEqual(['text', 'note']);
+  });
+
+  it('reads one inside a group that states a fill and a stroke as the one text', () => {
+    const around: SvgGroupNode = {
+      kind: 'group', children: [svgLeafFromKit(NOTE, BOX)!], fill: { kind: 'solid', color: '#123456' },
+      stroke: { paint: { kind: 'solid', color: '#654321' }, width: 2 },
+    };
+    const drafts = svgNodesToKitDrafts(parseSvg(serializeSvg([around])), String);
+    expect(drafts.map((d) => d.kind)).toEqual(['group', 'mark']);
+    expect(drafts[1]!.data).toMatchObject({ text: 'hello', padding: 12, overflow: 'clip' });
   });
 
   it('hands leaf the text with the group\'s metadata', () => {
@@ -165,6 +176,12 @@ describe('svgNodesToKitDrafts on a framed text whose parts no longer draw as wri
     const data = drafts[0]!.data as SvgKitLeafData;
     expect(data.shadow).toMatchObject({ x: expect.closeTo(0, 4), y: expect.closeTo(2, 4), blur: expect.closeTo(6, 4), alpha: expect.closeTo(0.2, 4) });
     expect(data.edge).toMatchObject({ width: expect.closeTo(1, 6), shade: expect.closeTo(0.2, 2) });
+  });
+
+  it('reads one whose blurred shadow was written with the alpha on each layer', () => {
+    const drafts = draftsOf(NOTE, (g) => { g.children[0] = textShadowFromKit(NOTE, BOX, true); });
+    expect(drafts).toHaveLength(1);
+    expect((drafts[0]!.data as SvgKitLeafData).shadow).toMatchObject({ blur: expect.closeTo(6, 4), alpha: expect.closeTo(0.2, 4) });
   });
 
   it('keeps a shadow whose layer was given an opacity of its own as drawn', () => {
