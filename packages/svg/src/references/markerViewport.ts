@@ -1,5 +1,5 @@
 /** A `<marker>`'s viewport: where `markerWidth` and `markerHeight` place its content, and what `overflow` clips of it. */
-import { boundsOfPath, pathContainsRect, type Path, type PolygonPath, type Rect } from '@weasel-js/geom';
+import { boundsOfPath, pathContainsRect, type PolygonPath, type Rect } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
 import { strokedBounds, type MarkerDrawing, type Stroke } from '@weasel-js/core';
 import { declaredOf, styleValue, type StyleContext } from '../cascade/cascade';
@@ -33,9 +33,15 @@ export function fitMarker(el: Element, width: number, height: number, vb: Rect |
   return { sx, sy, viewport: { x: vb.x - (w - vb.width) * ALIGNED[alignX], y: vb.y - (h - vb.height) * ALIGNED[alignY], width: w, height: h } };
 }
 
-/** Whether marker `el` clips its content to its viewport, as a browser's own stylesheet has every marker do. */
-export const clipsOverflow = (el: Element): boolean =>
-  declaredOf(el, 'overflow') === null || ownOf(el, 'marker', 'overflow') === 'hidden';
+/** The axes a marker clips its content to its viewport along. */
+export interface ClippedAxes { readonly x: boolean; readonly y: boolean }
+
+/** The axes marker `el` clips along: both where it says nothing, as a browser's own stylesheet has every marker do. */
+export function clippedAxes(el: Element): ClippedAxes {
+  if (declaredOf(el, 'overflow') === null) return { x: true, y: true };
+  const own = ownOf(el, 'marker', 'overflow');
+  return { x: own?.x === 'hidden', y: own?.y === 'hidden' };
+}
 
 /** One shape in a marker: its path in marker units, and its style, matrix, and opacity. */
 export interface MarkerPart {
@@ -71,29 +77,38 @@ function inkOf(part: MarkerPart, width: number): Rect {
 }
 const quiet = (): void => {};
 
+/** `viewport` with each axis `clips` leaves open run `by` past what `ink` covers. */
+function openedTo(viewport: Rect, clips: ClippedAxes, ink: Rect, by: number): Rect {
+  const open = grown(ink, by);
+  return {
+    ...(clips.x ? { x: viewport.x, width: viewport.width } : { x: open.x, width: open.width }),
+    ...(clips.y ? { y: viewport.y, height: viewport.height } : { y: open.y, height: open.height }),
+  };
+}
+
 /**
- * What shows of `parts` inside `viewport`: a part inside it as it is, a filled one that reaches past it cut there, and
+ * What shows of `parts` inside `viewport` along the axes `clips` names: a part inside it as it is, a filled one that reaches past it cut there, and
  * none of one wholly outside. `onOverrun` hears of an outlined part that reaches past, which is kept whole, as cutting
  * its path would draw the outline along the cut.
  */
 export function partsWithin(
-  parts: readonly MarkerPart[], viewport: Rect, gradients: GradientTable, onOverrun: () => void,
+  parts: readonly MarkerPart[], viewport: Rect, clips: ClippedAxes, gradients: GradientTable, onOverrun: () => void,
 ): MarkerPart[] {
   const slack = 1e-4 * Math.max(viewport.width, viewport.height);
-  const clip: Path = { kind: 'rect', ...viewport };
   return parts.flatMap((part): MarkerPart[] => {
     const outline = partOutline(part, gradients, quiet);
     const ink = inkOf(part, outline ? outline.width : 0);
-    if (pathContainsRect({ kind: 'rect', ...grown(viewport, slack) }, ink)) return [part];
-    const apart = ink.x >= viewport.x + viewport.width || ink.y >= viewport.y + viewport.height
-      || ink.x + ink.width <= viewport.x || ink.y + ink.height <= viewport.y;
+    const shown = openedTo(viewport, clips, ink, slack);
+    if (pathContainsRect({ kind: 'rect', ...grown(shown, slack) }, ink)) return [part];
+    const apart = ink.x >= shown.x + shown.width || ink.y >= shown.y + shown.height
+      || ink.x + ink.width <= shown.x || ink.y + ink.height <= shown.y;
     if (apart) return [];
     if (outline) {
       onOverrun();
       return [part];
     }
     const fillRule = styleValue(part.style, 'fill-rule') ?? part.path.fillRule;
-    const path = pathIntersect({ ...part.path, fillRule }, clip);
+    const path = pathIntersect({ ...part.path, fillRule }, { kind: 'rect', ...shown });
     return path.commands.length > 0 ? [{ ...part, path }] : [];
   });
 }

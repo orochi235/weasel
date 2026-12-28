@@ -23,7 +23,7 @@ import type { GradientTable } from '../paint/readGradients';
 import { deriveStyle, styleValue, type StyleContext } from '../cascade/cascade';
 import { markerSide } from '../properties/lengths';
 import { markerOrient, markerPaint, markerRef } from './markerAttrs';
-import { clipsOverflow, fitMarker, partOutline, partsWithin, type MarkerPart } from './markerViewport';
+import { clippedAxes, fitMarker, partOutline, partsWithin, type MarkerPart } from './markerViewport';
 import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf } from '../read/lowerLeaf';
 import { parseViewBoxAttr } from '../read/viewBox';
 import { shortHash } from './markerDefs';
@@ -235,8 +235,9 @@ function drawnMarkerFrom(
     onWarn(`<marker id="${id}"> draws nothing this kit can read; dropped`);
     return null;
   }
-  const parts = clipsOverflow(el)
-    ? partsWithin(drawn, boundsOfPath(transformPath({ kind: 'rect', ...viewport }, base)), gradients,
+  const clips = clippedAxes(el);
+  const parts = clips.x || clips.y
+    ? partsWithin(drawn, boundsOfPath(transformPath({ kind: 'rect', ...viewport }, base)), clips, gradients,
       () => onWarn(`<marker id="${id}"> clips an outlined shape to its viewport, which is not modeled; the shape is drawn whole`))
     : drawn;
   if (parts.length === 0) return null;

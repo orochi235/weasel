@@ -345,6 +345,13 @@ describe('a marker\'s viewport', () => {
   });
 
   it.each([
+    ['clip visible', [0, -1, 3, 9]], ['hidden visible', [0, -1, 3, 9]], ['visible hidden', [-1, 0, 9, 3]], ['scroll auto', [0, -1, 3, 9]],
+    ['none', [0, 0, 3, 3]],
+  ])('cuts along the axes overflow clips: %s', (overflow, box) => {
+    expect(boxOf(read('<path d="M-1 -1H8V8H-1Z"/>', `markerWidth="3" markerHeight="3" overflow="${overflow}"`).markers![0])).toEqual(box);
+  });
+
+  it.each([
     // A 20 by 10 viewport over a 10 by 10 view box shows 10 units more of the content's x.
     ['the default, in the middle', '', [-5, 0, 20, 10]],
     ['xMin', 'preserveAspectRatio="xMinYMid meet"', [0, 0, 20, 10]],
