@@ -16,6 +16,7 @@ import type { ComponentGraph, IndexEntry } from '../story/types';
 import { DependenciesContext } from './dependencies';
 import { missingInstrument } from './documentInstrument';
 import { A11Y_SECTION } from './a11y/A11yPanel';
+import { createCssVarsState, CssVarsStateContext } from './cssVars/cssVarsState';
 import { CssVarsChrome } from './cssVars/cssVarsChrome';
 import { KeysChrome } from './keys/keysChrome';
 import { infoItem } from './info/infoItem';
@@ -140,6 +141,7 @@ export function Workshop(props: WorkshopProps) {
   const title = config?.title ?? DEFAULT_TITLE;
   useDocumentTitle(title);
   useEffect(() => trackTopLayer(window), []);
+  const [cssVars] = useState(createCssVarsState);
   const [frames] = useState(createTrialFrames);
   const [routeSync] = useState(createRouteSync);
   const [hosts] = useState(createStoryHosts);
@@ -201,6 +203,7 @@ export function Workshop(props: WorkshopProps) {
   const first = index[0];
   if (!first) return <NoStories stories={stories} />;
   return (
+    <CssVarsStateContext.Provider value={cssVars}>
     <LibrariesContext.Provider value={libraries}>
     <StoryGlobalsContext.Provider value={labValues}>
     <GlobalDeclarationsContext.Provider value={declarations}>
@@ -252,5 +255,6 @@ export function Workshop(props: WorkshopProps) {
     </GlobalDeclarationsContext.Provider>
     </StoryGlobalsContext.Provider>
     </LibrariesContext.Provider>
+    </CssVarsStateContext.Provider>
   );
 }

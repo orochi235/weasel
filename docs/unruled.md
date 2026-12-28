@@ -11360,3 +11360,9 @@ Calls the lanes made without a ruling:
 - 2026-12-28 (the ruling's direction): a scale edit is isolated to the selected values of axes its step list reads,
   including axes read by step-name seeds. Replacing the rule kind is refused on those axes because a kind cannot
   vary by axis (`forge.shell.cssVars_1` D26, D31).
+
+## Audit scour fix 2393 (2026-12-28): Forge token reveals
+
+- 2026-12-28 (the ruling's direction): a token reveal belongs to the workshop and trial focused when it was
+  requested. It can wait for the panel or the trial's variable report, and is dropped when the trial loses
+  focus or closes (`forge.shell.cssVars_1` D22).

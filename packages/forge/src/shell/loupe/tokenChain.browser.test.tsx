@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { LENS_DEFAULTS, type LensIds, type LensSettings, type LensSource } from '@weasel-js/labkit/loupe';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createOverrides } from '@weasel-js/forge/testing/frame';
-import { scopeOf, subscribeReveal } from '@weasel-js/forge/testing/shell';
+import { createCssVarsState, CssVarsStateContext, scopeOf } from '@weasel-js/forge/testing/shell';
 import type { ForgeComparison } from './conditions';
 import { colorAt, INLINE, contrastAt, NEEDS_LIVE, tokenChain, TokenReadout, type ColorAt } from '@weasel-js/forge/testing/loupe';
 
@@ -363,7 +363,10 @@ function source(kind: 'live' | 'pixels'): LensSource<ForgeComparison> {
 }
 
 function mountReadout(settings: Partial<LensSettings<ForgeComparison>>, kind: 'live' | 'pixels', reticle: { x: number; y: number }) {
-  return render(
+  const cssVars = createCssVarsState();
+  cssVars.focus('story');
+  render(
+    <CssVarsStateContext.Provider value={cssVars}>
     <TokenReadout
       lens={IDS}
       settings={{ ...LENS_DEFAULTS, source: kind, ...settings }}
@@ -373,21 +376,23 @@ function mountReadout(settings: Partial<LensSettings<ForgeComparison>>, kind: 'l
       slotScale={{ x: 1, y: 1 }}
       describe={String}
       interior={null}
-    />,
+    />
+    </CssVarsStateContext.Provider>,
   );
+  return cssVars;
 }
 
 describe('TokenReadout', () => {
   it('lists the chain under the aim, and a token in it opens the CSS vars panel at that token', () => {
     const root = story();
-    mountReadout({}, 'live', centerOf(root.querySelector('.fg-tc-box')!));
+    const cssVars = mountReadout({}, 'live', centerOf(root.querySelector('.fg-tc-box')!));
     const readout = document.querySelector('.fg-lens-token')!;
     expect(readout.textContent).toBe('background-color ← --wzl-bg ← --wzl-gray-50 ← #f5f5f6');
     const asked = vi.fn();
-    const off = subscribeReveal(asked);
+    const off = cssVars.subscribeReveal(asked);
     try {
       fireEvent.click(screen.getByRole('button', { name: '--wzl-bg' }));
-      expect(asked).toHaveBeenCalledWith('--wzl-bg');
+      expect(asked).toHaveBeenCalledWith({ name: '--wzl-bg', trialId: 'story' });
     } finally {
       off();
     }

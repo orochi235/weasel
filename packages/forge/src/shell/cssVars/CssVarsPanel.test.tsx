@@ -11,7 +11,6 @@ import { connectFrame, flush, installResizeObserver } from '../labHarness';
 import { Workshop } from '../Workshop';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { scalesFor } from './themeScales';
-import { forgetSaves } from './saveRecords';
 import { forgetWritten } from './trialTheme';
 
 vi.mock('./themeScales', async (original) => {
@@ -35,7 +34,6 @@ const ready: FromFrame = { type: 'ready', schema: describeSchema(f.schema({})), 
 
 afterEach(() => {
   forgetWritten();
-  forgetSaves();
   history.replaceState(null, '', '/');
   vi.unstubAllGlobals();
 });
