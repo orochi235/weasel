@@ -219,7 +219,7 @@ those or a promise of one (called at first use).
 
 | `RegisterFontOutlinesOptions` field | Default | Meaning |
 |---|---|---|
-| `parser` | opentype.js | An `OutlineParser`, `(bytes) => OutlineFace | Promise<OutlineFace>`. Mutually exclusive with `parsed`. |
+| `parser` | opentype.js | An `OutlineParser` takes the bytes and returns an `OutlineFace` or a promise for one. Mutually exclusive with `parsed`. |
 | `parsed` | None | An opentype.js `Font` already parsed from these bytes, which then are not parsed again. The source must be that one font, not its collection, and agree with it on units per em and glyph count. Mutually exclusive with `parser` in `RegisterFontOutlinesOptions`. |
 | `cssSrc` | `url(…)` of a URL source, else the bytes | The `@font-face` `src` DOM text uses for this face (`local("Helvetica-Bold")` for a collection member). |
 
