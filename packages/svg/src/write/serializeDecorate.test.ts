@@ -158,3 +158,21 @@ describe('serializeSvg decorate on groups, images, and text', () => {
     }
   });
 });
+
+describe('decoration XML boundaries', () => {
+  it('replaces metadata attributes with valid XML names', () => {
+    const out = serializeSvg([path({ id: 'a', meta: { app: { attrs: { 'export.version': '1', 'é': '1' } } } })], {
+      namespaces: { app: 'urn:app' },
+      decorate: { attrsOf: () => ({ 'app:export.version': '2', 'app:é': '2' }) },
+    });
+    expect(out).toContain('app:export.version="2" app:é="2"');
+    expect(new DOMParser().parseFromString(out, 'image/svg+xml').querySelector('parsererror')).toBeNull();
+  });
+
+  it.each(['<!-- <g> -->', '<![CDATA[<g>]]>', '<g-other a=\'>\'></g-other>'])('skips unrelated markup %s', (markup) => {
+    const out = serializeSvg([{ kind: 'group', id: 'outer', children: [{ kind: 'group', id: 'inner', children: [] }] }], {
+      decorate: { childrenOf: (id) => id === 'inner' ? markup : '<animate/>' },
+    });
+    expect(out).toContain(`${markup}</g><animate/></g>`);
+  });
+});

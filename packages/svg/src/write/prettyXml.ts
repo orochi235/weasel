@@ -1,13 +1,5 @@
-/** A comment, a CDATA section, a processing instruction, a tag with any `>` inside a quoted attribute value kept in
- *  it, or a run of character data. */
-const TOKEN = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<(?:[^>"']|"[^"]*"|'[^']*')*>|[^<]+/g;
+import { XML_TOKEN, isTag, isClose, isSelfClosing } from './xmlTokens';
 
-const isCData = (t: string) => t.startsWith('<![CDATA[');
-/** Markup rather than character data: a CDATA section is character data. */
-const isTag = (t: string | undefined): t is string => t !== undefined && t.startsWith('<') && !isCData(t);
-const isClose = (t: string) => t.startsWith('</');
-/** A tag that opens nothing: a self-closing element, a comment, a declaration, or a processing instruction. */
-const isSelfClosing = (t: string) => t.endsWith('/>') || t.startsWith('<!') || t.startsWith('<?');
 const preservesSpace = (t: string) => /\sxml:space\s*=\s*(?:"preserve"|'preserve')/.test(t);
 /** The elements whose white space is laid out as text, by local name: a prefix may name SVG's namespace. */
 const LAID_OUT: ReadonlySet<string> = new Set(['text', 'foreignObject']);
@@ -33,7 +25,7 @@ function matchingClose(tokens: readonly string[], open: number): number {
  * Expects no whitespace between elements.
  */
 export function prettyXml(xml: string): string {
-  const tokens = xml.match(TOKEN) ?? [];
+  const tokens = xml.match(XML_TOKEN) ?? [];
   const open: number[] = [];
   const characterData = new Set<number>();
   for (const [i, token] of tokens.entries()) {
