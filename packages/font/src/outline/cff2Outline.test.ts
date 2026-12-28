@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { tablesOf, withTable } from '../pbt.fixture';
 import { checkCff } from './cffCheck';
 import { createOpenTypeParser, openTypeModuleOf } from './opentypeParser';
+import { normalizedCoordinates } from './variation/coordinates';
 import { cff2Outlines } from './variation/cff2Outline';
 
 const fixture = (): ArrayBuffer => {
@@ -169,6 +170,17 @@ describe('a CFF2 face', () => {
     expect(a.advanceOf(A)).toBe(b.advanceOf(A));
     expect(a.glyphD(A)).toBe(b.glyphD(A));
     expect(a.glyphD(A)).not.toBe((await open(withTable(withInstanceAt(fixture(), 2, 400, 75), 'avar', new Uint8Array(avar1)), 'ThinNarrow')).glyphD(A));
+  });
+
+  it('evaluates avar 2 regions at the rounded coordinates', () => {
+    const store = [
+      ...u16(1), ...u32(12), ...u16(1), ...u32(28),
+      ...u16(2), ...u16(1), ...u16(8191), ...u16(8192), ...u16(8193), ...u16(0), ...u16(0), ...u16(0),
+      ...u16(2), ...u16(1), ...u16(1), ...u16(0), ...u16(0), ...u16(10),
+    ];
+    const avar = [...u32(0x00020000), ...u16(0), ...u16(2), ...u16(0), ...u16(0), ...u32(0), ...u32(20), ...store];
+    const bytes = withTable(fixture(), 'avar', new Uint8Array(avar));
+    expect(normalizedCoordinates(bytes, { wght: 650 + 500 / 65536 })).toEqual([0.5, 10 / 16384]);
   });
 
   it('draws the stored default from a parsed font whatever instance opentype.js has selected on it', async () => {
