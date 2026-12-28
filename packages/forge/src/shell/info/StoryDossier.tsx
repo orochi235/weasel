@@ -1,11 +1,7 @@
 import num from '@weasel-js/theme/numeric.module.css';
-import { stableStringify } from '@weasel-js/core';
 import type { Dossier, DossierArg } from './dossier';
 import { Description } from '../../frame/index/Description';
-import { isMap, isRegExp, isSet } from '../../protocol/messages';
-
-/** Thrown on meeting a value inside itself, which no nested writing can end. */
-const CYCLE = Symbol('cycle');
+import { isBuffer, isDataView, isDate, isMap, isRegExp, isSet } from '../../protocol/messages';
 
 /**
  * `value` written out readably at any depth, decided by what each value is rather than by whether JSON throws: JSON
@@ -31,10 +27,17 @@ function written(value: unknown, path: Set<object>): string {
   }
   if (value === null) return 'null';
   const object = value as object;
-  if (path.has(object)) throw CYCLE;
+  if (path.has(object)) return '{"$type":"cycle"}';
   path.add(object);
   try {
     const inner = (v: unknown) => written(v, path);
+    if (isDate(object)) {
+      const time = Date.prototype.getTime.call(object);
+      return Number.isNaN(time) ? 'Invalid Date' : JSON.stringify(new Date(time).toISOString());
+    }
+    if (isBuffer(object)) return binary('ArrayBuffer', new Uint8Array(object), inner);
+    if (isDataView(object)) return binary('DataView', new Uint8Array(object.buffer, object.byteOffset, object.byteLength), inner);
+    if (ArrayBuffer.isView(object)) return binary(object.constructor.name, object as unknown as ArrayLike<unknown>, inner);
     if (isRegExp(object)) return RegExp.prototype.toString.call(object);
     if (isMap(object)) {
       const entries = [...Map.prototype.entries.call(object)].map(([k, v]) => `${inner(k)} => ${inner(v)}`);
@@ -55,20 +58,16 @@ function written(value: unknown, path: Set<object>): string {
   }
 }
 
+function binary(type: string, members: ArrayLike<unknown>, print: (value: unknown) => string): string {
+  return `${type}(${members.length}) [${Array.from(members, print).join(', ')}]`;
+}
+
 /** A value as the dossier prints it: a bare string, `—` for nothing, anything else written out whatever it holds. */
 function printed(value: unknown): string {
   if (value === undefined || value === null) return '—';
   if (typeof value === 'string') return value === '' ? '""' : value;
   if (typeof value === 'function') return 'ƒ';
-  if (typeof value === 'object') {
-    try {
-      return written(value, new Set());
-    } catch (err) {
-      // An object that holds itself, as stableStringify writes one.
-      if (err === CYCLE) return stableStringify(value);
-      throw err;
-    }
-  }
+  if (typeof value === 'object') return written(value, new Set());
   return String(value);
 }
 
