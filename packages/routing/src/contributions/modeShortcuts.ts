@@ -48,7 +48,8 @@ export function modeShortcutSpec(shortcut: string): KeySpec {
  * `exit` / `discard` / `commit` / `cancel` while that non-resting mode is active, `entry`
  * while another soft mode or the resting mode (`isRestingMode`) is. A strict mode is left only by its commit or
  * cancel, so no entry key is live inside one; the resting mode opens no transaction, so it counts as soft here
- * whatever its `kind`. Install it with `<SceneCanvas ambient>`.
+ * whatever its `kind`. With SceneCanvas, pass the same registry to both readers:
+ * `<SceneCanvas modes={registry} ambient={[createModeShortcutsContribution(registry, handlers)]} />`.
  *
  * An entry key one mode shares with a soft mode's leaving key is reported as
  * a route conflict unless `canEnter` is given: that is what keeps the entry
@@ -109,7 +110,7 @@ export interface ModeMachineShortcutsOptions {
 /**
  * A mode machine's keys as a contribution, by {@link createModeShortcutsContribution}: every
  * leave-a-mode key, and, given `target`, each entry key the modes declare. An entry key works from
- * normal mode only, since the machine holds one mode at a time.
+ * normal mode only, since the machine holds one mode at a time. Pass `machine.registry` to the canvas's `modes` prop.
  */
 export function createModeMachineShortcuts(
   machine: ModeMachine,
@@ -151,9 +152,7 @@ function shortcutAction(
     }],
     eligible,
     requires: ['activeTool', 'modeDefaultTool'],
-    // `eligible` is the gate the dispatcher and palettes read, but a canvas
-    // with no `modes` evaluates none; without this the key is
-    // swallowed in every mode.
+    // A dispatcher without a rule context still needs the mode gate when invoking the action.
     enabled: () => (live() ? true : ActionDisabledReason.NotApplicable),
     invoker: { timing: 'immediate', run: (deps) => run(deps) },
   };
