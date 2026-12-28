@@ -3,13 +3,15 @@ import { isPrefCondition, mapPrefConditionPaths, prefConditionHolds, prefConditi
 import { resolvePrefGroupConditions } from './groupConditions';
 import { applyPrefConditions } from './status';
 import { pref } from './build';
+import { prefJudge } from './judge';
 
 describe('the warning for a condition read from its group', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('remembers a bounded number of paths, so generated paths cannot grow it forever', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const holds = (path: string): boolean => prefConditionHolds({ from: 'group', path }, () => undefined);
+    const judge = prefJudge(pref.group('Settings', {}), () => undefined);
+    const holds = (path: string): boolean => judge({ from: 'group', path });
     holds('bounded.first');
     holds('bounded.first');
     expect(warn).toHaveBeenCalledTimes(1);
@@ -93,6 +95,16 @@ it.each(['all', 'any', 'not'] as const)('fails a condition cyclic through %s as 
     expect(warn).toHaveBeenCalledTimes(1);
     expect(read).toHaveBeenCalledWith('before', undefined);
     expect(read).not.toHaveBeenCalledWith('after', 'item');
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it('lets a custom reader handle group scope without warning', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    expect(prefConditionHolds({ from: 'group', path: 'switch' }, (_, from) => from === 'group')).toBe(true);
+    expect(warn).not.toHaveBeenCalled();
   } finally {
     warn.mockRestore();
   }

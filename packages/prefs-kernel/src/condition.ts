@@ -61,7 +61,7 @@ export type PrefCondition =
   | ({ any: readonly PrefCondition[]; all?: never; not?: never } & Partial<Record<Exclude<keyof PrefTest, 'all' | 'any' | 'not'>, never>>)
   | ({ not: PrefCondition; all?: never; any?: never } & Partial<Record<Exclude<keyof PrefTest, 'all' | 'any' | 'not'>, never>>);
 
-/** Reads the value a test compares: at `path` from the schema root, or with `from`, from the entry being drawn. */
+/** Reads the value a test compares: at `path` from the schema root, the entry being drawn, or the declaring group, according to `from`. */
 export type PrefConditionReader = (path: string, from?: PrefConditionFrom) => unknown;
 
 /** The `PrefTest` keys that compare a number by order. */
@@ -221,9 +221,16 @@ export function prefConditionHolds(condition: PrefCondition, read: PrefCondition
     if (part.all !== undefined) return part.all.every(again);
     if (part.any !== undefined) return part.any.some(again);
     if (part.not !== undefined) return !again(part.not);
-    if (part.from === 'group') warnUnresolved(part.path);
     return testHolds(part, read(part.path, part.from));
   }, false);
+}
+
+/** Wrap a kit reader that falls back to the root when a group path has not been resolved. */
+export function prefRootConditionReader(read: PrefConditionReader): PrefConditionReader {
+  return (path, from) => {
+    if (from === 'group') warnUnresolved(path);
+    return read(path, from);
+  };
 }
 
 const warned = new Set<string>();
