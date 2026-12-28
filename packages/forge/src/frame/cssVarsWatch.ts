@@ -41,7 +41,7 @@ export function watchCssVars(
     reported = key;
     report(vars);
   };
-  const scan = () => publish(scanCssVars(doc, overrides.has, root, tokens));
+  const scan = () => publish(scanCssVars(doc, overrides.has, root, tokens, overrides.target(root)));
   const ownMutation = (record: MutationRecord) => {
     if (overrides.owns(record.target) || inOverrideStyle(record.target)) return true;
     const nodes = [...record.addedNodes, ...record.removedNodes];
@@ -74,13 +74,15 @@ export function watchCssVars(
     revise(names) {
       if (!last || !names.some((name) => tokens.includes(name) || last!.some((v) => v.name === name))) return;
       const referenced = last.filter((v) => !v.unreferenced);
+      const target = overrides.target(root);
       const values = resolveCssVars(
         doc,
         referenced.map((v) => v.name),
         root,
+        target,
       );
       const revised = referenced.map((v) => ({ ...v, value: values.get(v.name) ?? '', overridden: overrides.has(v.name) }));
-      const extra = unreferencedTokens(doc, tokens, new Set(referenced.map((v) => v.name)), overrides.has, root);
+      const extra = unreferencedTokens(doc, tokens, new Set(referenced.map((v) => v.name)), overrides.has, root, target);
       publish([...revised, ...extra].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)));
     },
     dispose() {

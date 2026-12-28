@@ -18,25 +18,25 @@ function walkRules(sheet: CSSStyleSheet, names: Set<string>): void {
 /**
  * Every custom property the document references with `var()`, from inline styles and stylesheet rules — computed
  * styles have already substituted the reference away — each marked with whether the story under `root` uses it.
- * Values resolve on `root`, the document's by default, or else on the first element under it that declares one.
+ * Values resolve on `target`, then on `root`, then on the first element under it that declares one.
  */
 export function scanCssVars(
   doc: Document,
   overridden: (name: string) => boolean = () => false,
   root: Element = doc.documentElement,
   tokens: readonly string[] = [],
+  target = root,
 ): CssVarReport[] {
   const names = cssVarNames(doc);
 
-  const values = resolveValues(doc, names, root);
+  const values = resolveValues(doc, names, root, target);
   const used = usedCssVars(doc, root);
   const referenced = [...names].map((name) => ({ name, value: values.get(name) ?? '', overridden: overridden(name), used: used.has(name) }));
-  return [...referenced, ...unreferencedTokens(doc, tokens, names, overridden, root)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return [...referenced, ...unreferencedTokens(doc, tokens, names, overridden, root, target)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
 /**
- * Each of `tokens` that nothing in `referenced` names and that `root` gives a value, as `root` computes it: a theme
- * token the panel lists whether or not a stylesheet reads it. Only `root` is asked, since a theme sets its tokens there.
+ * Each of `tokens` that nothing in `referenced` names and that the override target or root gives a value.
  */
 export function unreferencedTokens(
   doc: Document,
@@ -44,13 +44,15 @@ export function unreferencedTokens(
   referenced: ReadonlySet<string>,
   overridden: (name: string) => boolean,
   root: Element,
+  target = root,
 ): CssVarReport[] {
   const view = doc.defaultView;
   if (!view || tokens.length === 0) return [];
-  const style = view.getComputedStyle(root);
+  const style = view.getComputedStyle(target);
+  const fallback = target === root ? style : view.getComputedStyle(root);
   return tokens.flatMap((name) => {
     if (referenced.has(name)) return [];
-    const value = style.getPropertyValue(name).trim();
+    const value = style.getPropertyValue(name).trim() || fallback.getPropertyValue(name).trim();
     return value ? [{ name, value, overridden: overridden(name), used: false, unreferenced: true }] : [];
   });
 }
@@ -63,14 +65,15 @@ export function cssVarNames(doc: Document): Set<string> {
   return names;
 }
 
-function resolveValues(doc: Document, names: Iterable<string>, root: Element): Map<string, string> {
+function resolveValues(doc: Document, names: Iterable<string>, root: Element, target: Element): Map<string, string> {
   const view = doc.defaultView;
   const values = new Map<string, string>();
   if (!view) return values;
-  const own = view.getComputedStyle(root);
+  const own = view.getComputedStyle(target);
+  const fallback = target === root ? own : view.getComputedStyle(root);
   const missing: string[] = [];
   for (const name of names) {
-    const value = own.getPropertyValue(name).trim();
+    const value = own.getPropertyValue(name).trim() || fallback.getPropertyValue(name).trim();
     if (value) values.set(name, value);
     else missing.push(name);
   }
@@ -89,13 +92,14 @@ function resolveValues(doc: Document, names: Iterable<string>, root: Element): M
 }
 
 /** Custom properties' values, resolved the way `scanCssVars` resolves each; a name that resolves to nothing is absent. */
-export function resolveCssVars(doc: Document, names: Iterable<string>, root: Element = doc.documentElement): Map<string, string> {
-  return resolveValues(doc, names, root);
+export function resolveCssVars(doc: Document, names: Iterable<string>, root: Element = doc.documentElement, target = root): Map<string, string> {
+  return resolveValues(doc, names, root, target);
 }
 
 export interface Overrides {
   set(name: string, value: string | null): void;
   has(name: string): boolean;
+  target(root: Element): Element;
   /** Whether `node` is the override style element or inside it. */
   owns(node: Node): boolean;
   dispose(): void;
@@ -150,6 +154,7 @@ export function createOverrides(doc: Document, scope = ':root'): Overrides {
       write();
     },
     has: (name) => accepted.has(name),
+    target: (root) => (root.matches(selector) ? root : (root.querySelector(selector) ?? root)),
     owns: (node) => style.contains(node),
     dispose() {
       observer?.disconnect();

@@ -23,6 +23,7 @@ export interface FrameSetup {
   /**
    * The elements a CSS variable override is declared on. Defaults to `:root`, represented by the story host
    * in the workshop document. Match the element that declares the token itself to override its value.
+   * The panel reads values at the story root if it matches, or at the first match inside it.
    */
   cssVarsScope?: string;
   /** Project-wide CSF parameters, Storybook's preview `parameters`: under each meta's and story's. */
