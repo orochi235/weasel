@@ -17,8 +17,13 @@
   "packages/geom/src/booleans/meshJunctions.ts",
   "packages/geom/src/booleans/meshOutline.ts",
   "packages/geom/src/booleans/ops.ts",
+  "packages/geom/src/booleans/outlineCasts.ts",
+  "packages/geom/src/booleans/pathBooleans.bench.ts",
+  "packages/geom/src/booleans/pathPasses.ts",
+  "packages/geom/src/booleans/planarArrangement.ts",
   "packages/geom/src/booleans/ringFill.ts",
   "packages/geom/src/booleans/ringsToPath.ts",
+  "packages/geom/src/booleans/rounding.ts",
   "packages/geom/src/booleans/snipAtCrossings.ts",
   "packages/geom/src/booleans/snipTracked.ts",
   "packages/geom/src/booleans/splitBySegment.ts",
@@ -1318,7 +1323,7 @@
  },
  "firstArea": "geom.booleans_2",
  "lines": 2084,
- "reviewAt": "0d7aa8192034e624afc95fca52866c70ad8f3e61",
+ "reviewAt": "8e0574ccc124bd44ae0d21999da98cb53da54ad5",
  "fixMoves": [
   {
    "run": 312,
@@ -1332,6 +1337,13 @@
    "after": 10,
    "from": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
    "to": "1e92a397463776a81ba49c3230be4bffb664607e",
+   "changed": true
+  },
+  {
+   "run": 2116,
+   "after": 15,
+   "from": "0d7aa8192034e624afc95fca52866c70ad8f3e61",
+   "to": "8e0574ccc124bd44ae0d21999da98cb53da54ad5",
    "changed": true
   }
  ],
@@ -1368,6 +1380,15 @@
    "after": 10,
    "from": "1e92a397463776a81ba49c3230be4bffb664607e",
    "to": "1e92a397463776a81ba49c3230be4bffb664607e",
+   "changed": false
+  },
+  {
+   "id": "D34",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "8e0574ccc124bd44ae0d21999da98cb53da54ad5",
+   "to": "8e0574ccc124bd44ae0d21999da98cb53da54ad5",
    "changed": false
   }
  ]

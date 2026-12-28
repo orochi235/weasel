@@ -4,8 +4,8 @@ Repeated blind reviews of the area `geom.along` (19 files, 2388 lines) at the fr
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D19 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.40. `skulkr scour report geom.along` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.21. `skulkr ledger report geom.along` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -24,6 +24,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   7 | codex  |        4 |   1 |       28 |  13 |  11 |       34.6 |    6.6 |    21.6% | $0.36 |    $0.10 |     1.4 |
 |   8 | codex  |        7 |   0 |       28 |   9 |  13 |       30.7 |    2.7 |    11.8% | $0.42 |    $0.12 |     1.8 |
 |   9 | codex  |        5 |   1 |       29 |  10 |  11 |       33.0 |    4.0 |    13.3% | $0.42 |    $0.13 |     2.2 |
+|  10 | codex  |        4 |   3 |       32 |  13 |  11 |       38.9 |    6.9 |    17.4% | $0.48 |    $0.13 |     2.4 |
+|  11 | codex  |        5 |   3 |       35 |  15 |  12 |       43.5 |    8.5 |    19.0% | $0.48 |    $0.13 |     2.6 |
 
 ## Estimates
 
@@ -32,8 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       14 |       18.8 |    4.8 |    16.0% |       – |
-| all sources | Chao2     |        10 |       31 |        9.0 |    5.9 |    16.3% |       – |
+| codex       | Chao2     |         2 |        7 |       10.1 |    3.1 |    30.9% |       – |
+| all sources | Chao2     |        12 |       37 |       11.0 |   11.0 |    21.5% |       – |
 
 ## Defects
 
@@ -55,7 +57,7 @@ Each source's column counts the occasions that found the defect.
 | D12 | Rect mapping reports a transform when a collapsed source cannot cover the destination                                                                                                                                  | packages/geom/src/affine.ts:80 (rectToRect)                                                |     2 |     1 | medium   |
 | D13 | A closed run with an explicit returning anchor counts the closing edge twice in segment fractions                                                                                                                      | packages/geom/src/along/lengthTable.ts:248 (anchorBreakpoints)                             |     2 |     1 | medium   |
 | D14 | The 3D point query accepts 2D tables and silently drops the z geometry                                                                                                                                                 | packages/geom/src/3d/along3.ts:13 (pointAtLength)                                          |     3 |     2 | low      |
-| D15 | A drawing command after close can overwrite the preceding closing-edge station                                                                                                                                         | packages/geom/src/along/lengthTable.ts:249 (anchorBreakpoints)                             |     3 |     3 | medium   |
+| D15 | A drawing command after close can overwrite the preceding closing-edge station                                                                                                                                         | packages/geom/src/along/lengthTable.ts:249 (anchorBreakpoints)                             |     3 |     5 | medium   |
 | D16 | A short closed Bézier loop can disappear from the path length table                                                                                                                                                    | packages/geom/src/along/pathTable.ts:55 (anchorRun)                                        |     3 |     2 | medium   |
 | D17 | An initial stationary subpath masks the start of the first drawn segment                                                                                                                                               | packages/geom/src/along/positions.ts:17 (pointAtLength)                                    |     3 |     2 | medium   |
 | D18 | Scale-about-pivot instructions move the pivot instead of keeping it fixed                                                                                                                                              | packages/geom/src/affine.ts:26 (scale)                                                     |     4 |     1 | low      |
@@ -72,3 +74,9 @@ Each source's column counts the occasions that found the defect.
 | D29 | A conservative half-space query can discard a box lying exactly on its plane                                                                                                                                           | packages/geom/src/bvh/bvhQuery.ts:120 (notOutside)                                         |     6 |     1 | low      |
 | D30 | An explicit return to the start followed by a closed Bézier loop loses the loop from the path length table                                                                                                             | packages/geom/src/along/pathTable.ts:55 (anchorRun)                                        |     7 |     2 | medium   |
 | D31 | Curve spans can end short of a segment boundary                                                                                                                                                                        | packages/geom/src/along/curvePosition.ts:76 (paramAt)                                      |     9 |     1 | low      |
+| D32 | Anchor and curve queries disagree on the segment count of a closed zero-length line                                                                                                                                    | packages/geom/src/along/lengthTable.ts:259 (anchorBreakpoints)                             |    10 |     1 | low      |
+| D33 | A length query just past a cusp returns the heading before the reversal                                                                                                                                                | packages/geom/src/along/positions.ts:62 (cuspTangent)                                      |    10 |     1 | low      |
+| D34 | Shrinking a long-lived BVH retains storage for its largest past population                                                                                                                                             | packages/geom/src/bvh/bvh.ts:124 (BvhImpl.remove)                                          |    10 |     2 | medium   |
+| D35 | Tangent queries treat a smooth hairpin as a cusp and return the wrong heading                                                                                                                                          | packages/geom/src/along/positions.ts:56 (cuspTangent)                                      |    11 |     1 | low      |
+| D36 | Consecutive closing anchors change anchor-paced trim when the path is flattened                                                                                                                                        | packages/geom/src/along/lengthTable.ts:300 (expandedBreaks)                                |    11 |     1 | medium   |
+| D37 | The 3D matrix type accepts a 2D affine matrix, and multiplication then returns NaNs                                                                                                                                    | packages/geom/src/3d/mat4.ts:9 (Mat4)                                                      |    11 |     1 | low      |

@@ -1,11 +1,11 @@
 # geom.curves: saturation
 
-Repeated blind reviews of the area `geom.curves` (25 files, 2546 lines) at the frozen commit
+Repeated blind reviews of the area `geom.curves` (19 files, 2546 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D17 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.27. `skulkr scour report geom.curves` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D33 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.35. `skulkr ledger report geom.curves` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -24,6 +24,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   7 | codex  |        9 |   2 |       26 |   9 |   9 |       29.9 |    3.9 |    13.2% | $0.47 |    $0.11 |     2.2 |
 |   8 | codex  |        5 |   2 |       28 |  11 |   8 |       34.6 |    6.6 |    16.3% | $0.36 |    $0.12 |     1.2 |
 |   9 | codex  |        5 |   0 |       28 |   9 |  10 |       31.6 |    3.6 |    11.5% | $0.38 |    $0.13 |     1.5 |
+|  10 | codex  |        5 |   5 |       33 |  14 |  10 |       41.8 |    8.8 |    18.3% | $0.44 |    $0.13 |     2.0 |
+|  11 | codex  |        8 |   4 |       37 |  14 |  14 |       43.4 |    6.4 |    15.8% | $0.49 |    $0.13 |     2.9 |
+|  12 | codex  |        5 |   1 |       38 |  15 |  10 |       48.3 |   10.3 |    16.9% | $0.41 |    $0.13 |     1.8 |
+|  13 | codex  |        7 |   2 |       40 |  16 |  11 |       50.7 |   10.7 |    16.7% | $0.48 |    $0.14 |     2.7 |
+|  14 | codex  |        5 |   0 |       40 |  15 |  12 |       48.7 |    8.7 |    14.7% | $0.43 |    $0.15 |     2.0 |
 
 ## Estimates
 
@@ -32,8 +37,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       16 |       18.4 |    2.4 |    11.4% |       – |
-| all sources | Chao2     |        10 |       29 |        9.0 |    4.5 |    13.2% |       – |
+| codex       | Chao2     |         5 |       12 |       19.2 |    7.2 |    17.1% |       – |
+| all sources | Chao2     |        15 |       41 |       14.0 |   10.0 |    15.7% |       – |
 
 ## Defects
 
@@ -73,3 +78,15 @@ Each source's column counts the occasions that found the defect.
 | D30 | Offset flattening ignores errors past the finite chord's ends                                                                            | packages/geom/src/flatten.ts:61 (edgesWithin)                              |     7 |     1 | low      |
 | D31 | Quadratic root solver returns the same real root twice                                                                                   | packages/geom/src/curve.ts:38 (quadraticRoots)                             |     8 |     1 | low      |
 | D32 | A point on a diagonal polygon edge can be classified as interior instead of on the boundary                                              | packages/geom/src/hitRegion.ts:62 (onRing)                                 |     8 |     2 | medium   |
+| D33 | Curvature comb uses the wrong normal at a corner between curve segments                                                                  | packages/geom/src/curves/curvatureSource.ts:16 (curvatureSourceOf)         |    10 |     5 | medium   |
+| D34 | Segment intersection misses crossings through compound regions                                                                           | packages/geom/src/hitRegion.ts:131 (segmentMeets)                          |    10 |     5 | medium   |
+| D35 | Moving disjoint quadratics far from the origin creates false contacts                                                                    | packages/geom/src/intersect/curveContact.ts:45 (curvePair)                 |    10 |     5 | medium   |
+| D36 | Offset flattening accepts a chord that clips a bevel join beyond tolerance                                                               | packages/geom/src/flatten.ts:80 (edgesWithin)                              |    10 |     1 | medium   |
+| D37 | Command coordinate lookup returns undefined through a number return type                                                                 | packages/geom/src/commands.ts:52 (pathCommandCoordCount)                   |    10 |     5 | low      |
+| D38 | A distant NURBS anchor can erase the curvature reported at an unchanged end                                                              | packages/geom/src/curves/nurbs.ts:221 (curvatureAt)                        |    11 |     2 | medium   |
+| D39 | Containment can stall on a straight polygon trace while searching for a ring interior point                                              | packages/geom/src/hitRegion.ts:96 (ringInteriorPoint)                      |    11 |     2 | medium   |
+| D40 | Sampling a Spiro curvature comb repeats the full contour solve for every sample                                                          | packages/geom/src/curves/spiro.ts:14 (locate)                              |    11 |     1 | medium   |
+| D41 | A stretched stroke can exceed the flattening tolerance at an open end                                                                    | packages/geom/src/flatten.ts:98 (edgeWithinIn)                             |    11 |     1 | medium   |
+| D42 | Quadratic representation adds corners at smooth interior anchors                                                                         | packages/geom/src/curves/bezierQuadratic.ts:7 (quadControl)                |    12 |     1 | low      |
+| D43 | The subdivision ceiling can return chords outside the requested tolerance                                                                | packages/geom/src/flatten.ts:179 (flattenQuadraticRec)                     |    13 |     1 | low      |
+| D44 | A segment along a sloped polygon edge can be reported outside its own region                                                             | packages/geom/src/hitRegion.ts:189 (somePiece)                             |    13 |     1 | medium   |

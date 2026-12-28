@@ -122,6 +122,30 @@
    "at": "2026-12-22T21:05:58.688Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4798363,
+   "minutes": 2.3825499999999997,
+   "at": "2026-12-27T11:01:29.989Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4814294,
+   "minutes": 2.5686833333333334,
+   "at": "2026-12-27T11:04:13.528Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -427,15 +451,23 @@
    "sightings": [
     3,
     4,
-    6
+    6,
+    10,
+    11
    ],
    "sources": {
     "codex": [
      3,
      4,
-     6
+     6,
+     10,
+     11
     ]
-   }
+   },
+   "fix": [
+    "packages/geom/src/along/pathTable.ts",
+    "packages/geom/src/along/lengthTable.ts"
+   ]
   },
   {
    "id": "D16",
@@ -805,6 +837,138 @@
      9
     ]
    }
+  },
+  {
+   "id": "D32",
+   "claim": "Anchor and curve queries disagree on the segment count of a closed zero-length line",
+   "where": "packages/geom/src/along/lengthTable.ts:259 (anchorBreakpoints)",
+   "severity": "low",
+   "scenario": "Build `M0 0 L0 0 Z` with `pathLengthTable`. The duplicate endpoint is popped and retained as `closeAnchor: 1`, but the record for its zero-length segment is lost because the run now has one point and no curve controls. `runSegments(table, 0)` returns 0 while `table.segments` returns 1. A caller iterating the authored line and a caller iterating curve positions disagree about whether the line has a segment.",
+   "fix": [
+    "packages/geom/src/along/pathTable.ts"
+   ],
+   "size": "function",
+   "cause": "dropped endpoint is counted in anchor numbering but not segment numbering",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A length query just past a cusp returns the heading before the reversal",
+   "where": "packages/geom/src/along/positions.ts:62 (cuspTangent)",
+   "severity": "low",
+   "scenario": "Build `M0 0 Q100 0 0 0`. The curve reaches its reversal at length 50. At length `50 + 1e-8`, the curve is returning in the negative x direction, but `pointAtLength` returns the positive x tangent. The query is ordered after the same stationary length that `lengthAtCurve` returns, yet the tolerance applies the arriving direction on both sides.",
+   "size": "function",
+   "cause": "symmetric cusp tolerance overrides the solved side of the station",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Shrinking a long-lived BVH retains storage for its largest past population",
+   "where": "packages/geom/src/bvh/bvh.ts:124 (BvhImpl.remove)",
+   "severity": "medium",
+   "scenario": "A wide scene container adds many bounded children, then removes almost all of them through `WideChildren.drop` while the container remains alive. The shrink-triggered `rebuild` resets topology but retains the node and item buffer capacities and the historical item high-water index. Memory remains proportional to the former population, and later full rebuilds still scan that many item slots even with only a few live children.",
+   "fix": [
+    "packages/geom/src/bvh/bvhTree.ts",
+    "packages/geom/src/bvh/bvh.ts"
+   ],
+   "size": "design",
+   "cause": "shrink rebuild resets topology without compacting backing storage",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Tangent queries treat a smooth hairpin as a cusp and return the wrong heading",
+   "where": "packages/geom/src/along/positions.ts:56 (cuspTangent)",
+   "severity": "low",
+   "scenario": "For `M0 0 Q100 0 0 0.0000001`, query the station from `lengthAtCurve` at parameter 0.5. The quadratic is moving straight up there with a nonzero derivative. Its speed dip is narrow enough to pass the cusp check, which substitutes a nearly horizontal arriving tangent. An object oriented along the path receives a different direction from the curve's derivative.",
+   "fix": [
+    "packages/geom/src/along/positions.ts"
+   ],
+   "size": "function",
+   "cause": "dip width substitutes for a vanishing derivative",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Consecutive closing anchors change anchor-paced trim when the path is flattened",
+   "where": "packages/geom/src/along/lengthTable.ts:300 (expandedBreaks)",
+   "severity": "medium",
+   "scenario": "Build a table for `M0 0 L10 0 L0 0 L0 0 Z` directly with `pathLengthTable` and via the supported `lengthTable(extractPolylines(path), 2)` route. The direct table retains authored anchor 2 and records anchor 3 as the closing endpoint, giving three anchor intervals. The flattened run carries both closing anchors in `closeAnchors`, but the table reads only the first, giving two intervals. At anchor fraction 0.5 the same straight-edged path cuts at length 15 in the direct table and length 10 in the flattened one.",
+   "fix": [
+    "packages/geom/src/along/lengthTable.ts"
+   ],
+   "size": "function",
+   "cause": "only one of the flattened run's closing anchors is counted",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The 3D matrix type accepts a 2D affine matrix, and multiplication then returns NaNs",
+   "where": "packages/geom/src/3d/mat4.ts:9 (Mat4)",
+   "severity": "low",
+   "scenario": "In code using both geometry barrels, pass the root barrel's six-element affine identity as the first argument to the 3D barrel's `multiply`, with a 3D identity as the second. The call typechecks, then the multiplication reads past the affine tuple and returns a matrix filled with NaNs. The declared 16-component representation should reject an affine matrix at the call site.",
+   "fix": [
+    "packages/geom/src/3d/mat4.ts"
+   ],
+   "size": "design",
+   "cause": "matrix type leaves its component count unconstrained",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -827,7 +991,7 @@
   "lines": 4856
  },
  "firstArea": "geom.part1_1",
- "reviewAt": "5e06bff002b6235e5fbd72c4e415d90d0d81d7f3",
+ "reviewAt": "0daef5ad57f6b0de6bfc26569133e9cf139ed39d",
  "fixMoves": [
   {
    "run": 680,
@@ -856,7 +1020,33 @@
    "from": "a6efe6fd00d33c857d70edd8f240d9770a26cace",
    "to": "5e06bff002b6235e5fbd72c4e415d90d0d81d7f3",
    "kept": 1
+  },
+  {
+   "after": 9,
+   "from": "5cb872a09d6a779d7d9e23ece7f0f9f9befb586c",
+   "to": "0daef5ad57f6b0de6bfc26569133e9cf139ed39d",
+   "kept": 0.988
   }
  ],
- "lines": 2388
+ "lines": 2388,
+ "spotFixes": [
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "5e06bff002b6235e5fbd72c4e415d90d0d81d7f3",
+   "to": "5cb872a09d6a779d7d9e23ece7f0f9f9befb586c",
+   "changed": true
+  },
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "filed",
+   "after": 11,
+   "from": "0daef5ad57f6b0de6bfc26569133e9cf139ed39d",
+   "to": "0daef5ad57f6b0de6bfc26569133e9cf139ed39d",
+   "changed": false
+  }
+ ]
 }
