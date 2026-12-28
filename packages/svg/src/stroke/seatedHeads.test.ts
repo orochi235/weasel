@@ -335,7 +335,7 @@ it.each([true, false])('draws the end head after the mid heads (rounded: %s)', (
   expect(attr(end, 'd')).toBe(attr(shaft, 'd'));
   expect(attr(end, 'marker-end')).toBe(ref);
   expect(attr(end, 'marker-mid')).toBe('none');
-  const [group] = parseSvg(svg).nodes;
+  const [group] = parseSvg(svg, { keepHidden: true }).nodes;
   expect(group.kind === 'group' && group.children).toMatchObject([
     { id: 'hidden-elbow', hidden: true, stroke: { markerMid: 'dot', markerEnd: stroke.markerEnd } },
   ]);
