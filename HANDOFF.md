@@ -4,7 +4,18 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## The fix drain is running, and the landing redesign is being built (2026-12-28, msb account), start here
+## In flight: `batch/2026-12-28-ci-linux` (2026-12-28, msb account), start here
+
+It holds `ci-linux-rest` (the last 9 Linux CI failures), `named-tests` (`--tests`, `.onto/promote`), and `main` as of `467d662f3f`, in
+`.worktrees/batch-ci-linux`. The changed tests, typecheck, and lint passed on a fleet Mac first. Its `npm run test:batch` tests `b80d561a7d`, detached, writing
+`~/.local/state/weasel-ci-linux-batch/batch.log`; the last line is `batch-exit: <status>`, and 0 is green. 70 or 75 judged nothing: run it again.
+
+- **Green:** fast-forward `main` to the branch, whose commits after the tested one touch only this file. If `main` moved, merge it in, run
+  `npm run test:fleet -- HEAD --since b80d561a7d`, and fast-forward. Then remove the worktrees and branches `batch-ci-linux`, `ci-linux-rest`, and
+  `named-tests`, delete this section, and go on to step 2 below. **Ask Mike before pushing `main`**: a push is also what shows CI green on Linux.
+- **Red:** the failing file says which branch it belongs to. Fix that one, and run only those names with `npm run test:fleet -- HEAD --tests <name>…`.
+
+## The fix drain is running, and the landing redesign is being built (2026-12-28, msb account)
 
 Asked whether to start the redesign "stopping before anything can revert commits", to push `main`, and to start Docker on studio, Mike answered,
 word for word, 2026-12-28: "yes to all". **Not approved, so ask first:** a real `onto promote ~/src/weasel` (even one by hand can put reverts on
