@@ -50,7 +50,7 @@ export function createScopeOperationHost(scope: OperationScope): LastOperationHo
       return withResolvedParams(params, (resolved) => admits(a, resolved, origin)
         && invoker.run(origin?.scope?.depsOf(a) ?? depsFor(a, scope.deps()), resolved) !== 'pass');
     },
-    keep: (id, params) => keepParams(scope.tuningsOf(id), params),
-    bindKeep: (id) => bindKeeps(scope.tuningsOf(id)),
+    keep: (id, params, tunings) => keepParams(tunings ?? scope.tuningsOf(id), params),
+    bindKeep: (id, tunings) => bindKeeps(tunings ?? scope.tuningsOf(id)),
   };
 }

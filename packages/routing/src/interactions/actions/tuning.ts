@@ -113,7 +113,14 @@ export function actionTunings(action: Action): readonly ActionTuning[] {
 
 /** The params an action receives, with invocation values over its applied tunings. */
 export function invokedParams(action: Action, given?: Record<string, unknown>): Record<string, unknown> {
-  return tunedParams(actionTunings(action), given);
+  const applied = actionTunings(action);
+  if (applied.length) return tunedParams(applied, given);
+  for (let invoker = action.invoker; invoker;) {
+    const wrapped = WRAPS.get(invoker);
+    if (wrapped?.params) return tunedParams(asTunings(wrapped.params), given);
+    invoker = wrapped?.inner;
+  }
+  return tunedParams([], given);
 }
 
 /** Resolve once for a gate and its invocation. The wrappers recognize these layers if they see this bag again. */

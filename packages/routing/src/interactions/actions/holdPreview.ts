@@ -106,7 +106,10 @@ function startHold(action: Action, from: HeldIn | undefined, ctx: InvocationCtx,
       if (reason !== 'commit') return;
       const live = current();
       const invoker = live?.invoker;
-      if (live && invoker?.timing === 'immediate') withRun(live, (deps, params) => withImmediateOrigin(deps, originOf(ctx), () => invoker.run(deps, params)));
+      if (live && invoker?.timing === 'immediate') withRun(live, (deps, params) => {
+        const origin = originOf(ctx) && { at: pointOf(params), viewId: viewOf(params), carried: undefined, scope };
+        return withImmediateOrigin(deps, origin, () => invoker.run(deps, params));
+      });
     },
   };
 }
