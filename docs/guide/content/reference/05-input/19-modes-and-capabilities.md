@@ -387,10 +387,10 @@ key falls through.
 |---|---|---|
 | `enter(id)` | Each mode's `entry.shortcut` | Another soft mode is active (normal included) and `canEnter(id)` says yes. No entry key is live inside a strict mode. |
 | `canEnter(id)` | | Default yes. A mode that needs a target it lacks answers no. |
-| `exit()` | `exit.shortcut` | That mode is active. |
-| `discard()` | `discard.shortcut` | That mode is active. |
-| `commit()` | `commit.shortcut` | That mode is active. |
-| `cancel()` | `cancel.shortcut` | That mode is active. |
+| `exit()` | `exit.shortcut` | That non-resting mode is active. |
+| `discard()` | `discard.shortcut` | That non-resting mode is active. |
+| `commit()` | `commit.shortcut` | That non-resting mode is active. |
+| `cancel()` | `cancel.shortcut` | That non-resting mode is active. |
 
 Each action is `mode.<mode id>.<role>` (role `entry`, `exit`, `discard`, `commit`, or `cancel`), labeled with a
 verb and `modeLabel` ("Exit Path Edit"), bound to its chord between gestures with binding id

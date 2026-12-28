@@ -11354,3 +11354,8 @@ Calls the lanes made without a ruling:
   which covers more of the glass, was the alternative (`hud.loupe~b2` D41).
 - 2026-12-27 (the fixer's call, scour fix 2128): a loupe too narrow for all its zoom labels shows every second, third,
   or later stop's, counted from the current one. Smaller type was the alternative (`hud.loupe~b2` D32).
+
+## Leaving shortcuts in the resting mode
+
+The resting mode has no session to leave. Neither mode shortcut factory binds an exit, discard, commit, or cancel
+shortcut declared on it. This includes using its exit or cancel shortcut to return to its default tool.

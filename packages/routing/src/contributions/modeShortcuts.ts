@@ -45,7 +45,7 @@ export function modeShortcutSpec(shortcut: string): KeySpec {
 /**
  * The registry's declared mode shortcuts as an always-on contribution: one
  * action per shortcut this platform has a chord for, bound to its chord and gated on the mode it acts on —
- * `exit` / `discard` / `commit` / `cancel` while that mode is active, `entry`
+ * `exit` / `discard` / `commit` / `cancel` while that non-resting mode is active, `entry`
  * while another soft mode or the resting mode (`isRestingMode`) is. A strict mode is left only by its commit or
  * cancel, so no entry key is live inside one; the resting mode opens no transaction, so it counts as soft here
  * whatever its `kind`. Install it with `<SceneCanvas ambient>`.
@@ -83,6 +83,7 @@ export function createModeShortcutsContribution(
         () => from.includes(registry.current().id) && (handlers.canEnter?.(mode.id) ?? true),
         () => enter(mode.id), handlers.canEnter !== undefined));
     }
+    if (isRestingMode(mode.id)) continue;
     for (const role of mode.kind === 'strict' ? STRICT_LEAVING : SOFT_LEAVING) {
       const shortcut = shortcutOn(mode[role]?.shortcut, apple);
       const run = handlers[role];
