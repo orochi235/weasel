@@ -196,11 +196,15 @@ export function rotationComponent(m: Matrix): number {
   return Math.atan2(m[1], m[0]);
 }
 
-/** `n` to six significant digits at least, where `trimNumber`'s fixed places would round a small scale to 0. */
-function trimCoefficient(n: number): string {
-  if (n === 0 || !Number.isFinite(n)) return trimNumber(n);
-  return trimNumber(n, Math.max(6, 5 - Math.floor(Math.log10(Math.abs(n)))));
-}
+/** The decimals a coefficient of `n` is written to: six significant digits at least, where `trimNumber`'s fixed places
+ *  would round a small scale to 0. */
+const placesOf = (n: number): number =>
+  (n === 0 || !Number.isFinite(n) ? 6 : Math.max(6, 5 - Math.floor(Math.log10(Math.abs(n)))));
+
+const trimCoefficient = (n: number): string => trimNumber(n, placesOf(n));
+
+/** How far off `n`, a coefficient of a written matrix, can be read back. */
+export const coefficientSlack = (n: number): number => 0.5 * 10 ** -placesOf(n);
 
 /** Format a matrix as an SVG `matrix(a b c d e f)` value, or `null` when `m`
  *  is (effectively) the identity, so the caller can omit the attribute. Its

@@ -10,8 +10,9 @@
  * (`poseFrameOf`), which holds the same transform about the box's center (`storedFramedOf`).
  */
 import { boundsOfPath, poseFrameOf, poseLinearOf, transformPath, type Path, type PoseLinear } from '@weasel-js/core';
-import { invert, multiply, transformPoint, translate, type Affine } from '@weasel-js/geom';
+import { invert, multiply, transformPoint, translate, type Affine, type Rect } from '@weasel-js/geom';
 import { isNonUniform, heldIn, heldStrokeIn, paintThroughMatrix, stretchesRadial, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
+import { writtenSlack, type AxisSlack } from './writtenSlack';
 import type { SvgDraftPose } from '../unpack/draftPose';
 import type { Matrix, SvgPaint, SvgPathNode, SvgStroke } from '../types';
 
@@ -127,8 +128,22 @@ export function outlineIn(clip: Path, pose: SvgDraftPose): { path: Path; pose: S
   const frame = poseFrameOf(pose);
   const to = frame && storedFrameOf(clip, frame);
   const path = to ? transformPath(clip, to) : clip;
-  const { x, y, width, height } = boundsOfPath(path);
-  const same = [x - pose.x, y - pose.y, width - pose.width, height - pose.height]
-    .every((d) => Math.abs(d) <= 1e-5 * Math.max(1, Math.abs(pose.x), Math.abs(pose.y), pose.width, pose.height));
-  return { path, pose: same ? pose : { ...pose, x, y, width, height } };
+  const box = boundsOfPath(path);
+  const { x, y, width, height } = box;
+  return { path, pose: boxesAlike(box, pose, slackIn(pose, frame)) ? pose : { ...pose, x, y, width, height } };
 }
+
+/** How far a box read back can be from `pose`'s along each of its own axes, where `frame` draws it: what the document's
+ *  coordinates can be off, taken back through the frame. */
+function slackIn(pose: SvgDraftPose, frame: Affine | null): AxisSlack {
+  const slack = writtenSlack(pose, frame);
+  const back = frame && invert(frame);
+  if (!back) return slack;
+  const [a, b, c, d] = back;
+  return { x: Math.abs(a) * slack.x + Math.abs(c) * slack.y, y: Math.abs(b) * slack.x + Math.abs(d) * slack.y };
+}
+
+/** Whether every edge of `a` is within `slack` of `b`'s. */
+export const boxesAlike = (a: Rect, b: Rect, slack: AxisSlack): boolean =>
+  Math.abs(a.x - b.x) <= slack.x && Math.abs(a.x + a.width - b.x - b.width) <= slack.x
+  && Math.abs(a.y - b.y) <= slack.y && Math.abs(a.y + a.height - b.y - b.height) <= slack.y;
