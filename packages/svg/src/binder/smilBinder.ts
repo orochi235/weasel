@@ -7,6 +7,7 @@ import { getOwn } from '@weasel-js/registry';
 import { boundsOfPath, type NodeId, type Path } from '@weasel-js/core';
 import { poseLinearOf, type Affine } from '@weasel-js/geom';
 import type { ParseResult, SvgAnimatedPaint } from '../types';
+import type { SvgDraftPose } from '../unpack/draftPose';
 import type { SvgSceneDraft } from '../unpack/unpack';
 import { createFadeTargets, ownFadesOf, type FadedLeaf } from './smilFades';
 import { createGeometryTargets, scaleBetween, type SvgClipScene } from './smilGeometry';
@@ -23,6 +24,9 @@ export type { SvgClipScene } from './smilGeometry';
 const OPACITIES = new Set(['opacity', 'fill-opacity', 'stroke-opacity']);
 const STROKE_LENGTHS = new Set(['stroke-width', 'stroke-dasharray', 'stroke-dashoffset']);
 const TRIM = /^(.+)\.trim\.(start|end)$/;
+
+const markOf = (drafts: readonly SvgSceneDraft<unknown>[], id: string) =>
+  drafts.find((d): d is Extract<typeof d, { kind: 'mark' }> => d.id === id && d.kind === 'mark');
 
 /** Where a binder finds the target of a stroke's trim edge: an animator's `trimOverrides` is one. */
 export interface SvgTrimTargets {
@@ -126,11 +130,9 @@ export function svgClipBinder(
     if (!record || !draft) return undefined;
     // A clipped group's draft holds its clip's outline and frames what it clips, so it moves in their place.
     const nodes = tree.under(draft.id, (d) => !clipped.has(d.parentId!)).filter((d) => d.kind === 'mark' || clipped.has(d.id)).map((d) => d.id);
-    const unbakedOf = (node: string): Path | undefined => {
-      const d = drafts.find((x) => x.id === node);
-      return d?.kind === 'mark' ? d.unbaked : undefined;
-    };
-    return transforms(id, type, record, { nodes, depth: tree.depthOf(draft.id), frameOf: tree.frameOf, unbakedOf }) as Target<unknown> | undefined;
+    const unbakedOf = (node: string): Path | undefined => markOf(drafts, node)?.unbaked;
+    const unbakedPoseOf = (node: string): SvgDraftPose | undefined => markOf(drafts, node)?.unbakedPose;
+    return transforms(id, type, record, { nodes, depth: tree.depthOf(draft.id), frameOf: tree.frameOf, unbakedOf, unbakedPoseOf }) as Target<unknown> | undefined;
   };
 
   /** A paint property of element `id` (`fill`, `stroke`, or a stroke length): on its own draft and on every draft

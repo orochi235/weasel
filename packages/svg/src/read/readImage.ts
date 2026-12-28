@@ -6,7 +6,7 @@ import { multiply } from '../geometry/transform';
 import { geometryAttribute, transformOf } from '../cssAnimation/cssGeometry';
 import { noteDropped } from '../cascade/dropped';
 import { ownOf, ownRaw } from '../cascade/own';
-import { placeNode } from '../geometry/placeBox';
+import { placeRead } from './placeRead';
 import { readLength } from '../properties/lengths';
 import { declaredOf, ownValue } from '../cascade/cascade';
 import { parseViewBoxAttr } from './viewBox';
@@ -76,7 +76,7 @@ function imageNodeAt(
   const opacity = ownOf(ownerEl, ownerEl === boxEl ? 'image' : 'group', 'opacity');
   if (opacity != null) node.opacity = opacity;
   const localTransform = transformOf(ownerEl, onWarn);
-  placeNode(node, 'image', multiply(ctm, localTransform), true, onWarn);
+  placeRead(node, ownerEl, multiply(ctm, localTransform), onWarn);
   return node;
 }
 

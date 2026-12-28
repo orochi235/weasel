@@ -38,6 +38,7 @@ export function leafPusher<TData>(
       ...(source.id !== undefined ? { source: source.id } : {}), ...(fade ? { fade } : {}),
       ...(source.animatedFrom ? { animatedFrom: source.animatedFrom } : {}),
       ...(source.kind === 'path' && source.unbaked ? { unbaked: source.unbaked } : {}),
+      ...(source.kind !== 'path' && source.unbaked ? { unbakedPose: source.unbaked } : {}),
       ...(nodeMarksOf(attrs).locked ? { locked: true } : {}), ...fieldsOf(attrs),
     });
     return pose;

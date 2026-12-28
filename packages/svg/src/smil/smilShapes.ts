@@ -117,15 +117,29 @@ export const isAnimatedElement = (el: Element): boolean =>
  *  matrix above that element and every transform between, its own included, keeping an `evenodd` fill rule: what that
  *  element's samples move, as the collapsed geometry the parse keeps cannot be. Undefined elsewhere. */
 export function unbakedOf(el: Element, lower: (m: Matrix) => Path | null, evenodd: boolean): Path | undefined {
+  const m = matrixPast(el);
+  const path = m && lower(m);
+  if (!path) return undefined;
+  return evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path;
+}
+
+/** Every transform above `el` and its own, but for the singular animated one of the innermost element around it that has
+ *  one; undefined where none does. */
+function matrixPast(el: Element): Matrix | undefined {
   const scope = watches.get(el.ownerDocument)?.singular.filter((s) => s.el !== el).at(-1);
   if (!scope) return undefined;
   const offset = (at: Element): Matrix => contentOffset(at, styleAt(at), () => {});
   let m = transformOf(el);
   let at = instanceParentOf(el);
   for (; at && at !== scope.el; at = instanceParentOf(at)) m = multiply(multiply(transformOf(at), offset(at)), m);
-  const path = lower(multiply(multiply(scope.above, offset(scope.el)), m));
-  if (!path) return undefined;
-  return evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path;
+  return multiply(multiply(scope.above, offset(scope.el)), m);
+}
+
+/** The transforms a text or an image `el` is drawn through but for a singular animated one, its own or that of an element
+ *  around it: where that element's samples start from. Undefined where no such one reaches it. */
+export function matrixPastSingular(el: Element): Matrix | undefined {
+  const last = watches.get(el.ownerDocument)?.singular.at(-1);
+  return last?.el === el ? last.above : matrixPast(el);
 }
 
 /** `el`'s `<animateTransform>`s the clip took, as `watchShapes` was given them. */

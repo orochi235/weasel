@@ -1,21 +1,20 @@
 /**
  * A group's `transform` carried down onto what it holds, the way `parseSvg`
  * collapses one at parse time: a path's geometry and paints go through it, a
- * text or image box is placed by it, and a clip moves with its group. A
+ * text or image box is placed by it, or hidden by one with no inverse, and a clip moves with its group. A
  * path under a skew or an uneven scale that stretches its stroke, a rounded
  * corner, or a radial gradient keeps it as its `frame` (`framedPath`).
  */
 import { boundsOfPath, poseFrameOf, transformPath } from '@weasel-js/core';
-import { placeNode } from './placeBox';
-import { placeTextNode } from '../textRead/readText';
+import { poseMovedBy, poseOfBox } from './placeBox';
+import { placeBoxNode } from './placeBoxNode';
+import type { SvgDraftPose } from '../unpack/draftPose';
 import { heldIn, heldStrokeIn, needsBox, paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
 import { framedContentOf, withFrame } from './framedPath';
 import { isIdentity, multiply } from './transform';
 import { corePaint, coreStroke } from '../paint/readPaint';
 import { getOwn } from '@weasel-js/registry';
-import { IDENTITY_MATRIX, type Matrix, type SvgGroupNode, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '../types';
-
-const quiet = (): void => {};
+import { IDENTITY_MATRIX, type Matrix, type SvgGroupNode, type SvgNode, type SvgImageNode, type SvgPaint, type SvgPathNode, type SvgStroke, type SvgTextNode } from '../types';
 
 /** What is in force around a node once every group above it is baked: the paint one that sets none of its own takes, and
  *  whether a transform has moved anything on the way, without which every paint a node inherits is the one it holds. */
@@ -46,16 +45,24 @@ function throughGroup({ fill, stroke, clip, ...rest }: SvgGroupNode, m: Matrix):
 
 function bakeLeaf(n: Exclude<SvgNode, SvgGroupNode>, m: Matrix): SvgNode {
   if (n.kind === 'path') return bakePath(n, m);
-  const frame = poseFrameOf(n);
-  const whole = frame ? multiply(m, frame) : m;
-  if (n.kind === 'text') {
-    const { rotation: _r, transform: _t, ...placed } = n;
-    placeTextNode(placed, whole, quiet);
-    return placed;
-  }
+  if (n.unbaked) return bakeCollapsed(n, n.unbaked, m);
   const { rotation: _r, transform: _t, ...placed } = n;
-  placeNode(placed, 'image', whole, true, quiet);
-  return placed;
+  const frame = poseFrameOf(n);
+  return placeBoxNode(placed, frame ? multiply(m, frame) : m) ? placed : { ...n, hidden: true };
+}
+
+/** `n`, collapsed by an animated transform, under `m`, with the `unbaked` pose its samples start from. */
+function bakeCollapsed(n: SvgTextNode | SvgImageNode, unbaked: SvgDraftPose, m: Matrix): SvgNode {
+  const { rotation: _r, transform: _t, ...rest } = n;
+  const frame = poseFrameOf(unbaked);
+  const grown: SvgTextNode | SvgImageNode = { ...rest, x: unbaked.x, y: unbaked.y, width: unbaked.width, height: unbaked.height };
+  if (!placeBoxNode(grown, frame ? multiply(m, frame) : m)) return { ...n, hidden: true };
+  const { rotation: _gr, transform: _gt, ...placed } = grown;
+  const at = poseMovedBy(poseOfBox(n), m);
+  const { width, height } = grown;
+  return {
+    ...placed, ...at, width, height, x: at.x + (at.width - width) / 2, y: at.y + (at.height - height) / 2, unbaked: poseOfBox(grown),
+  };
 }
 
 const boxBound = (paint: SvgPaint, m: Matrix): boolean => paint.kind === 'gradient' && needsBox(paint.paint, m);

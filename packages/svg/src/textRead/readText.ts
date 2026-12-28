@@ -5,12 +5,12 @@ import { resolveScreenLength } from '@weasel-js/core';
 import {
   DEFAULT_TEXT_STYLE, type StyledRun, type TextStyle, type TextPaint, layoutRuns, resolveRuns, resolveTextStyle,
 } from '@weasel-js/text';
-import { multiply, isIdentity } from '../geometry/transform';
+import { multiply } from '../geometry/transform';
 import { transformOf } from '../cssAnimation/cssGeometry';
 import { leftOutOfText } from '../read/hiddenElement';
 import { ownOf } from '../cascade/own';
 import { anchorOffset } from '../text/textAnchor';
-import { placeNode } from '../geometry/placeBox';
+import { placeRead } from '../read/placeRead';
 import { readFirstLength } from '../properties/lengths';
 import { DEFAULT_FONT_SIZE, fontSizeOf } from '../properties/fontSize';
 import { ALIGN_ATTR, DEFAULT_LINE_HEIGHT, DIRECTION_ATTR, LINE_HEIGHT_ATTR, LineTracker, writtenByWeasel } from '../text/tspanLines';
@@ -18,10 +18,6 @@ import { LAID_ATTR } from '../text/laidLines';
 import { readRuns } from './readRuns';
 import { inheritedLang } from './textLang';
 import { shiftInEms } from '../properties/properties';
-import { mapFillPaint } from '../paint/fillPaint';
-import { fillThroughMatrix } from '../geometry/paintThroughMatrix';
-import { scaleRuns, scaleStroke, scaleTextStyle } from '../geometry/metricScale';
-import { carryUserScale } from '../geometry/userScale';
 import type { GradientTable } from '../paint/readGradients';
 import {
   deriveStyle, ownValue, styleValue, type StyleContext,
@@ -83,38 +79,6 @@ function firstRunSize(el: Element): number | undefined {
 function numberAttr(el: Element, name: string): number | undefined {
   const n = parseFloat(el.getAttribute(name) ?? '');
   return Number.isFinite(n) ? n : undefined;
-}
-
-/** Take a text node built in its element's own coordinates through `m`,
- *  along with the lengths and user-space paints inside its box. */
-export function placeTextNode(node: SvgTextNode, m: Matrix, onWarn: (m: string) => void): void {
-  const cx = node.x + node.width / 2;
-  const cy = node.y + node.height / 2;
-  const scale = placeNode(node, 'text', m, false, onWarn);
-  // Where the box's own contents went: the rotation rides `node.rotation`.
-  const inBox: Matrix = [
-    scale, 0, 0, scale,
-    node.x + node.width / 2 - scale * cx, node.y + node.height / 2 - scale * cy,
-  ];
-  if (isIdentity(inBox)) return;
-  if (Math.abs(scale - 1) > 1e-9) {
-    node.style = scaleTextStyle(node.style, scale);
-    if (node.runs) node.runs = scaleRuns(node.runs, scale);
-    if (node.stroke) node.stroke = scaleStroke(node.stroke, scale);
-  }
-  if (node.fill) node.fill = mapFillPaint(node.fill, (p) => fillThroughMatrix(p, inBox));
-  if (node.stroke?.paint) {
-    node.stroke = carryUserScale(node.stroke, { ...node.stroke, paint: fillThroughMatrix(node.stroke.paint, inBox) });
-  }
-  if (node.runs) {
-    node.runs = node.runs.map((r) => {
-      if (!r.fill && !r.stroke?.paint) return r;
-      const out = { ...r };
-      if (r.fill) out.fill = mapFillPaint(r.fill, (p) => fillThroughMatrix(p, inBox));
-      if (r.stroke?.paint) out.stroke = carryUserScale(r.stroke, { ...r.stroke, paint: fillThroughMatrix(r.stroke.paint, inBox) });
-      return out;
-    });
-  }
 }
 
 /**
@@ -238,7 +202,7 @@ export function parseTextElement(
   if (textPaint.fill !== undefined) node.fill = textPaint.fill;
   if (textPaint.stroke != null) node.stroke = textPaint.stroke;
   if (opacity != null) node.opacity = opacity;
-  placeTextNode(node, multiply(ctm, localTransform), onWarn);
+  placeRead(node, el, multiply(ctm, localTransform), onWarn);
   return node;
 }
 

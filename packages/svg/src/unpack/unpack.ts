@@ -66,6 +66,8 @@ export type SvgSceneDraft<TData = Record<string, unknown>> = SvgDraftFields & (
     source?: string; fade?: DraftFade; animatedFrom?: SvgAnimatedFrom; locked?: true; page?: string;
     /** The source shape's `unbaked` geometry, which a singular animated transform above it moves. */
     unbaked?: Path;
+    /** The source text's or image's `unbaked` pose, moved the same way. */
+    unbakedPose?: SvgDraftPose;
     /** A boolean group of the drafts under it, as `svgNodesFromKit` writes one: give it core's
      *  `booleanGroupFields()` and this as `data.boolean`. Its data's `path` is the result as the
      *  file drew it, which the derivation replaces. */

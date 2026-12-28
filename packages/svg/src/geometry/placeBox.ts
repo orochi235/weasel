@@ -3,8 +3,9 @@
  * that are a box in a frame of their own (`<text>`, `<image>`) and so cannot
  * have a matrix baked into their geometry the way a path can.
  */
-import type { Matrix } from '../types';
-import { RAD_TO_DEG, invert, type Rect } from '@weasel-js/geom';
+import type { SvgDraftPose } from '../unpack/draftPose';
+import { IDENTITY_MATRIX, type Matrix } from '../types';
+import { RAD_TO_DEG, invert, multiply, rotate, transformPoint, type Rect } from '@weasel-js/geom';
 import { poseFrameOf, poseLinearOf, type PoseLinear } from '@weasel-js/core';
 import { applyMatrix, decomposeRotation, formatMatrix, isIdentity, rotatesOnly, trimNumber } from './transform';
 
@@ -88,25 +89,18 @@ export function placeBox(box: Rect, m: Matrix, stretch: boolean): BoxPlacement {
  * scales, a rotation lands on `node.rotation`, and a skew or a scale the
  * box cannot take lands on `node.transform`.
  *
- * Returns the uniform scale the caller owes the lengths inside the box.
+ * Returns the uniform scale the caller owes the lengths inside the box, or `null`, `node` as it was, where `m` has no
+ * inverse: SVG draws nothing there, and no box holds it.
  */
 export function placeNode(
   node: Rect & { rotation?: number; flipX?: boolean; flipY?: boolean; transform?: PoseLinear },
-  tag: string,
   m: Matrix,
   stretch: boolean,
-  onWarn: (m: string) => void,
-): number {
+): number | null {
   if (isIdentity(m)) return 1;
   const cx = node.x + node.width / 2;
   const cy = node.y + node.height / 2;
-  if (!invert(m)) {
-    onWarn(`<${tag}> sits under a singular transform; kept its size`);
-    const center = applyMatrix(m, cx, cy);
-    node.x = center.x - node.width / 2;
-    node.y = center.y - node.height / 2;
-    return 1;
-  }
+  if (!invert(m)) return null;
   // The form `boxTransformAttr` writes for a rotation: the box stays put, to the last bit.
   const turn = decomposeRotation(m, cx, cy, undefined, Math.hypot(node.width, node.height) / 2);
   if (turn != null && rotatesOnly(m, turn, node)) {
@@ -123,6 +117,24 @@ export function placeNode(
   if (placed.flipY) node.flipY = !node.flipY;
   if (placed.transform) node.transform = placed.transform;
   return placed.scale;
+}
+
+/** `node`'s box and frame alone. */
+export const poseOfBox = ({ x, y, width, height, rotation, transform }: SvgDraftPose): SvgDraftPose =>
+  ({ x, y, width, height, ...(rotation ? { rotation } : {}), ...(transform ? { transform } : {}) });
+
+/** `rest` moved by `by`, a map in its own frame's coordinates: its center carried and its linear part turned into its `transform`. */
+export function poseMovedBy(rest: SvgDraftPose, by: Matrix): SvgDraftPose {
+  const cx = rest.x + rest.width / 2;
+  const cy = rest.y + rest.height / 2;
+  const [x, y] = transformPoint(by, cx, cy);
+  const turn = rest.rotation ? rotate(rest.rotation) : null;
+  const [a, b, c, d] = rest.transform ?? [1, 0, 0, 1];
+  let linear: Matrix = multiply([by[0], by[1], by[2], by[3], 0, 0], turn ?? IDENTITY_MATRIX);
+  if (turn) linear = multiply(invert(turn)!, linear);
+  linear = multiply(linear, [a, b, c, d, 0, 0]);
+  const transform: PoseLinear = [linear[0], linear[1], linear[2], linear[3]];
+  return { ...rest, x: rest.x + x - cx, y: rest.y + y - cy, transform };
 }
 
 /**
