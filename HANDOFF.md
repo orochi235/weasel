@@ -17,18 +17,18 @@ runs not on `main`: `git branch --no-merged main | grep -c scour`, read again af
 
 - **Passed on the fleet at `0534de8700`:** eslint on svg, stroke, loupe, hud's loupe, and forge's vite; svg and stroke's tests; loupe, hud, forge
   vite, and labkit loupe tests.
-- **The gate project at `42c638a2e5`: 33 passed, 3 failed, from two causes, both fixed since.** A loupe test's surface lacked `inLens`, and
-  `packages/font/src/domFace.ts` (from `ci-linux`) kept a per-document `WeakMap`, now a `createPart`. The rerun is `hand39-gate2.log`; font, hud
-  loupe, forge shell, and labkit state tests are `hand39-tests.log`. Each ends `=== ... exited 0` when good. Don't typecheck with a plain
-  `npm run typecheck` sent by hand: two nodes read their own weasel checkout (`docs/fleet.md`). `gate39.sh` avoids it.
+- **At `128b2fab0b`: the gate project passes** (`hand39-gate2.log`), and so do the font, hud loupe, forge shell, and labkit state tests. Its first gate
+  run found two causes, both fixed: a loupe test's surface lacked `inLens`, and `packages/font/src/domFace.ts` (from `ci-linux`) kept a `WeakMap`.
+- **Set `CI=1` on any vitest or typecheck job sent by hand.** msb-uai and teitou otherwise read their own weasel checkout (`docs/fleet.md`), and even
+  with it only a vitest start corrects the path. It failed `barArgs.test.tsx` that way here.
 
 **Next, in order:**
 
-1. Read `hand39-gate2.log` and `hand39-tests.log`, and fix what they find.
-2. forge.shell.cssVars_2 (run 2364) is merged in too, all 24 fixes, its run stopped before it verified. `hand39-tests.log` is its first test.
-3. Merge `main` in again, then one `npm run test:batch` from the worktree, detached with setsid to a log of its own. The batch touches
-   `vitest.config.ts`, so it is a full run. It should also cover what the lanes never ran: the `node-headless` and `prefs-kernel-app`
-   consumers, the bundle smoke script, and `check:unnameable`.
+1. The batch run is out at `98966fee4c`: `hand39-batch.log` ends `=== batch39 at 98966fee4c exited 0` when green. It is a full run, and
+   `batch39.sh` starts it again. Rerun each failure on its own before another.
+2. It should also cover what the lanes never ran: the `node-headless` and `prefs-kernel-app` consumers, the bundle smoke script, and
+   `check:unnameable`. Check that the postbuild's log names them.
+3. If `main` moved, merge it in. Triage records alone need no new run.
 4. Green: fast-forward `main`, then `skulkr fix record`. Message "Keyed clip weights and blits-backed clock entries" the sha: it branches D42, D45, and D51
    from it. **Do not push without Mike's word.**
 5. `skulkr fix resume` only when he says so. The fix drain is paused, and icons-plugin_1 (run 2365) holds after its first batch. Resuming brings the
