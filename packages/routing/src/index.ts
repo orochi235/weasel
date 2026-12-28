@@ -160,7 +160,7 @@ export type {
   ActionParamsOf, DynamicActionId, EveryActionParams, InvokeParams, KnownActionId, NoParams,
 } from './interactions/actions/actionIds';
 export { defineAction } from './interactions/actions/defineAction';
-export type { ActionMembersOf, ActionOf, ActionSettingsOf, ActionVariantOf, PreviewParamsOf } from './interactions/actions/defineAction';
+export type { ActionMembersOf, ActionOf, ActionSettingsOf, ActionVariantOf, PreviewParamsOf, StatedParamsMatch } from './interactions/actions/defineAction';
 export { checkActive, checkEnabled } from './interactions/actions/actionEnabled';
 export type { ActionEnabledResult } from './interactions/actions/actionEnabled';
 export { createActionDeps } from './interactions/actions/buildDeps';

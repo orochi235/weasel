@@ -161,7 +161,7 @@ function constraintCommand<const Id extends 'constrainAnchors' | 'unconstrainAnc
     const dep = openPathEditOf(deps);
     return dep && keepsConstraints(dep) && dep.selectedAnchors.size > 0 ? dep : null;
   };
-  return defineAction<Id, ActionParamsOf<Id>>({
+  return defineAction<Id>({
     id,
     label,
     icon: glyph,

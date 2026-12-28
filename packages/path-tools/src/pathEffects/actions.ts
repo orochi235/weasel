@@ -4,7 +4,7 @@
  * each selected shape; change one's settings; and expand one into ordinary paths.
  */
 import {
-  type Action, type ActionDeps, ActionDisabledReason, type ActionParamsOf, BETWEEN_GESTURES, defineAction, type ImmediateInvoker,
+  type Action, type ActionDeps, ActionDisabledReason, BETWEEN_GESTURES, defineAction, type ImmediateInvoker,
 } from '@weasel-js/routing';
 import { maxOf, worldEditToStorage } from '@weasel-js/geom';
 import { commitOps, derivedDepOf, documentOf, type NodeId, type Op, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts, resolvePartPaint, registeredPathEffects, sceneInheritedPaintOf, type AnyNode, slotOf, sourcesOf, pathOperationTags, type AnyScene } from '@weasel-js/core';
@@ -94,7 +94,7 @@ function sourcesFor(spec: CreateSpec, deps: ActionDeps | undefined): AnyNode[][]
 }
 
 function createEffectAction<const Id extends CreateId>(spec: CreateSpec<Id>) {
-  return defineAction<Id, ActionParamsOf<Id>>({
+  return defineAction<Id>({
     id: spec.id,
     label: spec.label,
     icon: spec.icon,

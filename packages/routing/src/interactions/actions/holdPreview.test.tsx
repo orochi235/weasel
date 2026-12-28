@@ -79,12 +79,14 @@ function rig(opts: { enabled?: Action['enabled']; throws?: boolean; params?: () 
   return { shown, hidden, run, send, tap, dispatcher, open, registry: actions! };
 }
 
+const mods = { alt: false, ctrl: false, meta: false, shift: false };
+
 describe('holdPreview', () => {
   it('shows the preview while the key is held, and runs the action on release', () => {
     const r = rig();
     r.tap('p');
     r.send('keydown', 'u');
-    expect(r.shown).toHaveBeenCalledWith({ viewId: null, op: 'union' }, expect.anything());
+    expect(r.shown).toHaveBeenCalledWith({ viewId: null, mods, op: 'union' }, expect.anything());
     expect(r.run).not.toHaveBeenCalled();
     r.send('keydown', 'u');
     expect(r.shown).toHaveBeenCalledTimes(1);
@@ -92,7 +94,7 @@ describe('holdPreview', () => {
     expect(r.hidden).toHaveBeenCalledTimes(1);
     // The release's own ctx carries no deps.
     expect(r.run).toHaveBeenCalledWith(
-      { viewId: null, op: 'union' },
+      { viewId: null, mods, op: 'union' },
       expect.objectContaining({ keymaps: expect.anything() }),
     );
   });
@@ -102,10 +104,10 @@ describe('holdPreview', () => {
     const r = rig({ params: () => ({ op }) });
     r.tap('p');
     r.send('keydown', 'u');
-    expect(r.shown).toHaveBeenCalledWith({ viewId: null, op: 'union' }, expect.anything());
+    expect(r.shown).toHaveBeenCalledWith({ viewId: null, mods, op: 'union' }, expect.anything());
     op = 'intersect';
     r.send('keyup', 'u');
-    expect(r.run).toHaveBeenCalledWith({ viewId: null, op: 'intersect' }, expect.anything());
+    expect(r.run).toHaveBeenCalledWith({ viewId: null, mods, op: 'intersect' }, expect.anything());
   });
 
   it('takes the preview down and runs nothing when the hold is canceled', () => {
@@ -161,7 +163,7 @@ describe('holdPreview', () => {
     r.send('keydown', 'u');
     expect(r.shown).toHaveBeenCalledTimes(1);
     r.send('keyup', 'u');
-    expect(r.run).toHaveBeenCalledWith({ viewId: null, op: 'union' }, expect.anything());
+    expect(r.run).toHaveBeenCalledWith({ viewId: null, mods, op: 'union' }, expect.anything());
     expect(error).toHaveBeenCalledWith(expect.stringContaining('preview of "unite" threw'), expect.any(Error));
     error.mockRestore();
   });
@@ -204,9 +206,9 @@ describe('holdPreview', () => {
     act(() => { r.registry.tune('unite', { params: { op: 'tuned', keep: true } }); });
     r.tap('p');
     r.send('keydown', 'u');
-    expect(r.shown).toHaveBeenCalledWith({ viewId: null, op: 'union', keep: true }, expect.anything());
+    expect(r.shown).toHaveBeenCalledWith({ viewId: null, mods, op: 'union', keep: true }, expect.anything());
     r.send('keyup', 'u');
-    expect(r.run).toHaveBeenCalledWith({ viewId: null, op: 'union', keep: true }, expect.anything());
+    expect(r.run).toHaveBeenCalledWith({ viewId: null, mods, op: 'union', keep: true }, expect.anything());
   });
 
   it('runs the action registered over the one it was made from', () => {

@@ -117,3 +117,12 @@ describe('actionItems: description, grade and shortcut', () => {
     expect(all).toMatchObject({ description: 'Clear every one', grade: 'danger', shortcut: '⇧⌘K' });
   });
 });
+
+it.each([
+  ['ズーム', 'ズームイン', 'ズームイン'],
+  ['缩放', '放大缩放', '放大缩放'],
+  ['ズーム', 'リセット', 'ズーム: リセット'],
+])('titles %s with the variant %s', (label, variant, title) => {
+  const action: Action = { id: 'zoom', label };
+  expect(actionItemTitle({ key: 'zoom:in', action, label: variant, tags: [] })).toBe(title);
+});
