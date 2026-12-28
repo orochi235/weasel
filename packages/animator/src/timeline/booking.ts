@@ -8,21 +8,22 @@ import type { EventBooking, EventBookingHandle, EventTrack, NestedTimeline, Time
  *  retracted and booked again; anything less is left standing. */
 const RETIME_MS = 1;
 
-/** Index of the first event after `t`. Binary search: tracks may be long. */
-export function firstAfter(events: readonly { t: number }[], t: number): number {
+/** Index of the first event after `t`, on a track placed at `at`. Binary search: tracks may be long. The times are
+ *  compared as placed: a placed time less `at` can round short of the event it came from, and find it again. */
+export function firstAfter(events: readonly { t: number }[], t: number, at = 0): number {
   let lo = 0;
   let hi = events.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (events[mid].t > t) hi = mid; else lo = mid + 1;
+    if (at + events[mid].t > t) hi = mid; else lo = mid + 1;
   }
   return lo;
 }
 
-/** Index of the first event at or after `t`. */
-export function firstAtOrAfter(events: readonly { t: number }[], t: number): number {
-  let i = firstAfter(events, t);
-  while (i > 0 && events[i - 1].t === t) i -= 1;
+/** Index of the first event at or after `t`, on a track placed at `at`. */
+export function firstAtOrAfter(events: readonly { t: number }[], t: number, at = 0): number {
+  let i = firstAfter(events, t, at);
+  while (i > 0 && at + events[i - 1].t === t) i -= 1;
   return i;
 }
 
@@ -212,7 +213,7 @@ export function createBooker(opts: EventBooking, host: BookerHost): Booker {
     for (;;) {
       const lapStart = lapsOf(c.lap - lap, duration);
       if (lapStart > horizon) break;
-      const i = Math.max((c.open ? firstAtOrAfter : firstAfter)(events, c.r - at), firstAtOrAfter(events, begin - at));
+      const i = Math.max((c.open ? firstAtOrAfter : firstAfter)(events, c.r, at), firstAtOrAfter(events, begin, at));
       if (i >= events.length || at + events[i].t > Math.min(duration, end)) {
         if (c.lap >= lastLap) break;
         // A frame that skipped whole laps books the outgoing lap's tail and
@@ -224,7 +225,7 @@ export function createBooker(opts: EventBooking, host: BookerHost): Booker {
       const u = lapStart + r;
       if (u > horizon) break;
       c = { lap: c.lap, r };
-      for (let j = i; j < events.length && events[j].t === events[i].t; j += 1) {
+      for (let j = i; j < events.length && at + events[j].t === r; j += 1) {
         const ev = eventAt(j);
         const same = (b: Booking): boolean => b.event === ev && b.lap === c.lap && b.r === r && b.track === track && b.place === place;
         if (!ev.book || bookings.some(same) || (playhead - u) / scale > maxLate) continue;
