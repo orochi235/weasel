@@ -189,22 +189,30 @@ export function isDrawn(el: Element): boolean {
   return true;
 }
 
-/** `el`'s document's client px to the client px of `outer`, through every frame between
- *  them. The identity where `el` is in `outer`, or in a document `outer` does not hold; null where a frame between
- *  them is not drawn or is flattened. */
-function outOfFrames(el: Element, outer: Document): Affine | null {
-  let m: Affine = shift(0, 0);
-  const holder = el.ownerDocument === outer ? null : el.ownerDocument.defaultView?.frameElement;
-  if (!holder || !isFrame(holder)) return m;
-  for (const frame of framesTo(holder, outer)) {
-    // A hidden frame hides all it holds.
-    if (!isDrawn(frame)) return null;
-    const map = elementMapOf(frame);
-    if (!map) return null;
-    const off = contentOf(frame);
-    m = composeAffine(composeAffine(linear(map.m, map.left, map.top), shift(off.x, off.y)), m);
+/** From a frame's document client px to its parent's client px. */
+export function frameContentMap(frame: HTMLIFrameElement): Affine | null {
+  if (!isDrawn(frame)) return null;
+  const map = elementMapOf(frame);
+  if (!map) return null;
+  const offset = contentOf(frame);
+  return composeAffine(linear(map.m, map.left, map.top), shift(offset.x, offset.y));
+}
+
+/** From a frame's document client px to the client px of a document holding it. */
+export function frameMapTo(frame: HTMLIFrameElement, outer: Document): Affine | null {
+  let map = shift(0, 0);
+  for (const holder of framesTo(frame, outer)) {
+    const step = frameContentMap(holder);
+    if (!step) return null;
+    map = composeAffine(step, map);
+    if (holder.ownerDocument === outer) return map;
   }
-  return m;
+  return null;
+}
+
+function outOfFrames(el: Element, outer: Document): Affine | null {
+  const holder = el.ownerDocument === outer ? null : el.ownerDocument.defaultView?.frameElement;
+  return holder && isFrame(holder) ? frameMapTo(holder, outer) : shift(0, 0);
 }
 
 const isUpright = (m: Affine) => m.b === 0 && m.c === 0 && m.a > 0 && m.d > 0;

@@ -1,37 +1,33 @@
-type Box = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
+import { composedParent } from '../elementMap';
+import { stillCopy } from './copyState';
+import { stillLoads } from './frameCopy';
 
-/** What an element shows itself by while it is in the top layer, which rules keyed on that state give and its copy, never
- *  in it, would not match; and the size it was laid out at, against the page's viewport rather than the copy's. */
 const CARRIED = [
   'display',
   'visibility',
   'opacity',
   'transform',
+  'transform-origin',
   'translate',
   'rotate',
+  'scale',
   'box-sizing',
   'width',
   'height',
 ] as const;
 
-/** Lifts a copy over the rest of the copy it lies in, free of every rule that would place or limit it there. */
-const LIFTED: readonly (readonly [string, string])[] = [
-  ['position', 'fixed'],
+const LIFTED = [
+  ['position', 'absolute'],
   ['inset', 'auto'],
   ['margin', '0'],
   ['min-width', '0'],
   ['max-width', 'none'],
   ['min-height', '0'],
   ['max-height', 'none'],
-  ['z-index', '2147483647'],
+  ['z-index', '0'],
   ['transition', 'none'],
   ['animation', 'none'],
-];
-
-/** How far, in client px, a copy may lie from where it is wanted before it is moved. */
-const NEAR = 0.25;
-/** How far a copy is moved to learn which way its own px run on the page. */
-const STEP = 100;
+] as const;
 
 function matches(el: Element, selector: string): boolean {
   try {
@@ -45,15 +41,11 @@ const inTopLayer = (el: Element): el is HTMLElement =>
   (el.hasAttribute('popover') && matches(el, ':popover-open')) ||
   (el.localName === 'dialog' && matches(el, ':modal'));
 
-const near = (a: Box, b: Box): boolean =>
-  (['left', 'top', 'width', 'height'] as const).every((k) => Math.abs(a[k] - b[k]) <= NEAR);
-
-/** The copy of one element in the top layer. */
 interface Lifted {
   target: HTMLElement;
-  /** The copy's own `style` attribute, given back once its source leaves the top layer. */
+  entry: HTMLElement;
+  anchor: Comment;
   style: string | null;
-  scale: { x: number; y: number };
   left: number;
   top: number;
 }
@@ -66,74 +58,178 @@ const moveTo = (el: HTMLElement, left: number, top: number) => {
   set(el, 'top', `${top}px`);
 };
 
-function scaleOf(css: string): { x: number; y: number } {
-  const [x = 1, y = x] = css.split(' ').map(Number.parseFloat);
-  return Number.isNaN(x) ? { x: 1, y: 1 } : { x, y };
+function overlapsInFront(a: HTMLElement, b: HTMLElement): number {
+  const ra = a.getBoundingClientRect();
+  const rb = b.getBoundingClientRect();
+  const left = Math.max(ra.left, rb.left);
+  const right = Math.min(ra.right, rb.right);
+  const top = Math.max(ra.top, rb.top);
+  const bottom = Math.min(ra.bottom, rb.bottom);
+  if (left >= right || top >= bottom) return 0;
+  const stack = a.ownerDocument.elementsFromPoint((left + right) / 2, (top + bottom) / 2);
+  const ia = stack.findIndex((el) => a.contains(el));
+  const ib = stack.findIndex((el) => b.contains(el));
+  return ia >= 0 && ib >= 0 ? ib - ia : 0;
 }
 
-/** Puts `lifted` over `want`, whatever its ancestors in the copy scale, turn or contain it by. */
-function place(lifted: Lifted, want: Box): void {
-  const { target, scale } = lifted;
-  const now = target.getBoundingClientRect();
-  if (!(now.width > 0 && now.height > 0) || near(now, want)) return;
-  scale.x *= want.width / now.width;
-  scale.y *= want.height / now.height;
-  set(target, 'scale', `${scale.x} ${scale.y}`);
-  const at = target.getBoundingClientRect();
-  moveTo(target, lifted.left + STEP, lifted.top);
-  const across = target.getBoundingClientRect();
-  moveTo(target, lifted.left, lifted.top + STEP);
-  const down = target.getBoundingClientRect();
-  const m = {
-    a: (across.left - at.left) / STEP,
-    b: (across.top - at.top) / STEP,
-    c: (down.left - at.left) / STEP,
-    d: (down.top - at.top) / STEP,
-  };
-  const det = m.a * m.d - m.b * m.c;
-  const dx = want.left - at.left;
-  const dy = want.top - at.top;
-  if (det !== 0) {
-    lifted.left += (m.d * dx - m.c * dy) / det;
-    lifted.top += (m.a * dy - m.b * dx) / det;
+function initialOrder(entries: [HTMLElement, Lifted][]): [HTMLElement, Lifted][] {
+  const behind = new Map<HTMLElement, Set<HTMLElement>>();
+  for (const [i, [source]] of entries.entries()) {
+    for (const [other] of entries.slice(i + 1)) {
+      const order = overlapsInFront(source, other);
+      if (order === 0) continue;
+      const [back, front] = order > 0 ? [other, source] : [source, other];
+      const blockers = behind.get(front) ?? new Set<HTMLElement>();
+      blockers.add(back);
+      behind.set(front, blockers);
+    }
   }
-  moveTo(target, lifted.left, lifted.top);
+  const ordered: [HTMLElement, Lifted][] = [];
+  while (entries.length) {
+    const ready = entries.findIndex(([source]) => !behind.get(source)?.size);
+    const entry = entries.splice(Math.max(0, ready), 1)[0];
+    if (!entry) break;
+    ordered.push(entry);
+    for (const blockers of behind.values()) blockers.delete(entry[0]);
+  }
+  return ordered;
 }
 
-/** The copies of a root's open popovers and modal dialogs, which are never in the top layer themselves: that would take
- *  them out of the lens. Each is drawn over its copy where its source is drawn over the page. */
+function ancestryOf(source: Element, root: Element, framed: boolean): Element[] {
+  const ancestors: Element[] = [];
+  if (source === root) return ancestors;
+  for (let el = composedParent(source); el; el = composedParent(el)) {
+    if (el !== root || !framed) ancestors.unshift(el);
+    if (el === root) break;
+  }
+  return ancestors;
+}
+
+/** Copies of top-layer elements in the source's client coordinates, above the ordinary copy. */
 export class TopLayerCopies {
   private readonly lifted = new Map<HTMLElement, Lifted>();
+  private readonly order = new WeakMap<Element, number>();
+  private opened = 0;
+  private layer: HTMLElement | null = null;
+  private framed = false;
+  private root: Element | null = null;
+  private container: Element | null = null;
 
-  /** Lifts `target`, `source`'s copy, while `source` is in the top layer, and puts it back once it is not. */
+  noteToggle(target: Element, open: boolean): void {
+    if (open) this.order.set(target, ++this.opened);
+    else this.order.delete(target);
+  }
+
+  setContainer(root: Element, container: Element, framed: boolean): void {
+    this.root = root;
+    this.container = container;
+    this.framed = framed;
+    const layer = container.ownerDocument.createElement('div');
+    layer.setAttribute('data-lk-copy-top', '');
+    Object.assign(layer.style, {
+      position: framed ? 'fixed' : 'absolute',
+      left: '0px',
+      top: '0px',
+      width: '100px',
+      height: '100px',
+      zIndex: 'var(--wzl-z-drag, 10000)',
+      transformOrigin: '0 0',
+      pointerEvents: 'none',
+    });
+    this.layer = layer;
+  }
+
+  private lift(source: HTMLElement, copy: HTMLElement): Lifted | null {
+    const layer = this.layer;
+    if (!layer || !this.container || !this.root) return null;
+    if (!layer.isConnected) {
+      // Kept to stacking contexts of their own, so no z-index inside the copy reaches over the layer.
+      for (const el of this.container.children) set(el as HTMLElement, 'isolation', 'isolate');
+      this.container.append(layer);
+    }
+    const entry = copy.ownerDocument.createElement('div');
+    Object.assign(entry.style, { position: 'absolute', inset: '0', zIndex: '0' });
+    let parent: Element = entry;
+    for (const el of ancestryOf(source, this.root, this.framed)) {
+      const shell = el.cloneNode(false) as HTMLElement;
+      if (this.framed) stillLoads(shell);
+      else stillCopy(shell);
+      set(shell, 'display', 'contents');
+      parent.append(shell);
+      parent = shell;
+    }
+    const anchor = copy.ownerDocument.createComment('');
+    const style = copy.getAttribute('style');
+    copy.replaceWith(anchor);
+    parent.append(copy);
+    layer.append(entry);
+    moveTo(copy, 0, 0);
+    return { target: copy, entry, anchor, style, left: 0, top: 0 };
+  }
+
   mirror(source: Element, target: Element): void {
-    const held = this.lifted.get(source as HTMLElement);
+    const key = source as HTMLElement;
+    const held = this.lifted.get(key);
     if (!inTopLayer(source)) {
       if (!held) return;
       if (held.style === null) held.target.removeAttribute('style');
       else held.target.setAttribute('style', held.style);
-      this.lifted.delete(source as HTMLElement);
+      held.anchor.replaceWith(held.target);
+      held.entry.remove();
+      this.lifted.delete(key);
       return;
     }
-    const copy = target as HTMLElement;
-    const style = held ? held.style : copy.getAttribute('style');
-    const shown = (source.ownerDocument.defaultView ?? window).getComputedStyle(source);
-    for (const [name, value] of LIFTED) set(copy, name, value);
-    for (const name of CARRIED) set(copy, name, shown.getPropertyValue(name));
-    const scale = scaleOf(shown.getPropertyValue('scale'));
-    set(copy, 'scale', `${scale.x} ${scale.y}`);
-    const { left, top } = held ?? { left: 0, top: 0 };
-    moveTo(copy, left, top);
-    this.lifted.set(source, { target: copy, style, scale, left, top });
+    const lifted = held ?? this.lift(source, target as HTMLElement);
+    if (!lifted) return;
+    const shown = source.ownerDocument.defaultView?.getComputedStyle(source);
+    if (!shown) return;
+    for (const [name, value] of LIFTED) set(lifted.target, name, value);
+    for (const name of CARRIED) set(lifted.target, name, shown.getPropertyValue(name));
+    moveTo(lifted.target, lifted.left, lifted.top);
+    this.lifted.set(source, lifted);
   }
 
-  /** Puts each copy where `onto` maps its source's client box, in the client px of the copy's document. */
-  position(onto: (box: Box) => Box): void {
-    for (const [source, lifted] of this.lifted) place(lifted, onto(source.getBoundingClientRect()));
+  restack(): void {
+    const layer = this.layer;
+    if (!layer || this.lifted.size < 2) return;
+    const initial: [HTMLElement, Lifted][] = [];
+    const observed: [HTMLElement, Lifted][] = [];
+    for (const entry of this.lifted) {
+      (this.order.has(entry[0]) ? observed : initial).push(entry);
+    }
+    initial.sort(([a], [b]) => (a.compareDocumentPosition(b) & 4 ? -1 : 1));
+    observed.sort(([a], [b]) => (this.order.get(a) ?? 0) - (this.order.get(b) ?? 0));
+    const ordered = [...initialOrder(initial), ...observed];
+    for (const [i, [, { entry }]] of ordered.entries()) {
+      if (layer.children.item(i) !== entry) layer.insertBefore(entry, layer.children.item(i));
+    }
   }
 
-  /** Forgets every copy, once they have been thrown away. */
+  position(origin: { x: number; y: number }, scale: { x: number; y: number }): void {
+    const layer = this.layer;
+    if (!layer || this.lifted.size === 0) return;
+    layer.style.transform = `scale(${1 / scale.x}, ${1 / scale.y})`;
+    const bounds = layer.getBoundingClientRect();
+    if (bounds.width === 0 || bounds.height === 0) return;
+    for (const [source, lifted] of this.lifted) {
+      const { target } = lifted;
+      const want = source.getBoundingClientRect();
+      const at = target.getBoundingClientRect();
+      const left =
+        lifted.left + want.left - origin.x - (100 * (at.left - bounds.left)) / bounds.width;
+      const top = lifted.top + want.top - origin.y - (100 * (at.top - bounds.top)) / bounds.height;
+      if (Math.abs(left - lifted.left) < 0.01 && Math.abs(top - lifted.top) < 0.01) continue;
+      lifted.left = left;
+      lifted.top = top;
+      moveTo(target, left, top);
+    }
+  }
+
   clear(): void {
+    this.layer?.remove();
+    this.layer = null;
+    this.container = null;
+    this.root = null;
     this.lifted.clear();
   }
 }

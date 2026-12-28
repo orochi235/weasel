@@ -1,6 +1,8 @@
 import { type Op, sceneToAdapter } from '@weasel-js/core';
+import * as coreOps from '@weasel-js/core/ops';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { HANDLE_SLOP, hitBoxesOf, lensStack } from './lensHitBoxes';
+import { SEAM_MAX, SEAM_MIN } from './compare';
+import { boxContains, HANDLE_SLOP, hitBoxesOf, lensStack } from './lensHitBoxes';
 import { addLensOps, createLensScene, setAimOps, setLensOps } from './lensScene';
 import { BODY_SIZE, type LensScene } from './lensTypes';
 
@@ -93,4 +95,24 @@ describe('lensStack', () => {
       'b:reticle lens-reticle',
     ]);
   });
+});
+
+it.each([SEAM_MIN, SEAM_MAX])('keeps a narrow square seam at %s inside its body', (seam) => {
+  apply(setLensOps(scene, 'a', { shape: 'square', compare: 'x', view: 'split', seam }));
+  apply([
+    coreOps.setPose({
+      id: 'a:body',
+      from: scene.get('a:body' as never)?.pose,
+      to: { x: 20, y: 30, width: 40, height: 40 },
+      label: 'Resize',
+    }),
+  ]);
+  for (const selected of [new Set<string>(), new Set(['a:body'])]) {
+    const strip = hitBoxesOf(scene, selected).find((box) => box.role === 'lens-seam');
+    expect(strip).toBeDefined();
+    if (!strip) continue;
+    expect(boxContains(strip, 19, 50)).toBe(false);
+    expect(boxContains(strip, 61, 50)).toBe(false);
+    expect(boxContains(strip, 20 + 40 * seam, 50)).toBe(true);
+  }
 });

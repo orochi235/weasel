@@ -2,6 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import '../../styles.less';
 import './cloneSource.browser.test.less';
 import { afterEach, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
 import { requireValue } from '../../testing/require';
 import type { LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
 import { type CloneSource, createCloneSource } from './cloneSource';
@@ -279,3 +280,99 @@ test('shows a popover inside a framed trial where its frame does', async () => {
   await frames(3);
   expectShown(lens, own, lens.copy('.pop'));
 });
+
+test('mirrors a nested open shadow tree and its changes inside a framed trial', async () => {
+  const body = trial('<iframe class="lk-clone-test-frame"></iframe>');
+  const doc = await load(requireValue(body.querySelector('iframe')), '<div class="host"></div>');
+  const host = requireValue(doc.querySelector('.host'));
+  const shadow = host.attachShadow({ mode: 'open' });
+  shadow.innerHTML = '<div class="nested"></div>';
+  const nested = requireValue(shadow.querySelector('.nested')).attachShadow({ mode: 'open' });
+  const view = requireValue(doc.defaultView) as Window & typeof globalThis;
+  const sheet = new view.CSSStyleSheet();
+  sheet.replaceSync('span { color: rgb(12, 34, 56); }');
+  nested.adoptedStyleSheets = [sheet];
+  nested.innerHTML = '<span>inside</span>';
+  const lens = lensOn(requireValue(nested.querySelector('span')));
+  const copied = () =>
+    lens.copy('.host').shadowRoot?.querySelector('.nested')?.shadowRoot?.querySelector('span');
+  await frames(3);
+  expect(copied()?.textContent).toBe('inside');
+  const span = requireValue(copied());
+  expect(span.ownerDocument.defaultView?.getComputedStyle(span).color).toBe('rgb(12, 34, 56)');
+  requireValue(nested.querySelector('span')).textContent = 'changed';
+  await frames(4);
+  expect(copied()?.textContent).toBe('changed');
+});
+
+test('lifts overlapping popovers out of rotated, clipping, and stacked ancestors in opening order', async () => {
+  // A hit test answers nothing outside the window, and the lens lies 500px across.
+  await page.viewport(900, 600);
+  const body = trial(`
+    <style>
+      .lifted-pop { inset: auto; margin: 0; left: 45px; top: 55px; width: 100px; height: 50px; }
+    </style>
+    <div class="clip" style="transform:rotate(90deg); overflow:hidden; width:30px; height:20px">
+      <div popover="manual" class="lifted-pop pop-first">first in markup</div>
+    </div>
+    <div style="position:relative;z-index:10">
+      <div popover="manual" class="lifted-pop pop-second">second in markup</div>
+    </div>
+  `);
+  const first = requireValue(body.querySelector<HTMLElement>('.pop-first'));
+  const second = requireValue(body.querySelector<HTMLElement>('.pop-second'));
+  const lens = lensAt({ x: 90, y: 80 });
+  second.showPopover();
+  first.showPopover();
+  await frames(4);
+  const box = lens.copy('.pop-first').closest('.lk-lens-copy') as HTMLElement;
+  box.inert = false;
+  const copiedFirst = lens.copy('.pop-first');
+  const copiedSecond = lens.copy('.pop-second');
+  copiedFirst.style.pointerEvents = 'auto';
+  copiedSecond.style.pointerEvents = 'auto';
+  expectShown(lens, first, copiedFirst);
+  const at = copiedFirst.getBoundingClientRect();
+  const hit = () => document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2);
+  expect(hit()).toBe(copiedFirst);
+  first.hidePopover();
+  await frames(4);
+  expect(hit()).toBe(copiedSecond);
+  expect(lens.copy('.pop-first').parentElement?.className).toBe('clip');
+});
+
+const COVERED = `
+  <div style="position:fixed;inset:0;z-index:2147483647">cover</div>
+  <div popover class="pop" style="inset:auto;margin:0;left:60px;top:60px;width:50px;height:30px">tip</div>`;
+
+test.each(['a trial', 'a framed trial'])(
+  'draws a popover over the highest z-index in %s',
+  async (kind) => {
+    await page.viewport(900, 600);
+    const framed = kind === 'a framed trial';
+    const body = trial(framed ? '<iframe class="lk-clone-test-frame"></iframe>' : COVERED);
+    const own = popoverIn(
+      framed ? (await load(requireValue(body.querySelector('iframe')), COVERED)).body : body,
+    );
+    own.showPopover();
+    const lens = lensAt({ x: 100, y: 100 });
+    await frames(3);
+    const copied = lens.copy('.pop');
+    expectShown(lens, own, copied);
+    requireValue(lens.slot.querySelector<HTMLElement>('.lk-lens-copy')).inert = false;
+    for (let el: HTMLElement | null = copied; el; el = el.parentElement)
+      el.style.setProperty('pointer-events', 'auto', 'important');
+    const doc = copied.ownerDocument;
+    const cover = requireValue(
+      doc.querySelector<HTMLElement>(
+        '.lk-lens-copy [style*="2147483647"], body > [style*="2147483647"]',
+      ),
+    );
+    cover.style.pointerEvents = 'auto';
+    const r = copied.getBoundingClientRect();
+    const stack = doc.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    expect(stack).toContain(cover);
+    expect(stack.indexOf(copied)).toBeLessThan(stack.indexOf(cover));
+    expect(stack).toContain(copied);
+  },
+);

@@ -1,6 +1,6 @@
 import { useLatest, useStableByContent } from '@weasel-js/react';
 import { after, sameList } from '@weasel-js/registry';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { LENS_REST_MS } from './lensTypes';
 import { useCaptureDelay } from './useCaptureDelay';
 
@@ -33,7 +33,7 @@ export function useCaptures(
   const stale = useRef<(() => void) | null>(null);
   useEffect(() => subscribe(() => stale.current?.()), [subscribe]);
   // biome-ignore lint/correctness/useExhaustiveDependencies(request): a changed request is what asks for a new capture; `capture` reads its fields itself
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled) return;
     let live = true;
     let cancel: (() => void) | null = null;

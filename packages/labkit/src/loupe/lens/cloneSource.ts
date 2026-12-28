@@ -1,14 +1,9 @@
 import { clientScaleOf, layoutBoxOf } from '@weasel-js/core';
+import type { Affine } from '../placement';
 import { elementsBeneath, LENS_COPY_ATTR } from '../regions/probeUnderLens';
 import type { LensSource, LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
-import {
-  controlMirror,
-  copyCanvases,
-  matching,
-  mirrorState,
-  STATE_EVENTS,
-  stillCopy,
-} from './copyState';
+import { canvasMirror, controlMirror, mirrorState, STATE_EVENTS, stillCopy } from './copyState';
+import { copyPairs, type ElementPair } from './copyTree';
 import { copyFrameDocument, type FramedRoot, framedRootAt } from './frameCopy';
 import { framesTo, frameViewAt } from './intoFrames';
 import type { LoupePoint } from './lensTypes';
@@ -67,7 +62,7 @@ function rootAt(
  *  the copy's box. */
 interface CopyView {
   local: LoupePoint;
-  scale: { x: number; y: number };
+  map: Pick<Affine, 'a' | 'b' | 'c' | 'd'>;
   width: number;
   height: number;
 }
@@ -76,7 +71,7 @@ interface CopyView {
 function rootView(root: Element, reticle: LoupePoint): CopyView {
   const { left, top, width, height, scale } = layoutBoxOf(root);
   const local = { x: (reticle.x - left) / scale.x, y: (reticle.y - top) / scale.y };
-  return { local, scale, width, height };
+  return { local, map: { a: scale.x, b: 0, c: 0, d: scale.y }, width, height };
 }
 
 /** One lens cell's copy: which root it copies, the copy itself, and what keeps it current. */
@@ -87,6 +82,9 @@ class CloneCell {
   private framed: FramedRoot | null = null;
   private selected: Element | undefined;
   private copy: Element | null = null;
+  private pairs: readonly ElementPair[] = [];
+  private canvases: (() => void) | null = null;
+  private shadowTargets: EventTarget[] = [];
   private controls: (() => void) | null = null;
   private readonly watch =
     typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => this.schedule());
@@ -96,7 +94,9 @@ class CloneCell {
   private stale = false;
   /** Scroll offsets, control state or the top layer have changed since the copy last mirrored them. */
   private drifted = false;
-  private readonly onState = () => {
+  private readonly onState = (event: Event) => {
+    if (event.type === 'beforetoggle' && (event.target as Node | null)?.nodeType === 1)
+      this.topLayer.noteToggle(event.target as Element, (event as ToggleEvent).newState === 'open');
     this.drifted = true;
     this.want();
   };
@@ -136,12 +136,6 @@ class CloneCell {
       this.root = root;
       this.framed = found?.framed ?? null;
       if (root) {
-        this.watch?.observe(root, {
-          subtree: true,
-          childList: true,
-          attributes: true,
-          characterData: true,
-        });
         this.sizes?.observe(root);
         if (selected && selected !== root) this.sizes?.observe(selected);
         if (this.framed)
@@ -161,14 +155,38 @@ class CloneCell {
     this.root = null;
     this.copy = null;
     this.controls = null;
+    this.canvases = null;
+    this.pairs = [];
+    this.topLayer.clear();
     this.box.remove();
   }
 
   private unwatch(): void {
-    this.watch?.disconnect();
+    this.unwatchMutations();
     this.sizes?.disconnect();
     for (const type of STATE_EVENTS)
       this.stateTarget()?.removeEventListener(type, this.onState, true);
+  }
+
+  private unwatchMutations(): void {
+    this.watch?.disconnect();
+    for (const shadow of this.shadowTargets)
+      for (const type of STATE_EVENTS) shadow.removeEventListener(type, this.onState, true);
+    this.shadowTargets = [];
+  }
+
+  private watchMutations(root: Element): void {
+    this.unwatchMutations();
+    const options = { subtree: true, childList: true, attributes: true, characterData: true };
+    this.watch?.observe(root, options);
+    if (!this.framed) return;
+    for (const [source] of this.pairs) {
+      const shadow = source.shadowRoot;
+      if (!shadow) continue;
+      this.watch?.observe(shadow, options);
+      this.shadowTargets.push(shadow);
+      for (const type of STATE_EVENTS) shadow.addEventListener(type, this.onState, true);
+    }
   }
 
   /** Where the root's state events reach: a frame's document scrolls its viewport on the document, not its root. */
@@ -201,19 +219,23 @@ class CloneCell {
     const view = this.view();
     if (!view) return;
     const selected = this.selected?.getBoundingClientRect();
-    const { local, scale, width, height } = view;
+    const { local, map, width, height } = view;
     // A scale the slot shares with the root, from an ancestor of both, it already has.
     const within = clientScaleOf(this.slot);
     const { factor, size } = this.request;
-    const kx = (factor * scale.x) / within.x;
-    const ky = (factor * scale.y) / within.y;
+    const a = (factor * map.a) / within.x;
+    const b = (factor * map.b) / within.y;
+    const c = (factor * map.c) / within.x;
+    const d = (factor * map.d) / within.y;
     const set = (name: string, px: number) => this.box.style.setProperty(name, `${px}px`);
     set('--lk-copy-w', width);
     set('--lk-copy-h', height);
-    set('--lk-copy-x', size.width / 2 - local.x * kx);
-    set('--lk-copy-y', size.height / 2 - local.y * ky);
-    this.box.style.setProperty('--lk-copy-kx', String(kx));
-    this.box.style.setProperty('--lk-copy-ky', String(ky));
+    set('--lk-copy-x', size.width / 2 - (local.x * a + local.y * c));
+    set('--lk-copy-y', size.height / 2 - (local.x * b + local.y * d));
+    this.box.style.setProperty('--lk-copy-kx', String(a));
+    this.box.style.setProperty('--lk-copy-b', String(b));
+    this.box.style.setProperty('--lk-copy-c', String(c));
+    this.box.style.setProperty('--lk-copy-ky', String(d));
     const clip = selected
       ? `inset(${selected.top}px ${width - selected.right}px ${height - selected.bottom}px ${selected.left}px)`
       : '';
@@ -223,20 +245,12 @@ class CloneCell {
 
   /** What a root shows in the top layer stays put as the root moves or scrolls beneath it. */
   private positionTopLayer(): void {
-    // A framed root's copy has a viewport of its own, as the root does.
-    if (!this.root || this.framed) {
-      this.topLayer.position((r) => r);
-      return;
+    if (!this.root) return;
+    if (this.framed) this.topLayer.position({ x: 0, y: 0 }, { x: 1, y: 1 });
+    else {
+      const { left, top, scale } = layoutBoxOf(this.root);
+      this.topLayer.position({ x: left, y: top }, scale);
     }
-    const from = this.root.getBoundingClientRect();
-    const to = this.box.getBoundingClientRect();
-    const { factor } = this.request;
-    this.topLayer.position((r) => ({
-      left: to.left + (r.left - from.left) * factor,
-      top: to.top + (r.top - from.top) * factor,
-      width: r.width * factor,
-      height: r.height * factor,
-    }));
   }
 
   private recopy(): void {
@@ -249,13 +263,18 @@ class CloneCell {
       if (this.copy) stillCopy(this.copy);
       this.box.replaceChildren(...(this.copy ? [this.copy] : []));
     }
-    this.controls = root && this.copy ? controlMirror(root, this.copy) : null;
+    this.pairs = root && this.copy ? [...copyPairs([root, this.copy])] : [];
+    if (root && this.copy)
+      this.topLayer.setContainer(root, this.framed ? this.copy : this.box, !!this.framed);
+    this.controls = controlMirror(this.pairs);
+    this.canvases = canvasMirror(this.pairs);
+    if (root) this.watchMutations(root);
     this.drifted = false;
     // Sized first: a scroll offset clamps to the copy's size when it is set.
     this.position();
     if (root && this.copy) {
-      copyCanvases(root, this.copy);
-      mirrorState(root, this.copy, this.topLayer);
+      this.canvases?.();
+      mirrorState(this.pairs, this.topLayer);
       this.positionTopLayer();
       this.controls?.();
     }
@@ -272,21 +291,18 @@ class CloneCell {
   wants(): boolean {
     return (
       this.copy !== null &&
-      (this.stale ||
-        this.drifted ||
-        this.controls !== null ||
-        matching(this.copy, 'canvas').length > 0)
+      (this.stale || this.drifted || this.controls !== null || this.canvases !== null)
     );
   }
 
   frame(): void {
     if (this.stale) this.recopy();
     else if (this.root && this.copy) {
-      copyCanvases(this.root, this.copy);
+      this.canvases?.();
       this.controls?.();
       if (this.drifted) {
         this.drifted = false;
-        mirrorState(this.root, this.copy, this.topLayer);
+        mirrorState(this.pairs, this.topLayer);
         this.position();
       }
     }

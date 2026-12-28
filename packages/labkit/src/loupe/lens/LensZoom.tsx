@@ -3,16 +3,10 @@ import { useLatest } from '@weasel-js/react';
 import { isPrimaryPress, openPointerSession, type PointerSession } from '@weasel-js/routing';
 import { Along } from '@weasel-js/ui/components/Along';
 import { Slider, type Thumb } from '@weasel-js/ui/components/Slider';
-import {
-  type PointerEvent as ReactPointerEvent,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef } from 'react';
 import type { LoupeShape } from '../lite/types';
 import { FACTOR_MAX, FACTOR_MIN, FACTOR_STOPS } from './lensActionDefs';
-import { settingsOf } from './lensScene';
+import { shownSettingsOf } from './lensScene';
 import type { LensScene } from './lensTypes';
 import { zoomTrackOf } from './lensZoomTrack';
 import { createZoomWrites } from './zoomWrites';
@@ -36,8 +30,7 @@ export interface LensZoomProps<C> {
 
 /**
  * A lens body's zoom: a slider across the bottom of its rim, stopping at the factors the zoom keys step through. It
- * writes the factor as those keys do, so the reticle resizes with it. A whole drag is one undo entry, and canceling restores the
- * starting factor while preserving other scene edits.
+ * previews the factor and reticle together. A whole drag is one undo entry, and canceling releases the preview.
  * Only its band and thumb take presses; a press anywhere else on the body reaches the body. A press reaches neither the
  * lens canvas's input element nor its dispatcher, so `onRelease` hands both back when it ends; the arrow keys on a
  * thumb reached by Tab keep it.
@@ -51,12 +44,18 @@ export function LensZoom<C>({
   onFocus,
   onRelease,
 }: LensZoomProps<C>) {
-  const [writes] = useState(createZoomWrites);
+  const writes = useMemo(() => createZoomWrites(scene, lensId), [scene, lensId]);
   const releaseRef = useLatest(onRelease);
   const press = useRef<PointerSession | null>(null);
   // Whether a press has ended ahead of the slider's edit, which hears the same release after it.
   const owed = useRef(false);
-  useEffect(() => () => press.current?.cancel(), []);
+  useEffect(
+    () => () => {
+      press.current?.cancel();
+      writes.cancel();
+    },
+    [writes],
+  );
   const handBack = () => {
     owed.current = writes.open;
     if (!owed.current) releaseRef.current?.();
@@ -80,9 +79,9 @@ export function LensZoom<C>({
   };
   const thumbs = useMemo<Thumb[]>(() => [{ value: factor, valueText: times(factor) }], [factor]);
   const write = ([thumb]: Thumb[]) => {
-    if (thumb === undefined || thumb.value === settingsOf(scene, lensId)?.factor) return;
+    if (thumb === undefined || thumb.value === shownSettingsOf(scene, lensId)?.factor) return;
     onFocus?.(lensId);
-    writes.write(scene, lensId, thumb.value);
+    writes.write(thumb.value);
   };
   const over = () => {
     if (owed.current) handBack();
