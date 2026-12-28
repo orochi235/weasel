@@ -39,16 +39,16 @@ export function warnThrew(which: keyof typeof threwWarned, action: Action, e: un
   );
 }
 
+type EnabledArgs = Parameters<NonNullable<Action['enabled']>>;
+
 /**
  * Call `action.enabled` with the caller’s arguments, or return the disabled reason a
  * throw reads as, warned of once per action in dev. The dispatcher's gate and {@link checkEnabled} both
  * read the predicate through this.
  */
-type EnabledArgs = Parameters<NonNullable<Action['enabled']>>;
-
 export function gateEnabled(action: Action, args: () => EnabledArgs): true | ActionUnavailable {
   try {
-    return action.enabled?.(...args()) ?? true;
+    return action.enabled ? action.enabled(...args()) : true;
   } catch (e) {
     warnThrew('enabled', action, e, 'disabled');
     return ActionDisabledReason.PredicateThrew;

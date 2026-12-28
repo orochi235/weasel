@@ -14,20 +14,20 @@ import { holdPreview, holdPreviewId } from './holdPreview';
 
 const extra = 'extra' as DepName;
 
-function rig(action: Action, opts: { viewId?: string; params?: Record<string, unknown> } = {}) {
+function rig(action: Action, opts: { viewId?: string; params?: Record<string, unknown>; shift?: boolean } = {}) {
   const deps = createDepRegistry();
   const node = new ActionsNode(null, true, () => deps);
   const dispatcher = createDispatcher();
   node.registry.setDispatcher(dispatcher);
   node.registry.register(action);
-  node.registry.register({ ...holdPreview(action), defaultBinding: [{ spec: held('u'), opts: { params: opts.params ?? {} } }] });
+  node.registry.register({ ...holdPreview(action), defaultBinding: [{ spec: held(opts.shift ? 'Shift+u' : 'u'), opts: { params: opts.params ?? {} } }] });
   const target = { getRuleCtx: (): RuleCtx | undefined => ({}) as RuleCtx };
   const ctx: DispatcherContext = {
     actions: node.registry, depRegistry: deps, activeToolId: null, hotkeyStack: [], entriesById: new Map(), apple: false,
     getRuleCtx: () => target.getRuleCtx(), ...(opts.viewId ? { viewId: opts.viewId } : {}),
   };
   const send = (phase: 'down' | 'up') => dispatcher.handleInput({
-    kind: 'keyHeld', phase, key: 'u', altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
+    kind: 'keyHeld', phase, key: 'u', altKey: false, ctrlKey: false, metaKey: false, shiftKey: phase === 'down' && opts.shift === true,
   } as InputEvent, ctx);
   return {
     deps, registry: node.registry, target, press: () => send('down'), release: () => send('up'),
@@ -88,7 +88,7 @@ describe('holdPreview release', () => {
     const r = rig(action, { viewId: 'minimap', params: { op: 'union' } });
     r.press();
     r.release();
-    expect(seen).toEqual([{ viewId: 'minimap', op: 'union' }, { viewId: 'minimap', op: 'union' }]);
+    expect(seen).toEqual(Array.from({ length: 2 }, () => ({ viewId: 'minimap', op: 'union', mods: { alt: false, ctrl: false, meta: false, shift: false } })));
   });
 
   it('gates and runs a hold a UI control began in the view its params name, with live deps', () => {
@@ -111,7 +111,7 @@ it('calls an enabled method on its action through checks, triggers, and holds', 
   const run = vi.fn();
   const action = immediate(run, {
     enabled() { return this.id === 'a' ? true : ActionDisabledReason.NotApplicable; },
-    defaultBinding: { spec: { kind: 'key', key: 'k' } },
+    defaultBinding: { kind: 'key', key: 'k' },
   });
   const r = rig(action);
   expect(checkEnabled(action).enabled).toBe(true);
@@ -120,4 +120,77 @@ it('calls an enabled method on its action through checks, triggers, and holds', 
   r.press();
   r.release();
   expect(run).toHaveBeenCalledTimes(3);
+});
+
+it('carries the modifiers from the press through a release without Shift', () => {
+  const run = vi.fn();
+  const preview = vi.fn();
+  const r = rig(immediate(run, { preview }), { shift: true });
+  r.press();
+  r.release();
+  const shifted = expect.objectContaining({ mods: { shift: true, alt: false, ctrl: false, meta: false } });
+  expect(preview.mock.calls[0]?.[1]).toEqual(shifted);
+  expect(run.mock.calls[0]?.[1]).toEqual(shifted);
+  expect(run.mock.calls[0]?.[1]).not.toHaveProperty('world');
+});
+
+it('admits a UI hold at its tuned point and view, and rechecks the current tuning on commit', () => {
+  let x = 1;
+  const run = vi.fn();
+  const preview = vi.fn();
+  const r = rig(immediate(run, {
+    preview,
+    eligible: { when: (ctx) => ctx.viewId === 'minimap' },
+    enabled: (_deps, at) => at?.x === 1 ? true : ActionDisabledReason.NotApplicable,
+  }));
+  r.deps.register('ruleCtx', () => () => ({}) as RuleCtx);
+  r.registry.tune(dynamicActionId('a'), { params: () => ({ world: { x, y: 0 }, viewId: 'minimap' }) });
+  const control = r.registry.begin(holdPreviewId('a'));
+  expect(control).not.toBeNull();
+  expect(preview.mock.calls[0]?.[1]).toEqual({ world: { x: 1, y: 0 }, viewId: 'minimap' });
+  x = 2;
+  control!.end('commit');
+  expect(run).not.toHaveBeenCalled();
+});
+
+it('uses the binding view for the release gate', () => {
+  const run = vi.fn();
+  const enabled = vi.fn<NonNullable<Action['enabled']>>((_deps, _point, _carried, _params, view) =>
+    view === 'main' ? true : ActionDisabledReason.NotApplicable);
+  const r = rig(immediate(run, { enabled }), { viewId: 'main', params: { viewId: 'minimap' } });
+  r.press();
+  r.release();
+  expect(enabled.mock.lastCall?.[4]).toBe('minimap');
+  expect(run).not.toHaveBeenCalled();
+});
+
+it('replaces a UI hold’s preview and commit params on update', () => {
+  const run = vi.fn();
+  const hide = vi.fn();
+  const preview = vi.fn<NonNullable<Action['preview']>>(() => hide);
+  const r = rig(immediate(run, { preview }));
+  const control = r.registry.begin(holdPreviewId('a'), { op: 'union', old: true })!;
+  control.update({ op: 'intersect' });
+  expect(hide).toHaveBeenCalledOnce();
+  expect(preview.mock.lastCall?.[1]).toEqual({ op: 'intersect' });
+  control.end('commit');
+  expect(hide).toHaveBeenCalledTimes(2);
+  expect(run.mock.calls[0]?.[1]).toEqual({ op: 'intersect' });
+});
+
+it('checks the same tuned point that the release runs with', () => {
+  const run = vi.fn();
+  let point = 0;
+  let gatePoint: unknown;
+  const r = rig(immediate(run, {
+    enabled: (_deps, at) => {
+      gatePoint = at;
+      return true;
+    },
+  }));
+  r.registry.tune(dynamicActionId('a'), { params: () => ({ world: { x: ++point, y: 0 } }) });
+  const control = r.registry.begin(holdPreviewId('a'))!;
+  control.end('commit');
+  expect(gatePoint).toEqual({ x: point, y: 0 });
+  expect(run.mock.calls[0]?.[1]).toEqual({ world: gatePoint });
 });
