@@ -95,6 +95,24 @@ describe('weaselIcons hooks', () => {
     }
   });
 
+  it('never reads a local icons.gen for an import the bundler makes external, only the file the external names', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'weasel-icons-hooks-'));
+    try {
+      writeFileSync(join(root, 'icons.gen.js'), `export const icon = scopedIcon('local');\n`);
+      writeFileSync(join(root, 'runtime.js'), `export const icon = scopedIcon('deployed');\n`);
+      const code = `import { icon } from './icons.gen.js';\nexport const a = icon('a');\n`;
+      const under = async (id: string) => {
+        const hooks = rollupHooks({ mode: 'library' });
+        const out = await hooks.transform(code, join(root, 'app.js'), { ...hooks.ctx(), resolve: async () => ({ id, external: true }) });
+        return (out as { code: string }).code;
+      };
+      expect(await under('./generated/icons.gen.js')).toContain("icon('a')");
+      expect(await under(join(root, 'runtime.js'))).toContain("'deployed:a'");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('skips a table caught mid-rewrite when a dev transform reads it, and reads it once finished', async () => {
     const root = mkdtempSync(join(tmpdir(), 'weasel-icons-hooks-'));
     try {

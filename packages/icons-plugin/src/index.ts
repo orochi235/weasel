@@ -6,9 +6,10 @@ import { assertBundler } from './bundlers.ts';
 import { fail, iconCatalog } from './catalog.ts';
 import { createDevTables, unreadableBy } from './dev.ts';
 import { refsIn } from './collect.ts';
-import { SOURCE, genFiles, readGens } from './gens.ts';
+import { SOURCE, readGens } from './gens.ts';
 import { buildLoaders, langOfModuleType, moduleTypeIn, type PluginBuild } from './loaders.ts';
 import { buildOutputs } from './outputs.ts';
+import { genFiles } from './resolve.ts';
 import { rewriteIconCalls } from './rewrite.ts';
 import { namespaceIn } from './namespace.ts';
 import { markedVariant, resolvedId, variantMarker, variantOf, type VariantFilter } from './virtual.ts';
@@ -151,19 +152,21 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
     const source = readGens(code, file, lang);
     const found = await genFiles(this, source, file, id);
     const namespaces = new Map<string, string | undefined>();
-    for (const [spec, gen] of found) {
+    const byFile = new Map<string, string | undefined>();
+    for (const gen of found.files) {
       const { namespace, from } = namespaceIn(gen, dev ? () => {} : undefined);
-      namespaces.set(spec, namespace);
+      byFile.set(gen, namespace);
       // The rewrite writes the namespace into this module, so a watch build has to transform it again when it changes.
       for (const f of from) this.addWatchFile(f);
     }
+    for (const [spec, gen] of found.imported) namespaces.set(spec, byFile.get(gen));
     const out = rewriteIconCalls(code, file, (spec) => namespaces.get(spec), (message) => this.warn(message), source);
     if (out && out.dynamic > 0) {
       this.warn(`${file}: ${out.dynamic} icon() call(s) with a computed name resolve only from a loaded variant`);
     }
     const named = refsIn(out?.code ?? code, file, lang);
-    const use: CachedUse = { file, refs: named, namespaces: [...found].map(([spec, gen]) => [gen, namespaces.get(spec)] as const) };
-    if (app && dev) devTables.take(this, [...new Set(found.values())], file);
+    const use: CachedUse = { file, refs: named, namespaces: [...byFile] };
+    if (app && dev) devTables.take(this, found.files, file);
     else record(id, use);
     // rollup can hand a module back from its cache without transforming it, so its use goes with it, rewritten or not.
     if (meta.framework !== 'rollup') return out ? { code: out.code, map: out.map } : null;

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build as esbuild } from 'esbuild';
+import { build as esbuild, type BuildOptions } from 'esbuild';
 import { build as tsup } from 'tsup';
 import { build, type Rollup } from 'vite';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -118,23 +118,49 @@ describe('the icons.gen module an import names', () => {
 });
 
 describe('weaselIcons under esbuild', () => {
-  it('leaves a bare specifier, which it has no resolver for, unread rather than taking a path beside the importer', async () => {
-    const d = dir();
-    for (const [at, ns] of [['@ui', 'near'], ['ui', 'aliased']] as const) {
-      mkdirSync(join(d, at));
-      writeFileSync(join(d, at, 'icons.gen.js'), gen(ns));
-    }
-    writeFileSync(join(d, 'main.js'), `import { icon } from '@ui/icons.gen';\nexport const a = icon('a');\n`);
+  /** `main.js` bundled in `d` with library mode, esbuild's `options` over the usual ones. */
+  const bundled = async (d: string, options: BuildOptions = {}) => {
     const out = await esbuild({
       entryPoints: [join(d, 'main.js')],
       bundle: true,
       write: false,
       format: 'esm',
       logLevel: 'silent',
-      alias: { '@ui': join(d, 'ui') },
       plugins: [weaselIcons.esbuild({ mode: 'library' })],
+      ...options,
     });
-    expect(out.outputFiles[0]!.text).not.toContain('near:a');
+    return { code: out.outputFiles![0]!.text, warnings: out.warnings.map((w) => w.text).join('\n') };
+  };
+
+  it('follows an alias to the icons.gen esbuild loads, not a path beside the importer', async () => {
+    const d = dir();
+    for (const [at, ns] of [['@ui', 'near'], ['ui', 'aliased']] as const) {
+      mkdirSync(join(d, at));
+      writeFileSync(join(d, at, 'icons.gen.js'), gen(ns));
+    }
+    writeFileSync(join(d, 'main.js'), `import { icon } from '@ui/icons.gen';\nexport const a = icon('a');\n`);
+    const { code } = await bundled(d, { alias: { '@ui': join(d, 'ui') } });
+    expect(code).toMatch(/@icon \*\/\s*"aliased:a"/);
+  });
+
+  it('reads the icons.gen the build order of resolveExtensions picks, bundling or not', async () => {
+    const d = dir();
+    writeFileSync(join(d, 'icons.gen.js'), gen('js'));
+    writeFileSync(join(d, 'icons.gen.ts'), gen('ts'));
+    writeFileSync(join(d, 'main.js'), `import { icon } from './icons.gen';\nexport const a = icon('a');\n`);
+    for (const bundle of [true, false]) {
+      expect((await bundled(d, { bundle, resolveExtensions: ['.js', '.ts'] })).code).toContain('"js:a"');
+      expect((await bundled(d, { bundle, resolveExtensions: ['.ts', '.js'] })).code).toContain('"ts:a"');
+    }
+  });
+
+  it('leaves the calls of an external icons.gen to run time, and says so', async () => {
+    const d = dir();
+    writeFileSync(join(d, 'icons.gen.js'), gen('local'));
+    writeFileSync(join(d, 'main.js'), `import { icon } from './icons.gen.js';\nexport const a = icon('a');\n`);
+    const { code, warnings } = await bundled(d, { external: ['./icons.gen.js'] });
+    expect(code).toContain('icon("a")');
+    expect(warnings).toMatch(/names no icons\.gen module this build can read/);
   });
 
   it('leaves an imported asset to the loader the build gives it', async () => {
