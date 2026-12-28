@@ -29,7 +29,7 @@ export function pumpDrag(
     return 'handled';
   }
   sampleRelease(record.facts, event);
-  if (inFlight.crossedBy(gestureId, clientPoint(event))) {
+  if (!event.unseen && inFlight.crossedBy(gestureId, clientPoint(event))) {
     // The drag starts here, so it is moved here before it is released, and may be passed on.
     const holder = feedMove(run, event) === 'pass' ? handOff(run, event, ctx, invoking, engaged) : record;
     // The release is that drag's, never one a callback opened in the slot.
