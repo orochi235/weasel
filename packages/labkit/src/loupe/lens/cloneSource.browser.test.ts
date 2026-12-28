@@ -2,6 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import '../../styles.less';
 import './cloneSource.browser.test.less';
 import { afterEach, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
 import { requireValue } from '../../testing/require';
 import type { LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
 import { type CloneSource, createCloneSource } from './cloneSource';
@@ -305,6 +306,8 @@ test('mirrors a nested open shadow tree and its changes inside a framed trial', 
 });
 
 test('lifts overlapping popovers out of rotated, clipping, and stacked ancestors in opening order', async () => {
+  // A hit test answers nothing outside the window, and the lens lies 500px across.
+  await page.viewport(900, 600);
   const body = trial(`
     <style>
       .lifted-pop { inset: auto; margin: 0; left: 45px; top: 55px; width: 100px; height: 50px; }
@@ -345,6 +348,7 @@ const COVERED = `
 test.each(['a trial', 'a framed trial'])(
   'draws a popover over the highest z-index in %s',
   async (kind) => {
+    await page.viewport(900, 600);
     const framed = kind === 'a framed trial';
     const body = trial(framed ? '<iframe class="lk-clone-test-frame"></iframe>' : COVERED);
     const own = popoverIn(
