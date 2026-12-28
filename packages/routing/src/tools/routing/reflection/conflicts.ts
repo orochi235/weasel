@@ -6,9 +6,9 @@ import { formatRoute } from '../routeGrammar';
 import { activeModeOf, DEFAULT_MODES, type ActiveMode, type CapabilityTag } from '@weasel-js/modes';
 import { ALWAYS, type Rule } from '../../../eligibility';
 import { rulesCanHoldTogether } from './conflictKeys';
-import { bindingKeyOf, bindingRuleFor, findConflictsKeyed, type Conflict, type HeldForm, type Keyed } from './conflictTies';
+import { bindingKeyOf, bindingRuleFor, findConflictsKeyed, singleHoldKey, type Conflict, type HeldForm, type Keyed } from './conflictTies';
 import type { RegistryEntry } from './registry';
-import { codesTyping, eventKeyName, foldKey, type GestureSpec } from '@weasel-js/gestures';
+import type { GestureSpec } from '@weasel-js/gestures';
 import { shadowsOf } from './shadows';
 import type { Press } from './presses';
 import { routeArgShown } from './registry';
@@ -253,17 +253,6 @@ function heldForms(
     out.set(asBound(e), { modifier, singleKey, as: { ...e, bindings: modifier ? bindings.map((b) => withHeldModifier(b, modifier)) : bindings } });
   }
   return out;
-}
-
-/** A declared hold that has only one physical key. Programmatic holds have no trigger here. */
-function singleHoldKey(spec: GestureSpec): string | undefined {
-  if (spec.kind !== 'keyHeld') return undefined;
-  const keys = new Set([spec.key].flat().map((key) => foldKey(eventKeyName(key))));
-  if (keys.size !== 1) return undefined;
-  const key = keys.values().next().value!;
-  const codes = new Set(codesTyping(key).map(({ code }) => code));
-  for (const code of [spec.code ?? []].flat()) codes.add(code);
-  return codes.size === 1 ? codes.values().next().value : undefined;
 }
 
 /**

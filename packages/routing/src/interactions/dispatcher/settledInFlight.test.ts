@@ -82,10 +82,10 @@ describe('prediction beside a dispatch', () => {
 
 it('predicts a new finger count after the gesture it would cancel', () => {
   const onEnd = vi.fn();
-  const two = ongoingAction('two', { kind: 'multiTouch', fingers: 2 }, () => ({ onEnd }));
+  const two = ongoingAction('two', { kind: 'multiTouch', fingers: 2 }, vi.fn(() => ({ onEnd })));
   const three = ongoingAction('three', {
     kind: 'multiTouch', fingers: 3, phase: [{ channel: '*', phase: 'initial' }],
-  }, () => ({ onEnd: vi.fn() }));
+  }, vi.fn(() => ({ onEnd: vi.fn() })));
   const ctx = makeCtx({ actions: makeRegistry([two, three]) });
   const d = createDispatcher();
   expect(d.handleInput(pinch, ctx)).toBe('handled');

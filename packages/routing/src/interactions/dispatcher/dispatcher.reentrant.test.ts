@@ -60,8 +60,8 @@ describe('a dispatcher reentered from a handle', () => {
     const drag = { ...plain(), onWheel: vi.fn(() => true) };
     const held = { onWheel: () => { dispatcher.handleInput(down(50), ctx); return false; } };
     const ctx = makeCtx({ actions: makeRegistry([
-      ongoingAction('drag', { kind: 'drag' }, () => drag),
-      ongoingAction('held', { kind: 'keyHeld', key: 'a' }, () => held),
+      ongoingAction('drag', { kind: 'drag' }, vi.fn(() => drag)),
+      ongoingAction('held', { kind: 'keyHeld', key: 'a' }, vi.fn(() => held)),
     ]) });
     dispatcher.handleInput(down(0), ctx);
     dispatcher.handleInput({ kind: 'keyHeld', phase: 'down', key: 'a', code: 'KeyA', ...MODS }, ctx);

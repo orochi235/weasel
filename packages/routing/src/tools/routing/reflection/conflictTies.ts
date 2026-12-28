@@ -8,7 +8,7 @@ import {
   type ConflictRow, type Platform, type RolesByAction,
 } from './conflictKeys';
 import { pressesOf, pressOn, UNNAMED_KEY, type Press } from './presses';
-import { matchKey, specificity } from '@weasel-js/gestures';
+import { codesTyping, eventKeyName, foldKey, matchKey, specificity, type GestureSpec } from '@weasel-js/gestures';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import type { heldModifierOf } from '../../../contributions/heldModifier';
 
@@ -154,6 +154,17 @@ export function bindingKeyOf(owner: Contribution<unknown>, i: number): string {
 
 /** A modifier key an entry can be held on. */
 export type HeldModifier = NonNullable<ReturnType<typeof heldModifierOf>>;
+
+/** A declared hold that has only one physical key. Programmatic holds have no trigger here. */
+export function singleHoldKey(spec: GestureSpec): string | undefined {
+  if (spec.kind !== 'keyHeld') return undefined;
+  const keys = new Set([spec.key].flat().map((key) => foldKey(eventKeyName(key))));
+  if (keys.size !== 1) return undefined;
+  const key = keys.values().next().value!;
+  const codes = new Set(codesTyping(key).map(({ code }) => code));
+  for (const code of [spec.code ?? []].flat()) codes.add(code);
+  return codes.size === 1 ? codes.values().next().value : undefined;
+}
 
 /** An entry as the dispatcher reads it while a hotkey holds it. */
 export interface HeldForm {

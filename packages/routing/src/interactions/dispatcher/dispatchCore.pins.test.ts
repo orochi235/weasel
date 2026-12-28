@@ -82,7 +82,7 @@ describe('a context taken for one view', () => {
 
 describe('view replacement during input', () => {
   const mods = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
-  const down: InputEvent = { kind: 'pointerdown', pointerId: 1, x: 0, y: 0, clientX: 0, clientY: 0, ...mods };
+  const down: InputEvent & { kind: 'pointerdown' } = { kind: 'pointerdown', pointerId: 1, x: 0, y: 0, clientX: 0, clientY: 0, ...mods };
   function setup() {
     const root = { id: null, dispatcher: createDispatcher() };
     const panel = { id: 'panel', dispatcher: createDispatcher() };
@@ -90,8 +90,8 @@ describe('view replacement during input', () => {
     const panelResolver = resolver('panel', 'panel');
     const onEnd = vi.fn();
     const context = makeCtx({ actions: makeRegistry([
-      ongoingAction('drag', { kind: 'drag' }, () => ({ onEnd })),
-      ongoingAction('hold', { kind: 'keyHeld', key: 'h' }, () => ({ onEnd })),
+      ongoingAction('drag', { kind: 'drag' }, vi.fn(() => ({ onEnd }))),
+      ongoingAction('hold', { kind: 'keyHeld', key: 'h' }, vi.fn(() => ({ onEnd }))),
     ]) });
     const src = {
       canvas: null,
