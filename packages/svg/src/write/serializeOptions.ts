@@ -28,6 +28,7 @@ export interface SerializeOptions {
    * `decorate` adds or moves; a caller whose decoration moves artwork passes one that holds it. The
    * animated writers' default also holds what their clip moves.
    */
+  /** The default frame accounts for screen-sized ink at the requested output width and height. */
   viewBox?: Rect;
   /**
    * Called for what the document cannot carry the way weasel draws it: a

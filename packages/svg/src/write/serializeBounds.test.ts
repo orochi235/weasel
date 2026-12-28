@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PathBuilder } from '@weasel-js/geom';
+import { ellipsePath, PathBuilder } from '@weasel-js/geom';
 import { writesOutlineOn } from '../stroke/outlinedStroke';
 import { svgBoundsOf } from './serializeBounds';
 import { serializeSvg } from './serialize';
@@ -206,8 +206,18 @@ it('frames the closed fill without the unused open subpath', () => {
 });
 
 it('frames a rotated circle by its drawn geometry', () => {
-  const path = { kind: 'ellipse', x: 0, y: 0, width: 100, height: 100 } as const;
+  const path = ellipsePath(0, 0, 50, 50);
   const bounds = svgBoundsOf([{ kind: 'path', path, fill: INK, rotation: Math.PI / 4 }]);
   expect(bounds.width).toBeCloseTo(100);
   expect(bounds.height).toBeCloseTo(100);
+});
+
+it('fits non-scaling ink in a smaller output viewport', () => {
+  const rect = { kind: 'rect', x: 0, y: 0, width: 100, height: 40 } as const;
+  const svg = serializeSvg([
+    { kind: 'path', path: rect, fill: INK },
+    pathNode(LINE, { paint: INK, width: { px: 10 }, cap: 'butt' }),
+  ], { width: 50, height: 22.5 });
+  const [, y, w, h] = viewBoxOf(svg);
+  expect(-y! * Math.min(50 / w!, 22.5 / h!)).toBeCloseTo(5);
 });

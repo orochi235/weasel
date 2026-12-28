@@ -21,9 +21,9 @@ import { transformPath, type Rect } from '@weasel-js/geom';
  * taken from unrotated geometry crops the document, and a group's `clip` cuts what its children add. A `hidden` node draws nothing
  * and is left out. Live text is its box, grown by its stroke, and given
  * `layoutOf` (`@weasel-js/text`'s `layoutTextPose`), by the lines it lays out into, which
- * an unwrapped line can run past the box.
+ * an unwrapped line can run past the box. Screen lengths use `pxPerUnit`, which defaults to one.
  */
-export function svgBoundsOf(nodes: SvgNode[], layoutOf?: TextLayoutOf): Rect {
+export function svgBoundsOf(nodes: SvgNode[], layoutOf?: TextLayoutOf, pxPerUnit = 1): Rect {
   let all: Box | null = null;
   const visit = (n: SvgNode, ctm: Matrix, clip: Box | undefined): void => {
     if (n.hidden) return;
@@ -38,7 +38,7 @@ export function svgBoundsOf(nodes: SvgNode[], layoutOf?: TextLayoutOf): Rect {
       visit(drawn, ctm, clip);
       return;
     }
-    const ink = intersect(clip, leafBox(drawn, ctm, layoutOf));
+    const ink = intersect(clip, leafBox(drawn, ctm, layoutOf, pxPerUnit));
     if (ink) all = all ? union(all, ink) : ink;
   };
   for (const n of nodes) visit(n, IDENTITY_MATRIX, undefined);
@@ -47,11 +47,30 @@ export function svgBoundsOf(nodes: SvgNode[], layoutOf?: TextLayoutOf): Rect {
   return { x: b.minX, y: b.minY, width: b.maxX - b.minX, height: b.maxY - b.minY };
 }
 
+/** Solve for the scale at which the requested viewport contains the measured ink. */
+export function fitSvgBounds(
+  nodes: SvgNode[], layoutOf: TextLayoutOf | undefined, { width, height }: { width?: number; height?: number },
+): Rect {
+  const initial = svgBoundsOf(nodes, layoutOf);
+  if (width === undefined && height === undefined) return initial;
+  const scaleOf = (b: Rect): number => Math.min(width === undefined ? Infinity : width / b.width,
+    height === undefined ? Infinity : height / b.height);
+  let scale = scaleOf(initial);
+  let box = initial;
+  for (let step = 0; step < 64 && Number.isFinite(scale) && scale > 0; step++) {
+    box = svgBoundsOf(nodes, layoutOf, scale);
+    const next = scaleOf(box);
+    if (Math.abs(next / scale - 1) < 1e-6) return box;
+    scale = next;
+  }
+  return initial;
+}
+
 /** The root-space box of what leaf `n` draws under `ctm`. */
-function leafBox(n: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, layoutOf?: TextLayoutOf): Box {
+function leafBox(n: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, layoutOf: TextLayoutOf | undefined, pxPerUnit: number): Box {
   // A framed path's stroke is drawn in its frame.
   const content = n.kind === 'path' && n.frame ? framedContentOf(n) : null;
-  if (content) return leafBox({ kind: 'path', ...content }, multiply(ctm, (n as SvgPathNode).frame!));
+  if (content) return leafBox({ kind: 'path', ...content }, multiply(ctm, (n as SvgPathNode).frame!), layoutOf, pxPerUnit);
   const ink = n.kind === 'text' ? textInkBox(n, layoutOf) : null;
   const b = n.kind === 'path' ? pathBounds(n.path)
     : ink ? ink.box
@@ -59,10 +78,10 @@ function leafBox(n: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, layoutOf?:
   const frame = n.kind === 'path' ? null : poseFrameOf(n);
   const local = frame ? multiply(ctm, frame)
     : n.rotation ? rotateAboutCenter(ctm, b, n.rotation) : ctm;
-  if (n.kind !== 'path') return grown(mapped(b, local), ink?.pxReach ?? 0);
+  if (n.kind !== 'path') return grown(mapped(b, local), (ink?.pxReach ?? 0) / pxPerUnit);
   const filled = n.fill.kind !== 'none';
   if (n.stroke && typeof n.stroke.width !== 'number' && (!drawsOutline(n) || drawsAlignedCopy(n.stroke))) {
-    return nonScalingBox(n.path, filled, n.stroke, local);
+    return nonScalingBox(n.path, filled, n.stroke, local, pxPerUnit);
   }
   const stroke = n.stroke && kitStroke(n.stroke);
   if (axisAligned(local)) return mapped(inked(b, filled, stroke && strokeBox(n.path, stroke, b)), local);
@@ -77,8 +96,8 @@ function axisAligned([a, b, c, d]: Matrix): boolean {
 
 function strokeRegions(path: Path, stroke: Stroke, local: Matrix): Path[] {
   const regions: Path[] = [];
-  const shell = strokeToPath(path, withoutHeadsApart(stroke));
-  if (shell.commands.length > 0) regions.push(transformPath(shell, local));
+  const shell = stroke.paint && strokeToPath(path, withoutHeadsApart(stroke));
+  if (shell && shell.commands.length > 0) regions.push(transformPath(shell, local));
   for (const part of headParts(path, stroke)) {
     if (part.paint === 'line') {
       regions.push(transformPath(part.path, local));
@@ -103,18 +122,18 @@ const HEADS = ['markerStart', 'markerMid', 'markerEnd'] as const;
 
 /** The root-space box of `path` under `local`, its `stroke` drawn after `local` moves it, at a width in root units,
  *  while a head with a size of its own is drawn in the path's user space and scales with it. */
-function nonScalingBox(path: Path, filled: boolean, stroke: SvgStroke, local: Matrix): Box {
+function nonScalingBox(path: Path, filled: boolean, stroke: SvgStroke, local: Matrix, pxPerUnit: number): Box {
   const kit = kitStroke(stroke);
-  const width = resolveScreenLength(stroke.width, 1);
+  const width = resolveScreenLength(stroke.width, pxPerUnit);
   const scale = uniformScaleOf(local);
-  const scaled: Stroke = { ...kit };
+  const scaled: Stroke = { ...kit, width };
   // Its sized heads alone, in the path's user space: `strokedBounds` leaves the line of an inner stroke out.
-  const heads: Stroke = { ...kit, align: 'inner' };
+  const heads: Stroke = { ...kit, width, align: 'inner' };
   for (const role of HEADS) {
     const ref = kit[role];
     delete heads[role];
     if (typeof ref !== 'object' || ref.size === undefined) continue;
-    const size = resolveMarkerSize(ref, width, 1);
+    const size = resolveMarkerSize(ref, width, pxPerUnit);
     scaled[role] = { ...ref, size: size * scale };
     heads[role] = { ...ref, size };
   }
@@ -125,10 +144,10 @@ function nonScalingBox(path: Path, filled: boolean, stroke: SvgStroke, local: Ma
   const b = pathBounds(moved);
   let ink = strokeBox(moved, scaled, b);
   if (separateMid && mid !== undefined) {
-    const sites = midSitesPath(path, stroke);
+    const sites = midSitesPath(path, { ...stroke, width });
     if (sites) {
       const carrier = transformPath(sites, local);
-      for (const { entry, path: head, size } of markerHeads(carrier, { ...scaled, markerStart: undefined, markerEnd: undefined, markerMid: mid }, width)) {
+      for (const { entry, path: head, size } of markerHeads(carrier, { ...scaled, markerStart: undefined, markerEnd: undefined, markerMid: mid }, width, undefined)) {
         const paints = paintedMarkerParts(entry, kit);
         const pad = paints.outline && entry.outline ? entry.outline.width * size / 2 : 0;
         if (!paints.fill && !paints.outline) continue;
