@@ -36,6 +36,31 @@ describe('a press on an exclusive affordance with a keymap open', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('warns of no dead claim when the keymap matches it and the action refuses', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const owner = 'dead-claim-refused';
+    const drag: Action = {
+      id: 'drag', label: 'drag', enabled: () => 'off', invoker: { timing: 'ongoing', start: vi.fn() },
+      defaultBinding: { kind: 'drag' },
+    };
+    const keymap: Contribution<never> = {
+      id: 'loupe', eligibility: { keymap: true },
+      bindings: [{
+        spec: { kind: 'drag', target: { kindOf: hitPredicate((h: unknown) => (h as { owner?: string }).owner === owner) } },
+        actionId: 'drag',
+      }],
+    };
+    const stack = createKeymapStack();
+    stack.push('loupe', 'Loupe');
+    const ctx = makeCtx({ actions: makeRegistry([drag]), entriesById: new Map([['loupe', keymap]]), keymaps: stack });
+    const press = {
+      kind: 'pointerdown', pointerId: 1, x: 0, y: 0, clientX: 0, clientY: 0, ...mods,
+      affordance: { kind: `layer:${owner}`, owner, strength: 'exclusive' },
+    } as InputEvent;
+    expect(stack.batch(() => createDispatcher().handleInput(press, ctx))).toBe('unhandled');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('warns of a dead claim when no binding inside or outside the keymap takes it', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const owner = 'dead-claim-nobody';
