@@ -96,7 +96,7 @@ describe('useThemeSave', () => {
     expect(result.current.notice).toEqual({ outcome: 'error', text: expect.stringContaining('has changed since this page loaded') });
   });
 
-  it('saves into a theme only the theme store has, which regenerates no tokens', async () => {
+  it('saves into a theme only the theme store has, keeping the edits its ungenerated tokens do not show', async () => {
     const win: ThemeDefinition = { name: 'win', extends: 'weasel', pins: { surface: { by: 'mode', dark: '#2a2a2a', light: '#c0c0c0' } } };
     const { api, puts, replace } = store(() => saved({ regenerated: false }));
     replace(win);
@@ -111,8 +111,15 @@ describe('useThemeSave', () => {
     expect(result.current).toMatchObject({ unsavable: false, pending: true });
     await act(() => result.current.save());
     expect(puts).toEqual([{ ...win, pins: { surface: { by: 'mode', dark: '#111111', light: '#c0c0c0' } } }]);
-    expect(history.settle).toHaveBeenCalledOnce();
-    expect(result.current.notice).toEqual({ outcome: 'saved', text: 'Saved to the win theme.' });
+    expect(history.settle).not.toHaveBeenCalled();
+    expect(result.current.notice).toEqual({
+      outcome: 'saved',
+      text: 'Saved to the win theme. The edits stay in the trial, since this theme’s tokens are not generated.',
+    });
+    expect(result.current.pending).toBe(true);
+    await act(() => result.current.save());
+    expect(puts).toHaveLength(2);
+    expect(result.current.notice?.outcome).toBe('saved');
   });
 
   it('says the dev server did not answer only when the request never reached it', async () => {

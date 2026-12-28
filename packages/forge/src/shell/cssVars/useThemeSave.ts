@@ -164,8 +164,8 @@ function withoutSaved({ scales, tokens }: ThemeEdits, before: VarsState): (state
   };
 }
 
-/** What a save did: why the trial keeps its edits, or the edits the theme now carries. */
-type Written = { readonly refused: string } | { readonly edits: ThemeEdits };
+/** What a save did: why it is reported as failed, or the edits it wrote and whether the theme's tokens now carry them. */
+type Written = { readonly refused: string } | { readonly edits: ThemeEdits; readonly regenerated: boolean };
 
 /**
  * Writes the theme edits in `before` into `theme`'s file, sorted again against the definition read from it, naming
@@ -185,12 +185,11 @@ async function writeEdits(api: ThemeApi, { name, chain: shown, selection }: Tria
   if (result.status === 'conflict') return { refused: `The ${name} theme’s file changed on disk while saving. Nothing was written; reload to edit against it.` };
   if (result.status === 'invalid') return { refused: result.message };
   noteWritten(name, definition);
-  if (!result.regenerated && result.problems.length > 0) {
-    // The trial's frame still has the old tokens, so its overrides are all that shows the edits.
+  if (result.regenerated) noteGenerated(name, definition);
+  else if (result.problems.length > 0) {
     return { refused: `Saved to ${title}, but the tokens were not regenerated: ${result.problems.join('; ')}. The edits stay in the trial.` };
   }
-  noteGenerated(name, definition);
-  return { edits };
+  return { edits, regenerated: result.regenerated };
 }
 
 /**
@@ -229,10 +228,16 @@ export function useThemeSave({ theme, themeApi, state, history, trialId = null }
         report({ outcome: 'error', text: written.refused });
         return;
       }
-      const { edits } = written;
+      const { edits, regenerated } = written;
+      const text = edits.leftOut.length > 0 ? `Saved to ${title}, except the edits listed.` : `Saved to ${title}.`;
+      if (!regenerated) {
+        // The trial still has the old tokens, so its overrides are all that shows the edits.
+        report({ outcome: 'saved', text: `${text} The edits stay in the trial, since this theme’s tokens are not generated.` });
+        return;
+      }
       stage = 'clear';
       history.settle(before, withoutSaved(edits, before));
-      report({ outcome: 'saved', text: edits.leftOut.length > 0 ? `Saved to ${title}, except the edits listed.` : `Saved to ${title}.` });
+      report({ outcome: 'saved', text });
     } catch (e) {
       report({ outcome: 'error', text: failure(stage, e, title) });
     }
