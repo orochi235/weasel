@@ -41,4 +41,3 @@ export function inBox(el: Element, e: Pick<PointerEvent, 'clientX' | 'clientY'>)
   const r = el.getBoundingClientRect();
   return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom;
 }
-

@@ -138,10 +138,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   });
 
   const [surfaceSwaps, takeSurface] = useElementSwaps(canvasRef);
-  useKeyLease(actions, enabled && keyboard !== false, canvasRef, surfaceSwaps);
-  useEffect(() => {
-    if (enabled && claimKeys) actions.activate({ keys: keyboard !== false });
-  }, [enabled, claimKeys, keyboard, actions]);
+  useDispatcherKeyLease(actions, canvasRef, surfaceSwaps, enabled, claimKeys, keyboard !== false);
 
   const takePresence = usePointerPresence();
   const keysWindow = keysOf?.ownerDocument.defaultView;
@@ -184,6 +181,16 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
     allDispatchers, dispatchersChanged, mountedRef, clientToLocalRef, controlsRef, pressesRef, ctxRef, heldPointer, kitSettingsRef, longPressRef, onClickRef, onDoubleClickRef, cursorRef, registryRef, requestRedrawRef, rootTargetRef, viewsRef, wheelFirstRef]);
 
   return useLiveBindingResolver(canvasRef, clientToLocalRef, ctxRef, rootTargetRef);
+}
+
+function useDispatcherKeyLease(
+  actions: ActionsRegistry, canvasRef: RefObject<HTMLElement | null>, surfaceSwaps: number,
+  enabled: boolean, claim: boolean, keyboard: boolean,
+): void {
+  useKeyLease(actions, enabled && keyboard, canvasRef, surfaceSwaps);
+  useEffect(() => {
+    if (enabled && claim) actions.activate({ keys: keyboard });
+  }, [enabled, claim, keyboard, actions]);
 }
 
 function usePointerPresence(): (element: HTMLElement | null) => PointerPresence | undefined {
