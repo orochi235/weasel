@@ -29,10 +29,14 @@ export function variationMetrics(sfnt: ArrayBuffer, tag: 'HVAR' | 'VVAR', coords
     if (table.getUint16(0) !== 1) return null;
     const deltaOf = itemVariationStore(table, table.getUint32(4), coords);
     if (!deltaOf) return null;
-    const lookup = (map: number) => (gid: number) => inRange(() => {
-      const [outer, inner]: [number, number] = map === 0 ? [0, gid] : deltaSetIndexes(table, map, gid);
-      return deltaOf(outer, inner);
-    }) ?? 0;
+    if (table.byteLength < 12) return null;
+    const lookup = (map: number) => inRange(() => {
+      const indexes = map === 0 ? null : deltaSetMap(table, map);
+      return (gid: number) => {
+        const [outer, inner] = indexes?.(gid) ?? [0, gid];
+        return deltaOf(outer, inner);
+      };
+    });
     const advance = lookup(table.getUint32(8));
     const bearingMap = table.byteLength >= 16 ? table.getUint32(12) : 0;
     return { advance, bearing: bearingMap === 0 ? null : lookup(bearingMap) };
@@ -41,15 +45,24 @@ export function variationMetrics(sfnt: ArrayBuffer, tag: 'HVAR' | 'VVAR', coords
 
 /** The delta set the DeltaSetIndexMap at `at` gives `index`, its last entry standing for every index past it. */
 export function deltaSetIndexes(table: DataView, at: number, index: number): [outer: number, inner: number] {
-  const [count, data] = table.getUint8(at) === 0 ? [table.getUint16(at + 2), at + 4] : [table.getUint32(at + 2), at + 6];
-  if (count === 0) return [0, index];
+  return deltaSetMap(table, at)(index);
+}
+
+function deltaSetMap(table: DataView, at: number): (index: number) => [outer: number, inner: number] {
+  const version = table.getUint8(at);
   const format = table.getUint8(at + 1);
+  if (version > 1 || format & 0xc0) throw new RangeError('unknown delta-set map format');
+  const [count, data] = version === 0 ? [table.getUint16(at + 2), at + 4] : [table.getUint32(at + 2), at + 6];
   const size = ((format >> 4) & 3) + 1;
-  const entryAt = data + Math.min(index, count - 1) * size;
-  let entry = 0;
-  for (let i = 0; i < size; i++) entry = entry * 256 + table.getUint8(entryAt + i);
+  if (data + count * size > table.byteLength) throw new RangeError('a delta-set map runs past its table');
+  if (count === 0) return (index) => [0, index];
   const inner = 2 ** ((format & 15) + 1);
-  return [Math.floor(entry / inner), entry % inner];
+  return (index) => {
+    const entryAt = data + Math.min(index, count - 1) * size;
+    let entry = 0;
+    for (let i = 0; i < size; i++) entry = entry * 256 + table.getUint8(entryAt + i);
+    return [Math.floor(entry / inner), entry % inner];
+  };
 }
 
 /**

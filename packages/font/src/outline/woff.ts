@@ -30,10 +30,10 @@ export async function sfntFromWoff(bytes: ArrayBuffer): Promise<ArrayBuffer> {
     const at = WOFF_HEADER_BYTES + i * WOFF_RECORD_BYTES;
     const compLength = view.getUint32(at + 8);
     const origLength = view.getUint32(at + 12);
+    if (compLength > origLength) throw damaged('a table’s stored length exceeds its original length');
     return {
       tag: tagAt(view, at), offset: view.getUint32(at + 4), compLength, origLength,
-      // As opentype.js reads it: a table no shorter compressed than whole is stored whole.
-      stored: compLength < origLength ? compLength : origLength,
+      stored: compLength,
     };
   });
   for (const r of records) if (r.offset + r.stored > bytes.byteLength) throw damaged('a table runs past the end of the file');

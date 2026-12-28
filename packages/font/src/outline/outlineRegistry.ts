@@ -35,34 +35,13 @@ import { notifyGlyphReady } from '../glyphReady';
 import type { OutlineFace, OutlineParser } from './OutlineFace';
 import { normalizeVariant, type FontStyle, type FontVariant } from '../fontStyle';
 import { cssString } from '../cssFamily';
-import { createOpenTypeParser, openTypeParser } from './opentypeParser';
+import { parserFor, type RegisterFontOutlinesOptions } from './outlineRegistrationOptions';
 import { closeContours } from './closeContours';
 import { isArrayBuffer, readShared, type OutlineSource } from './readOutlineSource';
 import { emitOutlineBytes, emitOutlineRemoved, type OutlineCssSource } from './outlineDom';
 
+export type { RegisterFontOutlinesOptions } from './outlineRegistrationOptions';
 export type { OutlineSource } from './readOutlineSource';
-
-
-/** Options for registering an outline font. */
-export interface RegisterFontOutlinesOptions {
-  /** Override the default opentype.js parser. Mostly a test seam; also the
-   *  hook for a consumer who already has a font parser in their bundle. */
-  parser?: OutlineParser;
-  /**
-   * The font opentype.js already parsed from this registration's bytes, which then are not parsed again: the face,
-   * GPOS kerning included, is the one the default parser would build from them. The source must be that one font,
-   * not the collection holding it. Not with `parser`.
-   */
-  parsed?: import('opentype.js').Font;
-  /**
-   * The `@font-face` `src` that gives DOM text this face — what the text edit
-   * overlay sets its glyphs in, so they match the canvas's. Defaults to
-   * `url(…)` of a URL source and to the bytes themselves otherwise; a face
-   * whose bytes the browser cannot load directly, such as one member of a
-   * `.ttc`, names it here instead (`local("Helvetica-Bold")`).
-   */
-  cssSrc?: string;
-}
 
 /** Load state of one registered face. */
 export type OutlineStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -75,7 +54,9 @@ export interface OutlineFaceInfo {
   readonly status: OutlineStatus;
 }
 
-interface FaceSlot extends OutlineFaceInfo {
+type FaceRegistration = OutlineFaceInfo & { readonly token: object };
+
+interface FaceSlot extends FaceRegistration {
   source: OutlineSource;
   cssSrc: string | undefined;
   parser: OutlineParser;
@@ -105,11 +86,6 @@ const slots = createReflectable<FaceSlot>({ name: 'font outlines' });
 
 /** Every registered outline face, keyed `family|weight|style`. */
 export const fontOutlineRegistry: Reflection<OutlineFaceInfo> = slots.reflection;
-
-function parserFor({ parser, parsed }: RegisterFontOutlinesOptions): OutlineParser {
-  if (parser && parsed) throw new Error('registerFontOutlines takes a parser or a parsed font, not both');
-  return parser ?? (parsed ? createOpenTypeParser(undefined, parsed) : openTypeParser);
-}
 
 function slotKey(family: string, weight: number, style: FontStyle): string {
   return `${family}|${weight}|${style}`;
@@ -156,11 +132,11 @@ export function registerOutlineFace(
   variant: FontVariant,
   source: OutlineSource,
   opts: RegisterFontOutlinesOptions,
-): { registration: OutlineFaceInfo; release: () => void } {
+): { registration: FaceRegistration; release: () => void } {
   const { weight, style } = normalizeVariant(variant);
   const key = slotKey(family, weight, style);
   const slot: FaceSlot = {
-    family, weight, style, source,
+    family, weight, style, source, token: {},
     cssSrc: opts.cssSrc,
     parser: parserFor(opts),
     status: 'idle',
@@ -184,8 +160,17 @@ export function registerOutlineFace(
   if (isArrayBuffer(source)) announceBytes(slot, source);
   return {
     registration: slot,
-    release: () => { if (slots.get(key) === slot && dropSlot(key)) notifyGlyphReady(); },
+    release: releaseRegistration(key, slot.token),
   };
+}
+
+function releaseRegistration(key: string, token: object): () => void {
+  return () => { if (slots.get(key)?.token === token && dropSlot(key)) notifyGlyphReady(); };
+}
+
+/** The current registration's identity and status, for local font requests. */
+export function outlineRegistration(family: string, weight: number, style: FontStyle): FaceRegistration | undefined {
+  return slots.get(slotKey(family, weight, style));
 }
 
 /** Drop a registration. Glyphs already handed out stay valid — they are

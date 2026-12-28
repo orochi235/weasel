@@ -19,7 +19,7 @@
 
 import type { FontStyle } from '../fontStyle';
 import { createOpenTypeParser } from './opentypeParser';
-import { listFontOutlines, outlineCssSource, registerOutlineFace, type OutlineFaceInfo } from './outlineRegistry';
+import { listFontOutlines, outlineRegistration, registerOutlineFace } from './outlineRegistry';
 import { caselessFamily, cssString } from '../cssFamily';
 
 /**
@@ -285,11 +285,15 @@ interface FaceHold { count: number; release: () => void; source: string }
 const sourceOf = (font: LocalFontData): string => font.postscriptName || `${font.fullName}|${font.style}`;
 
 /** The hold on each registration this module made. A later call may replace any of them, whatever `replace` says. */
-const holds = new WeakMap<OutlineFaceInfo, FaceHold>();
+const holds = new WeakMap<object, FaceHold>();
 
 function retain(hold: FaceHold): () => void {
   hold.count++;
   return () => { if (--hold.count === 0) hold.release(); };
+}
+
+function releaseAll(releases: (() => void)[]): () => void {
+  return () => { for (const release of releases.splice(0)) release(); };
 }
 
 /**
@@ -329,16 +333,15 @@ export async function registerLocalFontOutlines(
 
   const data = await query.call(globalThis);
   const wanted = new Set<string>();
-  const made: (() => boolean)[] = [];
-  const kept: (() => boolean)[] = [];
+  const made = new Set<object>();
+  const kept = new Set<object>();
   const releases: (() => void)[] = [];
   for (const { family, font, variant } of chooseFaces(data, opts.families)) {
-    const current = () => outlineCssSource(family, variant.weight, variant.style)?.registration;
-    const existing = current();
+    const existing = outlineRegistration(family, variant.weight, variant.style);
     wanted.add(family);
-    const held = existing && holds.get(existing);
+    const held = existing && holds.get(existing.token);
     if (existing && !held && !opts.replace) {
-      kept.push(() => current() === existing);
+      kept.add(existing.token);
       continue;
     }
     // Shared only while it is still the face this request chose and can still serve: a failed load stays failed, and
@@ -355,21 +358,29 @@ export async function registerLocalFontOutlines(
       // the collection file a second time.
       cssSrc: font.postscriptName ? `local(${cssString(font.postscriptName)})` : undefined,
     });
-    made.push(() => current() === registration);
+    made.add(registration.token);
     // Requests holding the face this replaced still want one here, so their hold passes to the new registration.
     const hold = held ?? { count: 0, release, source: '' };
     hold.release = release;
     hold.source = sourceOf(font);
-    holds.set(registration, hold);
+    holds.set(registration.token, hold);
     releases.push(retain(hold));
   }
   // Read once every face has landed: registering one tells subscribers, who may drop it or register their own over it.
-  const outlined = new Set(listFontOutlines().map((face) => face.family));
+  const outlined = new Set<string>();
+  let faces = 0;
+  let keptFaces = 0;
+  for (const { family, weight, style } of listFontOutlines()) {
+    outlined.add(family);
+    const current = outlineRegistration(family, weight, style);
+    if (current && made.has(current.token)) faces++;
+    if (current && kept.has(current.token)) keptFaces++;
+  }
   const families = [...wanted].filter((family) => outlined.has(family)).sort((a, b) => a.localeCompare(b));
   return {
     result: {
-      families, faces: made.filter((isCurrent) => isCurrent()).length, kept: kept.filter((isCurrent) => isCurrent()).length,
+      families, faces, kept: keptFaces,
     },
-    release: () => { for (const release of releases.splice(0)) release(); },
+    release: releaseAll(releases),
   };
 }

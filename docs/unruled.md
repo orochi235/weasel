@@ -774,7 +774,7 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1866): an outline face applies `GSUB`'s required variation feature,
   `rvrn`, at its instance's coordinates (all zeros for the stored font) wherever a code point becomes a glyph, so the
   outline, the advance, kerning and the embedding use one glyph. Only `rvrn`'s single substitutions (type 1, and type 1
-  behind an Extension) apply, in LookupList order, with no lookup flags read; optional and contextual features stay
+  behind an Extension) apply, in LookupList order and subject to lookup flags; optional and contextual features stay
   with the shaper (`font.outline.parser` D41).
 - 2026-12-25 (the ruling's direction, scour fix 1866): machine-font outlines put a family's plain Heavy at 800 beside a
   plain Black at 900 of the same slant when nothing else holds 800 there; otherwise Black keeps 900 over Heavy in any
@@ -11442,6 +11442,23 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling’s direction): A held operation ends when a journal opens over its stack, even if the journal is later canceled.
   The optional `observeJournal` subscription reports journal changes separately from stack changes
   (routing.interactions.actions.invoke D58).
+
+## Audit scour fix 2408 (2026-12-28): glyph record boundaries
+
+- 2026-12-28 (the ruling's direction): a glyph's loca range must fit in glyf. The final glyph alone may end beyond
+  glyf and is clipped to the table, as FreeType does, so the outline reader and static export can still draw it (D27).
+
+- 2026-12-28 (the ruling's direction): outline registration options admit a custom parser or a pre-parsed font.
+  Passing both is rejected by the type, and by the entry point for JavaScript callers (D38).
+
+- 2026-12-28 (the ruling's direction): budget exhaustion keeps every GPOS value or GDEF caret in that table at
+  the default instance, and static export removes the variation store. A subtable that cannot be read is left intact (D34).
+- 2026-12-28 (the ruling's direction): required substitutions use the same script selection and GDEF lookup flags
+  as pair positioning. A glyph takes the first default LangSys that substitutes it, with Latin and then DFLT
+  preferred. Required feature indexes count, and language-specific lookups apply only in the shaper (D23, D24).
+- 2026-12-28 (the ruling's direction): static positioning preserves both design-unit variation deltas and ppem
+  Device adjustments. Rebuilt subtables have private records and extension wrappers. If the required offsets cannot
+  be represented, GPOS keeps its default values throughout (D25, D35).
 ## Audit scour fix 2403 (2026-12-28): 3D snaps and camera
 
 - 2026-12-28 (the ruling's direction): a drag on a 3D aim in another kernel3d view grabs its far rectangle and pans on the level plane through the grab. The ground remains the reference for 2D aims.
@@ -11505,3 +11522,14 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   compensate for the row at the previous width. Wrapping moves the workspace as it does when the width
   changes alone. Compensating for the whole strip height would hold the content still through the wrap too
   (scour fix 2405, editor.hooks~b2 D28).
+## Audit scour fix 2408 (2026-12-28): static font instances
+
+- 2026-12-28 (the ruling's direction, scour fix 2408): scaled TrueType composite offsets use the magnitudes of the
+  matrix rows, as FreeType does. The full matrix transforms the component's points (font.outline.sfnt~b2 D45).
+- 2026-12-28 (the ruling's direction, scour fix 2408): static TrueType exports settle COLR paints and clip boxes at
+  the selected instance. If variable COLR data cannot be settled, the export uses the glyph outlines
+  (font.outline.sfnt~b2 D22).
+- 2026-12-28 (the ruling's direction, scour fix 2408): static TrueType exports derive family, style, and full names
+  from the selected instance's localized names. Regular, Bold, Italic, and Bold Italic share the legacy family name.
+  Other styles use a distinct legacy family and preserve the typographic family. The legacy style drives the bold
+  and regular flags, with the italic axis taking precedence for slant (font.outline.sfnt~b2 D30).
