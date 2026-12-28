@@ -331,3 +331,27 @@ it('keeps an obtuse arrow from taking the pixel just behind its butt cap', () =>
   };
   expect(axisHandleAt([under, over], { x: 0.75, y: 0 })).toBe(under);
 });
+
+it('draws the handle at the depth of the writable sources of a derived selection', () => {
+  const ids = ['a', 'b', 'proxy'] as NodeId[];
+  const [a, b, proxy] = ids as [NodeId, NodeId, NodeId];
+  const r = rig([], undefined, createCamera({ distance: 10 }));
+  const scene = createScene<object, 'solids', Pose3>({
+    composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'solids' }],
+    initial: [
+      { id: a, kind: 'mark', layer: 'solids', pose: pose3({ x: 0, y: 0, z: -10 }), data: {} },
+      { id: b, kind: 'mark', layer: 'solids', pose: pose3({ x: 2, y: 0, z: -10 }), data: {} },
+      { id: proxy, kind: 'mark', layer: 'solids', pose: pose3({ x: 0, y: 0, z: 0 }), data: {},
+        dependsOn: [a, b], derivePose: () => pose3({ x: 0, y: 0, z: 0 }) },
+    ],
+  });
+  const world = { ...r.world, scene };
+  r.selection.set([proxy]);
+  const move = createAxisMove(world, { selection: r.selection });
+  const handle = move.handles(r.vp).find((h) => h.axis === 'x')!;
+  expect(handle.from.x).toBeCloseTo(projectPoint({ x: 1, y: 0, z: -10 }, r.vp)!.x, 8);
+  const press = { x: (handle.from.x + handle.to.x) / 2, y: handle.from.y };
+  dragFrom({ ...r, world, move, ids }, press, { ...press, x: press.x + 20 });
+  const next = move.handles(r.vp).find((h) => h.axis === 'x')!;
+  expect(next.from.x).toBeCloseTo(handle.from.x + 20, 8);
+});
