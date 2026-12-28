@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { commitOps, createScene, type ActionDeps } from '@weasel-js/core';
 import {
   EDGE_DERIVE_PATH, FLOWCHART_STENCILS, FLOWCHART_TYPE, MIND_MAP_STENCILS, MIND_MAP_TYPE, ORG_CHART_TYPE, ORG_STENCILS,
-  sceneParticipants, setDiagramType, stencilInsertOps, type ContainerStencil, type DiagramStencil, type DiagramType,
+  diagramTypeOf, sceneParticipants, setDiagramType, stencilInsertOps, type ContainerStencil, type DiagramStencil, type DiagramType,
 } from '@weasel-js/diagram';
 import { autoLayoutAction } from './autoLayout';
 import { CHART_LAYERS, CHART_REGISTRY, type ChartData, type ChartLayer, type ChartPose, type ChartScene } from './chartDocument';
@@ -51,7 +51,7 @@ type Participants = ReturnType<typeof joined>['participants'];
 
 /** Whether Auto layout is on for `scene`. */
 const on = (scene: ChartScene, type: DiagramType, participants: Participants): boolean => {
-  setDiagramType(scene, type.id);
+  if (diagramTypeOf(scene).id !== type.id) setDiagramType(scene, type.id);
   return autoLayoutAction(scene, participants).enabled!({ scene } as unknown as ActionDeps) === true;
 };
 
@@ -94,6 +94,7 @@ describe('autoLayoutAction', () => {
   it("runs the type's layout as one undo entry, which puts every shape back", () => {
     const { scene, ids, participants } = joined();
     const before = ids.map((id) => scene.get(id as never)!.pose);
+    setDiagramType(scene, TREE.id);
     const depth = scene.historyIndex();
     layOut(scene, TREE, participants);
     expect(ids.map((id) => scene.get(id as never)!.pose)).not.toEqual(before);
