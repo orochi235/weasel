@@ -47,7 +47,7 @@ export function storedRounding(
     });
   };
   return (c, maps) => {
-    const carried = together(c, maps);
+    const carried = c.kind !== 'fixed' && together(c, maps);
     return (v) => {
       const handle = v >= 2 * n;
       const [a, k] = [handle ? Math.floor((v - 2 * n) / 4) : v >> 1, v % 2];

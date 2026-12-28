@@ -138,15 +138,19 @@ export function unsatisfiedConstraints(
       out.push(i);
       return;
     }
+    const rounding = roundingFor?.(c, opts.projections?.[i]);
     if (c.kind === 'fixed') {
       const at = reference?.[c.anchor];
       const p = points[c.anchor];
-      if (at && !(Math.hypot(at.x - p.x, at.y - p.y) <= tolerance)) out.push(i);
+      if (at) {
+        r.set([at.x - p.x, at.y - p.y]);
+        slack.set([rounding?.(2 * c.anchor) ?? 0, rounding?.(2 * c.anchor + 1) ?? 0]);
+        if (!withinRounding(r, slack, 2, tolerance)) out.push(i);
+      }
       return;
     }
     if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length, opts.projections?.[i]);
     slack.fill(0);
-    const rounding = roundingFor?.(c, opts.projections?.[i]);
     // One coordinate rounds once, however many terms read it: its derivatives add before the rounding is sized,
     // so an anchor read through two views of its path cancels where its two readings do.
     for (const row of byCoordinate) row.clear();

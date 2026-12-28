@@ -249,3 +249,10 @@ it('checks storage rounding in each coincidence residual axis', () => {
     { kind: 'coincident', anchors: [0, 1] },
   ], { float32: true })).toEqual([0]);
 });
+
+
+it('allows storage rounding at a fixed reference', () => {
+  expect(unsatisfiedConstraints([P(32768, 0)], [{ kind: 'fixed', anchor: 0 }], {
+    float32: true, reference: [P(32768.0015, 0)],
+  })).toEqual([]);
+});
