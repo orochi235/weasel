@@ -57,27 +57,42 @@ export function deferredStart(
     }
     return inner;
   };
-  const onMove = (ctx: InvocationCtx): void | 'pass' => {
-    if (end()) return;
-    if (!inner) {
-      if (failed || starting || shortOf(ctx)) return;
-      const started = begin(ctx);
-      if (!started) return;
-      if (isEmptyOngoingHandle(started)) return 'pass';
-      const early = end();
-      if (early) {
-        started.onEnd?.(early.ctx, early.reason);
-        return;
-      }
+  let queued: InvocationCtx[] | undefined;
+  const firstMove = (started: OngoingHandle, ctx: InvocationCtx): void | 'pass' => {
+    const pending = [ctx];
+    queued = pending;
+    try {
       try {
         hear(started);
       } catch (err) {
         threw(err, 'subscribe', ctx);
         return;
       }
-      if (end()) return;
+      for (const move of pending) {
+        if (end()) return;
+        if (started.onMove?.(move) === 'pass') return 'pass';
+      }
+    } finally {
+      queued = undefined;
     }
-    return inner?.onMove?.(ctx);
+  };
+  const onMove = (ctx: InvocationCtx): void | 'pass' => {
+    if (end()) return;
+    if (queued) {
+      queued.push(ctx);
+      return;
+    }
+    if (inner) return inner.onMove?.(ctx);
+    if (failed || starting || shortOf(ctx)) return;
+    const started = begin(ctx);
+    if (!started) return;
+    if (isEmptyOngoingHandle(started)) return 'pass';
+    const early = end();
+    if (early) {
+      started.onEnd?.(early.ctx, early.reason);
+      return;
+    }
+    return firstMove(started, ctx);
   };
   const onEnd = (ctx: InvocationCtx, reason: 'commit' | 'cancel'): void => {
     ended = { ctx, reason };
