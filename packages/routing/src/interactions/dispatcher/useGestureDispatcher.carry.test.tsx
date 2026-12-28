@@ -86,7 +86,7 @@ describe('useGestureDispatcher — carry channel', () => {
     const action: Action = { id: 'place', label: 'Place', defaultBinding: { kind: 'carry' }, invoker: { timing: 'immediate', run } };
     const inset = createDispatcher();
     const handled = vi.spyOn(inset, 'handleInput');
-    const viewAt = (x: number) => x >= 200 ? 'inset' : null;
+    const viewAt = (_pointer: number | null, x: number) => ({ id: x >= 200 ? 'inset' : null });
     const target = {
       id: 'inset', dispatcher: inset, affordanceAt: undefined, classifyTarget: undefined,
       clientToWorld: (x: number, y: number) => maps ? { x: x - 200, y } : null,

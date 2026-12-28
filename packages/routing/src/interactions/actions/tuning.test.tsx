@@ -22,10 +22,10 @@ function immediate(run = vi.fn()): Action {
 
 describe('tuneAction', () => {
   it.each([true, false])('passes all tuning layers to an overriding gate, with an original gate: %s', (own) => {
-    const action = own ? { ...immediate(), enabled: () => false } : immediate();
+    const action: Action = own ? { ...immediate(), enabled: () => 'not-applicable' } : immediate();
     const tuned = tuneAction(action, [
       { params: { axis: 'x' } },
-      { enabled: (_deps, _at, _carried, params) => params?.axis === 'x' && params.size === 2 },
+      { enabled: (_deps, _at, _carried, params) => params?.axis === 'x' && params.size === 2 ? true : 'not-applicable' },
       { params: { size: 2 } },
     ]);
     expect(tuned.enabled?.({}, undefined, undefined, undefined)).toBe(true);

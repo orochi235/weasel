@@ -63,7 +63,7 @@ describe('keeping an operation under a history limit', () => {
 describe('adjusting a gesture', () => {
   it.each(['drop', 'paste'] as const)('keeps the %s items for ongoing and immediate replay gates', (kind) => {
     const { doc, node, registry, grow, send } = setup();
-    const enabled: Action['enabled'] = (_deps, _at, carried) => carried?.items.some((item) => item.mime === 'image/png') ?? false;
+    const enabled: Action['enabled'] = (_deps, _at, carried) => carried?.items.some((item) => item.mime === 'image/png') ? true : 'not-applicable';
     const event = { kind, x: 4, y: 5, items: [{ kind: 'file', mime: 'image/png', file: new File(['x'], 'x.png') }] };
     const binding = { kind };
     const release = registry.register(heldGrow(grow, { defaultBinding: binding, enabled }));
@@ -84,7 +84,7 @@ describe('adjusting a gesture', () => {
     const { doc, node, registry, grow, send } = setup();
     registry.register({
       id: 'grow', label: 'Grow', params: PARAMS, defaultBinding: { kind: 'doubleClick' },
-      enabled: (_deps, point) => point?.x === 3,
+      enabled: (_deps, point) => point?.x === 3 ? true : 'not-applicable',
       invoker: { timing: 'immediate', run: (_deps, params) => { grow(byOf(params)); } },
     });
     send({ kind: 'doubleclick', x: 5, y: 5, pressX: 3, pressY: 5 });
@@ -102,7 +102,7 @@ describe('adjusting a gesture', () => {
     const noop: Op = { apply: () => {}, invert: () => noop };
     registry.register(heldGrow(() => { viewHistory.applyOps([noop], 'Grow'); }, {
       requires: [historyName],
-      enabled: (deps) => allowed && deps?.history === viewHistory,
+      enabled: (deps) => allowed && deps?.history === viewHistory ? true : 'not-applicable',
     }));
     hold((event) => { send(event, viewDeps); });
     expect(history.undoDepth()).toBe(0);

@@ -355,7 +355,8 @@ describe('useGestureDispatcher — which drags a canvas accepts', () => {
     const action: Action = {
       ...makeProbeAction({ kind: 'drop' }, run),
       enabled: (_deps, _point, carried) => carried?.items.some((item) =>
-        item.kind === 'string' ? item.text.startsWith('https://') : item.pending === 'string') ?? false,
+        item.kind === 'string' ? item.text.startsWith('https://') : item.kind === undefined && item.pending === 'string')
+        ? true : 'not-applicable',
     };
     const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
     const canvas = container.querySelector('canvas')!;
