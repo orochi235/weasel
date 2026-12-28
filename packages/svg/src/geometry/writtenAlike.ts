@@ -11,7 +11,8 @@ import { withFrame } from './framedPath';
 import type { Matrix, SvgNode, SvgPathNode } from '../types';
 
 /** Close enough that one is the other written to six places and read back, into float32 where a path holds it. */
-const close = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-5 * Math.max(1, Math.abs(a), Math.abs(b));
+const close = (a: number, b: number): boolean =>
+  (Number.isFinite(a) && Number.isFinite(b) ? Math.abs(a - b) <= 1e-5 * Math.max(1, Math.abs(a), Math.abs(b)) : Object.is(a, b));
 
 /** Whether `read` draws as `written` does. A part's opacity of 1 is its having none. */
 export function writtenAlike(written: SvgNode, read: SvgNode): boolean {

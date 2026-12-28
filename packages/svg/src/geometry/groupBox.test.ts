@@ -135,3 +135,10 @@ describe('a painted group moved in a file whose scene metadata states its box', 
     expect(kid!.pose).toMatchObject({ x: 30 + content, y: 40 });
   });
 });
+
+describe('a painted group whose border has per-vertex widths', () => {
+  it.each([Infinity, 3])('keeps them and a join threshold of %s', (varyingWidthJoinThreshold) => {
+    const { drafts } = throughFile({ data: { border: { ...BORDER, vertexWidths: [2, 6, 2, 6], varyingWidthJoinThreshold } } });
+    expect(drafts[0]!.data).toMatchObject({ border: { vertexWidths: [2, 6, 2, 6], varyingWidthJoinThreshold } });
+  });
+});
