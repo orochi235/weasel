@@ -5,10 +5,9 @@
  * nested one, belongs to no group, so the leaves beneath keep it resolved.
  */
 import { setsOwn, type StyleContext } from '../cascade/cascade';
-import { isPlacedInCoordinates, needsBox, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from '../geometry/paintThroughMatrix';
+import { movesPaint, needsBox, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from '../geometry/paintThroughMatrix';
 import { readPaint, readStroke, setsOwnFill, setsOwnStroke } from './readPaint';
 import { withNonFiniteDash } from '../stroke/strokeOutlineSvg';
-import { isIdentity } from '../geometry/transform';
 import type { GradientTable } from './readGradients';
 import { deepEqual } from '@weasel-js/registry';
 import type { Paint } from '@weasel-js/core';
@@ -47,9 +46,9 @@ export function leafBakeOf(own: Matrix, fill: SvgPaint | undefined, stroke: SvgS
  *  `inherits` — an empty object when it takes nothing. `style` is `el`'s own.
  *  A paint the leaf resolved differently from its group's stays the leaf's own:
  *  a stroke that does not scale, one whose dashes its `pathLength` measures, and, through `bake`, a stroke whose width the
- *  leaf's transform scaled or a paint placed in coordinates it moved. */
+ *  leaf's transform scaled or a paint it moved. */
 export function inheritsFrom(el: Element, from: GroupPaintFrom, style: StyleContext, bake?: LeafBake): { inherits?: SvgInherits } {
-  const moved = (paint: Paint | undefined): boolean => bake != null && paint != null && isPlacedInCoordinates(paint) && !isIdentity(bake.own);
+  const moved = (paint: Paint | undefined): boolean => bake != null && paint != null && movesPaint(paint, bake.own);
   const fill = from.fill && !setsOwnFill(el, style) && !moved(bake?.fill);
   const stroke = from.stroke && !setsOwnStroke(el, style) && bake?.nonScaling !== true && bake?.ownDashes !== true
     && !(bake && Math.abs(uniformScaleOf(bake.own) - 1) > 1e-9) && !moved(bake?.stroke);
@@ -60,7 +59,7 @@ const quiet = (): void => {};
 
 /**
  * What the content `el` draws through its `own` transform, a `<use>`'s copy or a nested `<svg>`'s children, still
- * takes from the group around it: no paint `el` sets, and no stroke `own` scales or paint placed in coordinates it moves,
+ * takes from the group around it: no paint `el` sets, and no stroke `own` scales or paint it moves,
  * which the content resolves differently from the group. `style` is `el`'s own. `within` is the paint servers as the
  * content sees them, where a viewport resolves its percentages apart from the group's `gradients`: a paint that reads
  * differently through it is the content's own too.
