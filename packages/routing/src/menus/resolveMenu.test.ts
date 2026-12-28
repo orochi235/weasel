@@ -371,3 +371,9 @@ describe('resolveSchemaMenu: access letters through aliases and absence', () => 
     expect(es[0]).not.toHaveProperty('access');
   });
 });
+
+it('shows a named action alias under its own label', () => {
+  const cut = pref.action('cut', { name: 'Cut selection', label: 'Cut selected objects' });
+  const compact = { kind: 'alias', of: 'cut', name: 'Cut', description: '', default: undefined } as const;
+  expect(labels(resolveSchemaMenu(menu({ cut, compact }), sources()))).toEqual(['Cut selected objects', 'Cut']);
+});

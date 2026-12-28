@@ -11516,3 +11516,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-28 (the fixer’s call): Preference builders preserve both storage possibilities for optional `encoding` and `auto` options.
   Refusing optional options would prevent callers from sharing options across declarations.
+
+- 2026-12-28 (the fixer’s call): A projected preference alias uses its own metadata. Row width inherits from the target unless the alias
+  declares a width, and the target’s button label follows its name on action aliases. Target metadata was the alternative.

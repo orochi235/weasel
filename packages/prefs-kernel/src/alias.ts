@@ -1,3 +1,4 @@
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { prefLeafLacks } from './lacks';
 import type { PrefLeaf, PrefValuelessBase } from './schema';
 
@@ -46,26 +47,50 @@ export function prefAliasName(alias: PrefAlias, target?: PrefLeaf): string {
   return target === undefined ? 'Alias' : target.name;
 }
 
-/** A leaf drawn through an alias: the target, under the alias's own name, description, access letter, short forms,
- *  icon, and disabled reason where it gives them. A name of its own drops the target's short forms and access letter,
- *  both made from its name. Where it sits and whether it hides are the alias's alone: the target's `pair`, `heading`,
- *  and `hidden` speak for its own row, never the alias's. */
+const aliasField = {
+  kind: 'target',
+  default: 'target',
+  auto: 'target',
+  absentIsDefault: 'target',
+  scopes: 'target',
+  defaultScope: 'target',
+  type: 'target',
+  showIf: 'target',
+  enableIf: 'target',
+  name: 'text',
+  description: 'text',
+  block: 'override',
+  icon: 'override',
+  disabledReason: 'text',
+  short: 'named',
+  access: 'named',
+  hidden: 'own',
+  pair: 'own',
+  heading: 'own',
+  meta: 'own',
+  tags: 'merge',
+} satisfies Record<keyof PrefBase<string, unknown>, 'target' | 'text' | 'override' | 'named' | 'own' | 'merge'>;
+
+/** A target leaf drawn with the alias's presentation. A name of its own replaces the target's access letter,
+ *  short forms, and action label. Row placement, visibility, and metadata belong to the alias. */
 export function prefAliasedLeaf(alias: PrefAlias, target: PrefLeaf): PrefLeaf {
-  const { short: _short, access: _access, pair: _pair, heading: _heading, hidden: _hidden, ...rest } = target;
-  const own = alias.name !== '';
-  const short = alias.short ?? (own ? undefined : target.short);
-  const access = alias.access || (own ? undefined : target.access);
-  return {
-    ...rest,
-    ...(short ? { short } : {}),
-    name: prefAliasName(alias, target),
-    description: alias.description === '' ? target.description : alias.description,
-    ...(access ? { access } : {}),
-    ...(alias.icon ? { icon: alias.icon } : {}),
-    ...(alias.disabledReason ? { disabledReason: alias.disabledReason } : {}),
-    ...(alias.hidden ? { hidden: alias.hidden } : {}),
-    ...(alias.pair ? { pair: alias.pair } : {}),
-    ...(alias.heading ? { heading: alias.heading } : {}),
-    ...(alias.tags ? { tags: [...(target.tags ?? []), ...alias.tags] } : {}),
-  };
+  const projected = { ...target };
+  const named = alias.name !== '';
+  for (const [key, rule] of Object.entries(aliasField)) {
+    if (rule === 'target') continue;
+    const own = getOwn(alias as unknown as Record<string, unknown>, key);
+    const held = getOwn(target as unknown as Record<string, unknown>, key);
+    let value: unknown;
+    switch (rule) {
+      case 'text': value = own || held; break;
+      case 'override': value = own ?? held; break;
+      case 'named': value = (own === '' ? undefined : own) ?? (named ? undefined : held); break;
+      case 'own': value = own; break;
+      case 'merge': value = alias.tags ? [...(target.tags ?? []), ...alias.tags] : target.tags; break;
+    }
+    if (value === undefined) Reflect.deleteProperty(projected, key);
+    else setOwn(projected as unknown as Record<string, unknown>, key, value);
+  }
+  if (named && target.kind === 'action') Reflect.deleteProperty(projected, 'label');
+  return projected;
 }
