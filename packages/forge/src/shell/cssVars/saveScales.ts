@@ -89,12 +89,18 @@ function branchingAxis(root: ThemeDefinition, holder: Holder, key: string | numb
  * names: every axis value agreeing with `selection` on these reads the same number.
  */
 function pathAxes(root: ThemeDefinition, holder: Holder, key: string | number, selection: AxisChoice, into = new Set<string>(), depth = 0): Set<string> {
-  let value = ownAt(holder, key);
+  return axesRead(root, ownAt(holder, key), selection, into, depth);
+}
+
+function axesRead(root: ThemeDefinition, value: unknown, selection: AxisChoice, into: Set<string>, depth: number): Set<string> {
   while (isByAxis(value)) {
     into.add(value.by);
     const at = getOwn(selection, value.by);
-    if (at === undefined || at === 'by' || !Object.hasOwn(value, at)) return into;
-    value = (value as unknown as Holder)[at];
+    if (at === undefined || at === 'by') return into;
+    value = getOwn(value as unknown as Holder, at);
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) axesRead(root, item, selection, into, depth);
   }
   const seed = seedReference(value);
   return seed === undefined || depth > 16 ? into : pathAxes(root, (root.seeds ?? {}) as Holder, seed, selection, into, depth + 1);
@@ -187,11 +193,7 @@ function listAt(scale: Holder, selection: AxisChoice): unknown[] | undefined {
 function ruleAxes(root: ThemeDefinition, scale: Holder, selection: AxisChoice): Set<string> {
   const kind = kindOf(scale);
   if (kind === null) return new Set();
-  const axes = pathAxes(root, scale, RULE_KEYS[kind], selection);
-  if (kind !== 'factors') return axes;
-  const list = listAt(scale, selection);
-  list?.forEach((_, i) => pathAxes(root, list as unknown as Holder, i, selection, axes));
-  return axes;
+  return pathAxes(root, scale, RULE_KEYS[kind], selection);
 }
 
 /** The factor list the selection reads, through any per-axis branches. */
@@ -255,10 +257,10 @@ function generated(root: ThemeDefinition, scale: Holder, edit: ScaleEdit, select
  * `definition` with each edited scale written back. A number the scale reads through a reference or a per-axis branch
  * is written where it lives — `{seeds.ui-base}` changes the seed, and only the branch for `selection` — so every other
  * axis value keeps its own. Where the base differs by an axis the edited rule does not branch on, the rule is branched
- * on it, keeping the old one at every other value, and the base likewise where the rule differs by one; a param that
+ * on it, keeping the old one at every other value. The base and rule are also isolated where the steps differ; a param that
  * is a reference to a seed is branched rather than the shared seed written. A rule the definition already gives the same steps with at the edited base is not written.
  * Changing a scale's rule kind replaces the rule for every axis value. It is refused when the old rule was anything
- * but a plain literal, since that would flatten it, and when the base differs by axis, since a kind cannot branch.
+ * but a plain literal, since that would flatten it, and when the base or steps differ by axis, since a kind cannot branch.
  * `lookup` finds what `definition` extends: a scale or a seed it inherits is read, and a write to one refused.
  */
 export function applyScaleEdits(
@@ -290,10 +292,12 @@ export function applyScaleEdits(
       }
       const where = `scales.${name}`;
       const before = scaleAt(read, name, selection);
-      const baseAxes = pathAxes(read, scale, 'base', selection);
+      const stepAxes = pathAxes(read, scale, 'steps', selection);
+      const baseAxes = pathAxes(read, scale, 'base', selection, new Set(stepAxes));
       const rulesAxes = ruleAxes(read, scale, selection);
+      const ruleScope = new Set([...rulesAxes, ...stepAxes]);
       const refs = seedRefs(scale);
-      const splitBase = unbranched(scale, 'base', `${where}.base`, selection, rulesAxes, baseAxes, readsShared(read, scale, 'base', selection, refs));
+      const splitBase = unbranched(scale, 'base', `${where}.base`, selection, ruleScope, pathAxes(read, scale, 'base', selection), readsShared(read, scale, 'base', selection, refs));
       if (splitBase) {
         const { slot, axes } = splitBase;
         requireSlot(root, scale, 'base', `${where}.base`, selection);
@@ -303,6 +307,12 @@ export function applyScaleEdits(
       }
 
       const had = kindOf(scale);
+      if (edit.rule.kind === 'factors') {
+        const steps = stepsAt(scale, selection, read);
+        if (steps === undefined || steps.length !== edit.rule.factors.length) {
+          throw new EditError(`${where} needs one factor per step at this selection`);
+        }
+      }
       // At the edited base the definition's own rule already shows what the trial showed: it is kept, its values
       // still claimed so that another edit changing a seed it reads is refused.
       const now = before && generated(read, scale, { base: edit.base, rule: before.rule }, selection);
@@ -310,6 +320,10 @@ export function applyScaleEdits(
       const rule = same ? before.rule : edit.rule;
       if (had !== rule.kind) {
         const from = had ? RULE_KEYS[had] : null;
+        const stepAxis = stepAxes.values().next().value;
+        if (stepAxis !== undefined) {
+          throw new EditError(`${where} has steps for each ${stepAxis}, and becoming a ${rule.kind} scale would change it for every ${stepAxis}`);
+        }
         const axis = branchingAxis(read, scale, 'base');
         if (axis !== undefined) {
           throw new EditError(`${where} has a base for each ${axis}, and becoming a ${rule.kind} scale would change it for every ${axis}`);

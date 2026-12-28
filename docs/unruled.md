@@ -11354,3 +11354,9 @@ Calls the lanes made without a ruling:
   which covers more of the glass, was the alternative (`hud.loupe~b2` D41).
 - 2026-12-27 (the fixer's call, scour fix 2128): a loupe too narrow for all its zoom labels shows every second, third,
   or later stop's, counted from the current one. Smaller type was the alternative (`hud.loupe~b2` D32).
+
+## Audit scour fix 2393 (2026-12-28): Forge scale steps
+
+- 2026-12-28 (the ruling's direction): a scale edit is isolated to the selected values of axes its step list reads,
+  including axes read by step-name seeds. Replacing the rule kind is refused on those axes because a kind cannot
+  vary by axis (`forge.shell.cssVars_1` D26, D31).

@@ -196,3 +196,26 @@ it('reads padded scale seed references, including references shared by multiple 
   expect(next.seeds).toEqual({ size: 5, factor: 2 });
   expect(next.scales?.space?.factors).toEqual([2, 3]);
 });
+
+describe('scales with variant steps', () => {
+  const definition: ThemeDefinition = {
+    name: 'variant-steps',
+    axes: { density: { default: 'roomy', values: { roomy: {}, compact: {} } } },
+    scales: { space: { steps: { by: 'density', roomy: ['1', '2'], compact: ['1'] }, base: 4, step: 4 } },
+  };
+  const at = { density: 'roomy' };
+
+  it('isolates a base and step edit from other step lists', () => {
+    const next = saved(applyScaleEdits(definition, { space: { base: 6, rule: { kind: 'step', step: 5 } } }, at));
+    expect(derive(next, { density: 'compact' }).tokens).toEqual(derive(definition, { density: 'compact' }).tokens);
+    expect(next.scales?.space?.base).toEqual({ by: 'density', roomy: 6, compact: 4 });
+    expect(next.scales?.space?.step).toEqual({ by: 'density', roomy: 5, compact: 4 });
+  });
+
+  it('keeps the authored kind for an equivalent rule and refuses a different kind', () => {
+    expect(saved(applyScaleEdits(definition, { space: { base: 4, rule: { kind: 'factors', factors: [1, 2] } } }, at)).scales?.space?.step).toBe(4);
+    expect(applyScaleEdits(definition, { space: { base: 4, rule: { kind: 'factors', factors: [1, 3] } } }, at)).toMatchObject({
+      ok: false, message: expect.stringContaining('steps for each density'),
+    });
+  });
+});
