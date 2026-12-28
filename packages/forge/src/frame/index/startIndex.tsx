@@ -95,6 +95,7 @@ export function startIndex(options: StartIndexOptions): () => void {
     );
   };
 
+  let stopped = false;
   inbox.handle((msg) => {
     if (services.handle(msg)) return;
     switch (msg.type) {
@@ -123,16 +124,20 @@ export function startIndex(options: StartIndexOptions): () => void {
         }
         break;
       case 'a11y.run':
-        void auditElement(auditRoot).then((outcome) => send({ type: 'a11y', id: msg.id, ...outcome }));
+        void auditElement(auditRoot).then((outcome) => {
+          if (!stopped) send({ type: 'a11y', id: msg.id, ...outcome });
+        });
         break;
       default:
         break;
     }
   });
 
-  return () =>
+  return () => {
+    stopped = true;
     releaseAll(
       [inbox.dispose, () => cancelAnnounce?.(), globalsTarget.dispose, services.dispose, () => root.unmount(), () => wrapper.remove()],
       'Index disposal failed',
     );
+  };
 }

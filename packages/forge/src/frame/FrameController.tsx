@@ -77,7 +77,11 @@ export function startFrame({ story, channel, container, setup = {} }: StartFrame
     onCommit: () => services.vars.scan(),
   });
 
-  const audit = async (id: string) => send({ type: 'a11y', id, ...(await auditElement(auditRoot)) });
+  let stopped = false;
+  const audit = async (id: string) => {
+    const outcome = await auditElement(auditRoot);
+    if (!stopped) send({ type: 'a11y', id, ...outcome });
+  };
 
   inbox.handle((msg) => {
     if (services.handle(msg)) return;
@@ -97,11 +101,13 @@ export function startFrame({ story, channel, container, setup = {} }: StartFrame
     }
   });
 
-  return () =>
+  return () => {
+    stopped = true;
     releaseAll(
       [inbox.dispose, session.dispose, globalsTarget.dispose, services.dispose, () => root.unmount(), () => wrapper.remove()],
       'Frame disposal failed',
     );
+  };
 }
 
 /** Reports an import failure — there is no story to start. */
