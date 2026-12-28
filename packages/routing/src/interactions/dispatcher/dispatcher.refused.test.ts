@@ -21,9 +21,9 @@ describe("a key's refusal", () => {
     try {
       const refused = vi.fn();
       const enabled = vi.fn(() => true as const);
-      const action = { ...keyA('probe', vi.fn(), enabled), requires: ['camera' as const] };
+      const action = { ...keyA('probe', vi.fn(), enabled), requires: ['inputSurface' as const] };
       const ctx = makeCtx({ actions: makeRegistry([action]), refused });
-      const depRegistry = { ...ctx.depRegistry, get: () => { throw new Error('camera unavailable'); } };
+      const depRegistry = { ...ctx.depRegistry, get: () => { throw new Error('input surface unavailable'); } };
       expect(createDispatcher().handleInput(keyAEvent, { ...ctx, depRegistry })).toBe('unhandled');
       expect(error).toHaveBeenCalledOnce();
       expect(enabled).not.toHaveBeenCalled();
