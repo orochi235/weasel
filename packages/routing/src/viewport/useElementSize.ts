@@ -35,6 +35,7 @@ const UNMEASURED: ElementSize = { width: 0, height: 0, measured: false };
 function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePaint: boolean, initial: ElementSize) {
   let size = initial;
   let el: HTMLElement | null = null;
+  let document: Document | undefined;
   let unwatch: (() => void) | undefined;
   let pending: ReturnType<typeof setTimeout> | undefined;
   let changed: (() => void) | null = null;
@@ -59,9 +60,11 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
   /** Watch whatever the ref holds now. Returns whether the size moved. */
   const follow = (): boolean => {
     const next = containerRef.current;
-    if (next === el) return false;
+    const nextDocument = next?.ownerDocument;
+    if (next === el && nextDocument === document) return false;
     unwatch?.();
     el = next;
+    document = nextDocument;
     unwatch = changed ? watchResize(el, resized) : undefined;
     return measure(el);
   };
@@ -73,6 +76,7 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
         unwatch?.();
         unwatch = undefined;
         el = null;
+        document = undefined;
         changed = null;
         clearTimeout(pending);
         pending = undefined;
