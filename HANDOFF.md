@@ -7,11 +7,11 @@ For the session picking this up: what is in flight and what has no other home. O
 ## The landing queue is empty, and the fix drain is still paused (2026-12-28, msb account), start here
 
 Mike, word for word, 2026-12-28: "take your suggestions. manually merge everything in the landing queue"; before it, "let's stop all the landings
-and just do it manually again". Hand batches 39 and 40 are on `main`; 40's full batch run passed at `85a08b529b`. Not pushed: that needs Mike's word.
+and just do it manually again". Hand batches 39 and 40 are on `main`; 40's full batch run passed at `85a08b529b`. Another session pushed `main` through batch 39 (`cf86e37d47`) at 01:29; batch 40 is not pushed.
 
 **Waiting on Mike:**
 
-1. Whether to push `main`.
+1. Whether to push the rest of `main` (`git log --oneline origin/main..main`).
 2. Whether to `skulkr fix resume`, which brings the automatic landings back. Run 2365 (icons-plugin_1) is held alive with its first batch already on
    `main` through batch 40; resuming runs its second batch on top and records the run. **Don't run `skulkr fix record` before that:** it would mark
    2365 landed whole. Keep its branch `scour2365-icons-plugin_1-b1` and its worktree until the run ends.
@@ -38,7 +38,8 @@ Regression on a push to `main`; read it with `gh run list -R orochi235/weasel --
 browser tests in 8 files, and 1 visual spec in both visual jobs. The first 10 browser tests failed alike in three runs, so
 they are not flakes. The closing condition is the P2 "GitHub CI's `test:browser` step" entry in `docs/TODO.md`.
 
-**Branch `ci-linux` is on `main`, unpushed, so GitHub CI has not run it.** Its commits:
+**Branch `ci-linux` is on `main` and pushed.** Visual Regression passed on it (run 52239754332, 2026-12-28); the CI run, 52239754444, was still going when
+this was written, so read it for `test:browser`. Its commits:
 - `vertex-color-animation` visual spec: it clicked "pause cycle", which `b6e765491f` renamed "stop cycle". Passed on teitou.
 - `FrontPage.browser.test.tsx` loads the site's fonts; without Inter the runner drew it in DejaVu Sans. Passed on a Mac, not yet seen on Linux.
 - `useRunText` (the tip) cut a narrow last letter after a wide one: "Under" drew as "Unde", and "Wi" at 40 px as "…" on a Mac
@@ -66,7 +67,7 @@ they are not flakes. The closing condition is the P2 "GitHub CI's `test:browser`
 `mcr.microsoft.com/playwright:v1.65.1-noble` image with a `weasel-linux` volume at `/work`, the repository at `/src`, and the
 scripts and `fonts.conf` at the root. That image and volume are on this Mac, whose load average was over 300, so it was not
 run here. Studio has Docker Desktop installed with its daemon off; teitou has none. **Waiting on Mike:** start Docker on
-studio, or push `main` and let GitHub CI run it.
+studio, or let GitHub CI run it.
 
 ## Left from hand batch 38 (landed 2026-12-26 night, msb account)
 
