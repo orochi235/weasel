@@ -1,11 +1,11 @@
 # geom.paths.transform: saturation
 
-Repeated blind reviews of the area `geom.paths.transform` (14 files, 1651 lines) at the frozen commit
+Repeated blind reviews of the area `geom.paths.transform` (15 files, 1651 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D47 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.32. `skulkr scour report geom.paths.transform` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D57 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.40. `skulkr ledger report geom.paths.transform` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,11 +25,17 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |       10 |   6 |       33 |  12 |   3 |       54.0 |   21.0 |    10.8% | $0.56 |    $0.13 |     2.3 |
 |   9 | codex  |       13 |   6 |       39 |  16 |   5 |       61.8 |   22.8 |    12.7% | $0.61 |    $0.13 |     2.8 |
 |  10 | codex  |       15 |   3 |       42 |  13 |  10 |       49.6 |    7.6 |     8.5% | $0.65 |    $0.13 |     3.0 |
-|  11 | codex  |        5 |   4 |       46 |  17 |  10 |       59.1 |   13.1 |    11.3% | $0.36 |    $0.13 |     1.5 |
-|  12 | codex  |        7 |   3 |       49 |  17 |  13 |       59.2 |   10.2 |    10.6% | $0.48 |    $0.13 |     2.5 |
-|  13 | codex  |        7 |   2 |       51 |  17 |  13 |       61.3 |   10.3 |    10.3% | $0.47 |    $0.13 |     2.4 |
-|  14 | codex  |        5 |   1 |       52 |  18 |  11 |       65.7 |   13.7 |    10.9% | $0.36 |    $0.14 |     1.4 |
-|  15 | codex  |        4 |   0 |       52 |  18 |  11 |       65.7 |   13.7 |    10.7% | $0.36 |    $0.15 |     1.5 |
+|  11 | codex  |        5 |   4 |       45 |  16 |  10 |       56.6 |   11.6 |    10.6% | $0.36 |    $0.13 |     1.5 |
+|  12 | codex  |        7 |   3 |       48 |  17 |  12 |       59.0 |   11.0 |    10.8% | $0.48 |    $0.13 |     2.5 |
+|  13 | codex  |        7 |   2 |       50 |  17 |  13 |       60.3 |   10.3 |    10.5% | $0.47 |    $0.14 |     2.4 |
+|  14 | codex  |        5 |   1 |       51 |  18 |  11 |       64.7 |   13.7 |    11.1% | $0.36 |    $0.14 |     1.4 |
+|  15 | codex  |        4 |   0 |       51 |  18 |  11 |       64.7 |   13.7 |    11.0% | $0.36 |    $0.15 |     1.5 |
+|  16 | codex  |        7 |   6 |       57 |  24 |  11 |       81.5 |   24.5 |    14.4% | $0.73 |    $0.15 |     4.4 |
+|  17 | codex  |        7 |   4 |       61 |  26 |  13 |       85.5 |   24.5 |    15.0% | $0.64 |    $0.15 |     3.7 |
+|  18 | codex  |        5 |   3 |       64 |  27 |  15 |       87.0 |   22.9 |    15.1% | $0.71 |    $0.15 |     4.6 |
+|  19 | codex  |        6 |   2 |       66 |  28 |  13 |       94.6 |   28.6 |    15.3% | $0.70 |    $0.16 |     3.8 |
+|  20 | codex  |        8 |   1 |       67 |  24 |  18 |       82.2 |   15.2 |    12.2% | $0.62 |    $0.16 |     3.2 |
+|  21 | codex  |        7 |   2 |       69 |  25 |  17 |       86.5 |   17.5 |    12.4% | $0.75 |    $0.17 |     4.8 |
 
 ## Estimates
 
@@ -38,8 +44,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       10 |       14.0 |    4.0 |    18.9% |       – |
-| all sources | Chao2     |        35 |       54 |       15.0 |   14.6 |    11.4% |       – |
+| codex       | Chao2     |         6 |       18 |       21.4 |    3.4 |    13.7% |       – |
+| all sources | Chao2     |        41 |       71 |       21.0 |   18.3 |    12.9% |       – |
 
 ## Defects
 
@@ -51,7 +57,7 @@ Each source's column counts the occasions that found the defect.
 | D2  | Synthesizing the move for an implicit subpath after close spreads the entire command and coordinate streams into constructor calls, throwing past the argument limit on large inputs | packages/geom/src/paths/splitSubpaths.ts:35 (placeSubpaths)                                                              |     2 |     5 | medium   |
 | D3  | splitSubpaths omits the implied moveto when the path's first subpath opens without one                                                                                               | packages/geom/src/paths/splitSubpaths.ts:46 (placeSubpaths)                                                              |     2 |     5 | low      |
 | D4  | zigzagPath never pushes the leading points when a contour starts on a zero-length segment                                                                                            | packages/geom/src/paths/zigzagPath.ts:36 (zigzagPath)                                                                    |     – |     0 | low      |
-| D5  | tweenPaths drops a contour that has no segments on one side, so at(1) is not the second shape                                                                                        | packages/geom/src/paths/tweenPaths.ts:139 (subdivideTo), :218 (lerpContour)                                              |     8 |     7 | medium   |
+| D5  | tweenPaths drops a contour that has no segments on one side, so at(1) is not the second shape                                                                                        | packages/geom/src/paths/tweenPaths.ts:139 (subdivideTo), :218 (lerpContour)                                              |     8 |     8 | medium   |
 | D6  | tugPathEnd keeps the end anchor's dangling handle on a straight extension piece, so the straight run comes out curved                                                                | packages/geom/src/paths/tugPathEnd.ts:205 (appendPieces)                                                                 |     3 |     4 | medium   |
 | D7  | Curvature-mode tug tests a straight end with curvature === 0 while the extension uses a turn threshold, so a near-straight end is handled inconsistently                             | packages/geom/src/paths/tugPathEnd.ts:96 (lengthToward)                                                                  |     8 |     1 | low      |
 | D8  | Transforming an origin-free path leaves its implicit start at local zero instead of the mapped start, so the first segment and closing edge are wrong                                | packages/geom/src/paths/transform.ts (translatePolygonCopy); packages/geom/src/paths/transformPath.ts (transformPolygon) |     1 |     9 | medium   |
@@ -95,7 +101,7 @@ Each source's column counts the occasions that found the defect.
 | D46 | Fitting a path that has an origin can lose the target translation                                                                                                                    | packages/geom/src/paths/transform.ts:69 (scalePolygon)                                                                   |    10 |     1 | low      |
 | D47 | A zero-translation affine can move an implicit path start                                                                                                                            | packages/geom/src/paths/transformPath.ts:101 (transformPolygon)                                                          |    11 |     5 | medium   |
 | D48 | Coincident anchors make a failed symmetry search revisit interchangeable assignments                                                                                                 | packages/geom/src/paths/symmetryPairing.ts:151 (pairAnchors)                                                             |    11 |     4 | medium   |
-| D49 | A drag past a full curvature turn jumps to a short extension                                                                                                                         | packages/geom/src/paths/tugPathEnd.ts:108 (lengthToward)                                                                 |    11 |     4 | medium   |
+| D49 | A drag past a full curvature turn jumps to a short extension                                                                                                                         | packages/geom/src/paths/tugPathEnd.ts:108 (lengthToward)                                                                 |    11 |     6 | medium   |
 | D50 | Extra coincident control points inherit a Spiro kind from an already matched point                                                                                                   | packages/geom/src/paths/spiroPath.ts:209 (spiroContoursFromControl)                                                      |    11 |     2 | low      |
 | D51 | Axis-aligned transforms misplace degenerate rectangles under shear                                                                                                                   | packages/geom/src/paths/transformPath.ts:33 (transformPath)                                                              |    12 |     4 | medium   |
 | D52 | Symmetry search can enumerate factorially many unrelated pairings                                                                                                                    | packages/geom/src/paths/symmetryPairing.ts:154 (pairAnchors)                                                             |    12 |     1 | medium   |
@@ -103,3 +109,21 @@ Each source's column counts the occasions that found the defect.
 | D54 | Reversing a closed path drops a stored corner on a coincident closing anchor                                                                                                         | packages/geom/src/paths/winding.ts:135 (reversePath)                                                                     |    13 |     1 | low      |
 | D55 | Removing a spiro control point can transfer its kind to a nearby surviving point                                                                                                     | packages/geom/src/paths/spiroPath.ts:203 (spiroContoursFromControl)                                                      |    13 |     1 | low      |
 | D56 | Spiro reshaping can add the old path origin to the new curve                                                                                                                         | packages/geom/src/paths/spiroPath.ts:118 (spiroToPath)                                                                   |    14 |     1 | medium   |
+| D57 | A straight cubic that doubles back is cut on only one of its passes through a shared edge                                                                                            | packages/geom/src/paths/straightOverlaps.ts:39 (curvedOverlapCuts)                                                       |    16 |     5 | medium   |
+| D58 | Snipping a piece near the seam of a closed contour can remove the whole contour                                                                                                      | packages/geom/src/paths/snipPath.ts:91 (snipPathAt)                                                                      |    16 |     2 | low      |
+| D59 | Span fitting refines the handles but scores them at the old sample parameters                                                                                                        | packages/geom/src/paths/spanFit.ts:77 (fitSpan)                                                                          |    16 |     1 | low      |
+| D60 | A cubic crossing at the tip of a diagonal line can be discarded                                                                                                                      | packages/geom/src/paths/straightCubic.ts:99 (lineCurveCrossings)                                                         |    16 |     2 | medium   |
+| D61 | Mirror pairing can return a three-cycle even when a reciprocal pairing exists                                                                                                        | packages/geom/src/paths/symmetryPairing.ts:170 (pairAnchors)                                                             |    16 |     1 | medium   |
+| D62 | A spiro conversion can pass its tolerance check before serialization moves the cubic outside that tolerance                                                                          | packages/geom/src/paths/spiroPath.ts:121 (spiroToPath)                                                                   |    16 |     3 | low      |
+| D63 | Tween endpoints erase stroked dots                                                                                                                                                   | packages/geom/src/paths/tweenPaths.ts:56 (prepareTween)                                                                  |    17 |     5 | medium   |
+| D64 | Float32 rounding defeats straight-run recognition                                                                                                                                    | packages/geom/src/paths/straightCubic.ts:28 (straightRun)                                                                |    17 |     1 | low      |
+| D65 | An anisotropic affine map can pass the symmetry check for a rounded rectangle                                                                                                        | packages/geom/src/paths/symmetryPairing.ts:42 (cornerLands)                                                              |    17 |     3 | medium   |
+| D66 | Translation can move corner specs to different anchors when a closing curve folds                                                                                                    | packages/geom/src/paths/transform.ts:29 (translatePolygonCopy)                                                           |    17 |     1 | medium   |
+| D67 | A cubic whose endpoint lies on a diagonal line can miss its crossing with that line                                                                                                  | packages/geom/src/paths/straightCubic.ts:82 (lineCurveCrossings)                                                         |    18 |     2 | medium   |
+| D68 | Deleting a split anchor cannot restore the original cubic when it has a short nonzero end handle                                                                                     | packages/geom/src/paths/spanFit.ts:77 (fitSpan)                                                                          |    18 |     2 | low      |
+| D69 | Coincident smooth spiro points introduce a hard corner in the solved curve                                                                                                           | packages/geom/src/paths/spiro.ts:109 (sides)                                                                             |    18 |     3 | medium   |
+| D70 | Line–cubic crossing search reports two crossings where the cubic is only tangent to the line                                                                                         | packages/geom/src/paths/straightCubic.ts:82 (lineCurveCrossings)                                                         |    19 |     2 | medium   |
+| D71 | A resize can fold a closed spiro's last point into its first, leaving its spiro metadata unreadable                                                                                  | packages/geom/src/paths/spiroPath.ts:148 (spiroContoursOf)                                                               |    19 |     2 | medium   |
+| D72 | Reversing a path can activate a corner spec that the original outline never drew                                                                                                     | packages/geom/src/paths/winding.ts:146 (reversePath)                                                                     |    20 |     1 | medium   |
+| D73 | Zigzag adds ridges to a bookkeeping curve at the closed seam                                                                                                                         | packages/geom/src/paths/zigzagPath.ts:32 (zigzagPath)                                                                    |    21 |     1 | medium   |
+| D74 | A Spiro cubic can exceed the requested tolerance between probe points                                                                                                                | packages/geom/src/paths/spiroPath.ts:57 (piecesOf)                                                                       |    21 |     1 | low      |

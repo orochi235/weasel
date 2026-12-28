@@ -1,0 +1,300 @@
+{
+ "run": 2397,
+ "areas": [
+  {
+   "area": "geom.paths.transform",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c73bb5c9ec2d708071ade205226388003016e505",
+     "defects": [
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/straightCubic.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/straightCubic.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/straightCubic.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/straightCubic.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/straightCubic.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/spiroPath.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/spiroPath.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/spiroPath.ts",
+        "packages/geom/src/paths/anchorWrite.ts",
+        "packages/geom/src/paths/transformPath.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/transformPath.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/symmetryPairing.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/symmetryPairing.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/snipPath.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/spanFit.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/schneiderFit.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/spiro.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/tweenPaths.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Float32 straight-run recognition (scour) | fixed b50b573326, 95964530ea",
+       "sha": "b50b573326"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Overlap cuts on doubling-back cubics (scour) | fixed b50b573326",
+       "sha": "b50b573326"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Diagonal line–cubic endpoint crossings (scour) | fixed 9fc141a8a0",
+       "sha": "9fc141a8a0"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Line–cubic tangency classification (scour) | fixed 9fc141a8a0",
+       "sha": "9fc141a8a0"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Crossings at diagonal line tips (scour) | fixed 9fc141a8a0",
+       "sha": "9fc141a8a0"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Spiro tolerance between probes (scour) | fixed 8673b2fa03",
+       "sha": "8673b2fa03"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Spiro tolerance after storage (scour) | fixed 8673b2fa03",
+       "sha": "8673b2fa03"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Spiro metadata after resize (scour) | fixed 321a5ea133, 19b2b88ae2",
+       "sha": "321a5ea133"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Corner indexing after translation (scour) | fixed 321a5ea133, 19b2b88ae2",
+       "sha": "321a5ea133"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Directional corner setbacks in symmetry checks (scour) | fixed 016ef0dda8",
+       "sha": "016ef0dda8"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Reciprocal anchor pairing (scour) | fixed ebea9a2f6c",
+       "sha": "ebea9a2f6c"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Trim stops near a closed seam (scour) | fixed c1c052cf9d",
+       "sha": "c1c052cf9d"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Scoring deletion fits at their fitted parameters (scour) | fixed a2d7a3f550",
+       "sha": "a2d7a3f550"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Restoring split cubics with short handles (scour) | fixed a2d7a3f550",
+       "sha": "a2d7a3f550"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Smooth Spiro joins at coincident points (scour) | fixed 06a6d098cb",
+       "sha": "06a6d098cb"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Stroked dots at tween endpoints (scour) | fixed 4be52b5e40",
+       "sha": "4be52b5e40"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour2397-geom.paths.transform-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6651,
+       "total": 6651
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.0103737,
+     "minutes": 11.45725
+    },
+    {
+     "n": 2,
+     "on": "c6eea87bd8fd1f51b2524a37f61cc43f633323d2",
+     "defects": [
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/winding.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/zigzagPath.ts",
+        "packages/geom/src/paths/cubicContours.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Reversal activates a dormant seam corner (scour) | fixed c9257d0ae9",
+       "sha": "c9257d0ae9"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Zigzag adds ridges to a closing marker (scour) | fixed 5fe7b2f735",
+       "sha": "5fe7b2f735"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour2397-geom.paths.transform-b2",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6651,
+       "total": 6651
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.3657113000000001,
+     "minutes": 4.625366666666666
+    }
+   ]
+  }
+ ],
+ "commit": "c73bb5c9ec2d708071ade205226388003016e505",
+ "on": "main",
+ "started": "2026-12-28T16:44:15.657Z"
+}
