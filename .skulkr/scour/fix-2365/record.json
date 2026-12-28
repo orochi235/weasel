@@ -1,0 +1,335 @@
+{
+ "run": 2365,
+ "areas": [
+  {
+   "area": "icons-plugin_1",
+   "ledgerCommit": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c4b01d432c8027c97ce0283352b73da04f19e7fa",
+     "defects": [
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts",
+        "packages/icons-plugin/src/catalog.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts",
+        "packages/icons-plugin/src/dev.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/dev.ts",
+        "packages/icons-plugin/src/catalog.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/catalog.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/catalog.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/tables.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/dev.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/catalog.ts",
+        "packages/icons-plugin/src/index.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/index.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/index.ts",
+        "packages/icons-plugin/src/loaders.ts",
+        "packages/icons-plugin/src/tables.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/gens.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/index.ts",
+        "packages/icons-plugin/src/tables.ts",
+        "packages/icons-plugin/src/gens.ts",
+        "packages/icons-plugin/src/loaders.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/index.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/index.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/loaders.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/loaders.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D52",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D58",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D60",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed db0ad22aa1 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "db0ad22aa1"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 9ff43d33c7 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "9ff43d33c7"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed 9ff43d33c7 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "9ff43d33c7"
+      },
+      {
+       "id": "D41",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] (scour): fixed 02a140b6e3 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "02a140b6e3"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed ea0295693c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ea0295693c"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed ea0295693c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ea0295693c"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] (scour): fixed ea0295693c (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ea0295693c"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 3a2c4bca4b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3a2c4bca4b"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] (scour): fixed 3a2c4bca4b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3a2c4bca4b"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed 3e54f40076 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3e54f40076"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed 3e54f40076 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3e54f40076"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour2365-icons-plugin_1-b1",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 18,
+       "total": 18
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 46.45503333333333
+    },
+    {
+     "n": 2,
+     "on": "7721e3dfac16abb90cfeb98d38d7ae3395b79b50",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/scope.ts",
+        "packages/icons-plugin/src/namespace.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/namespace.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/collect.ts",
+        "packages/icons-plugin/src/literal.ts",
+        "packages/icons-plugin/src/annotate.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/icons-plugin/src/parse.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Nested declarations can supply the exported icon namespace (scour) | fixed `276756a1ae`",
+       "sha": null
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Unrelated property assignments can supply the exported icon namespace (scour) | fixed `276756a1ae`",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Named entities can change JSX attribute values during annotation (scour) | fixed `c07e58d55d`",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] CommonJS can turn quoted examples into icon refs (scour) | fixed `428a56ca54`",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour2365-icons-plugin_1-b2",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 18,
+       "total": 18
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.2054671,
+     "minutes": 2.75845
+    }
+   ]
+  }
+ ],
+ "commit": "c4b01d432c8027c97ce0283352b73da04f19e7fa",
+ "on": "main",
+ "started": "2026-12-28T02:40:47.486Z"
+}
