@@ -240,6 +240,7 @@ function verdictText(v: ResolvedCandidate['verdict']): string {
   switch (v.kind) {
     case 'would-fire': return 'fires';
     case 'ineligible': return `ineligible: ${v.reason}`;
+    case 'barred': return `barred: ${v.reason}`;
     case 'disabled': return `disabled: ${v.reason}`;
     case 'cannot-run': return `cannot run: ${v.reason}`;
     case 'shadowed': return 'outranked';

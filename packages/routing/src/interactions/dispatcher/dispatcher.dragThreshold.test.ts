@@ -4,9 +4,9 @@ import { createDispatcher } from './dispatcher';
 import type { InputEvent } from './matcher';
 import { makeCtx, makeRegistry, ongoingAction } from './testing/dispatcherStubs';
 
-const at = (kind: 'pointerdown' | 'pointermove' | 'pointerup', clientX: number): InputEvent => ({
+const at = (kind: 'pointerdown' | 'pointermove' | 'pointerup', clientX: number) => ({
   kind, x: clientX, y: 0, clientX, clientY: 0, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
-} as InputEvent);
+} satisfies InputEvent);
 
 /** A drag action declaring `actionPx`, bound with `bindingOpts`, run through a dispatcher. */
 function setup(actionPx: number | undefined, bindingOpts?: BindingOptions) {

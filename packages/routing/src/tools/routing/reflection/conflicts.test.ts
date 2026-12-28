@@ -323,6 +323,15 @@ describe('findScopedConflicts — buckets nothing escapes', () => {
 // alternatives into one token (`'h|H'`), which bucketed them apart from a spec
 // naming a single member — `routesForSpec` in the same file already emits one
 // route per alternative "because each is separately conflictable".
+it('finds a numpad navigation tie only when a binding can take the physical numpad key', () => {
+  const numbered = (code?: string) => tool('number', [{
+    spec: { kind: 'key', key: '1', ...(code ? { code } : {}) }, actionId: 'number',
+  }]);
+  const end = tool('end', [{ spec: { kind: 'key', key: 'End' }, actionId: 'end' }]);
+  expect(findConflicts([numbered('Numpad1'), end])).toHaveLength(1);
+  expect(findConflicts([numbered(), end])).toEqual([]);
+});
+
 describe('findConflicts — key alternatives', () => {
   const keyTool = (id: string, key: string | string[]) => ({
     id, eligibility: { always: true },
