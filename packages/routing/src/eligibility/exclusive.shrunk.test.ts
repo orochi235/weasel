@@ -38,8 +38,12 @@ it('reads inherited tests in descriptions and exclusivity proofs', () => {
   class Unfocused { get focused() { return false; } }
   const notFocused = { not: new Focused() };
   expect(rulesExclusive(notFocused, new Unfocused())).toBe(false);
-  expect(ruleCanHoldIn(notFocused, { id: 'normal', allowedCapabilities: new Set() })).toBe(true);
   expect(describeRule(notFocused)).toBe('not(focused:true)');
+});
+
+it('does not rule out a negated inherited focus requirement in any mode', () => {
+  class Focused { get focused() { return true; } }
+  expect(ruleCanHoldIn({ not: new Focused() }, { id: 'normal', allowedCapabilities: new Set() })).toBe(true);
 });
 
 it.each([[['normal']], [['normal', 'draw']]])('describes a mode list without its absent exclusion (%s)', (modes) => {

@@ -76,7 +76,7 @@ describe.each([['14', DragsLog], ['15', KeysLog], ['20', DispatchLog]] as const)
       const log = view.getByRole('list', { name: /^Dispatches/ });
       act(() => trace.push({ ...RECORD, input: { ...RECORD.input, eventKind: 'key', key: 'a' }, matched: [CANDIDATE], fired: 'arrange.open' }));
       act(() => trace.push({ ...RECORD, input: { ...RECORD.input, eventKind: 'pointerdown' }, outcome: 'unhandled' }));
-      act(() => trace.push({ ...RECORD, input: { ...RECORD.input, eventKind: 'key', key: 'Escape' }, skipped: 'keymap' }));
+      act(() => trace.push({ ...RECORD, input: { ...RECORD.input, eventKind: 'key', key: 'Escape' }, passes: [], skipped: 'keymap' }));
       const rows = [...log.children];
       expect(rows.map((row) => row.querySelector('p')!.textContent)).toEqual([
         'key Escape was taken by the open keymap: handled', 'key a ran arrange.open: handled',
