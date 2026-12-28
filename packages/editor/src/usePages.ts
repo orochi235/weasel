@@ -21,6 +21,8 @@ export interface UsePagesOptions {
   firstPage?: PageSize;
   /** Delegate explicit page visits to a host that keeps the page fitted. */
   fitPage?: (id: string) => void;
+  /** Whether to shift the view when its page moves. Default true. */
+  followPage?: boolean;
 }
 
 /** Where {@link DocPages.add} puts a new page: its index in the page list, and the size of the page it
@@ -127,12 +129,12 @@ export function usePages<TData, TLayer extends string, TPose>(
   options: UsePagesOptions = {},
 ): DocPages {
   const padding = options.padding ?? 24;
-  const { minScale, fitPage } = options;
+  const { minScale, fitPage, followPage = true } = options;
   const { width: firstWidth, height: firstHeight } = options.firstPage ?? paperSize(DEFAULT_PAPER);
   const scene = sceneIn as unknown as AnyScene;
   const placed = usePlacedPages(scene);
   const visible = useVisiblePages(scene, placed);
-  const { view, current, held, shown, show, preferred, traveling } = usePageVisit(placed, visible, given, dims, setView, { padding, minScale, fitPage });
+  const { view, current, held, shown, show, preferred, traveling } = usePageVisit(placed, visible, given, dims, setView, { padding, minScale, fitPage, followPage });
   const latest = useLatest({ held });
   const result = useMemo<DocPages>(() => {
     const goTo = (id: string) => show(placedPagesOf(scene).find((p) => p.id === id));

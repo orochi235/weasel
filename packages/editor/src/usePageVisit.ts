@@ -3,7 +3,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { sendView, type ViewSink } from './usePageSettle';
 
 type Dimensions = { width: number; height: number };
-type Fit = { padding: number; minScale?: number | undefined; fitPage?: ((id: string) => void) | undefined };
+type Fit = { padding: number; minScale?: number | undefined; fitPage?: ((id: string) => void) | undefined; followPage: boolean };
 
 type Visit = {
   page: PlacedPage;
@@ -47,7 +47,7 @@ interface Committed { view: View; on: PlacedPage | undefined; visit: Visit | nul
  *  view from the render the edit arrives in. A view the host moved in that same render, or one on its way to page
  *  `visiting`, is left alone. */
 function usePageFollow(
-  placed: readonly PlacedPage[], view: View, setView: ViewSink, visiting: string | undefined, traveling: boolean,
+  placed: readonly PlacedPage[], view: View, setView: ViewSink, visiting: string | undefined, traveling: boolean, followPage: boolean,
   committedRef: { readonly current: Committed },
 ) {
   // `to` stands in for the host's view while that is still `from`.
@@ -59,7 +59,7 @@ function usePageFollow(
   if (laid.placed !== placed) {
     const was = committedRef.current;
     const seen = follow?.to ?? view;
-    const stays = !traveling && sameView(seen, was.view) && (visiting === undefined || visiting === was.on?.id);
+    const stays = followPage && !traveling && sameView(seen, was.view) && (visiting === undefined || visiting === was.on?.id);
     by = stays ? displacement(was.on, placed) : null;
     if (by) follow = { from: view, to: shifted(seen, by) };
   }
@@ -106,7 +106,7 @@ export function usePageVisit(
   const committedRef = useRef<Committed>({ view: given, on: undefined, visit: null });
   const was = committedRef.current;
   const inFlight = stored?.to != null && !stored.arrived && headingTo(setView, stored.to);
-  const { view, by } = usePageFollow(placed, given, setView, stored?.page.id, inFlight, committedRef);
+  const { view, by } = usePageFollow(placed, given, setView, stored?.page.id, inFlight, fit.followPage, committedRef);
   const [last, setLast] = useState<PageLocation | null>(null);
   const latest = useLatest({ view, dims, setView, fit });
   const show = useShowPage(view, dims, setView, fit, setVisit, setLast);

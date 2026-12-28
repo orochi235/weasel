@@ -22,8 +22,9 @@ function chart() {
     systemLayers: CHART_LAYERS, registry: CHART_REGISTRY, initial: file.specs, doc: file.doc,
   });
   const { result, rerender } = renderHook((dims) => {
-    const fitted = useFittedView(scene, dims, useViewPlace(scene, 0));
-    return { ...fitted, pages: useChartPages(scene, fitted.view, dims, fitted.setView, fitted.fitTo) };
+    const place = useViewPlace(scene, 0);
+    const fitted = useFittedView(scene, dims, place);
+    return { ...fitted, pages: useChartPages(scene, fitted.view, dims, fitted.setView, fitted.fitTo, place.moved !== null) };
   }, { initialProps: DIMS });
   return { scene, now: () => result.current, rerender };
 }

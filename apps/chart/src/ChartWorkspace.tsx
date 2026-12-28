@@ -120,7 +120,7 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   const attachHost = useCallback((el: HTMLDivElement | null) => { hostRef.current = el; setHost(el); }, []);
   const dims = useCanvasSize(hostRef);
   const { view, setView, fitTo } = useFittedView(scene, dims, place);
-  const pages = useChartPages(scene, view, dims, setView, fitTo);
+  const pages = useChartPages(scene, view, dims, setView, fitTo, place.moved !== null);
   useChartCommands(scene);
   useExportCommands(scene, pages);
   const shownRef = useLatest(pages.shown);
