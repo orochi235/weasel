@@ -1,4 +1,5 @@
 import type { CssVarReport } from '../protocol/messages';
+import { watchCssMedia } from './cssMediaWatch';
 import { type Overrides, resolveCssVars, scanCssVars, unreferencedTokens } from './cssVars';
 
 /** A running report of the custom properties `scanCssVars` finds. */
@@ -42,6 +43,7 @@ export function watchCssVars(
     report(vars);
   };
   const scan = () => {
+    media.sync();
     overrides.takeReferenceChange();
     publish(scanCssVars(doc, overrides.has, root, tokens, overrides.target(root)));
   };
@@ -57,6 +59,7 @@ export function watchCssVars(
       scan();
     }, VARS_SETTLE_MS);
   };
+  const media = watchCssMedia(doc, rescanSoon);
   const mutations =
     typeof MutationObserver === 'undefined'
       ? null
@@ -96,6 +99,7 @@ export function watchCssVars(
     },
     dispose() {
       mutations?.disconnect();
+      media.dispose();
       doc.removeEventListener('load', stylesheetLoaded, true);
       view?.removeEventListener('resize', rescanSoon);
       clearTimeout(settle);
