@@ -6,7 +6,7 @@
 import {
   lengthAtCurve, pathLengthTable, rotateAboutPoint, splitSubpaths, transformPath, type Path,
 } from '@weasel-js/geom';
-import { resolveTrim, trimSpan, trimmedPath, type TrimmedPath } from '@weasel-js/stroke';
+import { resolveTrim, trimSpan, trimmedPath, trimmedPathWithSources, type TrimmedPath } from '@weasel-js/stroke';
 import { drawsAsGroup, paintOnWhole, withoutEndMarkers } from './openSubpathFill';
 import { IDENTITY_MATRIX, type Matrix, type SvgGroupNode, type SvgNode, type SvgPathNode, type SvgStroke } from '../types';
 import { isIdentity, multiply } from '../geometry/transform';
@@ -16,6 +16,7 @@ import { midsNeedOwnPath } from './midMarks';
 import { withoutInherited } from './resolvedDashes';
 
 const TRIM_SOURCE = Symbol('trim source');
+const MID_SOURCE = Symbol('trimmed mid source');
 
 interface TrimSource {
   path: Path;
@@ -23,14 +24,16 @@ interface TrimSource {
   dashOffset?: number;
 }
 
-type TrimmedLeaf = SvgPathNode & { [TRIM_SOURCE]?: TrimSource };
+type TrimmedLeaf = SvgPathNode & { [TRIM_SOURCE]?: TrimSource; [MID_SOURCE]?: TrimSource };
 
 export const trimSourceOf = (node: TrimmedLeaf): TrimSource | undefined => node[TRIM_SOURCE];
+
+export const trimmedMidSourceOf = (node: TrimmedLeaf): TrimSource | undefined => trimSourceOf(node) ?? node[MID_SOURCE];
 
 const NONE = { kind: 'none' } as const;
 
 /** One element a trimmed node is drawn in. */
-type StrokedPart = Pick<SvgPathNode, 'kind' | 'path' | 'fill' | 'stroke'>;
+type StrokedPart = Pick<TrimmedLeaf, 'kind' | 'path' | 'fill' | 'stroke' | typeof MID_SOURCE>;
 
 /** Whether `stroke`'s trim leaves part of `path` unstroked. */
 export function trimCuts(path: Path, stroke: SvgStroke): boolean {
@@ -59,16 +62,16 @@ export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX, 
   }
   // A run's own box is not the node's: a box-relative paint is placed on the whole path first.
   const bare = { ...own, paint: paintOnWhole(own.paint, node.path) };
-  const cut = trimmedPath(node.path, trim);
+  const roundedMids = midsNeedOwnPath(node.path, stroke);
+  const parts = trimmedStrokeParts(node, stroke, bare, trim, ctm, roundedMids);
   const children: StrokedPart[] = [
     ...(node.fill.kind === 'none' ? [] : [{ kind: 'path', path: node.path, fill: node.fill } as const]),
-    ...(cut ? strokeRuns(phasedForRoot(cut, stroke, node.path, ctm, node.rotation), bare) : []),
+    ...parts,
   ];
   if (children.length === 0) return null;
-  const roundedMids = midsNeedOwnPath(node.path, stroke);
   const onlyStroke = children.length === 1 && children[0].stroke ? children[0] : null;
   const singlePath = onlyStroke && (onlyStroke.path.kind !== 'polygon' || splitSubpaths(onlyStroke.path).length === 1);
-  if (roundedMids && singlePath) {
+  if (roundedMids && singlePath && node.path.kind === 'polygon' && splitSubpaths(node.path).length === 1) {
     const kept = {
       ...onlyStroke, [TRIM_SOURCE]: { path: node.path, trim, dashOffset: stroke.dashOffset },
     };
@@ -84,6 +87,31 @@ export function withTrimDrawn(node: SvgPathNode, ctm: Matrix = IDENTITY_MATRIX, 
     return { ...rest, ...only, ...(kept ? { inherits: kept } : {}) };
   }
   return drawsAsGroup(node, children);
+}
+
+/** Keep each separated carrier with the visible run whose authored vertices it draws. */
+function trimmedStrokeParts(
+  node: SvgPathNode, stroke: SvgStroke, bare: SvgStroke, trim: TrimSource['trim'], ctm: Matrix, roundedMids: boolean,
+): StrokedPart[] {
+  const { path } = node;
+  if (!roundedMids || path.kind !== 'polygon') {
+    const cut = trimmedPath(path, trim);
+    return cut ? strokeRuns(phasedForRoot(cut, stroke, path, ctm, node.rotation), bare) : [];
+  }
+  const { cut, sources } = trimmedPathWithSources(path, trim);
+  if (!cut || cut.path.kind !== 'polygon') return [];
+  const phased = phasedForRoot(cut, stroke, path, ctm, node.rotation);
+  const authored = splitSubpaths(path);
+  return splitSubpaths(cut.path).map((part, i) => {
+    const [shaft] = strokeRuns({
+      path: part, dashPhases: [phased.dashPhases[i]], fromClosed: [cut.fromClosed[i]],
+    }, bare);
+    const { run, start, end } = sources[i];
+    return {
+      ...shaft,
+      [MID_SOURCE]: { path: authored[run], trim: { start: { length: start }, end: { length: end } } },
+    };
+  });
 }
 
 /** `nodes`, under `ctm` from the root, with every trimmed stroke drawn by {@link withTrimDrawn}, and what then draws

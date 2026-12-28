@@ -14,7 +14,7 @@ import type { SeatedPathNode } from '../stroke/seatedHeads';
 import {
   strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, privateCarrierMarkers, strokeMarksXml, strokeTrimAttr,
 } from '../stroke/strokeOutlineSvg';
-import { trimSourceOf } from '../stroke/trimmedStroke';
+import { trimmedMidSourceOf, trimSourceOf } from '../stroke/trimmedStroke';
 import type { SvgPaint, SvgStroke } from '../types';
 import { drawsMidApart, drawsOutline } from './pathForm';
 import { pathBounds } from './serializeBounds';
@@ -26,6 +26,7 @@ export function pathXml(
   const d = pathToD(node.path);
   const attrs: string[] = [`d="${d}"`];
   const trimSource = trimSourceOf(node);
+  const midSource = trimmedMidSourceOf(node);
   const authored = trimSource?.path ?? node.seat?.authored ?? node.path;
   const corners = midsNeedOwnPath(authored, node.stroke) ? Object.entries(cornerAttrs(authored)) : [];
   if (node.seat || trimSource || corners.length) {
@@ -75,9 +76,12 @@ export function pathXml(
     node.path, stroke!, strokeAttrsFor(stroke!, registry, () => {}), transform, evenOdd, registry.mintId('strokecut'),
   );
   const after = copied ? copy()
-    : outlined ? strokeOutlineXml(node.path, stroke!, strokePaintAsFillAttrs(stroke!, registry), transform, headPaint, seatOutlineOptions(node, stroke!))
+    : outlined ? strokeOutlineXml(
+      midSource?.path ?? node.path, midSource ? { ...stroke!, trim: midSource.trim } : stroke!,
+      strokePaintAsFillAttrs(stroke!, registry), transform, headPaint, seatOutlineOptions(node, stroke!),
+    )
     : midApart ? midMarksXml(
-      authored, trimSource ? { ...stroke!, trim: trimSource.trim } : stroke!,
+      midSource?.path ?? authored, midSource ? { ...stroke!, trim: midSource.trim } : stroke!,
       strokeAttrs.filter((a) => !/^marker-(?:start|end)=/.test(a)), transform,
     ) + (stroke!.markerEnd === undefined ? '' : strokeMarksXml(
       node.path, strokeAttrs.filter((a) => !/^marker-(?:start|mid)=/.test(a)), transform,
@@ -105,7 +109,7 @@ function strokeOnPath(node: SeatedPathNode, drawnApart: boolean): SvgStroke | un
 /** The path drawing `stroke`'s mid markers alone on `path`, where the kit puts them: the line itself, or where
  *  its corners are cut, a path through the kit's sites (`midSitesPath`); none with no site. */
 function midMarksXml(path: Path, stroke: SvgStroke, strokeAttrs: readonly string[], transform: string | null): string {
-  const sites = midsNeedOwnPath(path, stroke) ? midSitesPath(path, stroke) : path;
+  const sites = (stroke.trim || midsNeedOwnPath(path, stroke)) ? midSitesPath(path, stroke) : path;
   return sites ? strokeMarksXml(sites, strokeAttrs, transform) : '';
 }
 

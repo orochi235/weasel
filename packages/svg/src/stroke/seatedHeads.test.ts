@@ -361,3 +361,32 @@ it('outlines a shaft only its root-scale heads eat', () => {
   }]);
   expect(elements(svg).some((tag) => attr(tag, 'wzl:role') === 'stroke-outline')).toBe(true);
 });
+
+it.each([
+  { start: 0.1, fill: false, endHead: false, mids: 1 },
+  { start: 0.5, fill: false, endHead: false, mids: 0 },
+  { start: 0.1, fill: true, endHead: true, mids: 1 },
+  { start: 0.1, fill: true, endHead: false, mids: 1 },
+])('keeps authored mid sites on a trimmed elbow (%j)', ({ start, fill, endHead, mids }) => {
+  const node = elbow({ paint: INK, width: 2, markerMid: 'dot', trim: { start }, ...(endHead ? { markerEnd: 'arrow' } : {}) });
+  const tags = elements(serializeSvg([{ ...node, ...(fill ? { fill: INK } : {}) }]));
+  const native = tags.filter((tag) => attr(tag, 'marker-mid') === 'url(#dot)');
+  expect(native).toHaveLength(mids);
+  for (const mark of native) {
+    expect(attr(mark, 'wzl:role')).toBe('stroke-marks');
+    expect((pathFromD(attr(mark, 'd')!) as PolygonPath).commands).toHaveLength(3);
+  }
+});
+
+it('writes each authored mid site once when a trim spans several rounded subpaths', () => {
+  const path = {
+    ...pathFromD('M0 0L100 0L100 100 M200 0L300 0L300 100'),
+    corners: [null, { shape: 'round', radius: 20 }, null, null, { shape: 'round', radius: 20 }, null],
+  } as PolygonPath;
+  const node = elbow({ paint: INK, width: 2, markerMid: 'dot', dash: [2, 2], trim: { start: 0.1 } });
+  const tags = elements(serializeSvg([{ ...node, path }]));
+  expect(tags.map((tag) => attr(tag, 'wzl:role'))).toEqual([undefined, 'stroke-marks', undefined, 'stroke-marks']);
+  for (const tag of [tags[1], tags[3]]) {
+    expect((pathFromD(attr(tag, 'd')!) as PolygonPath).commands).toHaveLength(3);
+  }
+});

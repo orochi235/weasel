@@ -19,7 +19,7 @@ export type { WidthScale } from './tessellate/vertexWidths';
 export { trimInSpace } from './tessellate/insets';
 export { resolveTrim } from './trim/resolveTrim';
 export { trimSpan } from './trim/trimSpan';
-export { trimmedPath, trimmedRuns } from './trim/trimmedPath';
+export { trimmedPath, trimmedPathWithSources, trimmedRuns } from './trim/trimmedPath';
 export { trimPathEnds } from './trim/trimPathEnds';
 export type { TrimmedPath, TrimmedRun, TrimmedRunsOptions } from './trim/trimmedPath';
 export { CLIP_CUT, CLIP_OPEN, CLIP_WHOLE, clipRibbon } from './trim/clipRibbon';
