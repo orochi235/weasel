@@ -159,9 +159,11 @@ describe('the dispatcher with a keymap open', () => {
     const e = new KeyboardEvent('keydown', { key: 'h', ctrlKey, cancelable: true });
     stack.batch(() => pressKeystroke({
       dispatch: (event, _on, keyReach, refused) => d.handleInput(event, { ...inputCtx, keyReach, refused }),
-      dispatcherNow: () => d,
+      saveRoute: () => ({ id: null, dispatcher: d }),
       routedView: () => null,
-    }, new Map(), e, { altKey: false, ctrlKey }, { held: true, over: false }));
+      setRoutedView: () => {},
+      restoreRoute: () => true,
+    }, new Map(), e, { altKey: false, ctrlKey }, { held: true, over: false }, false));
     expect(start).toHaveBeenCalledOnce();
     expect(outside.run).toHaveBeenCalledTimes(reachesOutside ? 1 : 0);
     expect(e.defaultPrevented).toBe(true);
