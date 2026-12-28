@@ -199,3 +199,11 @@ it('keeps custom metadata and a private marker extension in separate namespaces'
   expect(doc.documentElement.lookupNamespaceURI('wzl')).toBe('urn:weasel-js:svg');
   expect([...doc.querySelectorAll('path')].find((el) => el.hasAttributeNS('urn:app', 'field'))?.getAttributeNS('urn:app', 'field')).toBe('custom');
 });
+
+it('keeps the source decoration when a copied path is split by trim', () => {
+  const out = serializeSvg([path({
+    id: 'copy', copyOf: 'original', fill: { kind: 'solid', color: '#123456' },
+    stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, trim: { start: 0, end: 0.5 } },
+  })], { decorate: { attrsOf: (id) => id === 'original' ? { 'data-source': id } : undefined } });
+  expect(out).toMatch(/<g id="copy" data-source="original">/);
+});

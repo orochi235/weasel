@@ -137,6 +137,7 @@ export function drawsAsGroup(node: SvgPathNode, children: SvgPathNode[]): SvgGro
   if (node.opacity != null) group.opacity = node.opacity;
   if (node.hidden) group.hidden = true;
   if (node.id !== undefined) group.id = node.id;
+  if (node.copyOf !== undefined) group.copyOf = node.copyOf;
   if (node.meta) group.meta = node.meta;
   return group;
 }
