@@ -49,8 +49,10 @@ export function watchCssVars(
   };
   let settle: ReturnType<typeof setTimeout> | undefined;
   const rescanSoon = () => {
-    clearTimeout(settle);
-    settle = setTimeout(scan, VARS_SETTLE_MS);
+    settle ??= setTimeout(() => {
+      settle = undefined;
+      scan();
+    }, VARS_SETTLE_MS);
   };
   const mutations =
     typeof MutationObserver === 'undefined'
