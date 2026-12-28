@@ -1,14 +1,14 @@
-import { SceneCanvas, createToolOptionValues, isToolSet, useCanvasSize, useLatest, useScene, type Tool, type ToolOptionValues, type ToolsApi } from '@weasel-js/core';
+import { SceneCanvas, asNodeId, createToolOptionValues, isToolSet, useCanvasSize, useLatest, useScene, type Tool, type ToolOptionValues, type ToolsApi } from '@weasel-js/core';
 import { isTextData } from '@weasel-js/text';
 import { TEXT_TOOLS, useSceneTextEdit } from '@weasel-js/text-tools';
 import {
   commitSequence, createSequenceDeleteAction, diagramLabelOf, diagramResizable, diagramTypeOf, foldSequenceText, isSequenceText,
-  offPageTagOf, rendererMeasure, SEQUENCE_TOOLS, sequencePartOf, STENCIL_TOOLS,
+  offPageTagOf, rendererMeasure, SEQUENCE_TOOLS, sequenceLocked, sequencePartOf, STENCIL_TOOLS,
 } from '@weasel-js/diagram';
 import { commitPlotDelete, foldPlotText, isPlotText, createPlotEditingContribution, plotMarkOf, plotResizable, replacePlotData } from '@weasel-js/plot';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { usePublishEditorTools, usePaperLayer, useSessionPersistence } from '@weasel-js/editor';
-import { useCallback, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useChartCommands } from './chartCommands';
 import { useExportCommands } from './exportCommands';
 import { ImportExportCommands } from './importExport';
@@ -47,8 +47,13 @@ const ACTIONS = { delete: createSequenceDeleteAction({ measure: rendererMeasure,
 
 /** Text a double-click edits: an off-page tag's is the pass's to write, and a sequence's or a chart's only where its
  *  data holds it. */
-const isEditableText = (data: ChartData): boolean =>
-  isTextData(data) && offPageTagOf({ data }) === null && (sequencePartOf({ data }) === null || isSequenceText(data))
+function editableSequenceText(scene: ChartScene, data: ChartData): boolean {
+  const part = sequencePartOf({ data });
+  return part === null || (isSequenceText(data) && !sequenceLocked(scene as never, part.root));
+}
+
+const isEditableText = (scene: ChartScene, data: ChartData): boolean =>
+  isTextData(data) && offPageTagOf({ data }) === null && editableSequenceText(scene, data)
   && (plotMarkOf({ data }) === null || isPlotText(data));
 
 /** A sequence and a chart hold their text as strings, which keep no styling. */
@@ -132,9 +137,19 @@ export function ChartWorkspace({ chart }: { chart: ChartDoc }): ReactElement {
   usePublishEditorTools(tools, SHEET_TOOL_SETS);
   const [themeOpen, setThemeOpen] = useState(false);
 
-  useSceneTextEdit(scene, host, {
-    escape: 'commit', isText: isEditableText, isPlain: isPlainText, dropEmpty: isEdgeLabel, onEnd: (id, wrote) => endTextEdit(scene, id, wrote),
+  const { editingId, cancelEdit } = useSceneTextEdit(scene, host, {
+    escape: 'commit', isText: (data) => isEditableText(scene, data), isPlain: isPlainText,
+    dropEmpty: isEdgeLabel, onEnd: (id, wrote) => endTextEdit(scene, id, wrote),
   });
+  useLayoutEffect(() => {
+    if (editingId === null) return undefined;
+    const check = () => {
+      const node = scene.get(asNodeId(editingId));
+      if (node !== undefined && !editableSequenceText(scene, node.data)) cancelEdit();
+    };
+    check();
+    return scene.subscribe(check);
+  }, [scene, editingId, cancelEdit]);
 
 
   return (
