@@ -142,7 +142,9 @@ function useLabSectionFolds(region: SectionRegion) {
 }
 
 /** Sets the persisted fold of a section by its contribution ID in the current lab. */
-export function useSetLabSectionCollapsed(region: SectionRegion): (key: string, collapsed: boolean) => void {
+export function useSetLabSectionCollapsed(
+  region: SectionRegion,
+): (key: string, collapsed: boolean) => void {
   return useLabSectionFolds(region).setSectionCollapsed;
 }
 

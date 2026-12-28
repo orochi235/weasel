@@ -173,6 +173,22 @@ describe('CssVarsPanel', () => {
     expect(token.getByRole('textbox')).toHaveValue('#f5f5f6');
   });
 
+  it('shows a whitespace-only override as unset after blur', async () => {
+    location.hash = '#/x--a';
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    await openTrial('A');
+    const panel = vars();
+    const filter = panel.getByLabelText('Filter');
+    fireEvent.change(filter, { target: { value: 'gray-50' } });
+    const token = row(panel, '--wzl-gray-50');
+    const field = token.getByRole('textbox');
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: ' ' } });
+    fireEvent.blur(field, { relatedTarget: filter });
+    expect(field).toHaveValue('');
+    expect(token).toHaveAttribute('data-unset');
+  });
+
   it('shows a token the frame has not reported at the value the theme gives it under the trial’s globals', async () => {
     location.hash = '#/x--a';
     const mode = { label: 'Mode', default: 'light', options: [{ value: 'light', label: 'Light' }] };

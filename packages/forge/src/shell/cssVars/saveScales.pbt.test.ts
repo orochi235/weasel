@@ -190,3 +190,28 @@ describe('applyScaleEdits', () => {
     seen.atLeast('kept apart', 20);
   }, timeoutFor(RUNS, 40));
 });
+
+it('keeps other densities when saving scales with different step counts', () => {
+  const steps = fc.uniqueArray(fc.constantFrom('1', '2', '3', '4'), { minLength: 2 });
+  fc.assert(fc.property(steps, num, num, (roomy, base, step) => {
+    const density = { default: 'roomy', values: { roomy: {}, compact: {} } };
+    const compact = roomy.slice(1);
+    const definition: ThemeDefinition = {
+      name: 'variant-steps',
+      axes: { density },
+      scales: { space: { steps: { by: 'density', roomy, compact }, base, step } },
+    };
+    for (const selected of ['roomy', 'compact']) {
+      const selection = { density: selected };
+      const edit = { base: base + 1, rule: { kind: 'step' as const, step: step + 1 } };
+      const result = applyScaleEdits(definition, { space: edit }, selection);
+      if (!result.ok) throw new Error(result.message);
+      for (const at of selections({ density })) {
+        const expected: ThemeDefinition = at.density === selected
+          ? { ...definition, scales: { space: { steps: selected === 'roomy' ? roomy : compact, base: edit.base, step: edit.rule.step } } }
+          : definition;
+        expect(derive(result.definition, at).tokens).toEqual(derive(expected, at).tokens);
+      }
+    }
+  }), runs(RUNS));
+}, timeoutFor(RUNS, 20));
