@@ -27,7 +27,7 @@ export function resolvedDash<T extends Pick<Stroke, 'dash' | 'width'> & { dashOf
   // Heads still draw, which a path's outline carries (`writesOutline`).
   if (pattern === 'non-finite') return headsDraw && hasHeads(stroke) ? stroke : null;
   if (pattern !== 'solid') return stroke;
-  const { dash: _dash, dashOffset: _offset, ...solid } = stroke;
+  const { dash: _dash, ...solid } = stroke;
   return solid as T;
 }
 
