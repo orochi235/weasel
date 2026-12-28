@@ -34,6 +34,9 @@ function cleanColumn(x: number, y: number): [number, number] {
 
 const cleanLinear = (a: number, b: number, c: number, d: number): PoseLinear => [...cleanColumn(a, b), ...cleanColumn(c, d)];
 
+type CarriedPose<P extends BoxPose> = Omit<P, 'x' | 'y' | 'rotation' | 'transform'> &
+  Pick<BoxPose, 'x' | 'y' | 'rotation' | 'transform'>;
+
 /**
  * `pose` carried through `m`: the same box, centered where `m` takes its
  * center, and a frame that is `m`'s turn or mirror composed with the pose's
@@ -43,13 +46,13 @@ const cleanLinear = (a: number, b: number, c: number, d: number): PoseLinear => 
 export function carryPose<P extends BoxPose>(
   pose: P,
   m: Affine,
-): Omit<P, 'rotation' | 'transform'> & Pick<BoxPose, 'rotation' | 'transform'> {
+): CarriedPose<P> {
   const frame = poseFrameOf(pose) ?? [1, 0, 0, 1, 0, 0];
   const [m0, m1, m2, m3] = multiply(m, frame);
   const [a, b, c, d] = cleanLinear(m0, m1, m2, m3);
   const [cx, cy] = transformPoint(m, pose.x + pose.width / 2, pose.y + pose.height / 2);
-  const { rotation: _r, transform: _t, ...rest } = pose;
-  const out: Omit<P, 'rotation' | 'transform'> & Pick<BoxPose, 'rotation' | 'transform'> = {
+  const { x: _x, y: _y, rotation: _r, transform: _t, ...rest } = pose;
+  const out: CarriedPose<P> = {
     ...rest, x: clean(cx - pose.width / 2), y: clean(cy - pose.height / 2),
   };
   if (b === 0 && c === 0 && (a > 0 || d > 0)) {

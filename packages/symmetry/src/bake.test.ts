@@ -54,6 +54,15 @@ describe('carryPose', () => {
     expect(carried).toEqual({ x: 5, y: 0, width: 10, height: 10, name: 'square' });
   });
 
+  it('returns numeric coordinates even when the input coordinates are literals', () => {
+    const pose = { x: 0, y: 0, width: 10, height: 10 } as const;
+    const carried = carryPose(pose, [1, 0, 0, 1, 5, 3]);
+    expectTypeOf(carried.x).toEqualTypeOf<number>();
+    expectTypeOf(carried.y).toEqualTypeOf<number>();
+    expectTypeOf(carried.width).toEqualTypeOf<10>();
+    expect(carried).toMatchObject({ x: 5, y: 3 });
+  });
+
   it('keeps an authored scale below 1e-12 rather than rounding the baked frame to a singular one', () => {
     const pose: BoxPose = { x: 0, y: 0, width: 10, height: 10, transform: [1e-13, 0, 0, 1e-13] };
     expect(carryPose(pose, [1, 0, 0, 1, 5, 0]).transform).toEqual([1e-13, 0, 0, 1e-13]);
