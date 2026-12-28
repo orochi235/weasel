@@ -203,3 +203,25 @@ describe('actionItemShortcuts', () => {
     expect(actionItemShortcuts(y!)).toEqual([]);
   });
 });
+
+it('shows independently named accented keys that admit Alt', () => {
+  expect(of([{ spec: { kind: 'key', key: ['é', 'à'], mods: { alt: 'optional' } } }]).map((s) => s.key))
+    .toEqual(['é', 'à']);
+});
+
+it('distinguishes physical numpad keys while merging logical aliases across bindings', () => {
+  expect(of([
+    { spec: { kind: 'key', key: 'Space' } },
+    { spec: { kind: 'key', key: ' ' } },
+    { spec: { kind: 'key', key: 'F13', code: 'NumpadEnter' } },
+    { spec: { kind: 'key', key: 'Enter' } },
+  ]).map((s) => s.key)).toEqual(['Space', 'F13', 'Numpad Enter', 'Enter']);
+});
+
+it('finds the shortcut for a variant with independently allocated array params', () => {
+  const action = {
+    ...base,
+    defaultBinding: [{ spec: { kind: 'key', key: 'e' }, opts: { params: { formats: ['pdf', 'svg'] } } }],
+  } as Action;
+  expect(actionShortcuts(action, { formats: ['pdf', 'svg'] }).map((s) => s.key)).toEqual(['e']);
+});

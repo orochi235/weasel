@@ -11,7 +11,9 @@ describe('readActionSettings', () => {
       label: 'Broken',
       settings: { schema: { name: 'Style', fields: [] } as never, read: () => { throw broke; } },
     };
-    expect(readActionSettings(action, undefined)).toEqual({ values: {} });
+    const failed = readActionSettings(action, undefined)!;
+    expect(failed).toEqual({ values: {} });
+    failed.values.width = 3;
     expect(readActionSettings(action, undefined)).toEqual({ values: {} });
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('settings.read() for action "broken-settings" threw'), broke);

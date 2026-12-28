@@ -11,7 +11,6 @@ import { connectFrame, flush, installResizeObserver } from '../labHarness';
 import { Workshop } from '../Workshop';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { scalesFor } from './themeScales';
-import { forgetSaves } from './saveRecords';
 import { forgetWritten } from './trialTheme';
 
 vi.mock('./themeScales', async (original) => {
@@ -35,7 +34,6 @@ const ready: FromFrame = { type: 'ready', schema: describeSchema(f.schema({})), 
 
 afterEach(() => {
   forgetWritten();
-  forgetSaves();
   history.replaceState(null, '', '/');
   vi.unstubAllGlobals();
 });
@@ -173,6 +171,23 @@ describe('CssVarsPanel', () => {
     await flush();
     expect(setsOf(received).at(-1)).toEqual({ type: 'vars.set', name: '--wzl-gray-50', value: null });
     expect(token.getByRole('textbox')).toHaveValue('#f5f5f6');
+  });
+
+  it('shows a whitespace-only override as unset after blur', async () => {
+    location.hash = '#/x--a';
+    renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    await openTrial('A');
+    const panel = vars();
+    const filter = panel.getByLabelText('Filter');
+    fireEvent.change(filter, { target: { value: 'gray-50' } });
+    const token = panel.getByRole('group', { name: '--wzl-gray-50' });
+    const field = within(token).getByRole('textbox');
+    act(() => field.focus());
+    fireEvent.change(field, { target: { value: ' ' } });
+    act(() => filter.focus());
+    await flush();
+    expect(field).toHaveValue('');
+    expect(token).toHaveAttribute('data-unset');
   });
 
   it('shows a token the frame has not reported at the value the theme gives it under the trial’s globals', async () => {

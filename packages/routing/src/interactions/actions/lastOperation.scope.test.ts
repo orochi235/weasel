@@ -1,5 +1,5 @@
 /** A root's own actions keep their last operation through the active scope's deps, as the root's other reads do. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createHistory, type Op } from '@weasel-js/history';
 import { pref } from '@weasel-js/prefs-schema';
 import type { Action } from './action';
@@ -26,8 +26,12 @@ describe('the last operation of an action a root runs from its own list', () => 
       invoker: { timing: 'immediate', run: () => { history.applyOps([noop], 'Widen'); } },
     };
     root.registry.register(widen);
+    const childRun = vi.fn();
+    canvas.registry.register({ ...widen, invoker: { timing: 'immediate', run: childRun } });
     const own = root.ownActions().find((a) => a.id === 'widen')!;
     (own.invoker as ImmediateInvoker).run({}, { by: 2 });
     expect(root.lastOperation.get()?.id).toBe('widen');
+    expect(root.lastOperation.adjust({ by: 3 })).toBe(true);
+    expect(childRun).not.toHaveBeenCalled();
   });
 });

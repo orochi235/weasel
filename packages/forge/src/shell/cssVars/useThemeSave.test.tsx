@@ -3,7 +3,6 @@ import { THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
 import type { PutResult, ThemeApi } from '@weasel-js/theme/engine';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CssOverrides } from './overrides';
-import { forgetSaves } from './saveRecords';
 import { chainOf, DEFAULT_THEME, forgetWritten, type ShownTheme, useTrialTheme } from './trialTheme';
 import { scaleValuesFor } from './themeScales';
 import { editsIn, useThemeSave } from './useThemeSave';
@@ -65,7 +64,6 @@ function mount(api: ThemeApi, overrides: CssOverrides, history = fakeHistory(ove
 
 afterEach(() => {
   forgetWritten();
-  forgetSaves();
 });
 
 describe('useThemeSave', () => {

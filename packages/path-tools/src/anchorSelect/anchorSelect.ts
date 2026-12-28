@@ -51,7 +51,7 @@ function createAnchorSelectAction<const Id extends PathToolsIconName>(
   id: Id, label: string, key: KeySpec, needsSelection: boolean, pick: Pick<ActionParamsOf<Id>>, params?: PrefGroup,
 ) {
   const enabled = selectionGate(needsSelection);
-  return defineAction<Id, ActionParamsOf<Id>>({
+  return defineAction<Id>({
     id,
     label,
     icon: icon(id),

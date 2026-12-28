@@ -1,11 +1,11 @@
 # routing.interactions.actions.bindings: saturation
 
-Repeated blind reviews of the area `routing.interactions.actions.bindings` (22 files, 2134 lines) at the frozen commit
+Repeated blind reviews of the area `routing.interactions.actions.bindings` (23 files, 2134 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D38 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.50. `skulkr scour report routing.interactions.actions.bindings` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D48 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.28. `skulkr ledger report routing.interactions.actions.bindings` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | codex  |        4 |   1 |       32 |  18 |   6 |       56.0 |   24.0 |    28.6% | $0.40 |    $0.12 |     1.5 |
 |  10 | codex  |        4 |   0 |       32 |  18 |   3 |       80.6 |   48.6 |    28.0% | $0.38 |    $0.14 |     1.5 |
 |  11 | codex  |        4 |   0 |       32 |  17 |   4 |       64.8 |   32.8 |    24.6% | $0.34 |    $0.15 |     1.1 |
+|  12 | codex  |        8 |   8 |       40 |  25 |   4 |      111.6 |   71.6 |    32.8% | $0.65 |    $0.13 |     3.6 |
+|  13 | codex  |        4 |   1 |       41 |  23 |   7 |       75.9 |   34.9 |    28.1% | $0.50 |    $0.14 |     2.2 |
+|  14 | codex  |        7 |   4 |       45 |  25 |   8 |       81.3 |   36.3 |    28.0% | $0.60 |    $0.14 |     3.7 |
+|  15 | codex  |        6 |   1 |       46 |  24 |   6 |       90.8 |   44.8 |    25.2% | $0.52 |    $0.15 |     2.6 |
+|  16 | codex  |        7 |   1 |       47 |  23 |   7 |       82.4 |   35.4 |    22.3% | $0.54 |    $0.16 |     2.5 |
+|  17 | codex  |        9 |   4 |       51 |  26 |   7 |       96.4 |   45.4 |    23.3% | $0.64 |    $0.16 |     3.4 |
 
 ## Estimates
 
@@ -34,8 +40,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       12 |       20.4 |    8.4 |    26.1% |       – |
-| all sources | Chao2     |        26 |       46 |       11.0 |   70.1 |    27.7% |       – |
+| codex       | Chao2     |         6 |       19 |       30.3 |   11.3 |    18.9% |       – |
+| all sources | Chao2     |        32 |       65 |       17.0 |   78.5 |    25.7% |       – |
 
 ## Defects
 
@@ -90,3 +96,22 @@ Each source's column counts the occasions that found the defect.
 | D45 | A held shortcut drops the routed view when it rechecks eligibility on release                                                                   | packages/routing/src/interactions/actions/holdPreview.ts:79 (holding)                                                                                       |     8 |     1 | medium   |
 | D46 | Imperative actions ignore the requested view in their eligibility gate                                                                          | packages/routing/src/interactions/actions/ActionsProvider.tsx:181 (ActionsNode.eligibleNow)                                                                 |     8 |     1 | medium   |
 | D47 | Distinct variants can generate the same registry item key                                                                                       | packages/routing/src/interactions/actions/actionItems.ts:46 (actionItems)                                                                                   |     9 |     1 | low      |
+| D48 | Action availability subscribers stay attached to the old dependency registry after a provider swap                                              | packages/routing/src/interactions/actions/ActionsProvider.tsx:203 (ActionsNode.subscribe)                                                                   |    12 |     5 | medium   |
+| D49 | Held shortcuts omit the modifier state their immediate action would receive                                                                     | packages/routing/src/interactions/actions/holdPreview.ts:60 (heldParams)                                                                                    |    12 |     1 | medium   |
+| D50 | Alternate non-ASCII shortcut keys disappear from the shortcut display                                                                           | packages/routing/src/interactions/actions/actionShortcuts.ts:62 (keySpecKeycaps)                                                                            |    12 |     3 | medium   |
+| D51 | Equivalent key spellings produce duplicate shortcut chips across bindings                                                                       | packages/routing/src/interactions/actions/actionShortcuts.ts:117 (distinctShortcuts)                                                                        |    12 |     4 | low      |
+| D52 | Array-valued variant params lose their shortcut when allocated separately from the binding's                                                    | packages/routing/src/interactions/actions/actionShortcuts.ts:149 (paramsMatch)                                                                              |    12 |     4 | low      |
+| D53 | An explicit params type can contradict a known action id's schema                                                                               | packages/routing/src/interactions/actions/defineAction.ts:77 (defineAction)                                                                                 |    12 |     2 | medium   |
+| D54 | A retained dependency decorator can still call a released source                                                                                | packages/routing/src/interactions/actions/depNode.ts:65 (DepNode.registry.get)                                                                              |    12 |     2 | medium   |
+| D55 | UI-started holds lose the held action's tuned gate location                                                                                     | packages/routing/src/interactions/actions/holdPreview.ts:68 (holding)                                                                                       |    12 |     5 | medium   |
+| D56 | Adjusting an operation from a root-only dispatcher can run a child's replacement action                                                         | packages/routing/src/interactions/actions/ActionsProvider.tsx:132 (lastOperationHost)                                                                       |    13 |     2 | medium   |
+| D57 | One failed settings read exposes a mutable fallback object shared by every action                                                               | packages/routing/src/interactions/actions/actionSettings.ts:48 (readActionSettings)                                                                         |    14 |     1 | low      |
+| D58 | Updating a UI-driven hold leaves its original parameters queued for commit                                                                      | packages/routing/src/interactions/actions/holdPreview.ts:82 (holding)                                                                                       |    14 |     1 | medium   |
+| D59 | A held action can pass its release gate for a different view than the one it edits                                                              | packages/routing/src/interactions/actions/holdPreview.ts:94 (holding)                                                                                       |    14 |     3 | medium   |
+| D60 | The enabled predicate docs give the wrong keyboard behavior for disabled palette rows                                                           | packages/routing/src/interactions/actions/action.ts:154 (ActionDispatch.enabled)                                                                            |    14 |     1 | low      |
+| D61 | Enabled predicates are called without their action as receiver, while active predicates keep it                                                 | packages/routing/src/interactions/actions/actionEnabled.ts:88 (checkEnabledCarrying)                                                                        |    15 |     3 | medium   |
+| D62 | DepRank documents inheritance across a scope that resets the rank                                                                               | packages/routing/src/interactions/actions/depRegistry.tsx:60 (DepRank)                                                                                      |    16 |     1 | low      |
+| D63 | A dep source that throws escapes registry trigger and preview instead of being contained                                                        | packages/routing/src/interactions/actions/ActionsProvider.tsx:299 (registry.trigger)                                                                        |    17 |     1 | medium   |
+| D64 | A hold can preview and commit with different values from the same tuning                                                                        | packages/routing/src/interactions/actions/holdPreview.ts:77 (holding)                                                                                       |    17 |     1 | medium   |
+| D65 | Shortcut chips mislabel bindings to physical numpad-only keys                                                                                   | packages/routing/src/interactions/actions/actionShortcuts.ts:65 (keySpecKeycaps)                                                                            |    17 |     1 | low      |
+| D66 | Palette item titles repeat the action name in Japanese                                                                                          | packages/routing/src/interactions/actions/actionItems.ts:83 (actionItemTitle)                                                                               |    17 |     1 | low      |

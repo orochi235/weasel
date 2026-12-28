@@ -5,12 +5,13 @@
  */
 import type { Action } from './action';
 import { checkEnabled } from './actionEnabled';
-import { resolveParams, type BindingOptions, type InvocationCtx, type OngoingHandle } from './invoker';
+import { resolveParams, type ActionDeps, type BindingOptions, type InvocationCtx, type OngoingHandle, type OngoingInvoker } from './invoker';
 import { dynamicActionId, type DynamicActionId } from './actionIds';
 import { showPreview } from './showPreview';
-import { isEligible } from '../dispatcher/ranking';
+import { inView, isEligible } from '../dispatcher/ranking';
 import { pressScopeOf, type PressScope } from './pressScope';
 import { pointOf, viewOf } from './runParams';
+import { runsInvoker, withInvocationSnapshot } from './tuning';
 
 /** The id {@link holdPreview} gives the hold of action `id`. Its params are the action's, which the schema does
  *  not name under this id, so it is a dynamic one. */
@@ -46,7 +47,7 @@ export function heldActionId(a: Action): string | undefined {
  *  and the scope to run it in for a hold a UI control began, which no press routed. */
 export interface HeldIn {
   resolve(): Action | undefined;
-  scopeFor(viewId: string | null | undefined): PressScope;
+  scopeFor(): PressScope;
 }
 
 /** @internal `hold` holding `action`, the live descriptor for its id, in place of the one it was made from. */
@@ -55,46 +56,57 @@ export function holdingLive(hold: Action, action: Action, from?: HeldIn): Action
   return { ...rest, ...holding(action, from) };
 }
 
-/** The params a hold bound with `opts` runs its action with, and previews it with: the press's view under the
- *  binding's own, as a direct shortcut's run takes them (`immediateRunParams`). */
-function heldParams(ctx: InvocationCtx, opts: BindingOptions | undefined): Record<string, unknown> {
-  return { ...(ctx.viewId !== undefined ? { viewId: ctx.viewId } : {}), ...resolveParams(opts?.params) };
-}
-
-/** What a hold of `action` takes from it: its label, its gates, and an invoker running it, or running what `from`
- *  resolves at the release. */
-function holding(action: Action, from?: HeldIn): Pick<Action, 'label' | 'requires' | 'enabled' | 'eligible' | 'invoker'> {
+/** What a hold of `action` takes from it, with an invoker that follows its live replacement. */
+function holding(
+  action: Action, from?: HeldIn,
+): Pick<Action, 'label' | 'requires' | 'enabled' | 'eligible' | 'invoker' | 'modifierRoles'> {
+  const invoker: OngoingInvoker = { timing: 'ongoing', start: (ctx, opts) => startHold(action, from, ctx, opts) };
+  if (action.invoker) runsInvoker(invoker, action.invoker);
   return {
     label: action.label,
-    ...(action.requires ? { requires: action.requires } : {}),
-    ...(action.enabled ? { enabled: action.enabled } : {}),
-    ...(action.eligible ? { eligible: action.eligible } : {}),
-    invoker: {
-      timing: 'ongoing',
-      start: (ctx, opts): OngoingHandle => {
-        const params = heldParams(ctx, opts);
-        // A UI control carries its point in its params; a press, the point its gate was asked at (`gatePoint`), and a
-        // key none.
-        const at = ctx.params ? pointOf(params) : ctx.gatePoint;
-        const view = ctx.viewId === undefined ? viewOf(params) : ctx.viewId;
-        const scope = pressScopeOf(ctx) ?? from?.scopeFor(view) ?? { depsOf: () => ctx.deps, ruleCtx: () => undefined };
-        const hide = showPreview(action, () => ctx.deps, params, (a, deps) => checkEnabled(a, deps, at, params, view).enabled);
-        return {
-          onEnd: (_end, reason) => {
-            hide();
-            if (reason !== 'commit') return;
-            const live = from ? from.resolve() : action;
-            if (live?.invoker?.timing !== 'immediate') return;
-            // Asked again, at the params a thunk gives now: what the press previewed may have stopped applying while
-            // the key was held.
-            const rule = scope.ruleCtx();
-            if (rule !== undefined && !isEligible(live, rule)) return;
-            const now = heldParams(ctx, opts);
-            const deps = scope.depsOf(live);
-            if (checkEnabled(live, deps, at, now, view).enabled) live.invoker.run(deps, now);
-          },
-        };
-      },
+    requires: action.requires,
+    enabled: action.enabled ? (...args) => action.enabled!(...args) : undefined,
+    eligible: action.eligible,
+    modifierRoles: action.modifierRoles,
+    invoker,
+  };
+}
+
+function startHold(action: Action, from: HeldIn | undefined, ctx: InvocationCtx, opts: BindingOptions | undefined): OngoingHandle {
+  const scope = pressScopeOf(ctx) ?? from?.scopeFor() ?? { depsOf: () => ctx.deps, ruleCtx: () => undefined };
+  let uiParams = ctx.params;
+  const input = {
+    ...(ctx.viewId !== undefined ? { viewId: ctx.viewId } : {}),
+    mods: ctx.modifiers,
+    ...(ctx.roles !== undefined ? { roles: ctx.roles } : {}),
+    ...(ctx.gatePoint !== undefined ? { world: ctx.gatePoint } : {}),
+  };
+  const withRun = <T>(live: Action, invoke: (deps: ActionDeps, params: Record<string, unknown>) => T) =>
+    withInvocationSnapshot(live, uiParams ?? { ...input, ...resolveParams(opts?.params) }, (params) => {
+      const view = viewOf(params);
+      const rule = inView(scope.ruleCtx(), view);
+      if (rule !== undefined && !isEligible(live, rule)) return undefined;
+      const deps = scope.depsOf(live);
+      if (checkEnabled(live, deps, pointOf(params), params, view).enabled) return invoke(deps, params);
+      return undefined;
+    });
+  const preview = (live: Action | undefined) =>
+    (live?.preview && withRun(live, (deps, params) => showPreview(live, () => deps, params))) ?? (() => {});
+  let hide = preview(action);
+  const current = () => from ? from.resolve() : action;
+  return {
+    onMove: (move) => {
+      if (uiParams === undefined || move.params === undefined) return;
+      uiParams = move.params;
+      hide();
+      hide = preview(current());
+    },
+    onEnd: (_end, reason) => {
+      hide();
+      if (reason !== 'commit') return;
+      const live = current();
+      const invoker = live?.invoker;
+      if (live && invoker?.timing === 'immediate') withRun(live, (deps, params) => invoker.run(deps, params));
     },
   };
 }

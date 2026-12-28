@@ -23,12 +23,14 @@ export function createGlobalsTarget(
   onStyled?: () => void,
 ): GlobalsTarget & { dispose: () => void } {
   const doc = root.ownerDocument;
+  let disposed = false;
   let style: HTMLStyleElement | null = null;
   let undos: (() => void)[] = [];
   return {
     root,
     scope,
     style(css) {
+      if (disposed) return;
       if (!style) {
         style = doc.createElement('style');
         style.setAttribute('data-fg-globals', scope);
@@ -38,9 +40,12 @@ export function createGlobalsTarget(
       onStyled?.();
     },
     onDispose(undo) {
-      undos.push(undo);
+      if (disposed) undo();
+      else undos.push(undo);
     },
     dispose() {
+      if (disposed) return;
+      disposed = true;
       if (style) {
         style.remove();
         style = null;

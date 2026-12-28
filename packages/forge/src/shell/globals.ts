@@ -97,7 +97,8 @@ export function followApp(declarations: GlobalDeclarations, values: StoryGlobals
 /**
  * The lab's values from what was stored: declared keys only. A value no option offers falls back to the default, and
  * one its declaration's `shows` hides or its option disables falls back to the shown, enabled option nearest it in
- * `options`, the earlier on a tie; with none, to `App` where the declaration follows the app. Declarations resolve in
+ * `options`, the earlier on a tie; with none, to `App` where the declaration follows the app, or the nearest enabled option
+ * even if hidden. Declarations resolve in
  * order, each `shows` asked with the values resolved so far, and again until none moves, so a value that falls back is
  * what every later `shows` sees, as the toolbar and menu do. Where the `shows` never settle that way, the values go on
  * from where they stand, each moved only while its own option is hidden or disabled. `shows` is asked with each `App`
@@ -115,7 +116,7 @@ export function labGlobals(declarations: GlobalDeclarations, stored: unknown, ch
     }),
   );
   const values: Record<string, unknown> = { ...offered };
-  // Each pass settles from the offered values, which brings a stored choice back once it shows again; the cap ends a
+  // Each pass settles from the offered values, which brings a stored choice back once it shows again; a repeated state ends a
   // cycle of `shows` that never settles.
   const pass = (from: (key: string) => unknown): boolean => {
     let moved = false;
@@ -129,11 +130,17 @@ export function labGlobals(declarations: GlobalDeclarations, stored: unknown, ch
     }
     return moved;
   };
-  let settled = false;
-  for (let n = 0; n <= entries.length && !settled; n++) settled = !pass((key) => getOwn(offered, key));
-  // A cycle: go on from the values held now, moving one only while it is itself hidden or disabled at the rest, so the
-  // result is one the toolbar and menu offer wherever this finds one.
-  for (let n = 0; n <= entries.length && !settled; n++) settled = !pass((key) => getOwn(values, key));
+  const settle = (from: (key: string) => unknown): boolean => {
+    const seen = new Set<string>();
+    while (true) {
+      const state = JSON.stringify(entries.map(([key]) => getOwn(values, key)));
+      if (seen.has(state)) return false;
+      seen.add(state);
+      if (!pass(from)) return true;
+    }
+  };
+  // On a cycle, continue from the held values, moving only options that are hidden or disabled.
+  if (!settle((key) => getOwn(offered, key))) settle((key) => getOwn(values, key));
   return values;
 }
 
@@ -145,12 +152,13 @@ function isEnabledOption(declaration: GlobalDeclaration, value: unknown): boolea
 /** What `declaration` holds at `asked` for the offered `value`: it, or the nearest option shown and enabled. */
 function settledValue(declaration: GlobalDeclaration, value: unknown, asked: StoryGlobals): unknown {
   if (value === FOLLOW_APP && declaration.follows) return value;
-  const shown = shownOptions(declaration, asked).filter((option) => isEnabledOption(declaration, option.value));
-  if (shown.some((option) => option.value === value)) return value;
-  if (shown.length === 0) return declaration.follows ? FOLLOW_APP : value;
+  const shown = shownOptions(declaration, asked).filter((option) => !option.disabled);
+  if (shown.length === 0 && declaration.follows) return FOLLOW_APP;
+  const choices = shown.length > 0 ? shown : declaration.options.filter((option) => !option.disabled);
+  if (choices.length === 0 || choices.some((option) => option.value === value)) return value;
   const at = (v: unknown) => declaration.options.findIndex((option) => option.value === v);
   const from = at(value);
-  return shown.reduce((best, option) => (Math.abs(at(option.value) - from) < Math.abs(at(best.value) - from) ? option : best))
+  return choices.reduce((best, option) => (Math.abs(at(option.value) - from) < Math.abs(at(best.value) - from) ? option : best))
     .value;
 }
 
@@ -198,10 +206,8 @@ export function storyConfig(config: unknown, previous?: unknown): unknown {
  */
 export function writeStoryConfig(config: unknown, write: (path: string, value: unknown) => void, path: string, value: unknown): void {
   if (isForgePath(path)) return;
-  if (path !== '' || !isRecord(config)) return write(path, value);
-  const held = Object.entries(config).filter(([key]) => FORGE_KEYS.has(key));
-  // A config that is no object has nowhere to keep them; the story asked for exactly it.
-  if (held.length === 0 || !isRecord(value)) return write(path, value);
+  if (path !== '' || !isRecord(value)) return write(path, value);
+  const held = isRecord(config) ? Object.entries(config).filter(([key]) => FORGE_KEYS.has(key)) : [];
   write(path, { ...(storyConfig(value) as Record<string, unknown>), ...Object.fromEntries(held) });
 }
 

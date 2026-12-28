@@ -24,9 +24,12 @@
 
 .fg-css-vars__controls {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
   flex-direction: column;
   gap: var(--wzl-space-xs);
+  max-height: 60%;
+  min-height: 0;
+  overflow-y: auto;
   padding-block-end: var(--wzl-space-xs);
   border-bottom: var(--wzl-border-w) solid var(--wzl-line-subtle);
 }

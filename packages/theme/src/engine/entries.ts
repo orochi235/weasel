@@ -5,9 +5,8 @@ import { DEFAULT_CONSTRAINTS, type Anchor, type Constraints } from './color/gene
 import { solidHex } from './color/oklch.ts';
 import { categoricalRamp, lightnessRamp } from './ramps.ts';
 import { scale, type ScaleParams } from './scales.ts';
+import { seedReference } from './seedReference.ts';
 import type { Issue } from './types.ts';
-
-const SEED_REF = /^\{seeds\.([\w-]+)\}$/;
 
 export interface SettleContext {
   readonly sel: AxisChoice;
@@ -52,11 +51,11 @@ export function settle(v: unknown, path: string, ctx: SettleContext): Settled {
     return { value, ok };
   }
   if (typeof v === 'string') {
-    const m = SEED_REF.exec(v.trim());
-    if (!m) return { value: v, ok: true };
-    if (hasOwnKey(ctx.seeds, m[1])) return { value: ctx.seeds[m[1]], ok: true };
+    const name = seedReference(v);
+    if (name === undefined) return { value: v, ok: true };
+    if (hasOwnKey(ctx.seeds, name)) return { value: ctx.seeds[name], ok: true };
     // A declared seed that did not resolve already reported its missing axis value.
-    if (!ctx.declaredSeeds.has(m[1])) ctx.issues.push({ kind: 'invalid', path, message: `unknown seed "${m[1]}"` });
+    if (!ctx.declaredSeeds.has(name)) ctx.issues.push({ kind: 'invalid', path, message: `unknown seed "${name}"` });
     return { value: undefined, ok: false };
   }
   return { value: v, ok: true };

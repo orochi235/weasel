@@ -8,19 +8,18 @@ import type { ActionDeps } from './invoker';
 const NO_PREVIEW = (): void => {};
 
 /** What `action`'s preview shows when run with `params`, and what takes it down: nothing for an action with no
- *  preview, one whose `enabled` refuses, as `allowed` asks it, and one whose preview throws or returns nothing. */
+ *  preview, one that `admit` declines, and one whose admission or preview throws. */
 export function showPreview(
   action: Action | undefined,
-  depsOf: (action: Action) => ActionDeps,
+  admit: (action: Action) => ActionDeps | null,
   params: Record<string, unknown> | undefined,
-  allowed: (action: Action, deps: ActionDeps) => boolean,
 ): () => void {
   if (!action?.preview) return NO_PREVIEW;
-  const bag = depsOf(action);
-  if (!allowed(action, bag)) return NO_PREVIEW;
   let stop: (() => void) | void;
   try {
-    stop = action.preview(bag, params);
+    const deps = admit(action);
+    if (deps === null) return NO_PREVIEW;
+    stop = action.preview(deps, params);
   } catch (err) {
     console.error(`weasel ActionsRegistry: preview of "${action.id}" threw`, err);
     return NO_PREVIEW;

@@ -4,14 +4,13 @@
  "files": [
   "packages/forge/src/shell/globals.ts",
   "packages/forge/src/shell/globalsMenu.tsx",
+  "packages/forge/src/shell/highlightHold.ts",
   "packages/forge/src/shell/hostConditions.ts",
+  "packages/forge/src/shell/hostReveal.ts",
   "packages/forge/src/shell/inViewMargin.ts",
   "packages/forge/src/shell/index.ts",
   "packages/forge/src/shell/info/StoryDossier.tsx",
-  "packages/forge/src/shell/info/StoryInfoDialog.tsx",
-  "packages/forge/src/shell/info/dossier.ts",
-  "packages/forge/src/shell/info/infoItem.ts",
-  "packages/forge/src/shell/instrumentCache.ts"
+  "packages/forge/src/shell/info/StoryInfoDialog.tsx"
  ],
  "occasions": [
   {
@@ -124,6 +123,66 @@
    "at": "2026-12-24T06:16:10.300Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4472457,
+   "minutes": 2.19605,
+   "at": "2026-12-27T20:12:54.368Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.46087600000000006,
+   "minutes": 2.2778333333333336,
+   "at": "2026-12-27T20:15:16.210Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.45482829999999996,
+   "minutes": 2.4678000000000004,
+   "at": "2026-12-27T20:17:52.578Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.42363680000000004,
+   "minutes": 1.9577166666666668,
+   "at": "2026-12-27T20:19:58.458Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.434045,
+   "minutes": 2.43175,
+   "at": "2026-12-27T20:22:30.016Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -318,7 +377,11 @@
    },
    "fix": [
     "packages/forge/src/shell/info/dossier.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D41"
+   }
   },
   {
    "id": "D8",
@@ -345,7 +408,11 @@
    "fix": [
     "packages/forge/src/shell/info/StoryInfoDialog.tsx",
     "packages/forge/src/shell/info/dossier.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D42"
+   }
   },
   {
    "id": "D9",
@@ -397,6 +464,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D43"
    }
   },
   {
@@ -499,6 +570,10 @@
      2,
      5
     ]
+   },
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D44"
    }
   },
   {
@@ -521,6 +596,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D45"
    }
   },
   {
@@ -730,6 +809,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D46"
    }
   },
   {
@@ -775,6 +858,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D47"
    }
   },
   {
@@ -805,7 +892,11 @@
    },
    "fix": [
     "packages/forge/src/shell/info/dossier.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D48"
+   }
   },
   {
    "id": "D27",
@@ -870,6 +961,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D49"
    }
   },
   {
@@ -927,6 +1022,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D50"
    }
   },
   {
@@ -951,7 +1050,11 @@
    },
    "fix": [
     "packages/forge/src/shell/info/dossier.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D51"
+   }
   },
   {
    "id": "D34",
@@ -1014,6 +1117,10 @@
     "codex": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D52"
    }
   },
   {
@@ -1076,6 +1183,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "forge.shell.issues",
+    "id": "D53"
    }
   },
   {
@@ -1094,6 +1205,286 @@
    "sources": {
     "codex": [
      10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A whole-config story write can create Forge-owned fields",
+   "where": "packages/forge/src/shell/globals.ts:204 (writeStoryConfig)",
+   "severity": "medium",
+   "scenario": "Use the reset button from StoryTrial.test.tsx with an older trial whose config is { label: 'clicks' } and has no $globals group. Its setConfig('', { label: 'fresh', $globals: { mode: 'dark' } }) creates a Dark pin. The frame and local story setters both use this helper, whose direct-path guard rejects the same pin written by its dotted path. The replacement should strip Forge keys even when there are none to preserve.",
+   "fix": [
+    "packages/forge/src/shell/globals.ts"
+   ],
+   "size": "function",
+   "cause": "replacement filtering depends on preexisting reserved fields",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A delayed globals style write can recreate a disposed stylesheet",
+   "where": "packages/forge/src/shell/hostConditions.ts:25 (applyScopedGlobals)",
+   "severity": "medium",
+   "scenario": "A frame setup starts loading theme CSS and keeps target.style to apply the result. Change the trial's globals or close it before the load finishes. useHostConditions disposes the old target, but its retained style method can append a new sheet after disposal. On a globals change the stale CSS can override the new theme on the same host, and nothing owns the recreated sheet for later teardown.",
+   "fix": [
+    "packages/forge/src/frame/globalsTarget.ts"
+   ],
+   "size": "function",
+   "cause": "disposed target remains writable",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Get Info prints binary buffers and views as empty objects",
+   "where": "packages/forge/src/shell/info/StoryDossier.tsx:50 (written)",
+   "severity": "low",
+   "scenario": "Open Get Info for a value arg holding a DataView over bytes 1 and 2 or an ArrayBuffer containing those bytes. Both are accepted as story values by the CSF transport, which tests these built-ins in portSafe.test.ts. The formatter reaches Object.entries, which is empty for both, so different byte sequences and even different lengths all display as {}.",
+   "fix": [
+    "packages/forge/src/shell/info/StoryDossier.tsx"
+   ],
+   "size": "function",
+   "cause": "binary built-ins fall through to enumerable-property formatting",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Get Info drops its exit transition when focus moves to a trial without an index entry",
+   "where": "packages/forge/src/shell/info/StoryInfoDialog.tsx:51 (StoryInfoDialog)",
+   "severity": "low",
+   "scenario": "Open Get Info on an indexed story, then change the focused trial to an invalid route's missing-story instrument while the dialog is open. The render that requests onOpenChange(false) returns null immediately, unmounting the open dialog. The next render can only mount a fresh closed dialog, so the retained dossier never animates out.",
+   "fix": [
+    "packages/forge/src/shell/info/StoryInfoDialog.tsx"
+   ],
+   "size": "line",
+   "cause": "retained dossier is withheld during the forced close",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "An ordinary Lab option cannot be pinned",
+   "where": "packages/forge/src/shell/globals.ts:170 (effectiveGlobals)",
+   "severity": "medium",
+   "scenario": "A color-space declaration offers sRGB and CIELAB, with option values srgb and lab. The toolbar and Globals menu can select lab. The trial's pin enum then contains both the synthetic Lab row and the author's CIELAB row with the same value, and effectiveGlobals interprets either as following the workshop. Selecting CIELAB in the trial cannot keep it there when the workshop switches to sRGB.",
+   "fix": [
+    "packages/forge/src/shell/globals.ts",
+    "packages/forge/src/route/url.ts"
+   ],
+   "size": "design",
+   "cause": "follow-lab sentinel shares the declared option namespace",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A global declared under a nested global disappears from the toolbar",
+   "where": "packages/forge/src/shell/globals.ts:31 (GlobalDeclaration)",
+   "severity": "low",
+   "scenario": "Declare Theme at the top, Contrast under Theme, and Accent under Contrast. The documented under field allows another declaration's key. GlobalsToolbar only creates popovers for top-level declarations and only renders their immediate children, so Accent is reachable through the Globals menu but has no toolbar control or popover.",
+   "fix": [
+    "packages/forge/src/shell/GlobalsToolbar.tsx"
+   ],
+   "size": "design",
+   "cause": "declared parent relationships are broader than the toolbar traversal",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A dotted global key works in the workshop but cannot be pinned in a trial",
+   "where": "packages/forge/src/shell/globals.ts:220 (withGlobals)",
+   "severity": "medium",
+   "scenario": "Declare a global named theme.mode. The toolbar and menu use the literal key and effectiveGlobals reads that same literal key in the pins record. The generated leaf has path $globals.theme.mode, which Labkit's config writer splits into three segments. The trial control and the matching deep-link parameter therefore write a nested theme.mode beneath $globals, while the reader still looks for the literal theme.mode entry and leaves the trial following the lab.",
+   "fix": [
+    "packages/forge/src/route/url.ts",
+    "packages/forge/src/shell/globals.ts"
+   ],
+   "size": "design",
+   "cause": "arbitrary declaration keys are embedded in unescaped dotted paths",
+   "confidence": "sure",
+   "recurs": "D34",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "labGlobals' fallback can stop before the set of offered options is stable, leaving a global on an option that is no longer offered",
+   "where": "packages/forge/src/shell/globals.ts:133 (labGlobals)",
+   "severity": "low",
+   "scenario": "Declare two globals for paired compatibility levels, with enabled options '0' through '8' and stored values both '0'. The first only shows level min(second + 1, 8), and the second only shows the first's level. Each pass advances both one step, regardless of whether it starts from the stored or current values. The two three-pass loops return level '6' for both even though the first control only shows '7' at those values. Both controls can settle at '8'.",
+   "fix": [
+    "packages/forge/src/shell/globals.ts"
+   ],
+   "size": "function",
+   "cause": "pass cap depends on declaration count rather than repeated states",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A cycle in one arg value makes Get Info hide the unrelated contents of that arg",
+   "where": "packages/forge/src/shell/info/StoryDossier.tsx:67 (printed)",
+   "severity": "low",
+   "scenario": "Combine the self-referencing object and RegExp supported by packages/forge/src/shell/info/StoryDossier.test.tsx in an arg such as { pattern: /cat/g, ... } with self pointing back to the arg. The back-reference throws the entire formatter into stableStringify, which writes pattern as '{}'. A cycle marker should replace the back-reference while the rest of the value keeps its readable formatting.",
+   "fix": [
+    "packages/forge/src/shell/info/StoryDossier.tsx"
+   ],
+   "size": "function",
+   "cause": "a back-reference switches formatters for the whole argument",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A global keeps a disabled value when every enabled option is hidden",
+   "where": "packages/forge/src/shell/globals.ts:150 (settledValue)",
+   "severity": "medium",
+   "scenario": "Declare a non-following global with a disabled legacy option, and hide its replacement using shows until another global enables support. A saved legacy choice remains the effective story value while support is off, although the lab cannot choose that option. The same configuration passes checkShellConfig because it has a statically enabled replacement.",
+   "fix": [
+    "packages/forge/src/shell/checkShellConfig.ts"
+   ],
+   "size": "design",
+   "cause": "no fallback defined for an empty runtime choice set",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "An explicit CSS override scope also changes content outside that scope",
+   "where": "packages/forge/src/shell/hostConditions.ts:67 (useHostConditions)",
+   "severity": "medium",
+   "scenario": "Set cssVarsScope to .inner and persist an override for a token used by both .inner and a sibling. The inline host writes the override onto the host as well as .inner, so the sibling inherits it. The isolated capture writes it only onto .inner. The same story and override therefore render differently between the workshop host and an isolated capture.",
+   "size": "line",
+   "cause": "unconditional host rule added to an explicit selector",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
     ]
    }
   }
@@ -1119,7 +1510,7 @@
  },
  "lines": 831,
  "firstArea": "forge.shell.part1_4",
- "reviewAt": "cf9ba8c266c9b045217273fcbd69c8a1278416e1",
+ "reviewAt": "a97032d7a720ea20d3cf402866cf742060b16911",
  "fixMoves": [
   {
    "run": 221,
@@ -1136,6 +1527,25 @@
    "to": "cf9ba8c266c9b045217273fcbd69c8a1278416e1",
    "kept": 0.942,
    "lost": 1
+  },
+  {
+   "after": 10,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "a97032d7a720ea20d3cf402866cf742060b16911",
+   "kept": 0.998,
+   "gained": 2,
+   "lost": 3
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "cf9ba8c266c9b045217273fcbd69c8a1278416e1",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": true
   }
  ]
 }

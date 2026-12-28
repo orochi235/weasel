@@ -65,6 +65,7 @@ type Params = BindingOptions['params'];
 /** Each wrapped invoker's inner one, and the params of every tuning it applies, in order: none for a wrapper that
  *  adds none. A tuning wrapper's inner invoker is never another tuning wrapper. */
 const WRAPS = new WeakMap<Invoker, { inner: Invoker; params?: readonly ActionParams[] }>();
+const RESOLVED_LAYERS = new WeakMap<Record<string, unknown>, ReadonlySet<ActionParams>>();
 
 /** Record that `outer` runs `inner` and adds no params, so {@link invokedParams} reads through it to the tunings
  *  `inner` carries. */
@@ -121,12 +122,30 @@ function wrapInvoker(outer: Invoker, params: ActionParams): Invoker {
  *  one's over an earlier one's, and `given` over them all, as the wrapped `run` and `start` layer them. An action
  *  with no invoker, which can still show a preview, is read by the tunings wrapped around its `enabled`. */
 export function invokedParams(action: Pick<Action, 'invoker' | 'enabled'>, given?: Record<string, unknown>): Record<string, unknown> {
+  return tunedParams(invocationTunings(action), given);
+}
+
+function invocationTunings(action: Pick<Action, 'invoker' | 'enabled'>): ActionTuning[] {
   const tunings: ActionTuning[] = [];
   for (let w = action.invoker, rec = w && WRAPS.get(w); rec; w = rec.inner, rec = WRAPS.get(w)) {
     if (rec.params) tunings.unshift(...asTunings(rec.params));
   }
   if (!action.invoker && action.enabled) tunings.push(...asTunings(FN_WRAPS.get(action.enabled)?.params ?? []));
-  return tunedParams(tunings, given);
+  return tunings;
+}
+
+/** Resolve once for a gate and its invocation. The wrappers recognize these layers if they see this bag again. */
+export function withInvocationSnapshot<T>(
+  action: Action, given: Record<string, unknown>, invoke: (params: Record<string, unknown>) => T,
+): T {
+  const tunings = invocationTunings(action);
+  const resolved = tunedParams(tunings, given);
+  if (tunings.length) RESOLVED_LAYERS.set(resolved, new Set(tunings.flatMap(({ params }) => params ? [params] : [])));
+  try {
+    return invoke(resolved);
+  } finally {
+    RESOLVED_LAYERS.delete(resolved);
+  }
 }
 
 function withBindings(
@@ -201,7 +220,11 @@ export function tunedParams(
   given?: Record<string, unknown>,
 ): Record<string, unknown> {
   let out: Record<string, unknown> = {};
-  for (const t of tunings) out = laidOver(out, resolveParams(t.params as Params));
+  const resolved = given && tunings.length ? RESOLVED_LAYERS.get(given) : undefined;
+  for (const t of tunings) {
+    if (!t.params || resolved?.has(t.params)) continue;
+    out = laidOver(out, resolveParams(t.params as Params));
+  }
   return laidOver(out, given);
 }
 

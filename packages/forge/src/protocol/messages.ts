@@ -152,8 +152,8 @@ export const isDataView = (v: object): v is DataView => answers(() => viewLength
 const byteLength = getterOf(ArrayBuffer.prototype, 'byteLength');
 export const isMap = (v: object): v is Map<unknown, unknown> => answers(() => mapSize.call(v));
 export const isSet = (v: object): v is Set<unknown> => answers(() => setSize.call(v));
-const isDate = (v: object): v is Date => answers(() => Date.prototype.getTime.call(v));
-const isBuffer = (v: object): v is ArrayBuffer => answers(() => byteLength.call(v));
+export const isDate = (v: object): v is Date => answers(() => Date.prototype.getTime.call(v));
+export const isBuffer = (v: object): v is ArrayBuffer => answers(() => byteLength.call(v));
 export const isRegExp = (v: object): v is RegExp => answers(() => regexpSource.call(v));
 
 export const isCloneBuiltin = (value: object): boolean =>

@@ -41,7 +41,8 @@ export interface DepRegisterOptions {
 }
 
 /** A live source for dep `K`: a thunk read at invocation time. `below` reads
- *  the source this one displaced, under it in its scope or in a scope above. */
+ *  the live source beneath this one, in its scope or a scope above. After release,
+ *  only sources that were already beneath it in its scope can answer there. */
 export type DepSource<K extends DepName> = (below: () => DepSchema[K] | undefined) => DepSchema[K];
 
 /** One name a dep registry answers, as {@link DepRegistry.list} reports it. */
@@ -57,15 +58,13 @@ export interface DepListing {
  *  Each name holds a stack of sources, newest live, so a displaced source is
  *  restored when the one above it leaves. */
 export class DepNode extends ScopeNode<DepNode> {
+  private readonly releasedBelow = new WeakMap<Source, readonly Source[]>();
   private readonly sources = createReflectable<DepSource<DepName>>({ name: 'dep sources', layered: true });
 
   readonly registry: DepRegistry = {
     register: <K extends DepName>(name: K, source: DepSource<K>, options?: DepRegisterOptions) =>
-      this.sources.push(name as string, source as unknown as DepSource<DepName>, options?.rank === undefined ? undefined : { rank: options.rank }),
-    get: <K extends DepName>(name: K) => {
-      const stacks = [...this.start().chain()].map((n) => n.sources.stack(name as string));
-      return readFrom(stacks, 0, (stacks[0]?.length ?? 0) - 1) as DepSchema[K] | undefined;
-    },
+      this.register(name, source as unknown as DepSource<DepName>, options),
+    get: <K extends DepName>(name: K) => this.start().read(name) as DepSchema[K] | undefined,
     subscribe: (listener: () => void) => this.tree.listeners.subscribe(listener),
     list: () => {
       const found = new Map<string, DepListing>();
@@ -87,17 +86,41 @@ export class DepNode extends ScopeNode<DepNode> {
     this.sources.subscribe(() => this.changed());
     NODES.set(this.registry, this);
   }
+
+  private register(name: string, source: DepSource<DepName>, options?: DepRegisterOptions): () => void {
+    const release = this.sources.push(name, source, options);
+    return () => this.sources.batch(() => {
+      const before = this.sources.stack(name);
+      release();
+      const after = this.sources.stack(name);
+      const index = before.findIndex((entry) => !after.includes(entry));
+      if (index !== -1) this.releasedBelow.set(before.at(index)!, before.slice(0, index));
+    });
+  }
+
+  private read(name: string, above?: Source): DepSchema[DepName] | undefined {
+    for (const node of this.chain()) {
+      const stack = node.sources.stack(name);
+      const source = above ? node.below(stack, above) : stack.at(-1);
+      if (source) return source.value(() => node.read(name, source));
+      above = undefined;
+    }
+    return undefined;
+  }
+
+  private below(stack: readonly Source[], above: Source): Source | undefined {
+    const index = stack.indexOf(above);
+    if (index !== -1) return index === 0 ? undefined : stack.at(index - 1);
+    const previous = this.releasedBelow.get(above) ?? [];
+    for (let i = previous.length - 1; i >= 0; i--) {
+      const source = previous.at(i)!;
+      if (stack.includes(source)) return source;
+    }
+    return undefined;
+  }
 }
 
-type Source = (below: () => unknown) => unknown;
-
-/** The source at `stacks[scope][index]`, or the first one under it, read with
- *  its own `below`. `stacks` runs from the asking scope outward. */
-function readFrom(stacks: readonly (readonly Registrant<DepSource<DepName>>[])[], scope: number, index: number): unknown {
-  if (scope >= stacks.length) return undefined;
-  if (index < 0) return readFrom(stacks, scope + 1, (stacks[scope + 1]?.length ?? 0) - 1);
-  return (stacks[scope]![index]!.value as Source)(() => readFrom(stacks, scope, index - 1));
-}
+type Source = Registrant<DepSource<DepName>>;
 
 const NODES = new WeakMap<DepRegistry, DepNode>();
 

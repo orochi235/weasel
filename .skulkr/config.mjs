@@ -199,6 +199,10 @@ const config = {
     labels: { tests: 'fleet tests', build: 'postbuild' },
     failPrefix: 'fleet-fail:',
     failRun: { build: 'postbuild' },
+    // What `test:fleet` prints as it gives up on a placement (too loaded, or vitest crashed), and for each file that timed
+    // out and then passed alone: neither's failures are the branch's (docs/fleet.md).
+    voided: String.raw`^fleet-test: .*; (?:placing the run again|the run was already placed again)`,
+    passedAlone: String.raw`^(?:browser\| )?weasel: load-failure (\S+)`,
     blame: blameStep,
   },
 

@@ -2,6 +2,7 @@ import { getOwn, setOwn } from '@weasel-js/registry';
 import { derivableAxisChoices, fullAxisChoice, isByAxis, pick, type AxisChoice, type AxisDefs, type Varying } from '../model/axes.ts';
 import { isSafeTokenName, unsafeTokenName } from '../model/dtcg/types.ts';
 import { settle } from './entries.ts';
+import { seedReference } from './seedReference.ts';
 
 /** What a ramp or scale entry's step names are read against: the axes it varies on and the seeds its `steps` can name. */
 export interface StepScope {
@@ -74,16 +75,15 @@ export function declaredSteps(entry: unknown, scope?: StepScope): string[] {
   return [...new Set(stepLists(entry, scope).flat())];
 }
 
-const SEED_ITEM = /^\{seeds\.([\w-]+)\}$/;
-
 /**
  * Every string a ramp or scale entry lists in `steps` in any branch, valid or not: the names a failed entry may have
  * meant. An item naming a seed reads as that seed's value in `seeds` where it has one.
  */
 export function listedSteps(entry: unknown, seeds: Readonly<Record<string, number | string>> = {}): string[] {
   const read = (s: string) => {
-    const m = SEED_ITEM.exec(s.trim());
-    return m && Object.hasOwn(seeds, m[1]) ? String(seeds[m[1]]) : s;
+    const name = seedReference(s);
+    const value = name === undefined ? undefined : getOwn(seeds, name);
+    return value === undefined ? s : String(value);
   };
   const out = new Set<string>();
   const branches = (v: unknown, visit: (x: unknown) => void): void => {

@@ -14,8 +14,8 @@ import {
   useFrameSchedule,
   useShownSource,
 } from '@weasel-js/labkit/loupe';
-import { Fragment, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { revealVar } from '../cssVars/reveal';
+import { Fragment, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { CssVarsStateContext } from '../cssVars/cssVarsState';
 import type { ForgeComparison } from './conditions';
 import { colorAt, paintedText, paintsAt } from './paintedColor';
 import { tokenChain } from './tokenChain';
@@ -313,6 +313,7 @@ function useStoryChanges(source: Source | null, reticle: LoupePoint | null, doc:
 
 /** The Token readout: the chain of tokens the color under the aim comes from, each token opening the CSS vars panel at it. */
 export function TokenReadout({ lens, settings, sources, reticle, interior }: LensReadoutProps<ForgeComparison>) {
+  const cssVars = useContext(CssVarsStateContext);
   const { source } = useShownSource(settings, sources, { lensId: lens.lensId, reticle });
   const kind = source?.kind;
   // Uncompared, a Pixels lens is read from the main story, as `tokenAt` has it.
@@ -331,7 +332,7 @@ export function TokenReadout({ lens, settings, sources, reticle, interior }: Len
         <Fragment key={i}>
           {i > 0 ? ' ← ' : null}
           {isToken(step) && i < reading.steps.length - 1 ? (
-            <button type="button" className="fg-lens-token__link" onClick={() => revealVar(step)}>
+            <button type="button" className="fg-lens-token__link" onClick={() => cssVars?.reveal(step)}>
               {step}
             </button>
           ) : (

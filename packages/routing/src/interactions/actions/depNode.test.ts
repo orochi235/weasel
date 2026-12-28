@@ -169,3 +169,25 @@ describe('ranked registrations', () => {
     expect(deps.get(name)).toBe('plain');
   });
 });
+
+it('keeps a retained fallback live beneath its source and after release', () => {
+  const root = new DepNode(null, true);
+  const deps = new DepNode(root, false).registry;
+  const name = 'selection' as DepName;
+  root.registry.register(name, (() => 'parent') as never);
+  let below!: () => unknown;
+  const release = deps.register(name, ((read: () => unknown) => { below = read; }) as never, { rank: 2 });
+  const old = deps.register(name, (() => 'old') as never);
+  deps.get(name);
+  expect(below()).toBe('old');
+  old();
+  expect(below()).toBe('parent');
+  deps.register(name, (() => 'new') as never);
+  expect(below()).toBe('new');
+  const last = deps.register(name, (() => 'last') as never, { rank: 1 });
+  release();
+  deps.register(name, (() => below()) as never, { rank: 1 });
+  expect(deps.get(name)).toBe('last');
+  last();
+  expect(below()).toBe('new');
+});

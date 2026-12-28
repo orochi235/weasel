@@ -9,8 +9,9 @@ import { editedScales, type UnsavedScale } from './themeScales';
 import { chainOf, isKnown, noteGenerated, noteWritten, type ShownTheme, TOKEN_PREFIX, type ThemeChain, type TrialTheme } from './trialTheme';
 import type { VarsHistory } from './varsHistory';
 import type { VarsState } from './varsState';
-import { dropSave, isSameTheme, type Notice, reportSave, type SaveAttempt, saveRecordOf, startSave, subscribeSaveRecords, trialSaveKey } from './saveRecords';
-import { shownThemeOf, useNoteShownTheme } from './shownThemes';
+import { isSameTheme, type Notice, type SaveAttempt, trialSaveKey } from './saveRecords';
+import { useSaveRecords } from './cssVarsState';
+import { useNoteShownTheme } from './shownThemes';
 
 
 /** How far a save got: reading the file, applying the edits to it, writing it, or clearing what it wrote. */
@@ -201,29 +202,30 @@ async function writeEdits(api: ThemeApi, { name, chain: shown, selection }: Tria
 export function useThemeSave({ theme, themeApi, history, trialId = null }: ThemeSaveOptions): ThemeSave {
   const committed = history.committed();
   const sorted = useMemo(() => editsIn(committed, theme), [committed, theme]);
+  const saves = useSaveRecords();
   const own = useId();
   const key = trialId === null ? `panel:${own}` : trialSaveKey(trialId);
-  const read = useCallback(() => saveRecordOf(key), [key]);
-  const record = useSyncExternalStore(subscribeSaveRecords, read, read);
+  const read = useCallback(() => saves.read(key), [saves, key]);
+  const record = useSyncExternalStore(saves.subscribe, read, read);
   // A panel outside any trial keeps its record only while it is mounted.
-  useEffect(() => (trialId === null ? () => dropSave(key) : undefined), [trialId, key]);
-  useNoteShownTheme(key, theme);
+  useEffect(() => (trialId === null ? () => saves.drop(key) : undefined), [saves, trialId, key]);
+  useNoteShownTheme(saves, key, theme);
   // A notice about another theme waits for the trial to show it again; one about other edits is over.
   const here = record !== undefined && !record.saving && isSameTheme(record.about, theme);
   const current = here && deepEqual(record.about.committed, committed);
   const stale = here && !current;
   useEffect(() => {
-    if (stale) dropSave(key);
-  }, [stale, key]);
+    if (stale) saves.drop(key);
+  }, [saves, stale, key]);
 
   const save = async () => {
-    if (saveRecordOf(key)?.saving) return;
+    if (saves.read(key)?.saving) return;
     const title = called(theme.name);
     const before = history.committed();
     if (isEmpty(editsIn(before, theme))) return;
     const attempt: SaveAttempt = { theme: theme.name, selection: theme.selection, committed: before };
-    startSave(key, attempt);
-    const failed = (text: string) => reportSave(key, { outcome: 'error', text }, attempt);
+    saves.start(key, attempt);
+    const failed = (text: string) => saves.report(key, { outcome: 'error', text }, attempt);
     let stage: Stage = 'read';
     try {
       const written = await writeEdits(themeApi ?? httpThemeApi(), theme, before, (next) => {
@@ -234,7 +236,8 @@ export function useThemeSave({ theme, themeApi, history, trialId = null }: Theme
         return;
       }
       const { edits, regenerated } = written;
-      const now = shownThemeOf(key);
+      if (saves.read(key)?.about !== attempt) return;
+      const now = saves.shownTheme(key);
       // Where the trial does not show what was generated, its overrides are all that shows the edits.
       const kept = !regenerated
         ? 'this theme’s tokens are not generated'
@@ -249,7 +252,7 @@ export function useThemeSave({ theme, themeApi, history, trialId = null }: Theme
         outcome: 'saved',
         text: `Saved to ${title}${edits.leftOut.length > 0 ? ', except the edits listed' : ''}.${kept === null ? '' : ` The edits stay in the trial, since ${kept}.`}`,
       };
-      reportSave(key, notice, { ...attempt, committed: history.committed() });
+      saves.report(key, notice, { ...attempt, committed: history.committed() });
     } catch (e) {
       failed(failure(stage, e, title));
     }

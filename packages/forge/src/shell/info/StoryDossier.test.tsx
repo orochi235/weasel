@@ -21,10 +21,10 @@ describe('StoryDossier', () => {
   });
 
   it('prints an object arg that holds itself', () => {
-    const looped: Record<string, unknown> = { name: 'loop' };
+    const looped: Record<string, unknown> = { name: 'loop', pattern: /cat/g };
     looped.self = looped;
     render(<StoryDossier dossier={dossier(looped)} />);
-    expect(screen.getAllByText(/"name":"loop"/)).toHaveLength(2);
+    expect(screen.getAllByText('{"name":"loop","pattern":/cat/g,"self":{"$type":"cycle"}}')).toHaveLength(2);
   });
 
   it('prints a populated Map and Set by their contents, apart from empty ones', () => {
@@ -45,4 +45,10 @@ describe('StoryDossier', () => {
     render(<StoryDossier dossier={dossier({ lookup: new Map([[1, 'one']]), ratio: NaN, list: [1, undefined], re: /a+/g })} />);
     expect(screen.getAllByText('{"lookup":Map(1) {1 => "one"},"ratio":NaN,"list":[1,undefined],"re":/a+/g}')).toHaveLength(2);
   });
+});
+
+it('prints binary values with their types and contents', () => {
+  const bytes = Uint8Array.of(1, 2, 3, 4);
+  render(<StoryDossier dossier={dossier([bytes.buffer, new DataView(bytes.buffer, 1, 2), new Int16Array([-2, 3]), new Date(NaN)])} />);
+  expect(screen.getAllByText('[ArrayBuffer(4) [1, 2, 3, 4],DataView(2) [2, 3],Int16Array(2) [-2, 3],Invalid Date]')).toHaveLength(2);
 });

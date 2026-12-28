@@ -11,6 +11,7 @@ import {
   labOptions,
   storyConfig,
   withGlobals,
+  writeStoryConfig,
 } from './globals';
 
 const declarations: GlobalDeclarations = {
@@ -316,4 +317,34 @@ describe('a global that follows the app', () => {
     const picked = { mode: 'light', font: 'inter' };
     expect(followApp(following, picked, { mode: 'dark' })).toBe(picked);
   });
+});
+
+describe('writeStoryConfig', () => {
+  it.each([{ label: 'old' }, null])('strips reserved keys when replacing %j', (config) => {
+    const writes: unknown[] = [];
+    writeStoryConfig(config, (path, value) => writes.push([path, value]), '', { label: 'new', $globals: { mode: 'dark' } });
+    expect(writes).toEqual([['', { label: 'new' }]]);
+  });
+});
+
+it('settles dependent global choices through every offered level', () => {
+  const options = Array.from({ length: 9 }, (_, index) => ({ value: String(index), label: String(index) }));
+  const level = { label: 'Level', default: '0', options };
+  expect(labGlobals({
+    first: { ...level, shows: (value, globals) => value === String(Math.min(Number(globals.second) + 1, 8)) },
+    second: { ...level, shows: (value, globals) => value === globals.first },
+  }, {})).toEqual({ first: '8', second: '8' });
+});
+
+it('keeps a global on an enabled option when all enabled options are hidden', () => {
+  const declarations: GlobalDeclarations = {
+    level: {
+      label: 'Level',
+      default: 'legacy',
+      options: [{ value: 'legacy', label: 'Legacy', disabled: true }, { value: 'current', label: 'Current' }],
+      shows: () => false,
+    },
+  };
+  expect(labGlobals(declarations, {})).toEqual({ level: 'current' });
+  expect(labGlobals(declarations, { level: 'legacy' })).toEqual({ level: 'current' });
 });
