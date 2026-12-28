@@ -24,3 +24,7 @@ pref.label('Help', { absentIsDefault: true });
 // @ts-expect-error a separator owns no stored value
 const separator: PrefSeparator = { ...base, kind: 'separator', auto: {} };
 void alias; void separator;
+
+const registeredOptions = { name: 'Reset', run };
+// @ts-expect-error a registered action builder has no callback
+pref.action('edit.reset', registeredOptions);

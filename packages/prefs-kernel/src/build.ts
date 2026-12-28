@@ -119,8 +119,10 @@ export const pref = {
   enum: enumLeaf,
 
   /** A button firing the registered action `action` (`id` or `id:variant`). Its name defaults to empty, which shows the action's own label. */
-  action: (action: string, rest?: Partial<Omit<PrefAction, 'kind' | 'default' | 'action'>>): PrefAction =>
-    builtLeaf('action', rest?.name ?? '', undefined, rest, { action }),
+  action: (action: string, options?: Partial<Omit<PrefAction, 'kind' | 'default' | 'action' | 'run'>> & { run?: never }): PrefAction => {
+    const { run: _run, ...rest } = options ?? {};
+    return builtLeaf('action', rest.name ?? '', undefined, rest, { action });
+  },
   /** Every action registered in the action group `group`. */
   actions: (group: string, rest?: Partial<Omit<PrefActions, 'kind' | 'default' | 'group'>>): PrefActions =>
     builtLeaf('actions', rest?.name ?? '', undefined, rest, { group }),

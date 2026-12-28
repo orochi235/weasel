@@ -11510,3 +11510,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-28 (the fixer’s call): Labels, separators, aliases, actions, and action groups own no stored value. Their declarations reject
   auto and scope options and `absentIsDefault`. Accepting those options and ignoring them was the alternative.
+
+- 2026-12-28 (the fixer’s call): The registered preference action builder rejects a callback and drops one from untyped options.
+  A literal action leaf may still carry both a registered action and a callback, with registered dispatch taking precedence.
