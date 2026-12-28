@@ -9,7 +9,7 @@ import { gateEnabled } from '../actions/actionEnabled';
 import { actionBindings, bindingOptionsOf, type GestureBinding } from '../actions/binding';
 import { NO_OVERRIDES } from '../actions/bindingOverrides';
 import { createActionDeps } from '../actions/buildDeps';
-import { resolveParams, sameParams } from '../actions/bindingOpts';
+import { ongoingInvocationOptions, resolveParams, sameParams } from '../actions/bindingOpts';
 import { withBindingRoleMods } from '../actions/modifierRoles';
 import type { ActionDeps } from '../actions/invoker';
 import { assembleEntries, scopeBindings } from '../../contributions/assemble';
@@ -201,9 +201,7 @@ export function gateBar(
 function invocationOf(match: MatchResult, action: Action): unknown {
   const o = bindingOptionsOf(match.binding);
   if (action.invoker?.timing !== 'ongoing') return { roles: action.modifierRoles && o?.roles };
-  if (o === undefined) return undefined;
-  const { params: _resolvedSeparately, ...options } = o;
-  return options;
+  return ongoingInvocationOptions(o);
 }
 
 /** The step `match` repeats, if any: a variant whose gate declined or that fired, or one that already ran with the

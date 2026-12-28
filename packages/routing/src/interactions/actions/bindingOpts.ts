@@ -68,6 +68,12 @@ export interface BindingOptions<P = Record<string, unknown>> {
   dragThresholdPx?: number;
 }
 
+/** Options that distinguish ongoing invocations of the same action and params. */
+export function ongoingInvocationOptions(opts: BindingOptions<object> | undefined) {
+  const { behaviors, roles, dragThresholdPx, over } = opts ?? {};
+  return { behaviors, roles, dragThresholdPx, over };
+}
+
 /** Resolve `BindingOptions.params` to a concrete record (calling the thunk if
  *  needed). Returns `undefined` for absent params. */
 export function resolveParams<P = Record<string, unknown>>(

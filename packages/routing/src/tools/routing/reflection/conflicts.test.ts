@@ -515,6 +515,15 @@ describe('findConflicts — `mod` against the key it resolves to', () => {
     expect(findConflicts([zoom])).toHaveLength(1);
   });
 
+  it.each([{ behaviors: ['snap'] }, { dragThresholdPx: 12 }, { roles: { snap: 'Shift' } }])(
+    'flags bindings of the same drag with different invocation options %j', (options) => {
+      const drag = (mods: object, opts: object) => ({ spec: { kind: 'drag', mods }, actionId: 'move', opts });
+      const move = (other: object) => tool('move', [drag({ mod: true }, options), drag({ ctrl: true }, other)]);
+      expect(findConflicts([move({})])).toHaveLength(1);
+      expect(findConflicts([move(options)])).toEqual([]);
+    },
+  );
+
   it('names such an action once beside a binding both its copies meet, in one conflict', () => {
     const zoom = tool('zoom', [wheel({ mod: true }, 'zoom', { kind: 'wheel' }), wheel({ ctrl: true }, 'zoom', { kind: 'wheel' })]);
     const dolly = tool('dolly', [wheel({ ctrl: true }, 'dolly')]);

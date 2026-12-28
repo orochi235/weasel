@@ -1,3 +1,4 @@
+import { ongoingInvocationOptions } from '../../../interactions/actions/bindingOpts';
 import type { Contribution } from '../../../contributions/types';
 import { encodeMimeList, keyRouteName, matchKey, routeGestureForSpecKind, routeToSpec, specKindForRouteGesture } from '@weasel-js/gestures';
 import type { GestureSpec, ModSpec, TargetSpec, PhaseSpec } from '@weasel-js/gestures';
@@ -53,6 +54,7 @@ export interface RegistryEntry {
   views?: readonly (string | null)[];
   /** The binding's `opts.params`, as declared: a thunk is not called. */
   params?: unknown;
+  invocation?: ReturnType<typeof ongoingInvocationOptions>;
   /** The binding's `opts.yields`, when it is set. */
   yields?: true;
 }
@@ -92,6 +94,7 @@ export function buildRouteRegistry(
         ...row,
         ...(views === undefined ? {} : { views }),
         ...(params === undefined ? {} : { params }),
+        invocation: ongoingInvocationOptions(binding.opts),
         ...(yields ? { yields: true as const } : {}),
       });
     }
