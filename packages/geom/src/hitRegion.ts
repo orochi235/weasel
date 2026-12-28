@@ -163,10 +163,8 @@ function somePiece(
   const len2 = ux * ux + uy * uy;
   if (len2 === 0) return test(ax, ay);
   const cuts = [0, 1];
-  const along = (x: number, y: number): void => {
-    const t = ((x - ax) * ux + (y - ay) * uy) / len2;
-    if (t > 0 && t < 1) cuts.push(t);
-  };
+  const spans: [number, number][] = [];
+  const along = (x: number, y: number): number => ((x - ax) * ux + (y - ay) * uy) / len2;
   for (const r of q.boundaries) {
     const n = r.length;
     for (let i = 0; i < n; i += 2) {
@@ -178,15 +176,26 @@ function somePiece(
         const t = (wx * vy - wy * vx) / den, s = (wx * uy - wy * ux) / den;
         if (t > 0 && t < 1 && s >= 0 && s <= 1) cuts.push(t);
       } else if (wx * uy - wy * ux === 0) {
-        along(cx, cy);
-        along(r[j], r[j + 1]);
+        const a = along(cx, cy), b = along(r[j], r[j + 1]);
+        const low = Math.max(0, Math.min(a, b)), high = Math.min(1, Math.max(a, b));
+        if (low < high) {
+          spans.push([low, high]);
+          cuts.push(low, high);
+        }
       }
     }
   }
   cuts.sort((a, b) => a - b);
+  spans.sort((a, b) => a[0] - b[0]);
+  let span = 0, coveredUntil = 0;
   for (let k = 1; k < cuts.length; k++) {
     if (cuts[k] === cuts[k - 1]) continue;
-    const m = (cuts[k - 1] + cuts[k]) / 2;
+    const low = cuts[k - 1], high = cuts[k];
+    while (span < spans.length && spans[span][0] <= low) {
+      coveredUntil = Math.max(coveredUntil, spans[span++][1]);
+    }
+    if (high <= coveredUntil) continue;
+    const m = (low + high) / 2;
     if (test(ax + ux * m, ay + uy * m)) return true;
   }
   return false;

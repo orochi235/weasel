@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compoundRegion, polygonRegion, segmentMeets } from './hitRegion';
+import { compoundRegion, polygonRegion, segmentEnters, segmentLeaves, segmentMeets } from './hitRegion';
 
 const P = (x: number, y: number) => ({ x, y });
 const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b));
@@ -33,4 +33,15 @@ it('meets compound boundaries but misses a segment wholly in a hole', () => {
   const q = compoundRegion([[0, 0, 10, 0, 10, 10, 0, 10], [2, 2, 8, 2, 8, 8, 2, 8]]);
   expect(segmentMeets(q, -1, 5, 11, 5)).toBe(true);
   expect(segmentMeets(q, 3, 5, 7, 5)).toBe(false);
+});
+
+it('classifies coincident spans as boundary even when the midpoint rounds off the edge', () => {
+  const points = [P(0, 0.1), P(10, 0.2), P(10, 0), P(5, 0), P(0, 0)];
+  for (const q of [polygonRegion(points), compoundRegion([points.flatMap(({ x, y }) => [x, y])])]) {
+    expect(segmentLeaves(q, 0, 0.1, 10, 0.2)).toBe(false);
+    expect(segmentEnters(q, 0, 0.1, 10, 0.2)).toBe(false);
+    expect(segmentLeaves(q, 2, 0, 8, 0)).toBe(false);
+    expect(segmentLeaves(q, -1, 0, 11, 0)).toBe(true);
+    expect(segmentEnters(q, -1, 0, 11, 0)).toBe(false);
+  }
 });
