@@ -1,4 +1,4 @@
-import { isElement } from '@weasel-js/gestures';
+import { watchOpenTree } from '../watchOpenTree';
 import { isFrame, outOfFrame } from './intoFrames';
 import type { LoupePoint } from './lensTypes';
 
@@ -45,24 +45,12 @@ function trackFrame(frame: HTMLIFrameElement, record: (p: LoupePoint) => void): 
 
 /**
  * Reports pointer moves inside the same-origin frames in `root`, which never reach `root`'s own listeners, in
- * `root`'s document's client px: from when the pointer enters a frame until it moves over anything else in `root`.
+ * `root`'s document's client px, even if the pointer was already inside a frame when tracking began.
  * Returns the detach.
  */
 export function trackFramePointers(
   root: HTMLElement | Document,
   record: (p: LoupePoint) => void,
 ): () => void {
-  let leave: (() => void) | null = null;
-  const over = (e: Event) => {
-    leave?.();
-    leave = null;
-    const target = e.target;
-    if (isElement(target) && isFrame(target)) leave = trackFrame(target, record);
-  };
-  root.addEventListener('pointerover', over, CAPTURE);
-  return () => {
-    leave?.();
-    leave = null;
-    root.removeEventListener('pointerover', over, CAPTURE);
-  };
+  return watchOpenTree(root, (el) => (isFrame(el) ? trackFrame(el, record) : undefined));
 }

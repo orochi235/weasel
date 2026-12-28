@@ -35,8 +35,10 @@ export function useWheelPassThrough(input: HTMLElement | null, layer: HTMLElemen
         altKey: e.altKey,
         metaKey: e.metaKey,
       });
-      // A browser scrolls nothing for the untrusted copy, and the original would scroll the lens's own ancestors.
-      if (!beneath.el.dispatchEvent(copy) || scrollByWheel(beneath.el, copy)) e.preventDefault();
+      const accepted = beneath.el.dispatchEvent(copy);
+      // An unclaimed pinch still belongs to the browser.
+      if (!accepted || !e.ctrlKey) e.preventDefault();
+      if (accepted) scrollByWheel(beneath.el, copy);
     };
     input.addEventListener('wheel', onWheel, { passive: false });
     return () => input.removeEventListener('wheel', onWheel);

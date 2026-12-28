@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { intoFrames, outOfFrame } from './intoFrames';
+import { requireValue } from '../../testing/require';
+import { applyAffine } from '../placement';
+import { frameViewAt, intoFrames, outOfFrame } from './intoFrames';
 
 function frameAt(
   box: { left: number; top: number; width: number; height: number },
@@ -38,7 +40,6 @@ describe('intoFrames', () => {
       el: inner,
       x: 100,
       y: 50,
-      scale: { x: 1, y: 0.5 },
     });
     expect(hit).toHaveBeenCalledWith(100, 50);
   });
@@ -52,7 +53,6 @@ describe('intoFrames', () => {
       el: inner,
       x: 100,
       y: 50,
-      scale: { x: 0.5, y: 0.5 },
     });
   });
 
@@ -100,7 +100,28 @@ describe('intoFrames', () => {
       frame.style.transform = 'matrix(-1, 0, 0, 1, 0, 0)';
       const at = intoFrames(frame, 30, 70);
       expect(hit).toHaveBeenCalledWith(180, 50);
-      expect(at.scale).toEqual({ x: 1, y: 1 });
+      const view = requireValue(frameViewAt(frame, { x: 30, y: 70 }, document));
+      expect(applyAffine(view.map, { x: at.x + 1, y: at.y })).toEqual({ x: 29, y: 70 });
+    });
+
+    it('keeps the inner frame’s turned axes through an uneven outer scale', () => {
+      const outer = frameAt({ left: 0, top: 0, width: 400, height: 100 }, { w: 200, h: 100 });
+      const inner = frameAt(
+        { left: 0, top: 0, width: 40, height: 80 },
+        { w: 80, h: 40 },
+        outer.inner,
+      );
+      Object.assign(requireValue(outer.inner.ownerDocument.defaultView), {
+        DOMMatrixReadOnly: Matrix,
+      });
+      outer.hit.mockReturnValue(inner.frame);
+      inner.frame.style.transform = 'matrix(0, 1, -1, 0, 0, 0)';
+      const at = intoFrames(outer.frame, 60, 40);
+      expect(at).toMatchObject({ el: inner.inner, x: 40, y: 10 });
+      const view = requireValue(frameViewAt(inner.frame, { x: 60, y: 40 }, document));
+      expect(view.at).toEqual({ x: 40, y: 10 });
+      expect(applyAffine(view.map, { x: 41, y: 10 })).toEqual({ x: 60, y: 41 });
+      expect(applyAffine(view.map, { x: 40, y: 11 })).toEqual({ x: 58, y: 40 });
     });
 
     it('turns a point back through a frame rotated a quarter turn inside a scaled ancestor', () => {
@@ -116,7 +137,7 @@ describe('intoFrames', () => {
       // The frame's top left is drawn at the box's top right; 40 px along its top edge is 80 down from there.
       const at = intoFrames(frame, 200 - 20, 80);
       expect(hit).toHaveBeenCalledWith(40, 10);
-      expect(at.scale).toEqual({ x: 2, y: 2 });
+      expect(at).toMatchObject({ x: 40, y: 10 });
     });
   });
 

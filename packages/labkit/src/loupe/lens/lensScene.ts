@@ -4,6 +4,7 @@ import {
   type DerivePathFn,
   type DerivePoseFn,
   effectivePose,
+  nodeAsShown,
   type Op,
   type RectPose,
   sceneToAdapter,
@@ -147,8 +148,17 @@ function bodyOf<C>(scene: LensScene<C>, lensId: string): LensBodyData<C> | null 
 
 /** A lens's settings, read off its body; null when no such lens is up. */
 export function settingsOf<C>(scene: LensScene<C>, lensId: string): LensSettings<C> | null {
-  const data = bodyOf(scene, lensId);
-  if (data === null) return null;
+  return settingsFrom(bodyOf(scene, lensId));
+}
+
+/** The settings used to draw a lens, including an in-flight zoom. */
+export function shownSettingsOf<C>(scene: LensScene<C>, lensId: string): LensSettings<C> | null {
+  const body = scene.get(idsFor(lensId).body);
+  return settingsFrom(body && nodeAsShown(scene.overrides, body).data);
+}
+
+function settingsFrom<C>(data: LensNodeData<C> | undefined | null): LensSettings<C> | null {
+  if (data?.role !== 'lens-body') return null;
   const { role: _role, lensId: _id, ...settings } = data;
   return settings;
 }
@@ -160,7 +170,7 @@ export function reticleAt<C>(scene: LensScene<C>, lensId: string, at: LoupePoint
   const ids = idsFor(lensId);
   const body = scene.get(ids.body);
   if (!body || !scene.get(ids.reticle)) return null;
-  return patchAt(effectivePose(scene, body), factorOf(body), at);
+  return patchAt(effectivePose(scene, body), factorOf(nodeAsShown(scene.overrides, body)), at);
 }
 
 /** The node that moves a lens: under Glass its body, which its reticle derives from; under any other aim its reticle.

@@ -111,3 +111,20 @@ describe('copyFrameDocument', () => {
     expect(copy?.querySelector('p')?.textContent).toBe('q');
   });
 });
+
+it('imports nested open roots and makes their scripts and frame loads inert', () => {
+  const doc = story('<body><div class="host"></div></body>');
+  const host = requireValue(doc.querySelector('.host'));
+  const shadow = host.attachShadow({ mode: 'open' });
+  shadow.innerHTML = '<style>span { color: red; }</style><div class="nested"></div>';
+  requireValue(shadow.querySelector('.nested')).attachShadow({ mode: 'open' }).innerHTML =
+    '<span>inside</span><script>1</script><iframe srcdoc="<p>external</p>"></iframe>';
+  const box = document.body.appendChild(document.createElement('div'));
+  const copy = copyFrameDocument(box, doc.documentElement);
+  const copiedShadow = copy?.querySelector('.host')?.shadowRoot;
+  expect(copiedShadow?.querySelector('style')?.textContent).toContain('color: red');
+  const nested = copiedShadow?.querySelector('.nested')?.shadowRoot;
+  expect(nested?.querySelector('span')?.textContent).toBe('inside');
+  expect(nested?.querySelector('script')?.type).toBe('text/x-lk-lens-copy');
+  expect(nested?.querySelector('iframe')?.hasAttribute('srcdoc')).toBe(false);
+});

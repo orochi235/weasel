@@ -249,14 +249,14 @@
   top: 0;
   width: var(--lk-copy-w);
   height: var(--lk-copy-h);
-  transform: translate(var(--lk-copy-x), var(--lk-copy-y)) scale(var(--lk-copy-kx), var(--lk-copy-ky));
+  transform: translate(var(--lk-copy-x), var(--lk-copy-y)) matrix(var(--lk-copy-kx), var(--lk-copy-b, 0), var(--lk-copy-c, 0), var(--lk-copy-ky), 0, 0);
   transform-origin: 0 0;
   background: var(--wzl-surface);
   pointer-events: none;
 
   // The wrapper is the root's border box as it is drawn, which its copy fills edge to edge: whatever placed or sized
   // the root, inline or in a sheet loaded after this one, has already been measured and would count twice.
-  > * {
+  > :where(:not([data-lk-copy-top])) {
     inset: 0 auto auto 0 !important;
     box-sizing: border-box !important;
     width: 100% !important;

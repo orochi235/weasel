@@ -2,7 +2,7 @@ import { useLatest } from '@weasel-js/react';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { type LabBodyMarker, useLabBodyMarker } from '../../lab/labBody';
 import { useSurfaceOptional } from '../../surface/useSurfaceTile';
-import { trackFramePointers } from './framePointers';
+import { watchLabPointers } from './labPointers';
 import type { LoupePoint } from './lensTypes';
 
 /** What {@link useLabBody} gives a loupe mounted as a lab contribution. */
@@ -32,17 +32,9 @@ export function useLabBody(): LabBody {
 
   useEffect(() => {
     if (!body) return;
-    const record = (p: LoupePoint) => {
+    return watchLabPointers(body, (p) => {
       pointer.current = p;
-    };
-    // In capture, so a trial control that stops a move's propagation still moves the point.
-    const track = (e: PointerEvent) => record({ x: e.clientX, y: e.clientY });
-    body.addEventListener('pointermove', track, { capture: true, passive: true });
-    const offFrames = trackFramePointers(body, record);
-    return () => {
-      body.removeEventListener('pointermove', track, { capture: true });
-      offFrames();
-    };
+    });
   }, [body]);
 
   return { body, bodyRef, frameRef, pointer, attachMarker };

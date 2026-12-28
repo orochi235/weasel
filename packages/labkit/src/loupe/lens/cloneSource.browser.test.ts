@@ -279,3 +279,61 @@ test('shows a popover inside a framed trial where its frame does', async () => {
   await frames(3);
   expectShown(lens, own, lens.copy('.pop'));
 });
+
+test('mirrors a nested open shadow tree and its changes inside a framed trial', async () => {
+  const body = trial('<iframe class="lk-clone-test-frame"></iframe>');
+  const doc = await load(requireValue(body.querySelector('iframe')), '<div class="host"></div>');
+  const host = requireValue(doc.querySelector('.host'));
+  const shadow = host.attachShadow({ mode: 'open' });
+  shadow.innerHTML = '<div class="nested"></div>';
+  const nested = requireValue(shadow.querySelector('.nested')).attachShadow({ mode: 'open' });
+  const view = requireValue(doc.defaultView) as Window & typeof globalThis;
+  const sheet = new view.CSSStyleSheet();
+  sheet.replaceSync('span { color: rgb(12, 34, 56); }');
+  nested.adoptedStyleSheets = [sheet];
+  nested.innerHTML = '<span>inside</span>';
+  const lens = lensOn(requireValue(nested.querySelector('span')));
+  const copied = () =>
+    lens.copy('.host').shadowRoot?.querySelector('.nested')?.shadowRoot?.querySelector('span');
+  await frames(3);
+  expect(copied()?.textContent).toBe('inside');
+  const span = requireValue(copied());
+  expect(span.ownerDocument.defaultView?.getComputedStyle(span).color).toBe('rgb(12, 34, 56)');
+  requireValue(nested.querySelector('span')).textContent = 'changed';
+  await frames(4);
+  expect(copied()?.textContent).toBe('changed');
+});
+
+test('lifts overlapping popovers out of rotated, clipping, and stacked ancestors in opening order', async () => {
+  const body = trial(`
+    <style>
+      .lifted-pop { inset: auto; margin: 0; left: 45px; top: 55px; width: 100px; height: 50px; }
+    </style>
+    <div class="clip" style="transform:rotate(90deg); overflow:hidden; width:30px; height:20px">
+      <div popover="manual" class="lifted-pop pop-first">first in markup</div>
+    </div>
+    <div style="position:relative;z-index:10">
+      <div popover="manual" class="lifted-pop pop-second">second in markup</div>
+    </div>
+  `);
+  const first = requireValue(body.querySelector<HTMLElement>('.pop-first'));
+  const second = requireValue(body.querySelector<HTMLElement>('.pop-second'));
+  const lens = lensAt({ x: 90, y: 80 });
+  second.showPopover();
+  first.showPopover();
+  await frames(4);
+  const box = lens.copy('.pop-first').closest('.lk-lens-copy') as HTMLElement;
+  box.inert = false;
+  const copiedFirst = lens.copy('.pop-first');
+  const copiedSecond = lens.copy('.pop-second');
+  copiedFirst.style.pointerEvents = 'auto';
+  copiedSecond.style.pointerEvents = 'auto';
+  expectShown(lens, first, copiedFirst);
+  const at = copiedFirst.getBoundingClientRect();
+  const hit = () => document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2);
+  expect(hit()).toBe(copiedFirst);
+  first.hidePopover();
+  await frames(4);
+  expect(hit()).toBe(copiedSecond);
+  expect(lens.copy('.pop-first').parentElement?.className).toBe('clip');
+});

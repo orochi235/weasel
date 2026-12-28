@@ -8,7 +8,7 @@ import { LensZoom } from './LensZoom';
 import { boxStyle } from './lensBoxStyle';
 import { createLensCells, LensCellsContext } from './lensCells';
 import { HANDLE_SLOP, type LensHitBox } from './lensHitBoxes';
-import { settingsOf } from './lensScene';
+import { shownSettingsOf } from './lensScene';
 import { RIM_PX } from './lensShapes';
 import type { LensIds, LensScene, LoupePoint } from './lensTypes';
 
@@ -53,7 +53,7 @@ export function LensInterior<C>({
 }) {
   const [cells] = useState(createLensCells);
   const [interior, setInterior] = useState<HTMLDivElement | null>(null);
-  const settings = settingsOf(scene, lens.lensId);
+  const settings = shownSettingsOf(scene, lens.lensId);
   if (!settings) return null;
   const props = {
     lens,

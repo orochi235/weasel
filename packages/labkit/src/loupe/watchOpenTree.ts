@@ -1,0 +1,87 @@
+type Tree = Element | Document | ShadowRoot;
+type Attach = (element: Element) => (() => void) | undefined;
+
+function within(node: Node, root: Tree): boolean {
+  for (let at = node; ; ) {
+    if (root.contains(at)) return true;
+    const tree = at.getRootNode();
+    if (!('host' in tree)) return false;
+    at = (tree as ShadowRoot).host;
+  }
+}
+
+/** Watches a root and its open shadow trees for entering and leaving elements. */
+export function watchOpenTree(
+  root: Element | Document,
+  attach?: Attach,
+  attachShadow?: (shadow: ShadowRoot) => () => void,
+): () => void {
+  const elements = new Map<Element, () => void>();
+  const shadows = new Map<ShadowRoot, () => void>();
+  const visitShadow = (el: Element) => {
+    const shadow = el.shadowRoot;
+    if (!shadow || shadows.has(shadow)) return;
+    const stop = observe(shadow);
+    const detach = attachShadow?.(shadow);
+    shadows.set(shadow, () => {
+      stop();
+      detach?.();
+    });
+    scan(shadow);
+  };
+  const visit = (el: Element) => {
+    if (!elements.has(el)) {
+      const detach = attach?.(el);
+      if (detach) elements.set(el, detach);
+    }
+    visitShadow(el);
+  };
+  const scan = (tree: Tree) => {
+    if (tree.nodeType === 1) visit(tree as Element);
+    for (const el of tree.querySelectorAll('*')) visit(el);
+  };
+  const prune = <T extends Node>(entries: Map<T, () => void>) => {
+    for (const [node, detach] of entries) {
+      if (within(node, root)) continue;
+      entries.delete(node);
+      detach();
+    }
+  };
+  const update = (records: MutationRecord[]) => {
+    for (const record of records)
+      for (const node of record.addedNodes)
+        if (node.nodeType === 1 && within(node, root)) scan(node as Element);
+    if (records.some((record) => record.removedNodes.length > 0)) {
+      prune(elements);
+      prune(shadows);
+    }
+  };
+  const observe = (tree: Tree) => {
+    const doc = tree.ownerDocument ?? (tree as Document);
+    const Observer = doc.defaultView?.MutationObserver ?? globalThis.MutationObserver;
+    if (!Observer) return () => {};
+    const observer = new Observer(update);
+    observer.observe(tree, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  };
+  const over = (e: Event) => {
+    for (const node of e.composedPath()) {
+      if (node === root) {
+        if (root.nodeType === 1) visitShadow(root as Element);
+        break;
+      }
+      if ((node as Node).nodeType === 1) visitShadow(node as Element);
+    }
+  };
+  const stop = observe(root);
+  scan(root);
+  root.addEventListener('pointerover', over, true);
+  return () => {
+    root.removeEventListener('pointerover', over, true);
+    stop();
+    for (const detach of elements.values()) detach();
+    for (const detach of shadows.values()) detach();
+    elements.clear();
+    shadows.clear();
+  };
+}

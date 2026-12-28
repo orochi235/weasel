@@ -8073,9 +8073,9 @@ Calls the lanes made without a ruling:
   nothing, as `Slider` does. It used to set the stop the thumb was drawn on.
 - 2026-12-16 (the builder's call): a pin dropped where its last move put it is pinned there again, so it lands under the
   pointer even where the camera moved during the drag. Windows and the zoom place a release only where the pointer moved.
-- 2026-12-16 (the builder's call): a canceled drag of labkit's lens zoom takes back its own undo entry rather than running in a
-  history journal, which would also take back whatever else was recorded on the lenses during it. An entry undone before the drag can no
-  longer be redone, as before.
+- 2026-12-28 (the ruling's direction, scour fix 2406): a drag of labkit's lens zoom previews its factor and patch in
+  scene overrides. It records the final factor once when committed. Canceling drops the preview and preserves undo,
+  redo, and changes recorded during the drag (D64, D68, D74).
 - 2026-12-16 (the builder's call): labkit's lens zoom hears its press end through `openPointerSession`, since a press that
   moved nothing still has to hand the keys back and the slider tells nothing of one. Focus now goes back as soon as the drag's
   undo entry is made, not after every other listener of that release.
@@ -11441,3 +11441,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling’s direction): A held operation ends when a journal opens over its stack, even if the journal is later canceled.
   The optional `observeJournal` subscription reports journal changes separately from stack changes
   (routing.interactions.actions.invoke D58).
+
+## Audit scour fix 2406 (2026-12-28): lens wheel scrolling
+
+- 2026-12-28 (the ruling's direction): A wheel forwarded through a lens keeps an axis at a user-scrollable snap
+  container with overflow on that axis, even when the browser snaps back to its current offset. This also holds at
+  the ends of the snap container's range. Removing snap on that axis restores ordinary chaining
+  (labkit.loupe.lens.api~b2 D69).

@@ -60,3 +60,16 @@ it('previews a Follow reticle held away from its stored center about where it is
   ]);
   hold.drop();
 });
+
+it('previews the resize after the Follow reticle is pinned during the drag', () => {
+  apply(setAimOps(scene, 'a', 'follow'));
+  const hold = scene.overrides.hold();
+  hold.set([['a:reticle' as never, poseOf('a:reticle')]]);
+  const follower = reticleFollower(scene);
+  follower.begin?.();
+  apply(setAimOps(scene, 'a', 'pinned'));
+  hold.drop();
+  expect(follower.preview(new Map([['a:body', wider]]), new Map())).toEqual([
+    { id: 'a:reticle', pose: { x: 70, y: 80, width: 60, height: 40 } },
+  ]);
+});
