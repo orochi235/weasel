@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { solid } from '@weasel-js/paint';
-import { boundsOfPath } from '@weasel-js/core';
+import { boundsOfPath, transformPath } from '@weasel-js/core';
 import { svgNodesFromKit, type SvgKitTree, type SvgKitTreeNode } from '../export/fromKit';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';
 import { svgNodesToKitDrafts } from '../unpack/unpack';
+import { SCENE_META_PREFIX } from '../meta/sceneMeta';
 import type { SvgGroupNode, SvgPathNode } from '../types';
 
 const BOX = { x: 10, y: 20, width: 200, height: 100 };
@@ -117,5 +118,20 @@ describe('a marked group box whose box no longer draws as written', () => {
     const { drafts } = throughFile({ pose: { ...BOX, rotation: Math.PI / 6 }, data: { background: BG, border: BORDER } });
     expect(drafts).toHaveLength(2);
     expect(drafts[0]).toMatchObject({ kind: 'group', pose: { x: expect.closeTo(10, 4), y: expect.closeTo(20, 4), width: expect.closeTo(200, 4), rotation: expect.closeTo(Math.PI / 6, 6) } });
+  });
+});
+
+describe('a painted group moved in a file whose scene metadata states its box', () => {
+  const moved = (n: SvgPathNode, x: number): SvgPathNode => ({ ...n, path: transformPath(n.path, [1, 0, 0, 1, x, 0]) });
+  it.each([['its background', 20, 0], ['its content', 0, 20], ['both', 20, 20]])('keeps %s where the file draws it', (_what, bg, content) => {
+    const [g] = svgNodesFromKit(treeOf({ data: { background: BG } })) as SvgGroupNode[];
+    const [box, inner] = g!.children as [SvgPathNode, SvgGroupNode];
+    const edited: SvgGroupNode = {
+      ...g!, meta: { [SCENE_META_PREFIX]: { attrs: { box: '10 20 200 100', 'box-content': '30 40 20 20' } } },
+      children: [moved(box, bg), { ...inner, children: [moved(inner.children[0] as SvgPathNode, content)] }],
+    };
+    const [group, kid] = svgNodesToKitDrafts(parseSvg(serializeSvg([edited], { namespaces: { [SCENE_META_PREFIX]: 'urn:weasel-js:scene' } })), String);
+    expect(group).toMatchObject({ pose: { x: 10 + bg, y: 20, width: 200, height: 100 }, data: { background: { paint: { color: '#fbf7ee' } } } });
+    expect(kid!.pose).toMatchObject({ x: 30 + content, y: 40 });
   });
 });

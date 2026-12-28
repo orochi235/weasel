@@ -97,9 +97,9 @@ function visitGroup<TData>(
   const at = w.drafts.length - 1;
   const below = groupTakes(n, takes, k);
   const acc = unionAabb(n.children.map((c) => visitChild(c, draft.id, below)));
-  // The box's own pose, turn and frame included, where no scene metadata states the group's.
+  // A painted box is where the file draws it (`groupBoxParts`), whatever its scene metadata states.
   const boxPose = boxed?.pose ?? null;
-  const pose = groupPoseOf(sceneMetaOf(n), acc) ?? boxPose ?? (n.clip && acc ? boxOfPath(n.clip) : acc);
+  const pose = boxPose ?? groupPoseOf(sceneMetaOf(n), acc) ?? (n.clip && acc ? boxOfPath(n.clip) : acc);
   if (!pose) {
     // Nothing beneath has a box, so any draft beneath is a kept empty group.
     const kept = w.drafts.length > at + 1 || (w.options.keepEmpty?.(n) ?? false) || holdsEffect(n);
