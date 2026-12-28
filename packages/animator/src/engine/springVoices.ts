@@ -32,6 +32,8 @@ export interface SpringVoices {
   own(): Own;
   /** What is left of the move. */
   moved(): number[];
+  /** The velocity of what is left of the move. */
+  leaving(): number[];
   /** Adds `delta` to the move: a destination has moved the committed value by that much. */
   move(delta: readonly number[]): void;
   /** Stops the move's voice, where the committed value has taken what was left of it. */
@@ -129,6 +131,7 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
       return { value: wholeOffset(ax, r.value, m.value), velocity: composeVelocities(ax, r.value, r.velocity, m.value, m.velocity) };
     },
     moved: () => of(moving).value,
+    leaving: () => of(moving).velocity,
     move(delta) {
       const m = of(moving);
       cue(moving, composeOffsets(ax, m.value, delta), composeVelocities(ax, m.value, m.velocity, delta, still()), rest());

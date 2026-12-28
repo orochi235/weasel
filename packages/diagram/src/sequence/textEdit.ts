@@ -24,7 +24,7 @@ export function useSequenceTextEdit(
     ? {
         isText: isSequenceText,
         isPlain: isSequenceText,
-        onEnd: (id: string) => foldSequenceText(scene, id, (edit) => latest.current?.(edit)),
+        onEnd: (id: string, wrote: boolean) => foldSequenceText(scene, id, wrote, (edit) => latest.current?.(edit)),
       }
     : undefined), [on, scene, latest]);
 }

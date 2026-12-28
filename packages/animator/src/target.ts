@@ -164,6 +164,10 @@ export interface Behind {
   left(): readonly number[];
   /** Its voices' sum: its whole offset. */
   own(): readonly number[];
+  /** How fast what is left of that move goes, as the last frame read it. */
+  leaving(): readonly number[];
+  /** The `cancelKey` its voices are tagged with. */
+  readonly tag: string | undefined;
   /** The share of each axis of its voices that is that move: 1 where all of it is. */
   readonly share: readonly number[];
   /** The share of that still to show, per axis, once a hold released over it has committed what

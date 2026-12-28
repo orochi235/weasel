@@ -14,7 +14,7 @@ function setup() {
     scene.update('p/title' as NodeId, { data: { ...scene.get('p/title' as NodeId)!.data, text } as PlotSceneData });
   });
   const edits: { rootId: string; data: unknown; label: string }[] = [];
-  const fold = () => foldPlotText(scene as never, 'p/title', (edit) => {
+  const fold = (wrote = true) => foldPlotText(scene as never, 'p/title', wrote, (edit) => {
     edits.push(edit);
     replacePlotData(scene, edit.rootId, edit.data, { label: edit.label, measure });
   });
@@ -49,21 +49,23 @@ describe('editing a chart\'s text in place', () => {
     expect(scene.history.canRedo()).toBe(false);
   });
 
-  it('commits nothing for text left as it was', () => {
+  it('commits nothing for an edit that wrote nothing', () => {
     const { scene, edits, fold } = setup();
-    fold();
+    fold(false);
     expect(edits).toEqual([]);
     expect(scene.historyEntries()).toEqual([]);
   });
 
-  it('reads what the mark showed at the chart\'s own measure', () => {
-    const { scene, type, edits } = setup();
-    let measured = 0;
-    const counting = (text: string) => { measured++; return measure(text); };
-    type('Sales');
-    foldPlotText(scene as never, 'p/title', (edit) => edits.push(edit), counting);
-    expect(measured).toBeGreaterThan(0);
+  it('leaves the edit before it alone when the editor wrote nothing, whatever the mark shows', () => {
+    const { scene, type, edits, fold } = setup();
+    // Not what a compile gives the mark, and not the text editor's doing.
+    type('Stale');
+    const before = scene.historyEntries();
+    fold(false);
     expect(edits).toEqual([]);
+    expect(scene.get('p/title' as NodeId)!.data).toMatchObject({ text: 'Stale' });
+    expect(scene.historyEntries()).toEqual(before);
+    expect(scene.history.canRedo()).toBe(false);
   });
 
   it('leaves history alone when the text was left as shown, though the spec would normalize it', () => {
@@ -74,7 +76,7 @@ describe('editing a chart\'s text in place', () => {
     scene.batch('Move', () => scene.setPose(other, { x: 50, y: 0, width: 5, height: 5 }));
     const before = scene.historyEntries();
     const edits: unknown[] = [];
-    foldPlotText(scene as never, 'p/title', (edit) => edits.push(edit), measure);
+    foldPlotText(scene as never, 'p/title', false, (edit) => edits.push(edit));
     expect(edits).toEqual([]);
     expect(scene.get(other)!.pose.x).toBe(50);
     expect(scene.historyEntries()).toEqual(before);
@@ -89,12 +91,12 @@ it('keeps a copied title and its history when the editor closes unchanged', () =
     scene.add({ ...root, id: 'copy' as NodeId });
     scene.add({ ...title, id: 'copied-title' as NodeId, parent: 'copy' as NodeId });
   });
-  foldPlotText(scene as never, 'copied-title', () => { throw new Error('Unexpected edit'); }, measure);
+  foldPlotText(scene as never, 'copied-title', false, () => { throw new Error('Unexpected edit'); });
   expect(scene.get('copied-title' as NodeId)).toBeDefined();
   expect(scene.history.canUndo()).toBe(true);
   scene.update('copied-title' as NodeId, { data: { ...title.data, text: 'Revenue' } as PlotSceneData });
-  foldPlotText(scene as never, 'copied-title', (edit) => {
+  foldPlotText(scene as never, 'copied-title', true, (edit) => {
     replacePlotData(scene, edit.rootId, edit.data, { measure });
-  }, measure);
+  });
   expect(plotRootOf(scene.get('copy' as NodeId))?.data).toMatchObject({ title: 'Revenue' });
 });

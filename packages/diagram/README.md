@@ -1069,7 +1069,7 @@ lifeline — and double-click text editing, each reported as the sequence's new
 data. On a scene that is the document, `createDiagramSequenceContribution({ scene, measure })`
 gives the entry, layer included, that commits each edit as one undo entry
 (`commitSequence`), and `foldSequenceText` turns a text edit on a part into one
-edit of the data. A theme applied with `applyDiagramTheme` draws every sequence
+edit of the data, given the `wrote` the editor's `onEnd` answers. A theme applied with `applyDiagramTheme` draws every sequence
 again.
 
 A sequence is built from nothing with more pure edits: `addParticipant` and

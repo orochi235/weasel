@@ -6,7 +6,7 @@ import { addOnPages, insertLayerOf, worldPoses, type InvocationCtx, type RectPos
 import type { MeasureRowText } from '../body';
 import { diagramThemeOf, themeFont } from '../theme/resolve';
 import type { DiagramTheme } from '../theme/types';
-import { sequenceTextOf, setSequenceText } from './edit';
+import { setSequenceText } from './edit';
 import { sequenceLocked } from './layer';
 import { sequenceLayout, type SequenceLayout } from './layout';
 import { rebuildParts } from './rebuild';
@@ -110,13 +110,15 @@ export interface SequenceEdit {
  * Folds a text edit that has just been written to one of a sequence's text
  * parts into its root's data: the edit is undone and `commit` gets the
  * sequence with the new text, so the change is one entry on the data, not a
- * part that the next build would overwrite. Does nothing for any other node,
- * or text that did not change. Text that changes nothing in the data (an
+ * part that the next build would overwrite. `wrote` is what the editor's
+ * `onEnd` answers: whether the edit changed the scene. Does nothing when it did
+ * not, or for any other node. Text that changes nothing in the data (an
  * emptied head label, which falls back to the participant's id) is undone
  * without a commit, so the part shows what the sequence draws again. Either way
  * the undone edit leaves nothing to redo.
  */
-export function foldSequenceText(scene: AnyScene, textId: string, commit: (edit: SequenceEdit) => void): void {
+export function foldSequenceText(scene: AnyScene, textId: string, wrote: boolean, commit: (edit: SequenceEdit) => void): void {
+  if (!wrote) return;
   const node = scene.get(textId as never);
   const part = node === undefined ? null : sequencePartOf(node);
   const root = part === null ? undefined : scene.get(part.root as never);
@@ -125,7 +127,6 @@ export function foldSequenceText(scene: AnyScene, textId: string, commit: (edit:
   const text = (node!.data as { text?: unknown }).text;
   if (typeof text !== 'string') return;
   const next = setSequenceText(held.sequence, part.target, text);
-  if (next === held.sequence && text === sequenceTextOf(held.sequence, part.target)) return;
   scene.undo();
   scene.history.dropRedo();
   if (next !== held.sequence) commit({ id: part.root, data: next, label: 'Edit text' });

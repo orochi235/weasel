@@ -281,8 +281,8 @@ A text mark whose datum names an `edit` (`'title'`, `'label'`, `'section'`, `'va
 |---|---|
 | `plotTextDatumOf(node)` | That datum, or `null`. |
 | `isPlotText(data)` | Whether `data` is text data with such a datum. |
-| `foldPlotText(scene, textId, commit, measure?)` | Undoes the text edit just written, drops its redo, and hands `commit` the spec with the new text, labeled `'Edit text'`. Text left as compiled does nothing; text that changes nothing in the spec or does not read (a value that is not a number) is undone with nothing committed. |
-| `usePlotTextEdit(scene, commit, measure?)` | The `<SceneCanvas textEditor>` options: `isText` is `isPlotText`, and `onEnd` calls `foldPlotText`. |
+| `foldPlotText(scene, textId, wrote, commit)` | Undoes the text edit just written, drops its redo, and hands `commit` the spec with the new text, labeled `'Edit text'`. `wrote` is `onEnd`'s second argument, and `false` does nothing; text that changes nothing in the spec or does not read (a value that is not a number) is undone with nothing committed. |
+| `usePlotTextEdit(scene, commit)` | The `<SceneCanvas textEditor>` options: `isText` is `isPlotText`, and `onEnd` calls `foldPlotText`. |
 
 ## `PlotView` { .react }
 

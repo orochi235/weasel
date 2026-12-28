@@ -43,6 +43,24 @@ describe('a second WebGPU renderer on a canvas', () => {
   });
 });
 
+describe('a WebGPU renderer whose constructor throws once its device is open', () => {
+  it('gives its canvas up, configuration and all, for the next renderer to take', () => {
+    const fake = fakeGpuDevice();
+    let refuses = true;
+    const canvas = {
+      height: 64,
+      get width() { return 64; },
+      set width(_: number) { if (refuses) throw new Error('refused to size'); },
+    } as unknown as HTMLCanvasElement;
+    const context = fake.contextOf(canvas);
+    const open = () => new WeaselRenderer({ gpu: { device: fake.device, canvas, context }, width: 64, height: 64, dpr: 1 });
+    expect(open).toThrow('refused to size');
+    expect((context as unknown as { configured: boolean }).configured).toBe(false);
+    refuses = false;
+    open().dispose();
+  });
+});
+
 describe('a WebGPU renderer', () => {
   it('destroys every buffer and texture it made when disposed', () => {
     const { fake, r } = renderer();

@@ -115,8 +115,10 @@ export interface UseSceneTextEditOptions<TData> {
    *  whichever way it was started. */
   onStart?: (id: string) => void;
   /** Forwarded to `useTextEdit`: called as the edit of `id` closes, after
-   *  any commit has been written to the scene and an empty node dropped. */
-  onEnd?: (id: string) => void;
+   *  any commit has been written to the scene and an empty node dropped.
+   *  `wrote` says whether this edit changed the scene: false for one
+   *  canceled, closed with the text as it was, or refused by a lock. */
+  onEnd?: (id: string, wrote: boolean) => void;
   /**
    * Remove the node when its edit ends with no text, or only whitespace, in
    * its text and runs: such a node paints nothing and still picks. `true`
@@ -248,9 +250,9 @@ export function useSceneTextEditor<
     },
     onEnd: (id) => {
       const scene = edited.end();
-      drafts.end(id);
+      const wrote = drafts.end(id);
       dropIfEmpty(scene, id, optsRef.current.dropEmpty, read);
-      optsRef.current.onEnd?.(id);
+      optsRef.current.onEnd?.(id, wrote);
       scene.history.seal();
     },
     isPlain: (id) => {

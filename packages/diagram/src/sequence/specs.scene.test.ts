@@ -128,7 +128,7 @@ describe('editing a sequence in a scene', () => {
     const before = scene.historyIndex();
     const textId = 'seq/head:b/text';
     scene.update(textId as never, { data: { ...(scene.get(textId as never)!.data as object), text: 'Robert' } });
-    foldSequenceText(scene, textId, (edit) => commitSequence(scene, edit.id, edit.data, edit.label));
+    foldSequenceText(scene, textId, true, (edit) => commitSequence(scene, edit.id, edit.data, edit.label));
     expect(scene.historyIndex()).toBe(before + 1);
     expect(sequenceRootOf(scene.get('seq' as never)!)?.sequence.participants[1]!.label).toBe('Robert');
     expect((scene.get(textId as never)!.data as Painted).text).toBe('Robert');
@@ -143,18 +143,30 @@ describe('editing a sequence in a scene', () => {
     const textId = 'seq/head:A/text';
     scene.update(textId as never, { data: { ...(scene.get(textId as never)!.data as object), text: '' } });
     const commit = vi.fn();
-    foldSequenceText(scene, textId, commit);
+    foldSequenceText(scene, textId, true, commit);
     expect(commit).not.toHaveBeenCalled();
     expect(scene.historyIndex()).toBe(before);
     expect((scene.get(textId as never)!.data as Painted).text).toBe('A');
     expect(scene.canRedo()).toBe(false);
   });
 
+  it('leaves the edit before it alone when the editor wrote nothing, whatever the part shows', () => {
+    const scene = sceneOf();
+    const textId = 'seq/head:b/text';
+    scene.update(textId as never, { data: { ...(scene.get(textId as never)!.data as object), text: 'Stale' } });
+    const before = scene.historyIndex();
+    const commit = vi.fn();
+    foldSequenceText(scene, textId, false, commit);
+    expect(commit).not.toHaveBeenCalled();
+    expect(scene.historyIndex()).toBe(before);
+    expect((scene.get(textId as never)!.data as Painted).text).toBe('Stale');
+  });
+
   it('leaves nothing to redo where the host drops the folded edit', () => {
     const scene = sceneOf();
     const textId = 'seq/head:b/text';
     scene.update(textId as never, { data: { ...(scene.get(textId as never)!.data as object), text: 'Robert' } });
-    foldSequenceText(scene, textId, () => {});
+    foldSequenceText(scene, textId, true, () => {});
     expect((scene.get(textId as never)!.data as Painted).text).toBe('Bob');
     expect(scene.canRedo()).toBe(false);
   });

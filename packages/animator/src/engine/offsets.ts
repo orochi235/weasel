@@ -79,13 +79,13 @@ export function absorb<T>(s: TargetState<T>, delta: readonly number[]): void {
   s.set(s.axes.from(applyOffset(s.axes, s.axes.to(s.get()), delta)));
 }
 
-/** Puts an animation with a destination on `s`. `own` answers its voices' sum, `left` what is
- *  left of its move, and `share` how much of its voices' each axis that move is. */
+/** Puts an animation with a destination on `s`. */
 export function goBehind<T>(
-  s: TargetState<T>, own: () => readonly number[], left: () => readonly number[], share: readonly number[],
+  s: TargetState<T>,
+  { own, left, leaving, share, tag }: Pick<Behind, 'own' | 'left' | 'leaving' | 'share' | 'tag'>,
 ): Behind {
   const b: Behind = {
-    own, left, share, kept: null, slot: null, adjust: null,
+    own, left, leaving, share, tag, kept: null, slot: null, adjust: null,
     move: s.row ? s.row.table.move(s.row.index, share) : null,
   };
   s.behind.push(b);

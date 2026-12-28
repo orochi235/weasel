@@ -53,7 +53,8 @@ frame. `replacePlotData` swaps a root's spec and rebuilds its marks as one undo
 entry. `createPlotEditingContribution({ scene })` gives the entry to pass as `ambient`: the
 handle layer, and the binding of a drag on a handle (a bar's end, a task's span) to `plot.editValue`.
 A text mark whose datum names an `edit` is the spec's text: `foldPlotText`
-turns a text edit of it into one edit of the spec, and `usePlotTextEdit` gives
+turns a text edit of it into one edit of the spec, given the `wrote` its
+editor's `onEnd` answers, and `usePlotTextEdit` gives
 a `SceneCanvas` the options that do so. `createDeleteAction({ commit: commitPlotDelete })`
 makes Delete take a selected mark's slice, series, task, or whatever else it
 stands for out of the spec; a mark that stands for none, such as an axis's

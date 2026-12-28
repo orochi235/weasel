@@ -5,7 +5,7 @@ import {
   useRef,
 } from 'react';
 import { imeKey } from '@weasel-js/ui-input';
-import { decimal, decimalPlaces, endlessAt, endlessTrack, qty, spinKey, type Display, type UnitTable } from '@weasel-js/quantity';
+import { decimal, decimalPlaces, qty, spinKey, type Display, type UnitTable } from '@weasel-js/quantity';
 import { usableStops } from '@weasel-js/ui-input';
 import { dlog } from '../../dlog';
 import { nodeText } from '../../nodeText';
@@ -21,6 +21,7 @@ import s from './Properties.module.css';
 import { useControlAccess } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { useFieldControl, type FieldControlAttrs } from '../Field/fieldSemantics';
+import { sliderBounds } from './sliderBounds';
 import { trackPlace } from './sliderScale';
 import { isKnown, useSliderEdits, type SliderProps } from './useSliderEdits';
 import { useReadoutText } from './useReadoutText';
@@ -102,68 +103,6 @@ export function defaultDisplay(p: Pick<PropertyNumberFieldProps, 'control' | 'st
   return p.control === 'slider' ? stepDisplay(p.step) : FULL_PRECISION;
 }
 
-/** How far a slider's track runs from the one end it has, or from 0 with neither. */
-const OPEN_SPAN = 100;
-
-/** A slider's track and the values it holds: `min` and `max` are the track's ends, one stop beyond the
- *  range at an endless end, and `OPEN_SPAN` from the other where an end is
- *  missing. `settle` turns a track position into a value, ±Infinity at that
- *  stop, and `toTrack` puts a value back on the track. `values` are the bounds
- *  a typed value is held to, in value units as a typed field's are: `valueRange`,
- *  else the declared `min` and `max`, an absent end holding none back. `keys`
- *  are the same, but that a missing endless end is the track's, so the arrow
- *  keys still reach its stop and step back off it. */
-function sliderBounds(p: PropertyNumberFieldProps): {
-  min: number;
-  max: number;
-  step: number;
-  settle: (v: number) => number;
-  toTrack: (v: number) => number;
-  values: Bounds;
-  keys: Bounds;
-} {
-  const step = p.step ?? 1;
-  const lo = p.min ?? (p.max === undefined ? 0 : p.max - OPEN_SPAN);
-  const hi = p.max ?? lo + OPEN_SPAN;
-  const track = endlessTrack(lo, hi, step, p.endless);
-  const openMin = p.min === undefined && track.min === lo;
-  const openMax = p.max === undefined && track.max === hi;
-  const within = (a: number, b: number) => (v: number) => Math.min(b, Math.max(a, track.toTrack(v)));
-  const toTrack = within(track.min, track.max);
-  const range = p.valueRange;
-  const values: Bounds = { step, min: range ? range.min : p.min, max: range ? range.max : p.max, endless: p.endless };
-  const keys: Bounds = {
-    ...values,
-    min: values.min ?? (endlessAt(p.endless, -1) ? lo : undefined),
-    max: values.max ?? (endlessAt(p.endless, 1) ? hi : undefined),
-  };
-  if (range !== undefined) {
-    // The track only places the thumb: a typed value past it is kept, held to `valueRange` instead.
-    const floor = range.min ?? -Infinity;
-    const ceiling = range.max ?? Infinity;
-    const hold = (v: number) => (Number.isFinite(v) ? Math.min(ceiling, Math.max(floor, v)) : v);
-    return {
-      min: track.min,
-      max: track.max,
-      step,
-      settle: (v) => hold(v < track.min || v > track.max ? v : track.fromTrack(v)),
-      toTrack,
-      values,
-      keys,
-    };
-  }
-  const settle = (v: number) => ((openMax && v > hi) || (openMin && v < lo) ? v : track.fromTrack(v));
-  return {
-    min: track.min,
-    max: track.max,
-    step,
-    settle,
-    toTrack,
-    values,
-    keys,
-  };
-}
-
 /** `keyed`: the track is the keyboard's way in, where the row's readout is not an editable one. */
 function SliderTrack({ keyed: tabbable = false, ...p }: SliderProps & { keyed?: boolean }) {
   const { min, max, step, settle, toTrack } = sliderBounds(p);
@@ -241,6 +180,7 @@ function SliderReadout(p: SliderProps) {
       stops={usableStops(p.stops, min, max).map((s) => s.value)}
       display={p.display ?? stepDisplay(step)}
       format={p.format}
+      parse={p.parse}
       unit={p.unit}
       accepts={p.accepts}
       settleWhenIdle={p.settleWhenIdle}
@@ -288,6 +228,8 @@ interface EditableReadoutProps {
   stops?: readonly number[];
   display: Display;
   format?: (value: number) => ReactNode;
+  /** Reads what `format` shows back into a value. */
+  parse?: (text: string) => number;
   unit?: ReactNode;
   /** Units a person may type, as a typed field's `accepts`. */
   accepts?: Readonly<UnitTable>;
@@ -313,15 +255,16 @@ interface EditableReadoutProps {
  * cancels on Escape, and steps like the track beside it. Clicks are stopped so
  * a wrapping <label> doesn't forward focus to the slider thumb.
  */
-function EditableReadout({ named, value, values, keys, samples, stops = [], display, format, unit, accepts, settleWhenIdle, disabled, disabledReason, pressed, ...reports }: EditableReadoutProps) {
+function EditableReadout({ named, value, values, keys, samples, stops = [], display, format, parse, unit, accepts, settleWhenIdle, disabled, disabledReason, pressed, ...reports }: EditableReadoutProps) {
   const hold = useNativeHold({ disabled, disabledReason, 'aria-describedby': named['aria-describedby'] });
   const { onChange, onCancel, onClear, onOffset } = hold.callbacks(reports);
   const locale = { locale: useFieldLocale() };
   const text = (n: number) => (format ? nodeText(format(n)) : qty(n, display, locale).text);
-  const read = reader(accepts, display, locale.locale);
+  // The box writes a typed minus as `−`, which `parse` takes as the `-` it was typed as.
+  const read = parse ? (typed: string) => parse(typed.replace(/−/g, '-')) : reader(accepts, display, locale.locale);
   const readOffset = offsetReader(accepts, display, locale.locale);
   // The box writes a typed minus as `−`, so `−=` is read as the `-=` it was typed as.
-  const offset = (typed: string) => offsetIn(typed.replace(/^(\s*)−=/, '$1-='), readOffset);
+  const offset = (typed: string) => (parse ? null : offsetIn(typed.replace(/^(\s*)−=/, '$1-='), readOffset));
   // An offset with no `onOffset` to take it moves the value; else the text is a value, held to its bounds.
   const readValue = (typed: string) => {
     const by = offset(typed);
@@ -350,7 +293,7 @@ function EditableReadout({ named, value, values, keys, samples, stops = [], disp
         aria-valuetext={format ? shown : qty(value, display, locale).spoken}
         aria-valuemin={Number.isFinite(values.min) ? values.min : undefined}
         aria-valuemax={Number.isFinite(values.max) ? values.max : undefined}
-        inputMode={accepts ? 'text' : 'decimal'}
+        inputMode={accepts || parse ? 'text' : 'decimal'}
         className={s.readoutInput}
         style={fit as CSSProperties}
         value={draft ?? shown}

@@ -727,12 +727,6 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
-- **(P2) [agent] A browser test that sets the viewport and then opens a menu races the `resize` event** (2026-12-25).
-  Guide step 28's first test failed on it, every time when run alone, and waits for the event now
-  (`docs/traps/testing.md`). Other files set the viewport in a `beforeAll` or `beforeEach` and open menus without
-  waiting, among them guide steps 30, 31, 32, 36, 46, and 47 and draw's `menus.browser.test.tsx`. Have the browser
-  project's setup file make `page.viewport` resolve after the resize, which selects the whole suite. Closes when it
-  does, a test of it passes, and step 28's own wait is gone.
 - **(P3) [design] Split `@weasel-js/plot`'s authoring half (`PlotView`, editing integrations, structure setters) from
   its compiler entry, so a player installs neither editing nor text-tools** (2026-12-05). Scour plot.part1_3 D13, ruled
   filed: CLAUDE.md ("What gets its own package") puts a feature's runtime and authoring halves in separate packages or
@@ -824,16 +818,6 @@ these entries are what is left of them.
   Closes when both hold the same tables for the same app, with a test.
 
 ---
-
-## weaselchart
-
-`apps/chart`, a Visio-style diagram editor with a pipeline mode, built on `@weasel-js/diagram`.
-
-- **(P3) [agent] weaselchart imports a DOT node placed by `pos` off center once its box grows to fit its label.**
-  `readDocument` centers the grown box when given `{ measure }`, but `importChart` (`apps/chart/src/importExport.tsx`)
-  reads without one, so a long label grows the box from its least size's corner and the node ends up right of `pos`,
-  where Graphviz centers it. Scour defect diagram-formats D68. Closes when `importChart` reads with the measure it
-  draws with.
 
 ## Scour filings (2026-12-20)
 
@@ -930,23 +914,10 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   `batch` with it and trialConfigChange.ts gets its one-step wording back for those histories. Closes when a test sees a
   setting plus a handler edit undo together and a slider drag stay one step.
 
-- **(P3) [agent] PropertyField's `format` changes only what the slider readout shows, while text typed into the readout
-  is read as the raw value, so a `format` that derives another value shows one number and takes another (found beside
-  scour apps.theme-editor.src.layers D8, whose hue gap stopped using `format`).** Give the readout a matching `parse`, or
-  a `Display` kind that both formats and parses, and parse typed text through it. Closes when a test typing into a
-  field whose `format` scales its value writes the unscaled value.
-
-- **(P3) [agent] No test covers a `WeaselRenderer` constructor that throws after `openWebGPU` returns releasing its
-  canvas (found beside scour fix 775).** Closes when a test that makes the constructor throw can open the same canvas
-  again.
 - **(P3) [agent] A hot-replaced shader shows on WebGPU only at the next frame the host happens to draw: nothing asks
   for a redraw (found beside scour fix 775).** Have registering with `replace: true` request a frame. Closes when a
   test sees an idle renderer draw after a replacement.
 
-- **(P3) [agent] A spring interrupting another spring carries the row move's whole velocity (carried.ts
-  `velocityFor`), including the part a hold keeps from showing: the same fault scour animator.engine.offsets D44 fixed
-  for the switch to coast, on the interrupt path.** Read it through `SpringVoices.velocityShowing` as the coast switch
-  now does. Closes when a test interrupting a held row move's spring starts the new one from the shown velocity.
 - **(P3) [agent] A compositor-run target tween or spring whose setter rounds its destination ends its run at the
   requested value, then commits the rounded one, so the last frame jumps (found beside scour animator.engine.offsets
   D46, which fixed the start).** End the compositor run at the value the setter stored. Closes when a test with a
@@ -1105,16 +1076,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   register work to run when the outermost batch commits and work to run when it is reverted; d3's `join` then cancels
   pending exits on commit only. Closes when a join inside a batch that throws leaves the exit running and still
   removing its node, with a core test of both hooks under nesting.
-- **(P2) [agent] [scour] `foldPlotText` and `foldSequenceText` decide that the text editor wrote an entry by comparing
-  text with a fresh compile, so whenever the two differ for another reason (another measure, a stale mark, a write
-  refused on a locked node) they undo someone else's edit.** (2026-12-22; scour area plot.editing, D25; D1, D6 and D24
-  were earlier cases.) Only the editor knows whether it wrote. Give text-tools' `useSceneTextEdit` `onEnd` a second
-  argument saying whether this edit wrote to the scene (`packages/text-tools/src/editor/useSceneTextEdit.ts`);
-  `foldPlotText` (`packages/plot/src/editing/textEdit.ts`) and `foldSequenceText`
-  (`packages/diagram/src/sequence/commit.ts`) take that answer, and `foldPlotText` drops `compiledText` and its
-  `measure` parameter; apps/chart's `endTextEdit` (`ChartWorkspace.tsx`) passes it to both. Reading it back from
-  history is not sound (an open journal's edits, a zero history limit, a restyle). Closes when neither fold function
-  infers a write from text, with a test where the text differs from a fresh compile but the editor did not write.
 - **(P2) [agent] [scour] A scoped unit's offset is added to sizes as well as positions: `resolveScoped`
   (`packages/quantity/src/scope.ts`) and `resolveUnit` always add the offset, and prefs' `unitScopedPrefUnit` adds it
   to every `measure: 'length'` leaf, width as well as x.** (2026-12-22; scour area quantity.units, D52.) Add a length

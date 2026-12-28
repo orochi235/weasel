@@ -188,7 +188,7 @@ edit's state. `container` holds the overlay and must be positioned. A `<SceneCan
 | `isEditorChrome(el)` | none | Whether `el` is the editor's own controls; focus moving into it does not end the edit. |
 | `escape` | `'cancel'` | What Escape does: `'cancel'` drops the edit, `'commit'` keeps it. |
 | `fontHold` | `TEXT_EDIT_FONT_HOLD`, 100 ms | How long an opening edit waits for its face before showing the fallback. `0` never waits. |
-| `onStart(id)`, `onEnd(id)` | none | Called as an edit opens, and as it closes, after its commit is written and an empty node dropped. |
+| `onStart(id)`, `onEnd(id, wrote)` | none | Called as an edit opens, and as it closes, after its commit is written and an empty node dropped. `wrote` says whether the edit changed the scene: `false` for one canceled, left as it was, or refused by a lock. |
 | `dropEmpty` | `false` | Remove a node whose edit ends with only whitespace in its text and runs: `true` any, or a test of the node. The removal joins the edit's undo run. |
 
 It answers `useTextEdit`'s return ([§7.5](../07-text/05-editing-text-in-the-dom.md)) with
