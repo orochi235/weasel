@@ -11425,3 +11425,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-28 (the ruling’s direction): A held operation ends when a journal opens over its stack, even if the journal is later canceled.
   The optional `observeJournal` subscription reports journal changes separately from stack changes
   (routing.interactions.actions.invoke D58).
+
+## Moving a symmetry center through a singular frame
+
+- 2026-12-28 (the ruling's direction, scour fix 2404): a symmetry center move that cannot keep its contents in place
+  leaves the center as stored and still applies an accompanying spec edit. An empty group can move through its own
+  singular frame when its parent frame admits the new center (symmetry~b1 D59).

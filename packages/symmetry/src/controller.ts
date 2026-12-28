@@ -1,5 +1,5 @@
 import { createEmitter, deepEqual } from '@weasel-js/registry';
-import { ANY_MODS, hitPredicate, insertLayerOf, type Action, type NodeId, type Scene, type SurfaceContribution } from '@weasel-js/core';
+import { ANY_MODS, composesFrames, frameInverts, heldInFrame, hitPredicate, scenePoseAdapter, insertLayerOf, type Action, type NodeId, type Scene, type SurfaceContribution } from '@weasel-js/core';
 import { bakeSymmetry, type BakeResult } from './bake';
 import {
   centerUnder, editSymmetries, isSymmetryGroup, centerOfPose, symmetryOf, symmetrySpecOf, symmetryGroupOf,
@@ -14,7 +14,7 @@ import type { Point } from '@weasel-js/geom';
 /** What changes on a group: its spec, its center, or both. */
 export interface SymmetryChange {
   spec?: Partial<SymmetrySpec>;
-  /** The world center, left as it is for a group in a singular frame, where no stored center draws there. */
+  /** The world center, left as it is if its parent frame is singular or its contents cannot be kept in place. */
   center?: Point;
 }
 
@@ -130,6 +130,11 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
     const box = node.pose as { x?: number; y?: number };
     const pose = { ...box, x: (box.x ?? 0) + (at.x - x), y: (box.y ?? 0) + (at.y - y) };
     if (deepEqual(pose, node.pose)) return wrote;
+    if (composesFrames(scene.composition) && heldInFrame(scene, id).length > 0) {
+      const adapter = scenePoseAdapter(scene);
+      const moved = { ...adapter, getPose: (key: string) => key === id ? pose : adapter.getPose(key) };
+      if (!frameInverts(moved, id, scene.composition)) return wrote;
+    }
     keepContentsPut(scene, id, () => scene.setPose(id, pose));
     return true;
   };
