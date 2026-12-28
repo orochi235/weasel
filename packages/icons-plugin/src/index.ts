@@ -151,6 +151,7 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
       },
       vite: {
         outputOptions: outputs.outputOptions,
+        closeWatcher: outputs.closeWatcher,
         configResolved(config) {
           dev = config.command === 'serve';
           const unreadable = unreadableBy((message) => config.logger.warn(`weasel-icons: ${message}`));
@@ -163,8 +164,8 @@ export const weaselIcons: UnpluginInstance<WeaselIconsOptions, true> = createUnp
         generateBundle,
       },
       esbuild: { ...loaders.options, setup: (build) => (app ? undefined : guardEsbuild(build)) },
-      rollup: { options: outputs.options, renderChunk: lastRenderChunk, generateBundle, shouldTransformCachedModule: passes.source.cached },
-      rolldown: { outputOptions: outputs.outputOptions, renderChunk: lastRenderChunk, generateBundle },
+      rollup: { options: outputs.options, closeWatcher: outputs.closeWatcher, renderChunk: lastRenderChunk, generateBundle, shouldTransformCachedModule: passes.source.cached },
+      rolldown: { outputOptions: outputs.outputOptions, closeWatcher: outputs.closeWatcher, renderChunk: lastRenderChunk, generateBundle },
     },
     // Under esbuild no plugin compiles a module to JS first, and a pass here would hand every asset a JS loader.
     ...(meta.framework === 'esbuild' ? [] : [passes.compiled()]),

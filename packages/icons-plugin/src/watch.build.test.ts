@@ -41,11 +41,24 @@ const settled = () => new Promise((r) => setTimeout(r, 300));
 
 type Mode = 'library' | 'app';
 const aside = { chokidar: { useFsEvents: false } };
+interface Output {
+  dir?: string;
+  file?: string;
+  entryFileNames?: string;
+}
+
 describe.each([
   // chokidar without fsevents, as on Linux, says nothing of a path that does not exist; with it, macOS's does.
-  ['rollup', (input: string, mode: Mode, out = '../out') => rollupWatch({ input, plugins: [weaselIcons.rollup({ mode })], watch: aside, output: { dir: join(input, out), entryFileNames: 'a.js' } }) as Watcher],
-  ['rolldown', (input: string, mode: Mode, out = '../out') => rolldownWatch({ input, plugins: [weaselIcons.rolldown({ mode })], output: { dir: join(input, out), entryFileNames: 'a.js', minify: false } }) as unknown as Watcher],
-])('a %s watch build', (_name, start) => {
+  ['rollup', (mode: Mode) => {
+    const plugins = [weaselIcons.rollup({ mode })];
+    return (input: string, output: Output | Output[]) => rollupWatch({ input, plugins, watch: aside, output }) as Watcher;
+  }],
+  ['rolldown', (mode: Mode) => {
+    const plugins = [weaselIcons.rolldown({ mode })];
+    return (input: string, output: Output | Output[]) => rolldownWatch({ input, plugins, output }) as unknown as Watcher;
+  }],
+])('a %s watch build', (_name, factory) => {
+  const start = (input: string, mode: Mode, out = '../out') => factory(mode)(input, { dir: join(input, out), entryFileNames: 'a.js' });
   it('qualifies a call again when the namespace its icons.gen declares changes', async () => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'weasel-icons-watch-')));
     undo.push(() => rmSync(root, { recursive: true, force: true }));
@@ -83,6 +96,22 @@ describe.each([
     const { root, build, read } = declared();
     const next = builds(start(join(root, 'main.js'), 'app'));
     await next();
+    expect(read('out')).toContain('from-source');
+    await settled();
+    build();
+    await vi.waitFor(() => expect(read('out')).toContain('from-dist'), { timeout: 5000, interval: 50 });
+  });
+
+  it('watches table directories again after closing a watcher that wrote there', async () => {
+    const { root, build, read } = declared();
+    const start = factory('app');
+    const input = join(root, 'main.js');
+    const first = start(input, { dir: join(root, 'pkg/out'), entryFileNames: 'a.js' });
+    await builds(first)();
+    undo.pop();
+    await first.close();
+
+    await builds(start(input, { dir: join(root, 'out'), entryFileNames: 'a.js' }))();
     expect(read('out')).toContain('from-source');
     await settled();
     build();
@@ -134,11 +163,14 @@ describe.each([
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'app' }));
     writeFileSync(join(root, 'src/icons.gen.js'), gen('fresh'));
     writeFileSync(join(root, 'src/main.js'), `import { icon } from './icons.gen.js';\nexport const a = icon('a');\nexport { default } from 'virtual:weasel-icons';\n`);
-    const next = builds(start(join(root, 'src/main.js'), 'app', '../../out'));
+    const output = [{ file: join(root, 'bundle.js') }, { dir: join(root, 'out'), entryFileNames: 'a.js' }];
+    const next = builds(factory('app')(join(root, 'src/main.js'), output));
     await expect(next()).rejects.toThrow(/icon namespace "fresh"/);
     await settled();
     const icons = { a: { body: 'first-written', group: 'G', tags: [] } };
     writeFileSync(join(root, 'src/icons.table.json'), JSON.stringify({ namespace: 'fresh', owner: 'app', icons }));
-    await vi.waitFor(() => expect(readFileSync(join(root, 'out/a.js'), 'utf8')).toContain('first-written'), { timeout: 5000, interval: 50 });
+    await vi.waitFor(() => {
+      for (const file of ['bundle.js', 'out/a.js']) expect(readFileSync(join(root, file), 'utf8')).toContain('first-written');
+    }, { timeout: 5000, interval: 50 });
   });
 });
