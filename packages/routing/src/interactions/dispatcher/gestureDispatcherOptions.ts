@@ -310,9 +310,10 @@ export interface UseGestureDispatcherOptions {
   getRuleCtx?: () => import('../../eligibility').RuleCtx | undefined;
 
   /**
-   * Which of the canvas element's input channels to attach. Every one
-   * defaults to `true`; naming a channel `false` leaves its listeners
-   * unattached, so the element behaves as if the dispatcher were not there.
+   * Which gesture channels the canvas dispatches. Each defaults to `true`,
+   * with `hover` defaulting to the value of `pointer`. Scope activation
+   * on pointer presses and pointer presence tracking run independently of
+   * these switches.
    *
    * `contextMenu` suppresses the native menu unconditionally, and `ingest`
    * hears every paste on the window and probes the bindings on each
