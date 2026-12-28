@@ -471,3 +471,12 @@ it('fills builder defaults when optional options are undefined', () => {
   expect(pref.label('Help', { description: undefined }).description).toBe('');
   expect(pref.ramp('Colors', 'warm', { warm: ['#f00', '#ff0'] }, { control: undefined }).control).toBe('select');
 });
+
+it('clamps stops in stored space before converting them', () => {
+  for (const sign of [1, -1]) {
+    const unit = { toDisplay: (s: number) => sign * Math.log(s - 10), fromDisplay: (s: number) => Math.exp(sign * s) + 10 };
+    const leaf = pref.number('Level', 30, { unit, stops: [0, 30], max: 100 });
+    expect(prefDisplayBounds({ ...leaf, min: 20 }).stops).toEqual([unit.toDisplay(20), unit.toDisplay(30)].sort((a, b) => a - b));
+    expect(prefDisplayBounds(leaf).stops).toEqual([unit.toDisplay(30)]);
+  }
+});

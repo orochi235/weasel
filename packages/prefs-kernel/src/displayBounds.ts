@@ -21,7 +21,7 @@ export function prefDisplayBounds(
   p: PrefNumber,
 ): { min?: number; max?: number; step: number; endless?: 'min' | 'max' | 'both'; stops?: readonly number[] } {
   const ends = p.endless === undefined ? {} : { endless: p.endless };
-  if (!p.unit) return { min: p.min, max: p.max, step: p.step ?? 1, ...ends, ...(p.stops ? { stops: shownStops(p.stops, (v) => v, p.min, p.max) } : {}) };
+  if (!p.unit) return { min: p.min, max: p.max, step: p.step ?? 1, ...ends, ...(p.stops ? { stops: shownStops(p, (v) => v, p.min, p.max) } : {}) };
   const { toDisplay, toDisplayExact, fromDisplay, places } = resolvePrefUnit(p.unit);
   const backward = decreasing(p, toDisplayExact);
   const [low, high] = backward ? [p.max, p.min] : [p.min, p.max];
@@ -34,7 +34,7 @@ export function prefDisplayBounds(
   const step = p.step === undefined ? 1 : displayStep(isPrefLinearUnit(p.unit) ? Math.abs(p.step / p.unit.scale) : nonlinearStep(p, p.step, toDisplayExact), places);
   const flip = { min: 'max', max: 'min', both: 'both' } as const;
   const endless = backward && p.endless !== undefined ? flip[p.endless] : p.endless;
-  const stops = p.stops && shownStops(p.stops, toDisplay, min, max);
+  const stops = p.stops && shownStops(p, toDisplay, min, max);
   return {
     min,
     max,
@@ -45,8 +45,12 @@ export function prefDisplayBounds(
 }
 
 /** `stops` converted by `toDisplay`, held to `min` and `max` and in ascending order. */
-function shownStops(stops: readonly number[], toDisplay: (stored: number) => number, min?: number, max?: number): number[] {
-  return stops.map((stop) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, toDisplay(stop)))).sort((a, b) => a - b);
+function shownStops(p: PrefNumber, toDisplay: (stored: number) => number, min?: number, max?: number): number[] {
+  return (p.stops ?? [])
+    .map((stop) => toDisplay(Math.min(p.max ?? Infinity, Math.max(p.min ?? -Infinity, stop))))
+    .filter((stop) => !Number.isNaN(stop))
+    .map((stop) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, stop)))
+    .sort((a, b) => a - b);
 }
 
 /** Whether `exact` runs backward where the leaf sits: measured across its bounds, else outward from its `default`, else
