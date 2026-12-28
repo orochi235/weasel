@@ -1,6 +1,13 @@
 import type { Codec } from './codec';
 import type { ActiveAnimation } from './context';
+import { times } from './heirs';
 import { createTimers } from './timers';
+
+/** Whether `a` stands still, by its own pause or that of a composite it plays under. */
+export const stillOf = (a: ActiveAnimation): boolean => a.paused || a.heldPaused;
+
+/** `a`'s time scale with those of the composites it plays under. It keeps its sign while `a` is paused. */
+export const scaleOf = (a: ActiveAnimation): number => times(a.timeScale, a.heldScale);
 
 /** The codec's clocks, which an animation with voices reads its own from. */
 export type VoiceTime = Pick<Codec, 'clockOf' | 'seat'>;
@@ -12,9 +19,9 @@ export interface Schedule {
   /** Takes `a` on, its clock at its `startAt`. */
   add(a: ActiveAnimation): void;
   remove(a: ActiveAnimation): void;
-  /** Sets `a`'s pause and time scale, leaving its clock where it stands. */
-  pace(a: ActiveAnimation, paused: boolean, timeScale: number): void;
-  /** `a`'s rate now: its own time scale, 0 while paused, and below 0 while it plays backward. */
+  /** Runs `write`, which sets any of `a`'s pauses and time scales, leaving its clock where it stands. */
+  pace(a: ActiveAnimation, write: () => void): void;
+  /** `a`'s rate now: its time scale with those above it, 0 while paused, and below 0 while it plays backward. */
   rateOf(a: ActiveAnimation): number;
   /** Runs `flip`, which turns the direction the animations play in, leaving every one of `all`
    *  with its clock where it stands. */
@@ -70,7 +77,7 @@ function createEvery() {
 /** Each animation's own clock and rate: read from its voices where the codec keeps its clock,
  *  else kept here as where it stood (`base`) when the animator's clock read `anchor`. */
 function clocksFor(elapsed: () => number, direction: () => number, voices: VoiceTime | undefined) {
-  const rateOf = (a: ActiveAnimation): number => (a.paused ? 0 : a.timeScale * direction());
+  const rateOf = (a: ActiveAnimation): number => (stillOf(a) ? 0 : scaleOf(a) * direction());
   const clockOf = (a: ActiveAnimation): number => {
     if (!a.voiced) return a.base + (elapsed() - a.anchor) * rateOf(a);
     const at = voices!.clockOf(a.id) ?? a.startAt ?? 0;
@@ -173,10 +180,9 @@ export function createSchedule(
       if (every.delete(a)) return;
       waiting -= 1;
     },
-    pace(a, paused, timeScale) {
+    pace(a, write) {
       rebase(a);
-      a.paused = paused;
-      a.timeScale = timeScale;
+      write();
       if (!every.has(a) || a.rewinding) wait(a);
     },
     rateOf,

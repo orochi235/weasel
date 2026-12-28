@@ -34,7 +34,7 @@ export interface Supervisor {
    *  skipped: what {@link loopsBack} follows. */
   passes(handles: Iterable<AnimationHandle>): void;
   /** Whether `handle` is this loop, or a live loop whose passes in flight lead back to it: a loop
-   *  waiting on that would never advance, and passing a pause round the ring never ends. */
+   *  waiting on that would never advance. */
   loopsBack(handle: AnimationHandle): boolean;
   /** How far into its clock it was registered, in virtual ms: a composite started late, as an
    *  outer one's item that came due between frames. Its children due by then start that late. */
@@ -46,10 +46,9 @@ export interface Supervisor {
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
   /** `cb` hears the entry canceled, and whether its children commit where they were; at once, for one canceled before `cb` was installed. */
   setOnCancel(cb: (opts: CancelOptions) => void): void;
-  /** `cb` hears every pause, resume, and time scale set on the entry, by its
-   *  handle or by `cancelKey`, so the composite can pass it to its children; at once, the
-   *  entry's pause and time scale, for one set before `cb` was installed. */
-  setOnRate(cb: (paused: boolean, timeScale: number) => void): void;
+  /** Plays `handle`, which the composite has started, under the entry: the entry's pause holds it and
+   *  the entry's time scale multiplies its own, now and as either is set, for as long as both run. */
+  adopt(handle: AnimationHandle): void;
   /** `cb` hears the entry's virtual time once a frame, after every animation
    *  has ticked: what it starts is started outside the tick, as a caller's
    *  own code would start it. */
@@ -89,6 +88,8 @@ export interface SupervisorHost {
   finish(id: number): void;
   /** Leaves entry `id` unticked until its clock has run `ms` more. */
   sleep(id: number, ms: number): void;
+  /** Plays entry `child` under entry `parent`, at its pause and time scale. */
+  adopt(parent: number, child: number): void;
   /** Runs `cb` once this frame's ticks are done. */
   afterTicks(cb: () => void): void;
   /** The rate entry `id`'s clock runs at; 0 for one that has left. */
@@ -96,8 +97,8 @@ export interface SupervisorHost {
 }
 
 /** Which live staggers wait on which. Loops are left out: one moves on by `next`, not by its
- *  pass leaving, so a ring of staggers through a loop may still end, and a stagger's own pause
- *  guard stops a pause going round it. A ring of loops alone is refused: see {@link createPasses}. */
+ *  pass leaving, so a ring of staggers through a loop may still end. A ring of loops alone is refused: see
+ *  {@link createPasses}. */
 function createWaits() {
   const waits = new Map<number, Set<number>>();
   return {
@@ -121,8 +122,7 @@ function createWaits() {
 }
 
 /** Each live loop's passes started and not yet left. A loop whose pass is itself, or loops whose
- *  passes lead back to each other, can never advance, and a pause passed round them recurses with
- *  no guard. */
+ *  passes lead back to each other, can never advance. */
 function createPasses() {
   const passes = new Map<number, Iterable<AnimationHandle>>();
   return {
@@ -155,12 +155,10 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
     const atEnd = host.atEnd();
     const ahead = host.ahead();
     let onCancelCb: ((opts: CancelOptions) => void) | undefined;
-    let onRateCb: ((paused: boolean, timeScale: number) => void) | undefined;
     let onFrameCb: ((virtualNow: number) => void) | undefined;
-    // A `start` listener can cancel, pause or rescale the entry as it registers, before the
-    // composite installs its callbacks: each is handed what it missed as it is installed.
+    // A `start` listener can cancel the entry as it registers, before the composite installs its
+    // callback: it is handed what it missed as it is installed.
     let canceledEarly: CancelOptions | null = null;
-    let rateEarly = false;
     const base = host.register({
       id,
       kind,
@@ -175,10 +173,6 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
         loops.close(id);
         if (onCancelCb) onCancelCb({ commit });
         else canceledEarly = { commit };
-      },
-      onRate: (paused, timeScale) => {
-        if (onRateCb) onRateCb(paused, timeScale);
-        else rateEarly = true;
       },
     });
     return {
@@ -208,13 +202,7 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
           cb(opts);
         }
       },
-      setOnRate: (cb) => {
-        onRateCb = cb;
-        if (rateEarly) {
-          rateEarly = false;
-          cb(base.isPaused(), base.timeScale());
-        }
-      },
+      adopt: (handle) => host.adopt(id, handle.id),
       setOnFrame: (cb) => { onFrameCb = cb; },
       sleep: (ms) => host.sleep(id, ms),
       finish: () => {

@@ -34,8 +34,14 @@ export interface ActiveAnimation extends Timed {
   compositor?: boolean;
   /** It changes nothing from one frame to the next, so the frame loop need not run for it. */
   idle?: boolean;
+  /** Paused by its own handle or key. */
   paused: boolean;
+  /** Set by its own handle or key. */
   timeScale: number;
+  /** Paused by a composite it plays under, whatever its own handle says. */
+  heldPaused: boolean;
+  /** The time scales of the composites it plays under, multiplied. */
+  heldScale: number;
   /** Its own clock, in virtual ms, as it stood when the animator's clock read `anchor`. Between
    *  the two it runs at its own rate, so no frame has to advance it. Unread where it is `voiced`. */
   base: number;
@@ -67,14 +73,16 @@ export interface ActiveAnimation extends Timed {
   /** Where its `target` would stand were it canceled now, from `at`, where it stands without it. Reads only.
    *  Absent where canceling it leaves the target standing where it did. */
   stopsAt?(at: Standing): Standing;
-  /** Called when its pause state or time scale is set, by handle or by key, and when the
-   *  animator turns direction. `rate` is what its voices play at: 0 while paused, below 0
-   *  backward. */
+  /** Called when its pause state or time scale is set, by handle or by key or by a composite it
+   *  plays under, and when the animator turns direction. `paused` and `timeScale` are its own and
+   *  theirs together. `rate` is what its voices play at: 0 while paused, below 0 backward. */
   onRate?(paused: boolean, timeScale: number, rate: number): void;
+  /** Called after `onRate` when what the composites above it leave it changes. */
+  onHeld?(): void;
 }
 
 export type AnimationSeed =
-  Omit<ActiveAnimation, 'finishing' | 'paused' | 'timeScale' | 'base' | 'anchor' | 'voiced' | 'floor' | 'seq' | 'rewinding' | keyof Timed>
+  Omit<ActiveAnimation, 'finishing' | 'paused' | 'timeScale' | 'heldPaused' | 'heldScale' | 'base' | 'anchor' | 'voiced' | 'floor' | 'seq' | 'rewinding' | keyof Timed>
   & {
     /** Registers under an existing `cancelKey` without canceling whoever
      *  holds it. For an animation re-registering itself — a revived

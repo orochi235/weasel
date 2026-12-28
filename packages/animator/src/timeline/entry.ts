@@ -11,6 +11,8 @@ export type TimelineRegister = (seed: {
    *  paused at any level. */
   tick: (virtualNow: number, scale?: number) => boolean;
   onCancel?: (commit?: boolean) => void;
+  /** Hears what the composites above it leave it to play at change. */
+  onHeld?: () => void;
   kind: 'timeline';
   label?: string;
   progress?: () => number;
@@ -33,8 +35,6 @@ export interface TimelineEntry {
   setTimeScale(scale: number): void;
   timeScale(): number;
   isPaused(): boolean;
-  /** The time scale last asked for. */
-  wantScale(): number;
 }
 
 export function createEntry(
@@ -53,7 +53,11 @@ export function createEntry(
   return {
     base,
     live: () => live,
-    retire() { live = false; },
+    retire() {
+      // A composite that left it playing on made its pace the timeline's own.
+      if (live) [wantPaused, wantScale] = [base.isPaused(), base.timeScale()];
+      live = false;
+    },
     revive() {
       live = true;
       register({ ...seed, keepExisting: true });
@@ -65,6 +69,5 @@ export function createEntry(
     setTimeScale(scale) { wantScale = scale; base.setTimeScale(scale); },
     timeScale: () => (live ? base.timeScale() : wantScale),
     isPaused: () => (live ? base.isPaused() : wantPaused),
-    wantScale: () => wantScale,
   };
 }

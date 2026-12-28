@@ -51,19 +51,12 @@ function createLivePasses(supervisor: Supervisor, watchCompletion: WatchCompleti
     add(handle: AnimationHandle): void {
       if (live.has(handle.id)) return;
       live.set(handle.id, handle);
+      supervisor.adopt(handle);
       watchCompletion(handle.id, () => { live.delete(handle.id); });
     },
     /** Cancels every live pass, though one throws; then throws the first throw. */
     cancel(o: CancelOptions): void {
       each([...live.values()], (pass) => pass.cancel(o));
-    },
-    /** Gives every live pass the loop's pause and time scale. */
-    pace(paused: boolean, timeScale: number): void {
-      each([...live.values()], (pass) => {
-        if (paused) pass.pause();
-        else pass.resume();
-        pass.setTimeScale(timeScale);
-      });
     },
   };
 }
@@ -92,8 +85,8 @@ function createRunner(step: () => void, stopped: () => boolean): () => void {
 /**
  * Loop primitive. Repeatedly invokes `factory(i, next)` to produce a child
  * animation. The factory is responsible for wiring its returned handle's
- * `onDone` to call `next` — that's how the loop advances. Pause/resume/
- * setTimeScale reach every pass started and not yet ended, and each later one; cancel stops them
+ * `onDone` to call `next` — that's how the loop advances. Every pass started and not yet ended,
+ * and each later one, plays under the loop's pause and time scale, beside its own; cancel stops them
  * and prevents future iterations; one that comes while a pass is starting cancels what
  * that pass's factory returns, with the same options. Each pass's `next` acts once, and only while that
  * pass is the latest started. A `next` called before its pass ends skips ahead: the skipped pass
@@ -138,8 +131,6 @@ export function createLoop(
     current = null;
     live.cancel(o);
   });
-  const applyRate = live.pace;
-  supervisor.setOnRate(applyRate);
 
   // Started at its end inside a loop run back, it starts its last pass at that pass's end.
   const fromEnd = supervisor.atEnd && max < Infinity;
@@ -181,9 +172,6 @@ export function createLoop(
       // frame loop for good, with no pass in flight to call `next`.
       try { supervisor.cancel(); } catch { /* Preserve the start's error. */ }
       throw err;
-    }
-    if (supervisor.isPaused() || supervisor.timeScale() !== 1) {
-      applyRate(supervisor.isPaused(), supervisor.timeScale());
     }
   };
 

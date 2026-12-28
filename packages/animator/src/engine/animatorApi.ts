@@ -18,6 +18,7 @@ import { decayAsPhysics } from './decay';
 import type { Handoffs } from './handoff/handoffs';
 import { handOffPhysics, handOffTween } from './handoff/start';
 import type { AnimatorClock } from './frame';
+import { UNHELD } from './heirs';
 import { startHold } from './holdAnimation';
 import { startHoldRows } from './holdRows';
 import { openHold } from './holds';
@@ -102,7 +103,10 @@ function startTimeline(host: ApiHost, o: TimelineOptions): ReturnType<Animator['
       const animation = info();
       if (animation) hub.emit({ type: 'lap', animation, lap });
     },
-  }, hold, table.direction);
+  }, hold, table.direction, () => {
+    const a = table.animations.get(id);
+    return a ? { paused: a.heldPaused, timeScale: a.heldScale } : UNHELD;
+  });
 }
 
 /** The animator's public surface over its table, clock, and primitives. */
@@ -119,6 +123,7 @@ export function createAnimatorApi(host: ApiHost): Animator {
     cancelStartsOnError: table.cancelStartsOnError,
     finish: table.finish,
     sleep: ctx.sleep,
+    adopt: table.adopt,
     afterTicks: host.afterTicks,
     rateOf: (id) => {
       const a = animations.get(id);
