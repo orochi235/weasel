@@ -45,7 +45,7 @@ export interface InputSources
 export interface InputChannels {
   keyboard: boolean | 'first' | 'page';
   pointer: boolean;
-  /** Hovers alone. Read only with `pointer` off, which carries them itself. */
+  /** Hover dispatch and idle cursor prediction, independently of pointer gestures. */
   hover: boolean | 'through';
   wheel: boolean;
   pinch: boolean;
@@ -133,6 +133,7 @@ function bindInput(
   const through = !channels.pointer && channels.hover === 'through';
   const hover = hoverCursorInput(core, {
     through,
+    enabled: channels.hover !== false,
     paintedCursor: src.paintedCursor, pointersHeld: () => held?.count() ?? 0, dispatchers: src.dispatchers, cursorSink: src.cursorSink,
   });
   cursor = hover;
@@ -170,7 +171,7 @@ function bindInput(
   // keys reach.
   listeners.on(canvas, 'pointerdown', (e: PointerEvent) => { core.activate(e); });
   if (channels.pointer) {
-    listenPointer(listeners, canvas, win, pointer, hover);
+    listenPointer(listeners, canvas, win, pointer, hover, channels.hover !== false);
     src.heldPointer()?.({ at: pointer.heldAt, repeat: pointer.repeatHeld });
   } else if (channels.hover) {
     listenHover(listeners, canvas, win, core, hover, through);
@@ -236,14 +237,18 @@ function listenModifiers(listeners: ListenerSet, win: Window, onKey: (e: Keyboar
 }
 
 /** The pointer channel's listeners, and the hover cursor's beside them. */
-function listenPointer(listeners: ListenerSet, canvas: HTMLElement | null, win: Window, pointer: PointerInput, hover: HoverCursorInput): void {
+function listenPointer(
+  listeners: ListenerSet, canvas: HTMLElement | null, win: Window, pointer: PointerInput, hover: HoverCursorInput, hoverEnabled: boolean,
+): void {
   // Separate from the key channel's listeners, so the cursor also tracks
   // modifiers when `keyboard: false` turns gesture key dispatch off.
-  listenModifiers(listeners, win, hover.onKey);
+  if (hoverEnabled) {
+    listenModifiers(listeners, win, hover.onKey);
+    listeners.on(canvas, 'pointermove', pointer.onHoverMove);
+  }
   listenModifiers(listeners, win, pointer.modifiersChanged);
   listeners.on(canvas, 'pointerleave', (e: PointerEvent) => { hover.onLeave(e); });
   listeners.on(canvas, 'pointerdown', pointer.onPointerDown);
-  listeners.on(canvas, 'pointermove', pointer.onHoverMove);
   listeners.on(canvas?.ownerDocument, 'pointerup', pointer.onHoverUp, true);
   listeners.on(canvas?.ownerDocument, 'pointercancel', pointer.onHoverCancel, true);
   listeners.on(canvas, 'dblclick', pointer.onNativeDoubleClick);

@@ -328,8 +328,8 @@ registry it is handed. It publishes three deps: `keymaps` (its `KeymapStack`), `
 
 | Channel | DOM events | Dispatches |
 |---|---|---|
-| `pointer` | `pointerdown`, `pointermove`, `pointerup`, `pointercancel`, `pointerleave`, native `dblclick` | Press, drag, click, double click, long-press, multitouch, and hover, through the recognizer ([§5.2](02-recognizing-and-matching.md#the-pointer-recognizer)) |
-| `hover` | `pointermove` | `hover` alone, with no press opening a gesture. Follows `pointer`. `'through'`, with `pointer` off, also hears hovers over a nested surface. |
+| `pointer` | `pointerdown`, `pointermove`, `pointerup`, `pointercancel`, `pointerleave`, native `dblclick` | Press, drag, click, double click, long-press, and multitouch through the recognizer ([§5.2](02-recognizing-and-matching.md#the-pointer-recognizer)) |
+| `hover` | `pointermove` | `hover` gestures and idle hover cursors. Defaults to the value of `pointer` and can be switched independently. `'through'`, with `pointer` off, also hears hovers over a nested surface. |
 | `wheel` | `wheel`, capture and bubble | `wheel`, in pixels; a handled wheel is `preventDefault`ed and stopped |
 | `pinch` | WebKit `gesturestart`, `gesturechange`, `gestureend` | `pinch`; Safari's ctrl-wheel copies are dropped while a pinch is live |
 | `contextMenu` | `contextmenu` | `contextmenu`. Suppresses the native menu unconditionally; a touch or pen hold's native menu stands for the long-press. Secondary drags need it on. |

@@ -72,13 +72,10 @@ export interface ViewIdResolver {
 /** Per-channel switches for the listeners `useGestureDispatcher` attaches to
  *  the canvas element. Omitted or `true` attaches the channel. */
 export interface DispatcherChannels {
-  /** `pointerdown`, hover `pointermove`, `pointerleave` — press, drag, click,
-   *  long-press, multi-touch and the hover-cursor pump. */
+  /** Press, drag, click, long-press, and multitouch pointer gestures. */
   pointer?: boolean;
-  /** `hover` gestures and the hover-cursor pump without the rest of
-   *  `pointer`: no press opens a gesture or captures the pointer, so the
-   *  element's own clicks and drags are left alone. Omitted, it follows
-   *  `pointer`, which carries hovers whenever it is on. `'through'`, with
+  /** `hover` gestures and idle hover cursors. Omitted, it follows `pointer`.
+   *  Set it to `false` to keep pointer gestures with hover disabled. `'through'`, with
    *  `pointer` off: also hears a hover over a dispatcher surface nested in
    *  this one, which otherwise counts as having left it — for a watcher
    *  that tracks the pointer over everything inside it. */
