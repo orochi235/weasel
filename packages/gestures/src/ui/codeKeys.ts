@@ -11,6 +11,12 @@ const NAMED = [
 ];
 const NAMED_SET: ReadonlySet<string> = new Set(NAMED);
 
+const NUMPAD_NAVIGATION: Readonly<Record<string, string>> = {
+  Numpad0: 'Insert', Numpad1: 'End', Numpad2: 'ArrowDown', Numpad3: 'PageDown', Numpad4: 'ArrowLeft',
+  Numpad5: 'Clear', Numpad6: 'ArrowRight', Numpad7: 'Home', Numpad8: 'ArrowUp', Numpad9: 'PageUp',
+  NumpadDecimal: 'Delete',
+};
+
 /** A key a press of a physical key types, with the Shift state it types it in, or none where it types it either way. */
 export interface TypedKey {
   key: string;
@@ -21,13 +27,16 @@ export interface TypedKey {
  * The `KeyboardEvent.key` values a press of the physical key `code` names can report, on a US or a French AZERTY
  * keyboard: a letter key its lowercase letter, a digit or punctuation key each character those layouts put on it with
  * the Shift state that types it (`Digit1` is `1` or `&` bare, `!` or `1` with Shift), and a named key, a numpad key, a
- * modifier, or `Space` the key it sends. None for a key outside those.
+ * modifier, or `Space` the key it sends. Numpad digits and decimal also report navigation keys with Num Lock off.
  */
 export function keysTypedBy(code: string): readonly TypedKey[] {
-  const sent = getOwn(MOD_CODES, code) ?? getOwn(NUMPAD, code) ?? (NAMED_SET.has(code) ? code : undefined);
+  const digit = /^Numpad(\d)$/.exec(code)?.[1];
+  const navigation = getOwn(NUMPAD_NAVIGATION, code);
+  const sent = digit ?? getOwn(NUMPAD, code) ?? getOwn(MOD_CODES, code) ?? (NAMED_SET.has(code) ? code : undefined);
+  if (sent !== undefined && navigation !== undefined) return [{ key: sent }, { key: navigation }];
   if (sent !== undefined) return [{ key: sent }];
   if (code === 'Space') return [{ key: ' ' }];
-  const char = /^Key([A-Z])$/.exec(code) ?? /^Numpad(\d)$/.exec(code);
+  const char = /^Key([A-Z])$/.exec(code);
   if (char) return [{ key: char[1]!.toLowerCase() }];
   const out: TypedKey[] = [];
   for (const chars of [usLayoutCharsOf(code), azertyCharsOf(code)]) {
