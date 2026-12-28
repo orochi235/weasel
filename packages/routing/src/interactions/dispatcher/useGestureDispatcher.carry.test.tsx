@@ -84,7 +84,7 @@ function carryFrom(el: HTMLElement, cb?: Parameters<typeof startCarry>[3]) {
 describe('useGestureDispatcher — carry channel', () => {
   it.each([false, true])('keeps the carry route and position from the same mapped move, inset maps: %s', (maps) => {
     const run = vi.fn();
-    const action: Action = { id: 'place', label: 'Place', defaultBinding: { kind: 'carry' }, invoker: { timing: 'immediate', run } };
+    const action: Action = { id: 'place', label: 'Place', defaultBinding: { kind: 'carry', mods: { shift: 'optional' } }, invoker: { timing: 'immediate', run } };
     const inset = createDispatcher();
     const handled = vi.spyOn(inset, 'handleInput');
     const viewAt = (_pointer: number | null, x: number) => ({ id: x >= 200 ? 'inset' : null });
@@ -111,9 +111,10 @@ describe('useGestureDispatcher — carry channel', () => {
       invoker: { timing: 'ongoing', start: () => ({ onEnd }) },
     };
     render(<Harness><Probe actions={[action]} project={(x, y) => x >= 100 ? { x, y } : null} /></Harness>);
-    carryFrom(source());
+    const carry = carryFrom(source());
     move('pointermove', 150, 160);
     move('pointermove', 20, 20, true);
+    act(() => { carry.cancel(); });
     expect(onEnd).toHaveBeenCalledWith(expect.objectContaining({
       world: { x: 150, y: 160 }, modifiers: expect.objectContaining({ shift: true }),
     }), 'cancel');
