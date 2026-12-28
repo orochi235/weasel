@@ -16,7 +16,7 @@ scene-graph engine for React. See the
 npm install @weasel-js/geom
 ```
 
-The `./tessellate` and `./warp` entries use the optional peer `earcut`, and `./booleans` uses
+The `./tessellate` and `./warp/pins` entries use the optional peer `earcut`, and `./booleans` uses
 the optional peer `polygon-clipping`. Install a peer only if you import the
 entry that needs it.
 
@@ -150,7 +150,8 @@ from.
 |---|---|---|
 | `@weasel-js/geom/curves` | Curve representations that read one shared anchor list and each produce a `PolygonPath`: `bezierCubic`, `bezierQuadratic`, `nurbs`, and `spiro`, also keyed by kind in `CURVE_REPS`. Each can evaluate a point and the curvature at a parameter. | none |
 | `@weasel-js/geom/tessellate` | `tessellate` turns a path's fill into a triangle `Mesh` (vertices and indices). `extractPolylines` flattens each contour to straight segments, and `trimPolyline` shortens one from either end. | `earcut`, used by `tessellate` |
-| `@weasel-js/geom/warp` | Warping paths: plane warps (`bilinearQuad`, `projectiveQuad`), cloth warps (`bicubicMesh`, `coonsMesh`), and pin warps (`pinWarpMap`), each as a map of the plane and as `PathWarp` data a shape can hold and `applyPathWarp` remakes. A pin warp triangulates the shape's fill (`pinWarpMesh`) and deforms it as-rigid-as-possible (`createArapSolver`), righting any triangle a hard pull turns over so the outline never folds back on itself; a `trace` option reads every stage of the solve. `warpPath` carries any map over a path and refits it as cubics. | `earcut`, used by pin warps |
+| `@weasel-js/geom/warp` | Warping paths: plane warps (`bilinearQuad`, `projectiveQuad`) and cloth warps (`bicubicMesh`, `coonsMesh`), each as a map of the plane and as data a shape can hold, whose map `boxWarpMap` makes. `warpPath` carries any map over a path and refits it as cubics. | none |
+| `@weasel-js/geom/warp/pins` | Pin warps (`pinWarpMap`), and `applyPathWarp` and `pathWarpMap`, which take `PathWarp` data of any kind. A pin warp triangulates the shape's fill (`pinWarpMesh`) and deforms it as-rigid-as-possible (`createArapSolver`), righting any triangle a hard pull turns over so the outline never folds back on itself; a `trace` option reads every stage of the solve. | `earcut` |
 | `@weasel-js/geom/booleans` | Boolean operations on path fills: `pathUnion`, `pathIntersect`, `pathSubtract`, `pathExclude`, `pathDivide`, `pathCrop`, `pathTrim`, and `pathMerge`. Also cutting a path with a line or polyline: `splitPathBySegment`, `splitPathByPolyline`, `snipPathByPolyline`. | `polygon-clipping` |
 | `@weasel-js/geom/3d` | The same kind of math one dimension up: `Vec3` and quaternion helpers, `Mat4` with `compose`, `perspective`, and `lookAt`, and ray intersection against planes and axis-aligned boxes. | none |
 | `@weasel-js/geom/nd` | Geometry over plain number arrays of any length, so a tuple `[x, y, z]` passes as it is. The port-curve rule: `portControls` returns the two cubic control points that make a curve leave one port along its normal and arrive against the next port's normal, and `portCurvePoints` samples that curve. Point math (`dot`, `distance`, `lerpPoint`, `nearestPointOnSegment`). Flats, which are points, lines, and planes as affine subspaces, and the snap resolver built on them (`resolveSnap`, `stepLine`). `createBvh`, a bounding volume hierarchy over axis-aligned boxes, and `createSettledCache`, which decides when an index is worth building. | none |

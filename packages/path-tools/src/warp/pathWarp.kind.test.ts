@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { asPolygonPath, PathBuilder, rectPath, setDefaultOpenFill, withCorner, type PolygonPath } from '@weasel-js/geom';
-import { pathWarpMap, planeOver, warpPath } from '@weasel-js/geom/warp';
+import { planeOver, warpPath } from '@weasel-js/geom/warp';
+import { pathWarpMap } from '@weasel-js/geom/warp/pins';
 import { heldPathWarpOf, heldWarpResult, resolvePathWarp, type HeldPathWarp } from './pathWarp';
 
 const box = { x: 0, y: 0, width: 10, height: 10 };

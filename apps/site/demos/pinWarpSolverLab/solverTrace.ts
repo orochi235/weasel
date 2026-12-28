@@ -6,7 +6,8 @@
  * result `pinWarpMap` warps the shape by.
  */
 import type { PolygonPath } from '@weasel-js/geom';
-import { pinWarpSolve, type ArapStage, type PinWarpMesh, type WarpPin } from '@weasel-js/geom/warp';
+import type { WarpPin } from '@weasel-js/geom/warp';
+import { pinWarpSolve, type ArapStage, type PinWarpMesh } from '@weasel-js/geom/warp/pins';
 
 export interface TraceStep {
   stage: ArapStage;

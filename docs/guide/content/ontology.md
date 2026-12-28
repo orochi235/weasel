@@ -157,7 +157,7 @@ Written up: [Geometry](reference/02-foundations/01-geometry.md).
 - **Booleans** (`geom/booleans`). Union, subtract, intersect, and exclude on path fills, keeping curves;
   divide, crop, trim, merge, and face arrangement; splitting paths at crossings.
 - **Tessellation** (`geom/tessellate`). Fill triangles from a path (earcut).
-- **Warps** (`geom/warp`). Plane, cloth, and pin warps over geometry.
+- **Warps** (`geom/warp`, `geom/warp/pins`). Plane, cloth, and pin warps over geometry.
 - **3D math** (`geom/3d`). Vectors, quaternions, 4×4 matrices, rays and their intersections.
 - **Any dimension** (`geom/nd`). The snap resolver (§5.18) and a bounding volume hierarchy answering box,
   point, ray, and half-space queries.
@@ -1509,7 +1509,7 @@ Written up: [Paths](reference/06-editing/08-paths.md).
 Written up: [Path effects and warps](reference/06-editing/09-path-effects-and-warps.md).
 
 - **Packages.** Also core (effects as scene data, `core/scene/pathEffects/`, `domains/pathEffects/`) and
-  `@weasel-js/geom/warp` (optional peer `earcut`).
+  `@weasel-js/geom/warp`, with pin warps in `@weasel-js/geom/warp/pins` (optional peer `earcut`).
 - **Effects.** Tween, bend along, repeat along, text along, roughen, zigzag, pucker and bloat; the
   `pathTools.pathEffects` preset.
 - **Sources.** Text along, roughen, zigzag, and pucker and bloat hide their sources by default; tween, bend along,

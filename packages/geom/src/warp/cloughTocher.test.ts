@@ -4,7 +4,8 @@ import { cloughTocherMap } from './cloughTocher';
 import { restFrames } from './cloughTocherOrdinates';
 import { barS, discSquash, invertedTriangles } from './foldCases';
 import type { MeshSpot } from './meshMap';
-import { pinTargets, type WarpPin } from './pinWarp';
+import type { WarpPin } from './pathWarp';
+import { pinTargets } from './pinWarp';
 import { pinWarpMesh } from './pinWarpMesh';
 
 type Place = (spot: MeshSpot) => { x: number; y: number };

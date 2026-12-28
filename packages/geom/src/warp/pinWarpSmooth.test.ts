@@ -5,7 +5,8 @@ import type { Point } from '../paths/cubicMath';
 import { createArapSolver } from './arap';
 import { meshLocator, placeSpot, placeSpots } from './meshMap';
 import { pinWarpMesh } from './pinWarpMesh';
-import { pinWarpMap, type WarpPin } from './pinWarp';
+import type { WarpPin } from './pathWarp';
+import { pinWarpMap } from './pinWarp';
 import { warpPath } from './warpPath';
 
 /** A bar 200 long and 40 tall, held at its left end and bent down at its right. */

@@ -5,7 +5,7 @@
  */
 import type { EditableShape } from '@weasel-js/core';
 import { transformPoint } from '@weasel-js/geom';
-import type { ArapStage } from '@weasel-js/geom/warp';
+import type { ArapStage } from '@weasel-js/geom/warp/pins';
 import { resolvePathWarp } from '@weasel-js/path-tools';
 import { solverTrace } from './solverTrace';
 

@@ -26,7 +26,8 @@ import {
   type Affine,
   type PolygonPath,
 } from '@weasel-js/geom';
-import { applyPathWarp, pathWarpMap, warpPath, type PathWarp } from '@weasel-js/geom/warp';
+import { warpPath, type PathWarp } from '@weasel-js/geom/warp';
+import { applyPathWarp, pathWarpMap } from '@weasel-js/geom/warp/pins';
 import { classifyPathStorage, type EditableShape } from '@weasel-js/core';
 import { createPart, getOwn } from '@weasel-js/registry';
 

@@ -1,7 +1,8 @@
 /** The pin warp's click actions: add a pin where the click lands, and take one out. */
 import { type Action, type ActionDeps, ActionDisabledReason, defineAction, type ImmediateInvoker, type ImmediateParams } from '@weasel-js/routing';
 import { transformPoint, invert, pathContainsPoint, pathDistanceToPoint, type Point } from '@weasel-js/geom';
-import { pathWarpMap, unwarpPoint } from '@weasel-js/geom/warp';
+import { unwarpPoint } from '@weasel-js/geom/warp';
+import { pathWarpMap } from '@weasel-js/geom/warp/pins';
 import { pathOperationTags, type AnyScene } from '@weasel-js/core';
 import { BEGINS, REQUIRES, beginOnText, commitTargets, warpHandleScratchOf } from './warpActions';
 import { splitByWarp, storeWarp, WARP_LABELS, warpTargets, type WarpTarget } from './warpTargets';

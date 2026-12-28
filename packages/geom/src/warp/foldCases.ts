@@ -6,7 +6,7 @@ import type { PolygonPath } from '../path';
 import { PathBuilder } from '../paths/builder';
 import type { Point } from '../paths/cubicMath';
 import type { ArapMesh } from './arap';
-import type { WarpPin } from './pinWarp';
+import type { WarpPin } from './pathWarp';
 
 /** A warp case: the shape, its pins, and its outline sampled with each sample's inward normal. */
 export interface FoldCase {

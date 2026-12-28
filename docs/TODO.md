@@ -1084,11 +1084,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   so a mark whose size or rotation was changing commits at its target size on a free translate.** Record the caught
   shown pose and make translateOps start from it rather than from the authored pose plus an offset. Closes when a mark
   caught mid-resize and dragged commits at the size it was held at.
-- **(P3) [agent] @weasel-js/geom/warp statically imports earcut through pinWarpMesh, so a consumer without the
-  optional earcut peer cannot import even bilinearQuad under native ESM.** Put pin warps (pinWarpMesh, pinWarpSolve
-  and pinWarpMap, and applyPathWarp's pin branch) behind their own subpath or a registered triangulator so the entry
-  loads without earcut. Closes when importing bilinearQuad from the warp entry with earcut absent succeeds in a test
-  that resolves modules natively.
 - **(P2) [agent] A path effect's foundHidden records which sources were hidden before the effect by dependency index,
   so every dependsOn change must remap it: Set Path leaves the replaced path's entry when it hides a visible
   replacement, and undoing Set Path or Set Spine restores the positional marker before the inverse dependency remap

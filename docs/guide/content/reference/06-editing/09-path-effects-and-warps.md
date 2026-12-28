@@ -18,7 +18,8 @@ is expanded.
 | `@weasel-js/path-tools/groups` | `pathEffects`, the `group` every effect action is in. | As above. |
 | `@weasel-js/core` | The effect as scene data: `PathEffect` and its kinds, `pathEffectNode`, `pathEffectOf`, `withPathEffectsRegistry`, and the hidden-source queries. | A required peer. Only `useEffectSourcesLayer` needs it. |
 | `@weasel-js/geom` | The geometry behind each effect: `bendAlongPath`, `repeatAlongPath`, `roughenPath`, `zigzagPath`, `puckerBloatPath`, `prepareTween`, and their option types. | No. |
-| `@weasel-js/geom/warp` | Warps as maps and as data: `PathWarp`, `applyPathWarp`, `warpPath`, the quad and mesh maps, and the pin warp's solve. The pin warp triangulates with `earcut`, an optional peer of geom. | No. |
+| `@weasel-js/geom/warp` | Warps as maps and as data: `PathWarp`, `boxWarpMap`, `warpPath`, and the quad and mesh maps. | No. |
+| `@weasel-js/geom/warp/pins` | The pin warp's map and solve, and what takes a warp of any kind: `applyPathWarp` and `pathWarpMap`. It triangulates with `earcut`, an optional peer of geom. | No. |
 
 An effect is a derived node: how its `dependsOn` and derivations work, the `kit:pathEffect` registry key, the
 `PathEffectOptions` fields, and the hidden-source queries (`sourcesHiddenBy`, `hiddenSourcesTakenWith`,
@@ -296,7 +297,8 @@ from.
 
 ## Warp geometry
 
-From `@weasel-js/geom/warp`. Every map takes and answers points in the same space as the path it warps.
+From `@weasel-js/geom/warp`, or where marked *pins*, `@weasel-js/geom/warp/pins`. Every map takes and answers points in
+the same space as the path it warps.
 
 | `PathWarp` kind | Shape |
 |---|---|
@@ -309,8 +311,9 @@ From `@weasel-js/geom/warp`. Every map takes and answers points in the same spac
 | `planeOver(box, mode = 'free')` | A plane warp over `box` that leaves it where it is. |
 | `clothOver(box, rows, cols, mapping = 'bicubic')` | A cloth warp of `rows` × `cols` patches over `box` that leaves it where it is. |
 | `resizeCloth(warp, rows, cols)` | `warp` resampled to a new grid; `warp` itself when the size is unchanged. |
-| `pathWarpMap(warp, source)` | The point map. A perspective plane warp whose corners are not strictly convex falls back to bilinear until they are, and so does one over a `source` whose outline reaches the map's horizon. Only those and a pin warp read `source`. |
-| `applyPathWarp(source, warp, tolerance = 0.5)` | `source`'s drawn outline, corner specs expanded, warped and refit (`warpPath`). |
+| `boxWarpMap(warp, source)` | The point map of a plane or cloth warp. A perspective plane warp whose corners are not strictly convex falls back to bilinear until they are, and so does one over a `source` whose outline reaches the map's horizon. Only those read `source`. |
+| `pathWarpMap(warp, source)` (*pins*) | The point map of a warp of any kind. |
+| `applyPathWarp(source, warp, tolerance = 0.5)` (*pins*) | `source`'s drawn outline, corner specs expanded, warped and refit (`warpPath`). |
 | `warpControls(warp)` | The points a user drags: corners, mesh points, or each pin's `to`. |
 | `moveWarpControl(warp, index, to)` | `warp` with control `index` at `to`; `warp` unchanged for an index out of range. |
 | `warpPath(path, map, opts?)` | `path` carried through `map` and refit as cubics within `opts.tolerance` (default 0.5). Every anchor stays an anchor; a segment the map keeps straight stays straight; fill rules carry over. Each segment is sampled 8 to 64 times, so a bend narrower than the spacing can pass unseen. `opts.expandCorners` (default false) warps the drawn outline of a path with corner specs; off, each spec stays on its anchor and rounds the result anew. |
@@ -318,16 +321,18 @@ From `@weasel-js/geom/warp`. Every map takes and answers points in the same spac
 | `projectiveQuad(q)`, `squareToQuadHomography(q)` | The projective map onto `q`, and its eight coefficients; `null` when `q` is not strictly convex. |
 | `meshGridOver(box, rows, cols)`, `meshGridFrom(map, rows, cols)` | An even grid over `box`, or the grid `map` makes of an even one. Counts are rounded and at least 1; a count that is not finite throws a `RangeError`. |
 | `bicubicMesh(grid)`, `coonsMesh(grid)` | The `UvMap` through a grid: Catmull-Rom splines along rows and down columns, or one Coons patch per cell, blended from its edges alone. |
-| `pinWarpMap(source, pins)` | The as-rigid-as-possible map pins make of `source`'s fill. No pins, or none moved, is the identity; when no pin lands on the mesh, the shape moves with the first pin. |
-| `pinWarpSolve(source, pins, opts?)` | The mesh and its solved vertices; `null` with no pins, or none on the mesh. |
-| `pinWarpMesh(path, pins, opts?)` | The fill triangulated with the outline as edges, so parts of the shape share a triangle only where the fill joins them. `opts.vertices`, default 400. A pin off the fill takes the nearest point of the outline. |
+| `pinWarpMap(source, pins)` (*pins*) | The as-rigid-as-possible map pins make of `source`'s fill. No pins, or none moved, is the identity; when no pin lands on the mesh, the shape moves with the first pin. |
+| `pinWarpSolve(source, pins, opts?)` (*pins*) | The mesh and its solved vertices; `null` with no pins, or none on the mesh. |
+| `pinWarpMesh(path, pins, opts?)` (*pins*) | The fill triangulated with the outline as edges, so parts of the shape share a triangle only where the fill joins them. `opts.vertices`, default 400. A pin off the fill takes the nearest point of the outline. |
 | `unwarpPoint(map, target, guess = target, tolerance = 1e-3)` | The point `map` sends to `target`, by damped Newton steps; the best found when it does not converge. |
 
 - **A pin warp's pull travels through the fill.** Two limbs that nearly touch share no triangle and move apart. A
-  point is carried by a smooth interpolation of the deformed mesh, so a bend has no kink where triangles meet.
+  point is carried by a smooth interpolation of the deformed mesh, so a bend has no kink where triangles meet, save
+  beside a pin pulled so hard that a smooth map would fold there. A point off the fill follows the outline edges near
+  it, so the space between two pieces moves without a jump.
   The mesh and its factored solve are set up once per source and pin set, so moving pins only re-solves.
 - The solver behind it (`createArapSolver`, `ArapSolveOptions`, `ARAP_ROUNDS`, `ARAP_INJECTIVE_ROUNDS`) is
-  exported for tracing and bounding a solve, and is not covered here.
+  exported from `@weasel-js/geom/warp/pins` for tracing and bounding a solve, and is not covered here.
 
 ## Read from
 
@@ -340,7 +345,7 @@ effect line of `pathEdit/enterPathEdit.ts`. In core: `core/scene/pathEffects/` (
 `readSource.ts`, `effectSources.ts`, `hiddenSources.ts`); `GEOMETRY_BOUND_DATA` in
 `domains/paths/pathEditExtension.ts`; and `barrel/paths.ts`. In geom: `paths/bendAlongPath.ts`,
 `paths/repeatAlongPath.ts`, `paths/roughenPath.ts`, `paths/zigzagPath.ts`, `paths/puckerBloatPath.ts`,
-`paths/tweenPaths.ts`, `track/run.ts` for `TrackSide`; `warp/index.ts`, `warp/pathWarp.ts`, `warp/warpPath.ts`,
+`paths/tweenPaths.ts`, `track/run.ts` for `TrackSide`; `warp/index.ts`, `warp/pins/index.ts`, `warp/pathWarp.ts`, `warp/warpPath.ts`,
 `warp/pinWarp.ts`, `warp/pinWarpMesh.ts`, `warp/mesh.ts`, `warp/quad.ts`; and `package.json` for `earcut`. In
 editing: `actions/delete/delete.ts`. In text-tools: `actions/editEffectText.ts`. In svg: `sceneMetaEffect.ts`,
 `documentSvgNodes.ts`, `draftSpecs.ts`, and the effect lines of `sceneSvgWalk.ts` (2026-12-13).

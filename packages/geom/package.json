@@ -40,6 +40,10 @@
       "types": "./dist/warp/index.d.ts",
       "import": "./dist/warp/index.js"
     },
+    "./warp/pins": {
+      "types": "./dist/warp/pins/index.d.ts",
+      "import": "./dist/warp/pins/index.js"
+    },
     "./package.json": "./package.json"
   },
   "dependencies": {

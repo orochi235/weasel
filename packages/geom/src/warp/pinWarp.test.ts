@@ -6,7 +6,8 @@ import type { Point } from '../paths/cubicMath';
 import { addSymmetric, factorSymmetric, symmetricRows } from './profileCholesky';
 import { createArapSolver } from './arap';
 import { pinWarpMesh } from './pinWarpMesh';
-import { pinTargets, pinWarpMap, pinWarpSolve, unwarpPoint } from './pinWarp';
+import { pinTargets, pinWarpMap, pinWarpSolve } from './pinWarp';
+import { unwarpPoint } from './unwarpPoint';
 
 const close = (p: Point, q: Point, digits = 6) => {
   expect(p.x).toBeCloseTo(q.x, digits);
