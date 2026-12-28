@@ -69,7 +69,8 @@ const WEBGPU_TESTS = ['packages/renderer/src/gpu/webgpu/**/*.browser.test.ts', '
 // A fake audio sink: on a node whose output device does not run, a real one leaves an AudioContext
 // "running" with its clock stopped, and the tests sound on every node. The GPU's flags put WebGL and
 // WebGPU on the node's GPU; without them headless Chromium draws both on SwiftShader.
-const BROWSER_ARGS = [...new Set(['--disable-audio-output', ...HOST_GPU_ARGS])];
+// Hinted, a glyph on Linux takes a whole number of pixels, and widths a test compares differ from every other platform's.
+const BROWSER_ARGS = [...new Set(['--disable-audio-output', '--font-render-hinting=none', ...HOST_GPU_ARGS])];
 const BROWSER_SHAPE = browserShape(cpus().length);
 const withPrebundle = browserPrebundle(import.meta.dirname, { name: 'browser', tests: BROWSER_TESTS, setupFiles: BROWSER_SETUP });
 // Both browser projects print every module load that fails: see the command it calls.

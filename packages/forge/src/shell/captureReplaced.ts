@@ -1,4 +1,5 @@
 import { splitTopLevel } from '@weasel-js/svg';
+import { laidOutPx } from './captureBaseline';
 
 /** What a replaced element shows: an image as a data URL, and its natural size. */
 interface Pixels {
@@ -74,7 +75,7 @@ function holdBox(el: HTMLElement, out: HTMLElement): void {
   if (computed.display === 'inline') out.style.setProperty('display', 'inline-block', 'important');
   for (const side of ['width', 'height']) {
     const used = computed.getPropertyValue(side);
-    if (used && used !== 'auto') out.style.setProperty(side, used, 'important');
+    if (used && used !== 'auto') out.style.setProperty(side, laidOutPx(used), 'important');
   }
 }
 

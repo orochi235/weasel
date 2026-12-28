@@ -2,7 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import type { MenuEntry } from '@weasel-js/menu';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { OpenPanels } from '@weasel-js/ui/testing/contextMenu';
 
 // Where the popover lands, and whether a real press inside it reaches the menu's dismiss as inside, need a real
@@ -37,6 +37,22 @@ it('opens its popover beside the row, and a press inside it leaves the menu open
   await userEvent.click(screen.getByRole('slider'));
   expect(close).not.toHaveBeenCalled();
   expect(menu.isConnected).toBe(true);
+});
+
+it('keeps its picker one width where the screen leaves it less room than it would take', async () => {
+  const entries: MenuEntry[] = [{ kind: 'color', key: 'fill', label: 'Fill', value: '#336699', alpha: true, set: () => {} }];
+  const widths: number[] = [];
+  for (const room of [400, 205]) {
+    const { unmount } = render(<OpenPanels open={{ seq: 1, entries, client: { x: 0, y: 60 }, source: 'keyboard' }} close={() => {}} />);
+    const menu = screen.getByRole('menu').getBoundingClientRect().width;
+    unmount();
+    await page.viewport(Math.ceil(menu) + room, 600);
+    const { unmount: close } = render(<OpenPanels open={{ seq: 2, entries, client: { x: 0, y: 60 }, source: 'keyboard' }} close={() => {}} />);
+    await userEvent.click(screen.getByRole('menuitem', { name: /^Fill/ }));
+    widths.push((await screen.findByRole('dialog', { name: 'Fill color' })).getBoundingClientRect().width);
+    close();
+  }
+  expect(widths[1]).toBe(widths[0]);
 });
 
 it('closes the menu on a press outside both', async () => {

@@ -1,5 +1,5 @@
 import * as groups from '@weasel-js/core/groups';
-import { useMemo } from 'react';
+import { useDeferredValue, useMemo } from 'react';
 import type { LabContribution } from '../chrome/labTypes';
 import { icon } from '../icons.gen';
 import type { InstrumentList } from '../instrument/types';
@@ -89,11 +89,14 @@ export function useTriallessHistory(
 } {
   const { mount, history } = useMountedHistory();
   const held = trialless ? history : null;
-  const canUndo = held?.canUndo() ?? false;
-  const canRedo = held?.canRedo() ?? false;
+  // Drawn a render later. A page can mount, and hand its history over, inside the resize notice that told the lab's split
+  // its size; Undo and Redo wrapping the header there would resize the body in the same notice, a ResizeObserver loop.
+  const shown = useDeferredValue(held);
+  const canUndo = shown?.canUndo() ?? false;
+  const canRedo = shown?.canRedo() ?? false;
   const merged = useMemo(
-    () => (held ? [...historyItems(held, canUndo, canRedo), ...(labChrome ?? [])] : labChrome),
-    [held, canUndo, canRedo, labChrome],
+    () => (shown ? [...historyItems(shown, canUndo, canRedo), ...(labChrome ?? [])] : labChrome),
+    [shown, canUndo, canRedo, labChrome],
   );
   const chords = useMemo(() => (held ? historyChords(held) : null), [held]);
   return { mount: trialless ? mount : null, labChrome: merged, chords };
