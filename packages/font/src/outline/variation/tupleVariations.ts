@@ -28,6 +28,7 @@ interface TupleData {
   base: number;
   /** Where shared peak `index` is. */
   sharedPeakAt(index: number): number;
+  sharedPeaks?: DataView;
 }
 
 /** A reader that moves along `table` from `at`. */
@@ -70,7 +71,7 @@ function readDeltas(table: DataView, c: Cursor, count: number): Float64Array {
  * past its table.
  */
 function sumTuples(
-  { table, at, base, sharedPeakAt }: TupleData, coords: readonly number[], total: number, dimensions: number,
+  { table, at, base, sharedPeakAt, sharedPeaks = table }: TupleData, coords: readonly number[], total: number, dimensions: number,
   infer: ((deltas: Float64Array[], touched: Uint8Array) => void) | null, spend: (deltas: number) => void = () => {},
 ): Float64Array[] {
   const sums = Array.from({ length: dimensions }, () => new Float64Array(total));
@@ -79,22 +80,29 @@ function sumTuples(
   if (count * total > MAX_DELTAS) throw new RangeError('more deltas than a glyph varies by');
   spend(count * total);
   const data: Cursor = { at: base + table.getUint16(at + 2) };
+  const dataStart = data.at;
+  if (dataStart < at + 4 || dataStart > table.byteLength) throw new RangeError('invalid tuple data offset');
+  const headers = new DataView(table.buffer, table.byteOffset, dataStart);
   const shared = countField & SHARED_POINT_NUMBERS ? readPointNumbers(table, data) : null;
   const tupleBytes = coords.length * 2;
   let header = at + 4;
   for (let t = 0; t < count; t++) {
-    const size = table.getUint16(header);
-    const index = table.getUint16(header + 2);
+    const size = headers.getUint16(header);
+    const index = headers.getUint16(header + 2);
     header += 4;
     const peakAt = index & EMBEDDED_PEAK ? header : sharedPeakAt(index & TUPLE_INDEX_MASK);
     if (index & EMBEDDED_PEAK) header += tupleBytes;
     const regionAt = index & INTERMEDIATE ? header : null;
     if (regionAt !== null) header += tupleBytes * 2;
-    const scalar = tupleScalar(table, coords, peakAt, regionAt);
+    const peaks = index & EMBEDDED_PEAK ? headers : sharedPeaks;
+    const scalar = tupleScalar(peaks, headers, coords, peakAt, regionAt);
     const next = data.at + size;
+    if (next > table.byteLength) throw new RangeError('a tuple runs past its record');
     if (scalar !== 0) {
-      const points = index & PRIVATE_POINT_NUMBERS ? readPointNumbers(table, data) : shared;
-      let deltas = sums.map(() => readDeltas(table, data, points ? points.length : total));
+      const payload = new DataView(table.buffer, table.byteOffset + data.at, size);
+      const cursor = { at: 0 };
+      const points = index & PRIVATE_POINT_NUMBERS ? readPointNumbers(payload, cursor) : shared;
+      let deltas = sums.map(() => readDeltas(payload, cursor, points ? points.length : total));
       if (points) {
         const touched = new Uint8Array(total);
         for (const p of points) if (p < total) touched[p] = 1;
@@ -114,12 +122,14 @@ function sumTuples(
 
 /** How much of the region peaking at `peakAt` applies at `coords`; `regionAt` is where its start and end tuples are
  *  when it states them. */
-function tupleScalar(table: DataView, coords: readonly number[], peakAt: number, regionAt: number | null): number {
+function tupleScalar(
+  peaks: DataView, headers: DataView, coords: readonly number[], peakAt: number, regionAt: number | null,
+): number {
   let scalar = 1;
   for (let a = 0; a < coords.length; a++) {
-    const peak = table.getInt16(peakAt + a * 2) / 16384;
-    const start = regionAt === null ? Math.min(0, peak) : table.getInt16(regionAt + a * 2) / 16384;
-    const end = regionAt === null ? Math.max(0, peak) : table.getInt16(regionAt + (coords.length + a) * 2) / 16384;
+    const peak = peaks.getInt16(peakAt + a * 2) / 16384;
+    const start = regionAt === null ? Math.min(0, peak) : headers.getInt16(regionAt + a * 2) / 16384;
+    const end = regionAt === null ? Math.max(0, peak) : headers.getInt16(regionAt + (coords.length + a) * 2) / 16384;
     scalar *= axisScalar(coords[a]!, start, peak, end);
   }
   return scalar;
@@ -172,13 +182,18 @@ export function gvarReader(
     return sharedAt + index * coords.length * 2;
   };
   return (gid, count, points) => inRange(() => {
-    if (gid >= glyphCount || offsetAt(gid + 1) <= offsetAt(gid)) return null;
-    const at = dataAt + offsetAt(gid);
+    if (gid >= glyphCount) return null;
+    const start = dataAt + offsetAt(gid);
+    const end = dataAt + offsetAt(gid + 1);
+    if (end <= start || end > gvar.byteLength) return null;
+    const table = new DataView(gvar.buffer, gvar.byteOffset + start, end - start);
     const infer = points && ((deltas: Float64Array[], touched: Uint8Array) => {
       inferDeltas(deltas[0]!, touched, points.xs, points.ends);
       inferDeltas(deltas[1]!, touched, points.ys, points.ends);
     });
-    const [dx, dy] = sumTuples({ table: gvar, at, base: at, sharedPeakAt }, coords, count + PHANTOM_POINTS, 2, infer, spend);
+    const [dx, dy] = sumTuples(
+      { table, at: 0, base: 0, sharedPeakAt, sharedPeaks: gvar }, coords, count + PHANTOM_POINTS, 2, infer, spend,
+    );
     return { dx: dx!, dy: dy! };
   });
 }
