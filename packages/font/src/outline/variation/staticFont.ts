@@ -47,12 +47,14 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
   const tables = copyTables(sfnt, [...REQUIRED.map(([tag]) => tag), 'glyf', 'loca']);
   for (const tag of DROPPED) tables.delete(tag);
 
-  const glyphs: { glyph: Glyph; bounds: Bounds }[] = [];
+  const glyphs: CutGlyph[] = [];
   for (let gid = 0; gid < glyf.count; gid++) {
     const glyph = work > MAX_WORK ? null : glyf.glyph(gid);
     const outline = glyph && outlineOf(glyf, gid, spend);
     if (outline) spend(outline.xs.length);
-    glyphs.push(glyph && outline ? { glyph, bounds: boundsOf(outline) } : { glyph: { kind: 'empty' }, bounds: NO_BOUNDS });
+    glyphs.push(glyph && outline
+      ? { glyph, bounds: boundsOf(outline), drawn: outline.ends.length > 0 }
+      : { glyph: { kind: 'empty' }, bounds: NO_BOUNDS, drawn: false });
   }
   setGlyphs(tables, glyphs);
 
@@ -61,10 +63,9 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
   const vertical = longMetrics(sfnt, 'vmtx', 'vhea');
   const vVariation = vertical && variationMetrics(sfnt, 'VVAR', instance.normalized);
   const hBearing = variationMetrics(sfnt, 'HVAR', instance.normalized)?.bearing;
-  glyphs.forEach(({ glyph, bounds }, gid) => {
+  glyphs.forEach(({ drawn, bounds }, gid) => {
     const was = glyf.defaultBounds(gid);
     const { left, top, bottom } = glyf.phantoms(gid);
-    const drawn = glyph.kind !== 'empty';
     const h = horizontal?.(gid) ?? { advance: 0, bearing: 0 };
     sides.horizontal.push({
       advance: instance.advanceOf(gid) ?? 0,
@@ -106,8 +107,10 @@ const addTo = (v: DataView, at: number, delta: number): void =>
 
 type Tables = Map<string, Uint8Array>;
 
+interface CutGlyph { glyph: Glyph; bounds: Bounds; drawn: boolean }
+
 /** Writes `glyf` and a long `loca`, and the font's bounds and offset size in `head`. */
-function setGlyphs(tables: Tables, glyphs: readonly { glyph: Glyph; bounds: Bounds }[]): void {
+function setGlyphs(tables: Tables, glyphs: readonly CutGlyph[]): void {
   const records = glyphs.map(({ glyph, bounds }) => writeGlyph(glyph, bounds));
   const padded = (n: number) => (n + 3) & ~3;
   const glyf = new Uint8Array(records.reduce((n, r) => n + padded(r.byteLength), 0));
@@ -122,7 +125,7 @@ function setGlyphs(tables: Tables, glyphs: readonly { glyph: Glyph; bounds: Boun
   tables.set('glyf', glyf);
   tables.set('loca', loca);
   const head = viewOf(tables.get('head')!);
-  const drawn = glyphs.filter(({ glyph }) => glyph.kind !== 'empty').map(({ bounds }) => bounds);
+  const drawn = glyphs.filter(({ drawn }) => drawn).map(({ bounds }) => bounds);
   const over = (of: (b: Bounds) => number, pick: (a: number, b: number) => number) =>
     (drawn.length > 0 ? drawn.map(of).reduce((a, b) => pick(a, b)) : 0);
   head.setInt16(36, over((b) => b.xMin, Math.min));
