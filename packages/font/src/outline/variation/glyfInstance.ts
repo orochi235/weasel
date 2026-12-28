@@ -48,10 +48,9 @@ export function glyfInstance(
 
   const phantomsOf = (gid: number, depth: number): PhantomDeltas => {
     const { glyph, phantoms } = varied(gid);
-    if (phantoms) return phantoms;
-    // A composite with no deltas of its own still moves with the component it takes its metrics from.
     const lender = glyph?.kind === 'composite' && glyph.components.filter((c) => c.flags & USE_MY_METRICS).at(-1);
-    return lender && depth < MAX_DEPTH ? phantomsOf(lender.gid, depth + 1) : STILL;
+    if (lender) return depth < MAX_DEPTH ? phantomsOf(lender.gid, depth + 1) : STILL;
+    return phantoms ?? STILL;
   };
 
   return {

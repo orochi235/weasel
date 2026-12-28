@@ -24,3 +24,17 @@ it('hit-tests the document the lens layer lives in, not the module’s own', () 
   );
   expect(heard).toHaveBeenCalledTimes(1);
 });
+
+it('cancels the original wheel even when the target beneath it cannot scroll', () => {
+  const layer = document.body.appendChild(document.createElement('div'));
+  layer.className = 'lk-lens-layer';
+  const input = layer.appendChild(document.createElement('div'));
+  const beneath = document.body.appendChild(document.createElement('div'));
+  document.elementsFromPoint = vi.fn(() => [beneath]);
+  const heard = vi.fn();
+  beneath.addEventListener('wheel', heard);
+  renderHook(() => useWheelPassThrough(input, layer));
+  const wheel = new WheelEvent('wheel', { deltaY: 40, bubbles: true, cancelable: true });
+  expect(input.dispatchEvent(wheel)).toBe(false);
+  expect(heard).toHaveBeenCalledTimes(1);
+});

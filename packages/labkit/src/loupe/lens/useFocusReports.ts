@@ -42,8 +42,8 @@ export function useFocusReports<C>(
   }, [scene, focusRef]);
   useEffect(() => {
     let last = scene.getSelection();
-    // A scene that comes with a lens selected focuses it, as the canvas shows it.
-    if (last.length > 0) report();
+    press.current = { on: false, reported: false, lens: null };
+    report();
     return scene.subscribe(() => {
       const next = scene.getSelection();
       if (next === last) return;

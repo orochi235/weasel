@@ -7,7 +7,7 @@ import {
 } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
 import { patchAt } from '@weasel-js/loupe';
-import { lensesOf, lensIdsOf, settingsOf } from './lensScene';
+import { lensesOf, lensIdsOf, settingsOf, shownSettingsOf } from './lensScene';
 import type { LensScene } from './lensTypes';
 
 const centerOf = (p: RectPose) => ({ x: p.x + p.width / 2, y: p.y + p.height / 2 });
@@ -21,7 +21,7 @@ function resized<C>(
   scene: LensScene<C>,
   poses: ReadonlyMap<string, unknown>,
   drawn: boolean,
-  skip: ReadonlySet<string> = new Set(),
+  heldAtStart?: Set<string>,
 ): TransformPreviewNode[] {
   const out: TransformPreviewNode[] = [];
   for (const [id, pose] of poses) {
@@ -29,11 +29,16 @@ function resized<C>(
     if (body?.data.role !== 'lens-body' || body.data.aim === 'glass') continue;
     const ids = lensIdsOf(scene, id);
     const reticle = ids ? scene.get(ids.reticle) : undefined;
-    if (!ids || !reticle || skip.has(ids.reticle)) continue;
+    if (!ids || !reticle) continue;
+    if (heldAtStart?.has(ids.reticle)) {
+      if (body.data.aim === 'follow' && scene.overrides.read(ids.reticle)?.pose) continue;
+      heldAtStart.delete(ids.reticle);
+    }
     const at =
       (poses.get(ids.reticle) as RectPose | undefined) ??
       (drawn ? effectivePose(scene, reticle) : reticle.pose);
-    const next = patchAt(pose as RectPose, body.data.factor, centerOf(at));
+    const factor = drawn ? shownSettingsOf(scene, ids.lensId)?.factor : body.data.factor;
+    const next = patchAt(pose as RectPose, factor ?? body.data.factor, centerOf(at));
     if (!sameSize(next, at)) out.push({ id: ids.reticle, pose: next });
   }
   return out;
@@ -54,7 +59,7 @@ export function reticleFollower<C>(scene: LensScene<C>): TransformFollower {
         lensesOf(scene)
           .filter((l) => settingsOf(scene, l.lensId)?.aim === 'follow')
           .map((l) => l.reticle as string)
-          .filter((id) => scene.overrides.has(id as never)),
+          .filter((id) => scene.overrides.read(id as never)?.pose),
       );
     },
     preview: (frame) => resized(scene, frame, true, held),

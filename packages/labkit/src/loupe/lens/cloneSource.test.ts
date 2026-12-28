@@ -324,12 +324,17 @@ describe('a clone source keeping its copy current', () => {
     );
     createCloneSource<null>({ onFrame }).attach(slot, request());
     const copied = slot.querySelector('.lk-lens-copy .tip') as HTMLElement;
-    expect(copied.style.getPropertyValue('position')).toBe('fixed');
+    const home = slot.querySelector('.lk-lens-copy > :not([data-lk-copy-top])');
+    expect(copied.closest('[data-lk-copy-top]')).not.toBeNull();
+    expect(home?.contains(copied)).toBe(false);
+    expect(copied.style.getPropertyValue('position')).toBe('absolute');
+    expect(copied.style.getPropertyPriority('position')).toBe('important');
     expect(copied.style.getPropertyPriority('display')).toBe('important');
     showing = false;
     tip.dispatchEvent(new Event('toggle'));
     frame();
     expect(copied.outerHTML).toBe(tip.outerHTML);
+    expect(home?.contains(copied)).toBe(true);
   });
 
   it('scrolls its copy’s scrollers as far as the trial’s own', () => {

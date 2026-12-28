@@ -1,5 +1,6 @@
-import { classOf, coverageIndex, isPairPos, pairValue } from './gposPairValue.ts';
-import { substitutionAt } from './variation/featureSubstitution.ts';
+import { isPairPos, pairValue } from './gposPairValue.ts';
+import { featureLookupSets, layoutSubtables, tag, type LayoutLookup } from './layoutLookups.ts';
+import { inRange } from './variation/inRange.ts';
 
 /**
  * Pair kerning read straight from a font's GPOS `kern` feature.
@@ -63,45 +64,20 @@ function readPairKerning(
   if (version !== '\0\x01\0\0' && version !== 'true' && version !== 'OTTO') return null;
   const v = tableView(sfnt, 'GPOS');
   if (!v || v.byteLength < 10) return null;
-  const featureList = v.getUint16(6);
   const lookupList = v.getUint16(8);
   const spend = workBudget(sfnt.byteLength);
-  const swaps = inRange(() => {
-    const variations = v.getUint32(0) === 0x00010001 ? v.getUint32(10) : 0;
-    return variations ? substitutionAt(v, variations, coords, spend)?.swaps : undefined;
-  });
-  const kernLookups = new Map<number, number[]>();
-  const lookupsAt = new Map<number, number[]>();
-  const featureCount = inRange(() => v.getUint16(featureList)) ?? 0;
-  for (let i = 0; i < featureCount; i++) {
-    inRange(() => {
-      const rec = featureList + 2 + i * 6;
-      if (tag(v, rec) !== 'kern') return;
-      const feature = swaps?.get(i) ?? featureList + v.getUint16(rec + 4);
-      let indexes = lookupsAt.get(feature);
-      if (!indexes) {
-        const count = v.getUint16(feature + 2);
-        if (feature + 4 + count * 2 > v.byteLength) return;
-        spend(count);
-        indexes = [];
-        for (let j = 0; j < count; j++) indexes.push(v.getUint16(feature + 4 + j * 2));
-        lookupsAt.set(feature, indexes);
-      }
-      kernLookups.set(i, indexes);
-    });
-  }
-  if (kernLookups.size === 0) return null;
+  const indexSets = featureLookupSets(v, 'kern', coords, spend);
+  if (indexSets === undefined) return null;
+  if (indexSets === null) return () => 0;
 
   const gdef = tableView(sfnt, 'GDEF');
-  const subtablesOf = new Map<number, PairLookup>();
-  const subtablesAt = new Map<number, PairLookup>();
-  const lookupSets: PairLookup[][] = [];
-  const indexSets = lookupIndexSets(v, kernLookups, spend);
-  if (!indexSets) return () => 0;
+  const subtablesOf = new Map<number, LayoutLookup>();
+  const subtablesAt = new Map<number, LayoutLookup>();
+  const lookupSets: LayoutLookup[][] = [];
   for (const indexes of indexSets) {
-    const set: PairLookup[] = [];
+    const set: LayoutLookup[] = [];
     for (const index of indexes) {
-      if (!subtablesOf.has(index)) subtablesOf.set(index, pairSubtables(v, lookupList, index, subtablesAt, spend, gdef));
+      if (!subtablesOf.has(index)) subtablesOf.set(index, layoutSubtables(v, lookupList, index, subtablesAt, spend, gdef, 2, 9, isPairPos));
       const subtables = subtablesOf.get(index)!;
       spend(subtables.offsets.length);
       if (subtables.offsets.length > 0) set.push(subtables);
@@ -123,111 +99,6 @@ function readPairKerning(
   };
 }
 
-/**
- * The `kern` lookups each script's default LangSys applies, one sorted set per distinct LangSys, `latn`'s first and
- * then `DFLT`'s: a shaper applies one script's lookups, so the sets are alternatives rather than a sum. Text here
- * carries no language, so a language's LangSys, which a shaper applies only to text in that language, adds no set; a
- * script with no default LangSys takes one tagged `dflt`, as HarfBuzz does. A font whose ScriptList names no `kern`
- * feature in any LangSys has every `kern` feature's lookups taken as one set; one whose languages alone name one has
- * none. `null` when the `kern` features so chosen name no lookups: kerning is turned off.
- */
-function lookupIndexSets(
-  v: DataView, kernLookups: Map<number, number[]>, spend: (steps: number) => void,
-): number[][] | null {
-  const scripts = scriptsOf(v, spend);
-  const featuresAt = (at: number): number[] => inRange(() => {
-    const features: number[] = [];
-    const required = v.getUint16(at + 2);
-    if (required !== 0xffff) features.push(required);
-    const featureCount = v.getUint16(at + 4);
-    if (at + 6 + featureCount * 2 > v.byteLength) return [];
-    spend(featureCount);
-    for (let k = 0; k < featureCount; k++) features.push(v.getUint16(at + 6 + k * 2));
-    return features;
-  }) ?? [];
-
-  const sets: number[][] = [];
-  const seen = new Set<string>();
-  const langSysSeen = new Set<number>();
-  let named = false;
-  for (const { defaultAt } of scripts) {
-    if (defaultAt === null || langSysSeen.has(defaultAt)) continue;
-    langSysSeen.add(defaultAt);
-    const lookups = new Set<number>();
-    const kernFeatures = featuresAt(defaultAt).filter((f) => kernLookups.has(f));
-    if (kernFeatures.length > 0) named = true;
-    for (const indexes of new Set(kernFeatures.map((f) => kernLookups.get(f)!))) {
-      spend(indexes.length);
-      for (const l of indexes) lookups.add(l);
-    }
-    if (lookups.size === 0) continue;
-    const set = [...lookups].sort((a, b) => a - b);
-    const key = set.join(',');
-    if (seen.has(key)) continue;
-    seen.add(key);
-    sets.push(set);
-  }
-  if (sets.length > 0) return sets;
-  if (named) return null;
-  for (const { languagesAt } of scripts) {
-    for (const at of languagesAt) {
-      if (langSysSeen.has(at)) continue;
-      langSysSeen.add(at);
-      if (featuresAt(at).some((f) => kernLookups.has(f))) return [];
-    }
-  }
-  const all = new Set<number>();
-  for (const indexes of new Set(kernLookups.values())) for (const l of indexes) all.add(l);
-  return all.size > 0 ? [[...all].sort((a, b) => a - b)] : null;
-}
-
-interface ScriptEntry {
-  rank: number;
-  /** The LangSys text in no particular language takes, or `null` when the script has none. */
-  defaultAt: number | null;
-  languagesAt: number[];
-}
-
-/**
- * The ScriptList's Script tables, `latn` first and then `DFLT`, one entry per table however many records name it,
- * ranked by the best tag among them.
- */
-function scriptsOf(v: DataView, spend: (steps: number) => void): ScriptEntry[] {
-  const scripts = new Map<number, ScriptEntry>();
-  const rankOf = (t: string): number => (t === 'latn' ? 0 : t === 'DFLT' ? 1 : 2);
-  inRange(() => {
-    const scriptList = v.getUint16(4);
-    if (scriptList === 0) return;
-    const count = v.getUint16(scriptList);
-    for (let i = 0; i < count; i++) {
-      inRange(() => {
-        const rec = scriptList + 2 + i * 6;
-        const script = scriptList + v.getUint16(rec + 4);
-        const rank = rankOf(tag(v, rec));
-        const known = scripts.get(script);
-        if (known) {
-          known.rank = Math.min(known.rank, rank);
-          return;
-        }
-        const defaultOffset = v.getUint16(script);
-        let defaultAt = defaultOffset !== 0 ? script + defaultOffset : null;
-        const languagesAt: number[] = [];
-        const langSysCount = v.getUint16(script + 2);
-        if (script + 4 + langSysCount * 6 > v.byteLength) return;
-        spend(langSysCount);
-        for (let j = 0; j < langSysCount; j++) {
-          const langSysRec = script + 4 + j * 6;
-          const at = script + v.getUint16(langSysRec + 4);
-          if (defaultAt === null && tag(v, langSysRec) === 'dflt') defaultAt = at;
-          else languagesAt.push(at);
-        }
-        scripts.set(script, { rank, defaultAt, languagesAt });
-      });
-    }
-  });
-  return [...scripts.values()].sort((a, b) => a.rank - b.rank);
-}
-
 class OverBudget extends Error {}
 
 /**
@@ -242,77 +113,9 @@ function workBudget(bytes: number): (steps: number) => void {
   };
 }
 
-/** One lookup's pair subtables, and the glyphs its flags have it pass over. */
-interface PairLookup {
-  offsets: number[];
-  ignores?: (glyph: number) => boolean;
-}
-
-/**
- * The readable PairPos subtables of lookup `index`, extensions unwrapped. Indexes sharing one lookup share its
- * walk, kept in `walked` by the lookup's offset, and each walk is charged to `spend`.
- */
-function pairSubtables(
-  v: DataView, lookupList: number, index: number, walked: Map<number, PairLookup>, spend: (steps: number) => void,
-  gdef: DataView | null,
-): PairLookup {
-  let subtables: PairLookup = { offsets: [] };
-  inRange(() => {
-    if (index >= v.getUint16(lookupList)) return;
-    const lookup = lookupList + v.getUint16(lookupList + 2 + index * 2);
-    const known = walked.get(lookup);
-    if (known) { subtables = known; return; }
-    walked.set(lookup, subtables);
-    const type = v.getUint16(lookup);
-    const count = v.getUint16(lookup + 4);
-    if (lookup + 6 + count * 2 > v.byteLength) return;
-    spend(count);
-    const flags = v.getUint16(lookup + 2);
-    if (gdef && (flags & 0xff1e)) {
-      const markSet = flags & 0x10 ? v.getUint16(lookup + 6 + count * 2) : null;
-      const ignores = lookupFilter(gdef, flags, markSet);
-      if (ignores) subtables.ignores = ignores;
-    }
-    for (let j = 0; j < count; j++) {
-      let sub = lookup + v.getUint16(lookup + 6 + j * 2);
-      let subType = type;
-      // opentype.js reads no extension's header, so a font it accepts can point one past its end.
-      if (type === 9) {
-        if (sub + 8 > v.byteLength) continue;
-        subType = v.getUint16(sub + 2);
-        sub += v.getUint32(sub + 4);
-      }
-      if (subType === 2 && isPairPos(v, sub)) subtables.offsets.push(sub);
-    }
-  });
-  return subtables;
-}
-
-function lookupFilter(gdef: DataView, flags: number, markSet: number | null): ((glyph: number) => boolean) | null {
-  const glyphClasses = inRange(() => gdef.getUint16(4));
-  if (!glyphClasses) return null;
-  const markClasses = inRange(() => gdef.getUint16(10)) ?? 0;
-  const markCoverage = markSet === null ? null : inRange(() => {
-    if (gdef.getUint32(0) < 0x00010002) return null;
-    const sets = gdef.getUint16(12);
-    if (!sets || gdef.getUint16(sets) !== 1 || markSet >= gdef.getUint16(sets + 2)) return null;
-    const offset = gdef.getUint32(sets + 4 + markSet * 4);
-    return offset ? sets + offset : null;
-  });
-  return (glyph) => inRange(() => {
-    const kind = classOf(gdef, glyphClasses, glyph);
-    if (kind < 1 || kind > 3) return false;
-    if (flags & (1 << kind)) return true;
-    if (kind !== 3) return false;
-    if (markSet !== null) return markCoverage === null || coverageIndex(gdef, markCoverage, glyph) < 0;
-    const attachment = flags >>> 8;
-    return attachment !== 0 && (!markClasses || classOf(gdef, markClasses, glyph) !== attachment);
-  }) ?? false;
-}
-
 /** The pair's kerning under the first lookup set that kerns it: each of its lookups' first applying subtable, summed. */
 function pairKerning(
-  v: DataView, lookupSets: readonly (readonly PairLookup[])[], left: number, right: number, deltaOf: ValueDelta | null,
+  v: DataView, lookupSets: readonly (readonly LayoutLookup[])[], left: number, right: number, deltaOf: ValueDelta | null,
 ): number {
   for (const lookups of lookupSets) {
     let total = 0;
@@ -330,10 +133,6 @@ function pairKerning(
   return 0;
 }
 
-function tag(v: DataView, at: number): string {
-  return String.fromCharCode(v.getUint8(at), v.getUint8(at + 1), v.getUint8(at + 2), v.getUint8(at + 3));
-}
-
 function tableView(v: DataView, name: string): DataView | null {
   const count = v.getUint16(4);
   for (let i = 0; i < count && 12 + (i + 1) * 16 <= v.byteLength; i++) {
@@ -344,14 +143,4 @@ function tableView(v: DataView, name: string): DataView | null {
     return offset + length <= v.byteLength ? new DataView(v.buffer, v.byteOffset + offset, length) : null;
   }
   return null;
-}
-
-/** `read()`, or null when it reads past the end of the table. */
-function inRange<T>(read: () => T): T | null {
-  try {
-    return read();
-  } catch (err) {
-    if (err instanceof RangeError) return null;
-    throw err;
-  }
 }

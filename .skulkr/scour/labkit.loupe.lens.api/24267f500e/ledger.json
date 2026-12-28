@@ -4,11 +4,14 @@
  "files": [
   "packages/labkit/src/loupe/lens/difference.ts",
   "packages/labkit/src/loupe/lens/frameCopy.ts",
+  "packages/labkit/src/loupe/lens/framePointers.ts",
   "packages/labkit/src/loupe/lens/intoFrames.ts",
   "packages/labkit/src/loupe/lens/lensActionDefs.ts",
   "packages/labkit/src/loupe/lens/lensActionFactory.ts",
   "packages/labkit/src/loupe/lens/lensApi.fixture.ts",
   "packages/labkit/src/loupe/lens/lensApi.ts",
+  "packages/labkit/src/loupe/lens/lensBoxStyle.ts",
+  "packages/labkit/src/loupe/lens/lensCells.ts",
   "packages/labkit/src/loupe/lens/lensHitBoxes.ts",
   "packages/labkit/src/loupe/lens/lensScene.ts",
   "packages/labkit/src/loupe/lens/lensShapes.ts",
@@ -17,15 +20,20 @@
   "packages/labkit/src/loupe/lens/pixelGrid.ts",
   "packages/labkit/src/loupe/lens/reticleFollower.ts",
   "packages/labkit/src/loupe/lens/scrollByWheel.ts",
+  "packages/labkit/src/loupe/lens/shadowScrolls.ts",
+  "packages/labkit/src/loupe/lens/topLayerCopy.ts",
   "packages/labkit/src/loupe/lens/useCaptureDelay.ts",
+  "packages/labkit/src/loupe/lens/useCaptures.ts",
   "packages/labkit/src/loupe/lens/useFocusReports.ts",
-  "packages/labkit/src/loupe/lens/useFrameSchedule.ts",
   "packages/labkit/src/loupe/lens/useLabBody.ts",
   "packages/labkit/src/loupe/lens/useLabSwitch.ts",
+  "packages/labkit/src/loupe/lens/useLensApi.ts",
   "packages/labkit/src/loupe/lens/useLensCanvasTarget.ts",
   "packages/labkit/src/loupe/lens/useLensRemeasure.ts",
   "packages/labkit/src/loupe/lens/useLensShapes.ts",
-  "packages/labkit/src/loupe/lens/useWheelPassThrough.ts"
+  "packages/labkit/src/loupe/lens/useWheelPassThrough.ts",
+  "packages/labkit/src/loupe/lens/watchMoves.ts",
+  "packages/labkit/src/loupe/lens/zoomWrites.ts"
  ],
  "occasions": [
   {
@@ -82,6 +90,66 @@
    "minutes": 2.6277,
    "at": "2026-12-05T22:33:38.496Z",
    "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6423482,
+   "minutes": 6.4281,
+   "at": "2026-12-27T00:30:34.543Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.46327929999999995,
+   "minutes": 3.89245,
+   "at": "2026-12-27T00:35:47.905Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5179982,
+   "minutes": 4.027566666666667,
+   "at": "2026-12-27T00:40:56.082Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5418113,
+   "minutes": 4.128266666666667,
+   "at": "2026-12-27T00:45:52.496Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6209692,
+   "minutes": 5.03705,
+   "at": "2026-12-27T00:52:34.434Z",
+   "matcher": "claude-opus-5-6",
    "findings": 15
   }
  ],
@@ -496,6 +564,10 @@
      2,
      4
     ]
+   },
+   "movedTo": {
+    "area": "labkit.loupe.sources",
+    "id": "D23"
    }
   },
   {
@@ -1283,6 +1355,605 @@
      15
     ]
    }
+  },
+  {
+   "id": "D55",
+   "claim": "Frame pointer tracking misses iframes inside open shadow roots",
+   "where": "packages/labkit/src/loupe/lens/framePointers.ts:59 (trackFramePointers)",
+   "severity": "medium",
+   "scenario": "Hover within an iframe inside an open shadow root without clicking it, then use the lab's Add Lens shortcut. The outer pointerover targets the shadow host, so the tracker never subscribes to the frame document and the new lens uses the last point recorded outside the frame. The composed event path exposes the iframe.",
+   "size": "function",
+   "cause": "retargeted event target",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Removed shadow roots accumulate scroll listeners and observers",
+   "where": "packages/labkit/src/loupe/lens/shadowScrolls.ts:17 (watchShadowScrolls)",
+   "severity": "medium",
+   "scenario": "With the lab mounted, repeatedly add and remove a trial containing a custom element with an open shadow root. Each addition registers the root, while removal leaves it, its observer and its listener in the map until the whole lab stops watching.",
+   "size": "function",
+   "cause": "added-only shadow root tracking",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "labkit.loupe.regions",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Nested frame scale is wrong when an inner frame turns under an anisotropic outer scale",
+   "where": "packages/labkit/src/loupe/lens/intoFrames.ts:74 (frameViewAt), packages/labkit/src/loupe/lens/intoFrames.ts:103 (intoFrames)",
+   "severity": "medium",
+   "scenario": "Put a frame turned 90 degrees inside an outer frame scaled 2× horizontally. A horizontal pixel of the inner frame maps to a vertical pixel at 1×, but both paths report 2× for its horizontal axis. The point itself maps correctly, while the frame copy's sizing uses the wrong scale.",
+   "size": "design",
+   "cause": "multiplying axis lengths before composing transforms",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/loupe/lens/cloneSource.ts"
+   ]
+  },
+  {
+   "id": "D58",
+   "claim": "Difference can miss changes in a denser vertical pixel grid",
+   "where": "packages/labkit/src/loupe/lens/difference.ts:128 (paintDifference)",
+   "severity": "medium",
+   "scenario": "Compare captures from a source canvas whose backing store is 1 pixel per host px horizontally and 2 vertically. The pixel source reports the horizontal density in `dpr` and preserves both densities in the bitmap and box dimensions. Difference uses the horizontal density for both axes, so nearest-neighbor resampling drops every other source row and can report zero changes when only a discarded row differs.",
+   "size": "function",
+   "cause": "scalar comparison density for anisotropic bitmaps",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "An open popover can still be clipped by its copied ancestors",
+   "where": "packages/labkit/src/loupe/lens/topLayerCopy.ts:105 (TopLayerCopies)",
+   "severity": "medium",
+   "scenario": "Open a popover in a cloned trial under an ancestor with `transform: translateZ(0)` and `overflow: hidden`. The browser's top layer lets the original escape. The fixed-position copy remains a descendant of that transformed clipping ancestor, so the protruding portion stays invisible even at maximum z-index.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/cloneSource.ts",
+    "packages/labkit/src/loupe/lens/copyState.ts"
+   ],
+   "size": "design",
+   "cause": "CSS stacking cannot escape ancestor clipping",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Wheel pass-through scrolls outside a hidden container that contains overscroll",
+   "where": "packages/labkit/src/loupe/lens/scrollByWheel.ts:69 (holdsChain)",
+   "severity": "medium",
+   "scenario": "Wheel over a lens above a horizontal carousel with `overflow: hidden` and `overscroll-behavior: contain`. The carousel is a scroll container even though the user cannot scroll it directly. At its boundary the fallback skips its containment and scrolls an outer scroller, where the native chain would stop.",
+   "size": "function",
+   "cause": "shared filter for scrollability and scroll containment",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Switching lens API refs leaves the API using the original inputs",
+   "where": "packages/labkit/src/loupe/lens/useLensApi.ts:12 (useLensApi)",
+   "severity": "medium",
+   "scenario": "A host keeps the same lens scene across a render but changes the attachment supplied to its overlay and hook, for example when switching from viewport attachment to a zoomed canvas target. The API keeps the original attachment and its subscription. Adding or following converts the pointer through the old view and lands away from where the overlay draws it.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/lensApi.ts"
+   ],
+   "size": "design",
+   "cause": "creation-time ref bundle cached for the scene lifetime",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A replaced scene with no selection can inherit focus from the old scene",
+   "where": "packages/labkit/src/loupe/lens/useFocusReports.ts:46 (useFocusReports)",
+   "severity": "low",
+   "scenario": "Focus the first of two lenses, then give the mounted overlay a new scene with no selection and the same two lens IDs. The new scene sends no initial focus report, so the host keeps the first ID and actions still target it. With no focused or selected lens they should target the last lens.",
+   "size": "line",
+   "cause": "initial empty selection is never reported",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Follow stops at same-origin iframe boundaries",
+   "where": "packages/labkit/src/loupe/lens/useLabBody.ts:41 (useLabBody)",
+   "severity": "medium",
+   "scenario": "Latch the toolbar's Glass lens and move from the lab body into a same-origin trial iframe. The frame listener maps subsequent pointer moves into the lab but only writes the point to a ref. The Follow dispatcher listens on the outer body, where these moves never arrive, so the lens stays at the iframe boundary while the pointer moves inside.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/LensActions.tsx",
+    "packages/labkit/src/loupe/lens/LabLoupe.tsx"
+   ],
+   "size": "design",
+   "cause": "frame moves bypass the Follow action",
+   "confidence": "sure",
+   "recurs": "D29",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Canceling a zoom drag loses the previous redo steps",
+   "where": "packages/labkit/src/loupe/lens/zoomWrites.ts:46 (createZoomWrites)",
+   "severity": "medium",
+   "scenario": "Zoom a lens, undo that zoom, then begin a new rim drag and press Escape. The first live write retires the existing redo stack. Cancel undoes the new write and drops its redo, leaving the original zoom unavailable to redo even though the drag was canceled.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/LensZoom.tsx"
+   ],
+   "size": "design",
+   "cause": "preview writes enter history before the edit commits",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A square split seam can intercept input outside its lens",
+   "where": "packages/labkit/src/loupe/lens/lensHitBoxes.ts:40 (seamBox)",
+   "severity": "medium",
+   "scenario": "Resize a square split lens to 40 px wide and drag its divider to 5%. Its seam is at 2 px with 4 px of grab on each side, so the seam box steals a strip of trial input 2 px beyond the lens. The ellipse clip protects round lenses from the corresponding overhang.",
+   "size": "function",
+   "cause": "unclipped square seam width",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A superseded capture can still paint after the new request commits",
+   "where": "packages/labkit/src/loupe/lens/useCaptures.ts:63 (useCaptures)",
+   "severity": "low",
+   "scenario": "A Difference capture is pending when a pointer update commits a new reticle position. If the earlier promise resolves before passive effect cleanup, its live check still passes and it paints the old patch. That image can remain visible while the new request waits out the capture delay.",
+   "size": "function",
+   "cause": "request invalidation waits for passive cleanup",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Mirrored frames sample the right point but display its neighborhood backwards",
+   "where": "packages/labkit/src/loupe/lens/intoFrames.ts:37 (intoFrameBox)",
+   "severity": "medium",
+   "scenario": "Inspect text inside an iframe styled with scaleX(-1). The inverse transform locates the correct reticle point, but the Live clone draws readable, unmirrored text and swaps which side of the reticle each neighboring letter appears on.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/cloneSource.ts"
+   ],
+   "size": "design",
+   "cause": "the copy view keeps positive axis lengths and discards orientation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Canceling an interleaved zoom leaves history that can resurrect its canceled factor",
+   "where": "packages/labkit/src/loupe/lens/zoomWrites.ts:57 (createZoomWrites.cancel)",
+   "severity": "medium",
+   "scenario": "Start a zoom at 4×, drag to 8×, record an edit on another lens, then cancel. The visible factor returns to 4× as a new recorded edit. The next Undo takes the first lens back to 8× instead of undoing the other lens's edit.",
+   "size": "design",
+   "cause": "cancellation records a compensating edit and retains the original zoom entries",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A vertical writing-mode scroller loses its sideways wheel under the lens",
+   "where": "packages/labkit/src/loupe/lens/scrollByWheel.ts:43 (endsAtOrigin)",
+   "severity": "medium",
+   "scenario": "Wheel left over a lens covering an overflowing vertical-rl story scroller at scrollLeft 0. Its content extends left into negative scroll offsets, but with direction:ltr the helper treats 0 as the left end and sends that delta outward instead of scrolling the story.",
+   "size": "function",
+   "cause": "scroll origin inference ignores writing-mode",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Top-layer size correction fails when a copied ancestor turns the element",
+   "where": "packages/labkit/src/loupe/lens/topLayerCopy.ts:79 (place)",
+   "severity": "medium",
+   "scenario": "Open a popover under a 90-degree rotated ancestor. The real top-layer popover escapes the ancestor's transform, while the copy stays under it. For a 100 by 50 popover whose copy measures 50 by 100, multiplying the local x scale by 2 and y scale by 0.5 makes the copied bounds 25 by 200 at unit magnification. The subsequent translation can align the corner but cannot restore the intended size.",
+   "size": "design",
+   "cause": "client-space size correction applied along local axes",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A reticle that loses its Follow hold mid-resize stops previewing its new size",
+   "where": "packages/labkit/src/loupe/lens/reticleFollower.ts:50 (reticleFollower)",
+   "severity": "medium",
+   "scenario": "Start resizing a lens body while its Follow reticle is held. Pin it using the Loupe action before the resize ends. Pinning commits and releases the pointer hold, but the resize follower still skips that reticle because it was held at drag start. The reticle keeps its previous size through the remaining drag and jumps when the resize commits.",
+   "size": "function",
+   "cause": "preview exclusion captured at drag start",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "The live frame copy drops open shadow content",
+   "where": "packages/labkit/src/loupe/lens/frameCopy.ts:66 (copyFrameDocument)",
+   "severity": "medium",
+   "scenario": "Aim a Live lens at text rendered inside an ordinary open shadow root of a custom element in a same-origin trial frame. The hit test reaches the text's shadow tree, but importing the document omits shadow roots created without clonable enabled. The destination frame also runs no script to recreate them, leaving the custom element empty in the lens.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/copyState.ts"
+   ],
+   "size": "design",
+   "cause": "document import omits ordinary shadow roots",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A lifted popover copy stays behind a sibling stacking context",
+   "where": "packages/labkit/src/loupe/lens/topLayerCopy.ts:116 (TopLayerCopies.mirror)",
+   "severity": "medium",
+   "scenario": "Show a popover inside a transformed panel and let it overlap an adjacent panel with a higher stacking order. The browser paints the popover above both panels. The lens gives the copied popover a large z-index but leaves it inside the transformed panel's stacking context, so the adjacent panel still covers it.",
+   "size": "design",
+   "cause": "z-index cannot escape ancestor stacking context",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Canceling a zoom drag can overwrite a newer zoom action",
+   "where": "packages/labkit/src/loupe/lens/zoomWrites.ts:64 (createZoomWrites)",
+   "severity": "medium",
+   "scenario": "Start a rim drag at 4×, drag to 8×, then apply the lens zoom-in action to the same lens while the edit is open. Cancel the rim drag. The version check notices the intervening edit, but its fallback writes 4× over the newer action, contrary to LensZoom's promise to preserve other scene edits.",
+   "size": "design",
+   "cause": "cancel restores the starting value over later writes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Releasing a Glass hold can republish it and lose its cleanup handle",
+   "where": "packages/labkit/src/loupe/lens/lensApi.ts:232 (createFollowHolds)",
+   "severity": "medium",
+   "scenario": "Start a body resize on a Glass lens, then let an API Follow hold publish over that resize preview. Move the resize again so the underlying preview has a different size, then release the Follow hold before the resize ends. Dropping the hold synchronously notifies the override subscriber while its record is still in the map. Refresh reads the newly exposed size and publishes the hold again. Release then deletes the record, leaving the republished override behind.",
+   "size": "line",
+   "cause": "release notifies before removing the hold record",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A stationary pointer loses its Glass alignment when the lab scrolls",
+   "where": "packages/labkit/src/loupe/lens/lensApi.ts:249 (createFollowHolds)",
+   "severity": "medium",
+   "scenario": "Latch a Glass lens in a lab on a scrollable page and wheel-scroll the page while keeping the pointer still. The hold retains the original client coordinates but only reprojects them on scene, override, or camera notifications. Moving the lab's frame in the page shifts the lens off the pointer until another move reaches Follow.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/watchMoves.ts"
+   ],
+   "size": "function",
+   "cause": "held point ignores frame position changes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Overlapping popover copies paint in DOM order instead of opening order",
+   "where": "packages/labkit/src/loupe/lens/topLayerCopy.ts:26 (TopLayerCopies.mirror)",
+   "severity": "medium",
+   "scenario": "Open two overlapping manual popovers that are siblings and open the earlier DOM sibling last. It is on top in the source document. The copies get the same z-index, so the later DOM sibling paints over it in the lens.",
+   "size": "design",
+   "cause": "a shared z-index loses top-layer ordering",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Forwarded wheels can scroll the lens's own ancestors",
+   "where": "packages/labkit/src/loupe/lens/useWheelPassThrough.ts:39 (useWheelPassThrough)",
+   "severity": "medium",
+   "scenario": "Place a lens over a fixed trial while the overlay is hosted under a separate scrolling ancestor. When the trial has nowhere to scroll and no wheel listener cancels, the synthetic dispatch spends nothing and the trusted original scrolls the overlay's ancestor instead.",
+   "size": "line",
+   "cause": "original default action retained after forwarding",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Difference moves the displayed pixels when the reticle sits between pixel boundaries",
+   "where": "packages/labkit/src/loupe/lens/difference.ts:157 (paintDifference)",
+   "severity": "medium",
+   "scenario": "With two 1× captures whose reticle sits 4.25 px from their left edge, switch from Pixels to Difference at 8× zoom. Pixels places the first boundary 34 screen px left of center, while Difference uses the rounded alignment offset and places it 32 px left of center. The image jumps although the reticle and capture grid stayed put.",
+   "size": "function",
+   "cause": "integer comparison offset reused for display placement",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A late-mounted loupe misses movement in the iframe the pointer already occupies",
+   "where": "packages/labkit/src/loupe/lens/framePointers.ts:62 (trackFramePointers)",
+   "severity": "low",
+   "scenario": "Keep moving the pointer inside a loaded same-origin story iframe while the lazy lab loupe mounts. Tracking subscribes only to future outer pointerover events, so moves entirely inside the already-entered frame never update the remembered point until the pointer leaves and enters again.",
+   "size": "function",
+   "cause": "frame discovery depends exclusively on a future boundary crossing",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1481,8 +2152,40 @@
     "at": "2026-11-26T15:55:22.299Z",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 3940
  },
  "lines": 2299,
- "firstArea": "labkit.loupe.lens_2"
+ "firstArea": "labkit.loupe.lens_2",
+ "reviewAt": "ff46b560be8e632a55eda158fd6f6b840d102461",
+ "fixMoves": [
+  {
+   "run": 353,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "411a4531092642ba788b201704012332d3d79aec",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "411a4531092642ba788b201704012332d3d79aec",
+   "to": "faf58a0ecefab657c45aecbfbeee3b2ad67829b7",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "faf58a0ecefab657c45aecbfbeee3b2ad67829b7",
+   "to": "ff46b560be8e632a55eda158fd6f6b840d102461",
+   "kept": 0.823,
+   "gained": 9,
+   "lost": 1
+  }
+ ]
 }

@@ -67,15 +67,20 @@ export interface GlyphReader {
 export function readGlyphs(sfnt: ArrayBuffer): GlyphReader | null {
   const [glyf, loca, head, maxp] = ['glyf', 'loca', 'head', 'maxp'].map((tag) => tableOf(sfnt, tag));
   if (!glyf || !loca || !head || !maxp || head.byteLength < 52 || maxp.byteLength < 6) return null;
+  const count = maxp.getUint16(4);
   const long = head.getInt16(50) !== 0;
   const offsetAt = (i: number) => (long ? loca.getUint32(i * 4) : loca.getUint16(i * 2) * 2);
   /** The record's bytes, throwing on one outside the table. */
   const record = (gid: number) => {
     const start = offsetAt(gid);
-    return new DataView(glyf.buffer, glyf.byteOffset + start, Math.min(offsetAt(gid + 1), glyf.byteLength) - start);
+    const end = offsetAt(gid + 1);
+    if (gid >= count || end > glyf.byteLength && gid !== count - 1) {
+      throw new RangeError('a glyph runs past the glyf table');
+    }
+    return new DataView(glyf.buffer, glyf.byteOffset + start, Math.min(end, glyf.byteLength) - start);
   };
   return {
-    count: maxp.getUint16(4),
+    count,
     read: (gid) => inRange(() => parseGlyph(record(gid))),
     boundsOf: (gid) => inRange(() => {
       const v = record(gid);
@@ -101,7 +106,8 @@ function parseSimple(v: DataView, contours: number): Glyph {
   const ends = Array.from({ length: contours }, (_, i) => v.getUint16(10 + i * 2));
   if (ends.some((end, i) => i > 0 && end <= ends[i - 1]!)) throw new RangeError('a glyph\'s contours are out of order');
   let at = 10 + contours * 2;
-  const instructions = bytesAt(v, at + 2, v.getUint16(at));
+  const instructions = contours === 0 && v.byteLength === at
+    ? new Uint8Array(0) : bytesAt(v, at + 2, v.getUint16(at));
   at += 2 + instructions.length;
   const count = (ends.at(-1) ?? -1) + 1;
   const flags = new Uint8Array(count);

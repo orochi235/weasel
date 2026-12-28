@@ -7,6 +7,7 @@
 import { createReads, readDict, readFdSelect, readIndex } from '../cffCheck';
 import { tableOf } from '../sfnt';
 import { type CubicSink, drawCharstring } from './cff2Charstring';
+import { inRange } from './inRange';
 import { dataRegionScalars } from './itemVariationStore';
 
 /** Top DICT and Private DICT operators read here. */
@@ -49,9 +50,8 @@ export function cff2Outlines(cff: DataView, coords: readonly number[] | undefine
   const fonts = readIndex(cff, offset(FDARRAY)!, 'FDArray INDEX', reads, 2).items
     .map(fontDictReader(cff, reads));
   const fdOf = fdSelect(cff, offset(FDSELECT), charStrings.length);
-  // The vstore operand points at a VariationStore, whose first two bytes give its length before the item store.
   const vstore = offset(VSTORE);
-  const regions = vstore === undefined ? null : dataRegionScalars(cff, vstore + 2, coords);
+  const regions = vstore === undefined ? null : variationRegions(cff, vstore, coords);
   if (vstore !== undefined && !regions) throw new Error('the font\'s CFF2 variation store cannot be read');
   return {
     draw(gid, scale, path) {
@@ -66,6 +66,17 @@ export function cff2Outlines(cff: DataView, coords: readonly number[] | undefine
       }, scale, path);
     },
   };
+}
+
+function variationRegions(cff: DataView, at: number, coords: readonly number[] | undefined) {
+  return inRange(() => {
+    const length = cff.getUint16(at);
+    const start = at + 2;
+    const remaining = cff.byteLength - start;
+    if (length !== 0xffff && length > remaining) return null;
+    const store = new DataView(cff.buffer, cff.byteOffset + start, length === 0xffff ? remaining : length);
+    return dataRegionScalars(store, 0, coords);
+  });
 }
 
 /** Reads Font DICTs, each Private DICT and Local Subr INDEX once however many of them share it, as `checkCff` counts them. */

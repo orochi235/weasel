@@ -264,7 +264,7 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
       parse = (single) => ns.parse(withTablesHidden(single, UNREAD_VARIATION_TABLES));
     }
     assertOpenType2(Path);
-    const { bytes: single, coordinates } = faceNamed(isWoff(bytes) ? await sfntFromWoff(bytes) : bytes, postScriptName);
+    const { bytes: single, coordinates, subfamilyNameID } = faceNamed(isWoff(bytes) ? await sfntFromWoff(bytes) : bytes, postScriptName);
     // The tables the checks below read, and the ones that decide which outlines opentype.js reads.
     checkTableRecords(single, ['cmap', 'CFF ', 'CFF2', 'glyf', 'loca']);
     // opentype.js reads a `CFF ` or `CFF2` table by the version its header names.
@@ -273,7 +273,7 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
     const cmap = tableOf(single, 'cmap');
     if (cmap) checkCmap(cmap);
     const font = parse(single);
-    const named = coordinates && openInstance(single, coordinates, postScriptName!);
+    const named = coordinates && openInstance(single, coordinates, postScriptName!, subfamilyNameID);
     const instance = named && isDefaultInstance(named) ? null : named;
     const kern = gposPairKerning(single, instance?.valueDelta, instance?.normalized) ?? legacyPairKerning(font);
     const cff2Table = cff && cff2TableOf(single);

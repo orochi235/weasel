@@ -1,11 +1,11 @@
 # labkit.loupe.lens.api: saturation
 
-Repeated blind reviews of the area `labkit.loupe.lens.api` (24 files, 2299 lines) at the frozen commit
+Repeated blind reviews of the area `labkit.loupe.lens.api` (32 files, 2299 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.05. `skulkr scour report labkit.loupe.lens.api` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D55 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr ledger report labkit.loupe.lens.api` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       23 |  11 |       30 |  17 |  12 |       38.0 |    8.0 |    22.6% | $0.37 |    $0.03 |     2.8 |
 |   4 | codex  |       20 |   4 |       34 |  15 |   9 |       43.4 |    9.4 |    16.7% | $0.41 |    $0.04 |     3.0 |
 |   5 | codex  |       15 |   4 |       38 |  16 |  10 |       48.2 |   10.2 |    15.2% | $0.33 |    $0.04 |     2.6 |
+|   6 | codex  |       12 |  12 |       50 |  28 |  10 |       82.7 |   32.7 |    26.6% | $0.64 |    $0.04 |     6.4 |
+|   7 | codex  |       10 |   3 |       53 |  24 |  17 |       67.5 |   14.5 |    19.0% | $0.46 |    $0.05 |     3.9 |
+|   8 | codex  |       10 |   2 |       55 |  23 |  15 |       70.4 |   15.4 |    17.3% | $0.52 |    $0.06 |     4.0 |
+|   9 | codex  |       15 |   6 |       61 |  27 |  15 |       82.6 |   21.6 |    18.7% | $0.54 |    $0.06 |     4.1 |
+|  10 | codex  |       15 |   3 |       64 |  27 |  16 |       84.5 |   20.5 |    16.8% | $0.62 |    $0.07 |     5.0 |
 
 ## Estimates
 
@@ -28,9 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       39 |       51.0 |   12.0 |    17.0% |       – |
-| claude      | Chao2     |        18 |       15 |       29.3 |   14.3 |    55.5% |       – |
-| all sources | Chao2     |        24 |       54 |        5.0 |   26.8 |    26.8% |       – |
+| codex       | Chao2     |         5 |       26 |       34.1 |    8.1 |    13.9% |       – |
+| all sources | Chao2     |        29 |       80 |       10.0 |   36.7 |    23.2% |       – |
 
 ## Defects
 
@@ -92,3 +96,29 @@ Each source's column counts the occasions that found the defect.
 | D52 | Shift+wheel over a lens scrolls the story vertically, where a browser would scroll horizontally                                                                                                   | packages/labkit/src/loupe/lens/scrollByWheel.ts:61 (scrollByWheel)                                                               |     – |     0 | low      |
 | D53 | A scroller with overscroll-behavior: contain that is at its end still hands the lens's wheel on to the page instead of stopping the chain                                                         | packages/labkit/src/loupe/lens/scrollByWheel.ts:56 (scrollByWheel / canMove)                                                     |     – |     0 | low      |
 | D54 | Wheel pass-through hit-tests without piercing open shadow roots, so a wheel over a lens never reaches content inside a shadow tree beneath it                                                     | packages/labkit/src/loupe/lens/useWheelPassThrough.ts:13 (onWheel); packages/labkit/src/loupe/lens/intoFrames.ts:20 (intoFrames) |     – |     0 | low      |
+| D55 | Frame pointer tracking misses iframes inside open shadow roots                                                                                                                                    | packages/labkit/src/loupe/lens/framePointers.ts:59 (trackFramePointers)                                                          |     6 |     5 | medium   |
+| D56 | Removed shadow roots accumulate scroll listeners and observers                                                                                                                                    | packages/labkit/src/loupe/lens/shadowScrolls.ts:17 (watchShadowScrolls)                                                          |     6 |     5 | medium   |
+| D57 | Nested frame scale is wrong when an inner frame turns under an anisotropic outer scale                                                                                                            | packages/labkit/src/loupe/lens/intoFrames.ts:74 (frameViewAt), packages/labkit/src/loupe/lens/intoFrames.ts:103 (intoFrames)     |     6 |     5 | medium   |
+| D58 | Difference can miss changes in a denser vertical pixel grid                                                                                                                                       | packages/labkit/src/loupe/lens/difference.ts:128 (paintDifference)                                                               |     6 |     4 | medium   |
+| D59 | An open popover can still be clipped by its copied ancestors                                                                                                                                      | packages/labkit/src/loupe/lens/topLayerCopy.ts:105 (TopLayerCopies)                                                              |     6 |     2 | medium   |
+| D60 | Wheel pass-through scrolls outside a hidden container that contains overscroll                                                                                                                    | packages/labkit/src/loupe/lens/scrollByWheel.ts:69 (holdsChain)                                                                  |     6 |     5 | medium   |
+| D61 | Switching lens API refs leaves the API using the original inputs                                                                                                                                  | packages/labkit/src/loupe/lens/useLensApi.ts:12 (useLensApi)                                                                     |     6 |     5 | medium   |
+| D62 | A replaced scene with no selection can inherit focus from the old scene                                                                                                                           | packages/labkit/src/loupe/lens/useFocusReports.ts:46 (useFocusReports)                                                           |     6 |     1 | low      |
+| D63 | Follow stops at same-origin iframe boundaries                                                                                                                                                     | packages/labkit/src/loupe/lens/useLabBody.ts:41 (useLabBody)                                                                     |     6 |     2 | medium   |
+| D64 | Canceling a zoom drag loses the previous redo steps                                                                                                                                               | packages/labkit/src/loupe/lens/zoomWrites.ts:46 (createZoomWrites)                                                               |     6 |     3 | medium   |
+| D65 | A square split seam can intercept input outside its lens                                                                                                                                          | packages/labkit/src/loupe/lens/lensHitBoxes.ts:40 (seamBox)                                                                      |     6 |     4 | medium   |
+| D66 | A superseded capture can still paint after the new request commits                                                                                                                                | packages/labkit/src/loupe/lens/useCaptures.ts:63 (useCaptures)                                                                   |     6 |     1 | low      |
+| D67 | Mirrored frames sample the right point but display its neighborhood backwards                                                                                                                     | packages/labkit/src/loupe/lens/intoFrames.ts:37 (intoFrameBox)                                                                   |     7 |     1 | medium   |
+| D68 | Canceling an interleaved zoom leaves history that can resurrect its canceled factor                                                                                                               | packages/labkit/src/loupe/lens/zoomWrites.ts:57 (createZoomWrites.cancel)                                                        |     7 |     1 | medium   |
+| D69 | A vertical writing-mode scroller loses its sideways wheel under the lens                                                                                                                          | packages/labkit/src/loupe/lens/scrollByWheel.ts:43 (endsAtOrigin)                                                                |     7 |     2 | medium   |
+| D70 | Top-layer size correction fails when a copied ancestor turns the element                                                                                                                          | packages/labkit/src/loupe/lens/topLayerCopy.ts:79 (place)                                                                        |     8 |     3 | medium   |
+| D71 | A reticle that loses its Follow hold mid-resize stops previewing its new size                                                                                                                     | packages/labkit/src/loupe/lens/reticleFollower.ts:50 (reticleFollower)                                                           |     8 |     1 | medium   |
+| D72 | The live frame copy drops open shadow content                                                                                                                                                     | packages/labkit/src/loupe/lens/frameCopy.ts:66 (copyFrameDocument)                                                               |     9 |     1 | medium   |
+| D73 | A lifted popover copy stays behind a sibling stacking context                                                                                                                                     | packages/labkit/src/loupe/lens/topLayerCopy.ts:116 (TopLayerCopies.mirror)                                                       |     9 |     1 | medium   |
+| D74 | Canceling a zoom drag can overwrite a newer zoom action                                                                                                                                           | packages/labkit/src/loupe/lens/zoomWrites.ts:64 (createZoomWrites)                                                               |     9 |     2 | medium   |
+| D75 | Releasing a Glass hold can republish it and lose its cleanup handle                                                                                                                               | packages/labkit/src/loupe/lens/lensApi.ts:232 (createFollowHolds)                                                                |     9 |     2 | medium   |
+| D76 | A stationary pointer loses its Glass alignment when the lab scrolls                                                                                                                               | packages/labkit/src/loupe/lens/lensApi.ts:249 (createFollowHolds)                                                                |     9 |     1 | medium   |
+| D77 | Overlapping popover copies paint in DOM order instead of opening order                                                                                                                            | packages/labkit/src/loupe/lens/topLayerCopy.ts:26 (TopLayerCopies.mirror)                                                        |     9 |     2 | medium   |
+| D78 | Forwarded wheels can scroll the lens's own ancestors                                                                                                                                              | packages/labkit/src/loupe/lens/useWheelPassThrough.ts:39 (useWheelPassThrough)                                                   |    10 |     1 | medium   |
+| D79 | Difference moves the displayed pixels when the reticle sits between pixel boundaries                                                                                                              | packages/labkit/src/loupe/lens/difference.ts:157 (paintDifference)                                                               |    10 |     1 | medium   |
+| D80 | A late-mounted loupe misses movement in the iframe the pointer already occupies                                                                                                                   | packages/labkit/src/loupe/lens/framePointers.ts:62 (trackFramePointers)                                                          |    10 |     1 | low      |

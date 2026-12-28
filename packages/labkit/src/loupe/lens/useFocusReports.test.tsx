@@ -92,3 +92,19 @@ it('focuses the lens a scene comes with selected', () => {
   renderHook(() => useFocusReports(scene, (id) => focused.push(id)));
   expect(focused).toEqual(['a']);
 });
+
+it('clears focus when a replacement scene has no selection', () => {
+  const scene = createLensScene<null>();
+  sceneToAdapter(scene).applyOps(
+    addLensOps(scene, 'a', { body: { x: 100, y: 300 }, reticle: { x: 100, y: 100 } }),
+    'lens',
+  );
+  scene.setSelection([asNodeId('a:body')]);
+  const focused: (string | null)[] = [];
+  const { rerender } = renderHook(
+    ({ current }) => useFocusReports(current, (id) => focused.push(id)),
+    { initialProps: { current: scene } },
+  );
+  rerender({ current: createLensScene<null>() });
+  expect(focused).toEqual(['a', null]);
+});

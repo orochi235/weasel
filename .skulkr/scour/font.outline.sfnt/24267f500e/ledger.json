@@ -7,7 +7,10 @@
   "packages/font/src/outline/sfnt.ts",
   "packages/font/src/outline/tag.ts",
   "packages/font/src/outline/variation/advances.ts",
+  "packages/font/src/outline/variation/cff2Charstring.ts",
+  "packages/font/src/outline/variation/cff2Outline.ts",
   "packages/font/src/outline/variation/coordinates.ts",
+  "packages/font/src/outline/variation/featureSubstitution.ts",
   "packages/font/src/outline/variation/featureVariations.ts",
   "packages/font/src/outline/variation/fontInstance.ts",
   "packages/font/src/outline/variation/glyf.ts",
@@ -16,6 +19,7 @@
   "packages/font/src/outline/variation/inRange.ts",
   "packages/font/src/outline/variation/itemVariationStore.ts",
   "packages/font/src/outline/variation/metricDeltas.ts",
+  "packages/font/src/outline/variation/requiredSubstitution.ts",
   "packages/font/src/outline/variation/staticFont.ts",
   "packages/font/src/outline/variation/staticLayout.ts",
   "packages/font/src/outline/variation/tupleVariations.ts",
@@ -57,6 +61,66 @@
    "at": "2026-12-20T03:29:41.687Z",
    "matcher": "claude-opus-5-5",
    "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5348545,
+   "minutes": 4.250066666666666,
+   "at": "2026-12-26T23:38:22.846Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4433476,
+   "minutes": 4.1370499999999995,
+   "at": "2026-12-26T23:44:03.895Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5035997999999999,
+   "minutes": 4.038216666666667,
+   "at": "2026-12-26T23:49:59.053Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4740345,
+   "minutes": 3.837933333333333,
+   "at": "2026-12-26T23:55:22.386Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5044751,
+   "minutes": 4.97545,
+   "at": "2026-12-27T00:02:23.642Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -480,6 +544,572 @@
      3
     ]
    }
+  },
+  {
+   "id": "D21",
+   "claim": "A retained unregister callback keeps a retired font and its glyph cache alive",
+   "where": "packages/font/src/outline/outlineRegistry.ts:187 (registerOutlineFace)",
+   "severity": "low",
+   "scenario": "Keep the callbacks returned by registerFontOutlines in a mounted font manager and replace registrations as imported fonts change. Each old callback still captures its entire FaceSlot after replacement or release, including the original buffer or Blob, parsed face, and up to 8192 cached paths. The callbacks can still implement idempotent release using a lightweight registration identity.",
+   "size": "function",
+   "cause": "release captures the full face state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An instance cut can keep a variable color glyph's unresolved deltas",
+   "where": "packages/font/src/outline/variation/staticFont.ts:20 (DROPPED)",
+   "severity": "low",
+   "scenario": "Embed a named non-default instance of a TrueType variable COLR v1 font whose paint, such as gradient placement, depends on a variation axis. The cut removes fvar and leaves COLR's variable paint records untouched. The result cannot resolve those paints at the named instance, although staticFont promises a static font at those coordinates.",
+   "fix": [
+    "packages/font/src/outline/faceEmbedding.ts"
+   ],
+   "size": "design",
+   "cause": "cut eligibility checks only outline and metric tables",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Required variation substitutions run features belonging to other scripts and languages",
+   "where": "packages/font/src/outline/variation/requiredSubstitution.ts:59 (readRequired)",
+   "severity": "medium",
+   "scenario": "A multilingual variable font has separate rvrn feature records for Latin and Cyrillic, with overlapping coverage for a shared punctuation glyph. The face collects both sets of lookups and applies them to the glyph in global order. A browser shaper activates only the feature referenced by the run's LangSys, so switching from browser rendering to outlines can change the punctuation glyph, its advance and its kerning.",
+   "fix": [
+    "packages/font/src/outline/opentypeParser.ts"
+   ],
+   "size": "design",
+   "cause": "feature selection bypasses ScriptList and LangSys",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Required variation substitutions ignore lookup filtering flags",
+   "where": "packages/font/src/outline/variation/requiredSubstitution.ts:91 (singleSubtables)",
+   "severity": "low",
+   "scenario": "A required SingleSubst lookup covers a combining mark but has IgnoreMarks set and GDEF classifies that glyph as a mark. The outline face substitutes the mark anyway. Shaping skips it, so the glyph can change across rendering tiers. The same applies to the mark filtering sets and attachment classes.",
+   "size": "function",
+   "cause": "lookup flags are discarded",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Cutting a font drops ppem adjustments in mixed GPOS columns",
+   "where": "packages/font/src/outline/variation/staticLayout.ts:69 (settledFormat)",
+   "severity": "low",
+   "scenario": "A GPOS advance-device column without an explicit advance field contains a VariationIndex for one pair and a Device table for another. Converting the column to a design-unit advance preserves the first pair's instance delta and turns the second pair's ppem adjustment into zero. A consumer rendering the cut at a ppem covered by the Device table gets different spacing than the source instance.",
+   "size": "design",
+   "cause": "in-place rewrite cannot retain both value and device fields",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A damaged glyph variation record can borrow delta bytes from the next glyph",
+   "where": "packages/font/src/outline/variation/tupleVariations.ts:176 (gvarReader)",
+   "severity": "medium",
+   "scenario": "Load a font whose gvar data for one glyph was shortened so an applying tuple's packed deltas reach the next glyph's record. The reader checks that the two loca-style gvar offsets increase and then decodes against the whole table. It can move the first glyph with the following glyph's bytes instead of using the default outline as promised for damaged glyph variation data.",
+   "size": "function",
+   "cause": "glyph record and tuple ends do not bound their readers",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A damaged loca end offset is treated as the end of a valid glyph",
+   "where": "packages/font/src/outline/variation/glyf.ts:75 (readGlyphs)",
+   "severity": "low",
+   "scenario": "A font's matching loca entry claims that a glyph ends beyond the glyf table, while enough bytes remain inside glyf to decode a record. The reader clips the end and returns the decoded record and bounds. The instance cutter can emit this glyph despite its documented behavior of emptying unreadable records.",
+   "size": "line",
+   "cause": "clamped record end masks an invalid location",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Header-only zero-contour TrueType glyphs are rejected",
+   "where": "packages/font/src/outline/variation/glyf.ts:94 (parseSimple)",
+   "severity": "low",
+   "scenario": "A variable TrueType font stores a space with a zero-contour glyf header and omits the optional body. The parser reads an instruction length at byte 10, returns null and skips that glyph's gvar phantom points. In a font without HVAR whose space width varies through the phantoms, both the outline face and the cut font keep the default space width.",
+   "size": "line",
+   "cause": "instruction length is assumed to exist on zero-contour records",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Cutting a font gives zero-contour glyphs a vote in the bounding boxes and metric extrema",
+   "where": "packages/font/src/outline/variation/staticFont.ts:67 (staticFont), packages/font/src/outline/variation/staticFont.ts:125 (setGlyphs)",
+   "severity": "low",
+   "scenario": "A space is encoded as a zero-contour glyph with an explicit zero instruction length. Its glyph kind is simple and outlineOf returns zero points. The cut includes its zero bounds in head and its bearing in hhea and vhea extrema, even though these computations exclude contourless glyphs. For example, a space with a zero left side bearing becomes the reported minimum in a font whose drawn glyph bearings are all positive.",
+   "size": "function",
+   "cause": "record kind is used as a proxy for outline presence",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Static instances retain the base font's style names and bold flags",
+   "where": "packages/font/src/outline/variation/staticFont.ts:161 (setFields), packages/font/src/outline/variation/staticFont.ts:201 (renamed)",
+   "severity": "medium",
+   "scenario": "Cut a named Bold instance from a Regular variable TrueType font. The output has weight class 700 and the requested PostScript name, yet carries the Regular name records and regular selection flag and lacks the bold macStyle and selection flags. Consumers that identify or group faces through these records can present the result as Regular or collide with the base face.",
+   "fix": [
+    "packages/font/src/outline/variation/fontInstance.ts",
+    "packages/font/src/outline/namedFace.ts"
+   ],
+   "size": "design",
+   "cause": "only the numeric weight and PostScript name are updated",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "avar v2 evaluates cross-axis regions on coordinates that have not been quantized",
+   "where": "packages/font/src/outline/variation/coordinates.ts:81 (readAvar)",
+   "severity": "low",
+   "scenario": "Select a named instance whose first axis falls within half an F2DOT14 unit of a cross-axis region peak. avar v2 uses the segment-mapped F2DOT14 coordinate and rounds the store delta before adding it. The reader evaluates the region using the fractional coordinate and rounds only the final sum. It can move a coordinate by a different number of units and choose a different GSUB or GPOS conditional feature at an inclusive boundary.",
+   "size": "function",
+   "cause": "quantization deferred until after cross-axis mapping",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "CFF2 outlines ignore the top dictionary's font matrix",
+   "where": "packages/font/src/outline/variation/cff2Outline.ts:63 (cff2Outlines)",
+   "severity": "low",
+   "scenario": "Load a CFF2 font with a non-default FontMatrix that scales or translates charstring coordinates relative to the em. The outline path just multiplies the raw coordinates by the caller's scale and flips y. The path therefore misses the matrix transform that a CFF2 rasterizer uses while layout keeps the original SFNT advances.",
+   "fix": [
+    "packages/font/src/outline/cffCheck.ts"
+   ],
+   "size": "design",
+   "cause": "glyph drawing uses head units per em alone",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "WOFF tables with an impossible stored length are accepted",
+   "where": "packages/font/src/outline/woff.ts:34 (sfntFromWoff)",
+   "severity": "low",
+   "scenario": "A damaged WOFF download says a table's compressed length exceeds its original length. WOFF 1 requires the lengths to be equal for raw data and the compressed length to be smaller otherwise. The converter silently takes only origLength bytes and rewrites them as a valid checksummed SFNT table, which can make the outline parser accept the malformed wrapper.",
+   "size": "line",
+   "cause": "invalid length ordering treated as uncompressed storage",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Static cutting can return a font whose only GPOS variation adjustments were discarded",
+   "where": "packages/font/src/outline/variation/staticFont.ts:91 (staticFont), packages/font/src/outline/variation/staticLayout.ts:259 (settleGdef)",
+   "severity": "low",
+   "scenario": "A font has valid GPOS VariationIndex references and a GDEF variation store, but a different GPOS subtable exhausts the settlement work budget before the later lookups are reached. The cut still removes the GDEF store and retains those unprocessed VariationIndex references. A shaping consumer of the rewritten font cannot get those positioning deltas. The cut should fail or remove unresolved references consistently when settlement is incomplete.",
+   "size": "function",
+   "cause": "partial settlement is indistinguishable from a complete rewrite",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Shared GPOS pair sets can be rewritten under one subtable's format only",
+   "where": "packages/font/src/outline/variation/staticLayout.ts:173 (pairRanges)",
+   "severity": "medium",
+   "scenario": "Two PairPos format 1 subtables share a PairSet containing an advance VariationIndex and no explicit advance. Settling the first subtable converts the shared field to a signed advance and updates its ValueFormat. Settling the second skips the already visited PairSet, so its header still interprets the same field as a device offset. The cut loses the adjustment in the second subtable and can hand a shaping engine a bogus offset.",
+   "size": "design",
+   "cause": "deduplication skips dependent format updates",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Shared CFF2 Private DICT and local subroutine data can cause a valid font to be rejected",
+   "where": "packages/font/src/outline/variation/cff2Outline.ts:50 (cff2Outlines), packages/font/src/outline/variation/cff2Outline.ts:78 (fontDict)",
+   "severity": "low",
+   "scenario": "A multi-Font-DICT CFF2 font shares one Private DICT and its local subroutine INDEX. The structural check in cffCheck recognizes and charges shared ranges once. Building the actual outline reader reads and charges that same INDEX for every referring Font DICT. If those repeated counts pass the table byte budget, loading rejects the entire font even though the checked data is valid.",
+   "size": "function",
+   "cause": "outline reader lacks the checker's shared-index memoization",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The feature-parameter fallback can leave a static font dependent on FeatureVariations",
+   "where": "packages/font/src/outline/variation/featureVariations.ts:33 (withFeaturesAt)",
+   "severity": "medium",
+   "scenario": "Cut a variable font whose matched substitution changes a feature and whose feature list has a feature-parameter table, such as a stylistic set with UI labels. Rebuilding the feature list is declined, so the cut retains the original feature and makes the variation record unconditional. A static font consumer that uses the base FeatureList and only consults FeatureVariations when processing a variable font sees the original feature at every setting.",
+   "size": "design",
+   "cause": "static fallback still requires variation-aware feature selection",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Mutually exclusive registration options typecheck together and throw at runtime",
+   "where": "packages/font/src/outline/outlineRegistry.ts:47 (RegisterFontOutlinesOptions)",
+   "severity": "low",
+   "scenario": "A caller spreads options holding a pre-parsed font and adds its custom parser. The resulting object typechecks for registerFontOutlines, then parserFor throws synchronously. The declared options should reject the combination that the documented API forbids.",
+   "size": "design",
+   "cause": "independently optional fields for mutually exclusive modes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Static export drops MVAR changes to grid-fitting (gasp) thresholds",
+   "where": "packages/font/src/outline/variation/metricDeltas.ts:16 (FIELDS)",
+   "severity": "low",
+   "scenario": "Cut a TrueType named instance with a gsp0 MVAR delta that moves the first gasp range boundary from 12 to 16 ppem. The cut keeps the original gasp table and removes MVAR. At 14 ppem its rasterizer selects the wrong range.",
+   "fix": [
+    "packages/font/src/outline/variation/staticFont.ts"
+   ],
+   "size": "design",
+   "cause": "gasp range thresholds are absent from the metric field map",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A composite's placement-only variation can suppress the advance variation it should inherit",
+   "where": "packages/font/src/outline/variation/glyfInstance.ts:51 (phantomsOf)",
+   "severity": "medium",
+   "scenario": "In a TrueType variable font without HVAR, an accented glyph uses USE_MY_METRICS on its base component and has a gvar tuple to reposition the accent without touching the phantom points. The base glyph gains advance at the new weight. Because the composite has its own tuple, phantomsOf returns its zero-filled phantoms before checking the base and the accented glyph keeps the default advance.",
+   "size": "function",
+   "cause": "presence of any composite tuple bypasses the metric component",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/font/src/outline/variation/tupleVariations.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "A short tuple payload can consume the next tuple's deltas",
+   "where": "packages/font/src/outline/variation/tupleVariations.ts:94 (sumTuples)",
+   "severity": "low",
+   "scenario": "A glyph or CVT variation record has two tuples and the first tuple's packed deltas end before all the point deltas it declares. Reading the first tuple consumes bytes belonging to the second, then resets the cursor and reads those same bytes again. The affected glyph or control values should fall back to their defaults.",
+   "size": "function",
+   "cause": "tuple size advances the cursor without bounding reads",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A broken HVAR advance map suppresses otherwise usable gvar advances",
+   "where": "packages/font/src/outline/variation/advances.ts:37 (variationMetrics)",
+   "severity": "medium",
+   "scenario": "A variable font has a readable HVAR item store and a truncated advance-map offset, with valid gvar phantom deltas. HVAR still supplies an advance function, which catches the map read and returns zero. The selection in instanceAdvances therefore never uses gvar, so glyph widths stay at default while the outlines vary.",
+   "size": "function",
+   "cause": "an unreadable mapping is collapsed into a valid zero delta",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A short cvar table with another version can still change hint control values",
+   "where": "packages/font/src/outline/variation/tupleVariations.ts:187 (cvarDeltas)",
+   "severity": "low",
+   "scenario": "A variable font has an unrecognized or damaged cvar version but its remaining bytes look like version 1 tuple data. Export interprets those bytes as deltas and changes the static CVT. The unreadable table should leave the original control values in place.",
+   "size": "line",
+   "cause": "cvar version is never checked",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "CFF2 blending can read beyond the declared variation store",
+   "where": "packages/font/src/outline/variation/cff2Outline.ts:54 (cff2Outlines)",
+   "severity": "low",
+   "scenario": "A font export has a CFF2 VariationStore truncated before the end of its ItemVariationData, followed by other CFF2 sections. The outline reader skips the length field and supplies the entire CFF2 table to the store reader. If the remaining reads land in those following sections, blends can use unrelated bytes and return the wrong outline instead of rejecting the truncated store.",
+   "fix": [
+    "packages/font/src/outline/variation/itemVariationStore.ts"
+   ],
+   "size": "function",
+   "cause": "the declared VariationStore extent is ignored",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Scaled offsets rotate with a composite component",
+   "where": "packages/font/src/outline/variation/glyphOutline.ts:50 (placed)",
+   "severity": "low",
+   "scenario": "A variable TrueType glyph contains a rotated component with SCALED_COMPONENT_OFFSET and offset (100, 0). A pure quarter-turn has unit scale on both axes, so the scaled translation is still (100, 0). Applying the entire matrix to the offset puts the rotated component at (0, 100) instead, shifting the outline and the bounds emitted for the instance.",
+   "size": "line",
+   "cause": "full transform used in place of axis scale magnitudes",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -553,13 +1183,20 @@
  },
  "lines": 876,
  "firstArea": "font.outline_3",
- "reviewAt": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "reviewAt": "fce48d668602d3665d04c56acabf31d34cc37488",
  "fixMoves": [
   {
    "run": 750,
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "5ad92a096fa1ebcf6d330c921b6d331186f8b68e",
+   "changed": true
+  },
+  {
+   "run": 853,
+   "after": 3,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "4e1b99ecc6ef45718788059f2b01bfc642d11b8d",
    "changed": true
   }
  ],
@@ -570,6 +1207,13 @@
    "to": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
    "kept": 0.385,
    "gained": 15
+  },
+  {
+   "after": 3,
+   "from": "4e1b99ecc6ef45718788059f2b01bfc642d11b8d",
+   "to": "fce48d668602d3665d04c56acabf31d34cc37488",
+   "kept": 0.756,
+   "gained": 4
   }
  ]
 }

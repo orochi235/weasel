@@ -123,6 +123,13 @@ describe('WOFF faces', () => {
     expect(inflated).toBeLessThan(8 << 20);
   });
 
+  it('refuse a table with a stored length greater than its original length', async () => {
+    const bytes = woffOf(interBytes());
+    const view = new DataView(bytes);
+    view.setUint32(44 + 8, view.getUint32(44 + 12) + 1);
+    await expect(sfntFromWoff(bytes)).rejects.toThrow(/stored length exceeds its original length/);
+  });
+
   it('refuse a table listed twice', async () => {
     const view = new DataView(woffOf(interBytes()));
     view.setUint32(44 + 20, view.getUint32(44));

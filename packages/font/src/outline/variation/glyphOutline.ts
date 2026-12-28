@@ -17,25 +17,51 @@ const MAX_POINTS = 1 << 18;
 export function outlineOf(glyf: Pick<GlyfInstance, 'glyph'>, gid: number, spend: (points: number) => void = () => {}): Points | null {
   let left = MAX_COMPONENTS;
   let points = 0;
-  const read = (id: number): Points | null => {
-    const glyph = glyf.glyph(id);
-    if (!glyph) return null;
-    if (glyph.kind === 'simple') return glyph.points;
-    const out: Points[] = [];
-    if (glyph.kind === 'composite') {
-      for (const component of glyph.components) {
-        if (--left < 0) return null;
-        const part = read(component.gid);
-        if (!part) return null;
-        const placing = part.xs.length + (component.flags & ARGS_ARE_XY ? 0 : out.reduce((n, p) => n + p.xs.length, 0));
-        spend(placing);
-        if ((points += placing) > MAX_POINTS) return null;
-        out.push(placed(part, component, out));
-      }
-    }
-    return joined(out);
+  const root = glyf.glyph(gid);
+  if (!root) return null;
+  if (root.kind === 'simple') return root.points;
+  if (root.kind === 'empty') return joined([]);
+
+  const active = new Set([gid]);
+  const stack: Frame[] = [{ gid, components: root.components, parts: [], next: 0 }];
+  const append = (frame: Frame, component: Component, part: Points): boolean => {
+    const placing = part.xs.length + (component.flags & ARGS_ARE_XY
+      ? 0 : frame.parts.reduce((n, previous) => n + previous.xs.length, 0));
+    spend(placing);
+    if ((points += placing) > MAX_POINTS) return false;
+    frame.parts.push(placed(part, component, frame.parts));
+    return true;
   };
-  return read(gid);
+  while (stack.length) {
+    const frame = stack[stack.length - 1]!;
+    const component = frame.components[frame.next++];
+    if (!component) {
+      const part = joined(frame.parts);
+      active.delete(frame.gid);
+      stack.pop();
+      const parent = stack[stack.length - 1];
+      if (!parent) return part;
+      if (!append(parent, parent.components[parent.next - 1]!, part)) return null;
+      continue;
+    }
+    if (--left < 0 || active.has(component.gid)) return null;
+    const glyph = glyf.glyph(component.gid);
+    if (!glyph) return null;
+    if (glyph.kind === 'composite') {
+      active.add(component.gid);
+      stack.push({ gid: component.gid, components: glyph.components, parts: [], next: 0 });
+    } else if (!append(frame, component, glyph.kind === 'simple' ? glyph.points : joined([]))) {
+      return null;
+    }
+  }
+  return null;
+}
+
+interface Frame {
+  gid: number;
+  components: readonly Component[];
+  parts: Points[];
+  next: number;
 }
 
 /** `part` through a component's matrix and offset, or moved so the two points it names meet, one of them in `before`. */
@@ -49,7 +75,8 @@ function placed(part: Points, { flags, args, matrix }: Component, before: readon
     dx = (parent.xs[args[0]] ?? 0) - (xs[args[1]] ?? 0);
     dy = (parent.ys[args[0]] ?? 0) - (ys[args[1]] ?? 0);
   } else if (flags & SCALED_COMPONENT_OFFSET) {
-    [dx, dy] = [dx * xx + dy * yx, dx * xy + dy * yy];
+    dx *= Math.hypot(xx, yx);
+    dy *= Math.hypot(yy, xy);
   }
   return { xs: xs.map((x) => x + dx), ys: ys.map((y) => y + dy), on: part.on, ends: part.ends };
 }
