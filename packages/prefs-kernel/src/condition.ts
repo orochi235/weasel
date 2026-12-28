@@ -120,16 +120,53 @@ type Again<R> = (part: PrefCondition) => R;
  * `answer` for `condition`, asked once for each part object however many places hold it: a part shared at every level
  * is reached by twice as many routes at each. `answer` asks for a part's own answer through its second argument.
  */
-function eachPartOnce<R>(condition: PrefCondition, answer: (part: PrefCondition, again: Again<R>) => R): R {
-  let answered: Map<PrefCondition, R> | undefined; // most conditions are one test, and never need it
+function eachPartOnce<R>(
+  condition: PrefCondition, answer: (part: PrefCondition, again: Again<R>) => R, malformed: R,
+): R {
+  const parts = (part: PrefCondition): readonly PrefCondition[] | undefined =>
+    part.all ?? part.any ?? (part.not === undefined ? undefined : [part.not]);
+  const root = parts(condition);
+  if (root === undefined) return answer(condition, () => malformed);
+
+  const open = new Set<PrefCondition>();
+  const checked = new Set<PrefCondition>();
+  const answered = new Map<PrefCondition, R>();
+  const enter = (part: PrefCondition): void => {
+    if (open.has(part)) throw CYCLIC_CONDITION;
+    open.add(part);
+  };
+  // Short-circuited branches still have to be acyclic, without reading their values.
+  const check = (part: PrefCondition): void => {
+    if (checked.has(part)) return;
+    enter(part);
+    parts(part)?.forEach(check);
+    open.delete(part);
+    checked.add(part);
+  };
   const again: Again<R> = (part) => {
-    if (answered?.has(part)) return answered.get(part) as R;
+    if (answered.has(part)) return answered.get(part) as R;
+    enter(part);
     const found = answer(part, again);
-    (answered ??= new Map()).set(part, found);
+    if (!checked.has(part)) parts(part)?.forEach(check);
+    open.delete(part);
+    checked.add(part);
+    answered.set(part, found);
     return found;
   };
-  return answer(condition, again);
+  try {
+    return again(condition);
+  } catch (error) {
+    if (error !== CYCLIC_CONDITION) throw error;
+    if (!warnedCycles.has(condition)) {
+      warnedCycles.add(condition);
+      console.warn('weasel prefs: a condition contains itself');
+    }
+    return malformed;
+  }
 }
+
+const CYCLIC_CONDITION = Symbol();
+const warnedCycles = new WeakSet<PrefCondition>();
 
 /** `condition` with every test put through `change`. A part with no test changed comes back as the object it was
  *  given, and one held in several places comes back as one object. */
@@ -152,7 +189,7 @@ export function mapPrefTests(condition: PrefCondition, change: (test: PrefTest) 
       return not === part.not ? part : { not };
     }
     return change(part);
-  });
+  }, condition);
 }
 
 const same = (held: unknown, value: PrefConditionValue): boolean => (value === null ? held == null : held === value);
@@ -186,7 +223,7 @@ export function prefConditionHolds(condition: PrefCondition, read: PrefCondition
     if (part.not !== undefined) return !again(part.not);
     if (part.from === 'group') warnUnresolved(part.path);
     return testHolds(part, read(part.path, part.from));
-  });
+  }, false);
 }
 
 const warned = new Set<string>();
@@ -222,7 +259,7 @@ export function prefConditionPaths(condition: PrefCondition, from?: PrefConditio
     else if (part.any !== undefined) part.any.forEach(again);
     else if (part.not !== undefined) again(part.not);
     else if (part.from === from) out.add(part.path);
-  });
+  }, undefined);
   return [...out];
 }
 
@@ -231,7 +268,7 @@ export function prefConditionReadsItem(condition: PrefCondition): boolean {
   return eachPartOnce<boolean>(condition, (part, again) => {
     if (part.not !== undefined) return again(part.not);
     return (part.all ?? part.any)?.some(again) ?? part.from === 'item';
-  });
+  }, false);
 }
 
 /**

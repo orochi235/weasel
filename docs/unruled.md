@@ -11519,3 +11519,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-28 (the fixer’s call): A projected preference alias uses its own metadata. Row width inherits from the target unless the alias
   declares a width, and the target’s button label follows its name on action aliases. Target metadata was the alternative.
+
+- 2026-12-28 (the fixer’s call): A condition containing itself is malformed even inside a short-circuited branch. It warns once per
+  condition and fails evaluation as a whole. Mapping keeps the original, path collection keeps the paths seen,
+  and entry inspection reports no entry read.

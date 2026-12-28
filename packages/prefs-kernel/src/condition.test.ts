@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isPrefCondition, mapPrefConditionPaths, prefConditionHolds, prefConditionPaths, prefConditionReadsItem, type PrefCondition } from './condition';
 import { resolvePrefGroupConditions } from './groupConditions';
+import { applyPrefConditions } from './status';
+import { pref } from './build';
 
 describe('the warning for a condition read from its group', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -72,4 +74,26 @@ describe('a condition whose parts are shared at every level', () => {
     const moved = mapPrefConditionPaths(resolved, (path) => `app.${path}`) as { any: { all: PrefCondition[] }[] };
     expect(moved.any[0]!.all[1]).toBe(moved.any[1]!.all[1]);
   });
+});
+
+it.each(['all', 'any', 'not'] as const)('fails a condition cyclic through %s as a whole', (form) => {
+  const parts: PrefCondition[] = [{ path: 'before' }];
+  const condition: PrefCondition = form === 'not' ? { not: { all: parts } } : form === 'all' ? { all: parts } : { any: parts };
+  parts.push(condition, { path: 'after', from: 'item' });
+  const read = vi.fn(() => true);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    expect(prefConditionHolds(condition, read)).toBe(false);
+    expect(mapPrefConditionPaths(condition, () => 'mapped')).toBe(condition);
+    expect(prefConditionPaths(condition)).toEqual(['before']);
+    expect(prefConditionReadsItem(condition)).toBe(false);
+    const schema = pref.group('Settings', { grid: pref.boolean('Grid', true, { showIf: condition }) });
+    const applied = applyPrefConditions(schema, (c) => prefConditionHolds(c, read));
+    expect(applied.hidden.has('grid')).toBe(true);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledWith('before', undefined);
+    expect(read).not.toHaveBeenCalledWith('after', 'item');
+  } finally {
+    warn.mockRestore();
+  }
 });
