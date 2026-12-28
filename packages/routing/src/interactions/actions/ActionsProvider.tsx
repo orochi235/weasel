@@ -7,7 +7,9 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   type ReactElement,
   type ReactNode,
 } from 'react';
@@ -377,6 +379,12 @@ export function ActionsScope({ children, isolate = false }: { children: ReactNod
   const depRegRef = useLatest<DepRegistry | null>(depReg);
   const node = useMemo(() => new ActionsNode(null, true, () => depRegRef.current), [depRegRef]);
   const owns = isolate || outer === null;
+  const publishedDeps = useRef(depReg);
+  useLayoutEffect(() => {
+    if (publishedDeps.current === depReg) return;
+    publishedDeps.current = depReg;
+    if (owns) node.changed();
+  }, [depReg, node, owns]);
   useEffect(() => (owns ? node.mount() : undefined), [node, owns]);
   return (
     <ActionsContext.Provider value={owns ? node.registry : outer}>
