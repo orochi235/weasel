@@ -104,18 +104,19 @@ export function packageDirFinder(unreadable?: Unreadable) {
 const SKIP = new Set(['node_modules', 'dist']);
 const OWN_FIXTURES = join(import.meta.dirname, 'fixtures');
 
-/**
- * `dir`'s entries, or none when it will not list: `unreadable` hears why, and without one the error throws, unless
- * the directory is gone, as one removed during a walk is.
- */
-function listing(dir: string, unreadable?: Unreadable): Dirent[] {
+/** A scan probe skips paths that disappear and reports errors when the caller supplies a listener. */
+function probePath<T>(path: string, probe: (path: string) => T, unreadable?: Unreadable): T | undefined {
   try {
-    return readdirSync(dir, { withFileTypes: true });
+    return probe(path);
   } catch (error) {
-    if (unreadable) unreadable(dir, error as Error);
+    if (unreadable) unreadable(path, error as Error);
     else if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    return [];
+    return undefined;
   }
+}
+
+function listing(dir: string, unreadable?: Unreadable): Dirent[] {
+  return probePath(dir, (path) => readdirSync(path, { withFileTypes: true }), unreadable) ?? [];
 }
 
 /** Source tables beside an icons.gen in this package, excluding nested packages, output, dependencies, and dot directories. */
@@ -161,12 +162,14 @@ const servedFromSource = (dir: string) => !dir.split(sep).includes('node_modules
  * The tables a package ships, or, when it is a linked workspace package or its declared table
  * is not built, its source tables.
  */
-function packageTables(pkg: string, unreadable?: Unreadable): Reach {
+function packageTables(pkg: string, unreadable?: Unreadable): Reach | undefined {
   // By its real path, as a bundler and a file watcher name a linked package's files. A link into a `node_modules`, as
   // pnpm makes for every dependency, is an installed package; only one out of every `node_modules` is a workspace's.
-  const symlink = lstatSync(pkg).isSymbolicLink();
-  const dir = symlink ? realpathSync(pkg) : pkg;
-  return packageReach(dir, symlink && servedFromSource(dir), unreadable);
+  const stat = probePath(pkg, lstatSync, unreadable);
+  if (!stat) return undefined;
+  const symlink = stat.isSymbolicLink();
+  const dir = symlink ? probePath(pkg, realpathSync, unreadable) : pkg;
+  return dir === undefined ? undefined : packageReach(dir, symlink && servedFromSource(dir), unreadable);
 }
 
 /**
@@ -250,14 +253,19 @@ export function reachableTables(root: string, unreadable?: Unreadable): Reach {
       );
       for (const pkg of dirs) {
         if (!existsSync(join(pkg, 'package.json'))) continue;
+        const found = packageTables(pkg, unreadable);
+        if (!found) continue;
         direct.push(pkg);
-        take(packageTables(pkg, unreadable));
+        take(found);
       }
     }
     // A worktree's `.git` is a file, a main checkout's a directory.
     if (workspace || dir === parse(dir).root || existsSync(join(dir, '.git'))) {
       // After every direct entry, so the nearest copy of a package still wins.
-      for (const pkg of dependenciesOf(direct, unreadable)) take(packageTables(pkg, unreadable));
+      for (const pkg of dependenciesOf(direct, unreadable)) {
+        const found = packageTables(pkg, unreadable);
+        if (found) take(found);
+      }
       return { files: [...new Set(files)], tables: [...new Map(tables.map((t) => [t.file, t])).values()] };
     }
   }
@@ -274,7 +282,7 @@ const isTop = (dir: string, unreadable?: Unreadable) =>
  * keeps beside its dependent in `.pnpm`, and one npm nests in another's `node_modules`. Each real directory once.
  */
 function dependenciesOf(from: readonly string[], unreadable?: Unreadable): string[] {
-  const seen = new Set(from.map((p) => realpathSync(p)));
+  const seen = new Set(from.flatMap((p) => probePath(p, realpathSync, unreadable) ?? []));
   const tops = new Map<string, boolean>();
   const top = (dir: string) => {
     if (!tops.has(dir)) tops.set(dir, isTop(dir, unreadable));
@@ -292,11 +300,13 @@ function dependenciesOf(from: readonly string[], unreadable?: Unreadable): strin
   const queue = [...seen];
   for (let real = queue.shift(); real !== undefined; real = queue.shift()) {
     type Deps = Record<string, unknown> | undefined;
-    const manifest = readOr<{ dependencies?: Deps; optionalDependencies?: Deps; peerDependencies?: Deps }>(join(real, 'package.json'), unreadable);
+    const manifest = probePath(join(real, 'package.json'), readJson, unreadable) as
+      | { dependencies?: Deps; optionalDependencies?: Deps; peerDependencies?: Deps }
+      | undefined;
     const names = new Set([manifest?.dependencies, manifest?.optionalDependencies, manifest?.peerDependencies].flatMap((d) => (d ? Object.keys(d) : [])));
     for (const name of names) {
       const hit = resolveFrom(real, name);
-      const at = hit && realpathSync(hit);
+      const at = hit && probePath(hit, realpathSync, unreadable);
       if (!at || seen.has(at)) continue;
       seen.add(at);
       queue.push(at);
