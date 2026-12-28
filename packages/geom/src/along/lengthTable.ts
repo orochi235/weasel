@@ -44,7 +44,8 @@ export interface LengthTable<Dim extends 2 | 3 = 2 | 3> {
   readonly total: number;
   /** Where each run starts, `runs.length + 1` entries; the last is `total`. */
   readonly runStart: Float64Array;
-  /** The anchor range: per subpath, the segments between its anchors, a closed one's closing edge included. */
+  /** How many segments the path draws: per subpath, those between its anchors, a closed one's closing edge included,
+   *  and one from a start no anchor of its own numbers, as a drawing command after `Z` leaves. */
   readonly segments: number;
   /** The point the runs' points are measured from, as `PolygonPath.origin` is: a point read off the table, by
    *  `pointAtLength` or any other query, plus this is in the path's own space. Absent is the zero point.
@@ -59,8 +60,9 @@ export interface LengthTableInternals {
   /** Authored anchor positions and their lengths, both ascending. */
   bpAnchor: Float64Array;
   bpLength: Float64Array;
-  /** Per run, its first anchor and the anchor its last segment ends at. */
-  runAnchor: Float64Array;
+  /** The length at each segment's start in pen order, then at the last one's end: a pen lift covers no distance,
+   *  so a run's end is the next one's start. */
+  stations: Float64Array;
   /** Per run and segment, a curve's control points and arc lookup, filled on first query. */
   arcs: (SegmentArc | undefined)[][];
 }
@@ -100,7 +102,7 @@ export function lengthTable<Dim extends 2 | 3>(
   });
   const anchors = anchorBreakpoints(runs, dim, cum, anchorSources ?? null);
   return {
-    dim, runs, total, runStart, segments: anchors.segments,
+    dim, runs, total, runStart, segments: anchors.stations.length - 1,
     [INTERNALS]: { cum, ...anchors, arcs: runs.map(() => []) },
   };
 }
@@ -178,21 +180,16 @@ export function lengthAtSubpath(t: LengthTable, subpath: number): number {
   return t.runStart[i] + (c - i) * (t.runStart[i + 1] - t.runStart[i]);
 }
 
-/** The pen-order length at fraction `f` of the anchor range: each segment an
- *  equal share, a pen lift none. Clamps to the path. */
+/** The pen-order length at fraction `f` of the path's segments: each an equal
+ *  share, gone along by length, a pen lift none. Clamps to the path. */
 export function lengthAtSegmentFraction(t: LengthTable, f: number): number {
   if (Number.isNaN(f)) return NaN;
-  const c = Math.min(Math.max(f, 0), 1);
-  if (t.segments <= 0) return c * t.total;
-  const { runAnchor } = tableInternals(t);
-  let s = c * t.segments;
-  for (let r = 0; r < runAnchor.length / 2; r++) {
-    const start = runAnchor[r * 2];
-    const span = runAnchor[r * 2 + 1] - start;
-    if (span > 0 && s <= span) return lengthAtAnchor(t, start + s);
-    s -= Math.max(span, 0);
-  }
-  return t.total;
+  const { stations } = tableInternals(t);
+  const segments = stations.length - 1;
+  if (segments === 0) return t.total;
+  const s = Math.min(Math.max(f, 0), 1) * segments;
+  const i = Math.min(Math.floor(s), segments - 1);
+  return lerp(stations[i], stations[i + 1], s - i);
 }
 
 const checkControls = (dim: number) => (run: LengthRun, r: number): void => {
@@ -236,11 +233,10 @@ function runLengths(run: LengthRun, dim: 2 | 3, base: number): Float64Array {
  *  folded into authored numbering. */
 function anchorBreakpoints(
   runs: readonly LengthRun[], dim: number, cum: readonly Float64Array[], sources: Uint32Array | null,
-): Omit<LengthTableInternals, 'cum' | 'arcs'> & { segments: number } {
+): Omit<LengthTableInternals, 'cum' | 'arcs'> {
   const ids: number[] = [];
   const lens: number[] = [];
-  const runAnchor = new Float64Array(runs.length * 2);
-  let segments = 0;
+  const stations = [0];
   let next = 0;
   let floor = -Infinity;
   runs.forEach((run, r) => {
@@ -249,11 +245,13 @@ function anchorBreakpoints(
     const raw = expandedBreaks(run, n, c, next);
     next = anchorAfter(run, n, next);
     const folded = foldToAuthored(raw, sources, wraps(run, n));
-    if (folded.ids.length === 0) return;
+    if (folded.ids.length === 0) {
+      addStations(stations, run, folded.lens, c);
+      return;
+    }
     // A subpath a drawing command opens after Z starts on the closed one's first anchor, and has no id of its own
-    // there: held at the anchor the run before ended on, so the ids stay ascending and that first segment spans none.
+    // there: held at the anchor the run before ended on, so the ids stay ascending.
     for (let k = 0; k < folded.ids.length && folded.ids[k] < floor; k++) folded.ids[k] = floor;
-    const first = folded.ids[0];
     let last = folded.ids[folded.ids.length - 1];
     const close = closingAnchorOf(run, n);
     const hasClosingEndpoint = close !== undefined && last === (sources?.[close] ?? close);
@@ -262,16 +260,29 @@ function anchorBreakpoints(
       folded.ids.push(last);
       folded.lens.push(c[c.length - 1]);
     }
-    runAnchor[r * 2] = first;
-    runAnchor[r * 2 + 1] = last;
-    segments += last - first;
+    addStations(stations, run, folded.lens, c);
     floor = last;
     for (let i = 0; i < folded.ids.length; i++) {
       ids.push(folded.ids[i]);
       lens.push(folded.lens[i]);
     }
   });
-  return { bpAnchor: Float64Array.from(ids), bpLength: Float64Array.from(lens), runAnchor, segments };
+  return { bpAnchor: Float64Array.from(ids), bpLength: Float64Array.from(lens), stations: Float64Array.from(stations) };
+}
+
+/** Append to `stations`, which ends where `run` starts, the length at the end of each of its segments: `breaks`, its
+ *  anchors' lengths, joined to the run's own ends `c` where no anchor sits on them. */
+function addStations(stations: number[], run: LengthRun, breaks: readonly number[], c: Float64Array): void {
+  if (c.length < 2 && breaks.length < 2) return;
+  const startsOnAnchor = breaks[0] <= c[0] && run.anchorA?.[0] !== IMPLICIT_ANCHOR;
+  const ends = breaks.slice(startsOnAnchor ? 1 : 0);
+  const end = c[c.length - 1];
+  if (ends.length === 0 || ends[ends.length - 1] < end) {
+    // A closed run's last anchor inside the corner that rounds its start still ends the segment that closes it.
+    if (run.closed && ends.length > 0) ends[ends.length - 1] = end;
+    else ends.push(end);
+  }
+  for (const at of ends) stations.push(at);
 }
 
 /** The first anchor a run after `run` numbers its points from when it names none, `next` being the one `run` had. */

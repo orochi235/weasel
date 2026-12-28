@@ -1093,12 +1093,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   so a mark whose size or rotation was changing commits at its target size on a free translate.** Record the caught
   shown pose and make translateOps start from it rather than from the authored pose plus an offset. Closes when a mark
   caught mid-resize and dragged commits at the size it was held at.
-- **(P3) [agent] A length table numbers a closed run's closing edge end as last + 1 (anchorBreakpoints in geom
-  along/lengthTable.ts), the id the next subpath's first authored anchor takes when a drawing command follows Z, so
-  for M0 0 L10 0 Z L20 0 that run contributes no segments and lengthAtSegmentFraction jumps over its drawn length.**
-  Decide how anchor positions address a closing edge apart from the following subpath (for example, segment fractions
-  counted on segment indices rather than anchor ids). Closes when lengthAtSegmentFraction over that path is continuous
-  and reaches the final segment.
 - **(P3) [agent] pinWarpMesh's ringsOf (geom warp) passes a self-crossing contour straight to nesting once it exceeds
   the crossing resolver's work cap, so a large even-odd bow tie's lobes cancel and the pin warp degenerates to a
   translation.** Resolve crossings with a resolver whose cost scales (sweep based) instead of falling back to

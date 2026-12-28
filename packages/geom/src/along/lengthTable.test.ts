@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { extractPolylines } from '../tessellate/polyline';
 import { segmentLength } from '../paths/segmentLength';
+import { PATH_C, PATH_L, PATH_M, PATH_Z } from '../commands';
+import type { PolygonPath } from '../path';
 import { polygonFromPoints, rectPath } from '../paths/builder';
 import { resolveCornersWithSources } from '../paths/corners';
 import { pathFromD } from '../paths/pathFromD';
@@ -8,7 +10,7 @@ import type { CornerSpec } from '../paths/cornerSpec';
 import {
   anchorAtLength, lengthAtAnchor, lengthAtSegmentFraction, lengthAtSubpath, lengthTable, type LengthRun,
 } from './lengthTable';
-import { curveSpan, runSegments } from './curvePosition';
+import { curveSpan, lengthAtCurve, runSegments } from './curvePosition';
 import { pointAtLength } from './positions';
 import { pathLengthTable } from './pathTable';
 
@@ -258,10 +260,68 @@ describe('a subpath a drawing command opens after Z, with no M', () => {
     expect(lengthAtAnchor(t, 2.5)).toBeCloseTo(20 + Math.hypot(10, 10) / 2, 9);
   });
 
-  it('gives the segment with no start anchor no share of the anchor range', () => {
-    expect(t.segments).toBe(3);
-    expect(lengthAtSegmentFraction(t, 0.5)).toBeCloseTo(15, 9);
-    expect(lengthAtSegmentFraction(t, 2.5 / 3)).toBeCloseTo(triangle - Math.hypot(10, 10) / 2, 9);
+  it('counts the segment with no start anchor as a segment', () => {
+    expect(t.segments).toBe(4);
+    expect(lengthAtSegmentFraction(t, 0.5)).toBeCloseTo(20, 9);
+    expect(lengthAtSegmentFraction(t, 2.5 / 4)).toBeCloseTo(triangle - Math.hypot(10, 10) / 2, 9);
+    expect(lengthAtSegmentFraction(t, 0.75)).toBeCloseTo(triangle, 9);
+    expect(lengthAtSegmentFraction(t, 3.5 / 4)).toBeCloseTo(triangle + Math.hypot(20, 20) / 2, 9);
+  });
+});
+
+describe('lengthAtSegmentFraction goes through every segment without a jump', () => {
+  /** The path `d`'s commands make with none added: `pathFromD` opens a subpath drawn after `Z` with an `M`. */
+  const asWritten = (d: string): PolygonPath => {
+    const commands: number[] = [], coords: number[] = [];
+    for (const [, letter, numbers] of d.matchAll(/([MLCZ])([^MLCZ]*)/g)) {
+      commands.push({ M: PATH_M, L: PATH_L, C: PATH_C, Z: PATH_Z }[letter as 'M' | 'L' | 'C' | 'Z']);
+      coords.push(...numbers.trim().split(/\s+/).filter(Boolean).map(Number));
+    }
+    return { kind: 'polygon', commands: new Uint8Array(commands), coords: new Float32Array(coords), fillRule: 'nonzero' };
+  };
+
+  /** The table's fractions at each whole segment, against the lengths the segments run between. */
+  const stationsOf = (t: ReturnType<typeof pathLengthTable>): number[] =>
+    Array.from({ length: t.segments + 1 }, (_, k) => lengthAtSegmentFraction(t, k / t.segments));
+
+  it.each([
+    ['a drawing command after Z', 'M0 0 L10 0 Z L20 0', [0, 10, 20, 40]],
+    ['two of them, closed again', 'M0 0 L10 0 Z L20 0 Z L0 5', [0, 10, 20, 40, 60, 65]],
+    ['a returning anchor and Z', 'M0 0 L10 0 L0 0 Z L20 0', [0, 10, 20, 40]],
+    ['a start no M authored', 'L10 0 L10 10 Z L0 30', [0, 10, 20, 20 + Math.hypot(10, 10), 50 + Math.hypot(10, 10)]],
+  ])('through %s', (_name, d, stations) => {
+    const t = pathLengthTable(asWritten(d));
+    expect(t.segments).toBe(stations.length - 1);
+    stationsOf(t).forEach((s, k) => expect(s).toBeCloseTo(stations[k], 9));
+    for (let i = 0; i < 1000; i++) {
+      expect(lengthAtSegmentFraction(t, (i + 1) / 1000) - lengthAtSegmentFraction(t, i / 1000)).toBeLessThan(0.21);
+    }
+  });
+
+  it('for random subpaths, open or closed, opened by M or not, at any scale and distance from the origin', () => {
+    let seed = 11;
+    const rnd = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let trial = 0; trial < 200; trial++) {
+      const scale = 10 ** (Math.floor(rnd() * 7) - 3);
+      const far = rnd() < 0.5 ? 0 : 1000 * scale;
+      const at = (): string => `${far + rnd() * scale} ${far - rnd() * scale}`;
+      let d = `M${at()}`;
+      let closed = false;
+      for (let k = 0; k < 12; k++) {
+        const pick = rnd();
+        if (pick < 0.15 && !closed) { d += ' Z'; closed = true; continue; }
+        if (pick < 0.25) { d += ` M${at()}`; closed = false; continue; }
+        d += pick < 0.7 ? ` L${at()}` : ` C${at()} ${at()} ${at()}`;
+        closed = false;
+      }
+      const t = pathLengthTable(asWritten(d));
+      const drawn = t.runs.flatMap((_run, r) => Array.from({ length: runSegments(t, r) }, (_, k) => ({ run: r, segment: k, t: 1 })));
+      expect(t.segments, d).toBe(drawn.length);
+      expect(lengthAtSegmentFraction(t, 0)).toBe(0);
+      drawn.forEach((end, k) => {
+        expect(lengthAtSegmentFraction(t, (k + 1) / drawn.length) / t.total, d).toBeCloseTo(lengthAtCurve(t, end) / t.total, 9);
+      });
+    }
   });
 });
 
