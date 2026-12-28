@@ -328,3 +328,20 @@ describe('constrainPathsEdit', () => {
     }
   });
 });
+
+
+it('keeps the edited handle after reversing its subpath', () => {
+  const before = new PathBuilder().moveTo(-50, 0).curveTo(-40, 0, -15, 0, 0, 0)
+    .curveTo(10, 0, 40, 0, 50, 0).build() as PolygonPath;
+  const edit = editAnchorSetTracked(before, (set) => {
+    reverseSubpaths(set);
+    moveHandleTo(set, 1, 'out', -15, 3, true);
+  })!;
+  const r = constrainPathsEdit([{
+    before, after: edit.path, origins: edit.origins, constraints: [{ kind: 'tangent', anchor: 1 }],
+  }]);
+  expect(r.converged).toBe(true);
+  const anchor = pathAnchorPoints(r.items[0].path)[1];
+  expect(anchor.outHandle).toEqual({ x: -15, y: 3 });
+  expect(anchor.inHandle!.y).toBeLessThan(0);
+});

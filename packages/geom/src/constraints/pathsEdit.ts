@@ -209,16 +209,18 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     }),
     ...oriented.flatMap((o, i) => (o || misfit.has(i) ? [] : [i])),
   ].filter((i) => !replaced.has(i)));
+  const turned = items.flatMap((it, i) => (it.origins ? anchorsTurned(it.after, it.origins) : now[i].map(() => false)));
   const remapped = remapThrough(all, {
-    wasAnchor,
-    turned: items.flatMap((it, i) => (it.origins ? anchorsTurned(it.after, it.origins) : now[i].map(() => false))),
-    nextBefore,
-    nextAfter: nextAnchorsOver(items.map((it) => it.after)),
+    wasAnchor, turned, nextBefore, nextAfter: nextAnchorsOver(items.map((it) => it.after)),
   });
   const kept = remapped.map((r) => r.constraint);
   const from = remapped.map((r) => r.from);
   const skip = from.flatMap((old, i) => (broken.has(old) ? [i] : []));
-  const reference = wasAnchor.map((old) => (old === undefined ? undefined : wasAll[old]));
+  const reference = wasAnchor.map((old, i) => {
+    if (old === undefined) return undefined;
+    const p = wasAll[old];
+    return turned[i] ? { ...p, inHandle: p.outHandle, outHandle: p.inHandle } : p;
+  });
   // A path the edit left alone gives way only when the edited ones cannot, but an anchor held
   // on a segment still follows the segment.
   const sliding = new Set(kept.flatMap((c, i) => (c.kind === 'onPath' && !skip.includes(i) ? [c.anchor] : [])));
