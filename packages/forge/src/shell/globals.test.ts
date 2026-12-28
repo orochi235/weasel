@@ -11,6 +11,7 @@ import {
   labOptions,
   storyConfig,
   withGlobals,
+  writeStoryConfig,
 } from './globals';
 
 const declarations: GlobalDeclarations = {
@@ -315,5 +316,13 @@ describe('a global that follows the app', () => {
     expect(followApp(following, { mode: FOLLOW_APP, font: 'inter' }, { mode: 'dark' })).toEqual({ mode: 'dark', font: 'inter' });
     const picked = { mode: 'light', font: 'inter' };
     expect(followApp(following, picked, { mode: 'dark' })).toBe(picked);
+  });
+});
+
+describe('writeStoryConfig', () => {
+  it.each([{ label: 'old' }, null])('strips reserved keys when replacing %j', (config) => {
+    const writes: unknown[] = [];
+    writeStoryConfig(config, (path, value) => writes.push([path, value]), '', { label: 'new', $globals: { mode: 'dark' } });
+    expect(writes).toEqual([['', { label: 'new' }]]);
   });
 });

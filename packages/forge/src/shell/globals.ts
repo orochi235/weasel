@@ -198,10 +198,8 @@ export function storyConfig(config: unknown, previous?: unknown): unknown {
  */
 export function writeStoryConfig(config: unknown, write: (path: string, value: unknown) => void, path: string, value: unknown): void {
   if (isForgePath(path)) return;
-  if (path !== '' || !isRecord(config)) return write(path, value);
-  const held = Object.entries(config).filter(([key]) => FORGE_KEYS.has(key));
-  // A config that is no object has nowhere to keep them; the story asked for exactly it.
-  if (held.length === 0 || !isRecord(value)) return write(path, value);
+  if (path !== '' || !isRecord(value)) return write(path, value);
+  const held = isRecord(config) ? Object.entries(config).filter(([key]) => FORGE_KEYS.has(key)) : [];
   write(path, { ...(storyConfig(value) as Record<string, unknown>), ...Object.fromEntries(held) });
 }
 
